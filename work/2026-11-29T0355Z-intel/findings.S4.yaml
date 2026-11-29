@@ -1,0 +1,148 @@
+# work/2026-11-29T0355Z-intel/findings.S4.yaml
+domain: S4
+run_id: 2026-11-29T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-11-29T03:57:27Z
+ended_at: 2026-11-29T04:14:12Z
+duration_seconds: 1005
+self_telemetry:
+  webfetch_calls: 7
+  websearch_calls: 30
+  bridge_fetches: 58
+watchlist_sweep:
+  duty: suppliers
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: "no supplier watchlist is configured in the org profile, so the sweep is a no-op; Swiss public-sector supplier incidents were still searched in DE/FR/IT/EN (PK Softech running story, IPCT/Publica, AIM Consulting, Solnet/commune data sales, pension-fund and municipal IT providers): nothing new in the 26 h window beyond the AIM Consulting leak-site listing (held, see backlog_recheck)."
+
+# ---------------------------------------------------------------------------
+# PD-6 hold re-check requested by the main agent: AIM Consulting SA
+# ---------------------------------------------------------------------------
+backlog_recheck:
+  - row: "AIM Consulting SA (Ticino MSP, Canobbio/Davesco-Soragno) listed by Aurora on 2026-11-26"
+    result: "NOT CONFIRMED — hold stands (expiry 2026-12-12 unchanged)"
+    checked_at: 2026-11-29T04:30Z
+    what_was_read:
+      - "ransomware.live victim page re-read (https://www.ransomware.live/id/QUlNIENvbnN1bHRpbmcgU0FAYXVyb3Jh): still the tracker's own description of the Aurora listing (discovered 2026-11-26 15:54 UTC; says AIM serves ~60 clients incl. BancaStato/Banca dello Stato, Banca del Gottardo, Corner Banca, Banca del Sempione, NBAD Private Bank Suisse, Casino di Campione, 'public and energy-sector bodies (FOFT, EnergyPowerSwiss, liquidenergy)'; claimed 2.9 GB corporate share and an 84 GB Veeam backup repository). The page carries its own disclaimer: listings 'reflect claims made by criminal groups and have not been verified'. The tracker's country field is blank and the Swiss country feed (api.ransomware.live/v2/countryvictims/CH) does not list it, so it is only visible in recentvictims."
+      - "AIM Consulting's own site (https://www.aimconsulting.ch, WebFetch 2026-11-29): no incident or security notice; 'News e eventi' menu entry carries no items."
+      - "Eleven WebSearch queries in IT/DE/FR/EN (AIM Consulting + Canobbio / Davesco-Soragno / Lugano / Aurora / BancaStato / Kantonalbank / attacco informatico / Cyberangriff / cyberattaque / rancongiciel), plus the tio.ch ransomware topic page: no AIM statement, no client statement, no Ticino press (tio.ch, laregione.ch, rsi.ch, cdt.ch, ticinonews.ch), no Swiss federal or cantonal notice. Every hit naming AIM is a directory entry (moneyhouse, search.ch, local.ch, lixt, infomaniak partner page) or a ransomware tracker re-listing (ransomware.live, ransomnews.com)."
+    disposition: "Keep the row Open; append a dated note 'S4 2026-11-29: re-searched IT/DE/FR/EN, AIM site checked, still no victim, client, authority or Ticino-press confirmation'. If the 2026-12-12 expiry arrives with the condition unmet, strike as for ARX Group (2026-11-07). Open a new row only if AIM, a named client (e.g. BancaStato, a Ticino public body) or Ticino press confirms an intrusion."
+    related_context_not_new: "Ticino public-sector supplier exposure is already covered through PK Softech (IPCT, the Ticino cantonal pension institute, is a named affected fund in entry 2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow, last updated 2026-11-12); no in-window development on that story surfaced in S4 searches or the Swiss feeds (inside-it, netzwoche, ictjournal, dcod, cybercrimepolice)."
+
+items:
+  - title: "Booba ransomware reaches a US local government from a provider-managed water-plant network segment that its MDR could not see; the brand concentrates on county governments, healthcare and schools"
+    sources:
+      - { url: "https://www.threatdown.com/blog/ransomware-water-plant-local-government/", publisher: "ThreatDown (Malwarebytes MDR)", date: "2026-11-25", role: "primary" }
+      - { url: "https://therecord.media/ransomware-university-illinois-chicago", publisher: "The Record (Recorded Future News)", date: "2026-10-05", role: "corroborating" }
+      - { url: "https://www.provendata.com/blog/booba-project-ransomware", publisher: "Proven Data", date: "2026-10-16", role: "corroborating" }
+      - { url: "https://industrialcyber.co/threats-attacks/booba-ransomware-spreads-from-us-water-treatment-plant-to-local-government-network-exposing-it-ot-network-security-gap/", publisher: "Industrial Cyber (relays ThreatDown)", date: "2026-11-27", role: "corroborating" }
+      - { url: "https://api.ransomware.live/v2/groupvictims/booba%20project", publisher: "ransomware.live (leak-site tracker; claims, not confirmations)", date: "2026-11-29", role: "corroborating" }
+    discovery_trace: "first seen at: databreaches-net, URL https://databreaches.net/feed/ (item 'Booba Ransomware Attack on Water Plant Reveals Monitoring Blind Spot', 2026-11-28 13:34 UTC; feed summary says it relays Pierluigi Paganini / Industrial Cyber; the article page returns HTTP 403 on extract, url --direct, jina and WebFetch) → pivot: Industrial Cyber, URL https://industrialcyber.co/threats-attacks/booba-ransomware-spreads-from-us-water-treatment-plant-to-local-government-network-exposing-it-ot-network-security-gap/ (read through the jina-backed extract; WebFetch 403) → primary: ThreatDown blog, URL https://www.threatdown.com/blog/ransomware-water-plant-local-government/ (extract, trafilatura-direct) → corroboration for the actor profile: The Record, URL https://therecord.media/ransomware-university-illinois-chicago (cited from the ThreatDown post) → Proven Data profile, URL https://www.provendata.com/blog/booba-project-ransomware → ransomware.live group victims API, URL https://api.ransomware.live/v2/groupvictims/booba%20project"
+    summary: |
+      ThreatDown, Malwarebytes' managed detection and response arm, reports that in November 2026 Booba ransomware hit an unnamed East Coast US water treatment plant and then reached the network of the local government that oversees it. The customer's network was split in two: the government side (records and personal data) was covered by ThreatDown MDR, while the plant side was run by a separate provider with no ThreatDown coverage; ThreatDown says the attack was staged and launched from the plant side, and its analysts learned of the split only when they phoned the customer. The first alerts flagged encryption on a monitored machine, but the encrypting activity came from another computer on the same network that had never had the agent installed; the team isolated 40 workstations and eight servers in one sweep, three machines were already encrypted and 45 were saved, and ThreatDown assesses that without MDR every machine on the government side would have been encrypted. ThreatDown reports no evidence that water operations were disrupted but states it has no forensic access to the plant's systems, names no initial access vector, and says no indicator points to a nation-state actor. The same post says Booba made up 44% of the ransomware compromises its analysts handled in the previous 90 days; The Record (2026-10-05) reported that the group had targeted small county governments such as Merrimack County, New Hampshire, which restored from backups, and relays SentinelOne's assessment that Booba is a likely rebrand of Frag, which Proven Data rates a low-confidence hypothesis. Leak-site claims tracked by ransomware.live list 70 Booba victims (48 US; healthcare 23, government and defence 13, education 8), so the sector mix mirrors Swiss communal, health and emergency-service bodies; one listing is tagged Switzerland (an IT-services firm, 2026-07-24), a claim only. Initial access, tooling and the encryptor are not publicly analysed, no affiliate programme has been observed, and the water-plant case itself rests on a single vendor account.
+    region_nexus: "global (US-centred; 48 of 70 leak-site claims US); indirect Swiss read only: one Swiss-tagged leak-site claim (IT-services firm, 2026-07-24) and a victim mix (county governments, health providers, schools, a fire department) that matches Swiss communal and cantonal bodies"
+    primary_sector_nexus: "indirect: local government and municipal utility networks run by more than one IT provider"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1486, T1657]
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "actor:booba", type: actor, name: "Booba", aliases: ["Booba Project", "Booba Team"],
+          summary: "Ransomware and extortion brand that began posting victims in summer 2026, with Windows and Linux variants reported and no public encryptor analysis; ThreatDown says it made up 44% of the ransomware compromises its analysts handled over 90 days (2026-11-25), and leak-site tracking since late September shows mostly healthcare providers, county governments and schools (Proven Data, 2026-10-16)." }
+      - { key: "incident:booba-water-plant-local-government-2026-11", type: incident, name: "Booba ransomware: US water plant to local government network (November 2026)", aliases: [],
+          summary: "ThreatDown MDR response (reported 2026-11-25) to Booba ransomware that was staged from a provider-managed water-plant segment without ThreatDown coverage and encrypted three machines on the overseeing local government's monitored side before 40 workstations and eight servers were isolated." }
+      - { key: "actor:frag", type: actor, name: "Frag", aliases: [],
+          summary: "Ransomware operation that stopped posting to its leak site in June 2025 (Proven Data, 2026-10-16); SentinelOne's Brett Williams assesses Booba as a likely rebrand of it on the basis of leak-site style and negotiation flow (The Record, 2026-10-05), which Proven Data rates a low-confidence hypothesis." }
+    relation_suggestions:
+      - { subject: "actor:booba", object: "actor:frag",
+          basis: "SentinelOne's Brett Williams assesses Booba as likely a rebrand of Frag from leak-site style and negotiation flow (The Record, 2026-10-05); Proven Data (2026-10-16) calls the link a low-confidence hypothesis, no public encryptor comparison, so suggest overlaps-with rather than successor-of" }
+      - { subject: "incident:booba-water-plant-local-government-2026-11", object: "actor:booba",
+          basis: "ThreatDown attributes the water-plant and local-government ransomware incident to Booba (ThreatDown, 2026-11-25); the brand is a criminal ransomware operation and ThreatDown names no state link" }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "The water treatment plant’s side, with no ThreatDown oversight, was managed by a separate provider, and that’s where the attack was staged and launched."
+        attribution: "ThreatDown (Malwarebytes MDR)"
+        source_url: "https://www.threatdown.com/blog/ransomware-water-plant-local-government/"
+      - quote: "the encryption was coming from another computer on the same network that had never had our agent installed."
+        attribution: "ThreatDown (Malwarebytes MDR)"
+        source_url: "https://www.threatdown.com/blog/ransomware-water-plant-local-government/"
+      - quote: "Our team has no forensic access to the plant’s systems."
+        attribution: "ThreatDown (Malwarebytes MDR)"
+        source_url: "https://www.threatdown.com/blog/ransomware-water-plant-local-government/"
+      - quote: "The group has targeted several companies and small county governments, including Merrimack County, New Hampshire."
+        attribution: "The Record (Recorded Future News)"
+        source_url: "https://therecord.media/ransomware-university-illinois-chicago"
+      - quote: "A Frag connection is a low-confidence hypothesis, not an established lineage."
+        attribution: "Proven Data"
+        source_url: "https://www.provendata.com/blog/booba-project-ransomware"
+    extended_notes: |
+      Fact / claim / inference split. Facts (ThreatDown, first-hand MDR): the customer network was split between two providers; alerts fired on the covered side; three machines encrypted, 45 saved; no ThreatDown forensic access to the plant side. Claims: ThreatDown's reading that the attack was staged from the plant side (inferred from where the encrypting host sat and from the customer call, not from forensics) and its 44% caseload share (its own caseload, not a market estimate); SOCRadar's 81 claimed attacks by 2026-11-17 and the ransomware.live victim counts are leak-site claims. Inference with an owner: SentinelOne's Frag-rebrand assessment (low confidence per Proven Data). Not stated by any source: initial access, dwell time, lateral-movement method, whether data was stolen in this case. The Industrial Cyber article is a relay of ThreatDown and is not an independent observation; the actor-level corroboration rests on The Record (UIC College of Medicine and Merrimack County reporting, with the county's own statements via local news) and tracker data.
+      Defender material the sources support (marked derived where it follows from the mechanism rather than a quote). Exposure: municipal networks where the administration and a utility or plant segment are connected but run by different providers; the lever is an inventory of which hosts and segments have no EDR agent or log source and which provider owns each, plus whether the provider-managed segment can reach file servers on the administration side. Detection (derived from ThreatDown's account): encryption alerts on managed servers or workstations whose writes arrive over the network from a host that has no agent, so the telemetry class is file-modification bursts on managed hosts and SMB/file-server audit records keyed to the remote source host, correlated against the asset inventory to find the unmanaged source. ThreatDown's post-incident advice to the customer was to hold reconnection until the plant side was confirmed clean because the team 'couldn't vouch for a part of the network' it could not see. Triage: a remote-encryption alert from an unmanaged source is not a benign backup or migration job when the writes are rapid, touch many files across shares and rename them, but the sources give no further discriminator. Defender takeaway: coverage boundaries, not the malware family, decided how far this ran; the actionable decision is to find and cover or segment provider-managed segments that reach administration file servers.
+      Swiss read: no confirmed Swiss victim. The only Swiss-tagged listing on the Booba leak site (ransomware.live, 2026-07-24) is a small IT-services firm; nothing links Booba to a Swiss public body. Region nexus is therefore a victimology read (local government, healthcare, schools, one fire department listed 2026-11-17), not evidence of targeting.
+    borderline: true
+    borderline_reason: "no Swiss victim and no initial-access vector; the case rests on one vendor blog (Industrial Cyber is a relay); relevance to the constituency is the victimology (county governments, health providers, schools, a fire department) and the split-provider coverage-gap lesson, so the main agent should decide between a short routine entry and a drop"
+
+# ---------------------------------------------------------------------------
+# near-threshold leads judged and dropped (audit trail; not items)
+# ---------------------------------------------------------------------------
+dropped:
+  - lead: "College Board breach (BleepingComputer 2026-11-28): victim says AI tools found a flaw in the professional-account signup page, used to start password resets and read registration data; a third-party financial-aid vendor was breached at the same time"
+    reason: "US education non-profit, no Swiss or public-sector nexus; the AI-tool attribution is the victim's preliminary statement and the vector class (self-service registration and password-reset flow) adds nothing the stored ARTEX / BACS AI-agent entries do not already carry"
+  - lead: "pCloud Pass cyberattack (BleepingComputer 2026-11-27; Swiss-headquartered vendor)"
+    reason: "previous fire dropped it with reopen-on-vendor-follow-up; a fresh WebSearch found no pCloud follow-up, still one outlet reading a pCloud statement (a small number of Pass e-mail addresses exposed, login attempts, vault exposure undisclosed), no public-sector use established"
+  - lead: "Boston Scientific vishing data-incident notices (sample filed with the California AG 2026-11-25, BleepingComputer 2026-11-27, DataBreaches.net 2026-11-28)"
+    reason: "the vishing intrusion is dated May 2026 (data downloaded 7-12 May per the company notice), US notification wave, voice-phishing-into-SaaS pattern already well covered, no Swiss nexus"
+  - lead: "GMO Pepabo (Lolipop hosting) unauthorized access, 516,564 customers, plaintext FTP/WebDAV/Basic-auth passwords (Piyolog 2026-11-28 from the company notices of 2026-11-27)"
+    reason: "Japan, stolen credentials through an internal analytics platform and audit-log detection are not a new technique, no Swiss or supplier nexus"
+  - lead: "Hong Kong SmartPLAY (government booking app), Octopus, CIC app, Aeon Credit; Korea Post mobile service (DataBreaches.net 2026-11-28)"
+    reason: "Asia-Pacific public and quasi-public services, no stated vector, no link between them in sources, no Swiss nexus"
+  - lead: "US Air Force Cloud One, CIA/ODNI unclassified system, FinCEN, AFP, FIFA (Handsome Boy Hacking Club claim), Planzer, Ochsner Sport, Elektro-Ruppen (Bravox claim), Rolf Maier & Co (Play claim), Xactus (Qilin claim)"
+    reason: "already dropped by the 2026-11-27 and 2026-11-28 fires for anonymous sourcing, no vector or actor, or private organisations; nothing in-window changes that (no victim confirmation of any leak-site claim)"
+  - lead: "Radware Cloud WAF management API exposure (BleepingComputer 2026-11-24)"
+    reason: "dropped by the 2026-11-25 fire; BleepingComputer still reads an anonymously shared root-cause analysis with no public Radware statement and a fresh WebSearch found none, no Swiss or public-sector customer named"
+  - lead: "Fowler's two-billion-credential exposed database with a 'CH' folder (Netzwoche 2026-11-27, via Blick and 20 Minuten)"
+    reason: "infostealer-log exposure of the same class as his January and May 2025 findings, researcher cannot say how many Swiss accounts, no public-sector specificity or new technique; reads as a vanity-scale figure"
+  - lead: "Solothurn cantonal vehicle licensing office IT outage (Inside IT 2026-11-26)"
+    reason: "a network fault between the office and the federal vehicle registers, resolved within about a day; the office says it points to network infrastructure and nothing indicates a cyber incident"
+  - lead: "Tor Browser IP-leak chain via CVE-2026-92027 (CyberInsider 2026-11-27)"
+    reason: "an S1/S3 research lead, patched in a September Tor Browser update, no exploitation reported, no constituency relevance"
+
+candidate_sources:
+  - id: threatdown-blog
+    publisher: "ThreatDown (Malwarebytes) blog"
+    url: "https://www.threatdown.com/blog/"
+    rss_url: "https://www.threatdown.com/blog/feed/"
+    category: research
+    why: "first-hand MDR incident reporting (the Booba water-plant case here is the primary for this run's one item); `feed https://www.threatdown.com/blog/feed/ 8` returned eight dated items on the direct transport and `extract <post>` read the article cleanly (trafilatura-direct), so no metered reader is needed. Reliability B for its own caseload, with a vendor-marketing tone to discount."
+  - id: industrial-cyber
+    publisher: "Industrial Cyber (industrialcyber.co)"
+    url: "https://industrialcyber.co/"
+    category: news
+    why: "OT / critical-infrastructure incident news with strong utilities coverage (water, energy) relevant to Swiss municipal utilities; reliability C because it mostly relays vendor and agency reports. Caveat: WebFetch returns 403 and `extract <article>` was served through the jina reader this run, so the transport costs reader credit; check a trafilatura-direct recipe before promoting."
+
+coverage_gaps:
+  - source_id: databreaches-net
+    reason: "feed-only source: `feed https://databreaches.net/feed/ 20` and `?paged=2` list 20 dated items with a short relay summary (outlet named), but every article page returns HTTP 403 on `extract` (all transports failed, jina pool exhausted: all 10 keys answered HTTP 402), `url --direct` (403) and WebFetch (403). Working recipe unchanged: read the feed for the lead, pivot to the primary the item names. No further rung exists; not a fetch failure because the feed covered the slice."
+  - source_id: fuitesinfos
+    reason: "recipe change: `url --direct https://fuitesinfos.fr/articles/` still returns the listing, but the dated entries now sit in a JSON-LD ItemList with JSON-escaped slashes (\"url\":\"https:\\/\\/fuitesinfos.fr\\/article\\/2026-11-29-slug\",\"name\":\"title\"), so a regex for `https://fuitesinfos.fr/article/` or `<a href>` finds nothing; matching `article\\/(\\d{4}-\\d{2}-\\d{2}-[a-z0-9-]+)\",\"name\":\"([^\"]+)\"` returns 26 dated items with titles (this run: 2026-11-24 to 2026-11-29), which is enough to triage without fetching each article."
+  - source_id: jina-reader-pool
+    reason: "every jina key answered HTTP 402 at the start of `extract` calls on laregione.ch, ransomware.live and databreaches.net; `extract` still completed on one host (industrialcyber.co) through the reader fallback, so credit is not fully gone, but plan on trafilatura-direct only. `extract` on laregione.ch returned a navigation-only shell and WebFetch of the same laRegione article URL returned 404, so Ticino press bodies need WebSearch snippets or the tio.ch topic page via WebFetch."
+  - source_id: slice-note
+    reason: "the main agent's rotation-priority list named baselland-ch, f5-k-articles, juniper-support-portal and lab52; none of the four is in S4's slice (only databreaches-net from that list), so S4 did not attempt them."
+
+source_ledger:
+  - { id: databreaches-net, tier: standard, attempted: true, transport: "feed (page 1 + ?paged=2, 20 items)", horizon_hours: 53, in_horizon_items: 13, returned: 1, note: "Booba water-plant relay (lookback item); the rest are out-of-nexus (Asia-Pacific public services, US health insurers, Air Force, AFP, Barclays/Best Egg) or already dropped; article pages 403 on every transport, feed summary only" }
+  - { id: bitdefender-threat-debrief, tier: standard, attempted: true, transport: "feed https://www.bitdefender.com/nuxt/api/en-us/rss/businessinsights/ 10", horizon_hours: 73, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-22 (endpoint-protection marketing); EggStreme and the November Threat Debrief are older than the 73 h horizon" }
+  - { id: piyolog, tier: standard, attempted: true, transport: "url listing + extract per entry", horizon_hours: 49, in_horizon_items: 2, returned: 0, note: "GMO Pepabo breach (2026-11-28 JST) dropped as out-of-nexus; ARTEX roundup (2026-11-27) re-compiles reporting already in the ARTEX entries (Microsoft 2026-11-25 naming Salt Typhoon et al. is already carried)" }
+  - { id: troyhunt, tier: standard, attempted: true, transport: "feed https://www.troyhunt.com/rss/ 10", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-23" }
+  - { id: venarix, tier: standard, attempted: true, transport: "extract https://venarix.com/blog", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "listing renders but newest dated post is 2026-08-10; the 120-day staleness allowance in the record lapses around 2026-12-08, re-judge then" }
+  - { id: bleepingcomputer, tier: standard, attempted: true, transport: "feed https://www.bleepingcomputer.com/feed/ 20 (15 items) + extract of /news/security/ listing", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "only College Board (2026-11-28) is newer than the window start; dropped (US, no Swiss nexus); the 2026-11-27 items (pCloud, Boston Scientific, Air Force, SAP, Cacti, NFS2ROOT, Q-Dir/DesktopOK) are covered or already judged" }
+  - { id: cyberdaily-au, tier: standard, attempted: true, transport: "extract https://www.cyberdaily.au/security", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest article 2026-11-27 (vCenter, GeoServer, Flight Centre); nothing in window" }
+  - { id: cyberinsider, tier: standard, attempted: true, transport: "feed https://cyberinsider.com/feed/ 20 (10 items)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-11-27 16:18 UTC, before the window start; Tor Browser, Air Force, SAP, Best Egg, 1Password items are out of nexus, patched or covered" }
+  - { id: fuitesinfos, tier: standard, attempted: true, transport: "url --direct https://fuitesinfos.fr/articles/ (JSON-LD ItemList parse)", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "nine French private-sector leak posts dated 2026-11-28/29 (MEETT, Staycation, Bébé 9, Frichti, Pourquoi Docteur, lePERMISLIBRE, CominGaïa, Robotis.fr, ParuVendu); no Swiss or public-sector nexus; recipe change reported in coverage_gaps" }

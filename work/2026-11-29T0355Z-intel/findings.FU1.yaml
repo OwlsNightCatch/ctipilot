@@ -1,0 +1,134 @@
+# work/2026-11-29T0355Z-intel/findings.FU1.yaml
+domain: FU1
+run_id: 2026-11-29T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-11-29T04:23:37Z
+ended_at: 2026-11-29T04:31:20Z
+duration_seconds: 463
+self_telemetry:
+  webfetch_calls: 2
+  websearch_calls: 11
+  bridge_fetches: 20
+window_context:
+  window_hours: 26
+  window_start_approx: "2026-11-28T02:00:00Z"
+  note: "Both leads are dated 2026-11-27 and fall BEFORE the window start; exact timestamps below so the main agent can apply the recency rule. Lead 1 is NOT in the store, prior_coverage.json or state/cves_seen.json (greps negative), so a previous fire missed it rather than covered it."
+items:
+  - title: "WP Rocket plugin unauthenticated remote code execution under active attack (CVE-2026-125812, CVSS 9.8, fixed in 3.24.2)"
+    sources:
+      - { url: "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/", publisher: "Patchstack", date: "2026-11-27", published_at: "2026-11-27T13:48:35 (page JSON-LD datePublished, no timezone given; dateModified 13:48:36)", role: "primary" }
+      - { url: "https://patchstack.com/database/wordpress/plugin/wp-rocket/vulnerability/wordpress-wp-rocket-plugin-3-24-2-remote-code-execution-rce-vulnerability", publisher: "Patchstack", date: "2026-11-23", role: "primary" }
+      - { url: "https://wp-rocket.me/changelog/", publisher: "WP Rocket (WP Media) vendor changelog", date: "2026-11-19", role: "primary" }
+      - { url: "https://cveawg.mitre.org/api/cve/CVE-2026-125812", publisher: "CVE Program CNA record (assigner Patchstack)", date: "2026-11-27", published_at: "datePublished 2026-11-25T12:09:18Z; dateUpdated 2026-11-27T13:32:12Z", role: "corroborating", note: "CNA record JSON, fetched to verify id, CVSS and the x_known-exploited-vulnerability tag; per-CVE record pages are not citable as entry sources under the repo rule, so use it for the cves[] provenance only" }
+    discovery_trace: "first seen at: S3 opportunistic feed sweep note in work/2026-11-29T0355Z-intel/findings.S3.yaml (Patchstack feed item, not fetched there) -> WebSearch (\"WP Rocket CVE-2026-125812 remote code execution actively exploited Patchstack\") returned nothing on-point -> WebSearch (\"WP Rocket plugin critical vulnerability exploited in the wild update 3.24.2 Wordfence OR Patchstack OR WPScan\", extended) surfaced the Patchstack article -> primary: Patchstack article, URL https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/ -> CNA record via bridge url https://cveawg.mitre.org/api/cve/CVE-2026-125812 -> Patchstack DB advisory https://patchstack.com/database/wordpress/plugin/wp-rocket/vulnerability/wordpress-wp-rocket-plugin-3-24-2-remote-code-execution-rce-vulnerability -> vendor changelog https://wp-rocket.me/changelog/ (patched-version claim read from the vendor's own page). Rescana write-up (https://www.rescana.com/post/wp-rocket-cve-2026-125812-unauthenticated-rce-under-active-attack-update-to-3-24-2-now, 2026-11-27) read and judged a derivative of Patchstack (its own text says it uses only Patchstack's article, DB entry, CVE record, NVD and the vendor changelog), so it is NOT an independent source and is not listed in sources."
+    summary: |
+      Patchstack reports active exploitation of an unauthenticated remote code execution flaw in the WP Rocket caching plugin (WP Media), CVE-2026-125812, CVSS 3.1 9.8 (AV:N/AC:L/PR:N/UI:N) as scored by Patchstack in its role as CNA. Patchstack's account of the mechanism: the plugin runs a page-measurement script in visitors' browsers that reports URLs to the public admin-ajax.php action rocket_beacon, and the plugin does not validate those URLs strictly enough, so a crafted report makes the site download content from an attacker-controlled server and save it as a PHP file that then executes. Two optional features open the path, "LazyLoad for CSS background images" and "Host Fonts Locally"; Patchstack says both are off by default but common on performance-tuned sites, and attackers send both variants in one request so whichever is enabled fires. Affected: WP Rocket before 3.24.2 with either feature on (neither the CVE record nor the advisory gives a lower bound, so every earlier release counts). Fixed: 3.24.2; the vendor's own changelog dates 3.24.2 to 2026-11-19 and lists one security line, "Improve validation of cached CSS, font and preconnect files", without naming the CVE or exploitation, and 3.24.3 (2026-11-26) lists no further security item. Patchstack's telemetry places the first exploitation attempt at 2026-11-25 15:27 UTC, a hand-run attempt at first and then automated campaigns with tens of thousands of blocked attempts on 2026-11-26 alone, from several independent operators, with payloads hosted on bare IP addresses, wildcard DNS names, temporary Cloudflare tunnels and probably compromised WordPress sites. Timeline from the sources: bug-bounty report to Patchstack 2026-11-04, vendor fix 2026-11-19, Patchstack advisory and public date 2026-11-23, CVE published 2026-11-25, first attack 2026-11-25. The exploitation claim rests on one telemetry owner (Patchstack: CNA, bug-bounty intake and the sensor holder); no Wordfence, WPScan, vendor or CISA statement of exploitation was found, the CISA ADP record dated 2026-11-25T14:57Z (about 30 minutes before the first attempt) lists exploitation "none" and automatable "yes", and the flaw is not in the CISA KEV catalogue (catalogVersion 2026.11.27 read at run time). FIRST EPSS on 2026-11-28 is 0.01012 (62nd percentile), so score-based triage under-ranks it. The CVE record classes the weakness as CWE-22 path traversal whereas Patchstack's title and write-up say RCE through remote file fetch and write; the sources do not reconcile the two labels. Patching does not evict an attacker who already planted a file.
+    region_nexus: "global; exposure is any internet-facing WordPress site running WP Rocket < 3.24.2 with one of the two features on, including communal and cantonal WordPress sites. No source ties exploitation to Switzerland or to the public sector."
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector (WordPress-hosted websites)"
+    cves: [CVE-2026-125812]
+    techniques: [T1190, T1105, T1505.003]
+    technique_notes: "T1190: unauthenticated request to the public admin-ajax.php rocket_beacon action. T1105: the site is made to download attacker-hosted content (Patchstack). T1505.003: the fetched content is saved as a PHP file that executes (Patchstack describes 'write and execute PHP code' and lists planted wp-media-*.php style files); this mapping is the composer's reading of that behaviour, not a technique ID the source states."
+    affected_products: ["WP Rocket (WP Media)", "WordPress"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    install_base: "Patchstack's article headline badge shows '5.5M+' (unlabelled); the vendor's own site states '5.6M+ websites worldwide' and '+5,655,000 Websites' (vendor homepage text, read via extract; homepage is not cited as a source). WP Rocket is a commercial plugin sold by the vendor, so no wordpress.org active-installs figure was used."
+    exposure_check: "Plugin version in the WordPress admin plugin list or the vendor dashboard; then whether 'LazyLoad for CSS background images' (Media settings) or 'Host Fonts Locally' (optimization settings) is enabled; the vulnerable endpoint is the public admin-ajax.php action rocket_beacon, reachable without login. Feature names are Patchstack's wording; menu locations are not stated in the sources."
+    detection_notes: "Patchstack's stated hunt points: rocket_beacon POSTs from clients that never loaded the page they report on, or that report full URLs where the plugin expects bare domains; outbound requests from the web server to unfamiliar hosts, wildcard-DNS names or temporary tunnel hosts; unexpected PHP files in wp-content/wp-rocket-config/, wp-content/uploads/ or directly in wp-content/ (for example wp-media-*.php). Post-patch: Patchstack states 'The update stops new attacks, but it does not remove files an attacker already planted' - check those directories and review historical access logs from 2026-11-25 onward. Interim mitigation if no update is possible: turn off both features, or WAF/virtual-patch (Patchstack RapidMitigate rule, vendor-specific)."
+    verification: SINGLE-SOURCE-OTHER
+    sourcing_note: "Flaw, score and fixed version: Patchstack (CNA) plus the vendor's own changelog (independent) agree on 3.24.2. Exploitation status: Patchstack telemetry only; Patchstack is the discloser, the CNA and the sensor owner, so the claim is first-hand but unconfirmed by a second telemetry holder. The Patchstack advisory page of 2026-11-23 still carries the template phrase 'expected to become exploited' (a forecast, not an observation); the 2026-11-27 article supersedes it."
+    confidence: MEDIUM
+    classification_hint: { reliability: B, credibility: 2 }
+    priority_hint: "high (internet-facing unauthenticated RCE, ~5.5M installs, observed mass attempts; held below critical by the non-default feature precondition, single-source exploitation claim and absence from KEV)"
+    novelty: new
+    lookback: false
+    recency_note: "Primary Patchstack article published 2026-11-27T13:48:35 (about 12 h before the window start of ~2026-11-28T02:00Z; ~39 h before this run). CNA record last updated 2026-11-27T13:32:12Z. Nothing newer found. Not in the store or cves_seen: first-time coverage gap, so the 'complete on critical/high exploited exposure' rule argues for inclusion despite the source age; main agent applies the call."
+    evidence:
+      - quote: "This vulnerability is currently being targeted in the wild."
+        attribution: "Patchstack"
+        source_url: "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+      - quote: "November 25, 2026, 15:27:11 UTC"
+        attribution: "Patchstack"
+        source_url: "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+      - quote: "Within a day the activity had turned into automated campaigns, with tens of thousands of blocked attempts on November 26 alone."
+        attribution: "Patchstack"
+        source_url: "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+      - quote: "Both are off by default, but both are common on performance-tuned sites."
+        attribution: "Patchstack"
+        source_url: "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+      - quote: "The update stops new attacks, but it does not remove files an attacker already planted."
+        attribution: "Patchstack"
+        source_url: "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+      - quote: "**Security**: Improve validation of cached CSS, font and preconnect files"
+        attribution: "WP Rocket (WP Media) vendor changelog"
+        source_url: "https://wp-rocket.me/changelog/"
+    extended_notes: |
+      Verified directly this run (all fetched 2026-11-29): CNA record cveawg (assignerShortName Patchstack, state PUBLISHED, datePublic 2026-11-23T11:36:48Z, credit Vorelito via the Patchstack Bug Bounty Program, CWE-22, solution "at least 3.24.2", cna tags x_known-exploited-vulnerability and x_open-source; the tag was present in the record version updated 2026-11-27T13:32Z, 16 minutes before the Patchstack article). CISA ADP SSVC entry in the same record: Exploitation none, Automatable yes, Technical Impact total, timestamp 2026-11-25T14:57:44Z. CISA KEV: cisa-kev bridge, catalogVersion 2026.11.27, 1808 entries, CVE not present. EPSS (api.first.org via WebFetch): 0.01012, percentile 0.6227, dated 2026-11-28.
+      Vendor channel: only the changelog was found; WP Rocket published no separate security notice that search or the changelog page surfaced. The changelog entry for 3.24.2 is the vendor's patched-version claim; absence of a vendor advisory is not evidence of no patch.
+      Other WP Rocket CVEs in the Patchstack DB (3.24.1 XSS published 2026-11-18, 3.23.5 DoS and access-control, CVE-2026-28044, CVE-2026-5934) are distinct and not part of this item.
+      Derivative coverage found and judged non-independent: Rescana (2026-11-27), brandefense knowledge hub, wplovers, carthageelectronics (2026-11-24, pre-exploitation), offseq radar, hol.org guard, OpenCVE.
+    borderline: true
+    borderline_reason: "Source published 2026-11-27T13:48Z, about 12 h before the window start; included for the main agent's call because it is an unauthenticated RCE with observed mass exploitation, a >5M install base, absent from the store and cves_seen (a missed item, not a repeat). Recommend inclusion."
+  - title: "PolinRider update: Jaeger is a fourth affected project with infected pull-request branches back to 2026-07-12; GitHub suspended the account and purged its pull requests; StepSecurity adds CI-hardening controls"
+    sources:
+      - { url: "https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests", publisher: "StepSecurity", date: "2026-11-27", published_at: "page header still reads November 26, 2026; body carries an 'Update, November 27, 2026' note; RSS pubDate Fri, 27 Nov 2026 12:18:58 GMT (the republish carrying the update)", role: "primary" }
+      - { url: "https://github.com/jaegertracing/jaeger/issues/10279", publisher: "Jaeger maintainers (GitHub issue #10279, opened by an AsyncAPI Generator maintainer)", date: "2026-11-25", published_at: "issue created 2026-11-25T07:16:08Z (GitHub search API); Jaeger's maintainer summary comment dated Nov 26, 2026 on the page", role: "primary" }
+    discovery_trace: "first seen at: S3 opportunistic feed sweep note in work/2026-11-29T0355Z-intel/findings.S3.yaml (StepSecurity feed item, not read there) -> read store entry entries/2026-11-15/polinrider-forged-commits-npm-hijacks-fake-recruiter.md (baseline) -> primary: StepSecurity post via extract, URL https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests -> RSS https://www.stepsecurity.io/blog/rss.xml for the pubDate -> corroboration: gh api search/issues?q=<account name> surfaced the heads-up issues -> Jaeger issue read via extract, URL https://github.com/jaegertracing/jaeger/issues/10279. WebSearch (\"Eternity0207 PolinRider Jaeger pull request loader maintainers AsyncAPI Gornicki heads-up issue\") returned nothing relevant. Wayback snapshot of the post (20261127133148) was listed but unreachable (WebFetch refused the host, bridge connection reset), so the Nov 26 original could not be diffed; the delta below is measured against the store entry."
+    summary: |
+      Measured against the store entry (which already carries the loader mechanics, the AsyncAPI, CircuitVerse and Open Food Facts findings, the 576-of-622 count and the shared-operator assessment), StepSecurity's 2026-11-27 update and Jaeger's own maintainer report add four things. (1) A fourth project: Jaeger's maintainers, from their organisation audit log, found the loader on the branches of three pull requests from the same account; one branch (#8525) carried it at every recorded head from 2026-07-12 to 2026-10-10 and was closed unmerged, the other two were hit on 2026-10-19 in the same hours as AsyncAPI, main is clean and CI did not execute the payload. That moves the earliest known injection into an open pull request from the 2026-10-19 wave back by about three months. (2) Exposure conditions stated by Jaeger for the folder-open kit: the task starts only if a branch was checked out while infected, the folder was opened in VS Code or a derivative (Cursor, Windsurf, VSCodium, Codespaces), the workspace was trusted and node was on the PATH; git fetch, gh pr checkout, go build, make test, a JetBrains IDE and a plain terminal do not start it; the infected commits stayed fetchable by SHA after the branches were gone, pending a GitHub Support purge. (3) Account handling: the AsyncAPI Generator maintainer's heads-up issues (opened 2026-11-25 in eight projects) and StepSecurity say GitHub suspended the account and removed every pull request it had opened, merged ones included, without telling the projects; 217 pull requests were opened and 145 merged, none of the merged ones contains the loader in the reviews of AsyncAPI, Jitsi Meet, Floresta and Jaeger, but the merged commits stay in history; the heads-up author notes the account built trust with 200+ pull requests (a well-written bug report, then a fixing pull request, approved) and may have been a compromised rather than attacker-created account (the maintainer's assessment). (4) Changed defender actions from StepSecurity, absent from the entry: require approval for ALL external contributors on fork pull-request workflows (the first-time-contributor modes would not have stopped an account with prior merges, and this setting kept AsyncAPI's CI from running the payload), never publish installers or packages from fork pull-request workflows (CircuitVerse's fix, merged 2026-11-26), turn on 'Require approval of the most recent reviewable push' and read force-pushed events in the pull-request timeline, keep VS Code Restricted Mode on for unreviewed branches, and for projects that merged this account's work check CI logs from July onward for runs on its branches and ask reviewers whether they opened those branches in an editor. Independence caveat: StepSecurity's Jaeger facts are the Jaeger maintainers' observation relayed, so they are one first-hand observation in two documents; the hardening list is StepSecurity's own analysis.
+    region_nexus: "global; no Swiss or public-sector victim named. Relevance for Swiss public-sector defenders is limited to teams that maintain open-source projects on GitHub (fork pull-request CI) or that check out unreviewed contributor branches in VS Code-family editors."
+    primary_sector_nexus: "indirect"
+    sector: "technology"
+    cves: []
+    techniques: [T1195.002, T1204.002, T1059.007, T1078]
+    technique_notes: "No new technique beyond the entry's mapping; the folder-open task (VS Code workspace task) and fork-pull-request CI execution are the same T1204.002 / T1059.007 behaviours already mapped. Listed only for the composer's cross-check."
+    affected_products: ["GitHub", "GitHub Actions", "Microsoft Visual Studio Code", "Jaeger"]
+    entity_keys: ["campaign:polinrider"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    sourcing_note: "StepSecurity (analysis, hardening list) plus Jaeger's maintainers' own audit-log summary on GitHub (first-hand for the Jaeger facts) plus the AsyncAPI maintainer's issue text (first-hand for the account suspension and the trust-building pattern). The Jaeger facts are one observation reported twice. The July 12 date comes from Jaeger's audit log, which Jaeger says records a branch head only when it starts a workflow run, so earlier or shorter-lived pushes would not appear."
+    confidence: MEDIUM
+    classification_hint: { reliability: B, credibility: 2 }
+    novelty: "update-of:2026-11-15/polinrider-forged-commits-npm-hijacks-fake-recruiter"
+    recommended_record_type: "improvement (no re-float) or drop: the delta's primary was published 2026-11-26/27, before the window start, so it is not an in-window delta under recency rule 3; if the main agent still ships it, the changed defender action (item 4) and the July 12 timeline are what justify a record"
+    recency_note: "StepSecurity republish/update 2026-11-27T12:18:58Z (RSS pubDate); Jaeger maintainer comment 2026-11-26; AsyncAPI heads-up issue 2026-11-25T07:16Z. Window start ~2026-11-28T02:00Z, so the delta is roughly 14 h outside the window."
+    evidence:
+      - quote: "Jaeger's maintainers found the loader on the branches of three Jaeger pull requests from the same account. Two got it on October 19, in the same hours as AsyncAPI. The third carried it from July 12 to October 10. Jaeger's CI did not run it."
+        attribution: "StepSecurity"
+        source_url: "https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests"
+      - quote: "GitHub removed every pull request the account had opened, merged ones included, without telling the projects why."
+        attribution: "StepSecurity"
+        source_url: "https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests"
+      - quote: "The first-time-contributor options would not have stopped this account, which already had merged pull requests in CircuitVerse and Open Food Facts."
+        attribution: "StepSecurity"
+        source_url: "https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests"
+      - quote: "Requiring approval kept AsyncAPI's CI from running the payload."
+        attribution: "StepSecurity"
+        source_url: "https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests"
+      - quote: "The account did push a malware loader to pull request branches in this repository."
+        attribution: "Jaeger maintainers (GitHub issue #10279, opened by an AsyncAPI Generator maintainer)"
+        source_url: "https://github.com/jaegertracing/jaeger/issues/10279"
+      - quote: "The folder was opened in VS Code or an editor built on it (Cursor, Windsurf, VSCodium, Codespaces)."
+        attribution: "Jaeger maintainers (GitHub issue #10279, opened by an AsyncAPI Generator maintainer)"
+        source_url: "https://github.com/jaegertracing/jaeger/issues/10279"
+      - quote: "The infected commits are still fetchable from this repository by SHA, although no branch or PR points at them."
+        attribution: "Jaeger maintainers (GitHub issue #10279, opened by an AsyncAPI Generator maintainer)"
+        source_url: "https://github.com/jaegertracing/jaeger/issues/10279"
+    extended_notes: |
+      Also in the post, not worth a record on their own: StepSecurity says the wallet was still posting a server address about every 3 h 20 min on 2026-11-27 (the funding-wallet link to the AccuraSoftHire campaign is already in the entry); OpenSourceMalware tracker victims report the later stages read browser and macOS keychain secrets and modify editor app bundles to re-launch the loader. The account handle and wallet/IP values are indicator-class and deliberately left out of the recommended text. Heads-up issues went to Meshery, Jitsi Meet, Jaeger, stdlib, PipeCD and three others; Jitsi Meet, Floresta and Jaeger maintainers confirmed none of the merged pull requests carry the loader (StepSecurity). Public-sector relevance is thin: no merged code carried the loader, so downstream users of these projects are not exposed through this wave; the exposure is to maintainers' CI and contributor-branch checkouts.
+    borderline: true
+    borderline_reason: "Genuine but narrow delta (fourth project, July 12 earliest date, changed CI-hardening actions) whose primary predates the window and whose audience is mainly OSS maintainers; recommend an improvement record without float, or drop."
+cve_table:
+  - { cve: "CVE-2026-125812", product: "WP Rocket (WP Media), WordPress plugin", cvss: "9.8 (CVSS 3.1, Patchstack as CNA, AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H)", epss: 0.01012, kev: false, exploited: "yes, per Patchstack telemetry only (first attempt 2026-11-25T15:27Z); CISA ADP 'none' as of 2026-11-25T14:57Z", affected: "WP Rocket < 3.24.2 with 'LazyLoad for CSS background images' or 'Host Fonts Locally' enabled (both default off); CNA versions: 0 up to but excluding 3.24.2", fixed: "3.24.2 (vendor changelog 2026-11-19); 3.24.3 (2026-11-26) is the newest release listed", type: "unauthenticated RCE via remote-file fetch and PHP file write; CNA weakness CWE-22 path traversal", vector: "public admin-ajax.php action rocket_beacon (crafted beacon report)", auth: "none", source: "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/" }
+watchlist_sweep: null
+candidate_sources: []
+coverage_gaps:
+  - { source_id: "web.archive.org", reason: "Wayback snapshot 20261127133148 of the StepSecurity post was listed by the availability API but unreachable (WebFetch refuses the host; bridge extract connection-reset), so the 2026-11-26 original could not be diffed against the 2026-11-27 revision; delta measured against the store entry instead." }
+  - { source_id: "api.first.org", reason: "RECIPE NOTE: 'fetch_source.py url https://api.first.org/data/v1/epss?cve=<id>' falls through to a dead jina pool (all keys HTTP 402) and returns nothing; WebFetch on the same URL returns the JSON verbatim and works." }
+  - { source_id: "github.com", reason: "RECIPE NOTE: 'gh search issues' is refused (GraphQL blocked); 'gh api \"search/issues?q=<term>\"' works for discovery, and 'fetch_source.py extract <issue URL>' reads a public issue with its comments; 'gh api repos/<owner>/<repo>/issues/<n>' is refused for repos not attached to the session." }
+source_ledger:
+  - { id: "lead-1-wp-rocket-cve-2026-125812", tier: essential, attempted: true, transport: "extract + bridge url (cveawg) + WebFetch (EPSS) + WebSearch", horizon_hours: 26, in_horizon_items: 0, returned: 1, note: "primary dated 2026-11-27T13:48Z, ~12 h before window start; item returned borderline for recency" }
+  - { id: "lead-2-stepsecurity-polinrider", tier: essential, attempted: true, transport: "extract + RSS + gh api search + extract (GitHub issue)", horizon_hours: 26, in_horizon_items: 0, returned: 1, note: "update-of delta; primary predates window; returned borderline, recommend improvement-without-float or drop" }
