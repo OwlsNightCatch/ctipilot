@@ -21,7 +21,7 @@ immediate_action: null
 tags: [vulnerabilities, rce, auth-bypass, actively-exploited, cisa-kev, patch-available, ot-ics]
 regions: [global, europe]
 sectors: [retail]
-entities: []
+entities: ["product:danfoss-ak-sm-800a"]
 techniques: [T1190, T1059]
 affected_products: ["Danfoss AK-SM 800A"]
 cves:
@@ -73,6 +73,10 @@ sources:
     publisher: "Danfoss"
     date: "2025-08-01"
     role: corroborating
+  - url: "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"
+    publisher: "Danfoss (DSA-2026-12-01)"
+    date: "2026-11-20"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "The application accepts a specially crafted authentication request containing a generated 'code of the day.'"
@@ -90,7 +94,8 @@ verification: multi-source
 sourcing_note: >
   Claroty Team82 is the source for the three flaws and describes CVE-2025-41450 as giving a fully authenticated administrative session, while Danfoss's advisory DSA-2025-03-01 and CISA's catalogue describe a web report, and both are carried as the sources word them. The CVE identifiers are 2025-dated because Danfoss published its advisories on 2025-03-24 and 2025-08-01, the scores for the two post-authentication flaws are Danfoss's 8.7 and 6.8 against Claroty's v3 7.6 and 5.4, and the attack-vector ratings follow Danfoss's CVE records, which require user interaction.
 confidence: medium
-references: []
+references:
+  - 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack
 deep_dive: false
 deep_dive_category: null
 org_triage: null
@@ -99,7 +104,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Upgrade Danfoss AK-SM 800A refrigeration system managers to firmware R4.3.1 (build 4.2 closes CVE-2025-41450 alone) on every deployment, and where that cannot happen immediately take the management interface off the public internet, treating the thousands of internet-exposed devices Claroty found as a priority, because CISA lists CVE-2025-41450 as exploited."
+  - "Upgrade every Danfoss AK-SM 800A refrigeration system manager to firmware R4.3.1 or later, because CISA lists CVE-2025-41450 as exploited; the upgrade does not close the unauthenticated stack overflow CVE-2026-129713, which no released firmware, 5.4.0 included, fixes, so an upgraded unit still has to come off the public internet."
 updates:
   - at: "2026-08-28T15:00:00Z"
     run_id: 2026-08-28T1500Z-audit
@@ -128,6 +133,15 @@ updates:
       exposes internal IP addresses, usernames and store names, while Claroty reports a full administrative session.
       Danfoss fixed it in build 4.2.
     fields: [title, headline, summary, priority, tags, sectors, cves, sources, evidence, verification, sourcing_note, actions, body, updated_at]
+  - at: "2026-11-29T14:50:36Z"
+    run_id: 2026-11-29T1406Z-audit
+    type: correction
+    summary: >
+      Firmware R4.3.1 or later is no longer a safe endpoint: Danfoss's advisory of 2026-11-20 leaves AK-SM
+      8xxA firmware 5.4.0 and earlier with the unauthenticated stack overflow CVE-2026-129713 until 5.5.x,
+      so an upgraded unit still has to come off the internet; CISA's alert also lists CVE-2023-25914 and
+      CVE-2023-25915.
+    fields: [entities, references, sources, actions, body]
 migrated_from: null
 ---
 
@@ -139,8 +153,12 @@ CVE-2025-41450 is a hidden, undocumented "code-of-the-day" authentication mechan
 
 **Exposure:** an AK-SM 800A on firmware before build 4.2 (CVE-2025-41450) or before R4.3.1 (CVE-2025-41451 and CVE-2025-41452) whose management interface is reachable from the internet; Claroty found thousands of publicly accessible management interfaces through public internet-scan platforms ([Claroty Team82, 2026-08-09](https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers)), and Danfoss lists the affected range of CVE-2025-41450 as prior to version 4.2 ([Danfoss, 2025-03-24](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01)) and that of the two post-authentication flaws as prior to 4.3.1 ([Danfoss, 2025-08-01](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-08-01/)).
 
-**Defender takeaway:** upgrade to firmware R4.3.1 or later (build 4.2 closes only CVE-2025-41450) and take the management interface off the public internet where the upgrade cannot happen at once; CISA lists CVE-2025-41450 as exploited without naming a campaign ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)).
+**Defender takeaway:** firmware R4.3.1 or later closes these flaws, but no released firmware, 5.4.0 included, closes the unauthenticated stack overflow CVE-2026-129713 ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)), so keep the management interface off the public internet; CISA lists CVE-2025-41450 as exploited without naming a campaign ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)).
 
 ## Update — 2026-11-26T05:07:00Z
 
 CISA added CVE-2025-41450 to its Known Exploited Vulnerabilities catalogue on 2026-11-25 ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)); the catalogue describes an improper authentication flaw that could allow an attacker to generate a web report exposing sensitive information, including internal IP addresses, usernames and store names, and names no campaign, actor or victim ([CISA KEV catalogue, 2026-11-25](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)). Danfoss's advisory DSA-2025-03-01 gives the flaw CVSS 8.2, affected as AK-SM 8xxA series prior to version 4.2 and fixed by patch 4.2 ([Danfoss, 2025-03-24](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01)).
+
+## Correction — 2026-11-29T14:50:36Z
+
+CISA's alert of 2026-11-25 lists two older AK-SM 800A flaws beside CVE-2025-41450, CVE-2023-25914 and CVE-2023-25915 ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)). Danfoss's advisory of 2026-11-20 adds an unauthenticated stack-based buffer overflow, CVE-2026-129713 (CVSS 9.3), in AK-SM 8xxA firmware 5.4.0 and earlier, to be fixed in an upcoming 5.5.x release, so firmware R4.3.1 or later is no longer a safe endpoint on its own; Danfoss's mitigation is to avoid internet exposure and reach the units only through a secure VPN or protected network ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)).

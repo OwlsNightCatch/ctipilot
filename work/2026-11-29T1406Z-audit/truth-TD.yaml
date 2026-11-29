@@ -1,0 +1,84 @@
+batch: TD
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-11-29T14:12:03Z'
+  ended: '2026-11-29T14:34:31Z'
+entries:
+- entry: 2026-11-11/vates-xen-orchestra-vsa-2026-062-auth-bypass-exploited
+  verdict: imprecision
+  findings:
+  - code: F8
+    claim_id: e89a9eedbe
+    where: cves[CVE-2026-133469].status, tags, body (no KEV statement anywhere in the entry)
+    defect: 'The entry carries no KEV statement: cves[].status is [exploited, poc-public, patch-available] and tags omit cisa-kev, although the entry''s last record (2026-11-24T04:29Z) predates the listing. The Vates advisory itself was also revised on 2026-11-25 (page header: Published 2026-11-10, Updated 2026-11-25; title now carries the CVE id).'
+    ground_truth: 'CISA KEV (catalogVersion 2026.11.27): cveID CVE-2026-133469, vendorProject Vates, product Xen Orchestra, vulnerabilityName "Vates Xen Orchestra Improper Validation of Specified Type of Input Vulnerability", dateAdded 2026-11-25, dueDate 2026-11-28, knownRansomwareCampaignUse "Unknown"; shortDescription: "...bypass authentication and perform actions with administrative privileges via a specially crafted authentication token containing an empty JSON object."'
+    ground_truth_url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+    fix: Record the 2026-11-25 KEV listing through a changelog record (add cisa-kev to cves[].status and tags, cite the catalogue/CISA alert) and re-evaluate priority against the high bar now that the exploitation is federally tracked.
+  length_note: null
+- entry: 2026-11-17/optimjack-poisoned-vendor-scripts-skimmer-iphone-router
+  verdict: imprecision
+  findings:
+  - code: F9
+    claim_id: dea0ed87bd
+    where: sourcing_note ("the two times are reported separately and not reconciled"), body section 2026-11-24 ("tells customers the exposure window is 07:51 to 22:24 UTC"), actions[2]
+    defect: 'Publisher revision after the last record (2026-11-25T04:47Z): Optimizely''s public account of 2026-11-25 (published 10:38Z) now reconciles the two times and shows exposure began before 07:51 UTC for some projects. The entry still treats 07:51 to 22:24 UTC as Optimizely''s window and Report URI''s 04:21 UTC as an unexplained earlier sighting. The same account also adds root cause (legacy free-trial sign-up flow, brute-forced real user addresses, impersonation feature removed), Mandiant engaged, no confirmed card or crypto loss, and no reports of an infected device.'
+    ground_truth: Timeline row "Nov. 16, 01:20 | Early test code lands in a small number of projects, one in production at 03:54." and "Each affected project was exposed from its first malicious change until we cleaned it, by 22:24 UTC on Nov. 16 at the latest."; also "The attacker found a flaw in a legacy free-trial sign-up flow which has now been shut down." and "So far, we've had no reports of an infected device."
+    ground_truth_url: https://www.optimizely.com/field-notes/articles/web-experimentation-security-incident-update
+    fix: 'Add an update or improvement record citing the 2026-11-25 Optimizely account: state that early test code reached production at 03:54 UTC (matching Report URI 04:21), that the main attack began 07:51 UTC, drop the "not reconciled" sentence, and widen actions[2] to review transactions from the first malicious change rather than only 07:51 to 22:24 UTC.'
+  - code: F8
+    claim_id: 9ab5ec5d47
+    where: cves[CVE-2026-132224].cvss (null)
+    defect: cvss is null although the entry's own sourcing_note relies on the CNA record for the authentication requirement and that record publishes a score.
+    ground_truth: 'CVE record CVE-2026-132224 (CNA MITRE, dateUpdated 2026-11-25): cvssV4_0 baseScore 7.1, vectorString CVSS:4.0/AV:N/AC:H/AT:N/PR:L/UI:N/VC:N/VI:H/VA:N/SC:H/SI:H/SA:N, CWE-642; affected "Web Experimentation ... lessThan 2026-11-17".'
+    ground_truth_url: https://www.cve.org/CVERecord?id=CVE-2026-132224
+    fix: Set cvss to "7.1 (CVSS 4.0)" (and cite the record) or state in sourcing_note why no score is carried.
+  length_note: null
+- entry: 2026-11-18/drupal-core-critical-release-2026-11-18-psa-2026-11-16
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: db6f838226
+    where: 'body, Defender takeaway: "check user 1, the administrators and settings.php, since patching does not undo a takeover ([Drupal Security Team, 2026-11-25])" (low confidence)'
+    defect: The clause is bound to SA-CORE-2026-019, which names only the user 1 account (and a link to its "site got hacked" guide); it does not mention the administrators list or settings.php. Those checks come from StepSecurity.
+    ground_truth: 'SA-CORE-2026-019: "Check your site logs for unauthorized access, especially unexpected changes to or by the user 1 account." and "Ensure the user 1 email address is set to something you control, and consider resetting user 1''s password." StepSecurity: "Changes to settings.php, the install time, and user 1." and "review all administrator accounts."'
+    ground_truth_url: https://www.drupal.org/sa-core-2026-019
+    fix: Cite SA-019 for user 1 and StepSecurity (https://www.stepsecurity.io/blog/fail2install-cve-2026-132165) for the administrators and settings.php checks.
+  - code: F4
+    claim_id: 41d1de9dfd
+    where: 'body, section "Update 2026-11-26T05:06:50Z": "and the newer flaw is not on the list"; summary says only that "CISA listed CVE-2026-132165 as exploited on 2026-11-24" (low confidence, stale statement)'
+    defect: 'The 11-26 sentence is false as a standing statement: CVE-2026-136716 was added to KEV on 2026-11-27. The 2026-11-28 Improvement says so, but the superseded sentence was left in place and the summary was not extended to the second listing (cves[] and tags are already right).'
+    ground_truth: 'CISA KEV: CVE-2026-136716, Drupal Core, "Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability", dateAdded 2026-11-27, notes https://www.drupal.org/sa-core-2026-019; CISA alert of 2026-11-27 lists it among three additions. (Lead confirmed: ids CVE-2026-132165 = SA-CORE-2026-017, CVE-2026-132166 = SA-CORE-2026-018, CVE-2026-136716 = SA-CORE-2026-019 as printed on Drupal''s pages; CVE-2026-132165 dateAdded 2026-11-24.)'
+    ground_truth_url: https://www.cisa.gov/news-events/alerts/2026/11/27/cisa-adds-three-known-exploited-vulnerabilities-catalog
+    fix: Edit the 11-26 sentence in place (the newer flaw was added on 2026-11-27) and add the second KEV listing to the summary, each declared in a record.
+  length_note: null
+- entry: 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-20/mitel-openscape-4000-misa-2026-0013-unauth-cvss-10
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-26/1password-employee-github-account-backend-compromise
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-27/softwareok-q-dir-desktopok-tampered-installers-python-rat
+  verdict: imprecision
+  findings:
+  - code: F9
+    claim_id: 6aaf467629
+    where: summary ("the vendor's pages carry no notice as of 2026-11-27"), sourcing_note ("SoftwareOK's pages are cited only for release dates and for the absence of a notice"), body paragraph 3
+    defect: 'The entry cites SoftwareOK''s history pages only for dates and reports vendor silence, but the same pages carry vendor statements about exactly the affected releases that contradict ASEC''s account and are not surfaced: Q-Dir 12.84 and 12.85 are described as releases forced by a Windows false-positive alert with no virus present.'
+    ground_truth: 'Q-Dir history: "New in version 12.84 // 13 November 2026 - Update necessitated by a false-positive virus alert on the MS Windows. - Performed solely for security reasons, even though no virus was actually present." and "New in version 12.85 // 21 November 2026 - Update necessitated by a false-positive virus alert on the MS Windows."; DesktopOK history: "New in version 12.85 // 19 November 2026 - Minor fixes for the desktop UI and an auto-update issue".'
+    ground_truth_url: https://www.softwareok.com/?seite=Freeware/Q-Dir/History
+    fix: 'Add a Contradiction line: the vendor''s release notes for 12.84 and 12.85 attribute those releases to false-positive Windows alerts and say no virus was present, while ASEC reports tampered installers for these versions; also note the vendor''s notes show antivirus detections from at least 2026-11-13.'
+  length_note: null
+- entry: 2026-11-28/hunt-io-open-directories-swiss-tax-office-ntds-ifm
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap
+  verdict: clean
+  findings: []
+  length_note: null

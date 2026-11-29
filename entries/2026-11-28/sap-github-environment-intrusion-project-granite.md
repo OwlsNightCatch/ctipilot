@@ -43,10 +43,6 @@ sources:
     publisher: "SecurityWeek"
     date: "2026-11-27"
     role: corroborating
-  - url: "https://www.wiwo.de/unternehmen/it/hackerangriff-auf-sap-warum-der-vorfall-auf-github-alarmiert/100273346.html"
-    publisher: "WirtschaftsWoche"
-    date: "2026-11-27"
-    role: corroborating
   - url: "https://www.efk.admin.ch/en/audit/dti-key-project-superb-finance-project/"
     publisher: "Swiss Federal Audit Office (EFK)"
     date: "2023-05-10"
@@ -85,10 +81,6 @@ evidence:
   - quote: "None of the reports indicate that tampered code was incorporated into software delivered to SAP customers."
     publisher: "SecurityWeek"
     source_url: "https://www.securityweek.com/sap-confirms-cyberattack-source-code-reportedly-compromised/"
-  - quote: "Whether customers must act, SAP has so far left open."
-    original: "Ob Kunden aktiv werden müssen, ließ SAP bisher offen."
-    publisher: "WirtschaftsWoche"
-    source_url: "https://www.wiwo.de/unternehmen/it/hackerangriff-auf-sap-warum-der-vorfall-auf-github-alarmiert/100273346.html"
 verification: multi-source
 sourcing_note: >
   Three first-hand strands exist: SAP's own statement (quoted by BleepingComputer and dpa; no SAP-hosted page was found), DER SPIEGEL's insider and internal memo, and Handelsblatt's company circles, plus a letter that dpa saw in part; the other outlets restate them. DER SPIEGEL's article is paywalled, so its token-theft, source-code and AI claims were read only through relays. The containment steps (restricted GitHub access, paused workflows, replaced signing keys) are attributed to Handelsblatt by heise and others, but the Handelsblatt text readable now does not contain them and SAP has not confirmed them. SAP confirmed suspicious activity and an incident, not an attack, and it did not address token theft, code copying or modification, or the AI possibility, which comes from SPIEGEL's company sources. No source says SPIEGEL's memo and dpa's letter are one document.
@@ -103,16 +95,28 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions: []
-updates: []
+updates:
+  - at: "2026-11-29T14:37:44Z"
+    run_id: 2026-11-29T1406Z-audit
+    type: correction
+    summary: >
+      The WirtschaftsWoche quotation that SAP left open whether customers must act is not on the cited
+      page and is removed with its source; the open question rests on BleepingComputer. Handelsblatt is
+      credited with its own company sources for the Project Granite name.
+    fields: [sources, evidence, body]
 migrated_from: null
 ---
 
 SAP told BleepingComputer and dpa that it identified suspicious activity, promptly took the necessary measures to protect its customers, and found no evidence of unauthorized access to customer business data on the investigation to date; it gave no vector, actor, discovery date or list of affected systems ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/); [tagesschau.de, 2026-11-27](https://www.tagesschau.de/wirtschaft/unternehmen/sap-hacker-angriff-100.html); [Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)). A letter that dpa saw in part places the activity within SAP's platform for developer productivity and software delivery on GitHub and asks staff to check whether they must change credentials (translated from German) ([tagesschau.de, 2026-11-27](https://www.tagesschau.de/wirtschaft/unternehmen/sap-hacker-angriff-100.html)). Handelsblatt, citing company circles, says SAP detected the incident the week before and that software development was attacked (translated from German) ([Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)).
 
-Reported by media from internal sources and not confirmed by SAP: DER SPIEGEL's insider says the attacker stole authentication tokens of SAP employees and used them to copy and also modify SAP source code on GitHub, and that the attackers may have had help from AI systems; heise, relaying Handelsblatt, reports that SAP restricted access to GitHub, stopped automated processes in software development and replaced signing keys; BleepingComputer, Handelsblatt and heise add that, according to SPIEGEL, SAP tracks the incident internally as Project Granite, a name SAP has not confirmed ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/); [DER SPIEGEL, 2026-11-26](https://www.spiegel.de/netzwelt/sap-wird-opfer-von-hackerangriff-a-6648b5ce-5d74-48dc-86ea-9469705bb91d); [heise online, 2026-11-27](https://www.heise.de/news/IT-Vorfall-bei-SAP-Entwicklungssysteme-betroffen-11539973.html); [Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)). SecurityWeek notes that none of the reports indicate tampered code reached software delivered to SAP customers, and WirtschaftsWoche that SAP has left open whether customers must act ([SecurityWeek, 2026-11-27](https://www.securityweek.com/sap-confirms-cyberattack-source-code-reportedly-compromised/); [WirtschaftsWoche, 2026-11-27](https://www.wiwo.de/unternehmen/it/hackerangriff-auf-sap-warum-der-vorfall-auf-github-alarmiert/100273346.html)). SAP is part of the Swiss public sector's estate: the Federal Audit Office says the federal administration runs SAP R/3, supported until the end of 2027 and being replaced with S/4HANA, and Inside IT reports an existing S/4HANA landscape in the canton of Zurich's administration; no Swiss impact is reported ([EFK, 2023-05-10](https://www.efk.admin.ch/en/audit/dti-key-project-superb-finance-project/); [Inside IT, 2026-11-27](https://www.inside-it.ch/zuercher-finanzverwaltung-vergibt-auftrag-fuer-sap-migration-20261127)).
+Reported by media from internal sources and not confirmed by SAP: DER SPIEGEL's insider says the attacker stole authentication tokens of SAP employees and used them to copy and also modify SAP source code on GitHub, and that the attackers may have had help from AI systems; heise, relaying Handelsblatt, reports that SAP restricted access to GitHub, stopped automated processes in software development and replaced signing keys; BleepingComputer and heise add that, according to SPIEGEL, SAP tracks the incident internally as Project Granite ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/); [DER SPIEGEL, 2026-11-26](https://www.spiegel.de/netzwelt/sap-wird-opfer-von-hackerangriff-a-6648b5ce-5d74-48dc-86ea-9469705bb91d); [heise online, 2026-11-27](https://www.heise.de/news/IT-Vorfall-bei-SAP-Entwicklungssysteme-betroffen-11539973.html)), a name Handelsblatt gives from its own company sources ([Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)) and SAP has not confirmed. SecurityWeek notes that none of the reports indicate tampered code reached software delivered to SAP customers ([SecurityWeek, 2026-11-27](https://www.securityweek.com/sap-confirms-cyberattack-source-code-reportedly-compromised/)). SAP is part of the Swiss public sector's estate: the Federal Audit Office says the federal administration runs SAP R/3, supported until the end of 2027 and being replaced with S/4HANA, and Inside IT reports an existing S/4HANA landscape in the canton of Zurich's administration; no Swiss impact is reported ([EFK, 2023-05-10](https://www.efk.admin.ch/en/audit/dti-key-project-superb-finance-project/); [Inside IT, 2026-11-27](https://www.inside-it.ch/zuercher-finanzverwaltung-vergibt-auftrag-fuer-sap-migration-20261127)).
 
 **Exposure:** organisations that consume SAP-delivered code, packages or updates, or verify SAP signatures; SAP has said nothing on which artifacts or keys are in scope, and no source says delivered software is affected ([SecurityWeek, 2026-11-27](https://www.securityweek.com/sap-confirms-cyberattack-source-code-reportedly-compromised/)).
 
 **Detection:** the reported behaviour is use of stolen employee tokens against a source-control platform; for SAP customers the observable is on their side of the boundary, namely the provenance of SAP-delivered artifacts and any signing-key change in SAP's own communications.
 
 **Defender takeaway:** SAP customers should watch SAP's own security communications for which artifacts or signing keys are in scope and verify any key change through SAP's channel; no customer action has been published, and SAP declined to say whether customers pulling SAP code from GitHub should act ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/)). For your own pipelines, 1Password disclosed on 2026-11-25 an intrusion through an employee's corporate GitHub account ([1Password, 2026-11-25](https://1password.com/blog/update-on-nov-2026-security-incident)); review how employee tokens reach source control and CI.
+
+## Correction — 2026-11-29T14:37:44Z
+
+The WirtschaftsWoche article earlier cited for SAP leaving open whether customers must act does not carry that statement in its readable text, and it is no longer cited; the open question rests on BleepingComputer, which reports that SAP declined to say whether customers pulling SAP code from GitHub should act ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/)). Handelsblatt gives the Project Granite name from its own company sources, not from SPIEGEL ([Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)).

@@ -336,6 +336,15 @@ updates:
       the second half of the chain Dream Research described, and lists a later hotfix in every train that fixes the kernel flaw as
       well as the PHP flaws.
     fields: [headline, summary, updated_at, cves, sources, evidence, sourcing_note, actions, body]
+  - at: "2026-11-29T14:36:26Z"
+    run_id: 2026-11-29T1406Z-audit
+    type: correction
+    internal: true
+    summary: >
+      Citation placement on the Exposure line: the product and interface scope (PAN-OS firewalls and
+      Panorama, management web interface) is cited to the CVE-2026-109618 advisory, which states it;
+      PAN-SA-2026-0015 keeps only the internet-reachability clause it carries.
+    fields: [body]
 migrated_from: null
 ---
 
@@ -345,7 +354,7 @@ The advisory says active exploitation has been observed against the management i
 
 All twenty hotfixes are released ([Palo Alto Networks, 2026-10-30](https://security.paloaltonetworks.com/json/CVE-2026-109618)). Palo Alto's bulletin PAN-SA-2026-0015 of 2026-11-24, labelled Informational, says exploitation of the kernel flaw CVE-2026-46300 has been observed against internet-exposed management interfaces and that the only known way to exploit it is PHP2Shell first, so a PHP2Shell hotfix protects against that chain; it lists a later hotfix in every train that also fixes the kernel flaw, to install at the next maintenance interval where management access is restricted and immediately, with access restricted, where it is internet-reachable ([Palo Alto Networks, 2026-11-24](https://security.paloaltonetworks.com/PAN-SA-2026-0015)).
 
-**Exposure:** every PAN-OS firewall and Panorama appliance below its train's hotfix through its management web interface; it is reachable from the internet where the management port, or a dataplane interface with a management profile, answers from outside the administrator range ([Palo Alto Networks, 2026-11-24](https://security.paloaltonetworks.com/PAN-SA-2026-0015)).
+**Exposure:** every PAN-OS firewall and Panorama appliance below its train's hotfix through its management web interface ([Palo Alto Networks, 2026-10-30](https://security.paloaltonetworks.com/CVE-2026-109618)); it is reachable from the internet where the management port, or a dataplane interface with a management profile, answers from outside the administrator range ([Palo Alto Networks, 2026-11-24](https://security.paloaltonetworks.com/PAN-SA-2026-0015)).
 
 **Detection:** in management-plane web access logs, very large multipart POST requests from outside the administrator range ([Dream Research, 2026-10-29](https://dreamgroup.com/blog/chained-php2shell-exploit-roots-25-servers)). A hotfix does not remove an attacker already in: on an interface that was internet-reachable and unpatched, look for a PHP file nobody deployed in a web-reachable directory of the management web server, a systemd service or rc.local entry that starts scripts from a hidden directory under /usr/local/lib, and outbound SSH from the management plane; in directory logs, bulk LDAP enumeration and password-spray bursts against all users, launched from the firewall management server ([Dream Research, 2026-10-29](https://dreamgroup.com/blog/chained-php2shell-exploit-roots-25-servers)).
 

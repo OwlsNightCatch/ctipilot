@@ -1,0 +1,164 @@
+batch: TF
+model: "Sonnet 5.5 (`claude-sonnet-5-5`)"
+timestamps: {started: "2026-11-29T14:12:03Z", ended: "2026-11-29T14:32:36Z"}
+claims_in_scope: 275
+claims_verdicts: {ok: 257, F4: 10, F3: 2, unreadable: 6}
+claims_file: work/2026-11-29T1406Z-audit/truth-TF.claims.yaml
+entries:
+  - entry: 2026-10-22/pan-os-panorama-php2shell-mgmt-interface-no-fixed-release
+    verdict: imprecision
+    findings:
+      - code: F3
+        claim_id: 86b9ccc7a7
+        where: "body, **Exposure:** line, citation to PAN-SA-2026-0015"
+        defect: "'**Exposure:** every PAN-OS firewall and Panorama appliance below its train's hotfix through its management web interface; it is reachable from the internet where the management port, or a dataplane interface with a management profile, answers from outside the administrator range ([Palo Alto Networks, 2026-11-24](.../PAN-SA-2026-0015))' (low confidence). The citation terminates a clause whose first half (Panorama in scope, 'management web interface', 'below its train's hotfix' for the PHP flaws) is carried only by the CVE-2026-109618 advisory."
+        ground_truth: "PAN-SA-2026-0015 says only: 'If your management interface (or a dataplane interface with a management profile attached) is reachable from the internet, upgrade immediately and restrict access to trusted internal IP addresses.' It has no affected-product table, does not mention Panorama (the entry's own 2026-11-27 section says so), and says 'management interface', not 'management web interface'. 'This issue strictly affects the management web interface' and 'applicable to PAN-OS software on PA-Series and VM-Series firewalls and on Panorama (virtual and M-Series)' are on the CVE-2026-109618 advisory."
+        ground_truth_url: "https://security.paloaltonetworks.com/PAN-SA-2026-0015"
+        fix: "Cite the CVE-2026-109618 advisory for the product/interface scope and keep PAN-SA-2026-0015 for the internet-reachable management/dataplane-profile clause (or split the sentence)."
+    length_note: null
+    notes:
+      - "Everything else verified against fresh fetches: advisory table and fixed builds (20 hotfixes), CVSS-B 9.2/7.7, advisory JSON timeline (last entry 2026-10-29T23:54Z, no later revision), PAN-SA-2026-0015 (Informational, zero CVSS block, fixed-build list matches the entry exactly, exploitation block verbatim), KEV (CVE-2026-109618/109619 added 2026-10-26, CVE-2026-46300 added 2026-10-28, forensicTriage Yes), Dream Research report (25 servers, 24 web shells, 22 parked, artefacts, CL-UNK-1280 relayed), Unit 42 brief."
+      - "Publisher revisions noted and left (no contradiction): Unit 42 brief updated 2026-11-19 (PHP project's 18-vulnerability release); Dream page metadata date 2026-11-05 with unchanged 'Updated: October 29, 2026' text."
+      - "Unreadable (6 claim rows across the batch; here 165e3e9491 plus the 2026-10-27 Wayback evidence quote 'Very limited exploitation has been observed...'): web.archive.org content is egress-blocked for every transport and WebFetch refuses the host; the availability API confirms snapshot 20261027171028 exists. Superseded-state claims c5d60a0b4c, 7fccfd731c, da4cd31a33 (CVSS-B 8.7/7.1 of the 2026-10-24 revision), 64fed88144 (the 'not aware of malicious exploitation' wording of 2026-10-23..27) cannot be re-read on the live page; the vendor timeline corroborates the revision events."
+      - "Main analysis 545 words, headline 117 characters (both within bounds). Techniques all active in the pinned ATT&CK v20.1 and supported by Dream's description."
+  - entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    verdict: factual-error
+    findings:
+      - code: F4
+        claim_id: 56fefa7b84
+        where: "section 2026-11-20T05:12:29Z (and record summary b2cca7ce01: 'announces fixes without dates')"
+        defect: "'Elastic plans fixes in 8.19.26, 9.4.10, 9.5.7 and 9.6.0 with a bundled JDK 27.0.1.1+4 and gives no dates' - Elastic has since released fixes; the entry (last record 2026-11-26) still presents them as planned and never lists Elastic among the fixed vendors."
+        ground_truth: "Elastic's security post was revised to version 9 on 2026-11-24T13:11Z (thread title now 'Elasticsearch, Logstash 8.19.26, 9.4.10, 9.5.7 and Elastic Cloud Enterprise 3.8.7, 4.2.2 ... Security Update (ESA-2026-vpcg-q2wh)'): 'The issue is resolved in Elasticsearch / Bundled JDK ... versions 8.19.26, 9.4.10, and 9.5.7.' and 'The issue is resolved in Elastic Cloud Enterprise ... versions 3.8.7 and 4.2.2.' 9.6.0 is not on the page ('Later releases also include the fix')."
+        ground_truth_url: "https://discuss.elastic.co/t/391703.json (post version 9, updated_at 2026-11-24T13:11:36Z); rendered page https://discuss.elastic.co/t/java4shell-remote-code-execution-rce-vulnerability-cve-2026-114938/391703"
+        fix: "Record the Elastic fix (Elasticsearch/Logstash 8.19.26, 9.4.10, 9.5.7; ECE 3.8.7, 4.2.2, revision of 2026-11-24) through a changelog record, replace 'plans fixes... no dates', add to cves[].fixed."
+      - code: F4
+        claim_id: b1bbdcf250
+        where: "section 2026-11-22T14:51:49Z (and record summary f49bdf41bc)"
+        defect: "'Atlassian ... will release out-of-cycle patches once Temurin releases are available, and gives an interim JVM mitigation' - Atlassian has since released fixed Data Center versions, including Jira and Confluence, two of the six pre-auth products named in the headline and title."
+        ground_truth: "Atlassian's post (description 'Wednesday November 25, 2026 update'): 'The following versions have been released: Bamboo Data Center: 10.2.27, 12.1.14, 13.0.2; Bitbucket Data Center: 9.4.28, 10.2.10, 10.5.3; Confluence Data Center: 9.2.30, 10.2.22 (Confluence 11.1.0 to follow next week); Crowd Docker Images; Jira Data Center: 10.3.28, 11.3.14; Jira Service Management Data Center: 10.3.28, 11.3.14.' Critical security advisory announced for Tuesday 2026-12-01."
+        ground_truth_url: "https://community.atlassian.com/forums/discussion/3317765/data-center-mitigations-for-cve-2026-114938"
+        fix: "Add a changelog record: Atlassian Data Center fixed versions released 2026-11-25; drop the 'will release' wording; add to cves[].fixed and the Defender takeaway (Jira/Confluence DC: upgrade to the fixed builds)."
+      - code: F4
+        claim_id: 6500ebb609
+        where: "section 2026-11-20T05:12:29Z, Broadcom Tanzu sentence (low confidence)"
+        defect: "'...Foundation Core 3.1.19, 3.3.10 and 11.0.3, where the identity service and CredHub carry an affected Java 25 runtime that Tanzu has not yet confirmed from the bill of materials' - superseded by Broadcom's advisory updated 2026-11-27."
+        ground_truth: "TNZ-2026-1107 (updated 2026-11-27): Tanzu products table lists Foundation Core as 'Before 3.1.19 and 3.3.11, and all 11.0 releases to date (UAA and CredHub with Java 25.0.4.1 or 25.0.5.0.3 ...)' fixed in '3.1.19, 3.1.20, 3.3.11'; 'A fixed Foundation Core 11.0 release is not available yet.' (Broadcom's own history still records 11.0.3 and 3.3.10 as released on 2026-11-19; 3.1.20 and 3.3.11 on 2026-11-27.)"
+        ground_truth_url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39639"
+        fix: "Correct to the current table (3.1.19/3.1.20/3.3.11; no fixed 11.0; UAA and CredHub confirmed on affected Java 25) or drop the Foundation Core detail."
+      - code: F3
+        claim_id: c54869e6b8
+        where: "section 2026-11-21T04:38:58Z, Siemens SSA-272816 clause"
+        defect: "'Industrial Edge Management Pro and Virtual, where Siemens' immediate measure is to block direct internet access or shut the instances down ([Siemens ProductCERT, 2026-11-18](.../ssa-272816.html))' - the cited advisory no longer says 'shut down'."
+        ground_truth: "SSA-272816 V1.1 (2026-11-23, 'Adjusted Mitigation section'): the only mitigation is 'Block direct internet access to IEM Pro / IEM Virtual. IEMs should not be directly accessible from the Internet without restrictions. Inbound access should be limited to authorized sources through appropriate firewall rules, while outbound Internet connectivity should remain enabled for IEM Pro.' Affected: Industrial Edge Management Pro V1, Pro V2 and Virtual, no fix."
+        ground_truth_url: "https://cert-portal.siemens.com/productcert/html/ssa-272816.html"
+        fix: "Restate the mitigation per V1.1 (restrict inbound access with firewall rules; keep outbound open for IEM Pro) and cite the revision date."
+      - code: F8
+        claim_id: 3a820aa731
+        where: "section 2026-11-22T04:45:27Z, Mitel sentence (low confidence, omission after publisher revision)"
+        defect: "Entry lists Mitel only as 'still investigating MiCollab, MiVoice Business and OpenScape 4000' from its first advisory; no affected Mitel product is recorded."
+        ground_truth: "MISA-2026-0014 revision 2.0 (last updated 2026-11-24) adds 'Mitel Performance Analytics | Affected | 3.6.0 to 3.6.4 | Planned update for v3.6.5. Workaround available' and keeps MiCollab, MiVoice Business, OpenScape 4000 as Investigating."
+        ground_truth_url: "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0014"
+        fix: "Add Mitel Performance Analytics 3.6.0-3.6.4 (update planned in 3.6.5, workaround in KB) to the vendor-status paragraph."
+    length_note: null
+    notes:
+      - "Verified against fresh fetches: Oracle CSPU (8.1, High AC, credits Albert Yang and Quang Luong of Calif.io, affected builds), OpenJDK advisory, Calif write-up (read from the raw HTML; the extract drops the 'landing position', 'holding back', hardware, and mitigation passages), Tenable FAQ (fixed builds, GreyNoise as of Nov 18, VulnCheck, Immersive), NCSC.ch hub post 13198 (verbatim 'does not establish malicious exploitation'), BACS (German originals), CISA alert, Talos, Upwind, Equixly, Cisco v1.4, Fortinet FG-IR-26-278, HPE HPESBNW05193 (revision 1, status Investigating), Citrix, Keycloak, Ubuntu, Debian DSA-6639-1/DLA-4917-1/tracker, PAN CVE-2026-114938, Siemens SSA-810379 V1.1. CVE-2026-114938 is not in the KEV catalogue version 2026.11.27."
+      - "Unreadable: 9039dd9b19 (the 'as of 2026-11-18 Red Hat and Ubuntu had no fix' text was removed from Tenable's page by its own 2026-11-19 update; the entry's 2026-11-22 section already supersedes it)."
+      - "Main analysis 546 words, headline 113 characters."
+  - entry: 2026-11-23/ghostscript-cve-2026-125396-upload2shell-sandbox-escape
+    verdict: clean
+    findings: []
+    length_note: null
+    notes:
+      - "All 19 claims verified (VulnCheck CNA text and CVSS 4.0 8.5 AV:L, THN, pwn.ai write-up, Debian tracker: bookworm 10.0.0~dfsg-11+deb12u9 and trixie 10.05.1~dfsg-1+deb13u2 fixed with DLA-4914-1/DSA-6516-1, USN-8949-1 lists seven releases and 'No CVE number'). Ubuntu's own CVE-2026-125396 tracker page still shows 'Needs evaluation'; the entry's sourcing_note already attributes the Ubuntu status to pwn.ai and USN-8949-1. Debian tracker now also lists trixie 10.05.1~dfsg-1+deb13u3 as fixed (later build; the entry names the first fixed build)."
+      - "Main analysis 531 words, headline 112 characters."
+  - entry: 2026-11-24/symantec-ai-authored-powershell-toolkit-iis-webshell-dns
+    verdict: imprecision
+    findings:
+      - code: F4
+        claim_id: 38cbd020f2
+        where: "headline (low confidence)"
+        defect: "'Symantec: 41 AI-authored PowerShell modules ran under an IIS web shell and exfiltrated through DNS lookups' states AI authorship as fact; the title says 'likely AI-authored', the body says 'it calls no signal conclusive'."
+        ground_truth: "'a toolkit ... with multiple traits that suggest it was written, or at least assisted, by an AI model'; 'None of these signals is conclusive on its own, but taken together they fit AI-assisted or AI-generated authorship better than they fit bespoke attacker tooling. We could not identify which model may have been used.'"
+        ground_truth_url: "https://www.security.com/threat-intelligence/african-stock-exchange-ai-assisted-attack"
+        fix: "Hedge the headline (for example 'likely AI-authored' or 'suspected AI-authored')."
+    length_note: null
+    notes:
+      - "All other claims verified against the Symantec page (08:44-08:47 UTC, 3m12s, 41 modules, four API-testing modules, 50-character hex chunks to oast.pro, six implants attributed to Witchetty with high confidence, toolkit unattributed, three explanations, no evidence of privilege escalation or data theft). Single-source flag and B/2 rating are consistent. Main analysis 526 words, headline 106 characters."
+  - entry: 2026-11-25/geoserver-five-step-unauthenticated-rce-chain-public-poc
+    verdict: imprecision
+    findings:
+      - code: F4
+        claim_id: 12f267652e
+        where: "frontmatter cves[CVE-2026-129242].status (low confidence; the entry's sourcing_note discloses the choice)"
+        defect: "status [exploited, poc-public, patch-available] on CVE-2026-129242 (JDBC deserialization, administrator required): the only support is watchTowr's prose sentence naming all five CVEs."
+        ground_truth: "watchTowr's FAQ table marks CVE-2026-129242 'Exploited in the wild: Not reported' (CVE-2026-129245, -129243, -120705 'Yes'; -129244 'Not reported'); CISA KEV lists only CVE-2026-120705 and CVE-2026-129243; NCSC.ch labels only CVE-2026-120705 actively exploited; THN names -120705, -129243 and (Ganchev's quote) -129244."
+        ground_truth_url: "https://watchtowr.com/intelligence/geoserver-cve-2026-129245-faq/"
+        fix: "Drop 'exploited' from CVE-2026-129242 (keep it on -129243, -120705, -129245, -129244) or word the status as reported-by-prose only."
+    length_note: null
+    notes:
+      - "Lead decided: the KEV addition of CVE-2026-120705 and CVE-2026-129243 on 2026-11-27 is correctly incorporated (title, headline, summary, tags, cves[].status cisa-kev on exactly those two, 2026-11-28 section). Verified in KEV catalogue 2026.11.27 (dateAdded 2026-11-27, knownRansomwareCampaignUse Unknown, notes list the five-CVE chain) and the CISA alert (third listing is Drupal CVE-2026-136716)."
+      - "CVSS verified per GHSA: 129244 6.9 (4.0), 129243 8.8 (4.0), 120705 8.6 (3.1), 129245 9.2 (4.0), 129242 8.6 (4.0 PR:H), 120704 7.2 (3.1 PR:H); affected/fixed ranges match every GHSA; CryptoCat preconditions, Eye Security variant, NCSC.ch post 13242 text, watchTowr table and prose all match."
+      - "Noted, not a defect: The Hacker News dates the advisories 2026-11-24 while the project's post, every GHSA, CryptoCat and Eye Security say 2026-11-23 (entry follows the project). The entry's priority `high` is defensible; given KEV listing plus a public default-config pre-auth chain it sits near the `critical` bar and is left to the audit's calibration review."
+      - "Main analysis 501 words, headline 101 characters."
+  - entry: 2026-11-26/okta-ai-agents-mail-tm-disposable-signups-blocklist-decay
+    verdict: clean
+    findings: []
+    length_note: null
+    notes:
+      - "All 16 claims verified verbatim against the Okta post (three evidence quotes exact; '80 percent' = 'eighty percent of attacker hosts'; domain change 2026-10-30; October sign-ups stopped by the Auth0 bot challenge) and the Okta/Permiso press release (acquisition closed 2026-08-26). Single-source flag and B/2 rating consistent. Main analysis 458 words."
+  - entry: 2026-11-26/seppmail-15-1-2-gina-template-injection-account-takeover
+    verdict: imprecision
+    findings:
+      - code: F4
+        claim_id: 4817892888
+        where: "frontmatter cves[CVE-2026-124839]: auth: pre-auth, vector: zero-click, type: rce (the entry's sourcing_note marks these as a provisional reading)"
+        defect: "CVE-2026-124839 (7.7) recorded as pre-auth, zero-click RCE; since the entry was written the CVE record has been published and states a different precondition."
+        ground_truth: "NCSC.ch CNA record published 2026-11-26T13:06Z: CVSS 4.0 7.7 AV:N/AC:L/AT:P/PR:L; 'SEPPmail Secure Email Gateway before 15.1.2 interpolates a stored GINA account address into a root boot-job shell command without neutralization. An authenticated internal attacker who can prepare the required account state, arrange for the migration marker to be absent, and cause a reboot can execute arbitrary commands as root.'"
+        ground_truth_url: "https://cveawg.mitre.org/api/cve/CVE-2026-124839 (read to check the id, not cited)"
+        fix: "Set auth to authenticated (low-privilege), vector to network with a reboot precondition, update sourcing_note (CVE records now exist, assigned by NCSC.ch as CNA); body wording ('reached a shell command in a maintenance script at start') stays correct."
+      - code: F8
+        claim_id: 383cfd3e0b
+        where: "frontmatter cves[CVE-2026-124843] type info-disclosure and body 'could let encrypted Large File Transfer attachments be decrypted' (low confidence, omission)"
+        defect: "Only LFT decryption is stated."
+        ground_truth: "CNA record (published 2026-11-26): 'a source-visible hard-coded fallback secret for legacy GINA token and Large File Transfer cryptographic operations ... A remote attacker can forge accepted account tokens while the fallback path is active and can decrypt LFT content' (title 'Hard-coded fallback cryptographic key enables token forgery'; CVSS 4.0 9.2)."
+        ground_truth_url: "https://cveawg.mitre.org/api/cve/CVE-2026-124843 (read to check the id, not cited)"
+        fix: "Add the GINA token-forgery impact and cite the CNA record; adjust type."
+    length_note: null
+    notes:
+      - "All 11 CVSS scores, descriptions and fixes match both the vendor revision history (patch release 15.1.2, 2026-11-24; 11 rows; 15.0.7 last 15.0 release; 15.1.0 added GINA file-type restriction) and the CNA records (all CVSS 4.0, all 'before 15.1.2'). CVE-2026-124842 CNA text adds that the replacement credential goes only to a pre-existing trusted recipient (credential reset / access disruption rather than takeover); the entry does not claim takeover for it."
+      - "Main analysis 524 words, headline 104 characters."
+  - entry: 2026-11-28/cacti-1-2-31-4http2root-guest-session-rce-zero-day
+    verdict: factual-error
+    findings:
+      - code: F4
+        claim_id: 03416230f3
+        where: "body para 3 first sentence AND evidence[2] (named lead)"
+        defect: "'watchTowr reports no exploitation as of 2026-11-27' and evidence quote 'As of November 27, 2026, no exploitation in the wild has been reported.' attributed to watchTowr. The quote is not a contiguous passage of the page, and the page now says the opposite."
+        ground_truth: "watchTowr FAQ (fetched 2026-11-29): 'Is 4HTTP2ROOT being exploited in the wild? 4HTTP2ROOT is being exploited in the wild, as reported by watchTowr.' and, under its timeline, 'November 27, 2026: watchTowr captured Active Exploitation via Attacker Eye'; meta description 'Exploited in the wild per watchTowr.' (A close paraphrase appears only at the end of the BleepingComputer article: 'As of November 27, there have been no reports of the vulnerability being exploited in attacks.')"
+        ground_truth_url: "https://watchtowr.com/intelligence/4http2root-cacti-zero-day-faq/"
+        fix: "Replace with watchTowr's current statement (exploited in the wild, captured by its honeypot network on 2026-11-27) via a changelog record, drop or re-attribute the quote (BleepingComputer has the 'As of November 27' sentence in different wording), add the actively-exploited status/tag, and revisit the Previdian counts (tracker now 592 attempts, 38 attacker IPs, 14 countries including CH, still 'do not show ... the attempt succeeded')."
+      - code: F4
+        claim_id: d5b6a78606
+        where: "summary last-but-one sentence, body para 3 ('merged unreleased 1.2.x hardening commits ... without referring to the disclosure and with no release or advisory yet'), sourcing_note ('Cacti has made no statement and issued no advisory'), tags `no-patch`"
+        defect: "Cacti has since tied the merged commits to the disclosure and a security advisory exists; the entry still reads as if the project were silent and no fix existed."
+        ground_truth: "The Hacker News (updated): 'The Cacti Group has merged fixes across all active branches (1.2.31, 1.2.x, and develop) addressing the publicly disclosed Cacti 1.2.31 vulnerability chain (4HTTP2ROOT / 4HTTP2SHELL),' Sean Mancini of the Cacti team; 1.2.31 maintenance-branch fix is PR 9013, 1.2.x PR 9014, develop PR 9015; 'An official fix is expected to be included in the upcoming Cacti 1.2.32 release'; interim mitigations from the Cacti team; independent reporter credited for a report of 2026-11-19 with GHSA-5x85-g4vc-gq53. BleepingComputer 'Update November 28, 2026: Cacti developer Sean Mancini ... confirm[ed] that the vulnerability has been patched, with a security fix merged into the Cacti 1.2.31 maintenance branch today (PR 9013)... Administrators running Cacti 1.2.31 can manually apply the patch.' PR 9013 states 'The patch also applies to the original 1.2.31 release tag.' The releases page still lists 1.2.31 as newest (no 1.2.32), so 'no release' remains true."
+        ground_truth_url: "https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html ; https://www.bleepingcomputer.com/news/security/unpatched-cacti-zero-day-with-public-poc-gives-remote-code-execution/ ; https://github.com/Cacti/cacti/pull/9013"
+        fix: "Changelog record: project statement and fix commits (PR 9013 for 1.2.31, PR 9014 for 1.2.x, PR 9015 for develop), upcoming 1.2.32, manual-patch advice, GHSA; replace 'no patch' tag and the 'without referring to the disclosure / no statement' wording."
+      - code: F8
+        claim_id: 5ab306bc48
+        where: "**Defender takeaway:** 'where it is off, the sources say the chain has no entry point' (low confidence)"
+        defect: "Holds only for the unauthenticated chain."
+        ground_truth: "Cacti advisory GHSA-5x85-g4vc-gq53 (page dated 2026-11-29): the same unvalidated preview_graphs_per_page profile write reaching the graph-preview LIMIT clause is exploitable by any logged-in 'Normal User' (realms 7 and 20, part of the default permission set) with no non-default configuration, ending with full administrator."
+        ground_truth_url: "https://github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53"
+        fix: "Note the authenticated variant and that disabling guest does not remove it; point to the 1.2.31 maintenance-branch patch."
+    length_note: null
+    notes:
+      - "Everything else verified: researcher write-up and PoC (2026-11-26), watchTowr affected-version and mitigation text, RavenAI chain and detection pivots, THN chain description, BleepingComputer quote 'The researcher tested the exploit against Cacti Core 1.2.31...', Cacti documentation quote ('By default, Guest or Anonymous access is disabled in Cacti.'), Previdian blog quote, BSI CSAF (kritisch, revision 1 only), PR 9014 content. Previdian blog 22 attempts from one IP is unchanged; its tracker (Updated 29 Nov 2026) now shows 592 attempts / 38 IPs / 14 countries, which the sourcing_note already says 'keep changing'."
+      - "Priority `notable` left (guest account is off by default, so exposure is conditional); the added exploitation and patch facts should be weighed in the record that corrects the entry."
+      - "Main analysis 544 words, headline 116 characters."
+  - entry: 2026-11-29/csirt-italia-ai-agent-bulletin-deepseek-harness-pentagi
+    verdict: clean
+    findings: []
+    length_note: null
+    notes:
+      - "Both evidence quotes match the Italian originals verbatim (page language it). All 14 claims verified against the ACN bulletin BL01/261123/CSIRT-ITA (read from raw HTML for the CVE table): 81 CVE rows spanning 2011-2026, exploitation column 'Presente' on 38 rows (PoC column on 51); six-agent layout, Red Team Mode prompt, detection and mitigation lists as described. National-CERT single-source carve-out applies. Main analysis 505 words, headline 115 characters."

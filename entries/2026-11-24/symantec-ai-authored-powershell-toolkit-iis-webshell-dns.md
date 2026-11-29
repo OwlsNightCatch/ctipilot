@@ -2,7 +2,7 @@
 schema: 1
 kind: threat
 title: "Symantec: 41 likely AI-authored PowerShell modules ran under an IIS web shell at an African stock exchange for just over three minutes, hunting secrets in SYSVOL, shared folders, SharePoint, SCCM and TFS, testing them against financial APIs and returning the output as hex-encoded DNS lookups to a public out-of-band testing service"
-headline: "Symantec: 41 AI-authored PowerShell modules ran under an IIS web shell and exfiltrated through DNS lookups"
+headline: "Symantec: 41 likely AI-authored PowerShell modules ran under an IIS web shell and exfiltrated through DNS lookups"
 summary: >
   Symantec's Threat Hunter Team found a toolkit on a stock-exchange web server in an African country in which 41 PowerShell modules ran under an IIS web shell for 3 minutes 12 seconds on 2026-09-20, hunting secrets in Group Policy Preferences, shared folders, SharePoint, SCCM and TFS, testing a guessed password, a reused token and API keys against the exchange's investment API and a securities-depository gateway, and returning their output as hex-encoded DNS lookups to a public out-of-band testing service. Symantec assesses AI authorship from the uniform scaffolding, attributes six older implants on the same server to Witchetty with high confidence but does not attribute the toolkit, and does not know whether any credential worked.
 discovered_at: "2026-11-24T04:33:00Z"
@@ -53,7 +53,16 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions: []
-updates: []
+updates:
+  - at: "2026-11-29T14:35:50Z"
+    run_id: 2026-11-29T1406Z-audit
+    type: correction
+    internal: true
+    summary: >
+      Headline hedged to likely AI-authored, matching the title, the body and Symantec, which says the
+      traits suggest the toolkit was written or at least assisted by an AI model and that none of the
+      signals is conclusive on its own.
+    fields: [headline]
 migrated_from: null
 ---
 

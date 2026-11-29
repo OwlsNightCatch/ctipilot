@@ -50,7 +50,7 @@ evidence:
 verification: single-source-victim
 sourcing_note: >
   NoMachine is the disclosing party for its own distribution channel and its first advisory said the mechanism was under investigation. CSIRT Italia's
-  bulletin restates the vendor's account, so it adds a second publisher but no independent observation.
+  bulletin restates the vendor's account and adds, in some cases, a second hidden scheduled task and an extra dropped file that the vendor pages do not list.
 confidence: high
 references: []
 deep_dive: false
@@ -61,7 +61,14 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions: []
-updates: []
+updates:
+  - at: "2026-11-29T14:53:34Z"
+    run_id: 2026-11-29T1406Z-audit
+    type: improvement
+    summary: >
+      CSIRT Italia lists, in some cases, a second hidden scheduled task with a browser-cache-service name
+      and an extra dropped extractor, so the detection covers every hidden task the installer created.
+    fields: [sourcing_note, body]
 migrated_from: null
 ---
 
@@ -69,8 +76,12 @@ NoMachine reports that malicious actors modified the Windows installer of NoMach
 
 **Exposure:** Windows computers that ran that installer after downloading it from NoMachine's site in those 20 hours; other editions and platforms, and installs delivered by the built-in updater, are outside it ([NoMachine, 2026-11-26](https://kb.nomachine.com/AR11X01397)). A python folder inside the NoMachine program folder, which NoMachine does not install, or a pythonw.exe process that returns after each sign-in with an administrator account, shows an installed copy ([NoMachine, 2026-11-26](https://kb.nomachine.com/AR11X01397)).
 
-**Detection:** proxy or download logs and software inventory for that installer in the window; endpoint telemetry for a Python interpreter running from the NoMachine folder, a scheduled task with a Windows-update-like name that fires every minute, and network connections to a CDN host, including a websocket ([NoMachine, 2026-11-20](https://www.nomachine.com/SU11X00294)). The task is hidden from the Task Scheduler window, so rely on process and file telemetry ([NoMachine, 2026-11-26](https://kb.nomachine.com/AR11X01397)).
+**Detection:** proxy or download logs and software inventory for that installer in the window; endpoint telemetry for a Python interpreter running from the NoMachine folder, a scheduled task with a Windows-update-like name that fires every minute, and network connections to a CDN host, including a websocket ([NoMachine, 2026-11-20](https://www.nomachine.com/SU11X00294)). The task is hidden from the Task Scheduler window, so rely on process and file telemetry ([NoMachine, 2026-11-26](https://kb.nomachine.com/AR11X01397)); CSIRT Italia lists, in some cases, a second hidden task with a browser-cache-service name and a 7-Zip extractor among the dropped files, so look for every hidden task the installer created rather than one name ([CSIRT Italia, 2026-11-24](https://www.acn.gov.it/portale/w/supply-chain-attack-installer-malevolo-di-nomachine-personal-edition-per-windows-distribuito-attraverso-il-server-ufficiale-di-download)).
 
 **Triage:** NoMachine installs no python folder and its genuine installer carries NoMachine S.à r.l.'s digital signature, so either the folder or an unsigned installer separates the tampered copy from a normal install ([NoMachine, 2026-11-26](https://kb.nomachine.com/AR11X01397)).
 
 **Defender takeaway:** check download and inventory records for that installer in the window; take any computer that ran it off the network, treat what was typed on it and the NoMachine connection passwords and SSH keys saved on it as exposed, change them from a clean machine and reinstall Windows as NoMachine advises, because removing the python folder is only a stop-gap ([NoMachine, 2026-11-26](https://kb.nomachine.com/AR11X01397)).
+
+## Improvement — 2026-11-29T14:53:34Z
+
+CSIRT Italia's bulletin lists hidden scheduled tasks created during installation, the update-like one and, in some cases, a second with a browser-cache-service name, and a 7-Zip extractor among the dropped files; neither appears on NoMachine's pages ([CSIRT Italia, 2026-11-24](https://www.acn.gov.it/portale/w/supply-chain-attack-installer-malevolo-di-nomachine-personal-edition-per-windows-distribuito-attraverso-il-server-ufficiale-di-download)). A check for the single update-like task name can miss an infected host.

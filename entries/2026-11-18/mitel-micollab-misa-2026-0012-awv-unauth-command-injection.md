@@ -76,10 +76,6 @@ sources:
     publisher: "CERT-FR (CERTFR-2026-AVI-1547)"
     date: "2026-11-17"
     role: corroborating
-  - url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4608"
-    publisher: "BSI CERT-Bund (WID-SEC-2026-4608)"
-    date: "2026-11-17"
-    role: corroborating
   - url: "https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-4608.json"
     publisher: "BSI CERT-Bund (WID-SEC-W-2026-4608, CSAF record revision 2)"
     date: "2026-11-25"
@@ -178,6 +174,14 @@ updates:
       configuration and used against a domain controller, local logs edited, and a second organisation's server talking to the
       same actor since 2026-11-09. A patched server cannot be assumed clean.
     fields: [title, headline, summary, techniques, sources, evidence, sourcing_note, actions, body, updated_at]
+  - at: "2026-11-29T14:38:37Z"
+    run_id: 2026-11-29T1406Z-audit
+    type: correction
+    internal: true
+    summary: >
+      A BSI CERT-Bund source record whose last citation an earlier record removed is dropped, and a dated
+      sentence in the 2026-11-26 section loses a process word and is narrowed to what its sources state.
+    fields: [sources, body]
 migrated_from: null
 ---
 
@@ -201,7 +205,7 @@ MITRE published CVE records for all five flaws on 2026-11-19, which Mitel's advi
 
 CISA added all five MiCollab AWV flaws to its Known Exploited Vulnerabilities catalogue on 2026-11-25 ([CISA, 2026-11-25](https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog)). The catalogue describes CVE-2026-133323 as an OS command injection in the Audio, Web and Video Conferencing component that could allow an unauthenticated attacker to execute arbitrary system commands, and lists CVE-2026-133303 (XML injection), CVE-2026-133275 (unrestricted file upload), CVE-2026-133311 (weak authentication) and CVE-2026-133324 (not failing securely) with it ([CISA KEV catalogue, 2026-11-25](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)). The catalogue names no actor, victim, campaign or technique and does not say which of the five was used.
 
-Mitel's advisory, revised to version 2.0 on 2026-11-24, lists the CVE ids against its tracking ids, still makes no exploitation statement, and adds that the security update will be included in later MiCollab releases without naming one; the affected range, the patch and the access restriction are unchanged ([Mitel, 2026-11-16](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012)). As of that revision, no source read named an exploiting actor, a victim or the number of systems hit.
+Mitel's advisory, revised to version 2.0 on 2026-11-24, lists the CVE ids against its tracking ids, still makes no exploitation statement, and adds that the security update will be included in later MiCollab releases without naming one; the affected range, the patch and the access restriction are unchanged ([Mitel, 2026-11-16](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012)). As of that revision, no cited source named an exploiting actor or a victim.
 
 ## Update — 2026-11-27T04:52:00Z
 

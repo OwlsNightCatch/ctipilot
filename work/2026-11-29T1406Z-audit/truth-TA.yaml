@@ -1,0 +1,103 @@
+batch: TA
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-11-29T14:12:02Z'
+  ended: '2026-11-29T14:33:20Z'
+entries:
+- entry: 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack
+  verdict: imprecision
+  findings:
+  - code: F4
+    claim_id: 521cf4bf02
+    where: title ("...firmware up to 5.3.2"), summary ("all Danfoss AK-SM 800A firmware up to 5.3.2"), main body paragraph 2 ("every Danfoss AK-SM 800A firmware up to 5.3.2" and "...without saying if it is one of the six"); publisher revision of the Midnight Blue page after the 2026-11-14 record
+    defect: 'The entry bounds the six flaws at firmware 5.3.2 and presents CVE-2026-129713 as a separate Danfoss ID that may or may not be one of the six. Midnight Blue''s page has since been revised: it now lists the six as one registered CVE and extends the affected range through 5.4.0, and CISA''s advisory credits Midnight Blue with that CVE.'
+    ground_truth: 'Midnight Blue (revised page): "CVEs: CVE-2026-129713 (CVSS 9.8)"; "Affected versions: All up to and including 5.4.0"; "Update: version 5.4.0, which was released after initial publication of this article, still contains the highlighted vulnerabilities"; "Update: ... a working proof-of-concept exploit has in the meantime been developed". CISA CSAF ICSA-26-328-03 (initial release 2026-11-24): acknowledgments "Carlo Meijer, Midnight Blue, reported CVE-2026-129713." Danfoss DSA-2026-12-01: "Danfoss AK-SM 8xxA - version 5.4.0 and earlier". The revision itself is undated on the page; the CISA credit is dated 2026-11-24.'
+    ground_truth_url: https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a
+    fix: Change the title, summary and main-analysis bound to "up to and including 5.4.0"; say that Midnight Blue and CISA now tie CVE-2026-129713 to the six (Danfoss does not), note the proof-of-concept statement, and record it as a correction/update on the entry.
+  - code: F9
+    claim_id: null
+    where: 'Update 2026-11-14 ("It says the exploited application runs as root") against Update 2026-11-21 (Danfoss: "hypothetically arbitrary code execution with web-server privileges") (low confidence)'
+    defect: 'Two sources give different privilege levels for the same unauthenticated CGI flaw (Midnight Blue: root; Danfoss: web-server privileges) and the entry carries both without a Contradiction line.'
+    ground_truth: 'Midnight Blue: "the exploited application runs as root (because of course it does)". Danfoss DSA-2026-12-01: "hypothetically potential arbitrary code execution with webserver privileges".'
+    ground_truth_url: https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/
+    fix: 'Add one Contradiction: sentence naming both statements; the claim about root privilege is Midnight Blue''s alone.'
+  - code: F3
+    claim_id: b7c3f92ade
+    where: Update 2026-11-10, "Reuters reports that the Paris prosecutor's office said it had requested international arrest warrants ..., and that it could not establish exactly how the French made their determination" (low confidence, wording)
+    defect: The second "it" reads as the prosecutor's office, but the inability to establish how France reached its determination is Reuters' own statement.
+    ground_truth: 'Reuters via NBC: "Reuters could not establish exactly how the French made their determination." (the prosecutor''s statement covers only the arrest warrants for the Shahid Kaveh leader and two deputies)'
+    ground_truth_url: https://www.nbcnews.com/world/france/france-supermarket-cyberattacks-iran-revolutionary-guard-corps-accused-rcna608354
+    fix: Reword to "Reuters reports that the Paris prosecutor's office said it had requested ...; Reuters could not establish how the French made their determination".
+  - code: F4
+    claim_id: 10c36ea0b2
+    where: 'updates[] record 2026-10-25T03:37:30Z summary: "...not vulnerabilities researchers had published, so a firmware update alone does not close the exposure" (low confidence)'
+    defect: The record summary adds a conclusion that neither the matching section nor its two cited sources state.
+    ground_truth: Public Sénat / Le Monde Informatique report ANSSI saying elementary flaws were exploited (internet exposure, administration without protection, weak passwords) and dismissing analyses that cited published vulnerabilities; neither says a firmware update alone does not close the exposure.
+    ground_truth_url: https://www.publicsenat.fr/actualites/politique/des-defauts-de-securisation-elementaire-et-des-mots-de-passe-faibles-ont-permis-la-cyberattaque-contre-les-frigos-de-supermarches
+    fix: Drop the "so a firmware update alone does not close the exposure" clause from the record summary (records are append-only, so correct it with a later internal correction) or attribute it as the entry's reading.
+  - code: F18
+    claim_id: 451c50f45d
+    where: actions[1] (and, less so, actions[0])
+    defect: actions[1] is one ~180-word line bundling about eight separate tasks (config check, temperature verification, alarm test, restart or reset, VPN, firmware, Strict mode, passwords, credential change, attached-device check, XWEB account hygiene) and restates the body's Detection and hardening guidance, so it is not a start-now task. actions[0] bundles inventory, exposure removal, VPN, stop-gap and insurance caveat in one sentence.
+    ground_truth: 'Rule (check 10b): actions are concrete, self-contained tasks; body detection/hardening guidance is never restated; more than about three actions or an action not executable without re-reading the entry is padding.'
+    ground_truth_url: null
+    fix: 'Keep two short actions: remove management-interface internet exposure on every Danfoss/Copeland/Dixell refrigeration controller (VPN or protected network only), and check configuration, temperatures and alarm delivery on every controller that was reachable; leave the rest in the body.'
+  length_note: main analysis 514 words (within 550); whole body 5,522 words including 18 changelog sections; headline 106 characters
+- entry: 2026-11-15/polinrider-forged-commits-npm-hijacks-fake-recruiter
+  verdict: imprecision
+  findings:
+  - code: F8
+    claim_id: null
+    where: Update 2026-11-26T05:07:10Z and summary ("SafeDep later found a Python variant ... in 375 public repositories"); publisher revisions 2026-11-24, 2026-11-27 and 2026-11-28 after the last record
+    defect: 'Nothing stated is false, but three cited sources have since been revised with developments the entry lacks: a TypeScript variant of the loader with a second dead-drop wallet (528 repositories, in files such as vite.config.ts and next.config.ts), a third affected project and CircuitVerse''s fix, and a second fake recruiter whose coding test was a VS Code extension.'
+    ground_truth: 'SafeDep, "Update, 28 November 2026. PolinRider also plants a TypeScript version of the loader. It reads a second dead-drop wallet ... SafeDep found it in 528 repositories." StepSecurity (PR post), "Update, November 27, 2026: Jaeger''s maintainers found the loader on the branches of three Jaeger pull requests ... CircuitVerse merged its workflow fix on November 26." StepSecurity (AccuraSoftHire post), "Update, November 24, 2026: The same operator runs a second fake recruiter, HuntRole, whose coding test was a VS Code extension".'
+    ground_truth_url: https://safedep.io/blog/polinrider-python-loader-ethereum-calldata
+    fix: Add one update record covering the TypeScript variant (528 repositories, build-config and server files), the Jaeger finding and the HuntRole VS Code extension vector; the action text already covers TypeScript files.
+  length_note: main analysis 538 words (within 550, link labels counted); headline 107 characters
+- entry: 2026-11-25/greynoise-gt13-check-point-management-servers
+  verdict: imprecision
+  findings:
+  - code: F5
+    claim_id: b74f585a68
+    where: cves[CVE-2026-16232].affected "(R81.10 and R81 end of support)" and body Exposure "or an unsupported earlier train" (low confidence)
+    defect: The end-of-support status of R81.10 and R81 is stated without a source; no cited page says it.
+    ground_truth: 'Check Point sk185169 lists "Product Versions: R77.30, R80, R80.10, R80.20, R80.30, R81 R81.10, R81.20, R82, R82.10" as affected and gives fixes only for R82.10 (Take 36), R82 (Take 118) and R81.20 (Take 158); neither it nor the Check Point blog says R81.10 or R81 is out of support. (A web search result, not fetched, shows Check Point''s lifecycle table listing R81.10 end of support March 2026, so the statement is probably true but uncited.)'
+    ground_truth_url: https://support.checkpoint.com/results/sk/sk185169
+    fix: Cite Check Point's support-life-cycle page for the R81.10 and R81 dates, or say instead that no fix is published for R81.10, R81 and older trains.
+  length_note: main analysis 530 words (within 550); headline 107 characters
+- entry: 2026-11-25/unit42-agentic-ai-attackers-web-shell-footholds
+  verdict: clean
+  findings: []
+  length_note: main analysis 540 words (within 550); headline 104 characters
+- entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 984170a506
+    where: body paragraph 2, "...so 9.1.1.0200 and 9.0.2.0200 do not carry the fix" cited to the VMSA-2026-0011 questions and answers; same builds in the summary (low confidence)
+    defect: The cited Q&A does not name 9.1.1.0200 and 9.0.2.0200 as the vCenter builds that fixed CVE-2026-123890; it mentions 9.1.1.0200 only as the SDDC Manager fix and 9.0.2.0200 only as a back-in-time blocker. The build numbers are true but come from VMSA-2026-0009, which the entry does not cite.
+    ground_truth: 'VMSA-2026-0009 response matrix: vCenter 9.1.x -> 9.1.1.0200, 9.0.x -> 9.0.2.0200, 8.0 -> 8.0 U3m (CVE-2026-123890). VMSA-2026-0011 Q&A: "if you applied vCenter 8.0 U3m for VMSA-2026-0009, you do not need to patch vCenter again"; "For vCenter 9.1.x, update to vCenter 9.1.2".'
+    ground_truth_url: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495
+    fix: Add the VMSA-2026-0009 advisory (39495) to sources and cite it for the 9.1.1.0200 / 9.0.2.0200 builds.
+  length_note: main analysis 531 words (within 550); headline 119 characters (under the 120 bound)
+- entry: 2026-11-28/freeradius-3-2-11-critical-ttls-use-after-free
+  verdict: clean
+  findings: []
+  length_note: main analysis 537 words (within 550); headline 110 characters
+- entry: 2026-11-29/nomachine-personal-edition-windows-installer-trojanised
+  verdict: imprecision
+  findings:
+  - code: F8
+    claim_id: null
+    where: summary and body ("creates a hidden scheduled task, named like a Windows update service"), Detection ("a scheduled task with a Windows-update-like name"), sourcing_note ("CSIRT Italia's bulletin restates the vendor's account ... no independent observation") (low confidence)
+    defect: The cited CSIRT Italia bulletin lists a second hidden task and an extra file that the vendor pages do not, so the Detection wording would miss the second task and the sourcing note understates what the bulletin adds.
+    ground_truth: 'ACN BL02/261124: "Durante l''installazione vengono inoltre create attività pianificate nascoste, tra cui DefualtAutoUpdateForWindows ... e, in alcuni casi, GoogleCacheClearServices"; it also lists the files "gadget.7z, 7zr.exe". Neither vendor page (SU11X00294, SU11X00295, AR11X01397) mentions the second task.'
+    ground_truth_url: https://www.acn.gov.it/portale/w/supply-chain-attack-installer-malevolo-di-nomachine-personal-edition-per-windows-distribuito-attraverso-il-server-ufficiale-di-download
+    fix: Say that CSIRT Italia also reports, in some cases, a second hidden scheduled task with a browser-cache-service name, widen Detection to "hidden scheduled tasks created by the installer, one named like a Windows update service", and adjust the sourcing note.
+  length_note: null
+notes:
+- 'KEV lead checked against the catalogue fetched today (catalogVersion 2026.11.27): CVE-2023-25914, CVE-2023-25915 and CVE-2025-41450 are all dateAdded 2026-11-25 (Danfoss AK-SM 800A Series), knownRansomwareCampaignUse "Unknown"; descriptions match the entry; CVE-2026-129713 and CVE-2026-127057 are not in KEV; CVE-2026-16232 is in KEV since 2026-07-22; CVE-2026-61500 and the VMSA-2026-0011 ids are not in KEV. The Danfoss entry''s KEV and exploitation statements are correct.'
+- 'NCSC Security Hub post 13054 was last modified 2026-11-16 (new "Update: November 16, 2026" on VulnCheck''s 14 Copeland XWEB EVO flaws, end of support 2026-03-16, two alleged exploited since 2026-11-12). The Danfoss entry cites the post up to its 2026-11-06 update and carries the XWEB EVO exploitation through BSI; the separate entry 2026-11-13/dixell-copeland-xweb-evo-vulncheck-cves-end-of-service holds the detail, so no finding was raised.'
+- 'BSI warning 2026-306525: the cited PDF is now version 1.1 (2026-11-17, criticality 2 / Gelb); the entry''s version 1.0 statements (criticality 3, no known exploitation, no fixed version) cannot be read any more and are logged as unreadable, not as findings.'
+- 'Techniques: every id in all seven entries is active in attack/enterprise-attack.json (v20.1) and maps to behaviour the body describes. Quotes: all evidence[] quotes on the seven entries were found verbatim on their cited pages. No IOCs, em dashes or workflow vocabulary in any entry.'
+- 'Claims file: 277 rows, 270 ok, 2 F3, 2 F4, 1 F5, 2 unreadable (BSI version 1.0 text).'

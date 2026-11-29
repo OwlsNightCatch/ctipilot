@@ -1,0 +1,91 @@
+batch: TE
+model: Sonnet 5.5 (claude-sonnet-5-5)
+timestamps:
+  started: '2026-11-29T14:12:02Z'
+  ended: '2026-11-29T14:36:09Z'
+leads:
+- lead: n-able-mail-assure quote-literal WARN (CISA KEV alert evidence quote)
+  decision: not a defect. cisa.gov is walled and the saved body (jina/extract) drops the two bullet lines, which is why the pre-pass could not find the string. Two independent WebFetch reads of https://www.cisa.gov/news-events/alerts/2026/11/23/cisa-adds-two-known-exploited-vulnerabilities-catalog both returned the bullet verbatim as "CVE-2026-134624 N-able Mail Assure (SpamExperts) Server-Side Request Forgery (SSRF) Vulnerability" (page writes "Mail Assure" as two words; the KEV JSON vulnerabilityName writes "MailAssure", the entry quotes the alert). Treated as confirmed by summariser reads, not by a literal body read.
+- lead: sap-github quote-literal WARN (WirtschaftsWoche "Ob Kunden aktiv werden müssen, ließ SAP bisher offen.")
+  decision: 'real defect (F4 on 2026-11-28/sap-github...). The cited WiWo page is paywalled: visible text is only the lead and a JSON-LD teaser, the body is "Lorem ipsum" placeholder, and the quoted sentence is nowhere in the HTML; the page dateline is 2026-11-08 (entry cites 2026-11-27). The related WiWo/dpa article 100273210 says only that SAP left open the kind, discovery time and affected areas of the activity. Not a page edited since publication (datePublished = dateModified).'
+- lead: 'Brotli carry-forward: Cisco advisory v1.14 (2026-11-17) product-list changes'
+  decision: 'entry already carries the final revision: Cisco revision history reads 1.15 Final 2026-NOV-24, 1.14 Interim 2026-NOV-17, 1.13 Interim 2026-NOV-13, 1.12 2026-NOV-12; the entry cites 1.12, 1.13 and 1.15 correctly and its Duo Network Gateway 3.4.2, RoomOS 11.41.2.3 / 26.7.4.3 and Nexus 3000/9000 Guest Shell rows match the 1.15 table. The 1.14/1.15 "Updated product lists" expanded the fixed-products table to 34 rows, and the entry keeps only three Cisco products (finding F3, imprecision). No Siemens (SSA-045512 V1.3, SSA-242944 V1.2 of 2026-11-24, SSA-443410 V1.2, SSA-678870 V1.0), Mitel (rev 7.0) or Apple revision since the entry last record.'
+entries:
+- entry: 2026-05-15/cve-2026-46300-linux-kernel-local-privilege-escalation-via-x
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 1a377492e2
+    where: summary (Cisco clause) and body "Exposure:" line (claim 35ff7b8f82); cves[CVE-2026-111497].affected/fixed and affected_products Cisco rows
+    defect: 'Summary: "Cisco''s advisory, final since 2026-11-24, lists fixes for Duo Network Gateway (3.4.2), RoomOS and Nexus 3000 and 9000 Guest Shell through February 2027"; Exposure: "a Cisco Duo Network Gateway, RoomOS device or Nexus 3000 or 9000 switch running Guest Shell below the builds Cisco lists". The three products read as the Cisco exposure and "through February 2027" as the fix horizon. (confidence: moderate; the three named rows themselves are correct)'
+    ground_truth: Cisco advisory at version 1.15 (Final, 2026-NOV-24; 1.14 of 2026-NOV-17 and 1.15 both "Updated product lists and statuses") has an "Impacted Products with Software Fixes" table of 34 rows, among them Duo Authentication Proxy Local Manager for Windows 6.8.1 (Nov 2026), Secure Workload 22.14.0 (Feb 2027), Hypershield v1.30.0 (Nov 2026), Packet Tracer 9.2.0 (Dec 2026), Intersight Virtual Appliance 1.1.8-2 (Nov 2026), Secure Endpoint - Private Cloud Appliance 4.2.10 (Nov 2026), Smart PHY 27.1 (Mar 2027), Cloud Connect 15.0.SU3 (Jan 2027), Connected Mobile Experiences 11.2 (TBD) and Private 5G 22.23.4 (TBD).
+    ground_truth_url: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-oct2026-node-js-Jj3SQ19u
+    fix: State that Cisco lists 34 products with fixes (name at least Duo Authentication Proxy Local Manager for Windows 6.8.1 and Secure Workload 22.14.0 beside Duo Network Gateway, RoomOS and the Nexus Guest Shell rows) or say explicitly that the entry follows only the three; drop "through February 2027" (rows run to Mar 2027 and TBD) and add the rows to affected_products / cves[].affected and fixed.
+  length_note: null
+- entry: 2026-11-20/ruby-4-0-10-regexp-case-conversion-memory-flaws
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-24/cve-2026-134624-n-able-mail-assure-spamexperts-ssrf-kev
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-24/f5-big-ip-six-unauth-tmm-stack-overflows-engineering-hotfix
+  verdict: imprecision
+  findings:
+  - code: F6
+    claim_id: null
+    where: 'sources[] (role: primary = BSI CERT-Bund; NCSC-NL; The Hacker News) and sourcing_note'
+    defect: No F5 article is cited; the first primary is BSI CERT-Bund (a national CERT, second tier), the second NCSC-NL, the third a news outlet, while the sourcing_note says all three derive from F5's single notification K000164058 whose K-articles "were not available".
+    ground_truth: The Hacker News links F5's security notification as https://my.f5.com/manage/s/article/K000164058; BSI's CSAF lists "F5 Security Advisory vom 2026-11-22" https://my.f5.com/manage/s/article/K000163937 (the APM advisory, CVE-2026-123637) and https://my.f5.com/manage/s/article/K000164239. The myF5 pages return only a JavaScript shell to the extractors, so their text is unreadable here, but the URLs are specific article URLs named by two fetched sources.
+    ground_truth_url: https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-4723.json
+    fix: List https://my.f5.com/manage/s/article/K000164058 and K000163937 as the primary sources (cite them where F5's own statements are used) and move BSI and NCSC-NL to corroborating; the cveawg/NVD F5 CVE records must not be cited.
+  - code: F9
+    claim_id: 817762f5cd
+    where: cves[CVE-2026-120722].affected / fixed and sourcing_note (low confidence)
+    defect: The CVE-2026-120722 record omits BIG-IP CNF ("BIG-IP DNS 21.1.0, 17.5.0 and 17.1.0 and BIG-IP Next for Kubernetes 2.2.0 to 2.4.2 ...") and the dispute is disclosed only in sourcing_note ("so CNF is left out of that record"); the body states only that "for some of the six, BIG-IP CNF are affected" and carries no Contradiction line.
+    ground_truth: 'F5''s own CVE record for CVE-2026-120722 (dateUpdated 2026-11-19T04:55:48Z) lists "BIG-IP Next CNF" versions 2.4.0, 2.3.0 and 2.2.0 as affected with changes BNK-2.4.2-EHF1, BNK-2.3.4-EHF1 and BNK-2.2.5-EHF1; The Hacker News: "The company''s advisory lists BIG-IP CNF as not vulnerable, but its CVE record, updated today, lists CNF as affected."'
+    ground_truth_url: https://thehackernews.com/2026/11/f5-warns-6-critical-big-ip-flaws-can.html
+    fix: Put a "Contradiction:" line in the body naming CVE-2026-120722 and BIG-IP CNF (advisory says not vulnerable, CVE record says affected) instead of silently resolving it in the record; or list CNF with the BNK hotfix names the CVE record gives and flag the conflict.
+  length_note: null
+- entry: 2026-11-24/project-zero-net-code-integrity-bypass-cve-2026-108398
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root
+  verdict: imprecision
+  findings:
+  - code: F2
+    claim_id: 5cbe390ac5
+    where: sources[] ENISA EUVD row and body citation "[ENISA EUVD, 2026-11-28]" (low confidence)
+    defect: The cited URL is a search query, https://euvdservices.enisa.europa.eu/api/search?text=CVE-2026-99362, not a record page.
+    ground_truth: 'The search returns one item, EUVD-2026-130020 (dateUpdated "Nov 28, 2026, 10:04:33 PM", baseScore 9.8 CVSS 3.1, patch: 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61, 7.3.2, 7.4-rc1); the statements it supports are correct.'
+    ground_truth_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-130020
+    fix: Replace the URL with https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-130020.
+  length_note: null
+- entry: 2026-11-28/kudelski-offensive-ai-identity-lifecycle-insurer
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-28/sap-github-environment-intrusion-project-granite
+  verdict: factual-error
+  findings:
+  - code: F4
+    claim_id: 66c9fb99c2
+    where: evidence[] last record (WirtschaftsWoche, original "Ob Kunden aktiv werden müssen, ließ SAP bisher offen."), body clause "and WirtschaftsWoche that SAP has left open whether customers must act", sources[] WirtschaftsWoche row dated 2026-11-27 (quote-literal WARN confirmed)
+    defect: The quotation and the clause are attributed to the WirtschaftsWoche page but it does not carry them.
+    ground_truth: 'The cited page is paywalled (isAccessibleForFree False): its only readable text is the lead "Wie genau Hacker den Dax-Konzern attackierten, ist noch unklar. Doch allein, dass es so weit kommen konnte, alarmiert die Szene." and a JSON-LD teaser ("... Sind digitale Siegel in falsche Hände geraten?"); the body is "Lorem ipsum" placeholder text, the sentence appears nowhere in the HTML, and the page dateline is "08.11.2026, 14:20 Uhr" (datePublished 2026-11-08T13:20Z, unchanged), not 2026-11-27. The related WiWo/dpa article (100273210) says only "Welcher Art die Aktivitäten waren, wann sie entdeckt wurden und welche Bereiche betroffen sind, ließ SAP offen." The substance (SAP gave no customer guidance) is carried by BleepingComputer: "SAP did not specify the environments where the suspicious activity was observed, or whether customers downloading code from its GitHub repositories or performing updates ... should take any action."'
+    ground_truth_url: https://www.wiwo.de/unternehmen/it/hackerangriff-auf-sap-warum-der-vorfall-auf-github-alarmiert/100273346.html
+    fix: Delete the WirtschaftsWoche evidence record and the WirtschaftsWoche half of the clause (and the source row, or keep it only as paywalled context without a quote); the Defender takeaway already cites BleepingComputer for the open customer-action question.
+  - code: F3
+    claim_id: 7868ccfe4e
+    where: 'body paragraph 2: "BleepingComputer, Handelsblatt and heise add that, according to SPIEGEL, SAP tracks the incident internally as Project Granite, a name SAP has not confirmed"'
+    defect: Handelsblatt is bound to "according to SPIEGEL" for the Project Granite name.
+    ground_truth: 'Handelsblatt: "Nach Handelsblatt-Informationen aus Konzernkreisen stellte der Dax-Konzern den Vorfall in der vergangenen Woche fest. Attackiert wurde die Softwareentwicklung. Unter dem internen Namen „Project Granite“ veranlasste der Softwarehersteller demnach mehrere Sofortmaßnahmen" (its own company circles); only BleepingComputer and heise attribute the name to SPIEGEL (heise: "Intern führt SAP den Vorfall laut dem Nachrichtenmagazin unter dem Codenamen „Project Granite“").'
+    ground_truth_url: https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html
+    fix: Say that BleepingComputer and heise relay SPIEGEL for the name and that Handelsblatt gives it from its own company circles.
+  length_note: null

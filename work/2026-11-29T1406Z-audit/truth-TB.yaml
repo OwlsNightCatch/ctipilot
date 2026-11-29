@@ -1,0 +1,136 @@
+batch: TB
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-11-29T14:12:02Z'
+  ended: '2026-11-29T14:33:24Z'
+entries:
+- entry: 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce
+  verdict: imprecision
+  findings:
+  - code: F8
+    claim_id: fe422f91f3
+    where: Defender takeaway, actions[0], sources/references, entities (update of 2026-11-26)
+    defect: The entry tells defenders to "upgrade to firmware R4.3.1 or later" and reports only CVE-2025-41450 from CISA's 2026-11-25 addition; references[] and entities[] are empty although the store carries a sibling entry for the same product.
+    ground_truth: 'CISA alert and KEV catalogue (dateAdded 2026-11-25) list three Danfoss AK-SM 800A Series CVEs: CVE-2023-25914 (path traversal), CVE-2023-25915 ("...a remote attacker to run arbitrary commands on the affected system") and CVE-2025-41450. Danfoss DSA-2026-12-01 (2026-11-20): "Danfoss AK-SM 8xxA - version 5.4.0 and earlier" has an unauthenticated stack-based buffer overflow, CVE-2026-129713 CVSS:9.3, "will be addressed in ... upcoming software version 5.5.x" - so "R4.3.1 or later" is not a safe endpoint. The same CVEs and the KEV listing are carried by entries/2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack (updated 2026-11-26T05:06:30Z).'
+    ground_truth_url: https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/ ; https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog
+    fix: Add 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack to references[], add entities product:danfoss-ak-sm-800a (registry key exists, first_seen 2026-08-28), and add one sentence that the same alert lists CVE-2023-25914/25915 and that firmware 5.4.0 and earlier still carry the unpatched CVE-2026-129713, so R4.3.1+ closes only the three Claroty CVEs.
+  - code: F8
+    claim_id: 4f387ec18f
+    where: body, CVSS paragraph and sourcing_note (low confidence)
+    defect: '"Danfoss''s advisory scores CVE-2025-41451 at 8.7 and CVE-2025-41452 at 6.8 without naming a CVSS version ... against Claroty''s 7.6 and 5.4" reads as a vendor disagreement.'
+    ground_truth: 'Danfoss''s own CVE records carry the scores as CVSS 4.0 (cveawg: cvssV4_0 baseScore 8.7 and 6.8, UI:A) while Claroty''s 7.6 and 5.4 are CVSS v3; CVE-2025-41450 is cvssV3_1 8.2 (UI:R). The page DSA-2025-08-01 itself only prints "Base Score: 8.7 (HIGH)". The gap is a version difference.'
+    ground_truth_url: https://cveawg.mitre.org/api/cve/CVE-2025-41451 (read to check the id; not a citation)
+    fix: Say the 8.7 and 6.8 are CVSS 4.0 per Danfoss's CVE records and the 7.6 and 5.4 are v3.
+  length_note: null
+- entry: 2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach
+  verdict: clean
+  findings: []
+  length_note: main analysis 1,033 words (bound 550); headline 112 chars
+- entry: 2026-11-18/cve-2026-115731-puppet-enterprise-report-deserialization-rce
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: null
+    where: sources[0] date "2026-11-12" and five inline labels "[Puppet, 2026-11-12]" (low confidence)
+    defect: The Puppet release-notes page is labelled 2026-11-12.
+    ground_truth: 'The page carries no day: "PE 2026.0.1 ... Released November 2026"; the page-modified metadata reads 2026-11-26. The patch itself shipped 2026-11-03 per The Hacker News ("addressed by Perforce Software on November 3, 2026"), SecurityWeek ("patched on November 3") and Neodyme ("released on November 3, 2026"). No source dates the notes to 2026-11-12. Perforce''s own advisory pages are JavaScript shells (unreadable).'
+    ground_truth_url: https://help.puppet.com/pe/current/topics/release-notes-pe-x-1.htm
+    fix: Relabel the citation "2026-11" (or 2026-11-03 for the patch) and set the source date accordingly.
+  - code: F16
+    claim_id: null
+    where: 'priority: notable (low confidence)'
+    defect: An exploited, KEV-listed, public-trigger unauthenticated-where-autosign RCE on a central configuration-management server is held at notable.
+    ground_truth: 'high bar elements: KEV 2026-11-17 and a trigger event public since 2026-11-03 (exploited); NCSC.ch published Hub advisory 13204 on 2026-11-19 ("Actively Exploited, Proof of Concept Available") - Swiss national-CERT coverage supports plausible constituency exposure; fix available and a stop-autosign mitigation is a decision inside 7 days; in-window development is the Huntback capture (entry update 2026-11-27). Doubt may keep it notable, flagged for the calibration pass.'
+    ground_truth_url: https://security-hub.ncsc.admin.ch/#/posts/13204
+    fix: Consider priority high.
+  length_note: null
+- entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+  verdict: factual-error
+  findings:
+  - code: F4
+    claim_id: 64efd228b5
+    where: summary ("GL.iNet has not said how the flaw worked or how many devices are affected"); body RemoteToHome sentence ("says GL.iNet has not confirmed that reading"); no changelog record since 2026-11-23
+    defect: Both statements are now disproved by the vendor's own notice. The entry has updated_at null and updates [] although GL.iNet rewrote the notice after 14:31 UTC on 2026-11-23 and again on 2026-11-26, and RemoteToHome/GL.iNet published further findings to 2026-11-28.
+    ground_truth: 'GL.iNet notice "How the incident happened": "GoodCloud''s MQTT device-messaging service, deployed using EMQX, had a configuration error in message authorization. A client could send management messages to other users'' connected devices without the required permission." plus an AstroWarp/SD-WAN flaw that "could cause management input to be executed as commands with root (administrator) privileges on affected routers, even when AstroWarp was turned off" (GoodCloud v3.19.13 affected, v3.19.14 fixed). RemoteToHome README: "Confirmed by GL.iNet''s own vulnerability report on 23 November". Still open per GL.iNet: "the number of affected devices". Later: notice marked 26 November adds the older malware; RemoteToHome (reviewed 2026-11-29) reports two separate attacks, 216 routers swept with 175 showing a sign, and GL.iNet''s COO message of 27 November.'
+    ground_truth_url: https://www.gl-inet.com/en-us/blogs/blog/glinet-security-notice-2026-11-20 ; https://github.com/RemoteToHome-io/gl-security-incident-2026
+    fix: Append a changelog update (revision dates 2026-11-23 and 2026-11-26) stating the vendor-disclosed cause (GoodCloud EMQX message-authorization flaw plus AstroWarp root command injection), that RemoteToHome's reading is confirmed, and the older-malware finding; keep "number of affected devices not stated".
+  - code: F3
+    claim_id: 4c85243acc
+    where: 'body: "routers from 4.7.14 to 4.11.1"'
+    defect: The cited notice no longer gives those minimums.
+    ground_truth: 'Current table (second round): GL-MG1300/MT3000/MT6000 4.11.2, GL-E5800 4.10.4, BE3600/BE9300 4.10.3, BE14000 4.9.4, BE6500/MT3600BE/MT5000 4.9.2, BE10000 4.8.8, AX1800/AXT1800/SFT1200/X3000/XE3000 4.8.5, MT2500/X2000 4.7.15, A1300/X300B 4.5.24, older models 4.3.31 - "For the older malware update, choose the latest stable firmware ... rather than relying only on these minimum versions". RemoteToHome records the first-round table as 4.11.1 ... 4.7.14 and that the advisories page now names 4.11.3 as resolved for GL-MT3000/GL-MT6000 (released 2026-11-27).'
+    ground_truth_url: https://www.gl-inet.com/en-us/blogs/blog/glinet-security-notice-2026-11-20
+    fix: Replace the range by "stable security firmware for each exact model (minimums 4.3.31 to 4.11.2), latest stable build advised" and cite the current notice.
+  - code: F3
+    claim_id: 47dbd5d468
+    where: Detection ("GL.iNet's published check (crond -i /tmp/.log ...)"), body sentences "GL.iNet's own notice says its quick checks may not detect every affected device" and "GL.iNet says an unlisted model is not necessarily unaffected"
+    defect: None of the three statements is on the cited notice any more.
+    ground_truth: 'Current notice: no crond/ps/LuCI check ("First choice for broader coverage: community security check"); "Neither method below can rule out previous access"; "If your model is not listed, check the GL.iNet Download Center or ask Support which update applies." RemoteToHome log: the 23 Nov 01:53 version carried the "may not detect every affected device" and unlisted-model sentences; the post-14:31 rewrite removed the router process check. The check survives only in forum thread 73070, headed "UPDATE ... refer to the diagnostic tool here for a more thorough scan".'
+    ground_truth_url: https://www.gl-inet.com/en-us/blogs/blog/glinet-security-notice-2026-11-20 ; https://forum.gl-inet.com/t/quickly-check-if-your-router-is-under-attack/73070/1
+    fix: Lead the Detection line with the community check GL.iNet now names first, keep crond -i /tmp/.log as the vendor's earlier indicator cited to the forum thread, and drop or re-source the two removed sentences.
+  - code: F11
+    claim_id: 47dbd5d468
+    where: 'Detection: `crond -i /tmp/.log` and `ps | grep tmp` (advisory, low confidence)'
+    defect: A hidden-file process command line is a file-name/process indicator string in reader-facing text.
+    ground_truth: The string is GL.iNet's published indicator (forum thread 73070) and RemoteToHome found it on none of the routers it checked ("We have not found that process on a single router"), so as a lead detection line it also misleads.
+    ground_truth_url: https://github.com/RemoteToHome-io/gl-security-incident-2026
+    fix: Describe the check as a process whose command line mimics the cron daemon with an argument in /tmp, without the literal string, and lead with the behavioural signs RemoteToHome lists.
+  - code: F4
+    claim_id: null
+    where: evidence[1] (named lead) "The cloud-side fix alone does not remove malware from devices that were already infected; install the security firmware below to remove it." (low confidence on cause)
+    defect: Not a contiguous passage of the cited page. The sentence is absent from the current notice and from RemoteToHome's dated record of earlier wording; the notice was rewritten after 14:31 UTC on 2026-11-23 and again 2026-11-26, so an earlier version may have carried it, but it cannot be confirmed verbatim anywhere readable.
+    ground_truth: 'Current wording: "We blocked the identified attack path on November 20. That service-side fix does not remove malware already installed on a device. Install the security firmware and follow the recovery guidance" (FAQ 4) and "The cloud-side fix blocked the identified attack path, while firmware cleanup addresses the known malware already on a device. Neither can undo past access or revoke copied credentials." The 21 Nov 16:00 version read "These measures do not remove malware from devices already infected". Evidence[0] survives only in the page meta description (body now reads "exploited a vulnerability in the service and installed malware on some of those devices").'
+    ground_truth_url: https://www.gl-inet.com/en-us/blogs/blog/glinet-security-notice-2026-11-20
+    fix: Replace evidence[1] with the FAQ 4 sentence quoted above and evidence[0] with the body sentence "An unauthorized party exploited a vulnerability in the service and installed malware on some of those devices."
+  length_note: null
+- entry: 2026-11-24/babidighost-jailbroken-ai-agent-belgium-france-switzerland
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: eaeaf6c1fd
+    where: 'title/summary/body: "archives of more than 13 municipalities"; body "23 archives of about 8.6 GB from more than 13 municipalities and 10 other public bodies"'
+    defect: The count is no longer on the cited SOCRadar page and understates the scale it now gives.
+    ground_truth: '"Three download scripts later, the agent held 23 archives, about 8.6 GB, belonging to municipalities and other public bodies ... Joint analysis with Belgian cybersecurity company Secutec showed the scale: ... the stolen data covers about 1.2 million people across 82 Flemish municipalities". No "13 municipalities" or "10 other public bodies" appears anywhere on the page.'
+    ground_truth_url: https://socradar.io/blog/babidighost-ai-augmented-cybercrime/
+    fix: Replace "13 municipalities" with the current figure (82 Flemish municipalities, about 1.2 million people, SOCRadar with Secutec) in title, summary and body.
+  - code: F8
+    claim_id: 5af76eb9e9
+    where: summary ("nine-day operation (2026-11-06 to 2026-11-14)"), Detection hunt window, "model API key was revoked on 2026-11-14 ... kept calling home until 2026-11-15"; updates [] and updated_at null
+    defect: SOCRadar revised the article on 2026-11-25 and 2026-11-27 and published a follow-up; the entry still presents the first dataset as the whole operation and the 2026-11-05 to 2026-11-17 hunt window as complete. A Swiss-region sweep is in the follow-up.
+    ground_truth: 'Banner "[Update] November 27, 2026: New evidence shows this operation continued past November 14" and "[Update] November 25, 2026: Further analysis of the staging server found a ransomware test kit". Follow-up "BabidiGhost Metabase Takeovers: Inside the Second Server": "covers October 16 to November 25, 2026"; "took over 1,093 Metabase instances" out of 19,979 targets; "this evidence contains no key revocation ... DeepSeek account ban on November 19 ... The operator swapped in a new key"; campaign C8 "Switzerland sweep | Nov 21 to 25 | 2,422 Metabase hosts, 166 Odoo servers, 35,000 subdomains | Several confirmed; no health insurer breached"; "Target countries: France, Belgium and Switzerland".'
+    ground_truth_url: https://socradar.io/blog/babidighost-metabase-takeovers/ ; https://socradar.io/blog/babidighost-ai-augmented-cybercrime/
+    fix: Append a changelog update with the second-server findings (activity to 2026-11-25, Switzerland sweep 2026-11-21 to 25, Metabase mass takeover, ransomware test kit), widen the hunt window to 2026-10-16 onward, and remove the implication that the key revocation ended the activity.
+  - code: F16
+    claim_id: null
+    where: 'priority: notable (low confidence, conditional on the update above)'
+    defect: With the follow-up the story is an active campaign that swept Swiss hosts until 2026-11-25 and mass-exploited exposed Metabase (CVE-2023-38646-class), not only a closed 9-day operation with no Swiss victim named.
+    ground_truth: 'Follow-up table C8 "Switzerland sweep" and C1 "Global Metabase mass takeover Nov 11 to 24 ... 1,093 takeovers". Cleared bar elements: constituency nexus (Switzerland, municipalities), a decision inside 7 days (find and patch exposed Metabase, hunt backdoor-admin patterns), in-window development (2026-11-27 follow-up).'
+    ground_truth_url: https://socradar.io/blog/babidighost-metabase-takeovers/
+    fix: Re-grade after the update; high is supportable.
+  - code: F13
+    claim_id: eaeaf6c1fd
+    where: 'summary: "the BlackHatSect0r handle now rents the agent" (low confidence)'
+    defect: The definite article binds ZATAZ's rental product to the Hermes-based agent SOCRadar reconstructs; the body is more careful ("rents a jailbroken agent").
+    ground_truth: 'ZATAZ: BlackHatSect0r "propose BlackHat Sector Agent, un agent IA offensif facturé entre 500 et 1 800 euros" (model deepseek-v4-pro in the ad screenshot); neither page says it is the same build BabidiGhost ran. SOCRadar: BabidiGhost "uses the same agent" toolchain as BlackHatSect0r.'
+    ground_truth_url: https://www.zataz.com/blackhat-sector-une-ia-offensive-a-louer-pour-500-e/
+    fix: Write "rents a jailbroken AI agent product" in the summary.
+  length_note: null
+- entry: 2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland
+  verdict: clean
+  findings: []
+  length_note: null
+- entry: 2026-11-25/splunk-enterprise-svd-2026-1103-empty-shared-secret
+  verdict: imprecision
+  findings:
+  - code: F8
+    claim_id: b020281b03
+    where: body ("with CVE-2026-76536 and CVE-2026-131190 not listed for the 10.6 branch"), body "a third lets an unauthenticated user crash the Splunk daemon", cves[] (low severity)
+    defect: The third unauthenticated 7.5 row is described but never named and is absent from cves[]; the 10.6-branch sentence omits it.
+    ground_truth: 'CVE-2026-131196, "Denial of Service (DoS) through Splunk-to-Splunk Data Forwarding", CVSS 3.1 7.5 AV:N/PR:N/UI:N/A:H, "versions below 10.4.5, 10.2.9, 10.0.12, and 9.4.17" (so 10.6 is not listed), "Mitigations and Workarounds: None".'
+    ground_truth_url: https://advisory.splunk.com/advisories/SVD-2026-1103
+    fix: Name CVE-2026-131196 in the body, add it to cves[] (cvss 7.5, fixed 10.4.5, 10.2.9, 10.0.12, 9.4.17, no workaround) and extend the 10.6-branch sentence.
+  length_note: null
+- entry: 2026-11-29/wp-rocket-cve-2026-125812-unauthenticated-php-file-write
+  verdict: clean
+  findings: []
+  length_note: null

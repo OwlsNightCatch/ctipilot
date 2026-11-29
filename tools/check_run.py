@@ -4522,12 +4522,23 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
                  if isinstance(x, dict) and x.get("url")}
         cited = set(_BODY_LINK_RE.findall(e.get("body") or "")) | \
             {str(ev.get("source_url") or "") for ev in (e.get("evidence") or []) if isinstance(ev, dict)}
+        # 2026-11-29 audit: a record that rewrites the text can also remove a source's last
+        # citation and leave its sources[] row behind (the 2026-11-29 audit found
+        # two: an NCSC.ch hub post on Drupal, a CERT-Bund WID record on MiCollab).
+        cited_before = set(_BODY_LINK_RE.findall(before[1] or "")) | \
+            {str(ev.get("source_url") or "") for ev in (before[0].get("evidence") or [])
+             if isinstance(ev, dict)}
         for src in e.get("sources") or []:
-            if isinstance(src, dict) and src.get("url") and src["url"] not in prior \
-                    and src["url"] not in cited:
+            if not (isinstance(src, dict) and src.get("url")) or src["url"] in cited:
+                continue
+            if src["url"] not in prior:
                 warns.append(f"{e['id']}: this fire added source {src['url']}, which is never cited "
                              "inline or by an evidence record — cite it at the claim it supports or "
                              "drop it (PD-2)")
+            elif src["url"] in cited_before:
+                warns.append(f"{e['id']}: this fire removed the last citation of source {src['url']} "
+                             "but kept its sources[] record — re-cite it at a claim it supports or "
+                             "drop the record (PD-2)")
     for e in new_entries:
         main, _ = cm.split_update_sections(e.get("body") or "")
         links = _BODY_LINK_RE.findall(main)

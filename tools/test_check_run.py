@@ -172,6 +172,34 @@ def test_entry_shape_flags_uncited_source_added_by_an_update():
         cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
 
 
+def test_entry_shape_flags_source_whose_last_citation_a_record_removed():
+    saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
+    warns = []
+    run = "2026-11-27T0355Z-intel"
+    vendor = {"url": "https://vendor.example/advisory", "date": "2026-11-16"}
+    cert = {"url": "https://cert.example/WID-1", "date": "2026-11-17"}
+    before = ("Fixed in 2.0 ([Vendor, 2026-11-16](https://vendor.example/advisory)); "
+              "rated critical ([CERT, 2026-11-17](https://cert.example/WID-1)).")
+    after = "Fixed in 2.0 ([Vendor, 2026-11-16](https://vendor.example/advisory))."
+    try:
+        cr._committed_entry = lambda eid: ({"headline": "Short", "sources": [vendor, cert]}, before)
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = cr.fail = lambda label, detail="": None
+        e = {"id": "2026-11-18/example", "run_id": "2026-11-18T0356Z-intel", "headline": "Short",
+             "body": after, "sources": [vendor, cert], "evidence": [],
+             "updates": [{"run_id": run, "type": "update", "fields": ["body"]}]}
+        cr.check_entry_shape_v417([], [e], run, enforce=True)
+        assert any("removed the last citation of source https://cert.example/WID-1" in d
+                   for _, d in warns), warns
+        warns.clear()
+        # The record dropped the sources[] row too, or the source is still cited by evidence: clean.
+        cr.check_entry_shape_v417([], [dict(e, sources=[vendor])], run, enforce=True)
+        cr.check_entry_shape_v417([], [dict(e, evidence=[{"source_url": cert["url"]}])], run, enforce=True)
+        assert not [d for _, d in warns if "last citation" in d], warns
+    finally:
+        cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
+
+
 def main() -> int:
     tests =[v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

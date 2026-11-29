@@ -6,7 +6,7 @@ headline: "OptimJack: Optimizely names the exploited signup-flow flaw; Report UR
 summary: >
   Optimizely says an unauthorized party exploited a flaw in its Web Experimentation account signup flow to impersonate users and add malicious JavaScript to some customer projects, fewer than 5% of its customers, and Report URI counts 178 organisations that served the code on 2026-11-16 while Zscaler ThreatLabz counts more than 450 domains; the Optimizely files carry a crypto clipper and card skimmer and were all clean again by 23:11 UTC that day. Ohey reports that scripts served by Kissmetrics and StorifyMe gained a loader from 2026-11-13 that routes iPhones to the Coruna and DarkSword exploit-kit stages and that minute-ly's loader was replaced outright; Hudson Rock names 21 web properties, among them the University of Basel's StorifyMe widget, and calls the iPhone stages delivery observations, not confirmed compromises. How the Kissmetrics, StorifyMe and minute-ly files were altered is unknown.
 discovered_at: "2026-11-17T04:38:00Z"
-updated_at: "2026-11-22T14:54:05Z"
+updated_at: "2026-11-29T14:51:06Z"
 event_date: "2026-11-13"
 run_id: 2026-11-17T0355Z-intel
 priority: high
@@ -19,7 +19,7 @@ techniques: [T1195.002, T1190, T1189, T1059.007, T1115, T1565.002, T1056, T1539,
 affected_products: ["Optimizely", "Kissmetrics", "StorifyMe", "minute-ly", "Apple iOS"]
 cves:
   - id: CVE-2026-132224
-    cvss: null
+    cvss: "7.1"
     epss: null
     type: logic-flaw
     vector: zero-click
@@ -72,6 +72,14 @@ sources:
     publisher: "CISA (Known Exploited Vulnerabilities catalogue)"
     date: "2026-11-24"
     role: corroborating
+  - url: "https://www.optimizely.com/field-notes/articles/web-experimentation-security-incident-update"
+    publisher: "Optimizely (public incident account)"
+    date: "2026-11-25"
+    role: corroborating
+  - url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-129010"
+    publisher: "ENISA EUVD (EUVD-2026-129010, CVE record for CVE-2026-132224)"
+    date: "2026-11-18"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "The confirmed compromise is malicious code inside responses served from third-party providers’ own script and widget endpoints."
@@ -115,7 +123,7 @@ evidence:
     source_url: "https://pages.optimizely.com/rs/947-RKE-048/images/Security%20Incident%20Report%20-%20Optimizely%20Web%20Experimentation%20-%20Nov%2017%202026.pdf"
 verification: multi-source
 sourcing_note: >
-  Hudson Rock recovered the poisoned files itself and matched the archived responses Ohey supplied; Amirul Cyber and Report URI both reported the Optimizely injection on 2026-11-16, and Optimizely's own status entry confirms an exploited vulnerability on its side and, since 2026-11-18, names it as a weakness in the Web Experimentation account signup flow that let the attacker impersonate users on targeted accounts. Zscaler ThreatLabz states neither the vantage point nor the time window of its count of more than 450 domains, so it is not reconciled with Report URI's 178 organisations. The sources cite no statement from Kissmetrics, StorifyMe or minute-ly, and the iPhone-router reading of the stages is Ohey's, with Hudson Rock calling them delivery observations only. Ohey's page is a living reference with no dateline of its own, so its citations carry the nominal date 2026-11-17, while its text counts through 2026-11-18. Optimizely's customer incident report puts the first malicious write at 07:51 UTC on 2026-11-16, while Report URI logged the first injection at 04:21 UTC that day; the two times are reported separately and not reconciled. The Optimizely report is cited as of its 2026-11-20 version (first issued 2026-11-17, corrected 2026-11-18, shortened 2026-11-20).
+  Hudson Rock recovered the poisoned files itself and matched the archived responses Ohey supplied; Amirul Cyber and Report URI both reported the Optimizely injection on 2026-11-16, and Optimizely's own status entry confirms an exploited vulnerability on its side and, since 2026-11-18, names it as a weakness in the Web Experimentation account signup flow that let the attacker impersonate users on targeted accounts. Zscaler ThreatLabz states neither the vantage point nor the time window of its count of more than 450 domains, so it is not reconciled with Report URI's 178 organisations. The sources cite no statement from Kissmetrics, StorifyMe or minute-ly, and the iPhone-router reading of the stages is Ohey's, with Hudson Rock calling them delivery observations only. Ohey's page is a living reference with no dateline of its own, so its citations carry the nominal date 2026-11-17, while its text counts through 2026-11-18. Optimizely's public account of 2026-11-25 dates early test code in a small number of projects from 01:20 UTC, one in production at 03:54, before the main attack at 07:51 UTC; those times are consistent with Report URI's first injection at 04:21 UTC. The CVE record's CVSS 4.0 score is 7.1. The Optimizely report is cited as of its 2026-11-20 version (first issued 2026-11-17, corrected 2026-11-18, shortened 2026-11-20).
   CVE-2026-132224's authentication requirement (low privileges) follows the CNA record's vector; the cited pages say the attacker impersonated users on targeted customer accounts.
 confidence: medium
 references: ["2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits", "2026-11-05/apt29-watering-hole-ios-android-n-day-chains-kev"]
@@ -129,7 +137,7 @@ watchlist_hit: false
 actions:
   - "List every page of your organisation's sites, and of the agencies that build them, that has loaded Optimizely project JavaScript since 2026-11-16, or Kissmetrics i.js, a StorifyMe widget or the minute-ly loader since 2026-11-13, capture the bytes the browser receives and compare them with the provider's own project content (a search for the loader's host name misses the variant that hides it in base64), and where a file carries the injected loader remove it, keep the response bytes as evidence and treat the payment, login and form pages that loaded an affected Optimizely file as exposed to card and session theft."
   - "If your organisation or an agency building its sites has an Optimizely Web Experimentation account, audit every Project JavaScript field for code nobody wrote and rotate the API tokens, session tokens and integration keys tied to it, because the attacker impersonated users on targeted accounts to edit that field."
-  - "For every page that loaded an Optimizely snippet on 2026-11-16, review the card and cryptocurrency transactions made on it during Optimizely's exposure window (07:51 to 22:24 UTC; Report URI saw the first injection at 04:21 UTC) and keep the web server, CDN, WAF and payment logs that cover the day, because Optimizely says the script was meant to take card details typed into a site's own forms and cryptocurrency transfers."
+  - "For every page that loaded an Optimizely snippet on 2026-11-16, review the card and cryptocurrency transactions made on it from 01:20 to 22:24 UTC, the span Optimizely gives from its earliest test code to the clean-up, and keep the web server, CDN, WAF and payment logs that cover the day, because Optimizely says the script was meant to take card details typed into a site's own forms and cryptocurrency transfers."
 updates:
   - at: "2026-11-18T04:57:41Z"
     run_id: 2026-11-18T0356Z-intel
@@ -178,6 +186,15 @@ updates:
       Experimentation, as exploited on 2026-11-24 and points to Optimizely's incident page in its
       catalogue record; the exploitation account, timeline and customer actions are unchanged.
     fields: [cves, sources, sourcing_note, tags]
+  - at: "2026-11-29T14:51:06Z"
+    run_id: 2026-11-29T1406Z-audit
+    type: update
+    summary: >
+      Optimizely's public account of 2026-11-25 names the entry point, a legacy free-trial sign-up flow
+      now shut down, and starts the exposure at 01:20 UTC with early test code in a few projects, before
+      the main attack at 07:51; it reports no confirmed card or crypto losses and no infected device, and
+      has engaged Mandiant. The CVE record scores the sign-up flaw CVSS 4.0 7.1.
+    fields: [cves, sources, sourcing_note, actions]
 migrated_from: null
 ---
 
@@ -216,3 +233,7 @@ The vendor's early advice of 2026-11-16 to switch the snippet off has been withd
 ## Improvement — 2026-11-25T04:47:09Z
 
 CISA added CVE-2026-132224, an external control of critical state data vulnerability in Optimizely Web Experimentation, to the Known Exploited Vulnerabilities catalog on 2026-11-24, on evidence of active exploitation ([CISA, 2026-11-24](https://www.cisa.gov/news-events/alerts/2026/11/24/cisa-adds-three-known-exploited-vulnerabilities-catalog)); the catalogue record points to Optimizely's incident page ([CISA, 2026-11-24](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)). Optimizely says it closed the vulnerability exploited on 2026-11-16 in its hosted service ([Optimizely, 2026-11-18](https://status.optimizely.com/incidents/ftw0fh9wx43z)); the customer actions above are unchanged.
+
+## Update — 2026-11-29T14:51:06Z
+
+Optimizely's public account of 2026-11-25 says the attacker found a flaw in a legacy free-trial sign-up flow, now shut down, created its own trial accounts and used brute force informed by public information to find the addresses of real users at customers, which let it impersonate them; impersonation was a legacy feature and has been removed ([Optimizely, 2026-11-25](https://www.optimizely.com/field-notes/articles/web-experimentation-security-incident-update)). Its timeline starts earlier than the customer report did: early test code landed in a small number of projects at 01:20 UTC on 2026-11-16, one in production at 03:54, the main attack began at 07:51, the card-skimming version appeared at 13:43 and every affected project was clean by 22:24, so each project's exposure ran from its first malicious change. Optimizely has engaged Mandiant, has not identified any confirmed card or crypto losses and has had no reports of an infected device, while saying it cannot see what the script captured in visitors' browsers ([Optimizely, 2026-11-25](https://www.optimizely.com/field-notes/articles/web-experimentation-security-incident-update)). The CVE record for the sign-up flaw, CVE-2026-132224, scores it CVSS 4.0 7.1 ([ENISA EUVD, 2026-11-18](https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-129010)).
