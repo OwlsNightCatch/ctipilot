@@ -1,0 +1,284 @@
+# work/2026-11-30T0355Z-intel/findings.S4.yaml
+domain: S4
+run_id: 2026-11-30T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-11-30T03:57:41Z
+ended_at: 2026-11-30T04:21:42Z
+duration_seconds: 1441
+self_telemetry:
+  webfetch_calls: 8
+  websearch_calls: 38
+  bridge_fetches: 85
+items:
+  # ---------------------------------------------------------------------------
+  - title: "Transports publics genevois (TPG): an incident on the online shop leaked customer contact data that was used in a live phishing wave; the shop and the employer and public-body subscription platforms are offline"
+    sources:
+      - { url: "https://www.tdg.ch/tpg-une-fuite-de-donnees-a-lorigine-de-la-campagne-de-hameconnage-775193478168", publisher: "Tribune de Genève", date: "2026-11-27", role: "primary" }
+      - { url: "https://libnanews.com/geneve-les-tpg-desactivent-leur-boutique-apres-une-fuite-de-donnees/", publisher: "Libnanews (relays the TPG communique of 27 November)", date: "2026-11-28", role: "corroborating" }
+      - { url: "https://www.watson.ch/fr/suisse/transports/959438299-une-arnaque-vise-les-usagers-des-tpg-a-geneve", publisher: "watson.ch/fr (ATS wire, TPG statement of 25 November)", date: "2026-11-26", role: "corroborating" }
+      - { url: "https://lepaysgessien.lemessager.fr/649360837/article/2026-11-26/alerte-usurpation-d-identite-les-tpg-mettent-en-garde", publisher: "Le Pays Gessien", date: "2026-11-26", role: "corroborating" }
+      - { url: "https://frenchbreaches.com/alertes/transports-publics-genevois-tpg-cyberattaque-fuite-donnees-mwzgkl02ntydadgyx2o", publisher: "FrenchBreaches", date: "2026-11-27", role: "corroborating" }
+    discovery_trace: "first seen at: frenchbreaches (slice), feed URL https://frenchbreaches.com/feed.xml -> item https://frenchbreaches.com/alertes/transports-publics-genevois-tpg-mwzgkl02ntydadgyx2o (title 'Transports publics genevois (TPG)', 2026-11-27 21:50) -> extract of https://frenchbreaches.com/alertes/transports-publics-genevois-tpg-cyberattaque-fuite-donnees-mwzgkl02ntydadgyx2o (FrenchBreaches names no outbound source) -> Google News RSS sweep (https://news.google.com/rss/search?q=%22Transports+publics+genevois%22+when:7d&hl=fr&gl=CH&ceid=CH:fr) listing Tribune de Genève, Libnanews, Watson and Le Pays Gessien titles -> WebSearch ('TPG fuite de données boutique en ligne webshop', allowed_domains limited to Swiss/Geneva outlets to re-find the known articles) -> primary press: Tribune de Genève https://www.tdg.ch/tpg-une-fuite-de-donnees-a-lorigine-de-la-campagne-de-hameconnage-775193478168 (published 2026-11-27T18:25+01:00) -> Libnanews https://libnanews.com/geneve-les-tpg-desactivent-leur-boutique-apres-une-fuite-de-donnees/ -> Watson/ATS https://www.watson.ch/fr/suisse/transports/959438299-une-arnaque-vise-les-usagers-des-tpg-a-geneve -> Le Pays Gessien https://lepaysgessien.lemessager.fr/649360837/article/2026-11-26/alerte-usurpation-d-identite-les-tpg-mettent-en-garde. TPG's own site (tpg.ch) answers 403 on extract, url --direct and WebFetch, so the TPG communique itself could not be read; the statement is read through three outlets that quote it."
+    summary: |
+      TPG, the autonomous public-law public-transport operator of the canton of Geneva (watson/ATS calls it a "régie publique autonome"), confirmed on 2026-11-27 that a security incident on its online shop webshop.tpg.ch "aurait permis à des tiers non autorisés d'accéder" to personal data of part of its customer base (Tribune de Genève). Facts, as TPG states them through the outlets: the shop was taken offline, and as a precaution so were the evomoov management platforms used by employers and public bodies; TPG has told the customers it identified as concerned which data may be exposed (name, first name, date of birth, gender, preferred language, contact details; banking data is not on the list, it is what the fake page tried to harvest); the Federal Office for Cybersecurity (BACS/OFCS) and the Federal Data Protection and Information Commissioner were informed and a complaint was filed with the cantonal police and the public prosecutor. The app, the ticket machines and the network keep running. Sequence: phishing e-mails and SMS in TPG's visual identity reached customers on 2026-11-24 and led to a cloned TPG page asking for personal and bank details; on 2026-11-25/26 TPG said it was investigating the source of the data and had detected no intrusion; on 2026-11-27 it tied the campaign to the shop. FrenchBreaches adds, as a claim from Reddit users that it did not verify, that some of the fake forms already held the recipients' real details. TPG has not named the vector, the intrusion date, the number of customers affected or an actor. Assessment (ours, from the sequence and not from TPG): the data left the shop before 2026-11-24 and was used for a targeted lure within days, so phishing with accurate customer details, not the shop intrusion itself, was the detection signal. The employer and public-body platforms were switched off pre-emptively, so staff of Geneva communes, canton bodies and firms that buy passes through evomoov are a plausible but unconfirmed part of the lure audience.
+    region_nexus: "Switzerland, canton of Geneva (cross-border commuters from Ain and Haute-Savoie also use the network per FrenchBreaches); the BACS is notified"
+    primary_sector_nexus: "direct: cantonal public-law transport operator with employer and public-authority subscription platforms"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1598.003]
+    technique_note: "T1598.003 is the only behaviour a source states (phishing by e-mail and SMS with a link to a cloned TPG page collecting personal and banking data). No source names the access vector into the shop, so no initial-access technique is evidence-bound; do not add T1190 or T1078 without a source."
+    affected_products: ["TPG webshop (webshop.tpg.ch)", "evomoov subscription management platform"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:tpg-geneva-webshop-data-leak-phishing-2026-11", type: incident, name: "TPG Geneva webshop data leak and phishing wave (November 2026)", aliases: ["TPG fuite de données webshop", "Transports publics genevois webshop incident"],
+          summary: "Transports publics genevois confirmed on 2026-11-27 an incident on webshop.tpg.ch that exposed customer contact data later used in a phishing wave that began 2026-11-24; shop and evomoov platforms offline; BACS and FDPIC informed (Tribune de Genève, Libnanews)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    lookback: true
+    classification_hint: { reliability: B, credibility: 1, basis: "Tribune de Genève, ATS/Watson, Libnanews and Le Pays Gessien relay TPG's own statements across two days; the facts stated are consistent across them; the TPG communique itself was not reachable" }
+    priority_hint: "routine, 3 to 5 sentences. Clears PD-11 on direct Swiss public-sector nexus (cantonal public body, BACS notified); the incident floor applies because TPG names no vector, no actor and no intrusion technique, so the value to a defender is the confirmed sequence (phishing with accurate customer data before TPG knew the cause) and the employer and public-body platform shutdown."
+    evidence:
+      - quote: "aurait permis à des tiers non autorisés d’accéder aux informations personnelles d’une partie de sa clientèle"
+        attribution: "Tribune de Genève"
+        source_url: "https://www.tdg.ch/tpg-une-fuite-de-donnees-a-lorigine-de-la-campagne-de-hameconnage-775193478168"
+      - quote: "Une plainte a été déposée auprès de la police cantonale et du Ministère public."
+        attribution: "Tribune de Genève"
+        source_url: "https://www.tdg.ch/tpg-une-fuite-de-donnees-a-lorigine-de-la-campagne-de-hameconnage-775193478168"
+      - quote: "L’Office fédéral de la cybersécurité et le Préposé fédéral à la protection des données ont été informés."
+        attribution: "Libnanews"
+        source_url: "https://libnanews.com/geneve-les-tpg-desactivent-leur-boutique-apres-une-fuite-de-donnees/"
+      - quote: "Aucune intrusion n'a été détectée à ce jour, mais aucune piste n'est exclue"
+        attribution: "watson.ch/fr (ATS)"
+        source_url: "https://www.watson.ch/fr/suisse/transports/959438299-une-arnaque-vise-les-usagers-des-tpg-a-geneve"
+      - quote: "L'identité visuelle de la régie publique autonome est utilisée dans des emails et SMS frauduleux"
+        attribution: "watson.ch/fr (ATS)"
+        source_url: "https://www.watson.ch/fr/suisse/transports/959438299-une-arnaque-vise-les-usagers-des-tpg-a-geneve"
+    extended_notes: |
+      Exposure: customers of TPG's online shop and staff or members enrolled through the evomoov employer and public-body platforms; TPG says it wrote to the people it identified. No count. Detection: the observable was inbound e-mail/SMS in TPG's visual identity pointing to a cloned page, with accurate recipient data; mail-gateway and SMS-reporting telemetry at Geneva employers and communes, and proxy/DNS logs for clicks to the cloned domain, are the hooks; TPG says it never asks for personal or bank data by e-mail or SMS. Triage lookalike: genuine TPG notices are routed through tpg.ch and its customer line; an unexpected "subscription" or "payment" message, even with correct personal details, matches this campaign. Post-incident check: no source says passwords or payment data were taken, so the open question is the shop account database and whether reuse of shop passwords elsewhere needs a reset (TPG has not said). The earlier "no intrusion detected" statement of 2026-11-25/26 was superseded on 2026-11-27, a reminder that a phishing wave with accurate data can precede the provider's own finding.
+      Sources not cited: Google News listing entries for Tribune de Genève (the one cited), Libnanews, Watson, Le Pays Gessien and FrenchBreaches were the discovery surface; Radio Lac, 20 minutes, Léman Bleu and a second Tribune de Genève piece appeared in a WebSearch result but were not fetched.
+
+  # ---------------------------------------------------------------------------
+  - title: "UK Department for Work and Pensions: deliberate cyber-attack takes Universal Credit, PIP and pension portals offline from 2026-11-26; payments continue, ICO notified, no vector or actor named"
+    sources:
+      - { url: "https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services", publisher: "GOV.UK (DWP)", date: "2026-11-29", role: "primary" }
+      - { url: "https://www.communities-ni.gov.uk/news/dfc-statement-dwp-online-services", publisher: "Northern Ireland Department for Communities", date: "2026-11-27", role: "primary" }
+      - { url: "https://www.theguardian.com/technology/2026/nov/29/uk-cyber-attack-risk-other-departments-dwp-hack", publisher: "The Guardian", date: "2026-11-29", role: "corroborating" }
+      - { url: "https://therecord.media/uk-department-work-pensions-cyber-incident", publisher: "The Record (Recorded Future News)", date: "2026-11-27", role: "corroborating" }
+      - { url: "https://www.computerweekly.com/news/366655538/Investigation-underway-into-DWP-cyber-security-incident-as-services-taken-offline", publisher: "ComputerWeekly", date: "2026-11-27", role: "corroborating" }
+      - { url: "https://www.ukauthority.com/articles/dwp-incident-is-latest-cyber-attack-to-hit-uk-public-services", publisher: "UKAuthority", date: "2026-11-27", role: "context" }
+    discovery_trace: "first seen at: Google News RSS sweep for Swiss incidents (https://news.google.com/rss/search?q=attacco+hacker+Svizzera+when:3d&hl=it&gl=CH&ceid=CH:it) listing a Le Temps item of 2026-11-27 on a UK labour ministry attack suspending online services -> Google News RSS (https://news.google.com/rss/search?q=DWP+cyber+attack+online+services+suspended+when:5d&hl=en&gl=GB&ceid=GB:en, 14 items 2026-11-27 to 2026-11-29) -> WebSearch ('DWP cyber attack online services suspended pensions benefits portals offline', allowed_domains limited to gov.uk/ncsc/trade outlets) -> The Record https://therecord.media/uk-department-work-pensions-cyber-incident -> NI DfC statement https://www.communities-ni.gov.uk/news/dfc-statement-dwp-online-services -> WebFetch of https://www.gov.uk/government/organisations/department-for-work-pensions located the DWP news story -> primary: https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services (extract, live-updated page, reads 'cyber-attack' and 'extra staff on our telephone lines Monday') -> UK feeds sweep (https://www.theguardian.com/technology/rss) -> The Guardian https://www.theguardian.com/technology/2026/nov/29/uk-cyber-attack-risk-other-departments-dwp-hack -> ComputerWeekly https://www.computerweekly.com/news/366655538/Investigation-underway-into-DWP-cyber-security-incident-as-services-taken-offline. BBC and Sky headlines of 2026-11-29 seen in the Google News list only (bbc.co.uk is blocked for WebFetch; the Sky item extracted empty), not cited."
+    summary: |
+      DWP, the UK's largest-spending government department, took online services offline after its cyber teams identified suspicious activity on Thursday 2026-11-26 (NI Department for Communities); the affected services include Universal Credit, new Personal Independence Payment claims, Tell Us Once, the Pension Credit Calculator and Statxplore, and the same systems serve Northern Ireland, so DfC's online benefit and child-maintenance services are also unavailable. DWP's GOV.UK page, updated by 2026-11-29, now calls it a "cyber-attack", says it is investigating with the NCSC and the Government Cyber Coordination Centre, that regular payments are unaffected, and that it will add staff on telephone lines on Monday 2026-11-30; The Guardian reports that DWP said it was the subject of a deliberate attack and "an attempt to gain unauthorised access to our systems", with officials saying there is no evidence of personal details being compromised, and that DWP has notified the ICO as a precaution. Claims and non-answers: Downing Street said on 2026-11-27 that a malicious attack could not be ruled out and that there was "currently no evidence of data loss" (ComputerWeekly); the education secretary declined on 2026-11-29 to speculate whether Russia is behind it and gave no restoration date (The Guardian). No vector, malware, actor, claim of responsibility or intrusion date is public. Absences are the finding: nothing says whether the intruder reached DWP data or only forced a precautionary takedown, and the outage had already exceeded two days with the portals still down on 2026-11-29. For defenders the transferable points are the shared-platform blast radius across a devolved administration, the choice to pull citizen portals before the nature of the incident was known, and the phishing exposure while claimants cannot reach the real service.
+    region_nexus: "United Kingdom (central government); neighbouring-peer public sector, no Swiss impact reported"
+    primary_sector_nexus: "indirect: national government benefit and pension administration; a peer-government precedent for citizen-portal takedown and shared-service dependencies, relevant to Swiss federal and cantonal e-government portals"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    technique_note: "No fetched source states a vector or attacker behaviour beyond 'an attempt to gain unauthorised access' (The Guardian relaying DWP), so no ATT&CK id is evidence-bound. If the gate requires a technique, the composer should shorten the entry to the incident floor (two sentences) or drop it; T1190 or T1078 would be guesses."
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "incident:dwp-cyber-attack-2026-11", type: incident, name: "UK DWP cyber-attack (November 2026)", aliases: ["DWP cyber incident", "Department for Work and Pensions cyber attack"],
+          summary: "Cyber-attack identified 2026-11-26 on UK Department for Work and Pensions systems; Universal Credit, PIP claims and pension portals taken offline, payments unaffected, ICO notified, no vector or actor named (GOV.UK, NI DfC, The Guardian)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    lookback: false
+    classification_hint: { reliability: A, credibility: 1, basis: "DWP's own GOV.UK statement and the NI Department for Communities' statement are two first-party government sources; The Guardian, The Record and ComputerWeekly corroborate independently" }
+    priority_hint: "routine to notable at the composer's call: global-significance limb (a) of PD-11 (largest UK department, millions of claimants, multi-day outage, shared systems with a devolved administration) but the incident floor applies because no vector, actor or behaviour is public. A short entry is right; the delta in window is DWP's own 'deliberate attack' wording, ICO notification and extra helpline staff of 2026-11-29. Not Swiss, so no region claim."
+    evidence:
+      - quote: "Our teams and specialist cyber experts continue to investigate a cyber-attack on DWP systems, alongside the National Cyber Security Centre and Government Cyber Coordination Centre."
+        attribution: "GOV.UK (DWP)"
+        source_url: "https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services"
+      - quote: "Regular benefit and pension payments are not affected and will be paid as normal."
+        attribution: "GOV.UK (DWP)"
+        source_url: "https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services"
+      - quote: "On Thursday 26 November, DWP’s cyber teams identified suspicious activity and immediately implemented well-rehearsed incident response which included taking some services offline as a precautionary measure whilst the incident is investigated."
+        attribution: "Northern Ireland Department for Communities"
+        source_url: "https://www.communities-ni.gov.uk/news/dfc-statement-dwp-online-services"
+      - quote: "The DWP said it was the subject of a deliberate attack and that there had been “an attempt to gain unauthorised access to our systems”, but officials said there was no evidence of any personal details being compromised."
+        attribution: "The Guardian"
+        source_url: "https://www.theguardian.com/technology/2026/nov/29/uk-cyber-attack-risk-other-departments-dwp-hack"
+      - quote: "The nature of the incident has not been disclosed."
+        attribution: "The Record"
+        source_url: "https://therecord.media/uk-department-work-pensions-cyber-incident"
+    extended_notes: |
+      Exposure: UK claimants and, through shared systems, Northern Ireland claimants; local authorities (Highland Council, West Lindsey District Council) suspended access to some DWP systems as a precaution (council notices seen in WebSearch, not fetched or cited). Detection and triage: no technical indicators are published; the defender-relevant observable is phishing in the DWP/Universal Credit identity while the real portals are down (benefitsandwork.co.uk reader comments, unverified, describe a fake "to-do in your Universal Credit account" mail; not cited). Post-incident check: DWP says no evidence personal details were compromised, the ICO has been told, and payments need manual processing for claimants who could not submit information (The Guardian). Context from UKAuthority: ExfilSquad's August 2026 breaches of the Department for Education and PNLD, widened to MoD, Home Office, CPS and NCA, show a run of UK public-sector incidents; no source ties DWP to that group. Items seen and not used: The i Paper headline 'Russia accused over cyber attack' (Google News list only, not fetched; The Guardian reports the education secretary refused to speculate), BBC 2026-11-29 and Sky 2026-11-29 headlines.
+
+  # ---------------------------------------------------------------------------
+  - title: "pCloud (Swiss cloud-storage vendor): cyberattack on the pCloud Pass password manager exposed user e-mail addresses and triggered new-device login alerts despite 2FA; vector undisclosed"
+    sources:
+      - { url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/", publisher: "BleepingComputer", date: "2026-11-27", role: "primary" }
+      - { url: "https://frenchbreaches.com/alertes/pcloud-pass-cyberattaque-fuite-donnees-gestionnaire-mots-de-passe-mwz53ie4gcug4o2h6y", publisher: "FrenchBreaches", date: "2026-11-27", role: "corroborating" }
+    discovery_trace: "first seen at: frenchbreaches (slice), feed https://frenchbreaches.com/feed.xml -> item https://frenchbreaches.com/alertes/pcloud-mwz53ie4gcug4o2h6y (2026-11-27 16:29) -> extract https://frenchbreaches.com/alertes/pcloud-pass-cyberattaque-fuite-donnees-gestionnaire-mots-de-passe-mwz53ie4gcug4o2h6y -> Google News RSS (https://news.google.com/rss/search?q=pCloud+Pass+when:5d&hl=en&gl=US&ceid=US:en) -> WebSearch ('pCloud Pass cyberattack user emails exposed suspicious login alerts 2FA statement', allowed_domains limited to security outlets) -> BleepingComputer https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/ (quotes pCloud's statement posted on Reddit). pCloud's own statement is a Reddit comment (not fetched); The Hacker News, GBHackers and CyberSecurityNews appeared in the search results and were not fetched."
+    summary: |
+      pCloud, the Swiss file-storage company claiming 24 million users, confirmed after user reports that "a cyberattack targeting pCloud Pass occurred, which was promptly contained", that "a small number of pCloud Pass user email addresses were exposed and login attempts were made" and that its cloud storage was not affected (pCloud's statement, relayed by BleepingComputer and FrenchBreaches). Users reported new-device alerts for an unknown device, some on accounts with two-factor authentication on, some on addresses tied to storage-only or deleted accounts; FrenchBreaches adds, from user reports, a device name "pd" and Luxembourg IP addresses. BleepingComputer observes that the alert e-mails' "Open settings" link pointed at a pCloud QA hostname. pCloud says vault data is encrypted on the device and not compromised, but did not say whether encrypted vaults were accessed or taken, which BleepingComputer flags as the question that matters for offline cracking; pCloud's statement discusses AI-accelerated vulnerability discovery without saying this was an AI-driven attack. No count, vector or actor is public. This is the third password-manager incident in November after 1Password (covered).
+    region_nexus: "Switzerland (vendor headquartered in Switzerland per FrenchBreaches); no public-sector customer named in any source"
+    primary_sector_nexus: "indirect: Swiss technology supplier, consumer and SME product; no Swiss public-body use is established"
+    sector: "technology"
+    cves: []
+    techniques: []
+    technique_note: "Sources say login attempts and new-device alerts followed an exposure of e-mail addresses; none states credential stuffing, an API abuse or the access path, so T1078 or T1110.004 would be inference, not evidence."
+    affected_products: ["pCloud Pass"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    borderline: true
+    borderline_reason: "Swiss-headquartered supplier with a consumer password manager, vector and scope undisclosed, no Swiss public-sector use established; clears PD-11 only on a thin 'Swiss technology supplier' nexus and the password-manager theme; below the incident floor if the composer wants a vector. Drop unless pCloud publishes a root cause."
+    classification_hint: { reliability: B, credibility: 2, basis: "BleepingComputer (B) quotes the vendor's own statement; the statement is a Reddit comment not independently fetched; FrenchBreaches relays the same" }
+    evidence:
+      - quote: "A cyberattack targeting pCloud Pass occurred, which was promptly contained by the pCloud team,"
+        attribution: "BleepingComputer (quoting pCloud)"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+      - quote: "Unfortunately, a small number of pCloud Pass user email addresses were exposed and login attempts were made."
+        attribution: "BleepingComputer (quoting pCloud)"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+      - quote: "However, pCloud did not disclose whether any encrypted password vaults were accessed or stolen during the attack."
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+    extended_notes: |
+      Defender-relevant if kept: users receiving unexpected pCloud Pass new-device alerts should open the app directly rather than the e-mail link; the QA-hostname link BleepingComputer saw would make the alert e-mail itself an unreliable trust signal.
+
+  # ---------------------------------------------------------------------------
+  - title: "Società Navigazione del Lago di Lugano (SNL): website homepage defaced on 2026-11-24, then spoofed e-mails carrying the same AI-generated images of executives sent on 2026-11-29; complaints to cantonal and federal authorities"
+    sources:
+      - { url: "https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail", publisher: "Ticinonline (tio.ch)", date: "2026-11-29", role: "primary" }
+    discovery_trace: "first seen at: tio-ch-attacco-informatico (slice), listing URL https://www.tio.ch/temi/attacco-informatico (url --direct; newest article id 1965785) -> extract https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail. Same story seen as headlines in the Google News RSS sweep (RSI, laRegione, Ticinonews, Corriere del Ticino, Ticinolibero); those pages were not fetched, so the item is single-source from the outlet named."
+    summary: |
+      SNL, the lake-navigation operator on Lake Lugano, says its website homepage was attacked on Tuesday 2026-11-24 with images it calls seriously damaging to the personality of its managers, then secured, and that around 04:00 on 2026-11-29 the same images, which SNL says are AI-generated and false, were sent by e-mail from a forged address on an unrelated domain to many internal and external recipients across Switzerland. SNL filed a complaint against unknown persons with the Ticino public prosecutor and a report with the federal authorities, calls this the culmination of a months-long denigration campaign against the company and its leaders, and asks recipients not to open attachments or links, not to forward or delete the e-mails and to report them. No vector, intrusion technique, actor or data theft is stated. The behaviour is a defacement followed by domain-spoofed mass mailing; the value to a defender is the pattern, not the victim.
+    region_nexus: "Switzerland, canton Ticino (Lugano)"
+    primary_sector_nexus: "indirect: public-service transport operator (lake navigation), reputational and harassment campaign, not a data or availability incident"
+    sector: "transport"
+    cves: []
+    techniques: [T1491.002]
+    technique_note: "T1491.002 External Defacement is the only stated behaviour (homepage replaced with images 2026-11-24). The spoofed e-mails are not mapped: no source says how the forged address or the recipient list was obtained."
+    affected_products: []
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    borderline: true
+    borderline_reason: "Swiss and Ticino-local, but a harassment-type defacement plus domain-spoofed mailing with no vector, no data loss and a single fetched outlet; below the incident floor. Drop unless the composer wants a one-line Swiss awareness item."
+    classification_hint: { reliability: C, credibility: 3, basis: "one fetched regional outlet relaying the company's statement; other outlets seen only as headlines" }
+    evidence:
+      - quote: "Prima l'attacco al sito internet, poi l'invio di false e-mail da un indirizzo contraffatto."
+        attribution: "Ticinonline"
+        source_url: "https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail"
+      - quote: "Il primo attacco informatico risale a martedì 24 novembre, quando sulla homepage del sito della SNL sono apparse immagini che l'azienda definisce gravemente lesive della personalità dei propri dirigenti."
+        attribution: "Ticinonline"
+        source_url: "https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail"
+    extended_notes: |
+      Triage lookalike if kept: inbound mail from a look-alike domain carrying executive-defamation images with attachments or links, sent in bulk at night; SNL asks recipients to preserve, not delete, the messages for investigators.
+
+# -----------------------------------------------------------------------------
+backlog_resolutions:
+  - row: "AIM Consulting SA (Ticino MSP, Canobbio), listed by Aurora on 2026-11-26, HELD, expiry 2026-12-12"
+    condition_met: false
+    outcome: "stay HELD; no re-gate to publish"
+    checked: |
+      Re-searched 2026-11-30 in IT, DE, FR and EN: WebSearch (8 queries: 'AIM Consulting Canobbio attacco informatico Aurora', '"AIM Consulting" Ticino hacker banche dati cantonale', 'BancaStato fornitore informatico attacco hacker...', '"AIM Consulting SA" Canobbio', a Ticino-press-limited query over tio.ch, laregione.ch, cdt.ch, rsi.ch, ticinonews.ch and others), Google News RSS in IT/DE/FR for '"AIM Consulting"', 'AIM Consulting Canobbio', 'Aurora Ransomware Schweiz', 'Aurora gruppo ransomware Svizzera Ticino', plus the live tio.ch 'Attacco informatico' topic page (newest article is the SNL story above, id 1965785) and laRegione's cybersicurezza topic page. No AIM, no client (BancaStato, Banca del Gottardo, Corner Banca, Casino Campione, FOFT, EnergyPowerSwiss) and no Ticino outlet has confirmed or even mentioned an intrusion. The Ransomware.live record (https://www.ransomware.live/id/QUlNIENvbnN1bHRpbmcgU0FAYXVyb3Jh, re-read) is unchanged: Aurora's listing of 2026-11-26 15:54 UTC with a 2.9 GB corporate share and an 84 GB Veeam repository, stating roughly 60 clients; the record's company address is Strada Cantonale 11, Davesco-Soragno (the row says Canobbio; onlineinfo.ch and local.ch show Davesco-Soragno, so the Canobbio detail is the tracker's, not a registry fact). Aurora's same-day listing of Arlberger Bergbahnen AG (Austria) is also unconfirmed by any fetched press. Still a leak-site claim only (PD-6).
+    sources_checked:
+      - "https://www.ransomware.live/id/QUlNIENvbnN1bHRpbmcgU0FAYXVyb3Jh"
+      - "https://www.tio.ch/temi/attacco-informatico"
+      - "https://www.laregione.ch/temi/cybersicurezza"
+    note_for_row: "2026-11-30 S4: re-searched in IT/DE/FR/EN, Google News RSS and the Ticino press topic pages; no AIM, client or press confirmation exists; the tracker's address is Davesco-Soragno, not Canobbio. Row stays HELD to its 2026-12-12 expiry."
+
+covered_incident_deltas:
+  # Material-delta check requested by the spawn message; each entry names what was searched and why nothing was returned.
+  - entry: "2026-11-21/basel-landschaft-97000-cross-border-work-permits-stolen"
+    result: "no material delta"
+    detail: "baselland.ch Medienmitteilungen listing (fetched) has nothing after 2026-11-25 on the attack; the only newer item is Badische Zeitung 2026-11-28 'Datenleck im Kanton Baselland: Was müssen die Grenzgänger jetzt wissen?' (Google News list only; no URL found, not readable). A WebSearch hit on 'Hackerangriff auf Concevis: Kanton reicht Strafanzeige ein' is a November 2023 press release (the Concevis ransomware case of 2023), recycled-news trap, not a development."
+  - entry: "2026-11-20/usi-lugano-online-forms-vulnerability-exploited"
+    result: "no material delta"
+    detail: "tio.ch topic page and WebSearch show only the 2026-11-19 USI notice; nothing since."
+  - entry: "2026-11-17/bundid-automated-mass-logins-lock-federal-citizen-accounts"
+    result: "no material delta"
+    detail: "Google News 7-day sweep shows only an ad-hoc-news.de restatement on 2026-11-29 of the e-mail second-factor change already in the entry."
+  - entry: "2026-11-18/riken-fugaku-rikyu-intrusion-status-dashboard-ssh-keys"
+    result: "no material delta"
+    detail: "Kyodo-syndicated Japanese reports of 2026-11-28/29 ('Fugaku not functioning, resumption undecided, research impact') restate suspension since 2026-11-14 and the resumption conditions the entry already carries; WebSearch confirms user counts (up to 4,597) already in the entry. A Google News item reports 'Japan's education ministry says hackers hit its procurement system' (up to about 160,000 records, 2026-11-27), single aggregator, not verified in any fetched source, no Swiss or home-region nexus; not returned."
+  - entry: "2026-11-21/hokkaido-municipal-data-subcontractor-pc-k2f-infostealer"
+    result: "no material delta in window"
+    detail: "Asahi 2026-11-25 reports that Rumoi suspects the subcontractor passed the resident-register data on without authorisation ('契約違反なら厳正に対応'); older than the 72-hour developing window and a contract-conduct point, not a new technical fact."
+  - entry: "2026-11-28/sap-github-environment-intrusion-project-granite"
+    result: "no material delta"
+    detail: "Google News 3-day sweep: more than 25 items, all restating the 2026-11-26/27 reporting (SPIEGEL, Handelsblatt/heise, BleepingComputer, SecurityWeek) plus Cybersecurity Dive, 2-Spyware and FourWeekMBA pieces of 2026-11-28/29 that I could not read; no SAP-hosted statement on signing keys or delivered software was found by WebSearch or the feed sweep. The entry already carries the signing-key claim as unconfirmed."
+  - entry: "2026-11-26/1password-employee-github-account-backend-compromise"
+    result: "no material delta"
+    detail: "1Password's blog page (fetched, dated 2026-11-25) still says a Root Cause Analysis follows 'in the coming weeks'; later coverage (Yahoo Tech, security newsletters) restates it. A future RCA is the next delta."
+
+dropped_leads:
+  - "UK DWP-adjacent: The i Paper 'Russia accused' (2026-11-29), BBC and Sky 2026-11-29 pieces: Google News list only; The Guardian (fetched) says the education secretary refused to speculate on Russia."
+  - "CHU de Bordeaux (hospital communique 2026-11-29: about 30 GB exfiltrated incl. 2 GB patient-record data; Scarlettgroup claims 747 GB), CH de Cadillac (psychiatric hospital, mail shut 2026-11-23), Softway Medical (French medical-imaging software supplier, incident detected 2026-11-05, imaging groups IMRO, Saint-Louis, Chelles, IMBL notifying): FrenchBreaches, French public and private healthcare, no vector or transferable behaviour, no Swiss nexus; dropped under the PD-11 incident floor. Softway is the one with supply-chain scale (FrenchBreaches headline refers to 1.8 million patients) and is worth a re-look if a French authority names the vector."
+  - "Viato (German hotel-booking SaaS, DACH, 1,600 hosts): Borns IT-Blog 2026-11-29 relays Viato's update naming a price-comparison add-on as the access path; private hospitality supplier, no public-sector nexus."
+  - "Ochsner Sport (Blick 2026-11-27 via ICTjournal), Zermatt Tourismus via Incert gift-voucher server (Blick 2026-11-11, older than window), Planzer logistics (Swiss, covered in the 2026-11-27 run record, no entry), College Board (AI-assisted credential changes, US nonprofit), Boston Scientific vishing (previously struck row), FIFA, Radware, EU Commission EU Academy, AFP Forum, CIA OSINT system and US Air Force Cloud One: out of nexus or already in a run record, no new transferable behaviour in the fetched material."
+  - "Hong Kong public-body incidents (SmartPLAY booking system, Construction Industry Council app, Octopus), Korea Post mobile service: DataBreaches.net relays, counts only, no vector, no home-region nexus."
+  - "Elektro-Ruppen (Bravox leak-site claim 2026-11-27, Swiss electrical contractor per name only), Aurora's Arlberger Bergbahnen AG listing: leak-site claims, no victim statement or press (PD-6)."
+  - "Apple/eMudhra certificate-trust withdrawal (DataBreaches.net 2026-11-29, affects 59 US universities): CA-trust change, belongs to the vulnerability and research sweep, not an incident."
+  - "CNIL ten simplified sanctions against territorial authorities (page dated 2026-11-09 to 2026-11-18) and the 5 million euro password-storage sanction (2026-11-18): outside the 97-hour lookback and regulatory, an S2 matter; ICO enforcement list (Somerset Council FOI notice, Home Office accuracy reprimand 2026-11-25): no breach content."
+
+candidate_sources:
+  - id: cyberveille-ch
+    publisher: "CyberVeille (cyberveille.ch)"
+    url: "https://cyberveille.ch/archives/"
+    category: news
+    why: "French-language Swiss cyber-news aggregator with a dated archive page that reads cleanly with extract (about 340 posts for November 2026) and lists Swiss public-sector items (PK Softech/Akira, federal SharePoint, BACS AI-agent attacks); the feed URL cyberveille.ch/feed did not parse on this fire (feed fallback reached the exhausted reader), so the archive page is the working surface. Reliability C, a discovery aggregator."
+  - id: google-news-rss-search
+    publisher: "Google News RSS search (news.google.com/rss/search)"
+    url: "https://news.google.com/rss/search?q=%22Transports+publics+genevois%22+when:7d&hl=fr&gl=CH&ceid=CH:fr"
+    category: discovery
+    why: "Recipe finding, not a publisher: `fetch_source.py feed 'https://news.google.com/rss/search?q=<query>+when:Nd&hl=<lang>&gl=CH&ceid=CH:<lang>' 20` returns dated headline lists in DE/FR/IT/EN and surfaced the TPG, DWP and Planzer stories that WebSearch (US-geolocated) did not; the item links are Google redirect pages that no transport here resolves, so re-find the article with a title-matched WebSearch restricted to the outlet's domains (allowed_domains) and then extract the real URL. Queries with `gl=DE` plus Italian or German returned empty feeds; use gl=CH with the language in hl and ceid."
+
+coverage_gaps:
+  - source_id: tpg-ch
+    reason: "tpg.ch (the primary for the TPG incident) answers 403 on extract, url --direct and WebFetch (not a slice record); the statement was read through Tribune de Genève, Libnanews, Watson/ATS and Le Pays Gessien."
+  - source_id: bbc-co-uk
+    reason: "bbc.co.uk is blocked for WebFetch and WebSearch (domain refused), and no feed item linked it; the BBC DWP piece of 2026-11-29 could not be read. Sky's DWP story extracts empty."
+  - source_id: databreaches-net
+    reason: "Per-article pages were not needed this fire; the feed returned 10 items from 2026-11-28 to 2026-11-30, none in nexus. The newest 'tool' note stands (feed works, per-article pages 403)."
+  - source_id: jina-reader
+    reason: "Every jina key returned HTTP 402 (balance exhausted) when feed or url fell through; no content was lost because extract and url --direct carried every fetch, but the `feed` subcommand prints a long rotation notice on a failed feed (cyberveille.ch/feed) and returns no items."
+  - source_id: cnil-fr
+    reason: "No recipe change: `url --direct https://www.cnil.fr/fr/actualites` returned the 173 kB listing this fire (the 2026-11-19 503 is cleared)."
+
+# Recipe notes for the main agent (no sources.json edit made by this agent):
+recipe_notes:
+  - { source_id: databreaches-net, note: "feed https://databreaches.net/feed/ 20 returned 10 items dated 2026-11-28 to 2026-11-30 (method direct)" }
+  - { source_id: ransomware-live, note: "feed https://www.ransomware.live/rss.xml 100 returned 100 items back to 2026-11-25 22:29 UTC (about 4.5 days); the per-victim page https://www.ransomware.live/id/<base64> reads with extract and carries the tracker's description" }
+  - { source_id: frenchbreaches, note: "feed https://frenchbreaches.com/feed.xml 30 returned 30 items back to 2026-11-26 22:27; item URLs in the feed (short slug) differ from the canonical article URL, which `extract` resolves to a longer slug (use the extract output's url field when citing)" }
+  - { source_id: tio-ch-attacco-informatico, note: "`url --direct` listing plus a regex over href=\"/.../<7-digit id>/...\" sorted by id descending gives newest-first (the page has no dates); newest at this fire 1965785" }
+  - { source_id: sec-disclosures-edgar, note: "`sec-edgar 8k 2026-11-26 2026-11-30 1.05` 0 hits; the full-text supplement with dateRange 2026-11-27 to 2026-11-30 returned 4 hits, none a cyber incident" }
+  - { source_id: ico-uk, note: "`ico-uk enforcement 15` works (sitemap, newest 2026-11-28); extract on a page can return the raw HTML (direct-raw) for ICO pages with no article markup, strip tags by hand" }
+
+watchlist_sweep:
+  duty: suppliers
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: "no supplier watchlist configured in the org profile; the sweep is a no-op. General supplier-incident coverage found: TPG (public-body supplier platform), pCloud, Softway Medical (French)."
+
+source_ledger:
+  - { id: databreaches-net, tier: standard, attempted: true, transport: "feed", horizon_hours: 77, in_horizon_items: 10, returned: 0, note: "10 items 2026-11-28..30, all out of nexus or already covered (Booba water plant has its own entry)" }
+  - { id: cnil-fr, tier: standard, attempted: true, transport: "url --direct + extract", horizon_hours: 97, in_horizon_items: 0, returned: 0, note: "newest relevant pages dated 2026-11-17/18, outside the lookback; regulatory (S2)" }
+  - { id: ico-uk, tier: standard, attempted: true, transport: "ico-uk enforcement + extract", horizon_hours: 97, in_horizon_items: 2, returned: 0, note: "Somerset Council FOI enforcement notice and Home Office accuracy reprimand: no breach" }
+  - { id: kommunaler-notbetrieb-de, tier: standard, attempted: true, transport: "extract", horizon_hours: 97, in_horizon_items: 0, returned: 0, note: "newest entry 2026-11-18" }
+  - { id: frenchbreaches, tier: standard, attempted: true, transport: "feed + extract", horizon_hours: 97, in_horizon_items: 30, returned: 2, note: "TPG (Swiss) and pCloud (Swiss vendor); French hospital and Softway items dropped" }
+  - { id: next-ink, tier: standard, attempted: true, transport: "feed", horizon_hours: 97, in_horizon_items: 25, returned: 0, note: "no security incident in horizon beyond NFS2ROOT (covered)" }
+  - { id: borncity, tier: standard, attempted: true, transport: "feed + extract", horizon_hours: 97, in_horizon_items: 20, returned: 0, note: "Viato dropped; SAP and 1Password covered" }
+  - { id: tio-ch-attacco-informatico, tier: standard, attempted: true, transport: "url --direct + extract", horizon_hours: 97, in_horizon_items: 2, returned: 1, note: "SNL (borderline); USI already covered" }
+  - { id: divd-csirt, tier: standard, attempted: true, transport: "feed", horizon_hours: 74, in_horizon_items: 0, returned: 0, note: "newest item 2026-11-25 (their own breach, covered via the Zammad entry), outside the 74 h lookback" }
+  - { id: ransom-isac, tier: standard, attempted: true, transport: "feed", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-17" }
+  - { id: ransomware-live, tier: standard, attempted: true, transport: "feed + extract", horizon_hours: 50, in_horizon_items: 100, returned: 0, note: "AIM Consulting re-checked as a backlog row (unmet); Elektro-Ruppen is an unconfirmed claim" }
+  - { id: sec-disclosures-edgar, tier: standard, attempted: true, transport: "sec-edgar 8k + full-text url --direct", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "0 Item 1.05 hits 2026-11-26..30; 4 full-text hits, none cyber" }
+  - { id: zaufana-trzecia-strona, tier: standard, attempted: true, transport: "url --direct + extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "homepage carries no in-window incident; weekend roll-up 704 has nothing in nexus" }

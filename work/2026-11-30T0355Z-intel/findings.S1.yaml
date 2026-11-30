@@ -1,0 +1,126 @@
+# work/2026-11-30T0355Z-intel/findings.S1.yaml
+domain: S1
+run_id: 2026-11-30T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-11-30T03:57:40Z
+ended_at: 2026-11-30T04:17:46Z
+duration_seconds: 1206
+self_telemetry:
+  webfetch_calls: 5
+  websearch_calls: 22
+  bridge_fetches: 90
+window_note: >
+  window_hours 26 (since 2026-11-29T02:00Z); developing_window_hours 72. The window is a genuine weekend
+  lull: no CISA KEV addition dated 2026-11-28/29/30 (latest 2026-11-27: GeoServer x2 and Drupal Core, all
+  covered), no BSI WID, CERT-FR AVI or Cyber Centre alert after 2026-11-27, no Fortinet, Palo Alto, Cisco,
+  Microsoft, Juniper, F5, Citrix, Ivanti, SonicWall or Veeam advisory in the window, ENISA EUVD's 9.0+
+  records for 2026-11-29/30 are VulDB-style EOL router flaws (D-Link, Tenda, TRENDnet) and library CVEs.
+  One borderline lookback item is returned; everything else the sweep touched was either already covered or
+  failed the PD-11 bar (see dropped).
+items:
+  - title: "ChronoForms 8.0.0 to 8.0.53 for Joomla: unauthenticated arbitrary file upload through the Filename Provider option (CVE-2026-133336, CVSS 4.0 9.5), with an unauthenticated SQL injection and stored XSS, fixed in 8.0.54; no exploitation reported"
+    sources:
+      - { url: "https://mysites.guru/blog/chronoforms-8-0-54-security-release/", publisher: "mySites.guru", date: "2026-11-26", role: "primary" }
+      - { url: "https://mysites.guru/vulnerabilities/CVE-2026-133336/", publisher: "mySites.guru", date: "2026-11-26", role: "corroborating" }
+    discovery_trace: "first seen at: mysites-guru, RSS https://mysites.guru/rss.xml (item dated 2026-11-26, rotation lookback) -> primary: mySites.guru disclosure post https://mysites.guru/blog/chronoforms-8-0-54-security-release/ -> CVE page https://mysites.guru/vulnerabilities/CVE-2026-133336/; the Joomla CNA record itself was read through the CVE services API (cveawg.mitre.org/api/cve/CVE-2026-133336, published 2026-11-26T07:27Z, CVSS 4.0 9.5, versions 8.0.0-8.0.53, finder Lukasz Rybak) and matches; not cited as a URL because the pipeline forbids per-CVE MITRE/NVD pages as sources"
+    summary: |
+      The Joomla CNA published three ChronoForms 8 flaws on 2026-11-26, all affecting 8.0.0 to 8.0.53 and fixed in
+      8.0.54, none needing a login. CVE-2026-133336 is an arbitrary file upload: when a file field uses the Filename
+      Provider option the extension check runs against the original client filename instead of the stored filename,
+      so a visitor can store a file with a dangerous extension (CVSS 4.0 9.5, attack requirements "present", i.e. a
+      form with that option must exist). CVE-2026-133337 is an unauthenticated SQL injection through the order_by
+      parameter of DB Table and Read Data listings that sort (8.2), and CVE-2026-133338 an unauthenticated stored XSS in
+      the DB Table widget (7.6). 8.0.53, the July fix for an earlier XSS, is still affected. mySites.guru, which did not
+      find the flaws (the CNA credits Lukasz Rybak), states that none is in CISA's KEV catalogue and that neither
+      ChronoEngine nor the CNA has said anything about exploitation; no public proof of concept is reported. Exposure is
+      conditional on a ChronoForms 8 form using the Filename Provider on a file field (upload) or a sortable DB
+      Table/Read Data listing (SQLi), reachable by anonymous visitors. Hunting concept: web-server access logs for
+      anonymous POSTs to ChronoForms form endpoints followed by new files with executable extensions (.php, .phtml,
+      .phar) in the extension's upload directory, and a web-process child-process lineage on the Joomla host.
+    region_nexus: "global; Joomla extension, no Swiss deployment shown"
+    primary_sector_nexus: "indirect (Joomla is used on some municipal and cantonal web sites; no ChronoForms deployment shown)"
+    sector: "public-sector"
+    cves: [CVE-2026-133336, CVE-2026-133337, CVE-2026-133338]
+    techniques: [T1190]
+    affected_products: ["ChronoForms 8 (ChronoEngine) for Joomla"]
+    entity_keys: []
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "an unauthenticated arbitrary file upload rated 9.5 Critical"
+        attribution: "mySites.guru"
+        source_url: "https://mysites.guru/blog/chronoforms-8-0-54-security-release/"
+      - quote: "None is in CISA’s Known Exploited Vulnerabilities catalogue, and neither ChronoEngine nor the CNA has said anything about exploitation in the wild."
+        attribution: "mySites.guru"
+        source_url: "https://mysites.guru/blog/chronoforms-8-0-54-security-release/"
+      - quote: "because the extension check runs against the original client filename rather than the stored filename"
+        attribution: "mySites.guru"
+        source_url: "https://mysites.guru/vulnerabilities/CVE-2026-133336/"
+    extended_notes: |
+      Same pattern as the Joomla third-party-extension stream mySites.guru is the original disclosing party for
+      (Events Booking CVE-2026-133342, covered in entries/2026-11-29, was exploited before its fix). ChronoForms 8 is a
+      niche form builder; the same post lists Visforms 5.6.6 (SQL injection fixes reopened), Smart Slider 3.5.1.42 (three
+      authenticated stored XSS, CVSS 4.0 7.1), Droppics 3.3.11 and Phoca Commander 6.1.5 (path traversal and permission
+      gaps, Joomla 6 only), all routine and not returned.
+    borderline: true
+    borderline_reason: "Critical unauthenticated upload in a niche Joomla extension, but conditional on the Filename Provider option, no exploitation, no public PoC, no constituency deployment shown; the 2026-11-26 fire dropped the same-day Joomla core 5.4.11/6.2.1 release on the same ground. Recommend drop unless exploitation or a Swiss deployment emerges."
+cve_table:
+  - { cve: "CVE-2026-133336", product: "ChronoForms 8 for Joomla", cvss: "4.0 9.5 (Joomla CNA)", epss: null, kev: false, exploited: "none reported", affected: "8.0.0 to 8.0.53", fixed: "8.0.54", type: "arbitrary file upload (extension check against client filename, Filename Provider option)", vector: "network", auth: "none", source: "https://mysites.guru/blog/chronoforms-8-0-54-security-release/" }
+  - { cve: "CVE-2026-133337", product: "ChronoForms 8 for Joomla", cvss: "4.0 8.2 (Joomla CNA)", epss: null, kev: false, exploited: "none reported", affected: "8.0.0 to 8.0.53", fixed: "8.0.54", type: "SQL injection (order_by on DB Table / Read Data listings)", vector: "network", auth: "none", source: "https://mysites.guru/blog/chronoforms-8-0-54-security-release/" }
+  - { cve: "CVE-2026-133338", product: "ChronoForms 8 for Joomla", cvss: "4.0 7.6 (Joomla CNA)", epss: null, kev: false, exploited: "none reported", affected: "8.0.0 to 8.0.53", fixed: "8.0.54", type: "stored XSS (DB Table widget)", vector: "network", auth: "none (UI passive)", source: "https://mysites.guru/blog/chronoforms-8-0-54-security-release/" }
+watchlist_sweep:
+  duty: products
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: "profile configures no product watchlist; sweep is a no-op"
+# Candidates examined and dropped, one-line reasons for the run record's borderline-drop list
+dropped:
+  - "Microsoft CVE-2026-112732 (Visio RCE record, CVSS 9.8, exploited No, 'Exploitation Less Likely'): MSRC added it on 2026-11-24 as an informational revision ('addressed by updates released in November 2026 ... inadvertently omitted'), outside the 26 h window, no customer action beyond the November cumulative update, and its FAQ repeats the Exchange attachment-indexing mechanism the 2026-11-11 Patch Tuesday entry already carries under CVE-2026-116928; no delta worth a changelog record."
+  - "Microsoft November 2026 release: the only exploited row is Outlook CVE-2026-124194 (2026-11-10, covered, entries/2026-11-11); OData sweep of exploited/publicly-disclosed rows revised since 2026-11-26 returns none."
+  - "Apache Tomcat CVE-2026-133325 (TLS-PSK cluster membership, Critical; fix unreleased until 11.0.30/10.1.63/9.0.125) and the 11.0.29/10.1.62/9.0.124 DoS rows: heise 2026-11-27, outside window, cluster-only, no exploitation; already dropped on the 2026-11-28 fire."
+  - "GitLab 19.6.2/19.5.9/19.4.11 scheduled patch release (2026-11-25): dependency backports (Git CVE-2026-105437, Ruby) and no critical ad-hoc row; outside window."
+  - "Chrome 158.0.8127.88 (2026-11-23): single Critical row CVE-2026-134401 (Google-internal finding, Variations), no exploitation; Chrome LTS-150 2026-11-27 carries the same fixes as the stable train; no new exploited Chrome row since CVE-2026-125350 (KEV 2026-11-10, covered)."
+  - "Joomla core 5.4.11/6.2.1 (2026-11-24): already dropped on the 2026-11-26 fire (Joomla rates the RCE row Low/Low)."
+  - "pwn.ai PwnEscape (CVE-2026-99999) parts 1 and 2: Part 1 was disclosed 2026-10-15 (oss-security), Part 2 (Firecracker root marker, source of a stage-2 helper published) was covered by press on 2026-11-06; both predate the window and the prior fires' reopen conditions (public exploit chain, KEV, reported exploitation) are still unmet; the pwn.ai pages carry crawl-date metadata (2026-11-30), not publication dates."
+  - "Calif 2026-11-26 posts (OEMpocalypse Part 2 Samsung Knox DualDAR root, Samsung CVE-2026-21102 fixed Aug/Sep 2026; TORtilla with Onion, Tor Browser 15.0.22 / Gecko CVE-2026-92027): research write-ups of patched local/browser flaws, S3 territory, no exploitation."
+  - "Plex2Shell (QNAP newsroom 2026-11-06), Barracuda KEV recap (TrendAI 2026-11-25, covered by entries/2026-11-04), Cisco Expressway static-credential advisory revision 2026-11-23 (covered by entries/2026-10-22): older or already covered."
+  - "ENISA EUVD 9.0+ rows 2026-11-27 to 2026-11-30 not otherwise covered: D-Link/Tenda/TRENDnet EOL router flaws via VulDB, WordPress plugin rows (Sneeit Framework, Database for CF7, Amelia, MemberPress Discord Addon, WebinarIgnition, WPMasterToolKit, Revertix), Umami 3.5.0 SQLi, react-native-pure-jwt, Mendix OIDC Provider, Google Cloud service CVEs, asyncssh/Forgejo 7.x rows: none flagged exploited, none a constituency edge product."
+developing_stories_checked:
+  - "Atlassian: the critical security advisory pre-announced for Tuesday 2026-12-01 'by end of day PT' is NOT published as of 2026-11-30T04:30Z (Atlassian community post last updated 2026-11-25, listing Bamboo 10.2.27/12.1.14/13.0.2, Bitbucket 9.4.28/10.2.10/10.5.3, Confluence 9.2.30/10.2.22 with 11.1.0 'next week', Jira and JSM 10.3.28/11.3.14, Crowd Docker images; the Security Bulletins index shows no December bulletin). End of day PT on 2026-12-01 is about 2026-12-02T08:00Z, so the 2026-12-01 03:55Z fire cannot see it either; the 2026-12-02 fire is the first that can."
+  - "Cacti 4HTTP2ROOT: no 1.2.32 release (GitHub releases newest is v1.2.31 from 2026-06-15); develop-branch commits 2026-11-28 ('harden user settings validation, Guest writes') and 2026-11-29 are non-release; no delta on the covered entry."
+  - "Java4Shell vendor tails: Cisco advisory still v1.4 (2026-11-23, PoC available, no malicious use known to Cisco), Siemens SSA-272816 still V1.1; HPE ClearPass 6.14.1-HF3 is announced for 2026-12-01 (future); nothing new inside the window."
+  - "KEV 2026-11-27 additions (GeoServer CVE-2026-120705 and CVE-2026-129243, Drupal CVE-2026-136716) are already carried by the covered entries; CNA records for Drupal (updated 2026-11-28T04:55Z), Juniper CVE-2026-103406 (2026-11-26) and F5 CVE-2026-123637 (2026-11-19) show no change since the last record on those entries."
+candidate_sources: []
+coverage_gaps:
+  - { source_id: "0patch-blog", reason: "RECIPE BROKEN: the Blogger feed https://blog.0patch.com/feeds/posts/default ends at 2026-10-21 and blog.0patch.com now serves the Nuxt/DatoCMS app at https://0patch.com/blog whose post list is not server-rendered (extract returns the page shell; WebFetch reports no post list; only one featured post is visible). November micropatch posts cannot be enumerated without a hydrating reader (jina pool is dead). Suggest status needs-content-fix and a search-site-based recipe." }
+  - { source_id: "pwn-ai", reason: "https://pwn.ai/research now 404s (the 2026-11-23 note said it read cleanly); https://pwn.ai/blog/ lists 13 posts with a pinned undated featured post and four undated rows, and every post page's `date` metadata is the crawl date (2026-11-30), so publication dates need a secondary source (oss-security, press). WebFetch on /blog/ gives the dated list." }
+  - { source_id: "qnap-security-advisories", reason: "the QSA feed (newest QSA-26-21, 2026-11-13) is complete for advisories, but newsroom notices (Plex2Shell 2026-11-06, PHP2Shell statements) only appear in https://www.qnap.com/en/security-news/2026, which `url --direct` returns empty and `extract` served only through the jina reader (the last credited key worked on this fire)." }
+  - { source_id: "hadrian-labs", reason: "fourth consecutive sweep returning marketing only (newest 2026-11-24 'Artex ...', 2026-11-23 product launch, 2026-11-20 Java4Shell commentary): demote or retire." }
+  - { source_id: "calif-codex", reason: "the Substack feed is stale (newest 2026-10-16) while https://calif.io/research lists the 2026-11-26 posts; `extract` page metadata dates are unreliable (TORtilla page says 2026-10-16, listing says 2026-11-26)." }
+  - { source_id: "watchtowr", reason: "labs RSS newest is 2026-11-05; the live FAQs and rapid-reaction posts are only at https://watchtowr.com/intelligence/ (extract reads it; all current entries there are covered)." }
+  - { source_id: "sans-isc", reason: "isc.sans.edu diary pages answer 'Access Restricted' to the container IP on extract; the RSS feed summary is readable (not in the S1 slice)." }
+source_ledger:
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev + WebFetch cisa.gov cybersecurity-advisories listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "catalogVersion 2026.11.27 (released 2026-11-27T18:03Z); newest additions GeoServer x2 and Drupal Core on 2026-11-27, none dated 11-28/29/30; the CISA alerts listing shows the same latest item" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "bridge:url --direct euvdservices search (fromScore=9, fromDate=2026-11-27) + recent exploited + 7.0+ since 11-28", horizon_hours: 26, in_horizon_items: 31, returned: 0, note: "52 records at 9.0+ since 11-27; in-window rows are EOL router flaws, library CVEs and WordPress plugin rows; the exploited list holds 4 rows, all covered" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "feed + extract watchtowr.com/intelligence", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "RSS newest 2026-11-05; intelligence listing FAQs all covered (4HTTP2ROOT, NFS2ROOT, GeoServer, AntiCsrf, Ruby2Shell, NGINX2root, Java4Shell)" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "feed (filestore.fortinet.com ir.xml)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest FG-IR-26-279 (NGINX, 2026-11-20) and FG-IR-26-278 (Java4Shell, 2026-11-18), both covered" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "bridge:msrc recent/release/cve + OData url --direct", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "no exploited or publicly-disclosed row revised since 2026-11-26; November's only exploited row is Outlook CVE-2026-124194; CVE-2026-112732 added 2026-11-24 dropped (see dropped)" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-24 informational bulletins (PAN-SA-2026-0015, 2026-0005) and NGINX portfolio status, covered" }
+  - { id: qnap-security-advisories, tier: standard, attempted: true, transport: "feed + extract (jina)", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest QSA-26-21 (2026-11-13, not affected by SSHhole); newsroom newest 2026-11-06 Plex2Shell" }
+  - { id: zdi, tier: standard, attempted: true, transport: "WebFetch", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "no post after 2026-11-18 (Docker Model Runner escape); November update review 2026-11-10" }
+  - { id: zammad-github-advisories, tier: standard, attempted: true, transport: "bridge:url --direct api.github.com", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest GHSA published 2026-11-11 (medium/high authenticated rows)" }
+  - { id: 0patch-blog, tier: standard, attempted: true, transport: "feed + extract + WebFetch", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "feed ends 2026-10-21; blog moved to a JS app, list not readable (coverage gap)" }
+  - { id: calif-codex, tier: standard, attempted: true, transport: "feed + extract calif.io/research", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "2026-11-26 OEMpocalypse Part 2 and TORtilla with Onion: patched research, dropped" }
+  - { id: hadrian-labs, tier: standard, attempted: true, transport: "bridge:url --direct", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "marketing only for the fourth sweep running" }
+  - { id: morphisec, tier: standard, attempted: true, transport: "extract + url --direct", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest 21 Nov 2026, before the lookback; product marketing" }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: "feed + extract", horizon_hours: 168, in_horizon_items: 6, returned: 1, note: "ChronoForms 8.0.54 returned (borderline); Events Booking already covered; Visforms, Smart Slider, Droppics, Phoca Commander routine" }
+  - { id: rapid7-research, tier: standard, attempted: true, transport: "feed", horizon_hours: 168, in_horizon_items: 4, returned: 0, note: "vCenter ETR/analysis posts 2026-11-19..25 and Webworm are covered" }
+  - { id: trendmicro-research, tier: standard, attempted: true, transport: "feed + extract", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "Barracuda KEV recap 2026-11-25 restates the covered 2026-11-04 entry" }
+  - { id: karimi-honeypot-data, tier: standard, attempted: true, transport: "bridge:url --direct commits API", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest commit 2026-10-26" }
+  - { id: ubuntu-usn, tier: standard, attempted: true, transport: "feed", horizon_hours: 168, in_horizon_items: 10, returned: 0, note: "newest 10 USNs all 2026-11-26 routine (USN-9016-2 Apache HTTP Server regression)" }
+  - { id: pwn-ai, tier: standard, attempted: true, transport: "extract + WebFetch", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "Upload2Shell 2026-11-21 (covered); PwnEscape parts predate the window; recipe gap logged" }

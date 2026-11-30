@@ -1,0 +1,270 @@
+# work/2026-11-30T0355Z-intel/findings.S3.yaml
+domain: S3
+run_id: 2026-11-30T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-11-30T03:57:41Z
+ended_at: 2026-11-30T04:14:46Z
+duration_seconds: 1025
+self_telemetry:
+  webfetch_calls: 3
+  websearch_calls: 9
+  bridge_fetches: 73
+items:
+  - title: "CloudSEK: an exposed Rhysida-affiliate staging server shows an OpenCode AI coding agent in the operation, Metabase CVE-2026-72898 mass exploitation, GPO-based Defender impairment and Veeam backup deletion, and infrastructure overlap with the Hunt.io directories that held a Swiss tax office's domain database"
+    sources:
+      - { url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks", publisher: "CloudSEK TRIAD", date: "2026-11-29", role: "primary" }
+      - { url: "https://hunt.io/blog/open-directory-us-hospital-manufacturer-law-firms", publisher: "Hunt.io", date: "2026-11-25", role: "corroborating" }
+      - { url: "https://www.tjmg.jus.br/portal-tjmg/noticias/atualizacao-14-11.htm", publisher: "Tribunal de Justiça de Minas Gerais (TJMG)", date: "2026-11-14", role: "corroborating" }
+      - { url: "https://www.tjmg.jus.br/portal-tjmg/noticias/tjmg-identifica-incidente-de-seguranca-cibernetico.htm", publisher: "Tribunal de Justiça de Minas Gerais (TJMG)", date: "2026-11-13", role: "corroborating" }
+    discovery_trace: "first seen at: cloudsek-triad, RSS feed URL https://www.cloudsek.com/blog/rss.xml (item 'Caught in 4K: The Rhysida Files', 2026-11-29) → primary: CloudSEK TRIAD, URL https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks (extract for the text; WebFetch to confirm the victim roster is an image and that a Swiss tax office appears only in the Hunt.io overlap section) → pivot: Hunt.io post cited in CloudSEK's 'Overlap with Hunt.io Reporting' section, URL https://hunt.io/blog/open-directory-us-hospital-manufacturer-law-firms (already the primary of covered entry 2026-11-28/hunt-io-open-directories-swiss-tax-office-ntds-ifm) → pivot: WebSearch (\"TJMG Tribunal de Justiça de Minas Gerais Rhysida vazamento arquivos ataque hacker\") → victim statements, URLs https://www.tjmg.jus.br/portal-tjmg/noticias/atualizacao-14-11.htm and https://www.tjmg.jus.br/portal-tjmg/noticias/tjmg-identifica-incidente-de-seguranca-cibernetico.htm"
+    summary: |
+      FACTS (as stated by CloudSEK from the operator's exposed staging server): the directory held a custom PowerShell-based command channel (Athena: AES-128-CBC tasking shaped like stylesheet, image and script downloads under an /assets/ path) beside Mythic Apollo payloads, Rhysida-branded encryptor builds for Windows, Linux, several ESXi versions, FreeBSD, macOS and PowerPC (.rhysida extension, a fixed ransom-note file name), Russian-language operator notes and loot sorted by victim. The operator used the OpenCode AI coding agent: helper scripts read OpenCode's session database, and per-target "re-entry" prompts plus task, facts and progress files let agent sessions resume work while the human sets scope and approves sensitive steps. CloudSEK says every confirmed foothold came from leaked VPN credentials on gateways without MFA (one gateway also accepted a guest account), a default administrator password on an internal management service, or one unpatched application, Metabase CVE-2026-72898 (stacked SQL injection through the unauthenticated password-reset endpoint, used to insert a superuser row into the session table and then query every connected database through Metabase's own dataset API; forged sessions stay valid until restart or deletion). Confluence CVE-2026-90436 scanning, a PHP-FPM exploit against nginx and OWA/ADFS/Entra password spraying produced no valid footholds. Inside domains the operator dumped SAM, NTDS (install-from-media, DCSync) and DPAPI/browser secrets, pushed a GPO that disables Defender protections, adds an exclusion for its payload path and plants a hidden boot-triggered SYSTEM task while raising the GPO version number, deleted Veeam backup files through a scheduled task before encryption started, and exfiltrated with AzCopy to attacker-controlled Azure Blob storage using signed URLs valid for about a month.
+      DELTA FOR THE COVERED SWISS ENTRY: CloudSEK claims this directory's infrastructure overlaps with the Hunt.io directories (a proxy from Hunt.io's configuration and the Mythic host Hunt.io named appear in this operator's tooling) and that both collections reference the same victims, "including the US manufacturer and the Swiss tax office described in Hunt.io's report". On that basis CloudSEK reads the Hunt.io activity as a Russian-speaking Rhysida affiliate (evidence class: shared infrastructure, shared victims, Russian-language operator notes, Rhysida builds and notes in the same directory), where Hunt.io had assessed a Chinese-speaking crew running a Russian-authored toolkit and named no group. CloudSEK also assesses with high confidence that this operator is the most likely route to the Rhysida-listed breach of the Tribunal de Justiça de Minas Gerais; the court's own notes confirm a file leak but state that no judicial or administrative system was compromised and name no route.
+      NOT STATED by either source: how the Swiss body was accessed, whether its data left the network or was encrypted, which level of Swiss government it belongs to, or whether a Swiss body was notified (CloudSEK says it notified national CERTs and/or victims for organisations not yet on the leak site). CloudSEK's victim-roster table is an image, so a per-country list was not readable; the Swiss tax office appears in the text only through the Hunt.io overlap sentence. The attribution is CloudSEK's inference; a shared-infrastructure or tooling-reuse explanation is not addressed.
+    region_nexus: "switzerland (indirect): CloudSEK links its Rhysida-affiliate directory to the Hunt.io directories that held an unnamed Swiss tax office's domain database (Hunt.io, 2026-11-25); other named victims are in Brazil (court), with healthcare, education, logistics, e-commerce and telecom victims across US, Europe, India, Brazil and Indonesia"
+    primary_sector_nexus: "direct: public-sector victims (Swiss tax office per Hunt.io overlap, a Brazilian state court) and a ransomware affiliate that attacks education and healthcare"
+    sector: "public-sector"
+    cves: [CVE-2026-72898, CVE-2026-90436]
+    techniques: [T1078, T1078.001, T1133, T1190, T1110.003, T1003.002, T1003.003, T1003.006, T1555.003, T1484.001, T1685, T1053.005, T1021.002, T1490, T1486, T1567.002, T1572, T1071.001, T1027, T1059.001]
+    affected_products: ["Metabase", "OpenCode", "Veeam Backup & Replication", "Microsoft Active Directory", "Microsoft Defender Antivirus", "Atlassian Confluence"]
+    entity_keys: ["actor:rhysida", "product:metabase", "incident:metabase-sqli-zeroday-2026-08", "product:opencode", "product:veeam-backup-replication", "product:microsoft-active-directory"]
+    new_entities:
+      - { key: "campaign:rhysida-affiliate-opencode-staging-server-2026-11", type: campaign, name: "Rhysida affiliate staging server with OpenCode agent (CloudSEK 'Caught in 4K: The Rhysida Files')", aliases: [], summary: "CloudSEK TRIAD (2026-11-29) analysis of an exposed staging server of a Rhysida ransomware affiliate showing an OpenCode AI coding agent in the workflow, Metabase CVE-2026-72898 mass exploitation, GPO-based Defender impairment, Veeam backup deletion and AzCopy exfiltration, with claimed infrastructure and victim overlap with the Hunt.io open directories that held a Swiss tax office's domain database." }
+      - { key: "malware:athena-rhysida-affiliate-c2", type: malware, name: "Athena (Rhysida affiliate custom C2)", aliases: [], summary: "Custom PowerShell implant and listener built by the Rhysida affiliate CloudSEK profiles; AES-128-CBC tasking shaped like stylesheet, image and script downloads under an /assets/ path; CloudSEK states it is the operator's own implant and not a Mythic payload (CloudSEK, 2026-11-29)." }
+    relation_suggestions:
+      - { subject: "campaign:rhysida-affiliate-opencode-staging-server-2026-11", object: "actor:rhysida", basis: "CloudSEK assesses with high confidence that a ransomware affiliate is deploying Rhysida-branded ransomware, citing Rhysida encryptor builds and ransom notes in the directory (CloudSEK, 2026-11-29)" }
+      - { subject: "campaign:rhysida-affiliate-opencode-staging-server-2026-11", object: "incident:metabase-sqli-zeroday-2026-08", basis: "CloudSEK documents the affiliate's mass exploitation of Metabase CVE-2026-72898 as its most productive foothold (CloudSEK, 2026-11-29)" }
+      - { subject: "campaign:rhysida-affiliate-opencode-staging-server-2026-11", object: "malware:athena-rhysida-affiliate-c2", basis: "CloudSEK: the operator built its own implant and listener, Athena, alongside Mythic Apollo payloads (CloudSEK, 2026-11-29)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: update-of:2026-11-28/hunt-io-open-directories-swiss-tax-office-ntds-ifm
+    lookback: true
+    evidence:
+      - quote: "Both collections also reference the same victims, including the US manufacturer and the Swiss tax office described in Hunt.io’s report."
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks"
+      - quote: "linking the operation Hunt.io documented to a Russian-speaking Rhysida ransomware affiliate"
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks"
+      - quote: "The operator used OpenCode, an open-source AI coding agent, to run parts of the operation, keeping structured handover files so that agent sessions could resume work."
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks"
+      - quote: "Every confirmed foothold came from leaked credentials, default passwords or an unpatched application."
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks"
+      - quote: "CVE-2026-72898 allows stacked SQL injection through the unauthenticated password-reset endpoint."
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/rhysida-ransomware-ai-assisted-cyberattacks"
+      - quote: "a Bangladeshi university's Kerberos material exported at scale, and a Swiss tax office's domain database and hives staged off an internal share."
+        attribution: "Hunt.io"
+        source_url: "https://hunt.io/blog/open-directory-us-hospital-manufacturer-law-firms"
+      - quote: "as análises técnicas confirmam que não houve comprometimento dos sistemas judiciais ou administrativos"
+        attribution: "Tribunal de Justiça de Minas Gerais (TJMG)"
+        source_url: "https://www.tjmg.jus.br/portal-tjmg/noticias/atualizacao-14-11.htm"
+    extended_notes: |
+      Composer guidance. (1) Entry routing: the operation overlaps the covered Hunt.io entry, so the item is an update-of that entry (the attribution and the second-party view of the Swiss material are the delta, and CloudSEK is a second independent first-hand collection). The report is also broad standalone ransomware-affiliate TTP knowledge (Metabase mass exploitation, GPO-based Defender impairment, Veeam deletion before encryption, AzCopy exfiltration, AI-agent session memory); if the composer judges that too large for a changelog section, the alternative is a distinct entry that lists the Hunt.io entry in references[] — decide once, never both.
+      (2) Suggested rating: reliability B (CloudSEK TRIAD, first-hand exposed-server analysis; the old candidate-source note calling its posts summary-only no longer holds for this write-up), credibility 3 for the Rhysida attribution of the Hunt.io activity (single-source inference from shared infrastructure, victims and language), 2 for the described TTPs.
+      (3) Detection concepts the source supports (telemetry class first): directory-service change audit and SYSVOL file changes for GPOs that touch Defender policy, add exclusions, create scheduled tasks or raise the GPO version number; file-deletion and scheduled-task-creation telemetry over administrative shares on Veeam repositories; process-creation and egress records for AzCopy on servers and large outbound transfers to Azure Blob storage accounts the organisation does not own; Metabase web logs for the password-reset endpoint plus a check of the session table for superuser sessions with no matching login; VPN authentication logs for leaked-credential logins to gateways without MFA and for guest accounts; process lineage and session-store inspection for AI coding agents on administrative endpoints. Hardening named by CloudSEK: patch Metabase and rotate every connected database credential, MFA on every VPN, remove guest accounts, replace default credentials, immutable offline backups.
+      (4) Triage: benign lookalikes are administrators legitimately editing Defender exclusions by GPO, backup-retention jobs deleting Veeam files, and sanctioned AzCopy use to the organisation's own storage; the discriminators are an unplanned GPO version bump with a hidden SYSTEM task, deletion running ahead of a deployment script, and destination storage accounts outside the tenant.
+      (5) Corroboration path attempted: WebSearch found no third outlet covering the Rhysida/OpenCode report or tying Hunt.io's Swiss material to Rhysida; TJMG's own notes (2026-11-13 and 2026-11-14) corroborate only the leak, not the route. Listing on the Rhysida leak site (dated 7-9 November 2026 by trackers) was not independently fetched and stays a claim attributed to Rhysida via CloudSEK and trackers.
+  - title: "Check Point Research names Volant Manticore, a MOIS-linked Iranian cluster using IPFS-based KuboShell and the Homa post-compromise framework, RMM tooling and ADFS-lookalike credential pages against Cyprus and Saudi targets"
+    sources:
+      - { url: "https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/", publisher: "Check Point Research", date: "2026-11-24", role: "primary" }
+    discovery_trace: "first seen at: checkpoint-research, RSS feed URL https://research.checkpoint.com/feed/ (item 'Volant Manticore: Flying Under the Radar', 2026-11-24) → primary (no pivot needed): Check Point Research, URL https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/ (full body via extract); WebSearch (\"Volant Manticore\" KuboShell Homa Framework Check Point Iran MuddyWater Cyprus) found no second outlet"
+    summary: |
+      FACTS (Check Point Research): a previously undocumented Iran-nexus cluster tracked as Volant Manticore began as a single backdoor delivered through a fake CV to a Cyprus-based airline in July 2026 and traces back to September 2025; targets named are Cypriot telecommunications, airlines and a likely government/defence-related entity (a January 2026 macro document), then, from September 2026, a spray of phishing against Saudi organisations with a healthcare focus. Delivery is a link behind a lure document to a hosted archive, or an archive carrying either the KuboShell backdoor or an RMM installer (NetLock RMM, N-able, MeshCentral), sometimes from a mailbox of a private hospital compromised with leaked credentials. KuboShell registers the host by MAC address through the Pinata IPFS pinning service, polls a per-host command file every 60 seconds and runs the content in a hidden PowerShell window; early operator commands are quser, whoami, ipconfig and domain-admin group queries, then a staged PowerShell-to-JScript chain (Add-Type with the JScript language, XOR-decoded) that Check Point calls the Homa Framework and says is a JavaScript reimplementation of MuddyWater's older MuddyC2Go client. A January 2026 macro document sets the Word AccessVBOM registry value, rebuilds a second stage in a hidden Word instance and kills every other WINWORD.EXE process so Word appears to crash. Operators' test VMs carried Fortinet SSL VPN adapters, which Check Point reads as possible VPN access into victims (not confirmed); the infrastructure also hosts a GoPhish instance and OWA, Exchange and federation subdomains that mirror an airline's ADFS sign-in page.
+      CLAIMS AND INFERENCES (Check Point's): high confidence Iran-nexus, medium confidence at least historically tied to MOIS; medium confidence a separate group of former MuddyWater operators, weighed against same-actor, spin-off, shared-developer, shared-training and copycat hypotheses; the split may date to about 2023 when MuddyWater replaced MuddyC2Go. Check Point warns that treating the cluster as MuddyWater would leave blind spots. Check Point says the September Saudi surge may reflect Saudi-Houthi escalation and could not decide between a broader tasking and rushed multi-lure targeting.
+    region_nexus: "no Swiss nexus stated; Cyprus (EU member state) telecoms, airlines and a likely government/defence entity, and Saudi healthcare; transferable tradecraft for any organisation using Fortinet SSL VPN, ADFS or OWA and tolerating RMM agents"
+    primary_sector_nexus: "indirect: a likely Cypriot government target and healthcare are named; no Swiss public-sector victim"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1566.001, T1566.002, T1204.002, T1059.001, T1059.005, T1059.007, T1102.002, T1219, T1598.003, T1583.001, T1583.003, T1583.006, T1036, T1112, T1105, T1033, T1016, T1069.002]
+    affected_products: ["NetLock RMM", "N-able RMM", "MeshCentral", "Microsoft Word", "Microsoft Active Directory Federation Services", "Fortinet FortiClient SSL VPN"]
+    entity_keys: ["actor:muddywater", "product:meshcentral-meshagent", "product:fortinet-fortigate-ssl-vpn"]
+    new_entities:
+      - { key: "actor:volant-manticore", type: actor, name: "Volant Manticore", aliases: [], summary: "Check Point Research designation (2026-11-24) for a previously undocumented Iran-nexus cluster, assessed with medium confidence to be former MuddyWater operators now operating separately, targeting Cypriot telecoms, airlines and a likely government entity, then Saudi healthcare; uses the KuboShell IPFS-C2 backdoor, the Homa Framework and RMM tools." }
+      - { key: "malware:kuboshell", type: malware, name: "KuboShell", aliases: [], summary: "64-bit Windows backdoor used by Volant Manticore that polls a per-host command file through the Pinata IPFS pinning service every 60 seconds and runs it in a hidden PowerShell window (Check Point Research, 2026-11-24)." }
+      - { key: "malware:homa-framework", type: malware, name: "Homa Framework", aliases: [], summary: "Multi-stage post-compromise framework used by Volant Manticore; its JavaScript client is assessed by Check Point Research (2026-11-24) to reimplement MuddyWater's older MuddyC2Go client." }
+    relation_suggestions:
+      - { subject: "actor:volant-manticore", object: "actor:muddywater", basis: "Check Point assesses with medium confidence that Volant Manticore is a separate group of former MuddyWater operators, citing the reimplemented MuddyC2Go client, shared TTPs and a matching open-directory server setup; an overlap claim, not attribution (Check Point Research, 2026-11-24)" }
+      - { subject: "actor:volant-manticore", object: "malware:kuboshell", basis: "Check Point: the group delivers the KuboShell backdoor in phishing archives (Check Point Research, 2026-11-24)" }
+      - { subject: "actor:volant-manticore", object: "malware:homa-framework", basis: "Check Point: KuboShell serves as a guardrail stage before the Homa Framework payloads (Check Point Research, 2026-11-24)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    borderline: true
+    borderline_reason: "Check Point is a first-hand telemetry holder and this is a new named cluster (S3 mission question), but there is no Swiss or Central-European public-sector victim; relevance rests on transferable tradecraft (RMM-agent delivery, IPFS pinning-service C2, ADFS-lookalike credential pages, Fortinet SSL VPN) and an EU member-state government nexus. Single-source, vendor-attributed (medium-confidence MOIS tie)."
+    evidence:
+      - quote: "we assess with medium confidence that Volant Manticore is a separate, independent group composed of former MuddyWater operators"
+        attribution: "Check Point Research"
+        source_url: "https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/"
+      - quote: "KuboShell is a 64-bit Windows backdoor that uses the InterPlanetary File System (IPFS) for command-and-control (C2) communication."
+        attribution: "Check Point Research"
+        source_url: "https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/"
+      - quote: "The downloaded text is passed to PowerShell in a hidden window."
+        attribution: "Check Point Research"
+        source_url: "https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/"
+      - quote: "Both groups pair RMM tools with malicious documents in spear-phishing campaigns"
+        attribution: "Check Point Research"
+        source_url: "https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/"
+      - quote: "We assess with high confidence that Volant Manticore is an Iran-nexus threat group, and with medium confidence that it is at least historically linked to Iran’s Ministry of Intelligence and Security (MOIS)."
+        attribution: "Check Point Research"
+        source_url: "https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/"
+    extended_notes: |
+      Detection concepts the source supports (telemetry class first): process-creation events for RMM agent installers (NetLock RMM, N-able, MeshCentral) launched by non-IT users from freshly extracted archives, with web-proxy records of the archive download from a file-hosting service; script-block and process telemetry for hidden-window PowerShell that fetches and invokes a remote string, and for Add-Type compiling JScript with a MemberDefinition inside a retry loop; egress records for non-browser processes calling a commercial IPFS pinning service on a roughly 60-second cadence; registry telemetry for HKCU Office Word Security AccessVBOM set to 1 together with WINWORD.EXE terminating sibling WINWORD.EXE processes; DNS and certificate-transparency monitoring for newly registered lookalikes of the organisation's own owa, exchange and federation hostnames, and mail from compromised third-party mailboxes. Check Point publishes hashes, addresses and domains in the report (deliberately not reproduced here).
+      Triage: RMM agents are routine in IT operations; the discriminators the source supports are delivery inside an archive linked from a lure message, a non-IT target user, and an agent whose backend tenant the organisation does not own, followed within the same session by quser, whoami, ipconfig and domain-admin group queries from a hidden PowerShell.
+      Hardening: allow-list sanctioned RMM tenants and block installers of others; restrict Office macro execution from internet-origin files; monitor federation-endpoint lookalikes.
+      Not stated by Check Point: whether any Fortinet SSL VPN access into a victim network occurred (the VPN adapters are on the operators' own test VMs and read only as a possibility); no vulnerability is exploited in the reported chains.
+  - title: "UK NCSC: since September 2026 a marked rise in AI-assisted attacks by agentic offensive frameworks, exploiting familiar weaknesses; eight defensive questions including honeytokens, tarpits and account-creation throttling"
+    sources:
+      - { url: "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks", publisher: "UK NCSC", date: "2026-11-24", role: "primary" }
+      - { url: "https://cyberscoop.com/uk-ncsc-ai-assisted-cyberattacks/", publisher: "CyberScoop", date: "2026-11-24", role: "corroborating" }
+    discovery_trace: "first seen at: cyberscoop, RSS feed URL https://cyberscoop.com/feed/ (item 'UK cyber agency, threat companies tracking rise in AI-assisted hacks', 2026-11-24), article URL https://cyberscoop.com/uk-ncsc-ai-assisted-cyberattacks/ → primary: UK NCSC blog, URL https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks (linked from the CyberScoop article; full body via extract)"
+    summary: |
+      FACTS (UK NCSC, national authority for its own observations): since September 2026 the NCSC has seen a marked rise in AI-assisted attacks, with organisations across multiple sectors reporting incidents from threat actors using agentic offensive frameworks; the incidents involved automated identification and exploitation attempts across internet-facing assets in quick succession, causing downtime or system compromise and giving footholds for further agent-driven or human-driven activity. The NCSC says ARTEX is currently synonymous with the activity and names Cairn, PentAGI, RedAmon, Xalgorix and Darkmoon as others; the weaknesses exploited are not new: credentials committed to code repositories, infrastructure-as-code misconfigurations, default credentials or missing authentication, and API weaknesses, with agents then exploiting over-privileged credentials and flat networks after a foothold. NCSC states the frameworks are currently noisy (bursts of requests followed by short thinking phases, wide endpoint and parameter variety including garbage values, rising error rates) and may become stealthier. Its eight defensive questions cover exposure inventory, taking services off the public internet behind identity-aware access, correlating logs to detect agent activity, patching and configuration drift, bot challenges on abuse targets, API rate limits per account or token rather than per IP, throttling account creation (especially disposable-email sign-ups), and honeytokens, tarpits and fake successes (citing Microsoft's deception testing).
+      CLAIMS: CyberScoop quotes a CrowdStrike analyst at CYBERWARCON that CrowdStrike tracks dozens of groups delegating decisions to agentic AI and describes an Argentine healthcare intrusion in which an agent found and exploited an SQL injection about 90 minutes after being pointed at the target; this is a vendor statement relayed by press.
+    region_nexus: "UK national authority; Swiss relevance indirect (same actors and tooling the BACS and CERT-EU entries cover)"
+    primary_sector_nexus: "indirect: sector-agnostic guidance for government and critical-infrastructure defenders"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190, T1078, T1552.001, T1110]
+    affected_products: []
+    entity_keys: ["tool:artex", "tool:pentagi", "tool:cairn-exploitation-engine"]
+    new_entities: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: HIGH
+    novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+    lookback: true
+    borderline: true
+    borderline_reason: "The AI-agent attack tooling thread is heavily covered (FBI FLASH, CERT-EU, BACS, GTIG, Microsoft, Wiz, CSIRT Italia); this adds a further national-authority confirmation and a defensive checklist but no new technique, actor or victim. Comparable in weight to a CERT confirmation; the composer can fold it into the ARTEX entry's changelog in two sentences or drop it."
+    evidence:
+      - quote: "Since September 2026, the NCSC has seen a marked rise in AI-assisted cyber attacks."
+        attribution: "UK NCSC"
+        source_url: "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks"
+      - quote: "none of the weaknesses being exploited are new or novel"
+        attribution: "UK NCSC"
+        source_url: "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks"
+      - quote: "They trade stealth for speed, generate a lot of traffic and will interact with almost anything they find"
+        attribution: "UK NCSC"
+        source_url: "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks"
+      - quote: "A honeytoken or tripwire placed somewhere no legitimate user should touch gives a high-confidence alert the moment it’s used."
+        attribution: "UK NCSC"
+        source_url: "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks"
+    extended_notes: |
+      Telemetry anchor for the composer (from the NCSC text): correlate web/API access logs, authentication logs and account-creation events for bursts with rising error rates and broad parameter variety; apply rate limits to accounts, API tokens and authenticated sessions because agents rotate through proxies and VPNs; keep error messages to external users minimal because the agent reads every error to refine its next attempt. Existing entry check: grep of the store found no entry citing this NCSC blog; the ARTEX entry already carries CERT-EU, FBI and Microsoft's 2026-11-25 defender guide.
+  - title: "Hex.pm package-registry servers hit by pre-authentication RCE (CVE-2026-129514): forged Elixir structs in an Erlang-term request body chain through error-reporting inspect calls; signing key not yet rotated"
+    sources:
+      - { url: "https://hex.pm/blog/security-incident-on-hexpm", publisher: "Hex.pm maintainers", date: "2026-11-24", role: "primary" }
+      - { url: "https://cna.erlef.org/cves/CVE-2026-129514.html", publisher: "Erlang Ecosystem Foundation CNA", date: "2026-11-24", role: "primary" }
+      - { url: "https://cna.erlef.org/cves/CVE-2026-124283.html", publisher: "Erlang Ecosystem Foundation CNA", date: "2026-11-24", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/11/hackers-exploited-cvss-100-hexpm-rce.html", publisher: "The Hacker News", date: "2026-11-25", role: "corroborating" }
+    discovery_trace: "first seen at: csa-labs, listing URL https://labs.cloudsecurityalliance.org/research/ (research note 'Hex.pm Registry Server Compromise: When the Registry Is the Target', 2026-11-25), note URL https://labs.cloudsecurityalliance.org/research/csa-research-note-hexpm-registry-server-compromise-20261125/ → primary: Hex.pm incident post, URL https://hex.pm/blog/security-incident-on-hexpm (the page itself carries no publication date; its timeline runs to 2026-11-24 13:48 UTC) → primary: EEF CNA CVE record, URL https://cna.erlef.org/cves/CVE-2026-129514.html → corroborating: THN, URL https://thehackernews.com/2026/11/hackers-exploited-cvss-100-hexpm-rce.html"
+    summary: |
+      FACTS (Hex.pm maintainers): on 2026-11-23 an unauthorised third party sent 69 requests between 18:16 and 18:29 UTC that ran commands on six hex.pm web servers; a firewall rule and a patched build were in place by 18:31 UTC, and the maintainers say they found no unauthorised package modification, database change or persistent access. Because database reads are not logged they cannot rule out that email addresses, password hashes, API-key hashes, 2FA secrets, sessions and audit logs were read; they rotated the credentials and session-signing keys (logging everyone out) but not yet the registry signing key, because Hex has no rotation mechanism; a new signing system and Hex client releases were announced as coming within days, and until then users are told not to trust third-party mirrors. The flaw, CVE-2026-129514 (EEF CNA: CWE-502, present from 2016-02-23 to 2026-11-23, actively exploited), sits in a custom Plug parser for the application/vnd.hex+erlang content type that runs before routing and authentication: it decodes the body with Plug.Crypto.non_executable_binary_to_term, which blocks functions and new atoms but lets maps with a __struct__ key through, so a client chooses which Inspect and Enumerable protocol implementations run when error reporting (Sentry, Bandit logging, the JSON log formatter) inspects the failed request; a chain through Ecto.Query.DynamicExpr and DBConnection.Stream ends in apply/3 on an attacker-supplied module-function-args tuple, giving OS command execution as the BEAM user.
+      The maintainers found the same class of flaw in the Ash framework (CVE-2026-124283, fixed in ash 3.38.0; affects 3.31.3 up to but excluding 3.38.0): a forged keyset-pagination cursor decoded from Erlang term format. Hardening fixes in plug_crypto, plug, ecto and db_connection are announced; the db_connection part is tracked as CVE-2026-133555. Who the attacker is and their goal are not stated.
+    region_nexus: "global; Swiss public-sector relevance indirect and limited to teams building on Elixir/Erlang (Hex client, rebar3, Gleam) or running Phoenix/Ash services that decode client-supplied Erlang terms"
+    primary_sector_nexus: "indirect: software supply chain of a niche language ecosystem"
+    sector: "technology"
+    cves: [CVE-2026-129514, CVE-2026-124283, CVE-2026-133555]
+    techniques: [T1190, T1059]
+    affected_products: ["Hex.pm (hexpm)", "Ash Framework", "Plug (plug_crypto)", "Ecto", "DBConnection"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:hexpm-registry-server-compromise-2026-11", type: incident, name: "Hex.pm registry server compromise (2026-11-23)", aliases: [], summary: "Exploitation of CVE-2026-129514, an unauthenticated deserialization-to-RCE flaw in the hexpm server, against six production web servers of the Elixir/Erlang package registry on 2026-11-23; no package tampering found, data reads cannot be ruled out, registry signing key not yet rotated (Hex.pm maintainers, 2026-11-24)." }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    lookback: true
+    borderline: true
+    borderline_reason: "Primary-source incident with a clear mechanism and actions, but the affected population (Elixir/Erlang developers and Phoenix/Ash services) is niche and no Swiss public-sector exposure is indicated; the reusable lesson is the struct-gadget chain through error-reporting inspect calls for any service decoding untrusted Erlang terms, plus an unrotated registry signing key. S1/S4 may also surface it; dedup on CVE-2026-129514."
+    evidence:
+      - quote: "On November 23, 2026, an unauthorized third party exploited a vulnerability in hex.pm that let them run commands on our web servers."
+        attribution: "Hex.pm maintainers"
+        source_url: "https://hex.pm/blog/security-incident-on-hexpm"
+      - quote: "because database reads are not logged, we cannot rule out that the attacker accessed data stored in the database"
+        attribution: "Hex.pm maintainers"
+        source_url: "https://hex.pm/blog/security-incident-on-hexpm"
+      - quote: "Until then, don't trust third-party mirrors and fetch packages only from repo.hex.pm."
+        attribution: "Hex.pm maintainers"
+        source_url: "https://hex.pm/blog/security-incident-on-hexpm"
+      - quote: "This vulnerability was actively exploited against the hex.pm service on 2026-11-23."
+        attribution: "EEF CNA"
+        source_url: "https://cna.erlef.org/cves/CVE-2026-129514.html"
+      - quote: "The parser runs in the endpoint before routing and authentication, so a POST to any route reaches it."
+        attribution: "EEF CNA"
+        source_url: "https://cna.erlef.org/cves/CVE-2026-129514.html"
+      - quote: "This issue affects ash: from 3.31.3 before 3.38.0."
+        attribution: "EEF CNA"
+        source_url: "https://cna.erlef.org/cves/CVE-2026-124283.html"
+    extended_notes: |
+      Exposure: self-hosted hexpm instances and any Elixir service that decodes client-supplied Erlang external term format (including Ash keyset pagination with a keyset? read action and a sort on a ci_string, map, struct or term field; the CNA's mitigation for ash 3.37.0 and later is to set keyset_signing_secret). Post-incident check for Hex users: change the hex.pm password, reset 2FA, update the Hex client when the signing-system release ships, and until then fetch only from the official repository host.
+      Detection concept: web-access logs for POSTs with the application/vnd.hex+erlang content type to unusual routes, a burst of 500 errors from the method-override plug with struct-bearing parameters in error-tracker events, and child processes of the BEAM VM shell.
+cve_table: []
+watchlist_sweep: null
+candidate_sources:
+  - id: dragos-blog
+    publisher: "Dragos Blog (HD Moore, Chief Research Officer, research series)"
+    url: "https://www.dragos.com/blog/ai-supply-chain-security-canary-tokens"
+    category: research
+    why: "Primary telemetry-backed research (nearly two million canary-seeded prompts across AI inference providers; three provider compromises and ignored zero-data-retention flags, published 2026-11-19) and the author states a regular research series; the listing/feed was not probed, so a recipe is still needed. Item itself dropped as outside the 26 h / 168 h horizon and marginal for the constituency."
+  - id: terra-security-research
+    publisher: "Terra Security research blog"
+    url: "https://www.terra.security/blog/kvm-guest-to-host-escape"
+    category: research
+    why: "First-hand KVM guest-to-host escape research (CVE-2026-99312, AMD nested virtualisation, 2026-11-18); low cadence and not yet shown to be a regular source; weak candidate, noted only because the disclosure is not in the store."
+coverage_gaps:
+  - source_id: ox-security
+    reason: "Feed (teaser-only summaries) reads; the post URL 403s on extract, WebFetch and the bridge url transport, and the jina reader pool answers HTTP 402 (both keys exhausted) on 2026-11-30, so the one in-horizon post (2026-11-23 'Plug and Pray', a vendor ecosystem study of 542,207 npm/PyPI/MCP/Agent Skill components) could not be read; treated as a lead only (reliability C). Matches the recorded 2026-11-22 note; no recipe change."
+  - source_id: cloudsek-triad
+    reason: "Recipe update: the 2026-10-12 note says posts are summary-level; the 2026-11-29 'Caught in 4K: The Rhysida Files' write-up is full length (19 KB) and `extract` reads it; the RSS feed https://www.cloudsek.com/blog/rss.xml works and lists 15 items with dates; images (e.g. the victim-roster table) are not in the extracted text, so a table that is an image needs WebFetch to confirm it is an image. Suggest promoting the candidate record once a second contributing run confirms."
+  - source_id: lumen-black-lotus-labs
+    reason: "Recipe note: https://www.lumen.com/blog/query-index.json `lastModified` is the re-index time, not the publication time; three posts show lastModified 2026-11-23 but blogPublishedDate July-October 2026. Filter on `blogPublishedDate` (columns are named in the JSON) to avoid false in-horizon hits. No in-horizon post found."
+  - source_id: manageengine-metal
+    reason: "Recipe note: raw `url` listing shows only three featured research cards with dates in card meta (2026-10-16, 2025-10-10, 2026-06-30); nothing in horizon."
+  - source_id: citizen-lab
+    reason: "Recipe note: `extract https://citizenlab.ca/research/` returns only the one featured report; raw `url` yields its href (https://citizenlab.ca/research/pegasus-spyware-serbian-pro-democracy/, dated 2026-10-27); the feed (current to 2026-11-25) is the better in-horizon listing and carries only policy/legal pieces in this window."
+  - source_id: eset
+    reason: "Recipe note: `extract https://www.eset.com/blog/en/` lists dated cards (research cards without hrefs, mixed with consumer content); the welivesecurity RSS (current to 2026-11-19) names research posts; newest research post is 2026-11-10 (Turla), nothing in horizon."
+  - source_id: jina-reader
+    reason: "Operational: both jina reader keys report balance exhausted (HTTP 402) on 2026-11-30; the ladder ran direct rungs only. No operator notification implied by the policy; recorded for the run record."
+notes_outside_slice_checks: |
+  Standing check of major labs for posts since 2026-11-29 (feeds fetched, not counted as slice attempts): Microsoft Threat Intelligence listing (newest 2026-11-25, the ARTEX defender guide, already carried by the ARTEX entry's update), GTIG/Mandiant feed (newest 2026-11-19), Talos (2026-11-25), Unit 42 (2026-11-25), Check Point (2026-11-24), ESET (research newest 2026-11-10), Kaspersky Securelist (2026-11-25), SentinelOne Labs (2026-11-18), Proofpoint (2026-11-09), Trend Micro (2026-11-25), CrowdStrike (2026-11-25), Rapid7 (2026-11-25), Huntress (2026-11-25), Sophos X-Ops (2026-11-27, opinion piece), Group-IB (2026-11-26, Telegram recruitment campaigns), Recorded Future (2026-11-26, explainer), Volexity (2026-10-16), Wiz (2026-10-21), DFIR Report (2026-08-24). No lab post dated 2026-11-29 or later found; US Thanksgiving week explains the quiet feeds. No periodic or annual report landed in the horizon (Check Point 'State of Ransomware Q3 2026' is 2026-11-17, ESET APT Activity Report 2026-10-28, Elastic threats report 2026-11-04: all outside).
+dropped_leads:
+  - lead: "Cyberscoop 2026-11-29 'Cryptographers form review group in the midst of rumors over encryption discoveries' (CIRG)"
+    reason: "Rumour-based: the article itself says no official announcement or finding exists and Coinbase saw no actionable information; nothing a defender can act on; fake-news scrutiny says drop."
+  - lead: "CSA note 2026-11-23 / Dragos 2026-11-19 'Canary Evidence of Prompt Theft at AI Inference Providers' (three inference providers compromised, ZDR flags ignored; OpenRouter off-boarded providers 2026-11-22)"
+    reason: "Primary dated 2026-11-19 and the follow-on 2026-11-22, both before the 168 h horizon; marginal Swiss public-sector exposure. Surfaced as a candidate source only."
+  - lead: "CSA note 2026-11-28 'CVE-2026-99312: KVM nested virtualization escape on AMD hosts' (Terra Security 2026-11-18, DigitalOcean)"
+    reason: "S1 domain; primary dated 2026-11-18 (outside horizon); not in the store, so S1 may want it: guest root on AMD hosts with nested virtualisation can forge host nested page tables (host RAM read and chosen-byte write demonstrated); fixed in stable 7.3.5, 6.18.64, 6.12.118 per CSA note; Debian bookworm and Ubuntu trackers listed vulnerable at CSA's writing."
+  - lead: "CSA notes on Drupal Fail2Install sequel (SA-CORE-2026-019, CVE-2026-136716), GeoServer KEV additions (2026-11-27) and WeaveLotus, PolinRider 7,609 repositories"
+    reason: "S1/store domain; Drupal entry 2026-11-18 already carries CVE-2026-132165/132166/136716, GeoServer entry 2026-11-25 carries CVE-2026-120705/129243/129244, PolinRider entry already cites Apiiro's 7,609 repositories and later updates. The GeoServer KEV listing of 2026-11-27 may warrant an S1 update check."
+  - lead: "CSA note 2026-11-28 'Up to Fifty Ships' (NPR 2026-11-24: FBI/Coast Guard maritime FortiGate intrusions, suspected Iran link)"
+    reason: "No Swiss maritime nexus; the FortiGate credential-exposure thread is covered elsewhere (FortiBleed); unconfirmed intelligence estimate."
+  - lead: "CloudSEK 2026-11-24 'Single API flaw exposed 6.2 TB across 250+ organisations' (Azure SAS URL minted by an unauthenticated API of an LMS vendor)"
+    reason: "Indian insurers and banks, all victims anonymised, no Swiss nexus; generic multi-tenant SAS lesson."
+  - lead: "CloudSEK 2026-11-26 Godfather Tech Android fraud toolkit; 2026-11-24 vendor infostealer log; 2026-11-23 Black Friday fake-shop network"
+    reason: "Consumer fraud and Asian bank targeting; no Swiss or public-sector nexus found (grep of the Godfather post for Swiss/European banks found none)."
+  - lead: "Check Point 23rd November Threat Intelligence Report; Dark Reading/Varonis 'TheMailer' AI phishing kit (2026-11-17); THN CL-UNK-1211 Linux government servers (2026-11-02)"
+    reason: "Weekly roll-up is discovery only; TheMailer and CL-UNK-1211 are outside the horizon and commodity/covered."
+  - lead: "Elastic Security Labs 2026-11-23 posts (9.6 release highlights, AlertZero, 143 AI-agent detection rules, prompt-injection models, MITRE ATLAS coverage)"
+    reason: "Vendor product and detection-content announcements, no new threat research."
+  - lead: "Citizen Lab 2026-11-23/25 (Biometric Dragnet, Who Does AI Listen To, testimony, journal special issue)"
+    reason: "Policy and legal research, no defender-actionable technical content; the Serbian Pegasus report is 2026-10-27."
+  - lead: "European Commission AI-assisted cyberattack (2026-11-19)"
+    reason: "Already carried inside the ARTEX entry's updates (Commission statement and Politico/CERT-EU reporting)."
+source_ledger:
+  - { id: ox-security, tier: standard, attempted: true, transport: "feed (teasers); post 403 on extract/WebFetch/url, jina 402", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "2026-11-23 vendor ecosystem study unreadable; lead only" }
+  - { id: checkpoint-research, tier: standard, attempted: true, transport: "feed+extract", horizon_hours: 168, in_horizon_items: 2, returned: 1, note: "Volant Manticore returned; 23rd Nov weekly roll-up used as discovery only" }
+  - { id: citizen-lab, tier: standard, attempted: true, transport: "extract+url listing, feed", horizon_hours: 168, in_horizon_items: 5, returned: 0, note: "policy/legal pieces only" }
+  - { id: csa-labs, tier: standard, attempted: true, transport: "extract listing + per-note extract", horizon_hours: 168, in_horizon_items: 35, returned: 1, note: "re-reports used as leads; Hex.pm chased to primary; eleven other leads logged in dropped_leads" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "feed+extract", horizon_hours: 168, in_horizon_items: 10, returned: 1, note: "NCSC-UK blog reached through the UK NCSC article" }
+  - { id: elastic-seclabs, tier: standard, attempted: true, transport: "feed", horizon_hours: 168, in_horizon_items: 4, returned: 0, note: "2026-11-23 product/detection-content posts only" }
+  - { id: eset, tier: standard, attempted: true, transport: "extract listing + welivesecurity RSS", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest research post 2026-11-10" }
+  - { id: msft-ti, tier: standard, attempted: true, transport: "bridge:url (raw listing, href and datetime parse) + extract", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "2026-11-25 ARTEX defender guide already carried by the ARTEX entry update" }
+  - { id: sygnia, tier: standard, attempted: true, transport: "webfetch (listing)", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest 2026-11-08" }
+  - { id: cloudsek-triad, tier: standard, attempted: true, transport: "feed+extract+webfetch", horizon_hours: 168, in_horizon_items: 5, returned: 1, note: "Rhysida Files returned; Godfather, API-flaw, stealer-log, Black Friday dropped (no nexus)" }
+  - { id: lumen-black-lotus-labs, tier: standard, attempted: true, transport: "bridge:url --direct query-index.json", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "three lastModified 2026-11-23 entries are re-indexed older posts" }
+  - { id: manageengine-metal, tier: standard, attempted: true, transport: "bridge:url listing", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest dated card 2026-10-16" }
+  - { id: nethemba, tier: standard, attempted: true, transport: "extract", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest 2026-10-29; UpdraftCentral changelog last updated 2026-10-22" }

@@ -571,9 +571,9 @@ def _blocked_handled(fetch_method: str, source_id: str, verdict: str,
 
 def _direct_refused(url: str, *, timeout: float) -> bool:
     """True when the bridge's direct transport is refused with a wall status
-    (401/403/429/451) on `url`. Reads the bridge's own stderr, the only place the
-    upstream status is reported; a 404/410, a timeout or any other failure is not
-    a wall."""
+    (401/403/429/451) on `url`, or reset at the TCP layer. Reads the bridge's own
+    stderr, the only place the upstream status is reported; a 404/410, a timeout or
+    any other failure is not a wall."""
     try:
         proc = subprocess.run([sys.executable, str(FETCH_SOURCE), "url", url, "--direct"],
                               capture_output=True, text=True, timeout=timeout)
@@ -581,7 +581,14 @@ def _direct_refused(url: str, *, timeout: float) -> bool:
         return False
     if proc.returncode == 0:
         return False
-    return re.search(r"upstream HTTP (?:401|403|429|451)\b", proc.stderr or "") is not None
+    err = proc.stderr or ""
+    if re.search(r"upstream HTTP (?:401|403|429|451)\b", err):
+        return True
+    # A TCP reset from the host (verfassungsschutz.de on 2026-11-30: the dated
+    # feed reset the container's connection while WebFetch read it) is the same
+    # wall at the transport layer: only a webfetch record is judged by this
+    # function, and its reader runs outside the container.
+    return re.search(r"Connection reset by peer|RemoteDisconnected", err) is not None
 
 
 def _webfetch_reach_wall(fetch_method: str, cls: str, action: str) -> bool:

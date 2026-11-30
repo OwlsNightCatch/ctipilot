@@ -1,0 +1,306 @@
+# work/2026-11-30T0355Z-intel/findings.S2.yaml
+domain: S2
+run_id: 2026-11-30T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-11-30T03:57:41Z
+ended_at: 2026-11-30T04:16:31Z
+duration_seconds: 1130
+self_telemetry:
+  webfetch_calls: 5
+  websearch_calls: 29
+  bridge_fetches: 62   # approximate count of tools/fetch_source.py invocations (feed/extract/url/csh/nl/cert-fr/cert-eu/cisa)
+window_note: >
+  Weekend window (Sat 2026-11-28 / Sun 2026-11-29, Mon 04:00Z fire). Every essential record's newest item is dated
+  2026-11-27 or earlier (NCSC-NL 11-27 10:01Z, CERT-FR avis 11-27, BSI WID 11-27 12:20Z, CERT-PL 11-27, heise 11-27 17:04Z,
+  inside-it 11-27 14:53Z, NCSC.ch CSH 11-26, BACS im-fokus 11-24, CISA alerts 11-27, ENISA 11-10, NCSC-UK 11-24,
+  CERT-EU 11-18, CERT.at 11-19). The 26 h window therefore holds no authority publication; the items below are
+  rotation-lookback finds plus one in-window regional-press incident. All four are borderline and flagged for the
+  main agent's call; the honest expected outcome on a window this quiet is zero or one entry from S2.
+items:
+  - title: "Basel-Stadt data-protection commissioner stops the canton's plan to move its VPN and web proxy into a US vendor's cloud, where the vendor would break TLS encryption (binding directive of 2026-11-18/19)"
+    sources:
+      - { url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud", publisher: "Kanton Basel-Stadt, Datenschutzbeauftragte (DSB)", date: "2026-11-18", role: "primary" }
+      - { url: "https://www.swisscybersecurity.net/news/2026-11-26/basler-datenschutzbeauftragte-untersagt-vpn-auslagerung-an-us-amerikanischen", publisher: "SwissCybersecurity.net", date: "2026-11-26", role: "corroborating" }
+      - { url: "https://www.inside-it.ch/basler-datenschutzbeauftragte-verhindert-datenauslagerung-20261125", publisher: "Inside IT", date: "2026-11-25", role: "corroborating" }
+      - { url: "https://dnip.ch/2026/11/25/basler-datenschuetzerin-stoppt-cloud-plaene-fuer-das-kantonsnetz-wegen-prisma-access-von-palo-alto-networks/", publisher: "Das Netz ist politisch (DNIP)", date: "2026-11-25", role: "corroborating" }
+      - { url: "https://steigerlegal.ch/2026/11/21/datenschutzbeauftragte-basel-stadt-auslegerung-cloud-dienst/", publisher: "Steiger Legal AG (Martin Steiger)", date: "2026-11-21", role: "corroborating" }
+    discovery_trace: "first seen at: swisscybersecurity-net, URL https://www.swisscybersecurity.net/ (listing, 2026-11-26 headline) → pivot: article https://www.swisscybersecurity.net/news/2026-11-26/basler-datenschutzbeauftragte-untersagt-vpn-auslagerung-an-us-amerikanischen → pivot: Steiger Legal, URL https://steigerlegal.ch/2026/11/21/datenschutzbeauftragte-basel-stadt-auslegerung-cloud-dienst/ (links the DSB release) → primary: bs.ch DSB release, URL https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud; further pivots: https://www.inside-it.ch/basler-datenschutzbeauftragte-verhindert-datenauslagerung-20261125 and https://dnip.ch/2026/11/25/basler-datenschuetzerin-stoppt-cloud-plaene-fuer-das-kantonsnetz-wegen-prisma-access-von-palo-alto-networks/"
+    summary: |
+      The Basel-Stadt data-protection commissioner (DSB, Danielle Kaufmann) has issued a binding directive (verbindliche
+      Weisung) that stops the cantonal administration from outsourcing its remote-access VPN and web proxy to the cloud
+      service of an unnamed US vendor. The DSB's stated reasons: the plan provides that the vendor breaks the
+      encryption, so most cantonal traffic (health data, tax data under secrecy duty, Word files, case files,
+      passwords, state-security-relevant material) would be readable by the vendor; the pre-consultation
+      (Vorabkonsultation) before contract signature was not carried out and the DSB learned of the project from
+      concerned employees; no urgency was shown, the existing local solution can be extended, and as far as the DSB
+      knows the other cantons still run VPN and web proxy locally. The DSB rates the loss of control as a high risk for
+      fundamental rights and for critical state infrastructure.
+      Claims by others, not by the DSB: attorney Martin Steiger (and DNIP citing anonymous administration sources)
+      identifies the vendor as Palo Alto Networks (Prisma Access) from a CHF 11.3 million simap award for the project
+      Infra21+ (ZTNA replacing the VPN and secure web gateway), won in April 2025 by the Swiss integrator BNC (now
+      Axians BNC); Inside IT reports that BNC apparently planned to have proxy and VPN run by one of its US technology
+      partners (AWS named only as an example of such partners).
+      The DSB did not name the vendor and the directive text is not published. The cantonal Finance Department, which
+      runs cantonal IT, told DNIP it is examining the "Einsprache der DSB" legally and can say nothing during the
+      ongoing procedure; SwissCybersecurity.net notes the directive can be contested. Status after 2026-11-26 is unknown.
+      Why it matters to a defender: this is a cantonal supervisory authority blocking a SASE/ZTNA-style architecture
+      (TLS interception of all administration traffic in a foreign cloud, with an integrator sub-outsourcing to a
+      hyperscaler) on data-protection grounds, after a procurement had already been awarded. It is a regulatory
+      precedent for cantonal and communal security-architecture decisions, not a threat report: nothing in the
+      sources describes an attack or a vulnerability.
+    region_nexus: "Switzerland, canton Basel-Stadt; the DSB states other cantons keep VPN and web proxy local"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: []
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "Es ist vorgesehen, dass der Anbieter die Verschlüsselung aufbricht."
+        attribution: "Kanton Basel-Stadt, Datenschutzbeauftragte (DSB)"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "Soweit bekannt, setzen auch die anderen Kantone für ihre VPN und Web Proxys weiterhin auf klassische, lokale Lösungen."
+        attribution: "Kanton Basel-Stadt, Datenschutzbeauftragte (DSB)"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "Wir prüfen die Einsprache der DSB inhaltlich und juristisch"
+        attribution: "Das Netz ist politisch (DNIP), quoting the cantonal Finance Department"
+        source_url: "https://dnip.ch/2026/11/25/basler-datenschuetzerin-stoppt-cloud-plaene-fuer-das-kantonsnetz-wegen-prisma-access-von-palo-alto-networks/"
+    suggested_classification: { reliability: A, credibility: 2, note: "A for the DSB's own directive announcement; the vendor identity (Prisma Access) is only a lawyer's inference plus anonymous-source reporting and must not be asserted" }
+    extended_notes: |
+      Defender takeaway candidate: a cantonal or communal SOC or architecture team planning ZTNA/SASE with TLS
+      inspection in a foreign cloud should expect a data-protection pre-consultation and a possible binding stop,
+      and should check whether its integrator sub-outsources the inspection tier. Detection/hunt content: none.
+      The primary is dated 2026-11-18 (page) / 2026-11-19 (Steiger); the freshest sources are 2026-11-25/26, inside the
+      168 h lookback of swisscybersecurity-net.
+    borderline: true
+    borderline_reason: "Policy/regulatory item with direct cantonal-administration relevance but no threat content and no SOC-actionable detection; sources 7-12 days old (inside the swisscybersecurity-net lookback). Not seen in the prior-coverage index. Recommend entry only if the main agent wants a standing public-sector policy item; otherwise drop."
+
+  - title: "Apache Tomcat CVE-2026-133325: a node can join a TLS-PSK cluster over TLS 1.3 without the key and receive replicated sessions; the fix (11.0.30, 10.1.63, 9.0.125) is still unreleased on 2026-11-30"
+    sources:
+      - { url: "https://tomcat.apache.org/security-11.html", publisher: "Apache Tomcat security team", date: "2026-11-30", role: "primary" }
+      - { url: "https://lists.apache.org/thread/b53dmjwf81667pw1r27zxx8s6hw71bdn", publisher: "Apache Tomcat announce list (Mark Thomas)", date: "2026-11-19", role: "primary" }
+      - { url: "https://ccb.belgium.be/advisories/warning-critical-vulnerability-apache-tomcat-cluster-tls-psk-patch-immediately", publisher: "Centre for Cybersecurity Belgium (CCB)", date: "2026-11-25", role: "corroborating" }
+      - { url: "https://www.heise.de/news/Diverse-Schwachstellen-in-Apache-Tomcat-11540730.html", publisher: "heise online", date: "2026-11-27", role: "corroborating" }
+    discovery_trace: "first seen at: ccb-belgium, URL https://ccb.belgium.be/advisories (raw listing via tools/fetch_source.py url, hrefs) → pivot: CCB advisory https://ccb.belgium.be/advisories/warning-critical-vulnerability-apache-tomcat-cluster-tls-psk-patch-immediately → primary: Apache announce thread https://lists.apache.org/thread/b53dmjwf81667pw1r27zxx8s6hw71bdn and https://tomcat.apache.org/security-11.html (fetched 2026-11-30, still lists 11.0.30 as 'not yet released'); corroboration: https://www.heise.de/news/Diverse-Schwachstellen-in-Apache-Tomcat-11540730.html (found via heise-sec feed, https://www.heise.de/security/feed.xml)"
+    summary: |
+      Apache Tomcat's own advisory (announced 2026-11-19, reported to the team 2026-11-16) rates CVE-2026-133325 Critical:
+      when a cluster is secured with TLS-PSK and configured for TLS 1.3, Tomcat does not validate the peer, so an
+      unauthenticated node can join the cluster. Affected: Tomcat 11.0.28 to 11.0.29, 10.1.62 and 9.0.124; the fixed
+      releases 11.0.30, 10.1.63 and 9.0.125 are not yet released (Apache security page fetched 2026-11-30; CCB stated the
+      same as of 2026-11-24; heise 2026-11-27). Vendor mitigation: switch the cluster to TLS 1.2 with TLS-PSK (CCB gives the
+      attribute as pskProtocol="TLSv1.2").
+      CCB's technical read (a national-CERT analysis built on the public fix commit, not a separate vendor statement):
+      the flaw is in Apache Tribes' TlsChannel; it applies when TLS 1.3 is provided by OpenSSL-FFM (Java 22+) or Tomcat
+      Native 2.0.17+, because under TLS 1.3 a peer may ignore the offered PSK extension and complete a certificate-based
+      handshake, and Tribes disables certificate trust validation, so any certificate (even self-signed) is accepted. A rogue
+      member then automatically receives replicated session data (DeltaManager/BackupManager, ReplicatedContext),
+      including JSESSIONID tokens and authenticated principals, which enables session hijacking and cluster-state
+      manipulation. CCB lists CVSS 3.1 9.8 (AV:N/AC:L/PR:N/UI:N); Apache's page gives only the severity word Critical.
+      Context a reader needs: the Tomcat team deprecated the EncryptInterceptor in favour of TLS-PSK and its page tells
+      users to use TLS 1.2 only until 11.0.30 is available, so the recommended replacement channel is the vulnerable
+      one; and heise notes that the releases 11.0.29 / 10.1.62 / 9.0.124 that fix nine other Tomcat flaws still carry this
+      one. Tomcat clustering was already the entry path of an exploited flaw this year (CVE-2026-34486, covered in entry
+      2026-08-05/cve-2026-34486-tomcat-encryptinterceptor-fail-open-kev). None of the four sources reports exploitation of
+      CVE-2026-133325.
+      Exposure check: clustering enabled with the Tribes TlsChannel and TLS-PSK, TLS 1.3 negotiated through OpenSSL-FFM or
+      Tomcat Native; and the cluster (Tribes receiver) port reachable by an untrusted host. Detection (CCB): audit Tribes
+      membership logs and firewall flows on the cluster ports for unexpected peer addresses; after patching, the log message
+      key tlsChannel.pskNotUsed (SSLHandshakeException) marks a rejected non-PSK peer. Hardening (CCB): isolate cluster
+      traffic on a dedicated VLAN/VPN and prefer static membership over multicast discovery. CCB also notes that patching
+      does not remediate a historic compromise.
+    region_nexus: "global; Tomcat is a generic Java servlet container (no Swiss-specific exposure data in the sources)"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-133325]
+    techniques: [T1210, T1539]
+    affected_products: ["Apache Tomcat"]
+    entity_keys: ["product:apache-tomcat"]
+    references: ["2026-08-05/cve-2026-34486-tomcat-encryptinterceptor-fail-open-kev"]
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "allowed an unauthenticated node to join a cluster when the cluster was secured with TLS 1.3 and TLS-PSK"
+        attribution: "Apache Tomcat security team"
+        source_url: "https://tomcat.apache.org/security-11.html"
+      - quote: "Until Tomcat 11.0.30 is available, users are recommended to switch to TLS 1.2."
+        attribution: "Apache Tomcat security team"
+        source_url: "https://tomcat.apache.org/security-11.html"
+      - quote: "are not yet released as of 24/11/2026"
+        attribution: "Centre for Cybersecurity Belgium (CCB)"
+        source_url: "https://ccb.belgium.be/advisories/warning-critical-vulnerability-apache-tomcat-cluster-tls-psk-patch-immediately"
+      - quote: "The EncryptInterceptor has been deprecated in favour of TLS encryption using TLS-PSK."
+        attribution: "Apache Tomcat security team"
+        source_url: "https://tomcat.apache.org/security-11.html"
+    suggested_classification: { reliability: A, credibility: 2, note: "vendor's own advisory; CCB and heise derive from it, so no independent confirmation of the mechanism beyond the public fix commit" }
+    extended_notes: |
+      Vulnerability-class item; S1 may carry it independently (not in prior_coverage as of this run, CVE-2026-133325 has
+      zero matches there). No cve_table row supplied by S2. Fields: product Apache Tomcat; cvss 9.8 (CCB-listed vector,
+      vendor severity Critical); kev false (CVE absent from the CISA KEV catalogue fetched 2026-11-30); exploited: no source reports it; affected
+      11.0.28-11.0.29 / 10.1.62 / 9.0.124; fixed: none released as of 2026-11-30 (11.0.30 / 10.1.63 / 9.0.125 pending);
+      type auth bypass (CWE-322); auth none; vector network, cluster port. T1210 = rogue node joining the Tribes cluster
+      over the cluster service; T1539 = session-cookie theft via replicated JSESSIONID state.
+    borderline: true
+    borderline_reason: "Niche precondition (TLS-PSK cluster, TLS 1.3 via OpenSSL-FFM or Tomcat Native) and no reported exploitation, but pre-auth, no fixed release exists yet, and the prior Tomcat clustering flaw was exploited by a China-nexus cluster; an S1 overlap is possible. Main agent decides."
+
+  - title: "SNL (Lake Lugano navigation company): website defaced on 2026-11-24 with AI-generated images of its executives, then a mass e-mail from a spoofed sender on 2026-11-29 carried the same images to recipients across Switzerland"
+    sources:
+      - { url: "https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail", publisher: "Ticinonline (tio.ch)", date: "2026-11-29", role: "primary" }
+    discovery_trace: "first seen at: tio.ch topic page, URL https://www.tio.ch/temi/attacco-informatico (found during the S2 Swiss cantonal-incident sweep; it is also the `tio-ch-attacco-informatico` record of the S4 slice) → article, URL https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail (SNL's own statement as relayed by the editors); a second WebSearch for corroboration (Italian, SNL / Simone Bianchi / Ministero pubblico) found nothing"
+    summary: |
+      Ticinonline relays a statement of the Società Navigazione del Lago di Lugano (SNL): on Tuesday 2026-11-24 images the
+      company calls seriously defamatory to its executives appeared on the homepage of its website; the site was secured,
+      technical checks started and a complaint against unknown persons went to the Ticino public prosecutor. In the night
+      of Saturday 28 to Sunday 29 November, around 04:00, the same images, which SNL says are AI-generated, were
+      distributed by e-mail from a forged address using a domain with no link to SNL, its affiliates or its executives, to
+      numerous internal and external recipients, also elsewhere in Switzerland; a report against unknown persons also went to
+      federal authorities. SNL asks recipients not to open attachments or links, not to forward or delete the e-mails, and to
+      report them to SNL or the investigators. SNL describes the events as the culmination of a months-long denigration
+      campaign against the company and its management and names no actor; no data theft, ransom demand or malware is
+      claimed in the article. Single source: the company's own account via a regional portal; SNL's ownership and its public
+      funding were not verified in this run (search results show SNL is in a dispute with the Ticino government over Lake
+      Maggiore service and subsidy controls, which makes it a publicly overseen transport operator, not a public body).
+    region_nexus: "Switzerland, canton Ticino (Lugano); mail recipients nationwide"
+    primary_sector_nexus: "indirect"
+    sector: "transport"
+    cves: []
+    techniques: [T1491.002, T1684.002]
+    affected_products: []
+    entity_keys: []
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: LOW
+    novelty: new
+    evidence:
+      - quote: "Il primo attacco informatico risale a martedì 24 novembre, quando sulla homepage del sito della SNL sono apparse immagini che l'azienda definisce gravemente lesive della personalità dei propri dirigenti."
+        attribution: "Ticinonline (tio.ch), relaying SNL"
+        source_url: "https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail"
+      - quote: "Nella notte tra sabato 28 e domenica 29 novembre, attorno alle 4, le stesse immagini sono state diffuse attraverso false e-mail, spedite da un indirizzo contraffatto con un dominio che, precisa la SNL, non ha alcun legame con l'azienda, le società correlate o i loro vertici."
+        attribution: "Ticinonline (tio.ch), relaying SNL"
+        source_url: "https://www.tio.ch/ticino/attualita/1965785/snl-nuovo-attacco-informatico-false-immagini-diffuse-via-e-mail"
+    suggested_classification: { reliability: C, credibility: 3, note: "single regional-press report of the victim's own statement; no independent technical detail" }
+    extended_notes: |
+      Transferable behaviour (what a mail-security team would see if it received the messages): a Sunday ~04:00 local
+      burst of mail from a lookalike or unrelated sending domain with embedded or attached images, addressed to a mix of
+      the victim's staff and external parties; precursor was a web-content defacement five days earlier (web-server or
+      CMS access). The article gives no initial-access detail.
+    borderline: true
+    borderline_reason: "Reputational-harassment campaign against a transport operator, single source, no technical detail, public-sector nexus unverified (SNL is not shown to be a public body). In-window (2026-11-29) and Swiss, but probably below the PD-11 bar; recommend drop or a two-sentence mention."
+
+  - title: "OSCE Ministerial Council in Lugano, 2026-12-03/04: BACS precedent says international conferences draw cyberattacks; no 2026 public statement on the cyber arrangements was found"
+    sources:
+      - { url: "https://www.admin.ch/de/newnsb/AdWA1eT6O7Q5", publisher: "Swiss Federal Administration (admin.ch news service)", date: "2026-11-27", role: "primary" }
+      - { url: "https://www.admin.ch/de/newnsb/r115SfZQ06Kt", publisher: "Swiss Federal Administration (EDA release)", date: "2026-11-02", role: "primary" }
+      - { url: "https://www.bacs.admin.ch/en/24-kfu-2-en", publisher: "BACS / NCSC Switzerland", date: "2024-06-20", role: "corroborating" }
+    discovery_trace: "first seen at: federal newsroom sweep, URL https://www.admin.ch/de/newnsb (card dated 2026-11-27 '33. OSZE-Ministerrat in Lugano') → primary: https://www.admin.ch/de/newnsb/AdWA1eT6O7Q5 → pivot: EDA release https://www.admin.ch/de/newnsb/r115SfZQ06Kt (found via WebSearch 'OSZE-Ministerrat Lugano 3. 4. Dezember 2026 Sicherheit Cyber DDoS Armee Schutz') → precedent: BACS post-event report https://www.bacs.admin.ch/en/24-kfu-2-en (found via WebSearch 'DDoS Angriffe Bürgenstock Ukraine-Konferenz NCSC Bund Webseiten NoName057 Bilanz')"
+    summary: |
+      Switzerland hosts the 33rd OSCE Ministerial Council in Lugano on 3 and 4 December 2026; delegations of 57 participating
+      states and 12 cooperation partners are expected (federal release of 2026-11-02, repeated in the 2026-11-27 federal
+      notice). Security preparations are run by the Ticino cantonal police with fedpol, the VBS and other bodies, and the
+      federal release says the security measures follow the continuous situation assessment. Neither federal notice
+      mentions cyber measures, and no 2026 BACS statement on a conference-specific cyber situation network was found.
+      Precedent, stated by BACS itself in its 2024 report on the Bürgenstock Ukraine summit: "Large events and international
+      conferences are often used as opportunities for cyberattacks"; for that summit BACS coordinated a Cyber Situation
+      Network of almost 100 experts from national and cantonal authorities and private organisations and reported that a
+      number of cyberattacks were confirmed but detected early and averted. This item is a forward-looking watch point
+      assembled from those two facts: no source in this run states a current threat against the Lugano event. Candidate
+      exposure: Ticino cantonal and Lugano municipal sites, federal administration sites, Swiss police and army networks, and
+      conference-adjacent suppliers, from 2026-12-01 through the end of the event.
+    region_nexus: "Switzerland, canton Ticino (Lugano) and federal level"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1498]
+    affected_products: []
+    entity_keys: []
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: LOW
+    novelty: new
+    evidence:
+      - quote: "Die Sicherheitsmassnahmen richten sich nach der laufenden Lagebeurteilung."
+        attribution: "Swiss Federal Administration (EDA release, 2026-11-02)"
+        source_url: "https://www.admin.ch/de/newnsb/r115SfZQ06Kt"
+      - quote: "Large events and international conferences are often used as opportunities for cyberattacks."
+        attribution: "BACS / NCSC Switzerland (2024-06-20)"
+        source_url: "https://www.bacs.admin.ch/en/24-kfu-2-en"
+    suggested_classification: { reliability: A, credibility: 3, note: "the event facts are official; the cyber-risk reading is inference by analogy to the 2024 Bürgenstock precedent, not a source statement" }
+    borderline: true
+    borderline_reason: "Forward-looking by analogy only; the only 2026 sources are non-cyber event notices (2026-11-02, 2026-11-27) and the BACS precedent is from 2024. Recommend drop unless the main agent sees hacktivist-DDoS or state-actor tasking from S1/S3/S4 that makes it actionable."
+
+watchlist_sweep:
+  duty: sector-lens
+  note: "sector-lens duty: no sweep run; triage weighted to Swiss public sector (federal, cantonal, communal), Switzerland first. No product or supplier watchlists are configured."
+
+candidate_sources:
+  - id: dnip-ch
+    publisher: "Das Netz ist politisch (DNIP), Swiss digital-policy investigative blog"
+    url: "https://dnip.ch/"
+    category: ch-eu
+    why: "Original investigative reporting on Swiss public-sector IT decisions (here the Basel-Stadt VPN/proxy outsourcing, including the Finance Department's reply and the vendor reporting); CC BY 4.0, article bodies read cleanly with `extract`. Feed URL not probed."
+  - id: bs-ch-news
+    publisher: "Kanton Basel-Stadt (bs.ch news)"
+    url: "https://www.bs.ch/news"
+    category: gov
+    why: "Cantonal primary for the DSB directive and, presumably, for cantonal cyber announcements; bs.ch/news/<slug> pages read cleanly with `extract`. Listing page and feed not probed in this run."
+
+coverage_gaps:
+  - source_id: swisscybersecurity-net
+    reason: "No gap in access (url --direct lists /news/YYYY-MM-DD/<slug> hrefs; extract reads articles). Recipe confirmed 2026-11-30."
+  - source_id: lab52
+    reason: "extract https://lab52.io/blog/ was served via the jina reader (one key still had credit after ten 402 rotations); `jina <URL> html` returns dated post list, newest 2026-10-05. Nothing in lookback. The reader pool is nearly empty; expect this record to need a direct recipe soon."
+  - source_id: ccb-belgium
+    reason: "`url https://ccb.belgium.be/advisories` lists /advisories/<slug> hrefs without dates; each page carries a date line and 'Last update', so dates must come from the drill (recipe in newest_note confirmed)."
+  - source_id: cisa-directives
+    reason: "WebFetch listing carries no dates and returns share-style hrefs with an %69%6e%64%65%78.%70%68%70 (index.php) path segment; the clean URL https://www.cisa.gov/news-events/directives/<slug> resolves. BOD 26-04 (2026-06-10) supersedes BOD 19-02 and BOD 22-01; nothing new in the 146 h lookback."
+  - source_id: baselland-ch
+    reason: "Not in the S2 slice (rotation_priority names it); the cantonal Regierungsrat listing read via extract (jina fallback) shows nothing after 2026-11-25 and no new cyber release."
+  - source_id: europol-newsroom
+    reason: "extract https://www.europol.europa.eu/media-press/newsroom returned Drupal timing comments only (no list); Eurojust newsroom reads (newest 2026-11-24, no cyber item). Not a slice record; noted for the next S2 sweep recipe."
+  - source_id: tio-ch-attacco-informatico
+    reason: "S4-slice record, but the topic page via extract carries relative ages (12 ore etc.) and `url --direct` exposes the article hrefs; it surfaced the SNL item in this run."
+
+notes_on_empty_questions:
+  - "Home-region and neighbouring authorities in-window (advisories, bulletins, warnings): none; every authority's newest item pre-dates the window."
+  - "Regulator enforcement / obligation changes in-window (ISG reporting duty, Cybersicherheitsgesetz, e-ID, NIS2/CRA, CoE, sanctions, law-enforcement actions): none. The latest items found are outside the window: Federal Council decision for a standalone Cybersicherheitsgesetz (2026-09-24/25, consultation draft by June 2027), EU sanctions on NoName057(16) and others (2026-11-16), Europol Gootloader/CastleRAT/StealC action (2026-11-12), ENISA CRA Single Reporting Platform (2026-09-11) and State of Cybersecurity report (2026-11-10), e-ID timeline reportedly slipped to 2027 (third-party tracker only, not verified from an official page)."
+  - "Deltas on already-covered stories (BACS AI-agent attacks, Basel-Landschaft, USI Lugano, BabidiGhost, SAP/GitHub): none found. Basel-Landschaft's Regierungsrat listing shows nothing after 2026-11-25; USI and BabidiGhost searches returned nothing newer; the SAP search returned only the April 2026 npm incident. heise's 2026-11-26 'BSI warnt vor AOF' is a heise PRO-talk write-up (expert Florian Roth), not a BSI publication, and was dropped."
+  - "Dropped on the way: Solothurn Motorfahrzeugkontrolle IT disruption (inside-it 2026-11-26): the source attributes it to an interrupted link to the federal vehicle registers, not an attack; Vaud Grand Conseil 2026-11-24 adopted a CHF 16.443 M credit for phase 1 of the 2026-2030 digital administration strategy (e-government, no security obligation); CCB advisories of 2026-11-24/26 other than Tomcat are covered CVEs; CCN-CERT items are Spanish guidance."
+  - "Open lead for a later fire: the BACS Wochenrückblick for week 48 (published on Tuesdays, expected 2026-12-01) and any BACS statement on the Lugano conference."
+
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "bridge:ncsc-nl.recent", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest NCSC-2026-0526 on 2026-11-27 10:01Z" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "bridge:cert-fr avis-recent + actu-recent; feed alerte + cti", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "avis newest 2026-11-27; ALE newest 2026-11-18; CTI newest 2026-11-12; ACT-049 2026-11-23, no ACT-050 yet" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "bridge:bsi-rss", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "250 items span 2026-11-26 12:32Z to 2026-11-27 12:20Z; none after" }
+  - { id: cert-at, tier: essential, attempted: true, transport: "feed (warnings + current)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "warnings newest 2026-11-19; current newest 2026-10-20" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "bridge:cert-eu.recent", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-022 on 2026-11-18" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-27 (GNU m4, SMSEagle/RCDevs OpenOTP connector)" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "WebFetch listing + bridge:cisa csaf-recent + bridge:cisa-kev", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest alert 2026-11-27 (KEV +3); csaf newest 2026-11-24; KEV dateAdded newest 2026-11-27; kev-window shows 0 additions since 2026-11-29" }
+  - { id: enisa, tier: essential, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest card 2026-11-10 (State of Cybersecurity in the Union)" }
+  - { id: heise-sec, tier: essential, attempted: true, transport: "feed + url --direct thema/Cyberangriff", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-27 17:04Z; 20-item feed spans 11-25 to 11-27" }
+  - { id: inside-it-ch, tier: essential, attempted: true, transport: "feed + url --direct (article body from __NEXT_DATA__)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-27 14:53Z; Basel DSB article (2026-11-25) used as corroboration" }
+  - { id: ncsc-ch-focus, tier: essential, attempted: true, transport: "url --direct card-split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-24 (KI-Agenten, Woche 47), both covered or not in window" }
+  - { id: ncsc-ch-incidents, tier: essential, attempted: true, transport: "url --direct card-split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-18 (Java4Shell)" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "bridge:ncsc-csh.recent 40", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 13244 on 2026-11-26 07:25Z; no lastModified after 2026-11-23" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-24 (agentic cyber attacks blog, CORNERSTONE)" }
+  - { id: bacs-press, tier: essential, attempted: true, transport: "url --direct card-split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest Medienmitteilung 2026-11-05" }
+  - { id: lab52, tier: standard, attempted: true, transport: "extract (jina) + jina html", horizon_hours: 74, in_horizon_items: 0, returned: 0, note: "newest post 2026-10-05" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "url (raw) + extract per advisory", horizon_hours: 168, in_horizon_items: 5, returned: 1, note: "Tomcat TLS-PSK returned; the VMware, Drupal, Mitel MiCollab and N-able Mail Assure advisories in the lookback are already covered" }
+  - { id: ccn-cert-es, tier: standard, attempted: true, transport: "feed atom 10", horizon_hours: 168, in_horizon_items: 3, returned: 0, note: "Spanish guidance and conference items (2026-11-19..26); AV 05/26 OpenJDK and PHP are covered CVEs" }
+  - { id: cisa-news, tier: standard, attempted: true, transport: "WebFetch listing", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest 2026-11-09 (enhanced incident reporting form)" }
+  - { id: compass-security, tier: standard, attempted: true, transport: "feed", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "Pwn2Own Tokyo 2026 Alpine iLX-F511 car-stereo write-up (2026-11-25), no constituency relevance" }
+  - { id: swisscybersecurity-net, tier: standard, attempted: true, transport: "url --direct listing + extract", horizon_hours: 168, in_horizon_items: 10, returned: 1, note: "Basel-Stadt DSB item returned; others private-sector (Ochsner Sport, Planzer, Deichmann, FIFA) or already covered (1Password, Entra Connect Health)" }
+  - { id: vd-ch-press-releases, tier: standard, attempted: true, transport: "url --direct listing + extract", horizon_hours: 168, in_horizon_items: 10, returned: 0, note: "no security-relevant release in the 10 newest; CYBER26 exercise release is 2026-11-12" }
+  - { id: enisa-cnw, tier: standard, attempted: true, transport: "url GitHub commits API", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest commit 2026-11-19 (CNW-2026-06 Java4Shell)" }
+  - { id: vd-grand-conseil, tier: standard, attempted: true, transport: "url --direct session list + detail pages", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "session 2026-11-24 adopted CHF 16.443 M digital-administration credit (e-government, not security); 2026-12-01 agenda has no cyber item" }
+  - { id: cert-fr-cti, tier: standard, attempted: true, transport: "url --direct + feed", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest CTI-010 2026-11-12" }
+  - { id: cisa-directives, tier: standard, attempted: true, transport: "WebFetch listing + drill BOD 26-04", horizon_hours: 146, in_horizon_items: 0, returned: 0, note: "BOD 26-04 dated 2026-06-10; nothing new" }
+  - { id: fbi-cyber-alerts, tier: standard, attempted: true, transport: "WebFetch listing", horizon_hours: 146, in_horizon_items: 0, returned: 0, note: "newest PSA 2026-10-23" }
+  - { id: google-tag, tier: standard, attempted: true, transport: "feed", horizon_hours: 146, in_horizon_items: 0, returned: 0, note: "newest 2026-11-19, non-threat product posts" }

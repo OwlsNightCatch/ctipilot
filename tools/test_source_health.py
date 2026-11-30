@@ -179,6 +179,10 @@ def test_direct_refusal_status_is_a_wall_but_a_404_is_not():
         assert not sh._direct_refused("https://x.example/", timeout=1.0)
         sh.subprocess.run = fake("", rc=0)
         assert not sh._direct_refused("https://x.example/", timeout=1.0)
+        sh.subprocess.run = fake("urllib.error.URLError: <urlopen error [Errno 104] Connection reset by peer>")
+        assert sh._direct_refused("https://x.example/", timeout=1.0)
+        sh.subprocess.run = fake("socket.timeout: timed out")
+        assert not sh._direct_refused("https://x.example/", timeout=1.0)
     finally:
         sh.subprocess.run = real
 
