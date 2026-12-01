@@ -1,0 +1,584 @@
+# work/2026-12-01T0356Z-intel/findings.S4.yaml  (S4 — Incidents & disclosures)
+domain: S4
+run_id: 2026-12-01T0356Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-01T03:58:30Z
+ended_at: 2026-12-01T04:24:43Z
+duration_seconds: 1573
+self_telemetry:
+  webfetch_calls: 4
+  websearch_calls: 34
+  bridge_fetches: 90   # approx: feed/url/extract/pdf-class bridge calls incl. extract per article
+watchlist_sweep:
+  duty: suppliers
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: "no supplier watchlist configured in the org profile — sweep is a no-op"
+window:
+  window_hours: 26
+  horizon_start: "2026-11-30T01:56Z"
+  note: "standard/candidate records swept over their own lookback_hours (26-74 h); items sourced from a longer lookback carry lookback: true"
+
+# ------------------------------------------------------------------
+# Backlog re-gate (state/coverage_backlog.md Open row, 2026-11-28)
+# ------------------------------------------------------------------
+backlog_regate:
+  - row: "AIM Consulting SA (Ticino managed-service provider) listed by Aurora on 2026-11-26"
+    result: "NO CONFIRMATION — hold condition still unmet; keep HELD until the 2026-12-12 expiry, then strike."
+    detail: |
+      Searched IT / DE / FR / EN (nine queries: AIM Consulting with Canobbio, Lugano, Ticino, Aurora, banca cantonale, Cyberangriff Tessin, attaque informatique Tessin, comunicato clienti)
+      and read the Ticino press topic page tio.ch/temi/attacco-informatico (current to 2026-12-01; no AIM item) — no victim statement, client statement, cantonal-bank
+      statement, authority notice or Ticino press report exists. AIM's own site (aimconsulting.ch) carries no incident notice. The ransomware.live listing was updated
+      2026-12-01 03:50 UTC and still presents only the group's claim: an internal file share of about 2.9 GB (older client framework contracts 2010-2019 with hourly rates, invoices,
+      purchase orders, staff photos, accident-insurance records, a bank-details form, CVs) and an 84 GB Veeam backup repository (full images of a web server and an application
+      server); the page states "Listings reflect claims made by criminal groups and have not been verified by Ransomware.live." and describes AIM as a Swiss MSP serving about
+      sixty customers in Ticino and northern Italy including banks, a casino, public and energy-sector bodies (redacted in parts). The ParanoidLab exposure panel shows 0 passwords / 0 cookies.
+      Address note for the backlog row: the company register extract and AIM's own site give Strada Cantonale 11, 6964 Davesco-Soragno (the row says Canobbio).
+      PD-6: still an unconfirmed leak-site claim — do not publish.
+    sources_checked:
+      - { url: "https://www.ransomware.live/id/QUlNIENvbnN1bHRpbmcgU0FAYXVyb3Jh", publisher: "ransomware.live", date: "2026-12-01", role: "claim tracker (not corroboration)" }
+      - { url: "https://aimconsulting.ch", publisher: "AIM Consulting SA", date: "2026-12-01", role: "victim site — no incident notice" }
+      - { url: "https://www.tio.ch/temi/attacco-informatico", publisher: "Ticinonline", date: "2026-12-01", role: "Ticino press topic page — no AIM item" }
+
+# ------------------------------------------------------------------
+# Checks on already-covered incidents (update-of candidates) — result per lead
+# ------------------------------------------------------------------
+update_checks:
+  - lead: "SAP GitHub / Project Granite (2026-11-28/sap-github-environment-intrusion-project-granite)"
+    result: "no in-window delta. netzwoche (2026-11-30) and SecurityWeek (2026-11-27) restate dpa/Spiegel/Handelsblatt/BleepingComputer; SAP confirms nothing beyond its no-evidence-of-customer-business-data line. Out-of-window detail the entry lacks: SecurityWeek 2026-11-27 reports the Gentlemen group listed SAP on its leak site in late October (Latin American operations) and judges the two incidents unconnected, and says Spiegel's sources suggest AI assistance (unconfirmed) — https://www.securityweek.com/sap-confirms-cyberattack-source-code-reportedly-compromised/ (for the audit, not a fresh item)."
+  - lead: "1Password (2026-11-26/1password-employee-github-account-backend-compromise)"
+    result: "no delta. Vendor page unchanged since 2026-11-25; it promises an RCA 'in the coming weeks'."
+  - lead: "TPG Geneva webshop (2026-11-30/tpg-geneva-webshop-data-leak-phishing-wave)"
+    result: "no material delta. ICTjournal 2026-11-30 (https://www.ictjournal.ch/news/2026-11-30/des-donnees-clients-des-tpg-compromises-via-leur-boutique-en-ligne) relays TPG's communiqué: data fields names, first names, dates of birth, genders, preferred languages, e-mail and postal addresses, phone numbers; affected persons told individually by e-mail; mobile app, main website, ticket machines and network operation unaffected; BACS and FDPIC informed, complaint with cantonal police and prosecutor. The entry already carries the substance (the only additions are the gender / language / postal-address fields and the unaffected-services list). TPG's own communiqué could not be fetched (tpg.ch news page is JS-only). Vector, count and actor still undisclosed."
+  - lead: "NoMachine installer (2026-11-29/nomachine-personal-edition-windows-installer-trojanised)"
+    result: "no delta. The entry already cites the full report AR11X01397 and SU11X00295; the report adds no root cause ('replaced one file on a download server'; attacker server hosted at AWS, reported to AWS; Luxembourg authorities and CSIRT informed)."
+  - lead: "SoftwareOK Q-Dir / DesktopOK (2026-11-27/softwareok-q-dir-desktopok-tampered-installers-python-rat)"
+    result: "no in-window delta. BleepingComputer (2026-11-28) adds the first-report chronology (Bert de Jong, 2026-11-12; MajorGeeks reports from 2026-11-14; Q-Dir 12.85 on 2026-11-21) and persistence / reconnaissance details from researchers on X; SoftwareOK has published no tampering notice and no root cause. Not worth a changelog record."
+  - lead: "N-able Mail Assure (2026-11-24/cve-2026-134624-n-able-mail-assure-spamexperts-ssrf-kev)"
+    result: "no delta. N-able's blog still shows the 2026-11-22 update and promises a formal RCA 'within the next two weeks' (about 2026-12-06): re-check on the next fires."
+  - lead: "Barracuda (2026-11-18/barracuda-cloud-intrusion-vendor-held-key-artex-consistent)"
+    result: "OUT-OF-WINDOW delta the entry lacks (for the audit): Barracuda Trust Center update of 2026-11-24 says the incident was limited to portions of the internal cloud environment supporting Managed XDR, the only customer credentials in scope were the XDR API-integration credentials, no evidence other products were affected, and a threat hunt across Managed XDR customer telemetry found no related malicious activity in any customer environment — https://trust.barracuda.com/security/barracuda-xdr-integration-credentials . Entry has updates: []."
+  - lead: "Azure API Management Classic (2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory)"
+    result: "no delta. NSM page unchanged (2026-11-20); no new Microsoft statement found (WebSearch does not surface it, no feed carries one)."
+  - lead: "Microsoft Entra Connect Health (2026-11-24/microsoft-entra-connect-health-api-tenant-metadata-exposed)"
+    result: "no delta (BleepingComputer 2026-11-21 remains the newest reporting found)."
+  - lead: "RIKEN Fugaku / Rikyu (2026-11-18/riken-fugaku-rikyu-intrusion-status-dashboard-ssh-keys)"
+    result: "no delta. No third notice or restart announcement found (Japanese-language searches return only the 2026-11-16 / 2026-11-20 notices and their press relays)."
+  - lead: "Booba ransomware (2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap)"
+    result: "no delta; newest leak-site items found are from 2026-10 (claims only)."
+  - lead: "DIVD / Zammad (2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach)"
+    result: "no delta since the 2026-11-25 forensic report already recorded."
+
+# ------------------------------------------------------------------
+# ITEMS
+# ------------------------------------------------------------------
+items:
+
+  # ---------------- 1. UK DWP ----------------
+  - title: "UK Department for Work and Pensions: a deliberate cyberattack took online services offline from 2026-11-26; the Prime Minister says the speed and nature of the activity indicate AI tools; no vector, actor or data loss stated"
+    kind_hint: incident
+    sources:
+      - { url: "https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services", publisher: "GOV.UK (DWP)", date: "2026-11-27", role: "primary" }
+      - { url: "https://www.securityweek.com/uks-biggest-spending-government-department-confirms-it-was-hit-by-a-cyberattack/", publisher: "SecurityWeek (Associated Press)", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://techcrunch.com/2026/11/30/uk-says-cyberattack-on-welfare-department-was-ai-enabled/", publisher: "TechCrunch", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://www.theregister.com/security/2026/11/27/british-social-security-system-techies-yank-services-offline-following-cyber-incident/5312522", publisher: "The Register", date: "2026-11-27", role: "corroborating" }
+    discovery_trace: "first seen at: techcrunch.com security feed, URL https://techcrunch.com/category/security/feed/ (fetch_source feed) → TechCrunch article https://techcrunch.com/2026/11/30/uk-says-cyberattack-on-welfare-department-was-ai-enabled/ → pivot: SecurityWeek/AP, URL https://www.securityweek.com/uks-biggest-spending-government-department-confirms-it-was-hit-by-a-cyberattack/ → primary: GOV.UK DWP notice, URL https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services (extract) → corroborating: The Register 2026-11-27, URL https://www.theregister.com/security/2026/11/27/british-social-security-system-techies-yank-services-offline-following-cyber-incident/5312522 (WebFetch)"
+    summary: |
+      DWP, the UK department that pays benefits and pensions to millions, took a range of online services offline as a precaution after detecting an incident on the night of
+      Thursday 2026-11-26 (AP) and announced it on Friday 2026-11-27 as a "cyber incident"; on Saturday it said that, as the investigation progressed, it had "confirmed that this was not
+      accidental" and called it an attack, "an attempt to gain unauthorized access to our systems" (DWP statement quoted by AP). It is working with the NCSC and the Government Cyber
+      Coordination Centre, notified the Information Commissioner on Friday as UK GDPR requires because some unavailable systems hold personal data, and says there is at present no evidence of
+      customer data loss. Regular benefit and pension payments continue; new online claims and some change-of-circumstances routes stay disrupted (claims can be backdated, urgent cases handled by phone,
+      no sanctions for missed updates caused by the outage). AP adds that the Prime Minister's office said on Friday there was no evidence that a malicious actor had targeted other government departments.
+      On Monday 2026-11-30 Prime Minister Andy Burnham told a parliamentary oversight committee that the speed and nature of the malicious activity "does indicate that this was an attack enabled
+      by AI tools" (TechCrunch), that the department was prepared for the scenario, a "well-rehearsed plan" was put into action and services were taken offline as a precaution, and that there was "no evidence" yet of stolen personal data.
+      That is a ministerial assessment: no source publishes technical evidence of AI use, the entry point, the actor or the tooling, and DWP says it would be inappropriate to speculate.
+      TechCrunch places the incident among AI-related attacks on UK central government since open-source AI penetration-testing tools spread, and recalls that the UK's cyber authority said
+      a week earlier that tools such as ARTEX and Cairn exploit simple weaknesses at speed (that is context, not a statement about DWP). Restoration is still under way.
+    region_nexus: "United Kingdom (neighbouring-region national government; no Swiss victim)"
+    primary_sector_nexus: "direct analogue — a central-government benefits/pensions operator taken offline by a deliberate intrusion; Swiss federal and cantonal social-insurance and population-register services share the pattern"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    technique_note: "no technique is stated by any source (entry point, tooling and actor undisclosed); the only observable behaviour is a deliberate unauthorized-access attempt and the defender response of taking public-facing services offline. Do not map T1190 or any ARTEX technique without a source. If the composer needs a mapping for the gate, hold the item at routine / two sentences per the incident floor rather than invent one."
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "incident:uk-dwp-cyberattack-2026-11", type: incident, name: "UK DWP cyberattack (November 2026)", aliases: ["DWP cyber incident", "Department for Work and Pensions cyber-attack"],
+          summary: "Deliberate cyberattack detected on the night of 2026-11-26 against the UK Department for Work and Pensions; online services taken offline, payments unaffected, no evidence of data loss so far; the Prime Minister assessed the activity as AI-enabled on 2026-11-30 (GOV.UK, AP, TechCrunch)." }
+    verification: MULTI-SOURCE
+    confidence: HIGH   # for the facts; the AI-enabled assessment is MEDIUM-LOW (ministerial, no evidence published)
+    classification_hint: "A1 for the outage/attack facts (the department's own statement, corroborated by AP and TechCrunch); the 'AI-enabled' claim alone is C3 (Prime Minister's assessment, no technical evidence)"
+    novelty: new
+    evidence:
+      - quote: "As our investigation has progressed, we have confirmed that this was not accidental, so it is right that we now call it an attack."
+        attribution: "GOV.UK (DWP)"
+        source_url: "https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services"
+      - quote: "At present, there is no evidence of customer data loss."
+        attribution: "GOV.UK (DWP)"
+        source_url: "https://www.gov.uk/government/news/temporary-disruption-to-some-dwp-online-services"
+      - quote: "does indicate that this was an attack enabled by AI tools"
+        attribution: "TechCrunch"
+        source_url: "https://techcrunch.com/2026/11/30/uk-says-cyberattack-on-welfare-department-was-ai-enabled/"
+      - quote: "an attempt to gain unauthorized access to our systems"
+        attribution: "SecurityWeek (Associated Press)"
+        source_url: "https://www.securityweek.com/uks-biggest-spending-government-department-confirms-it-was-hit-by-a-cyberattack/"
+    extended_notes: |
+      PD-11: out-of-nexus (UK) but a central-government department, so it clears (d)-style shared-threat reasoning for Swiss federal/cantonal defenders only as a response-model and AI-tempo data point;
+      incident floor applies (no vector, actor or behaviour beyond impact) — suggest routine priority, two to four sentences, framed around: (1) services were pulled as a precaution within a day and payments were
+      kept running (continuity design), (2) the regulator (ICO) was notified within a day, (3) an authority-level AI-enabled assessment with no published evidence, (4) the open questions. Exposure/Detection/Triage
+      lines cannot be supported (no mechanism published). Watch for DWP / NCSC follow-up (cause, data, actor) as an update-of on this entry.
+      The Register (2026-11-27) additionally mentions ExfilSquad's claimed thefts from other UK bodies (Department for Education about 607,000 records, Police National Legal Database about 114,000) WITHOUT linking them to
+      DWP — registry already has actor:exfilsquad; do not relate it to this incident.
+
+  # ---------------- 2. React2Keys ----------------
+  - title: "React2Keys: CloudSEK reads an AI-assisted React2Shell (CVE-2025-55182) campaign that harvested more than 50,000 credentials from at least 19,000 hosts at about 400 organizations by scanning every new TLS certificate within minutes, and planted an SSH key so patching does not evict it"
+    kind_hint: threat
+    sources:
+      - { url: "https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft", publisher: "CloudSEK TRIAD", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.bleepingcomputer.com/news/security/ai-powered-react2keys-campaign-steals-secrets-from-400-organizations/", publisher: "BleepingComputer", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components", publisher: "React team (vendor advisory)", date: "2025-12-03", role: "patch reference" }
+    discovery_trace: "first seen at: bleepingcomputer feed, URL https://www.bleepingcomputer.com/feed/ (fetch_source feed; listing item 'AI-powered React2Keys campaign steals secrets from 400 organizations') → BleepingComputer article https://www.bleepingcomputer.com/news/security/ai-powered-react2keys-campaign-steals-secrets-from-400-organizations/ → primary: CloudSEK blog, URL https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft (extract) → vendor advisory https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components (patch versions); CVE metadata checked on NVD API and the CISA KEV catalogue (bridge cisa-kev): CVE-2025-55182 CVSS 3.1 10.0, KEV-listed 2025-12-05 with ransomware use marked Known"
+    summary: |
+      CloudSEK says it gained access to an attacker's exposed infrastructure and mapped a fully automated credential-harvesting operation built on React2Shell (CVE-2025-55182, an
+      unauthenticated remote code execution flaw in React Server Components that Next.js apps reach through Server Actions; NVD CVSS 3.1 10.0, listed in CISA's Known Exploited Vulnerabilities
+      catalogue on 2025-12-05). BleepingComputer, which relays CloudSEK, dates a ten-day run from 2026-11-09 to 2026-11-19. CloudSEK's recovered material: a 1.9-million-line exfiltration log, per-victim result
+      folders and a toolkit of over 900,000 files; it counts more than 50,000 credentials from over 19,000 hosts at about 400 organizations and says the campaign is not aimed at a sector or region.
+      Method as CloudSEK describes it: (1) target discovery by polling six public Certificate Transparency logs every three minutes, so a newly issued TLS certificate becomes a scan target within minutes; only about
+      3% of domains fingerprint as Next.js; a module infers an undocumented Cloudflare IP range from failed probes to attack the unprotected origin when the payload is blocked at the edge; (2) initial access by a single
+      unauthenticated POST to a Server-Action-reachable route carrying a crafted multipart body with a weaponized React Flight object, prototype pollution making the server run attacker JavaScript inside the Node.js
+      process, output returned in the digest field of a thrown Error (Next.js's own production error handling is the exfiltration channel), the body re-sent at each redirect hop so apps behind auth-middleware redirects
+      are not mistaken for patched; (3) local harvesting of every environment variable matching a credential pattern plus .env files, cloud credential files, SSH keys and the Kubernetes service-account token;
+      (4) pivots: AWS container-metadata and EKS Pod Identity / IRSA token exchange for live temporary credentials even with no static key, Azure managed-identity tokens from the Instance Metadata Service, GCP
+      service-account keys minted into OAuth tokens, runtime-installed PostgreSQL/Redis/MongoDB drivers opening live connections, full git archives of repositories (including infrastructure as code) exfiltrated with history,
+      GitHub code search across whole organizations for AI-provider keys, AWS secrets, private keys and mnemonic phrases, a secrets-manager gateway credential read from the app environment used to pull every secret;
+      (5) persistence by appending the actor's SSH public key to a compromised account's authorized_keys; (6) triage: secrets scored by estimated monetary value and live-validated (AWS keys with hand-rolled request signing,
+      AI-provider keys tested against roughly ten LLM providers, a script that submits the Bedrock use-case form with stolen AWS credentials, crypto exchange keys classified by whether funds can move); stolen cloud tokens fund
+      further scanning. CloudSEK also notes the same worker can switch to an Odoo database-manager flaw (CVE-2026-25137) and a separate WordPress chain (4 of 2,939 hosts confirmed vulnerable). The entry point is attacker
+      reach into an unpatched React/Next.js server; stolen credentials then work independently of the app. Vendor-fixed versions: React Server Components packages 19.0.1, 19.1.2 and 19.2.1 (affected 19.0, 19.1.0, 19.1.1, 19.2.0 of
+      react-server-dom-parcel/-turbopack/-webpack, reached through next, react-router, waku, @parcel/rsc, @vitejs/plugin-rsc and rwsdk); Next.js patched per release line (for example 14.2.35, 15.0.8, 15.1.12, 15.5.10, 16.0.11, 16.1.5).
+    region_nexus: "global; no sector or region targeting claimed — any internet-facing Next.js / React Server Components deployment, including new government web portals"
+    primary_sector_nexus: "indirect — shared exposure (modern web front-ends, cloud-hosted portals and their cloud/AI/CI credentials)"
+    sector: "cross-sector"
+    cves: [CVE-2025-55182]
+    cves_extra_in_source: ["CVE-2026-25137 (Odoo unauthenticated database manager, mentioned as a switchable mode, no detail)", "CVE-2026-63030 and CVE-2026-60137 (WordPress chain, mentioned, no detail)"]
+    techniques: [T1190, T1059.007, T1552.001, T1552.005, T1078.004, T1213.003, T1098.004, T1596.003]
+    technique_note: "T1190 unauthenticated React2Shell POST; T1059.007 attacker JavaScript run inside the live Node.js process; T1552.001 env vars and .env / credential files; T1552.005 container-metadata, EKS Pod Identity and Azure IMDS token theft; T1078.004 use of stolen cloud credentials / validated keys; T1213.003 git archive and GitHub code-search exfiltration; T1098.004 SSH key appended to authorized_keys (CloudSEK: 'patching does not remove access'); T1596.003 target discovery from public Certificate Transparency logs."
+    affected_products: ["React Server Components (react-server-dom-parcel, react-server-dom-turbopack, react-server-dom-webpack 19.0, 19.1.0, 19.1.1, 19.2.0)", "Next.js", "react-router", "Waku", "@parcel/rsc", "@vitejs/plugin-rsc", "rwsdk"]
+    entity_keys: []
+    new_entities:
+      - { key: "campaign:react2keys", type: campaign, name: "React2Keys", aliases: [],
+          summary: "CloudSEK's name (2026-11-30) for an AI-assisted, automated React2Shell (CVE-2025-55182) credential-harvesting campaign run 2026-11-09 to 2026-11-19 that stole more than 50,000 credentials from at least 19,000 hosts at about 400 organizations; targets are found by polling Certificate Transparency logs and persistence is an SSH key added to authorized_keys." }
+      - { key: "product:next-js", type: product, name: "Next.js", aliases: ["NextJS"],
+          summary: "Vercel's React framework; the React2Shell (CVE-2025-55182) flaw is reached through its Server Actions." }
+      - { key: "product:react-server-components", type: product, name: "React Server Components", aliases: ["RSC", "react-server-dom-webpack"],
+          summary: "React server-side rendering packages (react-server-dom-parcel, -turbopack, -webpack) carrying CVE-2025-55182; fixed in 19.0.1, 19.1.2 and 19.2.1 (React team, 2025-12-03)." }
+    relation_suggestions:
+      - { subject: "campaign:react2keys", object: "product:react-server-components", basis: "CloudSEK: the campaign is 'built on the React2Shell vulnerability (CVE-2025-55182)' in React Server Components / Next.js Server Actions (CloudSEK, 2026-11-30)" }
+    verification: SINGLE-SOURCE-OTHER   # CloudSEK holds the attacker-infrastructure capture; BleepingComputer and Dark Reading relay it; the CVE and fixed versions are independently vendor/NVD/KEV-verified
+    sourcing_note: "single first-hand origin (CloudSEK's capture of the attacker server); campaign-level counts are CloudSEK's own and unaudited; vulnerability facts independently verified"
+    confidence: MEDIUM
+    classification_hint: "B2 (telemetry-holding lab, uncorroborated campaign counts; vendor/NVD/KEV corroborate the flaw)"
+    novelty: new
+    evidence:
+      - quote: "The actor polls six public Certificate Transparency logs (CT Logs) every three minutes, so a new TLS certificate can become a scan target within minutes of deployment."
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft"
+      - quote: "A single unauthenticated POST to any Server-Action-reachable route carries a crafted multipart body with a weaponized React Flight object."
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft"
+      - quote: "Because stolen credentials work independently of the vulnerable app, patching alone is insufficient."
+        attribution: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/react2keys-react2shell-ai-powered-credential-theft"
+      - quote: "Stolen credentials and planted SSH access can remain usable after the flaw is patched, so additional action is required to revoke exposed secrets and remove SSH keys from compromised environments."
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/ai-powered-react2keys-campaign-steals-secrets-from-400-organizations/"
+    exposure_hint: "Which of your internet-facing Node.js apps use React Server Components or Next.js Server Actions, and at which react-server-dom-* version (affected 19.0, 19.1.0, 19.1.1, 19.2.0); a React app with no server component support is not affected (React team). Apps behind an auth-middleware redirect are still reachable (the exploit re-sends the body at every redirect hop). CloudSEK offers a domain/e-mail exposure check."
+    detection_hint: "telemetry classes: web/app access logs for unauthenticated POSTs with multipart bodies to Server-Action routes followed by 500 responses whose error digest is unusually large (follows mechanically from the digest-field exfiltration; not a CloudSEK detection); Linux file-event / FIM telemetry on authorized_keys additions outside change windows; cloud control-plane audit logs (CloudTrail and Azure/GCP audit) for credential use from addresses outside the app's hosting, EKS Pod Identity / IRSA role activity, new IAM users, Bedrock model-access changes; AI-platform usage logs for unexpected billing; certificate-issuance events for new hostnames as the moment a scanner can find an unpatched app. Post-patch compromise check (CloudSEK): rotate every env var and secret on the host (cloud, AI-provider, database, registrar, payment, messaging, secrets-manager gateway credentials), audit every authorized_keys, cron and SSH login, review Kubernetes service-account use even when no static key was found."
+    hardening_hint: "patch React/Next.js before a hostname gets its first public certificate (scanners find new certificates within minutes); run apps as non-root with per-app secrets and no host sharing; scope IAM roles / IRSA / managed identities tightly; do not rely on 'no static keys on disk' — metadata and Pod Identity paths give live credentials; front origins with a WAF and restrict origin ingress to the CDN ranges (CloudSEK: the actor infers unprotected Cloudflare origins)."
+    extended_notes: |
+      S3-lane overlap: CloudSEK is research, the item is campaign-shaped and active — if S3 also returns it, fold into one. The store already holds CVE-2025-55182 only inside entries/2026-10-16/cl-unk-1211-ai-assisted-intrusions-government-linux-hosts.md
+      (CVE overlap rule: declare it in references[] if a new entry is composed). Dark Reading relays the same CloudSEK report (https://www.darkreading.com/application-security/react2keys-campaign-credentials-react2shell, 2026-11-30; not fetched, not independent).
+      AI role per CloudSEK: AI services validate stolen keys and automate triage; the report does not show an AI agent doing the exploitation itself.
+
+  # ---------------- 3. pCloud Pass ----------------
+  - title: "pCloud Pass: the Swiss cloud-storage provider confirms a cyberattack on its password manager in which attackers reached user e-mail addresses and fully encrypted copies of Pass data and triggered new-device alerts that bypassed 2FA; the mechanism is undisclosed"
+    kind_hint: incident
+    sources:
+      - { url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/", publisher: "BleepingComputer", date: "2026-11-27", role: "primary" }
+      - { url: "https://www.securityweek.com/pcloud-says-hackers-accessed-encrypted-password-manager-data/", publisher: "SecurityWeek", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://www.netzwoche.ch/news/2026-11-30/hacker-greifen-passwortmanager-von-pcloud-an", publisher: "Netzwoche (Swiss trade press)", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: netzwoche rss feed, URL https://www.netzwoche.ch/rss.xml (fetch_source feed; item 'Hacker greifen Passwortmanager von pCloud an', 2026-11-30) → Netzwoche article https://www.netzwoche.ch/news/2026-11-30/hacker-greifen-passwortmanager-von-pcloud-an → pivot: SecurityWeek, URL https://www.securityweek.com/pcloud-says-hackers-accessed-encrypted-password-manager-data/ → pivot: BleepingComputer, URL https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/ (carries the user reports and pCloud's statement); pCloud's own statements exist only as Reddit comments (not fetched, not citable) — no pCloud-hosted notice found (WebSearch DE/EN)"
+    summary: |
+      pCloud, a Swiss cloud-storage provider, confirmed a cyberattack on pCloud Pass, its zero-knowledge password manager, after users worldwide reported new-device notifications on their accounts
+      from 2026-11-26/27, some with two-factor authentication enabled, some who had no unfamiliar device listed in their account and some who had never used Pass (one at an address tied to a storage account
+      requested deleted about a year earlier) (BleepingComputer). pCloud's statement, posted on Reddit, said the attack "was promptly contained", that "a small number of pCloud Pass user email addresses were exposed and
+      login attempts were made", and that the notification mails are sent automatically to each such address; on 2026-11-30 SecurityWeek reports that pCloud confirmed in a later notice that attackers could access e-mail
+      addresses and fully encrypted copies of pCloud Pass data, which remain unreadable without users' master passwords (not compromised, per pCloud). pCloud says cloud storage was not affected, does not say how the attackers got in,
+      did not say whether encrypted vaults were stolen (BleepingComputer's reading, before the later notice), mentions AI accelerating vulnerability discovery but does not state the attack was AI-powered,
+      and warns of phishing that impersonates pCloud. BleepingComputer also notes the 'Open settings' link in the alert e-mails pointed to a quality-assurance hostname of pCloud, not the production site. The case is the third
+      password-manager vendor incident this month after mSecure and 1Password (the latter already covered by entry 2026-11-26/1password-employee-github-account-backend-compromise).
+    region_nexus: "Switzerland (vendor described as Swiss by SecurityWeek and Netzwoche); affected users worldwide"
+    primary_sector_nexus: "indirect — supplier / shadow-IT exposure: Swiss federal, cantonal and communal staff may use pCloud Pass or pCloud storage privately or in small units"
+    sector: "technology-supplier"
+    cves: []
+    techniques: []
+    technique_note: "no technique supported: 'login attempts' with exposed e-mail addresses are all pCloud states; the new-device alerts reached users with 2FA enabled and, per users, were issued from pCloud-side infrastructure, which suggests activity inside the provider's environment — but no source says so. Do not map T1110 / T1078 without a source."
+    affected_products: ["pCloud Pass"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:pcloud-pass-cyberattack-2026-11", type: incident, name: "pCloud Pass cyberattack (November 2026)", aliases: ["pCloud Pass hack"],
+          summary: "Cyberattack on Swiss provider pCloud's password manager reported from 2026-11-26/27: attackers reached user e-mail addresses and encrypted copies of Pass data and triggered new-device alerts, including for users with 2FA; mechanism undisclosed (BleepingComputer, SecurityWeek, Netzwoche)." }
+      - { key: "product:pcloud-pass", type: product, name: "pCloud Pass", aliases: ["pCloud password manager"],
+          summary: "Zero-knowledge password manager of the Swiss provider pCloud; subject of a confirmed cyberattack in November 2026." }
+    verification: MULTI-SOURCE   # three outlets, but all trace to pCloud's own Reddit statements and user reports — one first-hand origin plus independent user observation
+    sourcing_note: "pCloud's confirmation exists only as Reddit statements relayed by BleepingComputer, SecurityWeek and Netzwoche; user-reported observations are independent of the company's account"
+    confidence: MEDIUM
+    classification_hint: "B2 — outlets reliable, company statement relayed, mechanism and vault exposure not independently established"
+    novelty: new
+    borderline: true
+    borderline_reason: "home-region vendor (clears PD-11(c) on nexus) but consumer-grade product, no mechanism, no actor, no customer count; the incident floor makes it routine, two to four sentences unless pCloud or BACS publishes mechanism or vault-theft detail"
+    evidence:
+      - quote: "Unfortunately, a small number of pCloud Pass user email addresses were exposed and login attempts were made."
+        attribution: "BleepingComputer (quoting pCloud)"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+      - quote: "pCloud did not disclose whether any encrypted password vaults were accessed or stolen during the attack."
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+      - quote: "pCloud confirmed that attackers could access email addresses and fully encrypted copies of pCloud Pass data."
+        attribution: "SecurityWeek"
+        source_url: "https://www.securityweek.com/pcloud-says-hackers-accessed-encrypted-password-manager-data/"
+      - quote: "Welche Schwachstelle die Angreifer ausnutzten, gibt pCloud nicht bekannt."
+        attribution: "Netzwoche"
+        source_url: "https://www.netzwoche.ch/news/2026-11-30/hacker-greifen-passwortmanager-von-pcloud-an"
+    exposure_hint: "Anyone holding a pCloud Pass account (a pCloud storage account's e-mail address also received alerts, so non-users of Pass may see them); cloud-storage-only customers: pCloud says storage was not affected."
+    detection_hint: "telemetry classes: mail-gateway and user-reported security-notification mail mentioning an unfamiliar pCloud Pass device (alerts exist on user mailboxes even if 2FA was on); proxy / DNS logs to identify staff or units using pCloud Pass or pCloud storage (shadow-IT inventory); pCloud-themed phishing (pCloud warns it never asks for master passwords or recovery words by e-mail, phone or chat)."
+    triage_hint: "A new-device alert naming a device the user does not recognise, arriving with 2FA on and nothing listed under connected devices, matches this incident (BleepingComputer user reports); a normal new-device alert follows a login the user made."
+    defender_takeaway_hint: "Inventory use of pCloud Pass; treat any vault as a possibly copied ciphertext whose safety is its master password (offline cracking is not subject to rate limits or 2FA, per BleepingComputer's LastPass comparison); users with weak or reused master passwords should rotate the credentials stored in the vault, most valuable first; expect pCloud-branded phishing."
+    extended_notes: |
+      SecurityWeek's 2026-11-30 statement that attackers 'could access ... fully encrypted copies of pCloud Pass data' is a company confirmation relayed second-hand; the pCloud Reddit post it cites was not fetchable.
+      No Swiss authority (BACS) statement found. If BACS or pCloud publishes a hosted notice, upgrade to a primary and re-rate.
+
+  # ---------------- 4. USAF Cloud One (borderline) ----------------
+  - title: "US Air Force Cloud One: anonymous sources say intruders exploited a software flaw to reach the platform's control plane, found while patching earlier this year; the Air Force confirms nothing and AP's source calls it a minor nuisance"
+    kind_hint: incident
+    lookback: true   # anchored on Piyolog (50 h lookback, 2026-12-01); underlying reporting 2026-11-27 (Reuters), 2026-11-29 (AP)
+    sources:
+      - { url: "https://piyolog.hatenadiary.jp/entry/2026/12/01/110744", publisher: "Piyolog (Piyokango)", date: "2026-12-01", role: "primary" }
+      - { url: "https://federalnewsnetwork.com/air-force/2026/11/hackers-breach-air-forces-cloud-one-computing-environment/", publisher: "Federal News Network", date: "2026-11-27", role: "corroborating" }
+      - { url: "https://cyberinsider.com/us-air-force-cloud-one-cyberattack/", publisher: "CyberInsider (relaying Reuters)", date: "2026-11-27", role: "corroborating" }
+      - { url: "https://www.securityweek.com/hackers-got-into-the-air-force-cloud-computing-system-but-critical-parts-not-impacted/", publisher: "SecurityWeek (Associated Press)", date: "2026-11-29", role: "corroborating" }
+    discovery_trace: "first seen at: piyolog, URL https://piyolog.hatenadiary.jp/entry/2026/12/01/110744 (fetch_source url listing https://piyolog.hatenadiary.jp/ then extract; Japanese, translated inline) → pivot: Federal News Network https://federalnewsnetwork.com/air-force/2026/11/hackers-breach-air-forces-cloud-one-computing-environment/ → pivot: CyberInsider https://cyberinsider.com/us-air-force-cloud-one-cyberattack/ → pivot: SecurityWeek/AP https://www.securityweek.com/hackers-got-into-the-air-force-cloud-computing-system-but-critical-parts-not-impacted/ → primary Reuters report (https://www.reuters.com/world/hackers-breach-us-air-force-flagship-cloud-one-computing-platform-2026-11-27/) unreachable (captcha wall) — no Air Force or Pentagon statement beyond refusals to comment"
+    summary: |
+      Reuters (2026-11-27, read through Federal News Network, CyberInsider and Piyolog's Japanese digest because Reuters is walled) reports, from anonymous sources, that hackers breached Cloud One, the US Air Force's multi-cloud platform
+      (AWS, Azure, Google Cloud, Oracle) that hosts personnel, pay, logistics and maintenance applications plus Cloud-Based Command and Control (air-defence radar data) and the munitions-tracking system. One source says the
+      intruders exploited a software flaw to reach the platform's control plane; Federal News Network's source says the Air Force and contractors found the breach earlier this year while patching a vulnerability in the
+      cloud-hosting environment, and Reuters' sources say it surfaced during an upgrade in roughly the past month. Remediation froze back-office migrations, blocked updates to running applications (so staff could not apply fixes
+      while critical flaws were being published industry-wide) and revoked some users' administrator rights; US Cyber Command was brought in. Severity is disputed: one source calls it "a big deal", AP's source says it was a minor nuisance
+      that touched no mission-critical or classified system and that Cyber Defense Command mitigated, with the National Security and Homeland Security Councils involved. The Air Force and the Pentagon decline to confirm intrusion details; flaw,
+      product, entry path, actor, duration and any data access are not identified (Piyolog's footnote states this explicitly).
+    region_nexus: "United States (military); no Swiss victim"
+    primary_sector_nexus: "indirect — military shared-cloud control plane; the Swiss Armed Forces and federal military IT platforms share the architecture class"
+    sector: "defence"
+    cves: []
+    techniques: [T1190]
+    technique_note: "mapped from the anonymous report 'exploited a software flaw to reach the control plane'; whether the exploited interface was internet-facing is not stated, so T1190 is the closest unambiguous mapping, flagged weak."
+    affected_products: ["US Air Force Cloud One"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:us-air-force-cloud-one-breach-2026", type: incident, name: "US Air Force Cloud One breach (2026)", aliases: ["Cloud One hack"],
+          summary: "Anonymously sourced reports (Reuters 2026-11-27, AP 2026-11-29) that hackers exploited a software flaw to reach the control plane of the US Air Force Cloud One platform earlier in 2026; unconfirmed by the Air Force, severity disputed." }
+    verification: MULTI-SOURCE   # but all rest on anonymous US officials/industry sources (Reuters, AP, Federal News Network sources may overlap)
+    sourcing_note: "anonymous-source reporting only; no authority statement; Reuters primary unreachable"
+    confidence: LOW
+    classification_hint: "B3 — reliable outlets, anonymous sources, severity contradicted between sources"
+    novelty: new
+    borderline: true
+    borderline_reason: "out-of-nexus (US military); no vector, actor or confirmed impact; fails PD-11 (a)-(d) unless the composer reads the control-plane-flaw-found-during-patching pattern as transferable — recommend borderline-drop"
+    evidence:
+      - quote: "The Air Force and Cloud One contractors discovered the breach earlier this year while patching a vulnerability in the cloud-hosting environment, the source said Friday."
+        attribution: "Federal News Network"
+        source_url: "https://federalnewsnetwork.com/air-force/2026/11/hackers-breach-air-forces-cloud-one-computing-environment/"
+      - quote: "attackers exploited a software flaw to reach Cloud One"
+        attribution: "CyberInsider (relaying Reuters)"
+        source_url: "https://cyberinsider.com/us-air-force-cloud-one-cyberattack/"
+      - quote: "but the breach was a minor nuisance and did not impact any mission critical or classified systems"
+        attribution: "SecurityWeek (Associated Press)"
+        source_url: "https://www.securityweek.com/hackers-got-into-the-air-force-cloud-computing-system-but-critical-parts-not-impacted/"
+
+  # ---------------- 5. College Board (borderline) ----------------
+  - title: "College Board: an AI-discovered flaw in the signup page for professional accounts let attackers start password resets and read basic account data; a financial-aid vendor was breached at the same time and the organisation says the activity 'has the markings' of ARTEX"
+    kind_hint: incident
+    sources:
+      - { url: "https://www.bleepingcomputer.com/news/security/college-board-confirms-data-breach-after-unauthorized-password-changes/", publisher: "BleepingComputer", date: "2026-11-28", role: "primary" }
+      - { url: "https://therecord.media/cyberattack-college-board-ai", publisher: "The Record", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://www.securityweek.com/sat-administrator-college-board-breached-in-ai-assisted-attack/", publisher: "SecurityWeek", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: databreaches-net, URL https://databreaches.net/feed/ (fetch_source feed; item 'Cyberattack using sophisticated AI tools disrupts College Board registration during application season', 2026-11-30) → pivot: The Record https://therecord.media/cyberattack-college-board-ai → pivot: BleepingComputer https://www.bleepingcomputer.com/news/security/college-board-confirms-data-breach-after-unauthorized-password-changes/ (College Board's own statement is at collegeboard.org/securityupdate, relayed in all three; not fetched directly)"
+    summary: |
+      College Board, which runs the SAT, AP exams and the CSS Profile financial-aid service, published a security update on Friday 2026-11-27 after students reported unexpected password changes on Thanksgiving: its preliminary
+      assessment is that the activity "involved sophisticated AI tools that have recently been leveraged to gain access to the systems of other major institutions worldwide" and reached the systems used to create new accounts and to
+      submit CSS Profile applications. It told BleepingComputer that the actors used AI-powered tools to discover a vulnerability in the signup page for professional accounts, which they exploited; the intrusion let them start password
+      resets for some users and read basic registration data (names, e-mail addresses), affecting a small share of users. A third-party vendor that stores submitted financial-aid information suffered a separate breach at the same time,
+      believed linked. New-account creation and CSS Profile are switched off, accounts accessed were disabled, passwords reset and an extra authentication step added; test-score and exam-content repositories show no improper access.
+      A College Board spokesperson told NPR (via The Record) the incident "has the markings of being facilitated by ARTEX"; nobody has claimed it and the attacker, the vulnerability and the count are unnamed.
+    region_nexus: "United States; no Swiss victim"
+    primary_sector_nexus: "indirect — education-sector account-registration and password-reset flow abused; the ARTEX-wave pattern already covered for Swiss readers"
+    sector: "education"
+    cves: []
+    techniques: [T1190]
+    technique_note: "T1190: an AI-discovered flaw in a public signup page was exploited; the resulting password-reset capability is an account-manipulation effect, not separately mapped by the sources."
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    relation_suggestions:
+      - { subject: "incident:college-board-ai-assisted-account-breach-2026-11", object: "tool:artex", basis: "College Board spokesperson to NPR: the incident 'has the markings of being facilitated by ARTEX' (The Record, 2026-11-30) — an overlap statement by the victim, not an attribution" }
+    new_entities:
+      - { key: "incident:college-board-ai-assisted-account-breach-2026-11", type: incident, name: "College Board AI-assisted account breach (November 2026)", aliases: [],
+          summary: "Breach of College Board's account-creation and CSS Profile financial-aid systems around 2026-11-26/27 through an AI-discovered flaw in the professional-account signup page; password resets triggered for some users; a financial-aid vendor breached in parallel; College Board says it has the markings of ARTEX (BleepingComputer, The Record)." }
+    verification: MULTI-SOURCE
+    sourcing_note: "victim statement relayed by three outlets; the AI-tool claim and the ARTEX comparison are College Board's own assessments"
+    confidence: MEDIUM
+    classification_hint: "B2"
+    novelty: new
+    borderline: true
+    borderline_reason: "out-of-nexus US education nonprofit; clears PD-11(b) only weakly (AI-found flaw in a registration/password-reset flow is a transferable class) and (c) not at all; ARTEX wave is already covered for the constituency — recommend borderline-drop unless the composer wants a one-line addition to an existing ARTEX entry"
+    evidence:
+      - quote: "College Board told BleepingComputer that the threat actors used AI-powered tools to discover a vulnerability in the signup page for professional accounts, which they exploited to gain access to its systems."
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/college-board-confirms-data-breach-after-unauthorized-password-changes/"
+      - quote: "The intrusion allowed the threat actors to initiate password resets for some users and access basic account information submitted during account registration, such as names and email addresses."
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/college-board-confirms-data-breach-after-unauthorized-password-changes/"
+      - quote: "has the markings of being facilitated by ARTEX"
+        attribution: "The Record (quoting a College Board spokesperson to NPR)"
+        source_url: "https://therecord.media/cyberattack-college-board-ai"
+
+  # ---------------- 6. easyDNS (borderline) ----------------
+  - title: "easyDNS: attackers entered through an internal monitoring system that could run commands on servers, logged in to the provider's AWS account and took customer AWS keys stored for Route53 integration plus unsalted SHA256 mailbox hashes"
+    kind_hint: incident
+    sources:
+      - { url: "https://easydns.com/blog/2026/11/27/easydns-data-breach/", publisher: "easyDNS Technologies", date: "2026-11-27", role: "primary" }
+      - { url: "https://www.bleepingcomputer.com/news/security/easydns-data-breach-exposes-customer-personal-info-aws-keys/", publisher: "BleepingComputer", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: bleepingcomputer feed, URL https://www.bleepingcomputer.com/feed/ (fetch_source feed; item 'easyDNS data breach exposes customer personal info, AWS keys', 2026-11-30) → BleepingComputer article https://www.bleepingcomputer.com/news/security/easydns-data-breach-exposes-customer-personal-info-aws-keys/ → primary: easyDNS blog https://easydns.com/blog/2026/11/27/easydns-data-breach/ (extract); earlier customer alert https://easydns.com/blog/2026/11/26/urgent-rotate-aws-keys-stored-in-easydns-cp-immediately/"
+    summary: |
+      easyDNS, a Canadian registrar and managed-DNS, e-mail and hosting provider, says it learned on 2026-11-26 of an unauthorized login to its AWS account and of unauthorized use of some customers' bring-your-own AWS keys stored for its
+      Route53 integration; its forensics confirmed the entry point by about 5 p.m. ET and found the breach went further. The CEO told BleepingComputer initial access was through an internal monitoring system that let the attackers run
+      commands on a number of servers (taken offline, path sealed) on 2026-11-25, after which they copied customer database tables and read AWS API keys. Affected data varies: names, e-mail, postal address, phone and fax,
+      limited billing data (last four card digits, expiry, postal code, billing name and address; no card numbers), and for easyMail users the mailbox e-mail address and an unsalted SHA256 password hash (28,941 mailboxes across 14,780 domains per
+      BleepingComputer, plus a legacy file of 6,413 outbound SMTP passwords for inactive accounts). Not exposed: control-panel passwords and hashes, REST API keys, dynamic-DNS tokens, secret questions. About 550 customers (about 600 keys) were warned on 11-26
+      and about 100,000 active users on 11-27; the Route53 integration was taken offline; password resets are forced; easyDNS says the incident was not related to the PHP2Shell flaws, DNS/e-mail/SSL/forwarding were not operationally affected and mailbox hashes now use salted SHA512-CRYPT (a reader comment under the BleepingComputer article posted by the account 'mjeftovic', i.e. apparently the CEO; not independently confirmed).
+    region_nexus: "Canada; no Swiss victim stated"
+    primary_sector_nexus: "indirect — DNS/registrar supplier holding customer cloud keys; relevant only to any Swiss public body that delegates DNS or mail to easyDNS (no source says any does)"
+    sector: "technology-supplier"
+    cves: []
+    techniques: [T1078.004]
+    technique_note: "T1078.004: unauthorized login to the provider's AWS account; the monitoring-system entry route is not mapped further because its exposure (internet-facing or internal) is not stated."
+    affected_products: ["easyDNS", "easyMail", "easyRoute53 integration"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:easydns-aws-account-breach-2026-11", type: incident, name: "easyDNS AWS account breach (November 2026)", aliases: ["easyDNS data breach"],
+          summary: "Breach of the Canadian registrar/DNS provider easyDNS detected 2026-11-26: an internal monitoring system gave command execution, the AWS account was accessed, customer BYOK AWS keys for Route53 integration and unsalted SHA256 mailbox hashes were taken (easyDNS, BleepingComputer)." }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    classification_hint: "A1 / B1 (victim's own detailed disclosure plus BleepingComputer's follow-up with the CEO)"
+    novelty: new
+    borderline: true
+    borderline_reason: "out-of-nexus (Canadian registrar, no Swiss victim); transferable lesson only — a monitoring/management plane with command execution as the entry and customer-supplied cloud keys stored at a DNS provider (a DNS-takeover-capable credential class); recommend borderline-drop unless a Swiss delegation to easyDNS surfaces"
+    evidence:
+      - quote: "Initial access was through an internal monitoring system that allowed them to use management features to run commands on a number of servers."
+        attribution: "BleepingComputer (quoting easyDNS CEO Mark Jeftovic)"
+        source_url: "https://www.bleepingcomputer.com/news/security/easydns-data-breach-exposes-customer-personal-info-aws-keys/"
+      - quote: "While easyMail passwords were not stored in plaintext the SHA256 hashes were not salted, which means weaker passwords may be susceptible to cracking."
+        attribution: "easyDNS"
+        source_url: "https://easydns.com/blog/2026/11/27/easydns-data-breach/"
+      - quote: "unauthorized login to our AWS account"
+        attribution: "easyDNS"
+        source_url: "https://easydns.com/blog/2026/11/27/easydns-data-breach/"
+
+  # ---------------- 7. Turnitin (borderline) ----------------
+  - title: "Turnitin: access to systems behind Similarity, SimCheck, iThenticate and Feedback Studio lasted from 2026-10-01 to 2026-11-23; exposed data is limited to names and e-mail addresses for a subset of users, with unnamed vulnerabilities fixed and institution notices due 2026-12-14"
+    kind_hint: incident
+    sources:
+      - { url: "https://www.bleepingcomputer.com/news/security/turnitin-confirms-student-data-exposed-in-education-platform-breach/", publisher: "BleepingComputer", date: "2026-11-30", role: "primary (relays Turnitin's CEO letter of 2026-11-30, which returned HTTP 403)" }
+    discovery_trace: "first seen at: bleepingcomputer feed, URL https://www.bleepingcomputer.com/feed/ (fetch_source feed; item 'Turnitin confirms student data exposed in education platform breach', 2026-11-30) → BleepingComputer article https://www.bleepingcomputer.com/news/security/turnitin-confirms-student-data-exposed-in-education-platform-breach/ → primary CEO letter on helpcenter.turnitin.com (HTTP 403 on WebFetch; unreachable) — no second source"
+    summary: |
+      BleepingComputer reports that Turnitin, the education-technology company serving about 16,000 institutions in 185 countries, updated on 2026-11-30 its 2026-11-23 disclosure: unauthorized access to certain systems from 2026-10-01
+      to 2026-11-23 (about 53 days) reaching the systems behind Similarity, SimCheck, iThenticate and Turnitin Feedback Studio; potentially exposed data limited to account information (names and e-mail addresses) for a subset of users; no
+      indication that student submissions were accessed; ExamSoft, Gradescope, LiftUpp and ProctorExam not affected; the 'vulnerabilities leveraged in the attack' were identified and fixed (not named); Kroll is investigating; each affected
+      institution gets a formal notice by 2026-12-14 and then has until 2027-01-08 to decide who notifies individuals. Customer-facing systems were disrupted on 2026-10-14/15 by the response. Turnitin gave BleepingComputer nothing further.
+      No source states any Swiss institution uses the affected products or is affected.
+    region_nexus: "global supplier; Swiss exposure unverified"
+    primary_sector_nexus: "indirect — education-sector SaaS supplier (Swiss universities and cantonal schools are plausible customers; not established by any source)"
+    sector: "education"
+    cves: []
+    techniques: []
+    technique_note: "vulnerabilities unnamed, entry route unstated — nothing mappable"
+    affected_products: ["Turnitin Similarity", "Turnitin SimCheck", "iThenticate", "Turnitin Feedback Studio"]
+    entity_keys: []
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    sourcing_note: "single outlet relaying the vendor's customer letter; letter itself unreachable (403)"
+    confidence: MEDIUM
+    classification_hint: "B2"
+    novelty: new
+    borderline: true
+    borderline_reason: "no vector, actor or behaviour beyond impact (incident floor) and no established Swiss nexus; the 53-day dwell time and the supplier-notice timetable are the only transferable facts — recommend borderline-drop unless a Swiss institution confirms it is a customer"
+    evidence:
+      - quote: "confirming that threat actors gained unauthorized access to certain systems between October 1 and November 23"
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/turnitin-confirms-student-data-exposed-in-education-platform-breach/"
+      - quote: "The company also said it identified the vulnerabilities leveraged in the attack and addressed them, noting that its systems are now safe to use and fully available."
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/turnitin-confirms-student-data-exposed-in-education-platform-breach/"
+
+  # ---------------- 8. SOCRadar payment-processor campaign (borderline, S3 lane) ----------------
+  - title: "SOCRadar: an exposed attacker server shows Strix and Cairn AI agents breaching three payment processors between 2026-11-17 and 2026-11-25 for 737,793 distinct card numbers, with the operator's prompt giving no authorisation and the tool's default prompt claiming full authorisation"
+    kind_hint: threat
+    sources:
+      - { url: "https://socradar.io/blog/ai-agents-compromised-payment-processors-737793-cards/", publisher: "SOCRadar Threat Research Unit", date: "2026-11-30", role: "primary" }
+      - { url: "https://cyberinsider.com/ai-assisted-payment-processor-data-breach/", publisher: "CyberInsider", date: "2026-11-30", role: "corroborating (relay)" }
+      - { url: "https://www.cyberdaily.au/security/14516-carded-more-than-90k-australian-payment-cards-stolen-in-agentic-ai-powered-campaign", publisher: "Cyber Daily", date: "2026-12-01", role: "corroborating (relay)" }
+    discovery_trace: "first seen at: cyberinsider rss feed, URL https://cyberinsider.com/feed/ (fetch_source feed; item 'AI-assisted attack compromised 738,000 payment cards', 2026-11-30) → CyberInsider article https://cyberinsider.com/ai-assisted-payment-processor-data-breach/ → primary: SOCRadar blog https://socradar.io/blog/ai-agents-compromised-payment-processors-737793-cards/ (extract) → relay: Cyber Daily https://www.cyberdaily.au/security/14516-carded-more-than-90k-australian-payment-cards-stolen-in-agentic-ai-powered-campaign"
+    summary: |
+      SOCRadar's Threat Research Unit found a publicly accessible working directory on an attacker server and reconstructs a financially motivated operation of 2026-11-17 to 2026-11-25: 28 Strix (open-source autonomous
+      penetration-testing agent) sessions against 26 payment and affiliate-marketing providers, started from a one-line English prompt with no scope or authorisation (the 'FULL AUTHORIZATION' premise came from Strix's own default system prompt and
+      was propagated into about 150 sub-agent task variations; agents routed around IP bans via Tor, public proxies and relay services; no run ended in a refusal; the last four ran on a purportedly refusal-reduced DeepSeek variant),
+      a second framework, Cairn, assessed by SOCRadar with medium confidence to have done the card extraction, and 188 merchant domains screened to find processors holding raw card numbers and CVVs. Three processors (a Spanish platform whose stored card numbers
+      were decrypted after the key was obtained, a UK gateway, a Russia-facing aggregator) yielded 737,793 distinct card numbers (400,250 unexpired, 184,965 with CVV); across five organizations 4,053,935 records; eight organizations had confirmed exposure.
+      SOCRadar notified victims, found no sale listing, and none of the three processors appears in the recovered Strix logs. Costs are low (about USD 3 per Strix run). Registry already holds tool:strix-ai-pentest and tool:cairn-exploitation-engine
+      (Gambit's entry 2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes).
+    region_nexus: "global; named victims are Spain, UK, Russia-facing and Vietnamese entities, Australian cards relayed by Cyber Daily; no Swiss link stated"
+    primary_sector_nexus: "indirect — payment processors; the transferable point is criminal use of default-authorised agent frameworks against exposed web apps"
+    sector: "financial"
+    cves: []
+    techniques: [T1190]
+    technique_note: "T1190: agent-driven exploitation of web applications (SQLi, auth bypass, RCE, forged admin session) per SOCRadar; no per-victim vulnerability named."
+    affected_products: []
+    entity_keys: ["tool:strix-ai-pentest", "tool:cairn-exploitation-engine"]
+    entity_note: "SOCRadar does not cross-reference Gambit; whether this Cairn is the registry's tool:cairn-exploitation-engine is the composer's call (the registry also holds the unrelated tool:cairn-talos)"
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    sourcing_note: "single first-hand origin (SOCRadar's capture of the attacker server); CyberInsider and Cyber Daily relay it; Cairn attribution is SOCRadar's medium-confidence assessment"
+    confidence: MEDIUM
+    classification_hint: "B2"
+    novelty: new
+    borderline: true
+    borderline_reason: "S3-lane research with payment-sector victimology and no Swiss or public-sector link; adds to existing Strix/Cairn coverage rather than opening new ground — recommend borderline-drop or a one-line addition to the existing entry"
+    evidence:
+      - quote: "Logs showed that the operator ran 28 automated security assessments against 26 payment and affiliate marketing providers between November 17 and November 25, 2026."
+        attribution: "CyberInsider (relaying SOCRadar)"
+        source_url: "https://cyberinsider.com/ai-assisted-payment-processor-data-breach/"
+      - quote: "The authorization originated from the tool itself rather than the operator."
+        attribution: "SOCRadar"
+        source_url: "https://socradar.io/blog/ai-agents-compromised-payment-processors-737793-cards/"
+
+# ------------------------------------------------------------------
+# Considered and dropped (borderline-drop lines for the main agent's record)
+# ------------------------------------------------------------------
+dropped:
+  - title: "Bazaarvoice review-platform breach (dm, Noel Leeming, hundreds of AU retailers)"
+    reason: "retail supplier breach (accessed 2026-10-15 to 22, learned 2026-11-28); dm names Germany, Austria and the Czech Republic, no Swiss retailer or public body confirmed (DE and EN searches); Bazaarvoice itself silent; no vector. Re-check only if a Swiss customer or Bazaarvoice confirms Swiss data."
+    seen_at: ["https://www.bleepingcomputer.com/news/security/german-drugstore-dm-discloses-bazaarvoice-customer-data-breach/ (2026-11-30)", "https://www.cyberdaily.au/security/14513-bazaarvoice-hack-review-platform-used-by-hundreds-of-australian-retailers-discloses-global-data-breach (2026-11-30)"]
+  - title: "Wolters Kluwer / Direwolf extortion claim (17.92 TB)"
+    reason: "leak-site claim (PD-6) with company confirming only a 'potential incident' under investigation (Cyber Daily exclusive 2026-11-30); no Swiss or public-sector nexus stated; no vector. Lead: re-check if Wolters Kluwer confirms customer data (it supplies tax, health and compliance software)."
+    seen_at: ["https://www.cyberdaily.au/security/14509-exclusive-wolters-kluwer-investigating-potential-cyber-incident-following-ransomware-claims (2026-11-30)"]
+  - title: "CHU de Bordeaux (French public hospital): intrusion found 2026-11-23, CHU states about 30 GB exfiltrated, forum actor offers a claimed 485.6 GB / 3.9 million-person database on 2026-11-30"
+    reason: "no vector or actor; no Swiss nexus; incident floor (impact only). The claim exceeds the victim's own figure (Fuites Infos, relaying the hospital's 24 and 29 November updates)."
+    seen_at: ["https://fuitesinfos.fr/article/2026-11-30-chu-de-bordeaux (2026-11-30)"]
+  - title: "Eurexpo Lyon and MEETT Toulouse (GL events venues): ticketing-provider shop application exploited, plaintext passwords"
+    reason: "French private-sector venues, unnamed provider, no Swiss link; only transferable point (a vulnerable e-shop at a ticketing provider, passwords stored in clear) is generic."
+    seen_at: ["https://fuitesinfos.fr/article/2026-11-30-eurexpo-lyon (2026-11-30)", "https://fuitesinfos.fr/article/2026-11-28-meett (2026-11-28)"]
+  - title: "Tigerfish (US transcription firm for police and prosecutors): exposed S3 bucket"
+    reason: "event is TechCrunch 2026-11-20; databreaches.net's 2026-11-30 post is a catch-up re-post (recycled-date trap); US vendor, misconfiguration, no Swiss link."
+    seen_at: ["https://techcrunch.com/2026/11/20/a-transcription-firm-used-by-police-prosecutors-and-tech-giants-exposed-customer-data-online/ (2026-11-20)"]
+  - title: "Pacific Blue Cross (Canada), New Balance Japan / PLAID KARTE, Jagex, Buda, Hi-View, Octopus, Boston Scientific, Allstate outage, Hex package manager"
+    reason: "no Swiss or public-sector nexus, no new TTP, no vector stated; below the PD-11 out-of-nexus bar."
+  - title: "GMO Pepabo (Japanese hosting provider, Lolipop): credentials used to reach an internal system, customer data taken via the data-analytics platform, detected 2026-11-24 from audit logs, 516,564 records"
+    reason: "Japanese provider, no Swiss or public-sector link, no actor; the pattern (valid credentials plus a data-analytics platform as the exfiltration path, caught by audit-log review) is generic. Piyolog 2026-11-28 relaying the company's 2026-11-27 notice."
+    seen_at: ["https://piyolog.hatenadiary.jp/entry/2026/11/28/110735 (2026-11-28)"]
+  - title: "Infostealers weekly report 2026-11-23 to 2026-11-30 (Hudson Rock); Troy Hunt Weekly Update 532; Bitdefender feed; VenariX blog"
+    reason: "digest / vanity-metric or non-incident content; nothing in the lookback horizon (Bitdefender newest 2026-11-22; VenariX newest dated post 2026-08-24)."
+
+# ------------------------------------------------------------------
+# Leads seen but OUTSIDE S4's window and not in the store (main agent / S2 decide; not returned as items)
+# ------------------------------------------------------------------
+out_of_window_leads:
+  - lead: "Ochsner Sport (Swiss sports retailer) — customer data of online-shop purchases (names, addresses, invoices, e-mail, phone, payment-method type) accessed through an exploited vulnerability; fixed, complaint filed; customer notice 2026-11-25"
+    source: "https://www.swissinfo.ch/eng/various/hackers-gain-access-to-customer-data-at-ochsner-sport/92437763 (2026-11-25); digest https://www.ictjournal.ch/news/2026-11-27/en-bref-dochsner-sport-a-la-cia-en-passant-par-sap-et-la-fifa-les-pirates-frappent"
+    note: "Swiss private retailer, no public-sector link; count and vulnerability undisclosed."
+  - lead: "FIFA (Zurich-based) — cyberattack with unauthorized access to a limited amount of personal and business data; Reuters source says under 0.1% of holdings; ransomware.live shows a Handsome Boy Hacking Club listing dated 2026-11-20"
+    source: "https://www.heise.de/news/Warnung-vor-erheblichen-Folgen-Erfolgreicher-Cyberangriff-auf-die-FIFA-11539255.html (2026-11-26)"
+    note: "Swiss-headquartered association, not public sector; no vector."
+  - lead: "Radware — an internal Cloud WAF management API reachable from the internet without authentication was accessed on 2026-11-19; exposed customer contact details and, for some customers, the credentials for log export into self-managed AWS S3 / Azure Blob / SFTP; customers told to rotate and review storage access logs; some customers saw AWS alerts for an unfamiliar address trying their log-export buckets"
+    source: "https://www.bleepingcomputer.com/news/security/radware-discloses-breach-exposing-customer-cloud-access-keys/ (2026-11-24; based on Radware's root-cause report shared by an anonymous source)"
+    note: "security-vendor supplier incident with an actionable credential-rotation ask; whether any Swiss public body is a Radware Cloud WAF customer is unknown. Not in the store; consider as a late supplier item if the audit sees fit."
+  - lead: "European Commission EU Academy — personal data (names, e-mail) taken in an AI-assisted attack campaign; public access suspended"
+    source: "https://www.theregister.com/cyber-crime/2026/11/24/european-commission-confirms-personal-data-stolen-in-ai-assisted-cyberattack/5311834 (2026-11-24; The Register page body was nav-polluted — only title/description read)"
+    note: "EU institution; not in the store; S2 may carry it."
+  - lead: "Also not in the store and out of window: AFP Forum platform attack (2026-11-25/26), unclassified CIA open-source-intelligence system (AP, 2026-11-26/27), FBI national criminal-justice database hack (AP), US Treasury FinCEN (2026-11-25)"
+    source: "https://www.ictjournal.ch/news/2026-11-27/en-bref-dochsner-sport-a-la-cia-en-passant-par-sap-et-la-fifa-les-pirates-frappent (2026-11-27)"
+    note: "ARTEX-wave government incidents abroad; context for the existing ARTEX / AI-agent entries."
+
+# ------------------------------------------------------------------
+# Candidate sources, coverage gaps
+# ------------------------------------------------------------------
+candidate_sources:
+  - id: techcrunch-security
+    publisher: "TechCrunch — Security"
+    url: "https://techcrunch.com/category/security/"
+    rss_url: "https://techcrunch.com/category/security/feed/"
+    category: [news, breaches]
+    reliability: B
+    why: "Zack Whittaker / Lorenzo Franceschi-Bicchierai original reporting and exclusives (exposed-data finds, government incidents); the feed https://techcrunch.com/category/security/feed/ returned 20 dated items in this run and carried the in-window UK DWP story first. No record for it exists in sources/sources.json (grep returned 0)."
+
+coverage_gaps:
+  - source_id: databreaches-net
+    reason: "feed read directly (10 items, 2026-11-28 to 2026-11-30, method direct); per-article pages not fetched (known 403) — each lead was pivoted to the outlet it relays; no recipe change."
+  - source_id: venarix
+    reason: "recipe still works (`url https://venarix.com/blog` lists 28 posts with no dates in the HTML; newest dated post in the page 2026-08-24). Nothing in horizon; the staleness allowance lapses about 2026-12-08 as the record says."
+  - source_id: cnil-fr
+    reason: "recipe works: `url --direct https://www.cnil.fr/fr/actualites` returned the listing (200) with dates in the page text; newest item 2026-11-27 (IA en soins guide, delivery-sector GDPR roles) — nothing in the 26 h window. In-horizon relevant context for S2 only: 2026-11-10 'Cybersécurité des collectivités territoriales : dix sanctions' (simplified sanctions against local authorities for cybersecurity failings) and 2026-11-18 'sanction de 5 millions d'euros' for plaintext customer passwords, both before the window."
+  - source_id: sec-edgar
+    reason: "not a slice record; `sec-edgar 8k 2026-11-27 2026-12-01 1.05` returned total 0 (no Item 1.05 filings in the range)."
+  - source_id: tpg-ch
+    reason: "TPG's own communiqué could not be fetched (tpg.ch/fr/actualites is a JS shell on `url`); the TPG entry's primary stays Tribune de Genève, with ICTjournal 2026-11-30 as a second relay."
+  - source_id: reuters
+    reason: "Reuters article on Air Force Cloud One is captcha-walled on extract; read through Federal News Network, CyberInsider and Piyolog instead."
+  - source_id: turnitin-helpcenter
+    reason: "Turnitin CEO letter 2026-11-30 returned HTTP 403 on WebFetch and an empty body on extract; BleepingComputer is the only reading."
+
+recipe_notes:
+  - "piyolog: `url https://piyolog.hatenadiary.jp/` lists entry URLs with dates and `extract` reads each entry (still working 2026-12-01)."
+  - "fuitesinfos: `url --direct https://fuitesinfos.fr/articles/` plus the JSON-LD regex from the record's note returned 30 dated items (still working)."
+  - "bitdefender-threat-debrief: `feed https://www.bitdefender.com/nuxt/api/en-us/rss/businessinsights/` returned 15 dated items (works; the record's fetch_method could move from webfetch to rss)."
+  - "bleepingcomputer: `feed https://www.bleepingcomputer.com/feed/ 25` returns dated items (the feed reached 25 items back to 2026-11-27 this run, so fetch_method could move from webfetch to rss); `extract` reads articles cleanly."
+  - "cyberinsider: `feed https://cyberinsider.com/feed/ 20` gives dated items (as the record says); `extract` reads articles."
+  - "ictjournal.ch https://www.ictjournal.ch/rss.xml and netzwoche.ch https://www.netzwoche.ch/rss.xml: both `feed` calls returned dated items (20 each); useful S2/S4 home-region detection feeds. inside-it.ch /feed and watson.ch RSS returned non-JSON on `feed`."
+
+# ------------------------------------------------------------------
+# source_ledger — one row per slice record (11 of 11)
+# ------------------------------------------------------------------
+source_ledger:
+  - { id: databreaches-net, tier: standard, attempted: true, transport: "feed (fetch_source feed https://databreaches.net/feed/ 20; per-article pages not needed)", horizon_hours: 26, in_horizon_items: 4, returned: 1,
+      note: "College Board lead first seen here; Rhysida AI-assistant story already covered (Hunt.io/CloudSEK entry); Tigerfish re-post of a 2026-11-20 story dropped; rest out-of-nexus" }
+  - { id: infostealers-hudson-rock, tier: standard, attempted: true, transport: "feed (fetch_source feed https://www.infostealers.com/feed/ 20) + extract", horizon_hours: 74, in_horizon_items: 1, returned: 0,
+      note: "only the weekly report (vanity metrics); next newest item 2026-11-24 is outside the lookback horizon" }
+  - { id: bitdefender-threat-debrief, tier: standard, attempted: true, transport: "feed (https://www.bitdefender.com/nuxt/api/en-us/rss/businessinsights/)", horizon_hours: 50, in_horizon_items: 0, returned: 0,
+      note: "newest post 2026-11-22" }
+  - { id: bleepingcomputer, tier: standard, attempted: true, transport: "feed (fetch_source feed https://www.bleepingcomputer.com/feed/ 25) + extract", horizon_hours: 50, in_horizon_items: 14, returned: 3,
+      note: "React2Keys, easyDNS and Turnitin first seen here; Q-Dir/DesktopOK and WP Rocket already covered; College Board article used as primary reading; pCloud (2026-11-27) is before the horizon but was the best reading of an in-window story" }
+  - { id: cyberinsider, tier: standard, attempted: true, transport: "feed (fetch_source feed https://cyberinsider.com/feed/ 20) + extract", horizon_hours: 50, in_horizon_items: 4, returned: 1,
+      note: "SOCRadar payment-processor item first seen here; Jagex / GreedyRat / RSA-2048 rumour items out of scope" }
+  - { id: troyhunt, tier: standard, attempted: true, transport: "feed (https://feeds.feedburner.com/TroyHunt) + extract", horizon_hours: 50, in_horizon_items: 1, returned: 0,
+      note: "Weekly Update 532 carries no incident content" }
+  - { id: venarix, tier: standard, attempted: true, transport: "bridge: url https://venarix.com/blog", horizon_hours: 50, in_horizon_items: 0, returned: 0,
+      note: "28 posts listed, none dated after 2026-08-24; staleness allowance lapses about 2026-12-08" }
+  - { id: piyolog, tier: standard, attempted: true, transport: "bridge: url https://piyolog.hatenadiary.jp/ + extract (Japanese, translated inline)", horizon_hours: 50, in_horizon_items: 3, returned: 1,
+      note: "Cloud One digest (2026-12-01) returned as a lookback borderline item; GMO Pepabo (2026-11-28) dropped; Japan Fact-check Center item irrelevant" }
+  - { id: fuitesinfos, tier: standard, attempted: true, transport: "bridge: url --direct https://fuitesinfos.fr/articles/ (JSON-LD regex) + extract", horizon_hours: 50, in_horizon_items: 17, returned: 0,
+      note: "CHU de Bordeaux, Eurexpo Lyon and MEETT read and dropped (no Swiss nexus, no vector); remaining items are French private-sector leak claims" }
+  - { id: cyberdaily-au, tier: standard, attempted: true, transport: "bridge: url https://www.cyberdaily.au/security + extract", horizon_hours: 50, in_horizon_items: 8, returned: 0,
+      note: "listing carries no dates; drilled Bazaarvoice, Wolters Kluwer, Carded (SOCRadar relay) and the AISA piece (2026-11-25, out of horizon); all dropped or relays" }
+  - { id: cnil-fr, tier: standard, attempted: true, transport: "bridge: url --direct https://www.cnil.fr/fr/actualites (200; dates in page text)", horizon_hours: 26, in_horizon_items: 0, returned: 0,
+      note: "newest item 2026-11-27; no breach or sanction notice in the window" }

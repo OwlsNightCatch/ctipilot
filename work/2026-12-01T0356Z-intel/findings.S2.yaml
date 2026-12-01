@@ -1,0 +1,316 @@
+# work/2026-12-01T0356Z-intel/findings.S2.yaml
+domain: S2
+run_id: 2026-12-01T0356Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-01T03:58:30Z
+ended_at: 2026-12-01T04:27:27Z
+duration_seconds: 1737
+self_telemetry:
+  webfetch_calls: 3
+  websearch_calls: 41
+  bridge_fetches: 100
+# Window note: window_hours 26 (cut 2026-11-30T01:56Z). Authority records (BACS/NCSC.ch, CSH, CERT-EU, ENISA, BSI, NCSC-NL, CERT-FR, CERT-AT, CERT-PL, NCSC-UK)
+# carried NOTHING new in window that is not S1 vulnerability territory or already covered. The yield below is therefore thin and mostly
+# in-window deltas (items 1-2) plus lookback finds from standard records (items 3-6, all borderline).
+items:
+  - title: "TPG Geneva webshop incident: 20 Minutes lists the exposed data fields and the services TPG says are unaffected; Le Temps reports that phishing used the stolen data before TPG had identified the intrusion, with some scammer forms pre-filled with real details"
+    sources:
+      - { url: "https://www.20min.ch/fr/story/geneve-les-tpg-ont-identifie-la-faille-utilisee-par-les-cyberpirates-103676463", publisher: "20 Minutes (relays the TPG statement and the Le Temps analysis)", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.letemps.ch/cyber/cybersecurite/a-geneve-la-fulgurance-de-la-cyberattaque-contre-les-tpg-impressionne", publisher: "Le Temps (column by Anouch Seydtaghia; premium, only the opening paragraphs are readable)", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: WebSearch (\"Transports publics genevois fuite de données clients hameçonnage SMS faux site TPG plainte Léman Bleu OR 20minutes OR rts\") → pivot: 20 Minutes, URL https://www.20min.ch/fr/story/geneve-les-tpg-ont-identifie-la-faille-utilisee-par-les-cyberpirates-103676463 → pivot: Le Temps column, URL https://www.letemps.ch/cyber/cybersecurite/a-geneve-la-fulgurance-de-la-cyberattaque-contre-les-tpg-impressionne. The TPG release page that the search also surfaced (tpg.ch/fr/hameconnage-les-transports-publics-genevois-ont-identifie-lorigine-des-donnees-utilisees-par-les) returned an empty iframe shell through extract/jina and HTTP 403 through WebFetch, so it is not cited; the covered entry already rests on the Tribune de Genève and Libnanews relays of the same release."
+    summary: |
+      Delta on the covered TPG entry. Facts (TPG's 2026-11-27 statement as relayed by 20 Minutes on 2026-11-30): TPG says the origin of the personal data used in the phishing wave is "an incident de sécurité" on webshop.tpg.ch. In 20 Minutes' wording, unauthorised third parties used a flaw to reach, for part of the customer base, surnames, first names, dates of birth, gender, preferred language, e-mail and postal addresses and phone numbers (the covered entry carries only names, dates of birth and contact details). TPG e-mailed the people it identified as affected, deactivated the webshop, took the evomoov management platforms for employers and public bodies offline as a precaution, informed BACS and the federal data protection commissioner, and says its ticket machines at stops, the TPG app, tpg.ch and network operation are not affected. Analysis (Le Temps column, 2026-11-30, as summarised by 20 Minutes): the speed at which the stolen data was used is "a particularly worrying evolution"; TPG customers began receiving fraudulent e-mails and SMS pointing to a fake bank-details site before TPG had identified the intrusion, and some of the scammers' forms already carried the victims' real details (names, addresses). Le Temps places this in a wave of Swiss customer-data thefts of the last days (it names the Lausanne AI firm Giotto, Ochsner Sport and the logistics firm Planzer; those are private-sector and not part of this finding). Not stated by any source: customer count, the flaw, the actor. Reading for defenders (inference from the stated sequence, not a source claim): for any public body that runs a citizen-facing shop or portal, breach and phishing campaign can run in parallel, so a message that quotes correct personal details is no proof of authenticity, and look-alike-page lookups in proxy/DNS telemetry are the early signal.
+    region_nexus: "switzerland (canton of Geneva)"
+    primary_sector_nexus: "direct: TPG is the canton of Geneva's public transport operator; the evomoov platforms serve employers and public bodies"
+    sector: "transport, public-sector"
+    cves: []
+    techniques: [T1190, T1598.003]
+    affected_products: []
+    entity_keys: ["incident:tpg-geneva-webshop-data-leak-phishing-2026-11"]
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-30/tpg-geneva-webshop-data-leak-phishing-wave"
+    evidence:
+      - quote: "Il s'agit d'un incident de sécurité survenu sur le site webshop.tpg.ch."
+        attribution: "20 Minutes (quoting TPG)"
+        source_url: "https://www.20min.ch/fr/story/geneve-les-tpg-ont-identifie-la-faille-utilisee-par-les-cyberpirates-103676463"
+      - quote: "Des tiers non autorisés ont profité d'une faille pour accéder aux noms, prénoms, dates de naissance, genres, langues de référence, adresses courriel, adresses postales et numéros de téléphone d'une partie de la clientèle de la régie publique."
+        attribution: "20 Minutes"
+        source_url: "https://www.20min.ch/fr/story/geneve-les-tpg-ont-identifie-la-faille-utilisee-par-les-cyberpirates-103676463"
+      - quote: "Les clients des TPG ont ainsi commencé à recevoir des mails et des SMS frauduleux les incitant à se rendre sur un faux site pour y renseigner leurs coordonnées bancaires avant même que le transporteur ait identifié l'intrusion."
+        attribution: "20 Minutes (summarising Le Temps)"
+        source_url: "https://www.20min.ch/fr/story/geneve-les-tpg-ont-identifie-la-faille-utilisee-par-les-cyberpirates-103676463"
+      - quote: "Et certains des formulaires utilisés par les escrocs contenaient déjà les véritables informations (noms, adresses, etc.) appartenant aux usagers volés."
+        attribution: "20 Minutes (summarising Le Temps)"
+        source_url: "https://www.20min.ch/fr/story/geneve-les-tpg-ont-identifie-la-faille-utilisee-par-les-cyberpirates-103676463"
+      - quote: "Les pirates exploitent désormais les données personnelles dérobées avant même que les entreprises aient identifié l’origine de la fuite"
+        attribution: "Le Temps"
+        source_url: "https://www.letemps.ch/cyber/cybersecurite/a-geneve-la-fulgurance-de-la-cyberattaque-contre-les-tpg-impressionne"
+    extended_notes: |
+      The delta is modest (enumerated field list, unaffected services, the pre-filled-forms observation). If the main agent judges it below the update bar, it can go in as an `improvement`. Verification is single-chain: 20 Minutes relays TPG, and its Le Temps passage is a second-hand summary of a paywalled column. Dosenbach/Deichmann, Ochsner Sport, Planzer/Digitec Galaxus and Giotto (the other members of the Swiss wave) were read (Netzwoche 2026-11-26/27, inside-it 2026-11-30) and dropped as private-sector with no constituency nexus; none names a shared vector (Netzwoche on Ochsner/Deichmann: whether the two incidents are linked is not known).
+
+  - title: "Berlin Landesnetz compromise: the Senate's central page (updated 2026-11-30 16:00) and the two affected departments' data-subject notices now name the exposed data (rent-subsidy applications 2016 to 2020; administrative-procedure files incl. health and bank data) and say notification follows the file analysis"
+    sources:
+      - { url: "https://www.berlin.de/cyberangriff/", publisher: "Land Berlin, Senate Chancellery (central information page, 'Stand: 30. November 2026, 16:00 Uhr')", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.berlin.de/sen/uvk/service/datenschutzvorfall/", publisher: "Land Berlin, Senate Department for Mobility, Transport, Climate Action and Environment (data-subject notice)", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.berlin.de/sen/stadt/service/artikel.1717853.php", publisher: "Land Berlin, Senate Department for Urban Development, Building and Housing (data-subject notice, rent subsidy)", date: "2026-11-23", role: "primary" }
+    discovery_trace: "first seen at: WebSearch (\"Cyberangriff Landesnetz Berlin Senatsverwaltung Datenleck Darknet Betroffene Benachrichtigung\") → pivot: berlin.de data-subject notice, URL https://www.berlin.de/sen/uvk/service/datenschutzvorfall/ → pivot: central page URL https://www.berlin.de/cyberangriff/ (its links lead to the SenStadt notice) → pivot: SenStadt notice URL https://www.berlin.de/sen/stadt/service/artikel.1717853.php. Covered ground checked against entries/2026-08-30/berlin-landesnetz-rhysida-extortion-phishing-vector.md (last updated 2026-11-08 audit record)."
+    summary: |
+      Delta on the covered Berlin entry (attack, Rhysida claim, 30 BTC demand, publication on 2026-09-04 and the TerminalFix dispute are already carried). New, all victim's own statements: SenStadt's notice (2026-11-23) says data of citizens who applied for or received rent subsidy for social housing under section 2 of the Wohnraumgesetz Berlin between 2016-01-01 and 2020-04-30 were exfiltrated and published; the fields include disability and care-need details, income, rent, landlord, bank details and data on household members, plus free-text justifications that may hold illness or family events. The SenMVKU notice (2026-11-30) covers parties to administrative procedures the department led (planning, permit and road-traffic or environmental procedures): names, birth dates, family status, business and private contact data, bank details, health data such as severe-disability status, vehicle and driving-licence details, economic and family circumstances and correspondence. The Senate Chancellery's page (updated 2026-11-30 16:00) states that the published data are mostly unstructured files from shared and personal directories of staff of the affected departments and not data from specialist applications, that the network has not been attacked since 2026-08-13 and is not sustainably infiltrated, and that a risk-based, prompt notification of affected persons by the responsible department follows once the analysis of the leaked data allows it; protection guidance is to follow. Both notices warn that knowing someone's details no longer proves who they are and that unsolicited offers to check exposure or to delete data from the darknet should be distrusted. Reading for defenders (inference, not a source claim): file shares and personal directories on a shared administrative network are where a public-sector exfiltration lands its citizen data, which makes share-level access and egress monitoring the control to test.
+    region_nexus: "germany (Berlin state administration); neighbouring-country public-sector transfer to Swiss cantonal and federal shared networks"
+    primary_sector_nexus: "direct: regional-government administration, same shape as Swiss cantonal administrations"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1039]
+    affected_products: []
+    entity_keys: ["incident:berlin-landesnetz-compromise-2026-08", "actor:rhysida"]
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-08-30/berlin-landesnetz-rhysida-extortion-phishing-vector"
+    evidence:
+      - quote: "Nach aktuellem Stand handelt es sich überwiegend um unstrukturierte Daten aus gemeinsam genutzten und persönlichen Verzeichnissen von Mitarbeiterinnen und Mitarbeitern der betroffenen Behörden – nicht um Daten aus spezifischen Fachanwendungen."
+        attribution: "Land Berlin, Senate Chancellery"
+        source_url: "https://www.berlin.de/cyberangriff/"
+      - quote: "Seit 13. August wurde das Landesnetz nicht mehr angegriffen."
+        attribution: "Land Berlin, Senate Chancellery"
+        source_url: "https://www.berlin.de/cyberangriff/"
+      - quote: "erfolgt eine risikobasierte und unverzügliche Benachrichtigung betroffener Personen oder Personengruppen durch die zuständige Senatsverwaltung"
+        attribution: "Land Berlin, Senate Chancellery"
+        source_url: "https://www.berlin.de/cyberangriff/"
+      - quote: "Personenbezogene Daten von Bürgerinnen und Bürgern, die in dem Zeitraum vom 01.01.2016 bis 30.04.2020 einen Antrag auf Mietzuschuss für ihre Sozialwohnung nach § 2 Wohnraumgesetz Berlin gestellt haben oder in diesem Zeitraum Mietzuschusszahlungen bezogen haben, sind abgeflossen und veröffentlicht worden."
+        attribution: "Land Berlin, Senate Department for Urban Development, Building and Housing"
+        source_url: "https://www.berlin.de/sen/stadt/service/artikel.1717853.php"
+      - quote: "Gesundheitsdaten, z.B. Schwerbehinderteneigenschaft"
+        attribution: "Land Berlin, Senate Department for Mobility, Transport, Climate Action and Environment"
+        source_url: "https://www.berlin.de/sen/uvk/service/datenschutzvorfall/"
+    extended_notes: |
+      Borderline: three months after the leak, so the value is the first official per-department data-category notices and the 'real details are no proof of identity' guidance, not new attack facts. The ATT&CK id T1039 maps the stated location of the data (shared and personal directories); the entry's existing mapping of the vector stays as is.
+    borderline: true
+    borderline_reason: "modest delta on a three-month-old, already-covered incident; kept because it is a neighbouring-country public administration and the notices document what a file-share leak of a state administration contains"
+
+  - title: "pCloud Pass, the password manager of the Swiss cloud-storage provider pCloud, confirms an attack that exposed user e-mail addresses and triggered login alerts despite 2FA; whether encrypted vaults were accessed is not disclosed"
+    sources:
+      - { url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/", publisher: "BleepingComputer (quotes pCloud's statement; user reports)", date: "2026-11-27", role: "primary" }
+      - { url: "https://www.netzwoche.ch/news/2026-11-30/hacker-greifen-passwortmanager-von-pcloud-an", publisher: "Netzwoche / Swisscybersecurity.net (Swiss relay of BleepingComputer)", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: swisscybersecurity-net home listing, URL https://www.swisscybersecurity.net/ (listing of 2026-11-30 items; the 'Hacker greifen Passwortmanager von pCloud an' item) → pivot: Netzwoche article URL https://www.netzwoche.ch/news/2026-11-30/hacker-greifen-passwortmanager-von-pcloud-an → primary: BleepingComputer, URL https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/ (pCloud's own statement is a Reddit comment that both outlets quote; it was not fetched and is not cited)."
+    summary: |
+      Facts as reported by BleepingComputer (2026-11-27) and relayed by Netzwoche (2026-11-30): users worldwide received notifications that an unknown device had signed in to their pCloud Pass account, some while 2FA was enabled, and some who say they never used the password manager. pCloud's statement (quoted by both outlets) confirms a cyberattack on pCloud Pass that was "promptly contained", says a small number of user e-mail addresses were exposed and login attempts were made, that the cloud-storage service is unaffected, and that stored passwords and notes are not compromised because they are encrypted on the user's device with the master password. pCloud does not say whether encrypted vaults were accessed or stolen, and does not name the weakness; Netzwoche notes pCloud points to AI speeding up vulnerability discovery without saying this attack used AI. BleepingComputer adds, as a reader's observation it then confirmed, that the 'Open settings' link in the alert e-mails pointed at a quality-assurance hostname rather than the production site, and notes the offline-cracking risk if vaults were taken (the 2022 LastPass breach is its example). Customers are warned that pCloud never asks for master passwords or recovery words by e-mail, phone or chat. Swiss link: pCloud is a Swiss provider (Netzwoche). No source ties the incident to a public-sector customer.
+    region_nexus: "switzerland (Swiss technology supplier); customer base worldwide"
+    primary_sector_nexus: "indirect: Swiss security-tooling supplier; no public-sector customer named"
+    sector: "technology-supplier"
+    cves: []
+    techniques: [T1190]
+    affected_products: ["pCloud Pass"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:pcloud-pass-password-manager-attack-2026-11", type: incident, name: "pCloud Pass password manager attack (November 2026)", aliases: [], summary: "pCloud confirmed in late November 2026 a cyberattack on its pCloud Pass password manager that exposed a small number of user e-mail addresses and produced login attempts and alerts despite 2FA; it says stored passwords are not compromised and does not say whether encrypted vaults were accessed (BleepingComputer, 2026-11-27)." }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "A cyberattack targeting pCloud Pass occurred, which was promptly contained by the pCloud team"
+        attribution: "BleepingComputer (quoting pCloud)"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+      - quote: "Unfortunately, a small number of pCloud Pass user email addresses were exposed and login attempts were made."
+        attribution: "BleepingComputer (quoting pCloud)"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+      - quote: "However, pCloud did not disclose whether any encrypted password vaults were accessed or stolen during the attack."
+        attribution: "BleepingComputer"
+        source_url: "https://www.bleepingcomputer.com/news/security/pcloud-confirms-password-manager-hack-after-suspicious-login-alerts/"
+      - quote: "Der Schweizer Cloud-Speicheranbieter pCloud hat einen Cyberangriff auf seinen Passwortmanager pCloud Pass bestätigt."
+        attribution: "Netzwoche"
+        source_url: "https://www.netzwoche.ch/news/2026-11-30/hacker-greifen-passwortmanager-von-pcloud-an"
+    extended_notes: |
+      T1190 follows Netzwoche's phrase that pCloud does not say which weakness the attackers used; it is an inference, not a stated vector. S4 (incidents) will probably return the same story from the BleepingComputer side; the main agent should credit both. Companion password-manager incidents in the same month: 1Password (covered, 2026-11-26 entry) and mSecure (BleepingComputer mention).
+    borderline: true
+    borderline_reason: "Swiss security-tool vendor with no named public-sector customer; vendor statement is a Reddit comment relayed by press, and pCloud discloses little; relevant only if the constituency uses pCloud Pass"
+
+  - title: "Basel-Stadt data protection commissioner stops, by binding order, the canton's plan to move its VPN/remote-access and web-proxy services into a US provider's cloud, citing provider decryption of the traffic"
+    sources:
+      - { url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud", publisher: "Canton Basel-Stadt, Datenschutzbeauftragte (release; page dated 2026-11-18, Steiger Legal dates the communication 2026-11-19)", date: "2026-11-18", role: "primary" }
+      - { url: "https://steigerlegal.ch/2026/11/21/datenschutzbeauftragte-basel-stadt-auslagerung-cloud-dienst/", publisher: "Steiger Legal (Swiss IT-law commentary)", date: "2026-11-21", role: "corroborating" }
+      - { url: "https://www.netzwoche.ch/news/2026-11-26/basler-datenschutzbeauftragte-untersagt-vpn-auslagerung-an-us-amerikanischen", publisher: "Netzwoche (cites Steiger Legal and the investigative blog DNIP)", date: "2026-11-26", role: "corroborating" }
+    discovery_trace: "first seen at: netzwoche, URL https://www.netzwoche.ch/tags/datenschutz (tag listing, item of 2026-11-26) → pivot: Netzwoche article URL https://www.netzwoche.ch/news/2026-11-26/basler-datenschutzbeauftragte-untersagt-vpn-auslagerung-an-us-amerikanischen → pivot: Steiger Legal, URL https://steigerlegal.ch/2026/11/21/datenschutzbeauftragte-basel-stadt-auslagerung-cloud-dienst/ → primary: Canton Basel-Stadt release, URL https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud. DNIP (dnip.ch/2026/11/25/...) was not fetched."
+    summary: |
+      Facts (canton Basel-Stadt's data protection commissioner, DSB, own release): the cantonal administration plans to move its so-far locally operated remote-access (VPN) and web-proxy services into the cloud of a US provider; as designed the provider breaks the encryption, so it could in practice read most of the canton's traffic, including special-category personal data (health) and data under secrecy duties (tax). The DSB calls this a significant loss of control and independence and a risk to fundamental rights and critical state infrastructure that is disproportionate given available alternatives, says it was not consulted in advance as the law requires (it learned of the plan from concerned employees), found no demonstrated urgency, and notes that the existing local solution can be extended and that, as far as known, the other cantons keep local VPN and proxy solutions. After a negative recommendation the responsible office wanted to proceed, so the DSB stopped the outsourcing with a binding order (Weisung). Netzwoche adds that the order can be challenged before the cantonal Appellationsgericht and that the canton's finance department, which runs IT, says it is examining it. Claims from commentators, not the DSB: the DSB does not name the provider; Steiger Legal and the blog DNIP (via anonymous administration sources, as Netzwoche reports) suspect Palo Alto Networks' Prisma Access and point to a contract award of CHF 11.3 million. Reading for defenders: this is a regulatory signal, not a threat; it bears on cantonal SSE/SWG/ZTNA procurements where the vendor terminates TLS, and on who must be consulted before such a contract is signed.
+    region_nexus: "switzerland (canton Basel-Stadt)"
+    primary_sector_nexus: "direct: cantonal public administration network architecture"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: []
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "Es ist vorgesehen, dass der Anbieter die Verschlüsselung aufbricht."
+        attribution: "Canton Basel-Stadt, Datenschutzbeauftragte"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "hat die DSB die geplante Auslagerung nun mit einer verbindlichen Weisung gestoppt."
+        attribution: "Canton Basel-Stadt, Datenschutzbeauftragte"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "Soweit bekannt, setzen auch die anderen Kantone für ihre VPN und Web Proxys weiterhin auf klassische, lokale Lösungen."
+        attribution: "Canton Basel-Stadt, Datenschutzbeauftragte"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "Den Namen des US-amerikanischen Anbieters nennt die Datenschutzbeauftragte in ihrer Mitteilung nicht."
+        attribution: "Netzwoche"
+        source_url: "https://www.netzwoche.ch/news/2026-11-26/basler-datenschutzbeauftragte-untersagt-vpn-auslagerung-an-us-amerikanischen"
+      - quote: "Gegen Weisungen der Datenschutzbehörde können die betroffenen Organe beim kantonalen Appellationsgericht Rekurs einreichen."
+        attribution: "Netzwoche"
+        source_url: "https://www.netzwoche.ch/news/2026-11-26/basler-datenschutzbeauftragte-untersagt-vpn-auslagerung-an-us-amerikanischen"
+    extended_notes: |
+      Primary is 13 days old; the item rides on Netzwoche's 2026-11-26 relay inside that record's 168 h lookback, so it is flagged lookback. Privatim (the cantonal data protection commissioners' association) passed a resolution on 2025-11-18 against outsourcing particularly sensitive data to international cloud services (surfaced by search, not fetched). Netzwoche's 2026-11-17 item 'Zürich sieht globale Clouds auch für sensible Daten vor' (read as a title only) points the other way in canton Zurich. Not a threat finding: whether it clears the 'changes what defenders are obliged or advised to do' bar is the main agent's call.
+    borderline: true
+    borderline_reason: "binding cantonal regulator order on TLS-terminating cloud network security for a public administration; no attacker activity, and the cited primary is 13 days old (lookback only)"
+
+  - title: "CERT-AGID: interactive phishing against Italy's electronic identity card (CIE level 2) logins runs an operator panel that asks custom questions and requests e-mail, SMS or app verification, which the authority assesses as an attempt to defeat MFA"
+    sources:
+      - { url: "https://cert-agid.gov.it/news/lidentita-digitale-cie-nel-mirino-dei-criminali-con-phishing-interattivo/", publisher: "CERT-AGID (Agenzia per l'Italia Digitale, national public-administration CERT)", date: "2026-11-26", role: "primary" }
+    discovery_trace: "first seen at: cert-agid, URL https://cert-agid.gov.it/news/ (extract of the news listing, then url --direct for the item hrefs) → primary (no pivot needed): https://cert-agid.gov.it/news/lidentita-digitale-cie-nel-mirino-dei-criminali-con-phishing-interattivo/"
+    summary: |
+      Facts (CERT-AGID, page dated 2026-11-26, describing the previous day): the authority detected and countered a new phishing campaign that abuses the name of the Agenzia delle Entrate and the Carta di Identità Elettronica (CIE) authentication system. The fraudulent page sits on a compromised domain and reproduces the level-2 CIE sign-in using Interior Ministry and CIE logos; it asks for the CIE number, tax code or e-mail address and the password of the digital identity. The site carries a control panel the criminals use to manage each phishing session: personal-information requests, verification by e-mail, SMS and mobile app, the option to simulate errors, and the option to put custom questions to the victim during the session. Accessing the panel without a session identifier returns an error that tells the operator to go back to the link received via Telegram, which CERT-AGID reads as Telegram being the operators' notification and control channel. Assessment (CERT-AGID, an inference from the panel's functions): the campaign is aimed not only at stealing credentials but at bypassing multi-factor authentication through direct interaction with the victim; CERT-AGID warns that one identity opens many public-administration and private services. Response: bodies informed, domain takedown requested, indicators shared with accredited bodies; user advice is to check the domain of every authentication page and never to give temporary codes or approve access requests the user did not start. Transfer to Swiss defenders (inference, not a source claim): citizen and employee sign-in flows of Swiss federal, cantonal and communal services face the same operator-in-the-loop kit class, so detection belongs in identity-provider sign-in telemetry (a successful sign-in from a new client or network shortly after the user reached a look-alike domain, and MFA approvals the user did not start) and in proxy/DNS lookups of look-alike authentication domains. No Swiss victim or Swiss-targeted variant is reported.
+    region_nexus: "italy (neighbouring national authority); transferable to Swiss e-government logins"
+    primary_sector_nexus: "indirect: targets citizens' national electronic identity used for public-administration services"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1566.002, T1111]
+    affected_products: ["Carta d'Identità Elettronica (CIE) authentication"]
+    entity_keys: []
+    new_entities: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: HIGH
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "Di particolare interesse è la presenza, all’interno del sito fraudolento, di un pannello di controllo attraverso il quale i criminali possono gestire le singole sessioni di phishing."
+        attribution: "CERT-AGID"
+        source_url: "https://cert-agid.gov.it/news/lidentita-digitale-cie-nel-mirino-dei-criminali-con-phishing-interattivo/"
+      - quote: "L’interfaccia, interamente in lingua italiana, presenta diverse funzionalità riconducibili alla gestione delle fasi di autenticazione, tra cui la richiesta di informazioni personali, la verifica tramite email, SMS e applicazione mobile, nonché la possibilità di simulare errori."
+        attribution: "CERT-AGID"
+        source_url: "https://cert-agid.gov.it/news/lidentita-digitale-cie-nel-mirino-dei-criminali-con-phishing-interattivo/"
+      - quote: "le funzionalità del pannello suggeriscono che la campagna non sia finalizzata esclusivamente al furto delle credenziali, ma anche al tentativo di aggirare i meccanismi di autenticazione a più fattori attraverso l’interazione diretta con la vittima"
+        attribution: "CERT-AGID"
+        source_url: "https://cert-agid.gov.it/news/lidentita-digitale-cie-nel-mirino-dei-criminali-con-phishing-interattivo/"
+    extended_notes: |
+      Standard-tier record (cert-agid, candidate status, 'promote after three contributing runs'); this is a contribution toward that count. The Swiss e-ID itself is not live (EJPD/BJ postponed the launch on 2026-06-25/30 with no new date, trust infrastructure planned for the first half of 2027), so the Swiss analogue today is existing federal and cantonal citizen logins, not the e-ID.
+    borderline: true
+    borderline_reason: "foreign authority, no Swiss victim; kept as a technique-class transfer (operator-in-the-loop MFA bypass against government identity logins) for the main agent's call"
+
+  - title: "CERT-AGID: a ClickFix lure hosted on a subdomain of an Italian school drops Olympic 0.1.0, a modular Windows remote-access trojan the authority had not seen before"
+    sources:
+      - { url: "https://cert-agid.gov.it/news/clickfix-falsa-verifica-cloudflare-su-un-portale-scolastico-diffonde-nuovo-rat-olympic-0-1-0/", publisher: "CERT-AGID", date: "2026-11-26", role: "primary" }
+    discovery_trace: "first seen at: cert-agid, URL https://cert-agid.gov.it/news/ (extract of the news listing, then url --direct for the item hrefs) → primary (no pivot needed): https://cert-agid.gov.it/news/clickfix-falsa-verifica-cloudflare-su-un-portale-scolastico-diffonde-nuovo-rat-olympic-0-1-0/"
+    summary: |
+      Facts (CERT-AGID, 2026-11-26): a malicious page on a subdomain attributable to an Italian school imitates a Cloudflare CAPTCHA and tells the visitor to press Windows+X, open PowerShell or Terminal, paste the clipboard and press Enter; the pasted command uses curl.exe to download an executable into the user's profile and starts it with Start-Process. It needs no administrator rights. The first stage is a native x64 executable that starts Donut shellcode, which loads a second native executable in memory that works as a downloader and fetches a further executable. That final payload carries the string 'Olympic 0.1.0' and a build tag, and is a modular Windows x64 remote-access trojan: it contacts its server over a WebSocket, profiles the device and the installed browsers, downloads modules, checks their SHA-256 against an integrity reference and maps them into memory, and exposes screen capture and streaming with remote input (plus a separate hidden desktop), a remote terminal, file listing and transfer, process listing and actions, clipboard snapshots, an input logger and a self-removal routine. CERT-AGID says this is its first sighting, finds nothing in public sources to tie it to a documented family and took the sample's own name for it; it infers the aim is remote access kept over time, and shared indicators with accredited bodies. Detection concept (mechanical from the stated chain): process-creation telemetry showing a terminal or PowerShell launched from a Windows+X session with a pasted command line, curl.exe fetching an executable into the user profile, and that executable spawning from the profile path; network telemetry for a WebSocket upgrade from that process. No Swiss victim is reported.
+    region_nexus: "italy (neighbouring national authority); no Swiss nexus stated"
+    primary_sector_nexus: "indirect: the lure is hosted on a school (public-institution) subdomain; no public-sector victim named"
+    sector: "education, public-sector"
+    cves: []
+    techniques: [T1204.004, T1059.001, T1105, T1620, T1071.001, T1056.001, T1113, T1115]
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "malware:olympic-rat", type: malware, name: "Olympic (RAT)", aliases: [], summary: "Modular Windows x64 remote-access trojan named after the string 'Olympic 0.1.0' in the sample; first sighted by CERT-AGID in a ClickFix campaign on 2026-11-26, loaded via Donut shellcode and a downloader stage, with a WebSocket C2, in-memory module loading, remote desktop and terminal, and an input logger (CERT-AGID)." }
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: HIGH
+    novelty: new
+    lookback: true
+    evidence:
+      - quote: "L’esecuzione non necessita di privilegi amministrativi e non presenta particolari elementi che possano insospettire un utente poco esperto, soprattutto perché viene eseguito nell’ambito di una presunta procedura di verifica."
+        attribution: "CERT-AGID"
+        source_url: "https://cert-agid.gov.it/news/clickfix-falsa-verifica-cloudflare-su-un-portale-scolastico-diffonde-nuovo-rat-olympic-0-1-0/"
+      - quote: "Trattasi ancora una volta di un nuovo loader usato per contattare un nuovo repository dall’indirizzo ricavato e ottenere un ulteriore eseguibile."
+        attribution: "CERT-AGID"
+        source_url: "https://cert-agid.gov.it/news/clickfix-falsa-verifica-cloudflare-su-un-portale-scolastico-diffonde-nuovo-rat-olympic-0-1-0/"
+    extended_notes: |
+      S3 (research) territory by content; returned here because it arrives from a neighbouring national public-administration CERT and the lure lives on a public-institution subdomain. BACS warned on 2026-08-07 of a rise in compromised websites with fake CAPTCHAs (BACS Im Fokus listing, not fetched in full). The pipeline already tracks ClickFix and TerminalFix campaigns; this is a new payload family on the same lure.
+    borderline: true
+    borderline_reason: "payload-family detail with no Swiss victim; value is a first-seen RAT delivered through the ClickFix lure on a public-institution subdomain"
+
+# S2 sector-lens duty: no product/supplier watchlists configured, no sweep block required.
+candidate_sources:
+  - id: steigerlegal-ch
+    publisher: "Steiger Legal AG (Martin Steiger), Swiss IT, data-protection and cloud law blog"
+    url: "https://steigerlegal.ch/"
+    category: regulatory
+    why: "First and best-reasoned commentary on Swiss regulator actions against public bodies (it carried the Basel-Stadt DSB binding order on 2026-11-21, five days before the trade press, and the privatim cloud resolution of 2025-11-18); extract reads full posts with quoted regulator text and links to the primaries. Fits the standing policy/regulatory watch for cantonal and federal public administration. Reliability B."
+  - id: letemps-cyber
+    publisher: "Le Temps, Cyber section (Geneva)"
+    url: "https://www.letemps.ch/cyber"
+    category: regional-press
+    why: "Romandie analysis column that framed the TPG incident within a Swiss wave of customer-data thefts on 2026-11-30; the listing page reads with extract and carries dated item links, the articles are premium so only openings read (20 Minutes relays the substance). Reliability B."
+coverage_gaps:
+  - source_id: baselland-ch
+    reason: "Rotation-priority record (not in the S2 slice): www.baselland.ch/politik-und-behorden/regierungsrat/medienmitteilungen and the FAQ-Data page return HTTP 403 on direct, extract and WebFetch, and the reader pool is exhausted (all ten jina keys HTTP 402), so the canton's own page could not be re-read for a delta; coverage rests on the Netzwoche, inside-it and watson relays already cited in the Basel-Landschaft entry. No Basel-Landschaft development found in window through press."
+  - source_id: tpg-ch
+    reason: "tpg.ch release page 'hameconnage-les-transports-publics-genevois-ont-identifie-lorigine-des-donnees-utilisees-par-les' returns an empty iframe shell through extract/jina and HTTP 403 through WebFetch; TPG's statement is read through 20 Minutes, Tribune de Genève and Libnanews relays."
+  - source_id: news-admin-ch
+    reason: "The listing (url --direct https://www.news.admin.ch/de/newnsb) reaches only the last day (ten items of 2026-11-30, none cyber-related); the 168 h lookback cannot be swept from it. Federal releases of 2026-11-24 to 2026-11-29 were not reachable except through search; none cyber-relevant surfaced."
+  - source_id: srf-news
+    reason: "Feed holds about 1.5 days (83 items, no cyber item); the 168 h lookback needs search, and search returned nothing Swiss-cyber for 2026-11-24 to 2026-11-29 beyond items already covered."
+  - source_id: apa-ots
+    reason: "www.ots.at serves an Angular shell through url --direct with no item content and the feed is hours deep (earlier note: retirement candidate); the 145 h lookback could not be swept. Not a transport failure."
+  - source_id: bsi-de
+    reason: "bsi-rss is capped at 250 items and ended at 2026-11-30 12:49 UTC at fetch time (rss pubDate 2026-12-01 03:59), so advisories published after that are absent; all were vulnerability bulletins (S1 territory). BSI's own press listing (bsi.bund.de Pressemitteilungen) is JavaScript-populated and returns an empty list through url --direct and extract; BSI's 2026-11-26 warning about Agentic Offensive Frameworks was therefore read only through heise (2026-11-26, outside window)."
+  - source_id: cert-agid
+    reason: "Not a gap: reachable with extract and url --direct; recorded because two items were found inside its 145 h lookback (returned as borderline items 5 and 6)."
+dropped_leads:
+  - lead: "Specific lead 1, TPG Geneva (11-30)"
+    outcome: "delta found (item 1); TPG primary unreachable"
+  - lead: "Specific lead 1, Basel-Landschaft"
+    outcome: "no in-window development; canton site walled (see coverage_gaps); Netzwoche 2026-11-27 only repeats the 97,000-record figure"
+  - lead: "Specific lead 1, USI Lugano"
+    outcome: "no in-window development found (searches in IT/DE returned only the 2026-11-19/20 reports already cited)"
+  - lead: "Specific lead 1, Swiss tax office / Hunt.io / CloudSEK"
+    outcome: "no in-window development; no Swiss federal confirmation or denial found; searches returned only generic Rhysida ntdsutil reporting"
+  - lead: "Specific lead 1, BACS AI-agent attacks"
+    outcome: "BACS page of 2026-11-24 unchanged; no follow-up part published; BSI's 2026-11-26 AOF warning (heise) is a same-theme neighbouring-authority statement dated outside the 26 h window, so only a mention for the main agent"
+  - lead: "Specific lead 1, Danfoss / refrigeration"
+    outcome: "no in-window source; the only new victim found is a Slovenian meat processor (Tolmin) whose thermostats were set to 100 and 20 degrees and whose controller screen showed a Salvini image, reported by Ticinonline on 2026-11-28 citing 24ur.com (the 24ur original was not found); outside the window, vendor not named, so not returned"
+  - lead: "Specific lead 2, BACS/NCSC.ch weekly review"
+    outcome: "latest review is 'Woche 47' of 2026-11-24 (outside window; not in the store: its theme is company websites as an information source for fraudsters); Woche 48 not yet published at 04:20 UTC on 2026-12-01 (the slug /de/26w48-de returned 404); no BACS, Medienmitteilung or CSH item after 2026-11-26"
+  - lead: "SNL (Società Navigazione del Lago di Lugano) defacement and spoofed e-mails with AI-generated images of executives"
+    outcome: "dropped: single Ticinonline report dated 2026-11-29, outside the window, harassment campaign, no second source"
+  - lead: "Dosenbach / Deichmann, Ochsner Sport, Planzer / Digitec Galaxus, Giotto, FIFA (HBHC claim), Holcim"
+    outcome: "dropped: private-sector customer-data thefts with no constituency nexus and no shared vector named; one line of context folded into item 1"
+  - lead: "Publica / PK Softech (federal pension fund supplier)"
+    outcome: "already covered by entries/2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow.md (last record 2026-11-15); newest source found is Ticinonline 2026-11-10, nothing newer"
+  - lead: "Policy watch: ISG / planned Cybersicherheitsgesetz, NIS2 amendment, CRA reporting, Council of Europe cybercrime convention, Swiss e-ID, EU / law-enforcement actions on actor infrastructure"
+    outcome: "no in-window change: Federal Council mandate for the new Cybersicherheitsgesetz is dated 2026-09-25 (consultation draft expected mid-2027); the Swiss e-ID launch was postponed by EJPD/BJ on 2026-06-25/30 with no new date; Parliament's winter session opened 2026-11-30 with no cyber item found; NIS2 simplification proposal 2026/0012 (COD) and CSA2 show no agreement in the sources found; CRA reporting has applied since 2026-09-11; the only Europol/Eurojust action found is the 2026-11-03 investment-fraud takedown; E-Voting expansion (Graubuenden, Luzern, Neuchatel, St. Gallen, Thurgau, inside-it 2026-11-30) and the Luzern e-government law vote are e-government news with no security obligation"
+  - lead: "Cryptography Incident Review Group (CIRG) formed 2026-11-29 after rumours of AI breakthroughs in cryptanalysis (heise 2026-11-30; Nature and Scott Aaronson cited, nothing confirmed)"
+    outcome: "not returned: rumour-level, first statement pending, no action for defenders; flagged for S3 / the main agent as a watch item (heise URL https://www.heise.de/news/KI-und-Kryptografie-Geruechte-um-geknackte-Verschluesselung-11542342.html was fetched)"
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "ncsc-nl recent 15", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "SEPPmail (already covered, entry of 2026-11-26) and Mendix OIDC are vulnerability bulletins (S1)" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "cert-fr avis-recent + feed alerte + feed cti", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "three 2026-11-30 avis (VMware Tanzu RabbitMQ, Kaspersky Container Security, HPE Aruba Networking) are S1; no new ALE alert since 2026-11-18, no new CTI since 2026-11-12" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "bsi-rss", horizon_hours: 26, in_horizon_items: 24, returned: 0, note: "feed capped at 250 items ending 2026-11-30 12:49 UTC; vulnerability bulletins only (S1); press listing is JavaScript-only (see coverage_gaps)" }
+  - { id: cert-at, tier: essential, attempted: true, transport: "feed warnings + feed current", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest warning 2026-11-19 (PHP), newest current item 2026-10-20" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "cert-eu recent 6", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest advisory 2026-022 of 2026-11-18; threat-intelligence listing newest Cyber Brief 2026-11-06" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-27 (GNU m4)" }
+  - { id: enisa, tier: essential, attempted: true, transport: "extract news listing + extract item", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest items 2026-11-10 (State of Cybersecurity in the Union); CRA single reporting platform item older" }
+  - { id: heise-sec, tier: essential, attempted: true, transport: "feed 20 + url thema/Cyberangriff,Ransomware,Datenleck", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "2026-11-30 items (Wireshark, Raspberry Pi OS, GrapheneOS, Japan attack wave, AI/crypto rumours) carry no Swiss or DACH public-sector nexus; Japan and CIRG items read and dropped" }
+  - { id: inside-it-ch, tier: essential, attempted: true, transport: "feed 20 + url --direct articles", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "only security item is Dosenbach (private retail, dropped); E-Voting and Luzern e-government law read and dropped (no security obligation); Solothurn MFK outage of 2026-11-26 is a network fault, not an attack" }
+  - { id: ncsc-ch-focus, tier: essential, attempted: true, transport: "url --direct + card split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest cards 2026-11-24 (KI-Agenten, Woche 47)" }
+  - { id: ncsc-ch-incidents, tier: essential, attempted: true, transport: "url --direct + card split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest card 2026-11-18 (Java4Shell)" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "ncsc-csh recent 100", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post id 13244 of 2026-11-26 (Juniper); no edits since 2026-11-23" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "feed 15", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-11-24" }
+  - { id: bacs-press, tier: essential, attempted: true, transport: "url --direct + card split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest Medienmitteilung 2026-11-05" }
+  - { id: lab52, tier: standard, attempted: true, transport: "jina html (reader credit available for this call)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-10-05" }
+  - { id: govcert-at, tier: standard, attempted: true, transport: "extract", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "static institutional page, no news stream (as recorded)" }
+  - { id: netzwoche, tier: standard, attempted: true, transport: "url tag pages (cyberangriff, cybersicherheit, bacs, datenschutz) + extract articles", horizon_hours: 168, in_horizon_items: 12, returned: 2, note: "pCloud Pass and Basel-Stadt DSB order returned (borderline, lookback); SAP, 1Password, BACS AI-agent items already covered; Planzer, Ochsner, Deichmann, FIFA, credentials database dropped" }
+  - { id: anssi-cyber-gouv-actualites, tier: standard, attempted: true, transport: "sitemap.xml (listing behind Incapsula)", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest lastmod 2026-11-23 pages carry older content (FSB, Iran items dated against CERT-FR 2026-11-09 and 2026-07-13)" }
+  - { id: srf-news, tier: standard, attempted: true, transport: "feed 100", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "83 items about 1.5 days deep, no cyber item; older week needs search (see coverage_gaps)" }
+  - { id: news-admin-ch, tier: standard, attempted: true, transport: "url --direct listing", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "ten releases of 2026-11-30, none cyber; lookback not sweepable (see coverage_gaps)" }
+  - { id: nsm-no, tier: standard, attempted: true, transport: "feed 8", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest item 2026-11-20 (Azure API Management, covered)" }
+  - { id: ec-digital-strategy-newsroom, tier: standard, attempted: true, transport: "feed 12", horizon_hours: 145, in_horizon_items: 2, returned: 0, note: "2026-11-25 Quantum Act / Sovereign Tech Equity Fund proposal and 2026-11-30 DSA Meta commitments: digital policy with no security obligation for the constituency" }
+  - { id: jpcert, tier: standard, attempted: true, transport: "feed 8", horizon_hours: 145, in_horizon_items: 0, returned: 0, note: "newest alert 2026-11-11" }
+  - { id: apa-ots, tier: standard, attempted: true, transport: "url --direct", horizon_hours: 145, in_horizon_items: 0, returned: 0, note: "Angular shell, no items; feed too shallow for the lookback (retirement candidate, as recorded)" }
+  - { id: swissinfo-ger, tier: standard, attempted: true, transport: "cash.ch sitemap-news.xml (Keystone-SDA route)", horizon_hours: 145, in_horizon_items: 1, returned: 0, note: "196 items 2026-11-25 to 2026-11-30; only cyber item is Dosenbach (dropped)" }
+  - { id: efk-ch, tier: standard, attempted: true, transport: "extract homepage listing", horizon_hours: 145, in_horizon_items: 0, returned: 0, note: "newest audit 2026-11-23 (DaziT key project), outside the 145 h horizon and not security-specific" }
+  - { id: cert-agid, tier: standard, attempted: true, transport: "extract listing + url --direct hrefs + extract items", horizon_hours: 145, in_horizon_items: 3, returned: 2, note: "CIE interactive phishing and ClickFix/Olympic returned (borderline, lookback); weekly summary of 21-27 November read as a title only" }

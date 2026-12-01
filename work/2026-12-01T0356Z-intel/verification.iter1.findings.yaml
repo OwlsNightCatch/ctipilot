@@ -1,0 +1,61 @@
+# Findings summary (machine-readable)
+- code: F4
+  category: hallucinated-fact
+  section: threat
+  item: "2026-12-01/unit42-cyberav3ngers-tgr-sta-1128-vps-staging-exposed-plcs"
+  url_or_quote: "title: \"...to reach internet-exposed PLCs with legitimate engineering software...\"; summary: \"reaching internet-exposed PLCs at US water and UK energy organisations with legitimate engineering software\""
+  summary: "Hedge removed in title and summary. Unit 42 (https://unit42.paloaltonetworks.com/cyberav3ngers-ics-attacks/) says: \"The attacks connected to exposed PLCs, likely via standard engineering workstation software suites rather than custom malware.\" and \"could enable connections to exposed OT devices using legitimate industrial communication protocols\". Restore the hedge (likely / could) in title and summary; the body already hedges."
+- code: F3
+  category: claim-not-supported
+  section: threat
+  item: "2026-12-01/unit42-cyberav3ngers-tgr-sta-1128-vps-staging-exposed-plcs"
+  url_or_quote: "Take every PLC, HMI and engineering workstation off public routing, use out-of-band management with multi-factor authentication where remote access is needed, and confirm controller logic matches a known-good copy ([Unit 42, 2026-11-30]"
+  summary: "(low confidence) Citation ends a three-part recommendation. Unit 42 recommends only \"Remove PLCs, HMIs and engineering workstations from public internet routing. Use out-of-band management with strict MFA controls\"; it does not recommend comparing controller logic with a known-good copy. Split the sentence or drop the citation from the third clause."
+- code: F3
+  category: claim-not-supported
+  section: update 2026-12-01T04:40:56Z
+  item: "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline"
+  url_or_quote: "It also asked N-able on 2026-11-25 whether CVE-2026-129271, the patch-management local privilege escalation listed under Hotfix 3, duplicates it, and its page records no answer ([Rapid7, 2026-11-30]"
+  summary: "(low confidence) Rapid7 page states only: \"November 25, 2026: Rapid7 requests clarity on whether CVE-2026-129271 (Published Nov 17) is a duplicate of CVE-2026-125958\". That 129271 is listed under Hotfix 3 is true per N-able's HF3 release notes (https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/) but not on the cited Rapid7 page; add the N-able citation."
+- code: F4
+  category: hallucinated-fact
+  section: update 2026-12-01T04:40:56Z
+  item: "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline"
+  url_or_quote: "Until N-able names a fixed build, any N-central administrator account is a path to root on the appliance, so the administrator and service credentials the platform holds need the same protection as the server itself."
+  summary: "(low confidence) Uncited flat assertion about current builds. Rapid7 demonstrated the PoC only on 2026.3.1.10, says N-able \"has not confirmed if remediation is available or not\" and tells customers to \"contact their N-able support representative for further clarity on their exposure\"; N-able's own CNA record (EUVD-2026-122957) says \"This issue affects N-central: through 24.6.1\". Hedge to the builds Rapid7 tested and state that exposure of current builds is unconfirmed."
+- code: F9
+  category: surface-contradiction
+  section: cves[CVE-2026-125958]
+  item: "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline"
+  url_or_quote: "affected: \"N-central appliances that accept an .nsp update package from an authenticated administrator; Rapid7 demonstrated the chain on 2026.3.1.10 and names no fixed build (CVSS 4.0 per Rapid7)\""
+  summary: "(low confidence) Sources disagree on the affected range and the entry picks one silently. Rapid7: PoC against a vulnerable 2026.3.1.10 appliance. N-able CNA record via https://euvdservices.enisa.europa.eu/api/search?text=CVE-2026-125958 (EUVD-2026-122957): \"This issue affects N-central: through 24.6.1\" (product_version \"0 <=24.6.1\"). The sibling rows quote the CNA wording; add a Contradiction line or the CNA wording here."
+- code: F3
+  category: claim-not-supported
+  section: threat
+  item: "2026-12-01/react2keys-react2shell-credential-harvest-cloudsek"
+  url_or_quote: "**Exposure:** an internet-facing app that supports React Server Components on 19.0 to 19.2.0 ... ([React Team, 2025-12-03]"
+  summary: "(low confidence) react.dev lists four discrete affected versions: \"19.0, 19.1.0, 19.1.1, and 19.2.0\" with fixes 19.0.1, 19.1.2, 19.2.1. The range \"19.0 to 19.2.0\" numerically includes the fixed 19.0.1 and 19.1.2, so a reader checking a lockfile could misread a patched build as exposed. List the four versions as the advisory does (the cves[].affected field already does)."
+- code: F8
+  category: needs-more-research
+  section: threat
+  item: "2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol"
+  url_or_quote: "a second advisory, VDE-2026-171, adds two unauthenticated denial-of-service flaws in the TCP and UDP network stack of CODESYS Control RTE (CVSS 3.1 7.5 each)"
+  summary: "(low confidence) The entry names VDE-2026-171 but not VDE-2026-170, published the same day (https://www.certvde.com/en/advisories/VDE-2026-170/): CVE-2026-127167 (CVSS 3.1 7.2, authenticated high-privileged remote code execution in CmpLinuxRTDiag) and CVE-2026-127168, affecting exactly the Linux and PLC-vendor runtimes whose fix waits for 4.24.0.0. One clause would complete the picture of what the December release closes."
+- code: F11
+  category: editorial-advisory
+  section: frontmatter
+  item: "2026-12-01/unit42-cyberav3ngers-tgr-sta-1128-vps-staging-exposed-plcs"
+  url_or_quote: "sourcing_note: \"...the access pattern matches the joint advisory AA26-097A that an earlier entry covers, which is why the claims are carried at this confidence.\""
+  summary: "Advisory. 'an earlier entry covers' points into the store and 'which is why the claims are carried at this confidence' is composition rationale; sourcing_note should be two sentences of provenance (Unit 42's own telemetry, produced with Siemens ProductCERT, single lab)."
+- code: F11
+  category: editorial-advisory
+  section: frontmatter
+  item: "2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol"
+  url_or_quote: "sources[1]: https://www.certvde.com/en/advisories/VDE-2026-171/ role: corroborating"
+  summary: "Advisory. VDE-2026-171 (two TCP/UDP denial-of-service flaws in CODESYS Control RTE) carries no fact about CVE-2026-127148, so it corroborates nothing about the finding; it is cited only for the aside. Consider dropping it from sources[] or leaving it as related context only."
+- code: F11
+  category: editorial-advisory
+  section: techniques
+  item: "2026-12-01/react2keys-react2shell-credential-harvest-cloudsek"
+  url_or_quote: "techniques: [T1190, T1595.002, T1596.003, T1552.001, T1552.005, T1528, T1078.004, T1098.004, T1213.003, T1041]"
+  summary: "Advisory. CloudSEK states \"Prototype pollution makes the server execute attacker JavaScript inside the live Node.js process\"; T1059.007 (JavaScript, active in the pin) is not mapped."

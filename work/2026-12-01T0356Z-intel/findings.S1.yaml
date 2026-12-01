@@ -1,0 +1,453 @@
+# work/2026-12-01T0356Z-intel/findings.S1.yaml
+# S1 — Active threats & trending vulnerabilities. Window: 26 h (2026-11-30T01:56Z .. 2026-12-01T04:30Z); rotation records swept to their own lookback_hours.
+domain: S1
+run_id: 2026-12-01T0356Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-01T03:58:30Z
+ended_at: 2026-12-01T04:30:17Z
+duration_seconds: 1907
+self_telemetry:
+  webfetch_calls: 5
+  websearch_calls: 14
+  bridge_fetches: 100   # approximate: fetch_source.py feed/extract/url/cisa-kev/enisa-euvd/msrc/ncsc-*/cert-fr/bsi calls
+# Standing answer to the four specific leads
+lead_dispositions:
+  - lead: "1 Atlassian Data Center critical advisory scheduled for 2026-12-01"
+    status: "NOT LANDED at 2026-12-01T04:30Z. Atlassian's community post (last update 2026-11-25) says the critical advisory comes 'Tuesday December 1, 2026 by end of day PT', i.e. no earlier than about 2026-12-02T08:00Z. No December bulletin is indexed and none was found on confluence.atlassian.com / community.atlassian.com. Confluence 11.1.0 'to follow next week' per the same post. Re-check on the next fire; ships as an update-of on 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce when it lands."
+  - lead: "2 TYPO3 CVE-2026-125160 and Rejetto HFS CVE-2026-61500 KEV records"
+    status: "KEV record fields unchanged (knownRansomwareCampaignUse: Unknown for both; dueDate 2026-12-14 and 2026-12-03; HFS forensicTriage Yes, TYPO3 No). No exploitation-status or ransomware-flag change, so no change-driven item. HOWEVER neither covered entry records the KEV listing itself (grep of both entry files finds no KEV/CISA mention), so two small update-of items are returned as borderline."
+  - lead: "3 advisories revised after publication that covered entries cite"
+    status: "Revised in window: Cisco cisco-sa-nginx-nov-2026 now v1.7 (2026-11-30; entry body at v1.6), Cisco cisco-sa-nov2026-java-rce now v1.5 (2026-11-30; entry at v1.4), Fortinet FG-IR-26-278 (not-impacted list updated 2026-11-30). Spot check of 31 vendor primaries cited by covered entries (Splunk SVD-2026-1103, Broadcom VMSA-2026-0011/0009, Mitel MISA-2026-0012/0013, Synology SA_26_21/26_13, PAN CVE-2026-109618 JSON timeline, SEPPmail, FreeRADIUS, GeoServer, Drupal, TYPO3, nginx.org, Puppet, Ruby, Apache httpd, Siemens SSA-045512 and others): no 2026-11-30 / 2026-12-01 revision dates found. PAN CVE-2026-109618 timeline ends 2026-10-29."
+  - lead: "4 scheduled multi-product releases in the window"
+    status: "None scheduled inside 2026-11-30..2026-12-01: Microsoft Patch Tuesday is 2026-12-08, Oracle CPU/CSPU was 2026-11-17, SAP Patch Day was 2026-11-10 (covered), Android bulletin for December not published yet (guessed slug 404, not cited), Chrome/Firefox/Apple pages show nothing newer than 2026-11-27 / 2026-11-24 / 2026-11-18. The only vendor batch in window is CERT@VDE's CODESYS batch (VDE-2026-169/170/171, 2026-11-30) and the Joomla 5.4.11/6.2.1 core release (2026-11-24, ten low-probability XSS/disclosure advisories, dropped). MSRC: no first-party CVE revised or published in window; 111 revised rows are third-party Azure Linux/Mariner CVEs, none flagged exploited or publicly disclosed."
+# Items considered and dropped (with reason) so the next agent does not repeat them
+dropped:
+  - "Apache Struts S2-079..S2-088 (bulletins 2026-11-20, CERT-FR relay 2026-11-30, BSI WID-SEC-2026-4847): maximum rating Low/Moderate; the only RCE (S2-081, Bean Validation plugin, moderate, Struts 7 default not affected); no PoC or exploitation; source older than window."
+  - "Erlang/OTP TLS 1.2 client accepts unsigned ServerKeyExchange (CVE-2026-124286, GHSA-7mff-v332-665j, CVSS 9.1, fixed 29.0.3 / 28.5.0.9 / 27.3.4.14): needs adversary-in-the-middle position, TLS-client side only, no exploitation, EPSS 0.0037; THN relay 2026-11-30 of an advisory from the prior week."
+  - "RubyGems.org registry flaw GHSA-7h7w-m82c-x2xg (CVSS 9.0, no CVE): fixed on the hosted service, 'Gem users: nothing', no evidence of exploitation; only self-hosters act."
+  - "WP Rocket CVE-2026-125812 (BleepingComputer 2026-11-30) and Cacti 4HTTP2SHELL (SecurityWeek 2026-11-30): re-reports of exploitation already carried by 2026-11-29/wp-rocket-... and 2026-11-28/cacti-1-2-31-... Only new facts are request-volume counts (Patchstack 25,000+ blocked requests; Previdian about 1,800 attempts), a vendor advisory plus helper plugin for WP Rocket, and the Cacti GHSA-5x85-g4vc-gq53 already in the entry; no delta worth a record."
+  - "FreeIPA cluster published 2026-11-30 in Red Hat CVE records (CVE-2026-108122 all-zero ipaNTHash pass-the-hash, only with NT hash generation disabled plus AD trust; CVE-2026-107934 host-to-domain-admin via whitespace-padded principal, needs a controlled service principal, Red Hat lists no mitigation; CVE-2026-90958 SMB/NTLM lockout bypass with AD trust): preliminary Red Hat records, no fixed-build or advisory page reached, preconditions, no exploitation. Revisit when an RHSA/FreeIPA release names fixed builds."
+  - "Red Hat OpenShift CVE-2026-140094 (TemplateInstance forged groups, CVSS 9.9, authenticated self-provisioner): published 2026-12-01T01:39Z, authenticated, no exploitation."
+  - "EUVD 9.0+ batch 2026-11-29..12-01 (69 records): remainder is VulDB-style consumer router/IoT rows (D-Link, Tenda, TOTOLINK, TRENDnet), dev libraries (Vite dev server, websocket-driver, cross-spawn, PyTables, Jupyter MCP, Tinyauth, mysql2), Apache Unomi GraphQL (off by default), Reprise License Manager CVE-2026-119224 (unauth stack overflow, no exploitation), Dell Secure Connect Gateway (local), Absolute Host Group Updater (EOL tool); none exploited, none with public PoC, none with a public-sector exposure class."
+  - "Joomla Easy File Uploader CVE-2026-107904 (VulnCheck 2026-11-25): unauthenticated upload to RCE on a third-party extension, no exploitation, outside the 26 h window and below the bar."
+  - "Wireshark 4.6.10 / 4.4.20 dissector advisories wnpa-sec-2026-111..149: crash, loop, leak class on crafted captures; only the bundled Brotli fix is folded into the Brotli update-of item."
+  - "Siemens Mendix OIDC Provider (NCSC-NL NCSC-2026-0528, SSA-545865): session hijack needs access to the production environment, probability medium; GLPI 11.0.12 / 12.0.1 (XSS, privilege escalation); ABB Relion WID-SEC-2026-4875; Hex.pm CVE-2026-129514 (exploited 2026-11-23 against hex.pm itself, vendor-fixed in 20 minutes, incident disclosed 2026-11-24; S4 territory, no user patch action beyond Hex client update); Unit 42 CyberAv3ngers report (2026-11-30, covered by 2026-07-24/cyberav3ngers-plc-aa26-097a-schneider-siemens-expansion and 2026-07-29 entries; S3 to judge any delta); Durov claim about mass iPhone compromise (single social-media claim, no vendor confirmation; iOS kit chains already covered by 2026-10-28/deadtag-... and 2026-11-05/apt29-... entries)."
+  - "WatchGuard Dimension 2.3.2 batch (WGSA, 2026-11-19, includes unauthenticated log-collection RCE CVE-2026-86130 at 9.3): previously borderline-dropped on 2026-11-20/22/24, no new facts, outside lookback."
+  - "Fortinet PSIRT feed: newest new advisory 2026-11-20 (FG-IR-26-279 nginx, already folded); monthly release 2026-11-10 is outside the window. Palo Alto: newest bulletin 2026-11-24. watchTowr: feed newest 2026-11-05, intelligence page newest 2026-11-22. All inside covered ground."
+items:
+  - title: "N-able N-central: Rapid7 discloses CVE-2026-125958, an unsigned upgrade-package flaw that takes an administrator to root, with a public proof of concept that chains it with CVE-2026-86206 and CVE-2026-86207 into unauthenticated root code execution; N-able's advisory lists no resolution"
+    sources:
+      - { url: "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages", publisher: "Rapid7 (Stephen Fewer)", date: "2026-11-30", role: "primary" }
+      - { url: "https://github.com/sfewer-r7/n-central-rce-chain", publisher: "Rapid7 proof-of-concept repository (sfewer-r7/n-central-rce-chain)", date: "2026-11-27", role: "corroborating" }
+    discovery_trace: "first seen at: Rapid7 blog feed (bridge feed https://www.rapid7.com/blog/rss/, item 'CVE-2026-125958: N-able N-central Privilege Escalation via Unsigned Upgrade Packages', 2026-11-30T14:00Z) → primary: Rapid7 post URL https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages (extract) → pivot: PoC repository https://github.com/sfewer-r7/n-central-rce-chain (extract). N-able's own advisory page (me.n-able.com security-advisory aArVy0000002ixpKAA) is a Salesforce SPA and returned no content on any transport, so the vendor statement is carried only as Rapid7 relays it."
+    summary: |
+      Facts (Rapid7, the discoverer, 2026-11-30): CVE-2026-125958 (CWE-494, CVSS 4.0 7.5, AV:N/AC:H/PR:H) is a package-authenticity flaw in the N-central upgrade worker. An authenticated N-central administrator uploads an .nsp update package (a zstd archive) to the endpoint /dms/rest/nac/version-management/uploadNsp and starts it through /dms/rest/nac/version-management/upgrade; the script /opt/nable/var/ncsai/scripts/ManageVersionChild.sh checks the archive against a .sha2 file taken from the same untrusted package, never verifies a vendor signature, extracts n-central-upgrade/upgrade.sh and starts it as root through systemd-run, so a crafted package gives code execution as root on the appliance. Rapid7 published a proof of concept (repository sfewer-r7/n-central-rce-chain) that chains it with CVE-2026-86206 (access-control bypass) and CVE-2026-86207 (authentication bypass), both disclosed with vendor updates on 2026-09-08 and fixed in N-central 2026.3 Hotfix 3 (2026.3.1.13), into unauthenticated root code execution, demonstrated against a 2026.3.1.10 appliance. Claims relayed by Rapid7: N-able published an advisory and CVE record for CVE-2026-125958 on 2026-11-10 but lists no resolution; a third party had already published the same primitive (script nsp_root_rce.py) in the 2026-11-08/09 N-central disclosure; on 2026-11-25 Rapid7 asked N-able whether CVE-2026-129271 (patch-management local privilege escalation, published 2026-11-17) duplicates it, and no answer is cited. Assessment (mine, from the stated mechanism): the first two flaws of the chain are patched, so the unauthenticated chain is closed on patched builds, but the root step is open to anyone who reaches administrator by any other route, including the 4EverAble2Shell Axis chain the covered entry tracks; treat N-central administrator access as root-equivalent until N-able names a fixed build.
+    region_nexus: "global; N-central is an MSP/IT-department RMM platform, so exposure runs through outsourced IT providers of public bodies"
+    primary_sector_nexus: "indirect (RMM platform used by managed service providers and internal IT departments serving public administrations)"
+    sector: "technology"
+    cves: [CVE-2026-125958, CVE-2026-86206, CVE-2026-86207]
+    techniques: [T1190, T1068, T1059.004]
+    affected_products: ["N-able N-central"]
+    entity_keys: ["product:n-able-n-central", "incident:n-able-n-central-able2shell-disclosure-2026-11"]
+    new_entities: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline"
+    suggested_classification: { reliability: B, credibility: 2 }
+    evidence:
+      - quote: "An unauthenticated attacker can chain CVE-2026-86206 and CVE-2026-86207 (Remediated via N-central 2026.3 Hotfix 3) with CVE-2026-125958 to achieve RCE with root privileges on an affected appliance."
+        attribution: "Rapid7"
+        source_url: "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages"
+      - quote: "This script checks the uploaded zstd archive against a .sha2 file taken from the same untrusted package"
+        attribution: "Rapid7"
+        source_url: "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages"
+      - quote: "N-central customers are advised to update their N-central deployment to the latest available version and to contact their N-able support representative for further clarity on their exposure to CVE-2026-125958."
+        attribution: "Rapid7"
+        source_url: "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages"
+    extended_notes: |
+      Exposure: any N-central server whose web interface an attacker can reach with administrator rights; the version-management endpoints are the two paths named above. Detection (telemetry class first): web and application access logs on the N-central server for POSTs to the uploadNsp and upgrade endpoints from administrator sessions outside a planned change window; on the appliance, a transient systemd unit named nos-upgrade (the unit name in Rapid7's excerpt) or an upgrade.sh child tree started outside a scheduled upgrade, and unexpected .nsp files in the upgrade temp folder. These are derived from the quoted mechanism, not from a vendor detection guide. Post-patch compromise check: patching 2026.3 Hotfix 3 or later closes the first two chain links only; review administrator accounts, API tokens and uploads made while the Legacy API was reachable, as the covered entry already advises. Hardening lever: restrict the N-central management interface to the management network, remove standing administrator sessions, and ask N-able for the fixed build of CVE-2026-125958. Triage: a legitimate N-able upgrade also writes an .nsp and starts a systemd upgrade unit, so the discriminators are who uploaded it (a named administrator, a change ticket), the package origin (downloaded by the appliance from N-able versus uploaded through the REST endpoint) and timing.
+  - title: "CODESYS Control runtime, CERT@VDE VDE-2026-169: unauthenticated remote code execution through the CODESYS online protocol (CVE-2026-127148, CVSS 3.1 9.8); Windows and RTE builds fixed in 3.5.22.50, the Linux/ARM and PLC-vendor SL runtimes wait for 4.24.0.0 planned for December 2026; no exploitation or public exploit reported"
+    sources:
+      - { url: "https://www.certvde.com/en/advisories/VDE-2026-169/", publisher: "CERT@VDE (CODESYS GmbH advisory 2026-17, VDE-2026-169)", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.certvde.com/en/advisories/VDE-2026-170/", publisher: "CERT@VDE (CODESYS advisory 2026-18, VDE-2026-170, Linux/QNX adaptation layer)", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.certvde.com/en/advisories/VDE-2026-171/", publisher: "CERT@VDE (CODESYS advisory 2026-19, VDE-2026-171, Control RTE network stack)", date: "2026-11-30", role: "primary" }
+      - { url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4876", publisher: "BSI CERT-Bund (WID-SEC-2026-4876)", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-138145", publisher: "ENISA EUVD (EUVD-2026-138145)", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd, URL https://euvdservices.enisa.europa.eu/api/search?fromScore=9&toScore=10&fromDate=2026-11-29&toDate=2026-12-01&page=0&size=100 (record EUVD-2026-138145, CVE-2026-127148, assigner CERTVDE) → primary: CERT@VDE https://www.certvde.com/en/advisories/VDE-2026-169/ (url --direct, raw HTML with CVE rows and remediation) → pivots: companion advisories VDE-2026-170 and VDE-2026-171 from the CERT@VDE listing https://certvde.com/en/advisories/ → corroborating: BSI WID-SEC-2026-4876 (bsi-rss item '[NEU] [hoch] CODESYS: Mehrere Schwachstellen', CSAF via bsi-csaf) which lists the same nine CVEs and the three VDE pages. The CODESYS GmbH advisory PDFs (Advisory2026-17/18/19) were not reachable by search or fetch; CERT@VDE is the coordinating CNA."
+    summary: |
+      Facts (CERT@VDE, 2026-11-30 11:00 UTC; the CODESYS GmbH advisories 2026-17, -18 and -19 are mirrored there): the CmpChannelMgr and CmpChannelMgrEmbedded components of the CODESYS Control runtime perform improper length checking on online service packets, an out-of-bounds write (CWE-787, CVE-2026-127148, CVSS 3.1 9.8; EUVD shows CVSS 4.0 9.3). A specially crafted packet sent through the CODESYS online protocol lets an unauthenticated remote attacker execute arbitrary code on the controller. The same advisory lists CVE-2026-127149 (CmpRedundancy authorization, CVSS 7.1, a low-privileged authenticated attacker can change redundancy settings and make redundant PLCs stop controlling the process), CVE-2026-127147 (CmpSettings integer underflow, 6.5, authenticated denial of service), CVE-2026-127150 (CmpOpenSSL path traversal, 5.5, high-privileged) and CVE-2026-127146. VDE-2026-170 adds two Linux and QNX adaptation-layer flaws (CVE-2026-127167, CVSS 7.2, authenticated high-privileged code execution; CVE-2026-127168, 4.3, memory disclosure from a log file) and VDE-2026-171 two unauthenticated TCP/UDP denial-of-service flaws in CODESYS Control RTE (CVE-2026-127169 and CVE-2026-127170, 7.5 each). Affected: CODESYS Control RTE (SL), RTE (for Beckhoff CX) SL, Control Win (SL), Gateway, Edge Gateway for Windows, HMI (SL), OPC DA Server SL, PLCHandler, Runtime Toolkit, Embedded Target Visu Toolkit, Remote Target Visu, Safety SIL2 and the Development System 3 simulation runtime from 3.0.0.0 below 3.5.22.50 (fixed in 3.5.22.50), and the Linux/ARM-based SL runtimes (Control for BeagleBone, emPC-A/iMX6, IOT2000, Linux ARM, Linux, PFC100, PFC200, PLCnext, Raspberry Pi, WAGO Touch Panels 600, Virtual Control SL, Edge Gateway for Linux, TargetVisu for Linux SL) from 3.5.0.0 below 4.24.0.0, where the fixed release 4.24.0.0 is, per the advisory, planned for December 2026 and therefore not yet available. Mitigation per CERT@VDE: restrict network access to the CODESYS online protocol services with firewalls and segmentation, allow only trusted systems, never expose the devices to the Internet, use VPN with strong authentication for remote access. Credit: Felix Eberstaller (Limes Security / QuellSec) and Luca Borzacchiello (Nozomi Networks) for the code-execution advisory, ABB for the RTE denial-of-service flaws. No source reports exploitation, a public proof of concept or scanning; EPSS for CVE-2026-127148 is 0.0097 (FIRST, 2026-11-30). Assessment (mine): the CODESYS runtime is embedded in controllers from many vendors, so asset owners may not know they run it; the pre-authentication network RCE is the reason to inventory now, while the unavailable fix for the Linux-based runtimes makes segmentation the only control for those devices until December.
+    region_nexus: "global; CERT@VDE (Germany) coordinated, vendor CODESYS GmbH (Germany); runtime sits in building automation, water, energy and machine controllers across Europe"
+    primary_sector_nexus: "indirect (OT controllers in building automation, water and energy utilities that public bodies operate or outsource)"
+    sector: "energy"
+    cves: [CVE-2026-127148, CVE-2026-127149, CVE-2026-127147, CVE-2026-127150, CVE-2026-127146, CVE-2026-127167, CVE-2026-127168, CVE-2026-127169, CVE-2026-127170]
+    techniques: [T1190]
+    affected_products: ["CODESYS Control RTE (SL)", "CODESYS Control Win (SL)", "CODESYS Control for Linux SL", "CODESYS Control for PFC200 SL", "CODESYS Control for PLCnext SL", "CODESYS Control for Raspberry Pi SL", "CODESYS Gateway", "CODESYS Development System 3"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:codesys-control-runtime", type: product, name: "CODESYS Control runtime system", aliases: ["CODESYS Control", "CODESYS V3 runtime", "CODESYS Control SL"], summary: "Vendor-independent IEC 61131-3 PLC runtime from CODESYS GmbH embedded in controllers from many manufacturers (WAGO, PLCnext, Beckhoff CX RTE and others); advisories are coordinated by CERT@VDE (CERT@VDE, 2026-11-30)." }
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: new
+    suggested_classification: { reliability: A, credibility: 2 }
+    borderline: true
+    borderline_reason: "Pre-authentication network RCE at 9.8 in a runtime embedded across OT vendors, with fixed builds for the Linux/ARM variants still unreleased; but no exploitation, PoC or scanning reported and the online-protocol listener is normally segmented. Main agent to decide between a notable entry and a drop; BSI relay and EUVD record both derive from the CERT@VDE CNA record, so corroboration is not independent."
+    evidence:
+      - quote: "Multiple vulnerabilities in the affected products allow an unauthenticated remote attacker to execute arbitrary code by sending specially crafted online service requests via the CODESYS online protocol."
+        attribution: "CERT@VDE"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-169/"
+      - quote: "By sending a specially crafted packet, an unauthenticated remote attacker can exploit this flaw to execute arbitrary code on the affected product."
+        attribution: "CERT@VDE"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-169/"
+      - quote: "Restrict network access to the CODESYS online protocol services using firewalls and network segmentation."
+        attribution: "CERT@VDE"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-169/"
+    extended_notes: |
+      Exposure: any device or engineering station running a CODESYS V3 runtime below the fixed versions, identified from the vendor's product list; the Development System 3 simulation runtime is also affected. How a defender tells: read the runtime version in the CODESYS Development System or the PLC vendor's firmware inventory, then check which hosts answer the CODESYS online protocol from outside the control segment (the advisory gives no port numbers; do not infer them). Detection (telemetry class): network flow or firewall logs for connections to controllers from hosts that are not engineering workstations or gateways; PLC or runtime crash/restart events and watchdog resets (the out-of-bounds write may crash before it executes code); on Windows-based runtimes, unexpected child processes of the runtime service. Post-patch check: none stated; rebuild trust by comparing the controller application checksum with the engineering project after any suspected reach. Hardening lever: segmentation plus an allow-list in front of the online protocol, vendor firmware update when 4.24.0.0-based builds ship. Triage: legitimate engineering connections come from known engineering stations during maintenance; a code-execution attempt is a short malformed online-service exchange from an unlisted host followed by a runtime restart.
+  - title: "RabbitMQ 4.2.9 to 4.2.12, 4.3.3 to 4.3.7 and 4.4.0: the management plugin's OAuth2 token-endpoint proxy needs no authentication, so an anonymous caller can obtain an administrator-scoped token usable on the management API and AMQP when a management client secret is configured; fixed in 4.4.1 and 4.3.8 (4.2.13 only through Broadcom), CVE pending (GHSA-cfvg-5q96-8mhm, CVSS 4.0 9.1)"
+    sources:
+      - { url: "https://github.com/rabbitmq/rabbitmq-server/security/advisories/GHSA-cfvg-5q96-8mhm", publisher: "RabbitMQ project (GitHub security advisory GHSA-cfvg-5q96-8mhm)", date: "2026-11-27", role: "primary" }
+      - { url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39853", publisher: "Broadcom VMware Tanzu (TNZ-2026-1245)", date: "2026-11-27", role: "primary" }
+      - { url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1641/", publisher: "CERT-FR (CERTFR-2026-AVI-1641)", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/11/critical-rabbitmq-oauth2-flaw-could.html", publisher: "The Hacker News", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: THN feed (bridge feed https://feeds.feedburner.com/TheHackersNews, item 'Critical RabbitMQ OAuth2 Flaw Could Grant Admin Access Without Credentials', 2026-11-30T17:53Z) → CERT-FR avis feed (bridge cert-fr avis-recent, CERTFR-2026-AVI-1641, 2026-11-30) → primary: GitHub advisory https://github.com/rabbitmq/rabbitmq-server/security/advisories/GHSA-cfvg-5q96-8mhm (extract) → vendor: Broadcom Tanzu advisory 39853 https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39853 (extract)."
+    summary: |
+      Facts (RabbitMQ project advisory 2026-11-27, Broadcom TNZ-2026-1245 of the same day): the RabbitMQ management plugin registers the OAuth2 token-endpoint proxy at /js/oidc-oauth/token-endpoint/<resource-server-id> without a caller-authentication check (the module lacks the is_authorized callback), reads the unauthenticated request body, appends the configured management.oauth_client_secret to requests that carry none and relays every other form parameter, including scope, to the identity provider. On a deployment that follows the documented OAuth2 management setup and has a client secret configured, an anonymous POST with grant_type=client_credentials (or password) therefore returns a signed token with attacker-chosen scope; against a permissive provider the token carries administrator rights and is accepted by the management API and, in the SASL PLAIN password position, by the AMQP 0-9-1 listener. Broadcom lists affected versions 4.2.9 to 4.2.12, 4.3.3 to 4.3.7 and 4.4.0 including +hotfix.1 builds, says RabbitMQ 4.1 and earlier do not contain the proxy, and says fixes are not backported: 4.3.8, 4.4.1 and 4.2.13. The project rates it Critical (CVSS 4.0 9.1, AV:N/AC:L/AT:P/PR:N); no CVE exists yet. Only deployments with OAuth2 enabled for the management plugin, a client secret set and an attacker-reachable management port (15672 by default) are exposed. THN reports that the researcher (shanz0ng) minted an administrator token on the official 4.4.0 management image, created a persistent administrator account and logged in over AMQP, that 4.4.1 and 4.3.8 have been available since 2026-11-16, that community support for the 4.2 line ended on 2026-07-31 so 4.2.13 comes only through Broadcom, and that the advisory gives no way to find out whether tokens were already minted. No source reports exploitation. Workarounds from the vendor: delete management.oauth_client_secret (which can break identity providers that need it for login or refresh) or require authentication in front of the management port. Assessment (mine): the exposure is narrow (specific OAuth2 setup, management port reachable) but the impact is full broker takeover, so message brokers carrying citizen or inter-agency data warrant a configuration check.
+    region_nexus: "global; message broker used inside application back ends, CERT-FR relayed it"
+    primary_sector_nexus: "indirect (integration back ends of e-government and emergency-service applications)"
+    sector: "technology"
+    cves: []
+    techniques: [T1190, T1550.001]
+    affected_products: ["RabbitMQ", "VMware Tanzu RabbitMQ", "VMware Tanzu RabbitMQ on Kubernetes"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:rabbitmq", type: product, name: "RabbitMQ", aliases: ["VMware Tanzu RabbitMQ", "Tanzu RabbitMQ"], summary: "Open-source AMQP message broker (Broadcom/VMware Tanzu) with a management plugin and OAuth2 login; advisory GHSA-cfvg-5q96-8mhm covers an unauthenticated token-endpoint proxy (RabbitMQ project, 2026-11-27)." }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    suggested_classification: { reliability: A, credibility: 2 }
+    borderline: true
+    borderline_reason: "Pre-authentication and critical, with the exploit request described step by step in the advisory, but no exploitation reported, a CVE not yet assigned and exposure limited to the OAuth2-management-with-secret configuration on a reachable management port. Main agent to weigh against the strict gate."
+    evidence:
+      - quote: "The OAuth2 token-endpoint proxy in the RabbitMQ management plugin does not require authentication."
+        attribution: "Broadcom VMware Tanzu"
+        source_url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39853"
+      - quote: "Fixes are not backported: earlier versions must upgrade to a fixed version."
+        attribution: "Broadcom VMware Tanzu"
+        source_url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39853"
+      - quote: "Patching narrows what the proxy relays but does not undo earlier abuse: an administrator account created through the flaw is not removed by the update."
+        attribution: "The Hacker News"
+        source_url: "https://thehackernews.com/2026/11/critical-rabbitmq-oauth2-flaw-could.html"
+    extended_notes: |
+      How a defender tells they are exposed: management plugin and rabbitmq_auth_backend_oauth2 enabled, management.oauth_client_secret present in the broker configuration, and the management port reachable from untrusted hosts. Detection (telemetry class): management HTTP access logs for unauthenticated POSTs to the token-endpoint path, broker audit logs for new users or permission changes, AMQP connection logs showing administrator logins with token passwords from unfamiliar hosts, identity-provider logs for client_credentials grants issued to the broker's client from the broker's address with unusual scopes. Post-patch compromise check (THN, advisory): review the user list for administrator accounts nobody created, since the update does not remove them. Hardening: remove the client secret where the provider allows it or put authentication in front of port 15672.
+  - title: "TYPO3 CVE-2026-125160 (TYPO3-CORE-SA-2026-029, Form Framework information disclosure): CISA adds it to the Known Exploited Vulnerabilities catalog on 2026-11-30 (due 2026-12-14, ransomware use unknown) and ENISA lists exploitation since the same day"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-11-30", role: "primary" }
+      - { url: "https://news.typo3.com/security/advisory/typo3-core-sa-2026-029", publisher: "TYPO3 Association (TYPO3-CORE-SA-2026-029)", date: "2026-11-17", role: "corroborating" }
+      - { url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-126977", publisher: "ENISA EUVD (EUVD-2026-126977)", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev, bridge cisa-kev (catalogVersion 2026.11.30, dateReleased 2026-11-30T19:44Z; CVE-2026-125160 dateAdded 2026-11-30, dueDate 2026-12-14, knownRansomwareCampaignUse Unknown, forensicTriage No, cwes CWE-209) → CISA alert page https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog (WebFetch) → vendor primary: https://news.typo3.com/security/advisory/typo3-core-sa-2026-029 (extract) → ENISA EUVD exploited list (bridge enisa-euvd recent exploited; record fetched by id)."
+    summary: |
+      Facts: CISA added CVE-2026-125160 (TYPO3 CMS, CWE-209) to the Known Exploited Vulnerabilities catalog on 2026-11-30 with a due date of 2026-12-14; the catalogue record names the flaw an unauthenticated information disclosure (error message reveals upload storage paths and lets an attacker work out the public URL of files they upload, potentially enabling cross-site scripting under affected configurations), flags ransomware use as Unknown and does not require forensic triage. TYPO3's own advisory of 2026-11-17 already says the flaw 'is known to be actively exploited' (Form Framework FileUpload/ImageUpload error message discloses the unguessable per-session upload sub-folder; with an uploaded HTML file this becomes cross-site scripting on servers that do not apply the recommended Content-Security-Policy to the form upload target folder); fixed in 10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS and 14.3.12 LTS. ENISA's EUVD record shows exploitation since 2026-11-30 (its own date field) and EPSS 0.0052 (FIRST, 2026-11-30). No actor or victim is named by any source. Delta for the covered entry: the CISA listing, its due date and the unknown ransomware flag; the entry's exploitation statement is unchanged.
+    region_nexus: "global; TYPO3 is a widely deployed CMS in European public-sector web hosting (the covered entry already carries the regional context)"
+    primary_sector_nexus: "direct where TYPO3 hosts public-administration websites"
+    sector: "public-sector"
+    cves: [CVE-2026-125160]
+    techniques: [T1190, T1189]
+    affected_products: ["TYPO3 CMS"]
+    entity_keys: ["product:typo3-cms"]
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-11-18/typo3-core-security-releases-2026-11-17-installer-chain"
+    suggested_classification: { reliability: A, credibility: 1 }
+    borderline: true
+    borderline_reason: "Lead 2 asked for a report only if the KEV record changes exploitation status or the ransomware flag; neither changed. Returned because the covered entry records exploitation (from TYPO3) but not the KEV listing, which for a public-sector CMS adds a federal due date signal. Main agent may drop or record as an internal-flavoured update."
+    evidence:
+      - quote: "based on evidence of active exploitation"
+        attribution: "CISA"
+        source_url: "https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog"
+      - quote: "This vulnerability is known to be actively exploited."
+        attribution: "ENISA EUVD (TYPO3 description)"
+        source_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-126977"
+  - title: "Rejetto HFS CVE-2026-61500 (session forgery through a predictable PRNG, remote code execution via server_code): CISA adds it to the Known Exploited Vulnerabilities catalog on 2026-11-30 with a 2026-12-03 due date and a forensic-triage flag, ransomware use unknown"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-11-30", role: "primary" }
+      - { url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-43505", publisher: "ENISA EUVD (EUVD-2026-43505)", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev, bridge cisa-kev (catalogVersion 2026.11.30; CVE-2026-61500 dateAdded 2026-11-30, dueDate 2026-12-03, knownRansomwareCampaignUse Unknown, forensicTriage Yes, cwes CWE-338, notes point to https://github.com/rejetto/hfs/releases/tag/v3.2.1) → CISA alert page https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog (WebFetch) → ENISA EUVD (bridge enisa-euvd recent exploited, exploitedSince 2026-11-30)."
+    summary: |
+      Facts: CISA added CVE-2026-61500 (Rejetto HTTP File Server 3.0.0 to 3.2.0) to the Known Exploited Vulnerabilities catalog on 2026-11-30; the catalogue record describes an unauthenticated remote attacker recovering the session-cookie signing key from predictable values in login responses, forging an administrator session cookie and executing arbitrary code through the server_code configuration feature, sets the federal due date to 2026-12-03, marks the entry for forensic triage under BOD 26-04 (forensicTriage Yes, unlike the TYPO3 listing of the same day), flags ransomware use as Unknown and notes that the flaw affects an open-source component that could be used by different products. ENISA's EUVD record dates exploitation from 2026-11-30 and gives EPSS 0.0227 (FIRST: 0.0227, percentile 0.84). The fix is Rejetto 3.2.1 (released 2026-07-13, already in the covered entry). The covered entry describes the GreyNoise report of exploitation from 2026-10-02 and does not record the KEV listing or the forensic-triage flag. No new actor or victim information.
+    region_nexus: "global; internet-exposed file servers"
+    primary_sector_nexus: "indirect"
+    sector: "technology"
+    cves: [CVE-2026-61500]
+    techniques: [T1190, T1078]
+    affected_products: ["Rejetto HTTP File Server (HFS)"]
+    entity_keys: ["product:rejetto-hfs"]
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-07-13/rejetto-hfs-session-forgery-prng-rce-cve-2026-61500"
+    suggested_classification: { reliability: A, credibility: 1 }
+    borderline: true
+    borderline_reason: "KEV record shows no change of exploitation status or ransomware flag (lead 2 condition not met); returned only because the covered entry lacks the KEV listing, due date and forensic-triage flag. Likely a priority bump for the existing entry rather than a new section."
+    evidence:
+      - quote: "based on evidence of active exploitation"
+        attribution: "CISA"
+        source_url: "https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog"
+      - quote: "leading to full administrative access and remote code execution via the server_code configuration feature."
+        attribution: "ENISA EUVD (Rejetto HFS description)"
+        source_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-43505"
+  - title: "Java4Shell (CVE-2026-114938) product impact: IGEL UMS and ICG up to 12.15.100 affected, WatchGuard AuthPoint Gateway depends on an administrator-installed JRE, Cisco and Fortinet revised their tables on 2026-11-30, EPSS 0.73, and Atlassian's critical Data Center advisory is still pending for 2026-12-01 end of day PT"
+    lookback: true
+    sources:
+      - { url: "https://kb.igel.com/en/security-safety/current/isn-2026-51-java4shell", publisher: "IGEL Technology (ISN 2026-51)", date: "2026-11-25", role: "primary" }
+      - { url: "https://psirt.watchguard.com/WGSA-2026-0035", publisher: "WatchGuard PSIRT (WGSA-2026-0035)", date: "2026-11-25", role: "primary" }
+      - { url: "https://community.atlassian.com/forums/discussion/3317765/data-center-mitigations-for-cve-2026-114938", publisher: "Atlassian (Data Center mitigations post, 2026-11-25 update)", date: "2026-11-25", role: "primary" }
+      - { url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nov2026-java-rce-eCa6ss9z", publisher: "Cisco PSIRT (cisco-sa-nov2026-java-rce, version 1.5)", date: "2026-11-30", role: "primary" }
+      - { url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-278", publisher: "Fortinet PSIRT (FG-IR-26-278)", date: "2026-11-30", role: "primary" }
+    discovery_trace: "first seen at: igel-kb-security (extract https://kb.igel.com/en/security-safety/current, 'New or Updated' list: ISN 2026-51 first published 2026-11-25) and watchguard-psirt (bridge url https://psirt.watchguard.com/ listing: WGSA-2026-0035, 2026-11-25) → primaries: IGEL ISN 2026-51 page and WatchGuard WGSA-2026-0035 page (extract). Cisco: Cisco PSIRT RSS (bridge feed https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml, item updated 2026-11-30T21:31Z) → advisory page (extract plus url --direct for the revision-history table). Fortinet: fortinet-psirt RSS (https://filestore.fortinet.com/fortiguard/rss/ir.xml, 'Revised on 2026-11-30') → https://fortiguard.fortinet.com/psirt/FG-IR-26-278 (extract). Atlassian: the covered entry's cited community post (extract). EPSS: FIRST API https://api.first.org/data/v1/epss?cve=CVE-2026-114938 (bridge url --direct, date 2026-11-30)."
+    summary: |
+      Facts: (1) IGEL ISN 2026-51 (2026-11-25): the Universal Management Suite (UMS) and IGEL Cloud Gateway (ICG) make heavy use of Base64 and ship an affected Azul Zulu JDK, so UMS and ICG 12.15.100 and lower are affected when the server hosting them runs on an x86-64 CPU with AVX-512 VBMI; IGEL OS Azul Zulu JDK apps from the App Portal are affected too, with reduced risk because the trigger is mostly a server-CPU feature. IGEL gives a CPU check (the avx512f, avx512bw, avx512vbmi and bmi2 flags must all appear), tells customers to keep public Internet access to the servers blocked until mitigated and to add -XX:-UseBASE64Intrinsics to the server JVM options (documented through the heap-size KB articles), and says no public exploitation is known but a general exploit will likely follow soon. (2) WatchGuard WGSA-2026-0035 (2026-11-25): no WatchGuard product includes a vulnerable JRE; the AuthPoint Gateway needs an administrator-installed JRE, so customers update Corretto to 17.0.21.1 or 21.0.13.1, WatchGuard will not ship a Gateway update, and the bundled 32-bit JRE of WatchGuard System Manager is not affected. (3) Cisco's combined advisory is at version 1.5 (2026-11-30: bug ID added for the Intersight Virtual Appliance, fixed-release information updated for several products); Cisco's table shows Catalyst Center not affected, Secure Network Analytics patches planned for 7.6.1, 7.6.0 and 7.5.3 without a date, Secure Workload 4.1 (February 2027), Smart PHY 27.1 (March 2027), Finesse 15.0(1)SU3 (January 2027), and Cisco's PSIRT is aware of proof-of-concept code. (4) Fortinet FG-IR-26-278 records 'Products not impacted list updated' on 2026-11-30: FortiOS, FortiManager, FortiProxy, FortiWeb, FortiNAC, FortiClient EMS and the FortiClient family are listed not impacted, FortiAnalyzer 3750G and VM64 as 'exploit not practically feasible', and about fifty products (FortiAuthenticator, FortiMail, FortiSandbox, FortiSIEM, FortiVoice, FortiSwitch, FortiAP and others) remain under investigation. (5) Atlassian's post (last update 2026-11-25) lists the fixed Data Center builds already in the covered entry, rates the flaw CVSS 9.2 for Data Center, says Confluence 11.1.0 follows 'next week' and that a critical security advisory will be released 'Tuesday December 1, 2026 by end of day PT' (about 2026-12-02T08:00Z): it has not landed. (6) FIRST EPSS on 2026-11-30 is 0.7254 (percentile 0.996), the covered entry carries no EPSS; Tenable relays GreyNoise exploitation attempts (already in the entry), no source reports successful exploitation.
+    region_nexus: "global; IGEL thin-client management and Atlassian Data Center are common in European public administrations"
+    primary_sector_nexus: "direct for IGEL UMS/ICG operators and Atlassian Data Center operators in public bodies"
+    sector: "public-sector"
+    cves: [CVE-2026-114938]
+    techniques: [T1190, T1203]
+    affected_products: ["IGEL Universal Management Suite", "IGEL Cloud Gateway", "WatchGuard AuthPoint Gateway", "Cisco Secure Network Analytics", "Cisco Secure Workload", "Atlassian Jira Data Center", "Atlassian Confluence Data Center"]
+    entity_keys: ["product:watchguard-firebox"]
+    new_entities:
+      - { key: "product:igel-universal-management-suite", type: product, name: "IGEL Universal Management Suite (UMS)", aliases: ["IGEL UMS", "IGEL Cloud Gateway", "ICG"], summary: "Management server for IGEL OS thin clients and its Cloud Gateway; both run an Azul Zulu JDK and are affected by Java4Shell up to 12.15.100 on AVX-512 VBMI hosts (IGEL ISN 2026-51, 2026-11-25)." }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce"
+    suggested_classification: { reliability: A, credibility: 1 }
+    evidence:
+      - quote: "This vulnerability affects the following UMS and ICG versions when server hosting them runs on a x86-64 CPU with AVX-512 VBMI:"
+        attribution: "IGEL Technology"
+        source_url: "https://kb.igel.com/en/security-safety/current/isn-2026-51-java4shell"
+      - quote: "No public exploitation is known."
+        attribution: "IGEL Technology"
+        source_url: "https://kb.igel.com/en/security-safety/current/isn-2026-51-java4shell"
+      - quote: "WatchGuard has reviewed its products and determined that no WatchGuard product includes a vulnerable JRE."
+        attribution: "WatchGuard PSIRT"
+        source_url: "https://psirt.watchguard.com/WGSA-2026-0035"
+      - quote: "As planned, we will be releasing a critical security advisory on Tuesday December 1, 2026 by end of day PT."
+        attribution: "Atlassian"
+        source_url: "https://community.atlassian.com/forums/discussion/3317765/data-center-mitigations-for-cve-2026-114938"
+    extended_notes: |
+      Lead 1 (Atlassian) is answered here: the advisory has not landed; re-check on the next fire. Exposure: IGEL UMS/ICG servers on AVX-512 VBMI CPUs; WatchGuard AuthPoint Gateway hosts with a separately installed JRE; use IGEL's grep of the CPU flags. Detection: as in the covered entry (hs_err_pid crash logs, Base64-alphabet tokens in Authorization headers); for IGEL, UMS or ICG service restarts and JVM crash files.
+  - title: "Wireshark 4.6.10 and 4.4.20 ship Brotli 1.2.1, which fixes the exploited CVE-2026-111497 in the HTTP/HTTP2 decompression path of the analyst tool, together with 39 dissector and file-parser advisories"
+    sources:
+      - { url: "https://www.wireshark.org/docs/relnotes/wireshark-4.6.10.html", publisher: "Wireshark Foundation (4.6.10 release notes)", date: "2026-11-29", role: "primary" }
+      - { url: "https://www.heise.de/news/Dutzende-Sicherheitsprobleme-in-Wireshark-4-6-10-geloest-11542058.html", publisher: "heise online", date: "2026-11-30", role: "corroborating" }
+    discovery_trace: "first seen at: heise security feed (bridge feed https://www.heise.de/security/feed.xml, 'Dutzende Sicherheitsprobleme in Wireshark 4.6.10 gelöst', 2026-11-30T08:35Z) and SANS ISC feed item 'Wireshark 4.6.10 Released' (2026-11-29) → primary: Wireshark 4.6.10 release notes https://www.wireshark.org/docs/relnotes/wireshark-4.6.10.html (extract). Release date 2026-11-29 is taken from the ISC feed item, the release-notes page carries no date."
+    summary: |
+      Facts: Wireshark 4.6.10 (and 4.4.20 for the older series) fixes, in the release notes' words, 'quite a few vulnerabilities': 39 wnpa-sec advisories (2026-111 to 2026-149) on dissector, file-parser and codec crashes, infinite loops and memory leaks plus one SCTP dissector heap disclosure (wnpa-sec-2026-147), which the project ties to an internal review and a recent trend of AI-assisted reports from outside researchers. The Windows and macOS installers now ship Brotli 1.2.1, which fixes CVE-2026-111497, the Brotli decoder flaw CISA lists as exploited since 2026-10-27 (the covered Brotli entry). heise notes that Brotli decompression is active by default when Wireshark analyses HTTP and HTTP/2 traffic and that it is not established whether the flaw can actually yield code execution through Wireshark; Linux users depend on their distribution updating Brotli. Delta for the covered entry: the analyst workstation tool is another carrier of the vulnerable decoder and a fixed installer exists; the entry does not mention Wireshark. EPSS for CVE-2026-111497 is 0.99987 (FIRST, 2026-11-30). No source reports exploitation through Wireshark.
+    region_nexus: "global; SOC and incident-response workstations"
+    primary_sector_nexus: "indirect (analyst tooling used by defenders)"
+    sector: "technology"
+    cves: [CVE-2026-111497]
+    techniques: [T1203, T1204.002]
+    affected_products: ["Wireshark"]
+    entity_keys: ["product:google-brotli"]
+    new_entities:
+      - { key: "product:wireshark", type: product, name: "Wireshark", aliases: [], summary: "Network protocol analyser; 4.6.10 and 4.4.20 (2026-11-29) fix 39 advisories and bundle Brotli 1.2.1 in the Windows and macOS installers (Wireshark release notes, heise, 2026-11-30)." }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo"
+    suggested_classification: { reliability: B, credibility: 2 }
+    borderline: true
+    borderline_reason: "Another carrier of an already-exploited decoder, relevant to SOC readers, but exploitability through Wireshark is not established (heise) and the other 39 advisories are crash-class; may fit as one sentence on the Brotli entry rather than its own record."
+    evidence:
+      - quote: "This release fixes quite a few vulnerabilities."
+        attribution: "Wireshark Foundation"
+        source_url: "https://www.wireshark.org/docs/relnotes/wireshark-4.6.10.html"
+      - quote: "In Wireshark ist die Brotli-Dekomprimierung etwa bei der Analyse von HTTP- und HTTP/2-Verkehr standardmäßig aktiv."
+        attribution: "heise online"
+        source_url: "https://www.heise.de/news/Dutzende-Sicherheitsprobleme-in-Wireshark-4-6-10-geloest-11542058.html"
+      - quote: "Ob sich die Lücke über Wireshark tatsächlich zur Ausführung von Schadcode missbrauchen lässt, ist allerdings nicht belegt."
+        attribution: "heise online"
+        source_url: "https://www.heise.de/news/Dutzende-Sicherheitsprobleme-in-Wireshark-4-6-10-geloest-11542058.html"
+  - title: "nginx2root vendor impact keeps moving: Cisco's advisory reaches version 1.7 on 2026-11-30 and Welotec lists SMART EMS below 3.5.6 and SCEP below 3.2.5 as carrying the vulnerable HTTP/2 stack (CERT@VDE VDE-2026-189)"
+    sources:
+      - { url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s", publisher: "Cisco PSIRT (cisco-sa-nginx-nov-2026, version 1.7)", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.certvde.com/en/advisories/VDE-2026-189/", publisher: "CERT@VDE (Welotec VDE-2026-189)", date: "2026-11-30", role: "primary" }
+    discovery_trace: "first seen at: Cisco PSIRT RSS (bridge feed https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml, 'Vulnerabilities in nginx Affecting Cisco Products: November 2026', updated 2026-11-30T19:55Z) → advisory page (extract; bridge url --direct for the revision-history table: 1.7 'Updated affected products.' 2026-NOV-30, 1.6 2026-NOV-27) → CERT@VDE advisory listing https://certvde.com/en/advisories/ (url --direct) → VDE-2026-189 page."
+    summary: |
+      Facts: Cisco's nginx advisory moved from version 1.6 (2026-11-27, the state in the covered entry) to 1.7 on 2026-11-30 with the note 'Updated affected products'; the extract does not show which rows changed, and the current table lists, among others, Catalyst Center (fixes 3.3.3 and 3.4.1, dates to be determined), Identity Services Engine 3.5 only (3.5 Patch 5, December 2026), Nexus 3000/9000 in standalone NX-OS mode (10.3.11 and 10.5.7 and 10.7.1 in December 2026, 10.4.9 January 2027, 10.6.5 February 2027), AI PODs for Collaboration 1.0.3 (December 2026), Secure Endpoint Private Cloud Appliance PC 4.2.10 (December 2026) and Intersight 1.30.7 and 1.31.f (December 2026); Cisco's PSIRT is aware of proof-of-concept code. CERT@VDE published Welotec's advisory VDE-2026-189 on 2026-11-30: SMART EMS Web Application below 3.5.6 and SCEP below 3.2.5 bundle the nginx HTTP/2 stack affected by CVE-2026-123007 and CVE-2026-123633 (both 8.1), code execution is possible if ASLR is disabled or bypassed, CVE-2026-123633 also needs requests proxied to a backend and few free worker connections; Welotec's mitigation is to restrict access, or put an updated reverse proxy in front that talks only HTTP/1.1 to the containers (proxy_http_version 1.1 for nginx). EPSS on 2026-11-30 (FIRST): CVE-2026-123007 0.4613 (percentile 0.991), CVE-2026-123633 0.2245 (0.982); neither CVE is in KEV and no source reports exploitation.
+    region_nexus: "global; Cisco campus and data-centre estate, industrial gateways"
+    primary_sector_nexus: "direct for Cisco-heavy public-sector networks"
+    sector: "public-sector"
+    cves: [CVE-2026-123007, CVE-2026-123633]
+    techniques: [T1190]
+    affected_products: ["Cisco Catalyst Center", "Cisco Identity Services Engine", "Cisco NX-OS Software", "Welotec SMART EMS", "Welotec SCEP", "NGINX Open Source"]
+    entity_keys: ["product:f5-nginx-open-source", "product:cisco-catalyst-center", "product:cisco-identity-services-engine", "product:cisco-nx-os-software"]
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws"
+    suggested_classification: { reliability: A, credibility: 1 }
+    borderline: true
+    borderline_reason: "Vendor-impact churn on a covered finding (Cisco table revision plus one OT vendor); no exploitation, no change of the update target. Worth at most a short update with the EPSS values and the Welotec line."
+    evidence:
+      - quote: "Two vulnerabilities in the nginx HTTP/2 implementation bundled with SMART EMS and SCEP may allow an unauthenticated remote attacker to corrupt worker memory, disrupt services, or execute arbitrary code."
+        attribution: "CERT@VDE (Welotec)"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-189/"
+      - quote: "Cisco PSIRT is aware that proof-of-concept exploit code is available for the vulnerabilities that are described in this advisory."
+        attribution: "Cisco PSIRT"
+        source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s"
+  - title: "CISA, with the Canadian Cyber Centre, warns that agentic offensive frameworks (ARTEX, Cairn, PentAGI, HexStrike, Cyber Strike AI) are behind numerous incidents at US federal, state, local, tribal and territorial governments and critical-infrastructure operators; guidance stresses exposure reduction and risk-based patching"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks", publisher: "CISA", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.cyber.gc.ca/en/news-events/cyber-threat-actors-increasingly-use-automated-ai-enabled-tools-cyber-attacks", publisher: "Canadian Centre for Cyber Security", date: "2026-11-21", role: "corroborating" }
+      - { url: "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks", publisher: "NCSC-UK", date: "2026-11-24", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-advisories, WebFetch https://www.cisa.gov/news-events/cybersecurity-advisories (listing page 1: 'Defending Against Malicious Use of Agentic Offensive Frameworks', Alert, 2026-11-30; the all.xml feed answers HTTP 403 and the reader pool is out of credit) → primary: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks (WebFetch with outbound links) → pivots from its outbound links: Canadian Cyber Centre advisory and NCSC-UK blog (extract). The alert's other links (FBI Flash 261113, Google GTIG and Microsoft ARTEX posts) are already cited by the covered ARTEX entry (FBI Flash) or belong to S3."
+    summary: |
+      Facts (CISA alert, 2026-11-30, authored with contributions from the Canadian Cyber Centre): threat actors are using agentic offensive frameworks, named ARTEX, Cairn, PentAGI, HexStrike and Cyber Strike AI, LLM-driven tools that automate several intrusion phases; CISA says that as of November 2026 it has responded to numerous incidents linked to them across federal civilian agencies, state, local, tribal and territorial governments and critical-infrastructure organisations, and that the frameworks do not create new attack methods but, in its words, enable actors to 'operate at a greater speed and scale', widening the number of victims and attack paths rather than changing which vulnerabilities are targeted. Recommended measures: reduce Internet exposure, patch by risk under BOD 26-04, phishing-resistant MFA with legacy authentication removed, least privilege, segmentation; detection: centralise logs in a tamper-protected SIEM, watch for high-volume bursts of activity and disabled security tools, scrutinise outbound traffic that departs from baseline; response: rehearse AOF-specific playbooks, pre-authorise containment staff, test forensic evidence preservation on major platforms. The alert names no actor. Corroborating authority reporting: the Canadian Cyber Centre (2026-11-21) says about 46% of the AI-enabled offensive-tool infrastructure it observes is ARTEX, 28% CyberStrikeAI and 14% PentAGI, that it knows of activity against Canadian organisations from servers running ARTEX, ongoing for several months and unattributed, and that ARTEX was copied more than 12,000 times before its developer closed the source on 2026-10-08; NCSC-UK (2026-11-24) reports a marked rise in AI-assisted attacks since September 2026 exploiting familiar weaknesses (credentials committed to repositories, infrastructure-as-code misconfiguration, default credentials or missing authentication, API weaknesses, over-privileged credentials and flat networks) and judges today's frameworks noisy and therefore detectable. Delta for the store: a US authority's attestation of government-sector incidents and the first citation of the Canadian and NCSC-UK publications; the covered ARTEX, BACS and CSIRT-Italia entries carry the earlier FBI, BACS and ACN reporting.
+    region_nexus: "United States and Canada attestation; transferable to Swiss public bodies (BACS entry of 2026-11-25 reports first confirmed agent attacks in Switzerland)"
+    primary_sector_nexus: "direct (government sector incidents are named)"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1595.002, T1190, T1078.001, T1552.001]
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    suggested_classification: { reliability: A, credibility: 1 }
+    borderline: true
+    borderline_reason: "Authority guidance on a topic the store already covers heavily (ARTEX, BACS, CSIRT-Italia, Kudelski, Unit 42, FBI Flash); the new element is the attestation of numerous government incidents and two further authority publications. S2/S3 may return the same alert; main agent to merge into one record."
+    evidence:
+      - quote: "Instead, AOFs enable cyber threat actors to operate at a greater speed and scale"
+        attribution: "CISA"
+        source_url: "https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks"
+      - quote: "Monitor for high-volume bursts of activity and disabled security tools consistent with AOF-enabled compromise."
+        attribution: "CISA"
+        source_url: "https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks"
+      - quote: "The Cyber Centre is also aware of cyber threat activity targeting Canadian organizations from servers running ARTEX."
+        attribution: "Canadian Centre for Cyber Security"
+        source_url: "https://www.cyber.gc.ca/en/news-events/cyber-threat-actors-increasingly-use-automated-ai-enabled-tools-cyber-attacks"
+      - quote: "Since September 2026, the NCSC has seen a marked rise in AI-assisted cyber attacks."
+        attribution: "NCSC-UK"
+        source_url: "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks"
+  - title: "SEPPmail Secure Email Gateway below 15.1.2: NCSC-NL independently relays the eleven fixed flaws and rates them probability medium, damage high, giving the entry a second authority source"
+    sources:
+      - { url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0527", publisher: "NCSC-NL (NCSC-2026-0527)", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://docs.seppmail.com/en/20_revision-history.html", publisher: "SEPPmail revision history", date: "2026-11-24", role: "primary" }
+    discovery_trace: "first seen at: ncsc-nl, bridge ncsc-nl recent 12 (NCSC-2026-0527 '[M/H] Kwetsbaarheden verholpen in SEPPmail Secure Email Gateway', published 2026-11-30T11:18Z) → CSAF via bridge ncsc-nl csaf NCSC-2026-0527 (Dutch Feiten/Interpretaties text, eleven CVE ids CVE-2026-124836 to CVE-2026-124845 and CVE-2026-130637, reference docs.seppmail.com revision history) → vendor primary already in the covered entry."
+    summary: |
+      Facts (NCSC-NL, 2026-11-30, translated): SEPPmail fixed multiple flaws in Secure Email Gateway versions earlier than 15.1.2. NCSC-NL's reading: an LDAP injection lets unauthenticated external attackers inject malicious input into LDAP-based mail-rule queries, which can change policy decisions or leak sensitive LDAP data; insufficient sanitisation of DKIM identities can lead to misleading authentication claims being accepted when DKIM verification and ARC sealing are enabled; a world-writable local configuration socket without authentication lets a local low-privilege attacker run commands as root; authenticated internal attackers can exploit the handling of a stored GINA account address during the restart process. NCSC-NL rates probability medium and damage high and lists the same eleven CVE ids as the covered entry. No exploitation is stated. Delta for the covered entry (which rests on the vendor's revision history alone and already describes the LDAP-filter, DKIM, local-socket and GINA flaws individually): an independent national-authority relay and the authority's probability/damage rating, nothing technical.
+    region_nexus: "Switzerland (Swiss vendor; gateway widely used for encrypted mail in administrations), Netherlands authority relay"
+    primary_sector_nexus: "direct (secure mail gateway used by public bodies)"
+    sector: "public-sector"
+    cves: [CVE-2026-130637, CVE-2026-124836, CVE-2026-124837, CVE-2026-124838, CVE-2026-124839, CVE-2026-124840, CVE-2026-124841, CVE-2026-124842, CVE-2026-124843, CVE-2026-124844, CVE-2026-124845]
+    techniques: [T1190, T1078]
+    affected_products: ["SEPPmail Secure Email Gateway"]
+    entity_keys: ["product:seppmail-secure-e-mail-gateway"]
+    new_entities: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-26/seppmail-15-1-2-gina-template-injection-account-takeover"
+    suggested_classification: { reliability: A, credibility: 1 }
+    borderline: true
+    borderline_reason: "Corroboration-grade improvement (raises the entry from single vendor source to two authorities) rather than a new development; no change to priority, fix or exploitation status. Candidate for an improvement record without a re-float."
+    evidence:
+      - quote: "SEPPmail heeft meerdere kwetsbaarheden verholpen in SEPPmail Secure Email Gateway versies eerder dan 15.1.2."
+        attribution: "NCSC-NL"
+        source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0527"
+    extended_notes: |
+      Translation of the NCSC-NL ratings: 'Kans' medium (probability), 'Schade' high (damage). The advisory reference is the vendor revision-history page already cited by the covered entry.
+  - title: "MBS UBR BACnet router firmware below 6.1.0.5: two unauthenticated BACnet NPDU denial-of-service flaws (CVSS 7.5) and an administrator-to-root command injection (7.2), reported to CERT@VDE by armasuisse"
+    sources:
+      - { url: "https://www.certvde.com/en/advisories/VDE-2026-130/", publisher: "CERT@VDE (MBS GmbH VDE-2026-130)", date: "2026-11-30", role: "primary" }
+    discovery_trace: "first seen at: CERT@VDE advisory listing (bridge url --direct https://certvde.com/en/advisories/, VDE-2026-130 'MBS: Multiple security vulnerabilities in the UBR', 2026-11-30 12:00) → primary: https://www.certvde.com/en/advisories/VDE-2026-130/ (url --direct, raw HTML)."
+    summary: |
+      Facts (CERT@VDE, 2026-11-30): the MBS UBR-01, UBR-02 and UBR-03 routers that connect BACnet networks run firmware that, below 6.1.0.5, carries CVE-2026-115405 and CVE-2026-115406 (out-of-bounds reads in the bacrouter service's BACnet NPDU parser; one truncated NPDU sent to UDP port 47808, or a Network Layer message of type 0x14 with an empty or truncated payload, lets an unauthenticated remote attacker crash BACnet routing, CVSS 7.5 each) and CVE-2026-115404 (OS command injection in the ubr_restore endpoint through a crafted filename, executed as root by a remote attacker with administrative privileges, CVSS 7.2). The fix is firmware 6.1.0.5 from the vendor. Credit: Daniel Hulliger of armasuisse (the Swiss federal procurement and technology agency) for reporting, which is the only Swiss link in the sources. No exploitation, proof of concept or deployment data is reported.
+    region_nexus: "Germany (vendor, CERT@VDE); Swiss reporter credit (armasuisse); BACnet routers sit in building automation"
+    primary_sector_nexus: "indirect (building automation in public buildings)"
+    sector: "public-sector"
+    cves: [CVE-2026-115405, CVE-2026-115406, CVE-2026-115404]
+    techniques: [T1190, T1498]
+    affected_products: ["MBS UBR-01", "MBS UBR-02", "MBS UBR-03"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:mbs-ubr-bacnet-router", type: product, name: "MBS UBR BACnet router", aliases: ["MBS UBR-01", "MBS UBR-02", "MBS UBR-03"], summary: "MBS GmbH BACnet network router; firmware below 6.1.0.5 has unauthenticated denial-of-service and administrator-to-root flaws (CERT@VDE VDE-2026-130, 2026-11-30)." }
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: new
+    suggested_classification: { reliability: A, credibility: 2 }
+    borderline: true
+    borderline_reason: "Below the severity bar (availability-only for the unauthenticated flaws, administrator required for root, no exploitation); returned only because a Swiss federal agency is credited as reporter and BACnet routers sit in building automation. Recommend drop unless the main agent wants a Swiss-credit awareness line."
+    evidence:
+      - quote: "An out-of-bounds read in the BACnet NPDU parser of the bacrouter service allows an unauthenticated remote attacker to crash the service via a single crafted, truncated NPDU sent to UDP port 47808, resulting in a denial of service of BACnet routing."
+        attribution: "CERT@VDE (MBS GmbH)"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-130/"
+# Structured CVE rows for the S1 items above (EPSS from FIRST API 2026-11-30, KEV from cisa-kev catalogVersion 2026.11.30)
+cve_table:
+  - { cve: "CVE-2026-125958", product: "N-able N-central (NSP upgrade worker, ManageVersionChild.sh)", cvss: "7.5 (CVSS 4.0, AV:N/AC:H/PR:H, vendor/Rapid7)", epss: 0.0018, kev: false, exploited: false, affected: "N-central; Rapid7 demonstrates it on 2026.3.1.10; the N-able advisory (SPA, not readable) lists no affected-build table in the sources reached", fixed: "none listed by N-able per Rapid7 (2026-11-30); chain links CVE-2026-86206 and CVE-2026-86207 fixed in 2026.3 Hotfix 3 (2026.3.1.13)", type: "code-integrity / privilege-escalation (CWE-494)", vector: "network (authenticated REST upload plus upgrade call)", auth: "admin-required", source: "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages" }
+  - { cve: "CVE-2026-127148", product: "CODESYS Control runtime system (CmpChannelMgr, CmpChannelMgrEmbedded)", cvss: "9.8 (CVSS 3.1 AV:N/AC:L/PR:N/UI:N); EUVD 9.3 (CVSS 4.0)", epss: 0.00965, kev: false, exploited: false, affected: "Windows/RTE-type products and Development System 3 simulation runtime >=3.0.0.0 <3.5.22.50; Linux/ARM and PLC-vendor SL runtimes >=3.5.0.0 <4.24.0.0", fixed: "3.5.22.50; 4.24.0.0 planned for December 2026 (not yet released)", type: "memory-corruption (out-of-bounds write, CWE-787)", vector: "network (CODESYS online protocol)", auth: "pre-auth", source: "https://www.certvde.com/en/advisories/VDE-2026-169/" }
+  - { cve: "GHSA-cfvg-5q96-8mhm (CVE pending)", product: "RabbitMQ management plugin OAuth2 token-endpoint proxy", cvss: "9.1 (CVSS 4.0 per RabbitMQ project, AV:N/AC:L/AT:P/PR:N)", epss: null, kev: false, exploited: false, affected: "RabbitMQ 4.2.9-4.2.12, 4.3.3-4.3.7, 4.4.0 (incl. +hotfix.1) with OAuth2 for management and management.oauth_client_secret set; 4.1 and earlier not affected", fixed: "4.4.1, 4.3.8, 4.2.13 (4.2.13 only via Broadcom; no backports)", type: "auth-bypass (missing authentication on token proxy)", vector: "network (management port 15672 by default)", auth: "pre-auth", source: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39853" }
+  - { cve: "CVE-2026-125160", product: "TYPO3 CMS Form Framework", cvss: "6.3 (CVSS 4.0, E:A, TYPO3 suggested)", epss: 0.00524, kev: true, exploited: true, affected: "TYPO3 10.0.0-10.4.62, 11.0.0-11.5.56, 12.0.0-12.4.51, 13.0.0-13.4.39, 14.0.0-14.3.11", fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS", type: "info-disclosure (CWE-209, enabling XSS)", vector: "network", auth: "pre-auth", source: "https://news.typo3.com/security/advisory/typo3-core-sa-2026-029" }
+  - { cve: "CVE-2026-61500", product: "Rejetto HTTP File Server (HFS)", cvss: "9.3 (CVSS 4.0)", epss: 0.02274, kev: true, exploited: true, affected: "Rejetto HFS 3.0.0 through 3.2.0", fixed: "3.2.1 (2026-07-13)", type: "auth-bypass / weak PRNG (CWE-338) to RCE via server_code", vector: "network", auth: "pre-auth", source: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-43505" }
+  - { cve: "CVE-2026-114938", product: "OpenJDK / Oracle Java SE (HotSpot Base64 intrinsic)", cvss: "8.1 (Oracle CVSS 3.1); Atlassian rates Data Center 9.2", epss: 0.72539, kev: false, exploited: false, affected: "OpenJDK 17.0.6 and later on x86-64 with AVX-512 VBMI; IGEL UMS and ICG <=12.15.100; Atlassian Data Center until the fixed builds", fixed: "Oracle 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1, 8u513-perf; Corretto 17.0.21.1 and 21.0.13.1; vendor builds per covered entry", type: "memory-corruption (heap overflow)", vector: "network (application-dependent)", auth: "pre-auth (application-dependent)", source: "https://kb.igel.com/en/security-safety/current/isn-2026-51-java4shell" }
+  - { cve: "CVE-2026-111497", product: "Brotli decoder (Wireshark Windows/macOS installers bundle)", cvss: null, epss: 0.99987, kev: true, exploited: true, affected: "Wireshark builds before 4.6.10 and 4.4.20 with the bundled Brotli (Windows, macOS); Linux depends on the distribution's Brotli", fixed: "Wireshark 4.6.10 and 4.4.20 installers ship Brotli 1.2.1", type: "memory-corruption", vector: "network (crafted Brotli stream in HTTP/HTTP2 capture)", auth: "none", source: "https://www.wireshark.org/docs/relnotes/wireshark-4.6.10.html" }
+  - { cve: "CVE-2026-123007", product: "NGINX (ngx_http_v2_module); Welotec SMART EMS and SCEP bundle", cvss: "8.1 (CVSS 3.1, AC:H)", epss: 0.46134, kev: false, exploited: false, affected: "nginx 1.9.5 through 1.31.8; Welotec SMART EMS Web Application <3.5.6, SCEP <3.2.5", fixed: "nginx 1.31.9 and 1.30.7 (later 1.31.10 and 1.30.8); Welotec SMART EMS 3.5.6, SCEP 3.2.5 or HTTP/1.1-only reverse proxy", type: "memory-corruption (heap overflow)", vector: "network", auth: "pre-auth", source: "https://www.certvde.com/en/advisories/VDE-2026-189/" }
+  - { cve: "CVE-2026-123633", product: "NGINX (ngx_http_v2_module use-after-free, proxied backend and low worker_connections)", cvss: "8.1 (CVSS 3.1, AC:H)", epss: 0.22445, kev: false, exploited: false, affected: "nginx 1.19.7 through 1.31.8 HTTP/2 with proxying; Welotec SMART EMS <3.5.6, SCEP <3.2.5", fixed: "nginx 1.31.9 and 1.30.7; Welotec as above", type: "memory-corruption (use-after-free)", vector: "network", auth: "pre-auth", source: "https://www.certvde.com/en/advisories/VDE-2026-189/" }
+watchlist_sweep:
+  duty: products
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: "No product watchlist is configured for this deployment (org profile: 'none configured'); the sweep is a no-op and nothing was marked with a watchlist field."
+candidate_sources:
+  - id: certvde
+    publisher: "CERT@VDE (VDE CERT) security advisories"
+    url: "https://certvde.com/en/advisories/"
+    category: vendor-psirt
+    why: "Coordinating CNA and first-party advisory host for German and European OT/industrial vendors (CODESYS, WAGO, Pilz, Phoenix Contact, Welotec, MBS, Sauter, Weidmueller and others); on 2026-11-30 it carried the CODESYS pre-auth RCE batch (VDE-2026-169/170/171) and an armasuisse-credited BACnet router advisory before any news outlet. The listing is server-rendered with dated rows and CVE ids (fetch with `url --direct`); per-advisory pages read with `url --direct` (extract works for some); a feeds page is linked at https://certvde.com/en/service/rss-feeds/ (not fetched) and CODESYS CSAF files sit under codesys.csaf-tp.certvde.com."
+coverage_gaps:
+  - source_id: cisa-advisories
+    reason: "rss_url https://www.cisa.gov/cybersecurity-advisories/all.xml answers HTTP 403 on the direct transport and every jina key is out of credit (HTTP 402). Working recipe this run: WebFetch of https://www.cisa.gov/news-events/cybersecurity-advisories returns page 1 (10 rows, title/date/URL) and WebFetch of each alert page reads; ICS advisories through `cisa csaf-recent` (three old ICSA records were revised 2026-11-30, no new ICSA in window). Not a failure."
+  - source_id: "f5-k-articles, juniper-support-portal, baselland-ch"
+    reason: "Named in rotation_priority.json but absent from sources/sources.json and from all four slice files, so not attempted. F5 and Juniper were covered indirectly through CISA KEV, CERT-Bund, EUVD and the NCSC.ch hub (no new F5 or Juniper advisory in window); baselland-ch is S2/S4 territory. Main agent: either add the records or drop the ids from the rotation-priority generator."
+  - source_id: n-able-security-advisories
+    reason: "https://me.n-able.com/s/security-advisory/aArVy0000002ixpKAA/... is a Salesforce SPA; extract returned only the CSP header block, so CVE-2026-125958 is carried as Rapid7 relays the vendor statement."
+  - source_id: codesys-gmbh-advisories
+    reason: "CODESYS GmbH advisory PDFs 2026-17/18/19 were not found by search or fetch (CODESYS security-news page snapshot ends at advisory 2026-04); CERT@VDE mirrors the advisory text."
+  - source_id: ncsc-ch-security-hub
+    reason: "`ncsc-csh recent 15` returns posts unsorted; newest by created is post 13244 (2026-11-26): nothing new from NCSC.ch hub since then."
+recipe_notes:
+  - source_id: msrc-update-guide
+    note: "A revised-CVE sweep works with `python3 tools/fetch_source.py url --direct 'https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability?$filter=latestRevisionDate%20gt%202026-11-29T00:00:00Z&$orderby=latestRevisionDate%20desc&$top=100'` (111 rows, @odata.count present, fields cveNumber/latestRevisionDate/releaseNumber/exploited/publiclyDisclosed); `msrc recent` orders by first release, not revision, so it cannot show revisions."
+  - source_id: enisa-euvd
+    note: "`url --direct 'https://euvdservices.enisa.europa.eu/api/search?fromScore=9&toScore=10&fromDate=2026-11-29&toDate=2026-12-01&page=0&size=100'` returned 69 records (total field present); `enisa-euvd advisory <EUVD-id>` reads a single record by id and carries aliases, product versions and exploitedSince."
+  - source_id: bsi-de
+    note: "`python3 tools/fetch_source.py bsi-rss` returns raw RSS XML (not JSON; parse <item> blocks); `bsi-csaf WID-SEC-2026-4876` returns the CSAF with the vendor advisory references (here the three CERT@VDE pages)."
+  - source_id: cisco-psirt
+    note: "Cisco's PSIRT RSS https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml reads with `feed` and lists revised advisories with their last-updated time; `url --direct` on the advisory page exposes the revision-history table (version, description, date) that `extract` drops."
+  - source_id: first-epss
+    note: "https://api.first.org/data/v1/epss?cve=<comma list> reads with `url --direct` without a key and covers 2026 CVEs (daily score and percentile); use it to fill cve_table epss instead of EUVD's percent-scaled value."
+# One row per record of the S1 slice (7 essential + 13 rotation = 20)
+source_ledger:
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "webfetch listing page 1 (10 rows) + webfetch alert pages + bridge:cisa csaf-recent; rss all.xml 403 and reader pool dead", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "KEV-addition alert folded into the two KEV update-of items; Defending Against Malicious Use of Agentic Offensive Frameworks returned; three old ICS advisories revised 2026-11-30, no new ICSA" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev", horizon_hours: 26, in_horizon_items: 2, returned: 2, note: "both additions (TYPO3 CVE-2026-125160, Rejetto HFS CVE-2026-61500) already covered; KEV fields unchanged; returned as borderline update-of because the entries lack the KEV listing; kev_window_diff over 10 days shows 20 additions, 0 not covered" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "bridge:url --direct search?fromScore=9 + bridge:enisa-euvd recent exploited + enisa-euvd advisory", horizon_hours: 26, in_horizon_items: 69, returned: 1, note: "69 records at 9.0+, 4 exploited rows (TYPO3, HFS, FreeSWITCH, GeoServer, all covered); CODESYS CVE-2026-127148 surfaced here and returned; remainder dropped (see dropped list)" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "rss + extract of https://watchtowr.com/intelligence/", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "labs feed newest 2026-11-05; intelligence page newest 2026-11-22 (4HTTP2ROOT FAQ, already covered)" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "rss https://filestore.fortinet.com/fortiguard/rss/ir.xml (50 items) + extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "no new advisory since FG-IR-26-279 (2026-11-20); FG-IR-26-278 revised 2026-11-30 folded into the Java4Shell update-of item" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "bridge:msrc recent/releases + bridge:url --direct OData revised sweep", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "no first-party Microsoft CVE released or revised in window; 111 revised rows are third-party Azure Linux/Mariner CVEs (Nmap, Git, Twisted, gnutls, OW2 ASM and similar), none flagged exploited or publicly disclosed; Patch Tuesday is 2026-12-08" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "rss + CVE JSON https://security.paloaltonetworks.com/json/CVE-2026-109618", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest bulletin 2026-11-24 (PAN-SA-2026-0015); PHP2Shell timeline ends 2026-10-29" }
+  - { id: tp-link-omada-psirt, tier: standard, attempted: true, transport: "bridge:url listing + extract of newest bulletin 139157", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "newest bulletin CVE-2026-125353 (local database-backup permissions, CVSS 4.0 5.1, fixed in Omada Software Controller 6.2.20); listing carries no dates; below the bar" }
+  - { id: sap-security-notes, tier: standard, attempted: true, transport: "extract of the monthly page november-2026.html", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "November patch day was 2026-11-10 (35 notes, ICM CVSS 10.0), covered by 2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows; December patch day is 2026-12-08" }
+  - { id: joomla-security-centre, tier: standard, attempted: true, transport: "webfetch listing", horizon_hours: 168, in_horizon_items: 25, returned: 0, note: "Joomla 5.4.11 / 6.2.1 core release 2026-11-24 with 25 advisories, the ten newest all 'Low' probability (XSS, com_config disclosure, logger race); dropped" }
+  - { id: zimbra-security-advisories, tier: standard, attempted: true, transport: "bridge:url wiki table + feed https://blog.zimbra.com/feed/", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest fixed version still 10.1.21 (2026-09-24 per earlier note); blog feed newest 2026-11-13" }
+  - { id: arista-security-advisories, tier: standard, attempted: true, transport: "bridge:url listing", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest advisory is the Java4Shell statement of 2026-11-19" }
+  - { id: openjdk-vulnerability-advisories, tier: standard, attempted: true, transport: "bridge:url index", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "latest advisory 2026-11-17 (covered)" }
+  - { id: igel-kb-security, tier: standard, attempted: true, transport: "extract index + extract ISN 2026-51", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "ISN 2026-51 Java4Shell (2026-11-25) folded into the Java4Shell update-of item with lookback true; ISN 2026-47 Firefox ESR update 2026-11-26 dropped" }
+  - { id: gnupg-announce, tier: standard, attempted: true, transport: "bridge:url date.html", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "one message in 2026q4 (GPGME advisory CVE-2026-129975, 2026-11-20), outside the lookback" }
+  - { id: projectzero, tier: standard, attempted: true, transport: "feed https://projectzero.google/feed.xml", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-23 (VirtualBox process hardening), before the lookback horizon and not exploitation-relevant" }
+  - { id: tenable-research, tier: standard, attempted: true, transport: "rss https://feeds.feedburner.com/tenable/qaXL", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-20" }
+  - { id: vulncheck, tier: standard, attempted: true, transport: "webfetch blog listing", horizon_hours: 168, in_horizon_items: 3, returned: 0, note: "Joomla Easy File Uploader unauthenticated RCE (2026-11-25), coturn banner memory leak (2026-11-27), credential-harvesting canary statistics (2026-11-23): none exploited-in-the-wild vulnerability reporting for the constituency; dropped" }
+  - { id: watchguard-psirt, tier: standard, attempted: true, transport: "bridge:url listing + extract of WGSA-2026-0035", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "WGSA-2026-0035 Java4Shell (2026-11-25) folded into the Java4Shell update-of item with lookback true; the Dimension 2.3.2 batch of 2026-11-19 is outside the horizon and was dropped before" }
+  - { id: github-advisory, tier: standard, attempted: true, transport: "bridge:url --direct https://api.github.com/advisories?severity=critical (100 rows)", horizon_hours: 145, in_horizon_items: 7, returned: 0, note: "seven critical advisories since 2026-11-29 (cross-spawn, Pion DTLS, PyTables, NukeViet x2, Jupyter MCP, Tinyauth): developer libraries without constituency exposure or exploitation; dropped" }
+# Items returned: 11 (2 new borderline OT/broker items, 1 new borderline OT router item, 1 high-value update-of on N-central, 7 small update-of / corroboration items most of them flagged borderline)
