@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Offline self-test for the unconfirmed-fire lister in tools/run_summary.py.
+
+    python3 tools/test_run_summary.py
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("run_summary_under_test", _HERE / "run_summary.py")
+rs = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rs)
+
+
+def _run(rid: str, verdicts: str, **extra) -> dict:
+    iters = [{"n": i + 1, "verdict": "CLEAN" if v == "C" else "NEEDS_FIXES", "findings": []}
+             for i, v in enumerate(verdicts)]
+    rec = {"run_id": rid, "kind": "intel", "started": rid[:10] + "T03:55:00Z",
+           "verification": {"iterations": iters}}
+    rec.update(extra)
+    return rec
+
+
+def test_outcome_labels():
+    assert rs.verification_outcome(_run("2026-12-01T0355Z-intel", "NNCC")) is None
+    assert rs.verification_outcome({"run_id": "x"}) is None
+    out = rs.verification_outcome(_run("2026-12-01T0355Z-intel", "NN", verification_residual_count=1))
+    assert out.startswith("NEEDS_FIXES at iteration 2, residual 1 (early exit"), out
+    out = rs.verification_outcome(_run("2026-12-01T0355Z-intel", "NNC"))
+    assert out == "unconfirmed CLEAN at iteration 3", out
+    rec = _run("2026-12-01T0355Z-intel", "NC")
+    rec["verification"]["confirmation_waived"] = "single CLEAN at iteration cap"
+    assert "waived: single CLEAN" in rs.verification_outcome(rec)
+    rec = _run("2026-12-01T0355Z-intel", "NN")
+    rec["verification"]["budget_cut"] = "ten verifier spawns used"
+    assert "budget cut: ten verifier" in rs.verification_outcome(rec)
+
+
+def test_lister_keeps_only_unconfirmed_fires_that_touched_entries():
+    early = _run("2026-12-02T1135Z-intel", "NN", verification_residual_count=1,
+                 updated_entry_ids=["2026-11-28/old-entry", "2026-12-02/new-entry"])
+    early["verification"]["iterations"][-1]["findings"] = [
+        {"code": "F3", "entry": "2026-11-28/old-entry", "summary": "count bound to the wrong page",
+         "remediation_applied": "recited"},
+        {"code": "F11", "summary": "advisory on the record"}]
+    runs = [
+        _run("2026-11-25T0355Z-intel", "NN"),                      # before the window
+        _run("2026-12-01T0355Z-intel", "NNCC"),                    # confirmed
+        _run("2026-12-01T1300Z-intel", "NN"),                      # touched nothing
+        _run("2026-12-02T0355Z-intel", "N", stood_down="overtaken"),
+        early,
+    ]
+    entries = [{"id": "2026-12-02/new-entry", "run_id": "2026-12-02T1135Z-intel"},
+               {"id": "2026-11-25/a", "run_id": "2026-11-25T0355Z-intel"},
+               {"id": "2026-12-01/b", "run_id": "2026-12-01T0355Z-intel"}]
+    rows = rs.unconfirmed_fires("2026-11-30", runs=runs, entries=entries)
+    assert [r["run_id"] for r in rows] == ["2026-12-02T1135Z-intel"], rows
+    row = rows[0]
+    assert row["published"] == ["2026-12-02/new-entry"], row
+    assert row["updated"] == ["2026-11-28/old-entry"], row
+    assert row["leads"][0]["applied"] == "recited" and row["leads"][1]["entry"] == "(run record)", row
+    text = rs.render_unconfirmed(rows, "2026-11-30")
+    assert "published 2026-12-02/new-entry" in text and "| no fix applied" in text, text
+    assert rs.render_unconfirmed([], "2026-11-30").endswith("none\n")
+
+
+def main() -> int:
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc!r}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

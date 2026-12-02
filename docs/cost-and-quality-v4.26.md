@@ -134,7 +134,7 @@ Reproduce A and B with `python3 docs/measurements/revision_prepass.py 2026-11-29
 
 **Recommendation: do not ship the routing.** Keep C as it is, as named leads. Do not skip deep truth passes on the strength of A or B. What would make a pre-pass worth revisiting:
 
-1. **A per-claim baseline.** v4.26 writes `work/<run-id>/claimtable/<slug>.tsv` with the verbatim passage behind every claim. Checking those passages on the current pages (strict matcher, every source of the entry) is predictor B done right, per claim rather than per entry, and needs no committed bodies.
-2. **Remeasure on the next two or three audits** once their windows hold v4.26 entries with claim tables. If unchanged-passage entries stay free of truth findings over about 60 entries, a lighter truth check for them becomes a candidate, proposed with that data.
+1. **A per-claim baseline.** Each research item's `claims:` rows in `work/<run-id>/findings.*.yaml` carry the verbatim passage behind a claim and its URL. (v4.26 also asked the composer for a `claimtable/<slug>.tsv` copy. No fire wrote one, and v4.32 dropped it.) Checking those passages on the current pages (strict matcher, every source of the entry) is predictor B done right, per claim rather than per entry, and needs no committed bodies.
+2. **Remeasure on the next two or three audits** once their windows hold v4.26 entries with `claims:` rows. If unchanged-passage entries stay free of truth findings over about 60 entries, a lighter truth check for them becomes a candidate, proposed with that data.
 
 The `bodies.tsv` hash alone cannot serve as the baseline: it is over the raw extracted text, so it flags every byte change, the least selective row of A.

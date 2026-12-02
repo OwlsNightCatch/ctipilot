@@ -441,6 +441,87 @@ def brief(summary: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _clip(text, limit: int) -> str:
+    s = " ".join(str(text or "").split())
+    return s if len(s) <= limit else s[:limit - 1].rstrip() + "…"
+
+
+def verification_outcome(run: dict) -> str | None:
+    """How a fire's Phase 5.7 loop ended, or None for a confirmed CLEAN
+    (two consecutive CLEAN verdicts) or a record with no loop. Anything else
+    published text no second cold pass agreed with (v4.32)."""
+    ver = run.get("verification") if isinstance(run.get("verification"), dict) else {}
+    iters = [i for i in (ver.get("iterations") or []) if isinstance(i, dict)] \
+        if isinstance(ver.get("iterations"), list) else []
+    if not iters:
+        return None
+    n = len(iters)
+    final = iters[-1]
+    cut = str(ver.get("budget_cut") or "").strip()
+    waived = str(ver.get("confirmation_waived") or "").strip()
+    if final.get("verdict") != "CLEAN":
+        resid = run.get("verification_residual_count")
+        why = f"budget cut: {_clip(cut, 80)}" if cut else "early exit or cap"
+        return f"NEEDS_FIXES at iteration {n}, residual {resid if resid is not None else '?'} ({why})"
+    if n < 2 or iters[-2].get("verdict") != "CLEAN":
+        return f"unconfirmed CLEAN at iteration {n}" + (f" (waived: {_clip(waived, 80)})" if waived else "")
+    return None
+
+
+def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None = None) -> list:
+    """Fires started on or after `since` (YYYY-MM-DD) that published or
+    updated entries without a confirmed CLEAN: their entries, and the final
+    iteration's findings with the fixes applied after it, which no verifier
+    re-read. Stood-down fires and fires that touched no entry are skipped."""
+    runs = cm.collect_runs() if runs is None else runs
+    entries = cm.collect_entries() if entries is None else entries
+    by_run: dict = {}
+    for e in entries:
+        if e.get("run_id"):
+            by_run.setdefault(e["run_id"], []).append(e["id"])
+    out = []
+    for r in runs:
+        if str(r.get("started") or "")[:10] < since or r.get("stood_down"):
+            continue
+        outcome = verification_outcome(r)
+        if outcome is None:
+            continue
+        rid = r.get("run_id")
+        published = sorted(by_run.get(rid, []))
+        updated = sorted(set(r.get("updated_entry_ids") or []) - set(published))
+        if not published and not updated:
+            continue
+        final = r["verification"]["iterations"][-1]
+        leads = []
+        for f in final.get("findings") or []:
+            if not isinstance(f, dict):
+                continue
+            leads.append({"entry": f.get("entry") or "(run record)", "code": f.get("code"),
+                          "finding": _clip(f.get("summary"), 220),
+                          "applied": _clip(f.get("remediation_applied"), 160) or None})
+        out.append({"run_id": rid, "kind": r.get("kind"), "outcome": outcome,
+                    "published": published, "updated": updated, "leads": leads})
+    return out
+
+
+def render_unconfirmed(rows: list, since: str) -> str:
+    lines = [f"# Fires since {since} that published without a confirmed CLEAN: {len(rows)}"]
+    if not rows:
+        lines.append("none")
+    for row in rows:
+        lines += ["", f"## {row['run_id']} ({row['kind']}): {row['outcome']}"]
+        for eid in row["published"]:
+            lines.append(f"- published {eid}")
+        for eid in row["updated"]:
+            lines.append(f"- updated {eid}")
+        if row["leads"]:
+            lines.append("- final-iteration findings (fix applied after the last pass, never re-read):")
+            for ld in row["leads"]:
+                tail = f" | applied: {ld['applied']}" if ld["applied"] else " | no fix applied"
+                lines.append(f"  - {ld['entry']} {ld['code']}: {ld['finding']}{tail}")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="write JSON here instead of stdout")
@@ -463,10 +544,21 @@ def main() -> int:
     ap.add_argument("--rotation-top", type=int, default=20,
                     help="how many rotation rows --rotation prints (default 20; 0 = all)")
     ap.add_argument("--now", help="override 'now' (UTC ISO 8601 Z) for testing")
+    ap.add_argument("--unconfirmed-since", metavar="YYYY-MM-DD",
+                    help="print the fires since that date that published or updated entries "
+                         "without a confirmed CLEAN (early exit, cap, waiver, budget cut), "
+                         "with their entries and final-iteration findings, and exit (v4.32, "
+                         "the quality audit's truth-pass leads)")
     ap.add_argument("--brief", metavar="PATH",
                     help="also write the compact markdown digest the main agent reads "
                          "(v4.26; the full JSON stays the tools' input)")
     args = ap.parse_args()
+    if args.unconfirmed_since:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.unconfirmed_since):
+            ap.error("--unconfirmed-since takes YYYY-MM-DD")
+        sys.stdout.write(render_unconfirmed(unconfirmed_fires(args.unconfirmed_since),
+                                            args.unconfirmed_since))
+        return 0
 
     # "now" is the Phase 0 network-verified start when the caller passes it
     # (--now "$STARTED") or when --out names the run's work directory; the

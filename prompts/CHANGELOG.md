@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.32 — 2026-12-02 (fixes no verifier re-read reach the audit)
+
+### Why
+
+The 2026-12-02 11:35Z fire published on the early exit: its last verifier pass returned NEEDS_FIXES, the fixes were applied, and no pass read them again (its retro's R16). That is not one fire's accident. From 2026-11-01 to 2026-12-02, 28 of the 38 fires with a verifier loop published without a confirmed CLEAN, 26 of them on a NEEDS_FIXES final iteration (early exit or the cap). The audit truth-checks every entry in its window anyway, but its passes never learned which text was changed after the last verifier read, and an audit fire whose own loop ended this way had its entries set aside as already verified.
+
+Two smaller coherence defects came up on the way. Phase 4 has asked for a `claimtable/<slug>.tsv` per item since v4.26, and no fire has written one: the findings' `claims:` rows already carry the claim, its owner, the URL and a checked passage, and nothing reads the copy. And the research definition carried the full Admiralty and triage tables (about 3K characters on every research request), while research agents never rate an entry.
+
+### What changed
+
+- `tools/run_summary.py --unconfirmed-since YYYY-MM-DD` (new, tests in `tools/test_run_summary.py`): the fires since that date that published or updated entries without a confirmed CLEAN, with how the loop ended, their entries, and the final iteration's findings with the fix applied after that pass.
+- `prompts/quality-audit.md` Phase 0 step 6a: the audit writes that list to `work/<run-id>/unconfirmed.md`, and each applied fix goes to the owning truth pass as a named lead (does the fix hold, did it introduce anything new). Step 6: an audit fire's entries are out of scope only when its loop ended on a confirmed CLEAN.
+- `prompts/cti-run.md` Phase 4 § Compose from the claim table: the findings rows are the claim table. No separate file.
+- `tools/compose_prompts.py`: a `research-org` block (the organization block without the rating tables, plus one line saying the composer rates) replaces `org-data` in `.claude/agents/cti-research.md`, which drops from 49.7K to 47.0K characters.
+
+### What stays
+
+- Every entry in the audit window is truth-checked, as before: the list adds leads, never a narrower scope.
+- The verifier loop's exits (confirmed CLEAN, the low-residual early exit, the cap-8 fail-open), the clause-from-a-row discipline, and the rating rules for the composer and the verifier.
+
+---
+
 ## 4.31 — 2026-12-02 (acting on the first retrospective)
 
 ### Why

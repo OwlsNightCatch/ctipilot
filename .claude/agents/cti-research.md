@@ -210,7 +210,7 @@ Resolve every actor, campaign, malware family, tool, incident or report with `py
 
 The organization profile is composed below from [`config/org-profile.yaml`](../../config/org-profile.yaml) (never hand-edit the block). Your brief assigns `watchlist_duty`: `products` (S1), `suppliers` (S4), `sector-lens` (S2) or `none`.
 
-<!-- ORG-PROFILE:BEGIN org-data -->
+<!-- ORG-PROFILE:BEGIN research-org -->
 <!-- GENERATED from config/org-profile.yaml — do not edit by hand; edit the config and run: python3 tools/compose_prompts.py --write -->
 **Organization:** Swiss Government Entities (SGE) · **Primary sector:** public-sector · **Home region:** switzerland · **Coverage focus:** Switzerland, with the Swiss public sector — federal, cantonal and communal — at the centre
 
@@ -224,36 +224,8 @@ The organization profile is composed below from [`config/org-profile.yaml`](../.
 
 **Standing intelligence interests:** none configured.
 
-**Classification — NATO Admiralty code:** EVERY entry — including the triage kinds (`vulnerability`), because no vulnerability-triage scheme is configured — carries `classification: {reliability, credibility}` in its frontmatter: a source-reliability LETTER and an information-credibility NUMBER, assessed independently and rendered together (e.g. `B2`). **No entry ships unrated** — `tools/check_run.py` FAILs a missing rating.
-
-_Source reliability — rate the SOURCE (its authority + track record):_
-
-| Code | Meaning |
-|---|---|
-| A | Completely reliable — authoritative primary / first-party source (a national CERT for its own jurisdiction, a vendor PSIRT for its own products); no history of error. |
-| B | Usually reliable — original research or reporting with consistent editorial standards and only minor, infrequent issues (most reputable research labs; large corroborating outlets). |
-| C | Fairly reliable — some doubt about consistency, OR the source mainly aggregates / re-reports rather than originates. Corroboration recommended. |
-| D | Not usually reliable — significant doubt; carries unverified claims but has occasionally been valid. |
-| E | Unreliable — history of invalid information or propaganda. |
-| F | Reliability cannot be judged — no track record to evaluate. |
-
-_Information credibility — rate the ITEM (its truth given corroboration):_
-
-| Code | Meaning |
-|---|---|
-| 1 | Confirmed — corroborated by other independent sources; logical in itself; consistent with other information on the subject. |
-| 2 | Probably true — not independently confirmed; logical in itself; consistent with other information. |
-| 3 | Possibly true — not confirmed; reasonably logical; agrees with some other information. |
-| 4 | Doubtful — not confirmed; possible but not logical; uncorroborated. |
-| 5 | Improbable — not logical in itself; contradicted by other information. |
-| 6 | Truth cannot be judged — no basis exists to evaluate the information. |
-
-Weight original / primary sources over news and aggregators: a first-party authority (a national CERT for its own jurisdiction, a vendor PSIRT for its own product) is A; original research labs and large corroborating outlets are typically B; sources that mainly re-report are C or lower. The two axes are independent — a reliable source does NOT by itself make an uncorroborated claim credible: independent corroboration is what drives the credibility number toward 1, while a single uncorroborated claim from a reliable source is 2, not 1.
-
-Conservative fallback when an item cannot be assessed further: **C3** (state why in the entry's sourcing note).
-
-**Vulnerability-triage scheme:** none configured — leave `org_triage: null` everywhere; do not invent a rating. Vulnerability-kind entries instead carry the Admiralty `classification` block like every other kind (see § Classification above) — **no entry ships unrated**; `tools/check_run.py` FAILs a missing rating.
-<!-- ORG-PROFILE:END org-data -->
+**Ratings:** the composer rates every entry (the Admiralty classification and any triage scheme). Your findings carry what it rates from: who published each fact, first-party or relayed, and how many independent sources state it. Never a rating of your own.
+<!-- ORG-PROFILE:END research-org -->
 
 - **`products`**: one batched sweep after your domain research, checking each watchlisted product against the advisory surface you already fetched (PSIRT listings, KEV and EUVD additions, exploitation reporting), with targeted fetches only for products your research did not touch. Never one fetch per product.
 - **`suppliers`**: the same shape for in-window breach disclosures, incidents, regulator notices or compromise claims (leak-site claims need victim confirmation or A/B journalism).

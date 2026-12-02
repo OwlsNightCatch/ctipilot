@@ -9,7 +9,7 @@ every agent in the workflow sees the same organization context:
 
     prompts/cti-run.md                    blocks: daily-mission, org-data, org-policy-watch
     prompts/verification.md               blocks: org-certs
-    .claude/agents/cti-research.md        blocks: research-mission, research-audience, org-data, org-certs
+    .claude/agents/cti-research.md        blocks: research-mission, research-audience, research-org, org-certs
     .claude/agents/cti-verification.md    blocks: verify-context
 
 Managed block shape (content between the markers is REPLACED on --write):
@@ -59,7 +59,7 @@ TARGETS: list[tuple[str, list[str]]] = [
     ("prompts/cti-run.md", ["daily-mission", "org-data", "org-policy-watch"]),
     ("prompts/verification.md", ["org-certs"]),
     (".claude/agents/cti-research.md",
-     ["research-mission", "research-audience", "org-data", "org-certs"]),
+     ["research-mission", "research-audience", "research-org", "org-certs"]),
     (".claude/agents/cti-verification.md", ["verify-context"]),
 ]
 
@@ -663,8 +663,8 @@ def _render_triage(profile: dict[str, Any]) -> list[str]:
 
 def _render_classification(profile: dict[str, Any]) -> list[str]:
     """Intelligence-classification (Admiralty) scheme + the triage-kind split.
-    Rendered into the org-data block seen by the daily/weekly main agents and
-    the research agent. The triage-kind exemption applies only while a
+    Rendered into the org-data block the intel and audit main agents compose
+    from (the research agent's research-org block leaves it out, v4.32). The triage-kind exemption applies only while a
     vulnerability-triage scheme actually exists — with none configured, EVERY
     entry (triage kinds included) carries the Admiralty block, so no entry
     ever ships unrated."""
@@ -719,7 +719,11 @@ def _render_classification(profile: dict[str, Any]) -> list[str]:
     return out
 
 
-def _render_org_data(profile: dict[str, Any]) -> str:
+def _render_org_data(profile: dict[str, Any], ratings: bool = True) -> str:
+    """The organization block. `ratings=False` is the research agent's
+    variant (`research-org`, v4.32): research agents never rate an entry,
+    so the Admiralty and triage tables, about 3K characters every research
+    request re-reads, stay with the composer and the verifier."""
     org = profile["organization"]
     wl = profile["watchlist"]
     head = (f"**Organization:** {org['name']} ({org['short_name']}) · "
@@ -743,6 +747,12 @@ def _render_org_data(profile: dict[str, Any]) -> str:
     lines.append("")
     lines.extend(_render_interests(wl["interests"]))
     lines.append("")
+    if not ratings:
+        lines.append("**Ratings:** the composer rates every entry (the Admiralty classification and "
+                     "any triage scheme). Your findings carry what it rates from: who published "
+                     "each fact, first-party or relayed, and how many independent sources state "
+                     "it. Never a rating of your own.")
+        return "\n".join(lines)
     lines.extend(_render_classification(profile))
     lines.append("")
     lines.extend(_render_triage(profile))
@@ -910,6 +920,7 @@ def render_blocks(profile: dict[str, Any]) -> dict[str, str]:
         "research-mission": _render_research_mission(profile),
         "research-audience": _render_research_audience(profile),
         "org-data": _render_org_data(profile),
+        "research-org": _render_org_data(profile, ratings=False),
         "verify-context": _render_verify_context(profile),
         "org-certs": _render_certs(profile),
         "org-policy-watch": _render_policy_watch(profile),
@@ -1175,9 +1186,14 @@ def selftest() -> int:
     check(blocks_a == blocks_b, "rendering deterministic")
     check("pipe \\| in notes" in blocks_a["org-data"], "table-cell pipe escaped")
     check(set(blocks_a) == {"daily-mission", "research-mission",
-                            "research-audience", "org-data", "verify-context",
-                            "org-certs", "org-policy-watch"},
+                            "research-audience", "org-data", "research-org",
+                            "verify-context", "org-certs", "org-policy-watch"},
           "all block names rendered")
+    check("NATO Admiralty code" not in blocks_a["research-org"]
+          and "Vulnerability-triage scheme" not in blocks_a["research-org"]
+          and "the composer rates every entry" in blocks_a["research-org"]
+          and blocks_a["org-data"].startswith(blocks_a["research-org"].rsplit("**Ratings:**", 1)[0]),
+          "research-org is org-data without the rating tables")
     check("NATO Admiralty code" in blocks_a["org-data"], "classification scheme rendered in org-data")
     check("Usually reliable" in blocks_a["org-data"], "reliability code definitions rendered")
     check("Classification (NATO Admiralty code)" in blocks_a["verify-context"],

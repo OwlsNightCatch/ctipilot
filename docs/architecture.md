@@ -494,7 +494,10 @@ every edit is recorded in the run record's `sources_changed[]`.
 - [`tools/run_summary.py`](../tools/run_summary.py) — Phase 0 helper:
   compact state digest (known CVE ids, active sources, last run + gap
   anchor, fetch-gap rotation candidates, and the rolling-24 h budget
-  snapshot — what earlier runs already consumed).
+  snapshot — what earlier runs already consumed). `--unconfirmed-since
+  DATE` (v4.32) lists the fires that published without a confirmed CLEAN,
+  with the final verifier findings whose fixes no pass re-read: the
+  quality audit's truth-pass leads (Phase 0 step 6a).
 - [`tools/attack_data.py`](../tools/attack_data.py) — builds and updates
   the pinned MITRE ATT&CK dataset `attack/enterprise-attack.json` from the
   official `mitre-attack/attack-stix-data` releases: `--check` (pin vs
