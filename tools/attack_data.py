@@ -490,6 +490,38 @@ def cmd_update(pin_version: str | None, from_file: str | None) -> int:
     return 0
 
 
+def cmd_lookup(ids: list[str]) -> int:
+    """One line per id: `T1190 active · Exploit Public-Facing Application · initial-access`,
+    `T1562.001 REVOKED → T1685 (…name…)`, `T9999 UNKNOWN`. Exit 1 when any id is
+    not active, so a script can gate on it."""
+    data = load_dataset()
+    if data is None:
+        print("attack_data: no dataset at attack/enterprise-attack.json", file=sys.stderr)
+        return 2
+    techs = data.get("techniques") or {}
+    bad = 0
+    for raw in ids:
+        tid = raw.strip().upper()
+        t = techs.get(tid)
+        if t is None:
+            bad += 1
+            print(f"{tid} UNKNOWN in ATT&CK {data.get('attack_version')}")
+            continue
+        tactics = ", ".join(t.get("tactics") or []) or "-"
+        if t.get("revoked"):
+            bad += 1
+            rb = t.get("revoked_by")
+            dst = techs.get(rb or "") or {}
+            print(f"{tid} REVOKED → {rb or '?'} ({dst.get('name', '?')} · "
+                  f"{', '.join(dst.get('tactics') or []) or '-'}) — was {t.get('name')}")
+        elif t.get("deprecated"):
+            bad += 1
+            print(f"{tid} DEPRECATED · {t.get('name')} · {tactics} (map the behavior to an active id)")
+        else:
+            print(f"{tid} active · {t.get('name')} · {tactics}")
+    return 1 if bad else 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--info", action="store_true", help="print local dataset summary (offline)")
@@ -499,7 +531,14 @@ def main(argv=None) -> int:
     ap.add_argument("--from-file", metavar="PATH",
                     help="with --update: build from an already-downloaded STIX bundle")
     ap.add_argument("--selftest", action="store_true", help="offline dataset invariants")
+    ap.add_argument("--lookup", nargs="+", metavar="ID",
+                    help="offline: status, name and tactics of each technique id, with the "
+                         "revoked_by survivor (what a composing agent checks before writing "
+                         "techniques[])")
     args = ap.parse_args(argv)
+
+    if args.lookup:
+        return cmd_lookup(args.lookup)
 
     if args.check:
         return cmd_check()

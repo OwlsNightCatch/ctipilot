@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Stdlib-only offline self-test for `tools/plan_sweep.py`.
+
+    python3 tools/test_plan_sweep.py
+
+Since v4.26 a feed the probe reports as quiet costs no agent turn, so a
+wrong `quiet` verdict is a blind spot. Pins: the domain allocation order,
+and every probe state (failed, quiet, undated, new, all-cited, stale), with
+the window and clock-skew bounds that decide what counts as new.
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("plan_sweep_under_test", _HERE / "plan_sweep.py")
+ps = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ps)
+
+NOW = datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc)
+
+
+def _feed(*items):
+    return {"items": [{"title": t, "link": l, "published": p} for t, l, p in items], "method": "direct"}
+
+
+def test_domain_allocation_order():
+    assert ps.domain_of(["vulns", "news"]) == "S1"
+    assert ps.domain_of(["vendor-psirt"]) == "S1"
+    assert ps.domain_of(["vulns", "breaches"]) == "S4", "breaches outranks vulns"
+    assert ps.domain_of(["ransomware", "gov"]) == "S4"
+    assert ps.domain_of(["ch-eu"]) == "S2"
+    assert ps.domain_of(["research"]) == "S3"
+    assert ps.domain_of(None) == "S3"
+
+
+def test_parse_date_forms():
+    assert ps._parse_date("Tue, 01 Dec 2026 10:00:00 GMT") == datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+    assert ps._parse_date("2026-12-01T10:00:00Z") == datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+    assert ps._parse_date("2026-12-01T10:00:00").tzinfo is not None, "naive dates are read as UTC"
+    assert ps._parse_date("") is None and ps._parse_date("not a date") is None
+
+
+def test_failed_and_empty_feeds():
+    assert ps.assess({}, 24, NOW, {}, {"error": "timeout"})["state"] == "failed"
+    assert ps.assess({}, 24, NOW, {}, {"items": []})["state"] == "quiet"
+
+
+def test_undated_feed_is_never_quiet():
+    r = ps.assess({}, 24, NOW, {}, _feed(("A", "https://x.example/a", "")))
+    assert r["state"] == "undated" and r["items"][0]["link"] == "https://x.example/a", r
+
+
+def test_new_item_in_window_and_cited_marking():
+    cited = {"x.example/old": "2026-11-30/old-entry"}
+    r = ps.assess({}, 24, NOW, cited, _feed(
+        ("Fresh", "https://x.example/fresh", "2026-12-01T20:00:00Z"),
+        ("Covered", "https://www.x.example/old/", "2026-12-01T21:00:00Z"),
+        ("Too old", "https://x.example/older", "2026-11-20T10:00:00Z")))
+    assert r["state"] == "new", r
+    titles = {i["title"]: i for i in r["items"]}
+    assert set(titles) == {"Fresh", "Covered"}, titles
+    assert titles["Covered"]["seen_in"] == "2026-11-30/old-entry"
+    assert "seen_in" not in titles["Fresh"]
+
+
+def test_all_cited_is_quiet_with_items():
+    cited = {"x.example/a": "2026-12-01/a"}
+    r = ps.assess({}, 24, NOW, cited, _feed(("A", "https://x.example/a", "2026-12-01T20:00:00Z")))
+    assert r["state"] == "quiet" and "already cited" in r["note"] and r["items"], r
+
+
+def test_far_future_item_is_not_new():
+    r = ps.assess({}, 24, NOW, {}, _feed(("Skewed", "https://x.example/s", "2026-12-03T04:00:00Z")))
+    assert r["state"] == "quiet", r
+
+
+def test_stale_feed():
+    r = ps.assess({}, 24, NOW, {}, _feed(("Ancient", "https://x.example/z", "2026-08-01T00:00:00Z")))
+    assert r["state"] == "stale-feed" and r["newest"] == "2026-08-01", r
+
+
+def test_lookback_widens_the_window():
+    feed = _feed(("Two days", "https://x.example/2d", "2026-11-30T06:00:00Z"))
+    assert ps.assess({}, 24, NOW, {}, feed)["state"] == "quiet"
+    assert ps.assess({}, 72, NOW, {}, feed)["state"] == "new"
+
+
+def main() -> int:
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc!r}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

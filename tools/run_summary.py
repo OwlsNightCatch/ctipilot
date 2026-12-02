@@ -118,7 +118,7 @@ def _recent_attempts(runs: list, attempt_runs: int) -> dict:
     """Source ids the last `attempt_runs` INTEL fires already handed to a
     sub-agent, as {"runs": [run_id, ...], "ids": [source_id, ...]}.
 
-    The staleness rotation (cti-run.md Phase 0 allocation rule 2) ranks
+    The staleness rotation (tools/plan_sweep.py, cti-run.md Phase 0 step 10) ranks
     standard-tier sources oldest-`last_successful_fetch` first, and that field
     moves only when a source is fetched AND used. A source swept every fire
     that yields nothing publishable therefore keeps its stale date, stays

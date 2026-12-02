@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Stdlib-only offline self-test for `tools/coverage_lookup.py`.
+
+    python3 tools/test_coverage_lookup.py
+
+Since v4.26 every dedup decision of a fire goes through this tool (the
+coverage brief, `check` and `entity`), so a silent miss here is a duplicate
+entry or a missed update. Pins: CVE lookups across the window, the store
+and cves_seen; URL normalisation; registry resolution through aliases and
+tombstones; and the brief line's truncation markers.
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("coverage_lookup_under_test", _HERE / "coverage_lookup.py")
+cl = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cl)
+
+WINDOW_REC = {
+    "id": "2026-11-28/acme-gateway-rce", "kind": "vulnerability", "priority": "high",
+    "title": "Acme Gateway pre-auth RCE", "headline": "Acme Gateway pre-auth RCE exploited",
+    "summary": "Acme fixed a pre-auth RCE.", "cves": ["CVE-2026-11111"],
+    "entities": ["actor:canon-crew"], "last_changed_at": "2026-11-28T04:00:00Z", "update_count": 1,
+    "last_development": {"at": "2026-11-29T04:00:00Z", "summary": "Exploitation confirmed."},
+}
+STORE = [
+    {"id": "2026-11-28/acme-gateway-rce", "kind": "vulnerability", "priority": "high",
+     "discovered_at": "2026-11-28T04:00:00Z", "cves": [{"id": "CVE-2026-11111"}],
+     "sources": [{"url": "https://www.acme.example/advisories/AS-1/"}]},
+    {"id": "2026-09-01/old-widget-flaw", "kind": "vulnerability", "priority": "medium",
+     "discovered_at": "2026-09-01T04:00:00Z", "cves": [{"id": "CVE-2026-22222"}],
+     "sources": [{"url": "https://widget.example/psirt"}]},
+]
+REGISTRY = {
+    "actor:canon-crew": {"name": "Canon Crew", "aliases": ["UNC9999", "Paper Tiger"]},
+    "actor:old-alias-crew": {"name": "Old Alias Crew", "merged_into": "actor:canon-crew"},
+}
+
+
+def _index():
+    idx = cl.Index(None)
+    idx.coverage = {"records": [WINDOW_REC], "today": "2026-12-02", "window_days": 14}
+    idx.window = {WINDOW_REC["id"]: WINDOW_REC}
+    idx._entries = STORE
+    idx._registry = REGISTRY
+    idx._cves_seen = {"CVE-2026-22222": {"first_seen": "2026-09-01", "last_seen": "2026-09-02",
+                                          "title": "Widget flaw"}}
+    return idx
+
+
+def test_cve_in_window_prints_full_record():
+    out = "\n".join(cl.check_cve(_index(), "cve-2026-11111"))
+    assert "IN-WINDOW 2026-11-28/acme-gateway-rce" in out, out
+    assert "summary: Acme fixed a pre-auth RCE." in out, out
+    assert "last development 2026-11-29T04:00:00Z" in out, out
+    assert "NO MATCH" not in out, out
+
+
+def test_cve_outside_window_points_at_the_store_entry():
+    out = "\n".join(cl.check_cve(_index(), "CVE-2026-22222"))
+    assert "STORE 2026-09-01/old-widget-flaw" in out, out
+    assert "outside the window" in out and "an update record on it" in out, out
+    assert "cves_seen: first 2026-09-01" in out, out
+
+
+def test_unknown_cve_is_no_match():
+    out = cl.check_cve(_index(), "CVE-2026-33333")
+    assert out[-1].strip().startswith("NO MATCH"), out
+
+
+def test_url_normalisation():
+    idx = _index()
+    for variant in ("http://acme.example/advisories/AS-1", "https://www.acme.example/advisories/AS-1/#fix",
+                    "HTTPS://WWW.ACME.EXAMPLE/advisories/AS-1"):
+        out = "\n".join(cl.check_url(idx, variant))
+        assert "IN-WINDOW 2026-11-28/acme-gateway-rce cites it" in out, (variant, out)
+    assert "NO MATCH" in "\n".join(cl.check_url(idx, "https://acme.example/advisories/AS-2"))
+
+
+def test_alias_and_tombstone_resolve_to_the_canonical_key():
+    idx = _index()
+    out = "\n".join(cl.check_name(idx, "unc9999"))
+    assert "REGISTRY actor:canon-crew" in out, out
+    assert "IN-WINDOW 2026-11-28/acme-gateway-rce" in out, out
+    out = "\n".join(cl.check_name(idx, "Old Alias Crew"))
+    assert "actor:old-alias-crew → merged into actor:canon-crew" in out, out
+    assert "IN-WINDOW 2026-11-28/acme-gateway-rce" in out, out
+
+
+def test_name_matches_window_headline_and_short_names_stay_exact():
+    idx = _index()
+    out = "\n".join(cl.check_name(idx, "Acme Gateway"))
+    assert "IN-WINDOW 2026-11-28/acme-gateway-rce" in out, out
+    assert "NO MATCH" in "\n".join(cl.check_name(idx, "RCE")), "a 3-letter query must not phrase-match"
+    assert "NO MATCH" in "\n".join(cl.check_name(idx, "Nonexistent Group"))
+
+
+def test_entity_mode_skips_the_window():
+    out = "\n".join(cl.check_name(_index(), "Paper Tiger", with_window=False))
+    assert "REGISTRY actor:canon-crew" in out and "IN-WINDOW" not in out, out
+
+
+def test_brief_line_truncates_and_marks():
+    rec = dict(WINDOW_REC, deep_dive=True, cves=[f"CVE-2026-{1000 + i}" for i in range(8)],
+               actions=["a", "b"])
+    line = cl._brief_line(rec)
+    assert "vulnerability/high DEEP" in line, line
+    assert "CVE-2026-1005 +2" in line and "CVE-2026-1006" not in line, line
+    assert "actions 2" in line and "last dev 2026-11-29: Exploitation confirmed." in line, line
+    assert "(1 rec)" in line, line
+
+
+def main() -> int:
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc!r}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

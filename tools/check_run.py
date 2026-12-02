@@ -2675,7 +2675,8 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
     """A clause that names a CVE id cites a page that mentions that id (v4.13).
 
     Per-clause attribution is the verifier's largest recurring defect class
-    (cti-run.md Phase 4 item 5: "one citation per clause"), and its sharpest
+    (cti-run.md Phase 4 § Compose from the claim table, item 2: "one source per
+    clause"), and its sharpest
     shape is an identifier bound to the wrong page: a CVE named in a clause
     whose citation is the co-cited source that never mentions it, or a
     roundup that carries a different id. CVE ids are the one token class
@@ -4059,7 +4060,7 @@ def _setup_review_enforced(run: dict[str, Any] | None) -> bool:
 READER_FIELDS = ("title", "headline", "summary", "sourcing_note")
 
 # Production-process self-reference: the entry talking about the fire that
-# composed it instead of about the threat. `cti-run.md` § Style rules bans it
+# composed it instead of about the threat. `cti-run.md` § Style and output discipline bans it
 # by name ("as of this run", "this run's own re-check" — use the date instead).
 _SELF_REF_RE = re.compile(
     r"\b(?:as of )?this (?:run|fire|pipeline|store)\b"
@@ -4100,7 +4101,7 @@ _KEV_DEADLINE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# The OTHER half of the same § Style rules sentence, which the 2026-08-30 check
+# The OTHER half of the same § Style and output discipline sentence, which the 2026-08-30 check
 # did not implement: "frontmatter field names (`cves[]`, `techniques[]`,
 # `actions[]`, …) never appear" in reader-facing text. The bracket form is what
 # makes this unambiguous — "the sources disagree" is English, "the sources[]
@@ -4113,7 +4114,7 @@ _FIELD_REF_RE = re.compile(
     r"references|affected_products|updates|tags|regions|sectors)\[\]",
 )
 
-# v4.11 — the THIRD shape in the same § Style rules sentence: "PD numbers,
+# v4.11 — the THIRD shape in the same § Style and output discipline sentence: "PD numbers,
 # phase names, gate/verifier mechanics". The 2026-09-20 audit found a
 # `sourcing_note` shipping the literal "(PD-5)" — a prime-directive number
 # that means nothing to a reader and everything to this repo. Neither of the
@@ -4153,7 +4154,7 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
                                 enforce_v417: bool = False) -> None:
     """Reader-facing entry text must describe the threat, never the fire.
 
-    `prompts/cti-run.md` § Style rules scopes this to the title, headline,
+    `prompts/cti-run.md` § Style and output discipline scopes this to the title, headline,
     summary, sourcing_note, body and changelog sections, and names the exact
     shape: "referencing the production process ('as of this run', 'this run's
     own re-check' — use the date instead)". A reader has no idea what a run is,
@@ -4170,7 +4171,7 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
     WARN, never FAIL: the fix is always a deletion or a date substitution, and
     no claim in the entry is wrong.
 
-    **v4.11 — the body is checked too.** § Style rules scopes the rule to
+    **v4.11 — the body is checked too.** § Style and output discipline scopes the rule to
     "entry title, headline, summary, sourcing_note, body and changelog
     sections", and this docstring has quoted that scope since v4.9, but the
     implementation only ever walked `READER_FIELDS` — four of the six named

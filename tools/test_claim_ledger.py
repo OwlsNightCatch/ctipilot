@@ -245,6 +245,16 @@ def test_post_fix_scope_and_shards():
         _ = _json
 
 
+def test_finding_class_tag_feeds_sweep():
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        work = Path(d)
+        (work / "verification.iter1.s1.findings.yaml").write_text(
+            "- code: F3\n  class: version\n  summary: x\n- code: F4\n  class: nonsense\n",
+            encoding="utf-8")
+        assert cl._previous_defect_classes(work, 2) == ["version"]
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
