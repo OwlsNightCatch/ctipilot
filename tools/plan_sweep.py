@@ -299,6 +299,31 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
     return {"state": "quiet", "note": note, "items": fresh} if fresh else {"state": "quiet", "note": note}
 
 
+BULK_REWRITE_MIN = 8
+BULK_SHOWN = 3
+
+
+def bulk_rewrite(row: dict) -> dict:
+    """A sitemap whose unseen in-window lastmods mostly fall on one day was
+    re-saved site-wide, not written anew (2026-12-02: KELA's sitemap gave 60
+    "new" pages with 2022 slugs, pwn.ai nine re-saved posts). The row stays in
+    the slice with a note to take dates from the listing page, and the slice
+    shows only a few slugs."""
+    unseen = [i for i in row.get("items") or [] if "seen_in" not in i and "triaged_in" not in i]
+    if len(unseen) < BULK_REWRITE_MIN:
+        return row
+    days: dict[str, int] = {}
+    for i in unseen:
+        d = str(i.get("published") or "")[:10]
+        days[d] = days.get(d, 0) + 1
+    day, n = max(days.items(), key=lambda kv: kv[1])
+    if n < BULK_REWRITE_MIN:
+        return row
+    return {**row, "bulk_rewrite": {"date": day, "count": n},
+            "note": (f"{n} pages carry the lastmod {day}, a site-wide re-save rather than {n} new posts: "
+                     "take each post's date from the listing page before triaging")}
+
+
 def slice_record(s: dict, lookback: int) -> dict:
     notes = str(s.get("notes") or "")
     rec = {k: s.get(k) for k in ("id", "publisher", "url", "rss_url", "tier", "status",
@@ -344,6 +369,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             row = {"feed": argv[1], **assess(s, lookback[s["id"]], now, cited, res, triaged)}
             if argv[0] == "sitemap":
                 row["via"] = "sitemap lastmod (slug titles)"
+                row = bulk_rewrite(row)
             probes[s["id"]] = row
     if watcher is not None:
         try:
@@ -455,7 +481,10 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 items = [i for i in all_items if "seen_in" not in i and "triaged_in" not in i]
                 seen = sum(1 for i in all_items if "seen_in" in i)
                 tri = sum(1 for i in all_items if "triaged_in" in i)
-                out.append(f"probe: {state}, {len(items)} unseen in-window item(s)"
+                out.append(f"probe: {state}, "
+                           + (f"{len(items)} item(s) with no date in the feed, so not known to be in the "
+                              "window: take each one's date from its page before triaging"
+                              if state == "undated" else f"{len(items)} unseen in-window item(s)")
                            + (f", {seen} already cited" if seen else "")
                            + (f", {tri} triaged and dropped by an earlier fire" if tri else "")
                            + (f" — {pr['note']}" if pr.get("note") else "")
@@ -465,10 +494,11 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                            + (f" · the feed reaches back only to {pr['reaches_back_to']}: read the listing "
                               f"for what the source published between the lookback start and then"
                               if pr.get("reaches_back_to") else ""))
-                for i in items[:MAX_ITEMS]:
+                shown = BULK_SHOWN if pr.get("bulk_rewrite") else MAX_ITEMS
+                for i in items[:shown]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
-                if len(items) > MAX_ITEMS:
-                    out.append(f"  - … {len(items) - MAX_ITEMS} more in work/<run-id>/probe.json")
+                if len(items) > shown:
+                    out.append(f"  - … {len(items) - shown} more in work/<run-id>/probe.json")
             else:
                 out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:160]}"
                                                  if pr.get('error') or pr.get('newest') else ""))

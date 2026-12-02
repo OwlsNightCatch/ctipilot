@@ -52,6 +52,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -5884,12 +5885,23 @@ def _tee_gate_log(args, content_root: Path) -> None:
     m = re.match(r"^(\d{4}-\d{2}-\d{2})T", args.run_id)
     if m and not _record_uncommitted(f"runs/{m.group(1)}/{args.run_id}.md"):
         return
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    header = f"\n=== check_run.py {' '.join(sys.argv[1:])} at {stamp} ===\n"
+    log = work / "gate.log"
     try:
-        fh = open(work / "gate.log", "a", encoding="utf-8")
+        # A caller that redirects stdout into the log itself (the 2026-12-02
+        # 16:11Z fire) would get every line twice and the header overwritten.
+        same = log.is_file() and os.path.samestat(os.fstat(sys.stdout.fileno()), log.stat())
+    except (OSError, ValueError, AttributeError):
+        same = False
+    if same:
+        sys.stdout.write(header)
+        return
+    try:
+        fh = open(log, "a", encoding="utf-8")
     except OSError:
         return
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    fh.write(f"\n=== check_run.py {' '.join(sys.argv[1:])} at {stamp} ===\n")
+    fh.write(header)
     sys.stdout = _Tee(sys.stdout, fh)
 
 

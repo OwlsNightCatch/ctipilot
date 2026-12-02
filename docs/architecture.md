@@ -477,13 +477,18 @@ every edit is recorded in the run record's `sources_changed[]`.
   reads 60 items per feed, and never calls a feed quiet whose oldest item
   is still inside the lookback (the slice says where such a feed stops).
   `fetch_source.py news-search` keeps the same 48 h memory for article
-  lines (v4.41, `work/<run-id>/news-seen.tsv`).
+  lines (v4.41, `work/<run-id>/news-seen.tsv`). Since v4.42 a sitemap
+  probe with eight or more slugs on one lastmod day is reported as a
+  site-wide re-save, with three slugs shown.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot
   (`work/*/advisory-watch.json`, line hashes only) and writes the changed
   pages with their added lines to `work/<run-id>/revisions.json`;
   `snapshot` (Phase 6) records the fire's own reads as the next baseline.
+  Since v4.42 the watched pages include the distributions' per-CVE pages
+  (Red Hat, Ubuntu, SUSE, the Debian tracker), and a page where almost no
+  line survives (a new layout or reader) is re-seeded, not reported.
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses

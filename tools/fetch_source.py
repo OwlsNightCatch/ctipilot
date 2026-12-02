@@ -1310,7 +1310,7 @@ _STDLIB_BLOCK = {"p", "div", "br", "li", "tr", "section", "article", "main", "ta
 _warned_no_trafilatura = False
 
 
-def stdlib_readable(html: str, url: str | None = None) -> str | None:
+def stdlib_readable(html: str, url: str | None = None, *, focus_only: bool = False) -> str | None:
     """Plain-text fallback for `extract` when trafilatura is not installed.
 
     Without it the ladder used to hand back the raw HTML (100-400 K characters
@@ -1318,7 +1318,11 @@ def stdlib_readable(html: str, url: str | None = None) -> str | None:
     the text of the page's <main>/<article> when there is one (else the whole
     body) with scripts, styles, navigation, headers, footers and forms dropped,
     headings marked `#` and list items `-`. No tables, no metadata beyond the
-    title: it is a degraded mode, announced once on stderr."""
+    title: it is a degraded mode, announced once on stderr.
+
+    `focus_only` (v4.42): the text of <main>/<article> or None. None too when
+    most of that text is link text, because a listing read as plain text loses
+    the hrefs a recipe greps (the caller then keeps the slimmed markup)."""
     from html.parser import HTMLParser  # noqa: PLC0415 (stdlib, only on this path)
 
     class _P(HTMLParser):
@@ -1330,12 +1334,16 @@ def stdlib_readable(html: str, url: str | None = None) -> str | None:
             self.main: list[str] = []
             self.title: list[str] = []
             self.in_title = False
+            self.in_a = 0
+            self.link_alnum = 0
 
         def handle_starttag(self, tag, attrs):
             if tag in _STDLIB_SKIP:
                 self.skip += 1
             elif tag == "title":
                 self.in_title = True
+            elif tag == "a":
+                self.in_a += 1
             if tag in ("main", "article"):
                 self.focus += 1
             if tag in _STDLIB_BLOCK:
@@ -1347,6 +1355,8 @@ def stdlib_readable(html: str, url: str | None = None) -> str | None:
                 self.skip -= 1
             elif tag == "title":
                 self.in_title = False
+            elif tag == "a" and self.in_a:
+                self.in_a -= 1
             if tag in ("main", "article") and self.focus:
                 self.focus -= 1
             if tag in _STDLIB_BLOCK:
@@ -1364,6 +1374,8 @@ def stdlib_readable(html: str, url: str | None = None) -> str | None:
             self.all.append(s)
             if self.focus:
                 self.main.append(s)
+                if self.in_a:
+                    self.link_alnum += sum(ch.isalnum() for ch in s)
 
     p = _P()
     try:
@@ -1377,7 +1389,10 @@ def stdlib_readable(html: str, url: str | None = None) -> str | None:
         return "\n\n".join(lines)
 
     main = _clean(p.main)
-    text = main if sum(ch.isalnum() for ch in main) >= 300 else _clean(p.all)
+    main_alnum = sum(ch.isalnum() for ch in main)
+    if focus_only and (main_alnum < 300 or p.link_alnum * 2 > main_alnum):
+        return None
+    text = main if main_alnum >= 300 else _clean(p.all)
     if not text:
         return None
     title = " ".join("".join(p.title).split())
@@ -1572,7 +1587,34 @@ class PageGone(RuntimeError):
     """A direct 404 or 410: the page does not exist, so no transport is tried."""
 
 
-def extract_page(url: str) -> tuple[str, str]:
+_META_RE = re.compile(r"<meta\b[^>]*>", re.I)
+_REFRESH_URL_RE = re.compile(r"^\s*(\d+)\s*[;,]\s*url\s*=\s*['\"]?([^'\">\s]+)", re.I)
+
+
+def refresh_target(body: str, url: str) -> str | None:
+    """The page a redirect stub sends the reader to: a meta refresh of at most
+    five seconds on a page with next to no text of its own (Jekyll's
+    redirect-from stub, a moved advisory). None for anything else."""
+    if len(body) > 8000:
+        return None
+    for tag in _META_RE.findall(body):
+        if not re.search(r"http-equiv\s*=\s*['\"]?refresh", tag, re.I):
+            continue
+        m = re.search(r"content\s*=\s*(['\"])(.*?)\1", tag, re.I | re.S)
+        target = _REFRESH_URL_RE.match(html.unescape(m.group(2))) if m else None
+        if target and int(target.group(1)) <= 5 and _visible_alnum(body) < 400:
+            return urllib.parse.urljoin(url, target.group(2))
+    return None
+
+
+def _note_redirect(text: str, src: str) -> str:
+    line = f"redirected_from: {src}  # a meta-refresh stub; this is the page it points to"
+    if text.startswith("---\n"):
+        return "---\n" + line + "\n" + text[4:]
+    return line + "\n\n" + text
+
+
+def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
     Rungs, in order (jina strictly last — operator directive 2026-08-24):
@@ -1582,8 +1624,9 @@ def extract_page(url: str) -> tuple[str, str]:
          or the page needs JS to render its content.
 
     Returns `(markdown_text, method)`, method ∈ {trafilatura-direct,
-    trafilatura-fetch, stdlib-direct, direct-raw, jina}. `stdlib-direct` is
-    the degraded text fallback when trafilatura is not installed. `direct-raw` means the page was
+    trafilatura-fetch, stdlib-direct, stdlib-main, direct-raw, jina}. `stdlib-direct` is
+    the degraded text fallback when trafilatura is not installed. `stdlib-main` is the
+    page's <main>/<article> prose where trafilatura found no main content. `direct-raw` means the page was
     reachable but not article-shaped (extraction found no main content):
     the markup is returned through `slim_html`, so its links, dates and
     JSON data survive without the scripts. A client-rendered shell (no
@@ -1597,6 +1640,13 @@ def extract_page(url: str) -> tuple[str, str]:
             url,
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         )
+        target = (refresh_target(body.decode("utf-8", errors="replace"), url)
+                  if code == 200 and _hops < 3 else None)
+        if target and target != url:
+            # A redirect stub: read the page it points to, so a citation of the
+            # old address checks against the real text (2026-12-02 DIVD case).
+            text, method = extract_page(target, _hops + 1)
+            return _note_redirect(text, url), method
         if code == 200 and len(body) > 500:
             text = body.decode("utf-8", errors="replace")
             if not _looks_blocked(text):
@@ -1609,6 +1659,12 @@ def extract_page(url: str) -> tuple[str, str]:
                     extracted = stdlib_readable(text, url)
                     if _substantive(extracted):
                         return extracted, "stdlib-direct"
+                # trafilatura found no main content on a page whose <main> or
+                # <article> holds prose (Zammad's release notes: title only from
+                # trafilatura, the full advisory list from the page's own <main>).
+                focused = stdlib_readable(text, url, focus_only=True)
+                if _substantive(focused):
+                    return focused, "stdlib-main"
                 if extracted:
                     direct_err = "direct body extracted to a near-empty shell"
             else:
@@ -1679,6 +1735,13 @@ def smart_fetch(url: str) -> tuple[str, str]:
             url,
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         )
+        target = (refresh_target(body.decode("utf-8", errors="replace"), url)
+                  if code == 200 and _hops < 3 else None)
+        if target and target != url:
+            # A redirect stub: read the page it points to, so a citation of the
+            # old address checks against the real text (2026-12-02 DIVD case).
+            text, method = extract_page(target, _hops + 1)
+            return _note_redirect(text, url), method
         if code == 200 and len(body) > 500:
             text = body.decode("utf-8", errors="replace")
             if not _looks_blocked(text):
@@ -2678,31 +2741,50 @@ def news_resolve(title: str, site: str, *, min_score: float = 0.7,
     return out
 
 
-def resolve_items(items: list[dict[str, Any]], budget_s: float = 75.0) -> None:
+def resolve_items(items: list[dict[str, Any]], budget_s: float = 60.0) -> None:
     """Set `url` on each news-search item found on its publisher's site.
     Hosts resolve in parallel, each read once. Best effort inside a time
-    budget: an item left without `url` is found by hand."""
-    from concurrent.futures import ThreadPoolExecutor, wait  # noqa: PLC0415
+    budget: an item left without `url` is found by hand.
+
+    The workers are daemon threads, so the budget bounds the command: a
+    ThreadPoolExecutor's workers are joined at interpreter exit, and a slow
+    publisher kept a two-query call past the 120 s Bash timeout (2026-12-02)."""
+    import queue  # noqa: PLC0415
+    import threading  # noqa: PLC0415
     by_host: dict[str, list[dict[str, Any]]] = {}
     for it in items:
         site = str(it.get("publisher_site") or "")
         if site:
             by_host.setdefault(urllib.parse.urlsplit(site).netloc or site, []).append(it)
+    todo: "queue.Queue[list[dict[str, Any]]]" = queue.Queue()
+    for g in by_host.values():
+        todo.put(g)
+    stop = threading.Event()
 
-    def work(group: list[dict[str, Any]]) -> None:
-        cache: dict = {}
-        for it in group:
+    def work() -> None:
+        while not stop.is_set():
             try:
-                hit = news_resolve(it["title"], it["publisher_site"], _cache=cache)
-            except Exception:  # noqa: BLE001 — resolution is best effort
-                continue
-            if hit.get("matches"):
-                it["url"] = hit["matches"][0]["url"]
+                group = todo.get_nowait()
+            except queue.Empty:
+                return
+            cache: dict = {}
+            for it in group:
+                if stop.is_set():
+                    return
+                try:
+                    hit = news_resolve(it["title"], it["publisher_site"], _cache=cache)
+                except Exception:  # noqa: BLE001 (resolution is best effort)
+                    continue
+                if hit.get("matches") and not stop.is_set():
+                    it["url"] = hit["matches"][0]["url"]
 
-    pool = ThreadPoolExecutor(max_workers=6)
-    futures = [pool.submit(work, g) for g in by_host.values()]
-    wait(futures, timeout=budget_s)
-    pool.shutdown(wait=False, cancel_futures=True)
+    workers = [threading.Thread(target=work, daemon=True) for _ in range(min(6, len(by_host)))]
+    for w in workers:
+        w.start()
+    deadline = time.monotonic() + budget_s
+    for w in workers:
+        w.join(max(0.0, deadline - time.monotonic()))
+    stop.set()
 
 
 # ── news-search triage memory (v4.41) ─────────────────────────
@@ -4008,7 +4090,8 @@ def main(argv: list[str]) -> int:
     p_news.add_argument("--days", type=int, default=7)
     p_news.add_argument("--count", type=int, default=20)
     p_news.add_argument("--country", default="CH",
-                        help="the editions to search: CH (default), or a neighbour (DE, AT, FR, IT)")
+                        help="the editions to search: CH (default), a neighbour (DE, AT, FR, IT) or any "
+                             "Google News country with its language (GR with --langs el)")
     p_news.add_argument("--json", action="store_true",
                         help="the structured form, Google redirect pointers included")
     p_news.add_argument("--resolve", action="store_true",

@@ -253,11 +253,16 @@ TAG_RES = {
 # fixed-release columns, change logs). Every real F4 of the 2026-12-02 fire
 # that a post-fix pass would have missed sat on one (Cisco, Splunk, Tenable,
 # HPE, Siemens), and the 2026-11-29 audit's Cacti FAQ was revised mid-run.
+# v4.42: the distributions' per-CVE status pages too. NFS2ROOT's "no fixed
+# RHEL 9 kernel" stood three days after Red Hat shipped one, because the
+# revision watch did not follow Red Hat's, Ubuntu's or Debian's CVE page.
 LIVING_RE = re.compile(
     r"(?:/security/advisor|/advisor(?:y|ies)/|securityadvisor|/psirt|psirt\.|/security-bulletin|"
     r"/bulletin|/kb/|/support/|/csaf|/security/center/|/sa-\d|ghsa-|/security-center|"
     r"cert-portal\.siemens|/productcert|/vuldb|/svd-\d|/tenable\.com/(?:security|plugins)|"
-    r"/hpesb|/docs/display/|/faq|/security/vulnerabilit|msrc\.microsoft\.com|/update-guide)",
+    r"/hpesb|/docs/display/|/faq|/security/vulnerabilit|msrc\.microsoft\.com|/update-guide|"
+    r"access\.redhat\.com/(?:security/cve/|hydra/rest/securitydata/cve/)|ubuntu\.com/security/cve-|"
+    r"security-tracker\.debian\.org/tracker/|suse\.com/security/cve/)",
     re.I)
 
 _PASSAGE_CHARS = 360
@@ -271,6 +276,18 @@ _STOP = {"that", "this", "with", "from", "which", "their", "there", "where", "wh
 
 def tags(text: str) -> list[str]:
     return [name for name, rx in TAG_RES.items() if rx.search(text or "")]
+
+
+def _cache_file(url: str, run_id: str, root: Path = ROOT) -> str | None:
+    """The repo-relative path of the run's cached body for `url`, the file a
+    verifier greps (v4.42: printed in the scope so no pass looks it up)."""
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    base = root / "work" / run_id / "quote-bodies"
+    for mode in _CACHE_MODES:
+        path = base / f"{key}.{mode}.txt"
+        if path.is_file() and path.stat().st_size > 200:
+            return str(path.relative_to(root))
+    return None
 
 
 def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
@@ -497,6 +514,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             found += [f"{u} :: {p}" for p in passages(c["text"], page_cache[u] or "")]
         if found:
             c["passages"] = found[:2]
+    info["bodies"] = {u: f for u in sorted(page_cache) if page_cache[u]
+                      and (f := _cache_file(u, run_id, root))}
     info["cached_pages"] = sum(1 for v in page_cache.values() if v)
     info["cited_pages"] = len(page_cache)
     info["fresh_pages"] = len(fresh_pages)
@@ -521,7 +540,7 @@ def shard(scope: list[dict], k: int, offset: int = 0) -> list[list[dict]]:
     return bins
 
 
-def _dump(claims: list[dict], header: dict) -> str:
+def _dump(claims: list[dict], header: dict, bodies: dict | None = None) -> str:
     lines = [f"# {k}: {v}" for k, v in header.items()]
     lines.append("claims:")
     for c in claims:
@@ -542,6 +561,11 @@ def _dump(claims: list[dict], header: dict) -> str:
             if i == 0:
                 lines.append("    passages:")
             lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
+    used = {u for c in claims for u in c.get("urls") or []}
+    shown = {u: f for u, f in (bodies or {}).items() if u in used}
+    if shown:
+        lines.append("bodies:  # the fire's cached body of each cited page: grep or Read the path directly")
+        lines += [f"  {json.dumps(u)}: {f}" for u, f in shown.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -646,7 +670,8 @@ def main(argv=None) -> int:
                      "cached_pages": f"{info['cached_pages']}/{info['cited_pages']}"}
             k = max(1, args.shards)
             if k == 1:
-                (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead), encoding="utf-8")
+                (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"]),
+                                                          encoding="utf-8")
                 msg += f"; scope ({args.role}) {len(scope)} claims {info['why']} -> scope.iter{n}.yaml"
             else:
                 offset = 1 if args.role == "confirmation" else 0
@@ -654,7 +679,7 @@ def main(argv=None) -> int:
                 for i, part in enumerate(parts, 1):
                     (work / f"scope.iter{n}.s{i}.yaml").write_text(
                         _dump(part, {**shead, "shard": f"{i}/{k}", "in_shard": len(part),
-                                     "entries": len({c['entry'] for c in part})}),
+                                     "entries": len({c['entry'] for c in part})}, info["bodies"]),
                         encoding="utf-8")
                 msg += (f"; scope ({args.role}) {len(scope)} claims {info['why']} in {k} shards "
                         f"({', '.join(str(len(p)) for p in parts)}) -> scope.iter{n}.s1..s{k}.yaml")

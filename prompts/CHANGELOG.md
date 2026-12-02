@@ -4,6 +4,32 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.42 — 2026-12-02 (the 16:11Z validation fire: readable release pages, redirect stubs, distribution CVE pages watched, bounded news resolution)
+
+### Why
+
+The 16:11Z fire ran v4.40 end to end (one new entry, two updates, two verifier passes, 1.65 million sub-agent tokens) and its agents and verifiers named the friction. `extract` handed zammad.com's release page back as 31 K of markup because trafilatura found only the title, so both S1 and the first verifier stripped HTML by hand. A DIVD case URL had become a meta-refresh stub, so the gate checked five clauses against the word "Redirecting". NFS2ROOT said RHEL 9 had no fixed kernel three days after Red Hat shipped one: the revision watch follows living advisories, and the distributions' per-CVE pages were not on its list. KELA's and pwn.ai's sitemaps re-saved old posts, so the probe listed 60 and 9 "new" slugs. A two-query `news-search --resolve` call outlived the 120 s Bash timeout because the resolver's threads were joined at exit. The verifier passes asked for the scope's cached body paths, and two passes gave opposite advice on the date label of a page revised in place. Composition took a count from a findings summary (three flaws against seven listed), and a fix for one living page's date label left the same defect on a third page, which cost the second pass a finding.
+
+### What changed
+
+- **`fetch_source.py extract`:** when trafilatura finds no main content on a page whose `<main>` or `<article>` holds prose, the page's own prose comes back (`stdlib-main`) before any second download or reader credit. A listing inside `<main>` (mostly link text) still returns the slimmed markup with its hrefs. A meta-refresh stub (Jekyll's redirect-from, at most five seconds, next to no text) is followed up to three hops, and the body names the stub in `redirected_from:`, so the cache under the cited URL holds the real page.
+- **Living pages (`claim_ledger.LIVING_RE`)** now include Red Hat's CVE page and Security Data API record, Ubuntu's and SUSE's CVE pages and the Debian security tracker, so the revision watch re-reads them every fire and verifiers fetch them fresh.
+- **`revision_watch.py`:** a page where almost no line survives since the last read (a different reader or layout, 2026-12-02: a Quest KB page at +314/−314) is re-seeded and listed once as re-rendered, not handed to S1 as a revision.
+- **`plan_sweep.py`:** a sitemap probe with eight or more unseen slugs on one lastmod day is a site-wide re-save: the slice says so and shows three slugs. An `undated` probe no longer calls its items in-window.
+- **`fetch_source.py news-search --resolve`:** the resolver runs on daemon threads inside a 60 s budget that bounds the command. `--country` takes any Google News edition (a peer government's incident broken by national press, `--country GR --langs el`).
+- **`claim_ledger.py`:** scope files close with `bodies:`, each cited page's cached body path, so a verifier greps it directly.
+- **`check_run.py`:** a caller redirecting the gate's stdout into `gate.log` no longer doubles the log and loses its header.
+- **`cti-run.md`:** a count of what a page lists is counted on the page (§ Compose from the claim table). A finding is one instance of its class: the fix checks the run's other claims on the same or the same kind of page before the re-spawn (§ Remediation). A `borderline-drop:` line ends with its reopen condition. The gate log is the gate's own.
+- **`cti-verification.md`:** the scope's `bodies:` block, and the date label of a page revised in place is its publication date with the revision named in the prose.
+- **`cti-research.md`:** the site-wide re-save and undated probe notes, one `news-search --resolve` per Bash call, other news editions.
+- **Tests:** three in `test_fetch_source_extract.py` (prose in `<main>`, a listing in `<main>`, the stub), one each in `test_plan_sweep.py`, `test_claim_ledger.py` and `test_fetch_source_news.py`, two in `test_revision_watch.py`.
+
+### What stays
+
+The verifier loop, its scopes and the double-CLEAN gate are unchanged: the post-fix pass on this fire covered every claim because every entry had a fix, which is its design. The research domains, the probe states and the 48 h triage memories stay as they were. Retro suggestions R2, R4, R5 and R6 of the 16:11Z fire are adopted here, R1 through the living-page list, and R3 in part (the reopen condition on every drop, with the news-search memory of v4.41 covering the re-found press).
+
+---
+
 ## 4.41 — 2026-12-02 (news-search remembers what the last 48 h of fires listed, post-verifier fixes measured)
 
 ### Why

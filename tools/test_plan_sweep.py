@@ -52,6 +52,8 @@ def test_failed_and_empty_feeds():
 def test_undated_feed_is_never_quiet():
     r = ps.assess({}, 24, NOW, {}, _feed(("A", "https://x.example/a", "")))
     assert r["state"] == "undated" and r["items"][0]["link"] == "https://x.example/a", r
+    text = ps.render_slice("S2", [{"id": "europol", "probe": r, "slice_reason": "new"}], 24)
+    assert "not known to be in the window" in text and "unseen in-window" not in text, text
 
 
 def test_new_item_in_window_and_cited_marking():
@@ -185,6 +187,19 @@ def test_a_feed_that_stops_inside_the_lookback_is_never_quiet():
                  ("Old", "https://x.example/o", "2026-11-25T03:00:00Z"))
     r = ps.assess({}, 24, NOW, {ps._norm_url("https://x.example/a"): "e1"}, deep)
     assert r["state"] == "quiet" and "reaches_back_to" not in r, r
+
+
+def test_a_site_wide_resave_is_flagged_not_listed():
+    resaved = _feed(*[(f"2022 post {i}", f"https://kela.example/blog/2022-post-{i}", f"2026-12-02T01:0{i}:00Z")
+                      for i in range(9)], ("Old", "https://kela.example/blog/o", "2026-11-20T03:00:00Z"))
+    r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved))
+    assert r["state"] == "new" and r["bulk_rewrite"] == {"date": "2026-12-02", "count": 9}, r
+    text = ps.render_slice("S3", [{"id": "kela", "probe": r, "slice_reason": "new"}], 24)
+    assert "site-wide re-save" in text and text.count("2022 post") == ps.BULK_SHOWN, text
+    # a few posts on one day is an ordinary busy day
+    busy = _feed(*[(f"post {i}", f"https://x.example/blog/p{i}", f"2026-12-02T01:0{i}:00Z") for i in range(4)],
+                 ("Old", "https://x.example/blog/o", "2026-11-20T03:00:00Z"))
+    assert "bulk_rewrite" not in ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, busy))
 
 
 def main() -> int:

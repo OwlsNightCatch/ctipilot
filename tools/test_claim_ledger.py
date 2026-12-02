@@ -241,6 +241,11 @@ def test_post_fix_scope_and_shards():
         mode = {c["claim_id"]: c["fetch"] for c in full}
         assert mode["c" * 10] == "cache" and mode["e" * 10] == "fresh", mode
         assert finfo["fresh_pages"] == 1 and finfo["cached_pages"] == 1, finfo
+        # v4.42: the scope names each cited page's cached body file
+        assert finfo["bodies"] == {url: f"work/{run}/quote-bodies/{key}.extract.txt"}, finfo["bodies"]
+        dumped = cl._dump(full, {"run_id": run}, finfo["bodies"])
+        assert dumped.rstrip().endswith(f'"{url}": work/{run}/quote-bodies/{key}.extract.txt'), dumped[-300:]
+        assert "bodies:" not in cl._dump([new[1]], {"run_id": run}, finfo["bodies"])
         living = [_claim("f" * 10, "E5", "body", "Fixed in 9.1.", ["https://vendor.example/security/advisory/x"]),
                   _claim("g" * 10, "E5", "body", "Seen in the wild.", ["https://news.example/uncached"])]
         first, _ = cl.build_scope(living + [dict(new[2])], run_id=run, iteration=1, role="first",

@@ -168,6 +168,28 @@ def test_an_intel_fire_sees_only_articles_no_fire_of_the_last_48h_listed():
         fs.fetch_text, fs.time.sleep, fs._work_root = saved
 
 
+def test_resolution_never_outlives_its_budget():
+    import time
+    saved = fs.news_resolve
+
+    def fake(title, site, _cache=None):
+        if "slow" in site:
+            time.sleep(5)
+        return {"matches": [{"url": f"{site}/article"}]}
+
+    fs.news_resolve = fake
+    items = [{"title": "a", "publisher_site": "https://fast.example"},
+             {"title": "b", "publisher_site": "https://slow.example"}]
+    try:
+        t0 = time.monotonic()
+        fs.resolve_items(items, budget_s=0.5)
+        took = time.monotonic() - t0
+    finally:
+        fs.news_resolve = saved
+    assert took < 2, took
+    assert items[0].get("url") == "https://fast.example/article" and "url" not in items[1], items
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -348,6 +348,53 @@ def test_run_reads_print_a_bounded_head_with_the_grep_path():
         shutil.rmtree(Path(fs.__file__).resolve().parent.parent / "work" / run, ignore_errors=True)
 
 
+RELEASE = ("<!doctype html><html><head><title>Zammad 7.3.1: Security Updates</title></head><body>"
+           "<nav><a href='/'>Product</a><a href='/pricing'>Pricing</a></nav><main><h1>Zammad 7.3.1</h1>"
+           "<p>December 2, 2026. Zammad 7.3.1 and 7.2.4 are security releases addressing the same "
+           "vulnerabilities. Self-hosted installations should upgrade as soon as possible.</p>"
+           "<h2>Vulnerabilities patched</h2><ul>"
+           + "".join(f"<li>Flaw number {i}: a customer could change agent-only ticket fields via the API</li>"
+                     for i in range(1, 8))
+           + "</ul></main><footer>Imprint</footer></body></html>")
+
+
+def test_prose_in_main_is_read_when_trafilatura_finds_only_the_title():
+    text, method = _ladder(RELEASE, lambda url: (_ for _ in ()).throw(AssertionError("no reader credit")))
+    assert method == "stdlib-main", method
+    assert "Flaw number 7" in text and "Pricing" not in text and "<li>" not in text, text
+
+
+def test_a_listing_inside_main_keeps_its_links():
+    page = ("<!doctype html><html><head><title>Advisories</title></head><body><main><ul>"
+            + "".join(f'<li><a href="/adv/AS-{i}">Advisory AS-{i}: gateway authentication flaw fixed</a></li>'
+                      for i in range(1, 30)) + "</ul></main></body></html>")
+    text, method = _ladder(page, lambda url: (_ for _ in ()).throw(AssertionError("no reader credit")))
+    assert method == "direct-raw" and 'href="/adv/AS-29"' in text, method
+
+
+def test_a_meta_refresh_stub_is_followed_to_the_page():
+    stub = ('<!DOCTYPE html><html lang="en-US"><meta charset="utf-8"><title>Redirecting&hellip;</title>'
+            '<link rel="canonical" href="/cases/DIVD-2026-00015/">'
+            '<meta http-equiv="refresh" content="0; url=/cases/DIVD-2026-00015/">'
+            '<h1>Redirecting&hellip;</h1><a href="/cases/DIVD-2026-00015/">Click here</a></html>')
+    assert fs.refresh_target(stub, "https://csirt.divd.nl/DIVD-2026-00015") == \
+        "https://csirt.divd.nl/cases/DIVD-2026-00015/"
+    assert fs.refresh_target(RELEASE, "https://zammad.com/x") is None
+    pages = {"https://csirt.divd.nl/DIVD-2026-00015": stub, "https://csirt.divd.nl/cases/DIVD-2026-00015/": RELEASE}
+    saved = (fs.fetch, fs._trafilatura_fetch, fs.extract_readable)
+    fs.fetch = lambda url, accept=None: (200, pages[url].encode(), {})
+    fs._trafilatura_fetch = lambda url: None
+    fs.extract_readable = lambda html, url=None: (f"---\ntitle: case\nurl: {url}\n---\n" + "Case text. " * 60
+                                                  if "Flaw number" in html else None)
+    try:
+        text, method = fs.extract_page("https://csirt.divd.nl/DIVD-2026-00015")
+    finally:
+        fs.fetch, fs._trafilatura_fetch, fs.extract_readable = saved
+    assert method == "trafilatura-direct" and text.startswith(
+        "---\nredirected_from: https://csirt.divd.nl/DIVD-2026-00015"), text[:200]
+    assert "url: https://csirt.divd.nl/cases/DIVD-2026-00015/" in text, text[:300]
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

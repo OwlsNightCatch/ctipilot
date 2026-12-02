@@ -93,6 +93,29 @@ def test_a_revision_is_listed_with_its_added_lines_signal_first():
     assert not doc["changed"], "an accepted revision is not reported twice"
 
 
+def test_a_page_re_rendered_by_another_reader_is_reseeded_not_a_revision():
+    _store()
+    _check("2026-12-01T0400Z-intel", BASE)
+    other = "\n".join(["Title: SA-2026-01", "Markdown Content:", "[Sign in](https://vendor.example/login)"]
+                      + [f"Rendered block {i} with chrome and links" for i in range(40)])
+    doc = _check("2026-12-02T0400Z-intel", other)
+    assert not doc["changed"] and [r["url"] for r in doc["rerendered"]] == [ADV], doc
+    text = rw.render(doc)
+    assert "Re-rendered" in text and "Rendered block" not in text, text
+    # the new rendering is the baseline: the next fire compares with it
+    assert not _check("2026-12-03T0400Z-intel", other)["changed"]
+
+
+def test_distribution_cve_pages_are_living():
+    for u in ("https://access.redhat.com/security/cve/cve-2026-99362",
+              "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-99362.json",
+              "https://ubuntu.com/security/CVE-2026-99362",
+              "https://security-tracker.debian.org/tracker/CVE-2026-99362",
+              "https://www.suse.com/security/cve/CVE-2026-99362.html"):
+        assert rw.LIVING_RE.search(u), u
+    assert not rw.LIVING_RE.search("https://ubuntu.com/blog/kernel-news")
+
+
 def test_an_unreadable_read_keeps_the_old_snapshot():
     _store()
     _check("2026-12-01T0400Z-intel", BASE)

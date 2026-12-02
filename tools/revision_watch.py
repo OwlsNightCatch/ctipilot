@@ -56,6 +56,8 @@ SNAPSHOT = "advisory-watch.json"
 LEADS = "revisions.json"
 MAX_LINES = 2000
 MIN_CHARS = 600
+RERENDER_OVERLAP = 0.2
+RERENDER_MIN_LINES = 20
 SHOWN_LINES = 8
 LINE_CHARS = 220
 _RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{4}Z-[a-z0-9-]+$")
@@ -175,7 +177,9 @@ def diff(prior: dict, text: str) -> dict:
         if h not in old:
             added.append(line)
     removed = len(old - seen)
-    return {"added": added, "removed": removed}
+    common = len(old & seen)
+    return {"added": added, "removed": removed,
+            "overlap": common / (min(len(old), len(seen)) or 1)}
 
 
 def rank(added: list[str]) -> list[str]:
@@ -300,7 +304,7 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
         reads = list(ex.map(fetcher, urls))
     at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    changed, seeded, unreadable, rows = [], [], [], {}
+    changed, seeded, unreadable, rerendered, rows = [], [], [], [], {}
     unchanged = 0
     for url, (text, err) in zip(urls, reads):
         why = err or readable(text)
@@ -321,6 +325,12 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
         if not d["added"] and not d["removed"]:
             unchanged += 1
             continue
+        if d["overlap"] < RERENDER_OVERLAP and len((old.get("lines") or "").split()) >= RERENDER_MIN_LINES:
+            # Almost no line survives: a different reader or a new page layout,
+            # not a revision (2026-12-02: a Quest KB page through the reader,
+            # +314/-314). Re-seeded, listed once, no lines shown.
+            rerendered.append({"url": url, "entries": pages[url], "since": old.get("run_id")})
+            continue
         ranked = rank(d["added"])
         changed.append({"url": url, "entries": pages[url], "since": old.get("run_id"),
                         "since_at": old.get("at"), "added_count": len(d["added"]),
@@ -329,7 +339,8 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
                         "added": [x[:LINE_CHARS] for x in ranked[:SHOWN_LINES]]})
     changed.sort(key=lambda c: (not c["signal"], c["url"]))
     doc = {"run_id": run_id, "now": at, "days": days, "pages": len(urls),
-           "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable}
+           "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable,
+           "rerendered": rerendered}
     if not dry_run:
         out = ROOT / "work" / run_id
         out.mkdir(parents=True, exist_ok=True)
@@ -382,6 +393,12 @@ def render(doc: dict) -> str:
              f"its entry's exploitation or fix status rests on it): "
              + "; ".join(f"{u['url']} ({u['why']})" for u in bad[:10])
              + (f"; … {len(bad) - 10} more" if len(bad) > 10 else ""), ""] if bad else [])
+    rer = doc.get("rerendered") or []
+    if rer:
+        tail += [f"Re-rendered (almost no line matches the last read: a new layout or reader, re-seeded, not "
+                 f"compared; open one by hand only when its entry's fix or exploitation status rests on it): "
+                 + "; ".join(f"{r['url']} ({', '.join(r['entries'])})" for r in rer[:10])
+                 + (f"; … {len(rer) - 10} more" if len(rer) > 10 else ""), ""]
     if not ch:
         out.append("No cited advisory changed since an earlier fire read it. Nothing to triage here.")
         return "\n".join(out + [""] + tail).rstrip() + "\n"
