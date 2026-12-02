@@ -160,11 +160,65 @@ Decided design:
       (operator questions: bodies in git, stop hook, late exploited items,
       CERT-table CVEs in cves[]).
 
+## W2/W3 execution protocol (prompt rewrite, compaction-safe)
+
+- WIP of the prompt rewrite is committed locally and pushed ONLY to the
+  non-merging backup branch `wip/platform-review-k7x2`
+  (`git push -q origin HEAD:refs/heads/wip/platform-review-k7x2`). The
+  auto-merging `claude/platform-review-k7x2` gets the prompt only when v4.26
+  is coherent (all of cti-run.md, cti-research.md, cti-verification.md,
+  verification.md, quality-audit.md, CHANGELOG, banner, compose --check,
+  check_run --all). Delete the wip branch at the end.
+- cti-run.md is rewritten in file order, one `##` section per step; after
+  each, tick it in "Section progress" below and commit "WIP v4.26 ...".
+- Slimming rule: keep every rule, drop history narration ("observed
+  2026-07-12 ...", "v3.x introduced ...") because prompts/CHANGELOG.md holds
+  it; collapse duplicates to one home and point to it; never weaken a hard
+  invariant (CLAUDE.md list). Tool commands replace prose procedures.
+- New names the prompts must use (all exist on the branch):
+  run_summary.py --out S --brief B; build_prior_coverage.py <run> 14 then
+  coverage_lookup.py brief/check/entity; plan_sweep.py <run> --window-hours N
+  --now T (slice.Sn.md + probe.json); kev_window_diff.py (main agent only);
+  fetch_source.py --run <run> extract|url|pdf (body cache), news-search;
+  check_run.py --fast (loops) / full (once before commit); claim_ledger.py
+  <run> --iteration N --role first|post-fix|confirmation [--shards K];
+  run_record.py facts|fill|restamp|subagent|verification ingest/render|publish;
+  state_edit.py cve|source|source-add|check; source_health.py
+  --if-older-than 20 and --only ids; entry_record.py add|amend|diff;
+  work/<run-id>/base.sha (Phase 0, after sync); spawn.<name>.md (spawn
+  prompts persisted, spawn message points at it); claimed.tsv (research
+  agents claim items: `<agent>\t<CVE|url|entity>\t<note>`);
+  remediation.iter<N>.txt (`<n> | applied|declined|partial | <class|-> | text`).
+
+### Section progress (cti-run.md)
+
+- [x] banner + mission + CRITICAL
+- [x] Prime directives
+- [x] Org profile / watchlist / classification (managed blocks untouched)
+- [x] Execution environment
+- [ ] Phase 0
+- [ ] Phase 1
+- [ ] Phase 2
+- [ ] Phase 3
+- [ ] Phase 4
+- [ ] Phase 5
+- [ ] Phase 5.5
+- [ ] Phase 5.7
+- [ ] Phase 6 / 7
+- [ ] Quality gates / Output / META
+- [ ] cti-research.md
+- [ ] cti-verification.md
+- [ ] verification.md
+- [ ] quality-audit.md
+- [ ] CHANGELOG + banners + compose --check
+
 ## Resume protocol after compaction
 
 1. `cat .claude/plans/2026-12-02-platform-review.md` (this file).
 2. `git status --short; git log --oneline origin/main..HEAD`.
-3. Continue at the first [ ] or [~] item of the lowest workstream.
+3. Continue at the first [ ] or [~] item of the lowest workstream. For the
+   prompt rewrite also `git log --oneline -3 origin/wip/platform-review-k7x2`
+   (WIP commits live there until v4.26 is coherent).
 4. Keep file reads narrow (sed -n ranges, grep -n); never cat a whole prompt.
 
 ## Done so far (log)
