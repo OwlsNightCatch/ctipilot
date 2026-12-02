@@ -259,7 +259,8 @@ def test_post_fix_scope_and_shards():
         assert info["defect_classes"] == ["count", "date"]
         assert sum(1 for c in scope if c["why"] == "random-sample") == 2   # 25% of 8
         changed = next(c for c in scope if c["claim_id"] == "e" * 10)
-        assert changed["fetch"] == "fresh" and changed.get("passages")
+        # v4.53: a fix changed the entry, not the page: a static page is read from the cache
+        assert changed["fetch"] == "cache" and changed.get("passages")
         assert next(c for c in scope if c["claim_id"] == "c" * 10)["fetch"] == "cache"
         again, _ = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                   role="post-fix", work=work, sample=0.25, root=root)
@@ -267,17 +268,25 @@ def test_post_fix_scope_and_shards():
         full, finfo = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                      role="confirmation", work=work, root=root)
         assert len(full) == len(new)
-        # v4.39: a cold pass reads the cached body; fresh only for what changed,
-        # a living advisory, or a page nobody cached
+        # v4.39: a cold pass reads the cached body; fresh only for a living
+        # advisory or a page nobody cached
         mode = {c["claim_id"]: c["fetch"] for c in full}
-        assert mode["c" * 10] == "cache" and mode["e" * 10] == "fresh", mode
-        assert finfo["fresh_pages"] == 1 and finfo["cached_pages"] == 1, finfo
+        assert mode["c" * 10] == "cache" and mode["e" * 10] == "cache", mode
+        assert finfo["fresh_pages"] == 0 and finfo["cached_pages"] == 1, finfo
         # v4.42: the scope names each cited page's cached body file
         both = (f"work/{run}/quote-bodies/{key}.extract.txt  # also work/{run}/quote-bodies/{key}.html.txt")
         assert finfo["bodies"] == {url: both}, finfo["bodies"]
+        # v4.53: the scope closes with one row per page and the claims on it
         dumped = cl._dump(full, {"run_id": run}, finfo["bodies"])
-        assert dumped.rstrip().endswith(f'"{url}": {both}'), dumped[-300:]
-        assert "bodies:" not in cl._dump([new[1]], {"run_id": run}, finfo["bodies"])
+        page_ids = sorted(c["claim_id"] for c in full if url in c["urls"])
+        tail = dumped.rstrip().splitlines()[-1]
+        assert tail.startswith(f'  "{url}": {{fetch: cache, body: work/{run}/quote-bodies/{key}.extract.txt, '
+                               f'other: [work/{run}/quote-bodies/{key}.html.txt], claims: ['), tail
+        assert sorted(tail.split("claims: [")[1].split("]")[0].split(", ")) == page_ids, tail
+        assert "pages:" not in cl._dump([new[1]], {"run_id": run}, finfo["bodies"])
+        assert "pages:" not in cl._dump(full, {"run_id": run}), "a claims snapshot carries no pages block"
+        unlinked = dict(new[1], passages=[f"{url} :: the flaw affects 4.2.1"])
+        assert f"also: [{'b' * 10}]" in cl._dump([unlinked], {"run_id": run}, finfo["bodies"])
         living = [_claim("f" * 10, "E5", "body", "Fixed in 9.1.", ["https://vendor.example/security/advisory/x"]),
                   _claim("g" * 10, "E5", "body", "Seen in the wild.", ["https://news.example/uncached"])]
         first, _ = cl.build_scope(living + [dict(new[2])], run_id=run, iteration=1, role="first",
@@ -349,6 +358,14 @@ def test_brief_is_written_from_disk_and_never_overwritten():
                               {"2026-11-20/c": [{"type": "update", "fields": ["body"]}]}, [])
         assert "entries/2026-11-20/c.md (update, fields body)" in first and "## Deltas" not in first, first
         assert "no logged gate run" in first, first
+        # v4.53: the close tool, one review file per updated entry, and the
+        # run record read by one shard only
+        assert f"verify_close.py {run} iter2.s1" in text and "notes.yaml" in text, text
+        assert "(yours: the truth of its notes" in text, text
+        assert "--diff --out work/" in first and "verify.iter1.review.<k>.md" in first, first
+        other = cl.brief_text(run, 2, "post-fix", ".s2", {"2026-12-03/b"}, ["2026-12-03/a", "2026-12-03/b"],
+                              {}, gate)
+        assert "belongs to shard s1" in other and "(yours:" not in other, other
         assert cl.write_briefs(run, 1, "first", work, None, root) == ["spawn.verify.iter1.md written"]
         (work / "spawn.verify.iter1.md").write_text("edited by the main agent\n", encoding="utf-8")
         assert cl.write_briefs(run, 1, "first", work, None, root) == ["spawn.verify.iter1.md kept"]

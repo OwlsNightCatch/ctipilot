@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.53 — 2026-12-02 (a verifier pass closes in one call, reads each page once, and only one shard reads the run record)
+
+### Why
+
+A transcript analysis of the 20:49Z fire's five verifier passes (182 calls, about 17.6 M cache tokens) counted about 75 avoidable calls, worth 6 to 7 M tokens, because the avoidable calls clustered at peak context. Four habits drove them. Every pass wrote its outputs in 3 to 5 calls (19 calls at 125 to 197 K context, 2.9 M tokens) and checked its row coverage and counted its verdicts by hand. Passes walked claim by claim, so one page took 2 to 6 calls (the Cisco publication date alone took 4 calls of raw-HTML script noise, twice). Every shard read the 18 K run record, and post-fix shards re-fetched static blogs read 15 minutes earlier because their claims had changed. The policy pointers beside the priority bars and the actionability contract drew about 13 lookups into the prompts.
+
+### What changed
+
+- **`tools/verify_close.py` (new):** the verifier writes its claims, findings and a small notes file (model, deltas, coverage, retro, telemetry) and ends the same call with the close. It refuses a pass with an unanswered claim, an F verdict without a finding or a finding without a code, entry or summary, and writes nothing then. Otherwise it stamps `ended_at`, renders `verification.<tag>.md` with the verdict and counts by `ingest`'s own rules, and prints the return block. Tests: `tools/test_verify_close.py`.
+- **`tools/claim_ledger.py`:** the scope closes with `pages:` in place of `bodies:`, every page once with its cached body, its raw copy, its read mode and the claim ids that rest on it (plus the uncited claims whose best passage is there). A claim a fix changed reads its static page from the cache: fresh reads are for living advisories and uncached pages only. The brief names the close step, writes one review file per updated entry, and gives the run record and the whole-run checks to shard s1 alone.
+- **`tools/entry_record.py`:** `review --diff --out F` writes the review view and the fire's word diff into one file the verifier `Read`s whole, once.
+- **`tools/fetch_source.py`:** `--grep` prints a line over 600 characters as windows around its matches, and `cached --grep` reads a raw HTML copy as visible text with each table row on one line.
+- **`.claude/agents/cti-verification.md`:** read the scope once whole, walk it page by page with one grep per page, review files, progress lines riding on read calls, the close step, and no lookups into the prompts or policy files (every rule a verifier checks is stated in the definition).
+- **`cti-run.md`:** Phase 5.7's page-read table, scope and output wording. Banners in both master prompts.
+- **Revision watch (shipped just before this version, tools only):** a GitHub advisory read without the API record its snapshot carried is counted as partial and keeps the snapshot, a full read completes a snapshot without it silently, and a GUID-only line change against a pre-v4.52 snapshot is no revision. The 20:49Z fire's S1 got 10 false "changed" leads from the first case.
+
+### What stays
+
+Every claim still gets its own verdict row and the double-CLEAN gate, the cap of 8 and the fail-open are unchanged. The close only checks and renders: the verifier still decides every verdict and writes every finding. A cached copy still never carries a finding on its own, and a living advisory is still read fresh. A retrospective truth pass of the audit, which has no scope file, writes its report by hand as before.
+
+---
+
 ## 4.52 — 2026-12-02 (drop reasons come from `check`, session GUIDs stop faking revisions, `bsi-rss` prints one line per advisory)
 
 ### Why

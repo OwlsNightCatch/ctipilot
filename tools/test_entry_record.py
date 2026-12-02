@@ -14,6 +14,8 @@ left as it was.
 from __future__ import annotations
 
 import importlib.util
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -366,6 +368,18 @@ def test_review_folds_untouched_history():
         assert er.review_base(s.dir, RUN) == "0123abcd"
         new = er.review(s.dir, s.id, RUN, base="HEAD~5")
         assert "shown whole" in new.splitlines()[0] and "old quote" in new, new
+        # v4.53: the word diff rides in the same file, written for one Read
+        diff = er.review_diff(s.dir, s.id, "HEAD")
+        assert '{+- quote: "new quote"+}' in diff and "{+Fixed in 2.0.+}" in diff, diff
+        assert "diff --git" not in diff and "@@" in diff, diff
+        out = s.dir / "work" / RUN / "verify.iter1.review.1.md"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = er.main(["--root", str(s.dir), "review", s.id, "--run-id", RUN, "--base", "HEAD",
+                          "--diff", "--out", str(out)])
+        assert rc == 0 and "Read it whole" in buf.getvalue(), buf.getvalue()
+        text = out.read_text(encoding="utf-8")
+        assert "Patched." in text and "## This fire's changes, word by word" in text, text[-400:]
     finally:
         s.close()
 

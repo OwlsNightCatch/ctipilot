@@ -180,6 +180,23 @@ def test_github_advisory_extract_carries_its_record():
     assert not fs._GHSA_RE.match("https://github.com/vatesfr/xen-orchestra/security/advisories")
 
 
+def test_grep_windows_long_lines_and_reads_raw_html_as_text():
+    import re as _re
+    table = "| Product | Fixed |" + " | Widget Router 4.1 | 4.1.9 |" * 60 + " | Edge Gateway 7.2 | 7.2.14 |" + " x" * 400
+    view = fs.grep_view("intro\n" + table + "\nnext line\n", _re.compile("Edge Gateway", _re.I), context=1)
+    hit = next(ln for ln in view.splitlines() if "Edge Gateway" in ln and not ln.startswith("#"))
+    assert len(hit) < 700 and "7.2.14" in hit and "window(s) of a" in hit, hit
+    ctx = fs.grep_view("x" * 900 + "\nEdge Gateway 7.2\n", _re.compile("Edge"), context=1)
+    assert "… [900 chars]" in ctx, ctx
+    raw = ("<html><head><script>var a='First Published';</script><style>p{}</style></head><body>"
+           "<div class='ud-published'><p>First Published:</p><p>2026 November 18 16:00 GMT</p></div>"
+           "<table><tr><th>Release</th><th>First Fixed</th></tr><tr><td>9.0</td><td>9.0.2.0300</td></tr></table>"
+           "</body></html>")
+    text = fs.html_lines(raw)
+    assert "var a" not in text and "First Published:\n2026 November 18 16:00 GMT" in text, text
+    assert "9.0 | 9.0.2.0300 |" in text, text
+
+
 def test_a_github_api_limit_answer_is_retried_once():
     calls = []
 

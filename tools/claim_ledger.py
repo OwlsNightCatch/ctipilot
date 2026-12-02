@@ -482,8 +482,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     claim sits in, every claim of a class an earlier pass found defective,
     and a seeded random share of the rest. Every role reads the fire's
     cached bodies (the text the composer read) and fetches fresh only for a
-    living advisory, a claim a fix changed, or a page nobody cached (v4.39:
-    a cold reader's independence is its own context, not a new download)."""
+    living advisory or a page nobody cached (v4.39: a cold reader's
+    independence is its own context, not a new download)."""
     import random  # noqa: PLC0415
     for c in claims:
         c["tags"] = tags(c["text"])
@@ -533,8 +533,11 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         for u in c["urls"]:
             if u not in page_cache:
                 page_cache[u] = _cache_text(u, run_id, root)
-        fresh = c["claim_id"] in changed_ids or any(
-            LIVING_RE.search(u) or not page_cache.get(u) for u in c["urls"])
+        # v4.53: a claim a fix changed reads its page from the cache too
+        # unless the page is a living advisory: the fix changed the entry, not
+        # the page (the 20:49Z post-fix shards re-fetched static blogs read
+        # minutes earlier).
+        fresh = any(LIVING_RE.search(u) or not page_cache.get(u) for u in c["urls"])
         c["fetch"] = "fresh" if fresh else "cache"
         if fresh:
             fresh_pages.update(c["urls"])
@@ -620,12 +623,53 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None) -> str:
             if i == 0:
                 lines.append("    passages:")
             lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
-    used = {u for c in claims for u in c.get("urls") or []}
-    shown = {u: f for u, f in (bodies or {}).items() if u in used}
-    if shown:
-        lines.append("bodies:  # the fire's cached body of each cited page: grep or Read the path directly")
-        lines += [f"  {json.dumps(u)}: {f}" for u, f in shown.items()]
+    if bodies is not None:
+        lines += _pages_block(claims, bodies)
     return "\n".join(lines) + "\n"
+
+
+def _pages_block(claims: list[dict], bodies: dict) -> list[str]:
+    """v4.53: every page the scope's claims rest on, once, in first-cited
+    order, with its cached body, its read mode and the claims to check on it
+    (`also`: uncited claims whose best passage is there). The 2026-12-02 20:49Z
+    verifiers walked claim by claim and read the same page in two to six
+    calls: one call per page, several pages per message, reads each once."""
+    order: list[str] = []
+    on: dict[str, list[str]] = {}
+    also: dict[str, list[str]] = {}
+    for c in claims:
+        for u in c.get("urls") or []:
+            if u not in on:
+                order.append(u)
+                on[u] = []
+            on[u].append(c["claim_id"])
+    for c in claims:
+        if c.get("urls") or not c.get("passages"):
+            continue
+        u = str(c["passages"][0]).split(" :: ", 1)[0]
+        if u not in on:
+            order.append(u)
+            on[u] = []
+        also.setdefault(u, []).append(c["claim_id"])
+    if not order:
+        return []
+    out = ["pages:  # walk page by page: one call per page greps the passages of all its claims "
+           "(several pages in one message). body: the fire's cached text, other: the raw page or another "
+           "reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: "
+           "fresh = read it again with --fresh, cache = read the body"]
+    for u in order:
+        cached = bodies.get(u)
+        body, _, rest = (cached or "").partition("  # also ")
+        fields = [f"fetch: {'fresh' if LIVING_RE.search(u) or not cached else 'cache'}",
+                  f"body: {body.strip() or 'null'}"]
+        if rest.strip():
+            fields.append("other: [" + ", ".join(x.strip() for x in rest.split(",") if x.strip()) + "]")
+        if on[u]:
+            fields.append("claims: [" + ", ".join(on[u]) + "]")
+        if also.get(u):
+            fields.append("also: [" + ", ".join(also[u]) + "]")
+        out.append(f"  {json.dumps(u)}: {{{', '.join(fields)}}}")
+    return out
 
 
 # --- v4.45: the verifier brief --------------------------------------------
@@ -747,24 +791,32 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
              "post-fix pass and any note the gate cannot give, below.", "",
              f"- Run id: {run_id}",
              f"- Iteration: {n}, role: {role} ({ROLE_TEXT[role]}). Scope file: "
-             f"work/{run_id}/scope.iter{n}{shard_tag}.yaml. Write verification.iter{n}{shard_tag}.md, "
-             f"verification.iter{n}{shard_tag}.findings.yaml and verification.iter{n}{shard_tag}.claims.yaml "
-             f"under work/{run_id}/."]
+             f"work/{run_id}/scope.iter{n}{shard_tag}.yaml. Write verification.iter{n}{shard_tag}.claims.yaml, "
+             f"verification.iter{n}{shard_tag}.findings.yaml and verification.iter{n}{shard_tag}.notes.yaml "
+             f"under work/{run_id}/ and close with `python3 tools/verify_close.py {run_id} iter{n}{shard_tag}` "
+             f"in the same call: it renders the report and prints the lines you return."]
     mine_new = [i for i in new if keep(i)]
     mine_upd = {i: r for i, r in updated.items() if keep(i)}
     if mine_new:
         lines.append("- New entries:")
         lines += [f"  - entries/{i}.md" for i in mine_new]
     if mine_upd:
-        lines.append("- Updated entries (read each whole, check this fire's section and every field its "
-                     "record names, and that the record summary states what the section states; "
-                     f"`python3 tools/entry_record.py review <id> --run-id {run_id}` shows the changes):")
+        lines.append("- Updated entries (check this fire's section and every field its record names, and that "
+                     "the record summary states what the section states). One call writes every review: "
+                     f"`python3 tools/entry_record.py review <id> --run-id {run_id} --diff --out "
+                     f"work/{run_id}/verify.iter{n}{shard_tag}.review.<k>.md` per entry, then Read each file "
+                     "whole, once (current state, folded history and this fire's word diff):")
         for i, recs in mine_upd.items():
             desc = "; ".join(f"{r.get('type')}" + (" internal" if r.get("internal") else "")
                              + (f", fields {', '.join(str(f) for f in r.get('fields') or [])}"
                                 if r.get("fields") else "") for r in recs)
             lines.append(f"  - entries/{i}.md ({desc})")
-    lines.append(f"- Run record: runs/{date}/{run_id}.md")
+    if shard_tag in ("", ".s1"):
+        lines.append(f"- Run record: runs/{date}/{run_id}.md (yours: the truth of its notes and the whole-run "
+                     "checks 19 and 20)")
+    else:
+        lines.append(f"- Run record: runs/{date}/{run_id}.md belongs to shard s1 (its notes and the whole-run "
+                     "checks 19 and 20). Open it only for a fact one of your claims rests on.")
     if gate:
         lines.append(f"- Gate result ({gate[0]}):")
         lines += [f"  - {g}" for g in gate[1:]]

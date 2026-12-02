@@ -4220,9 +4220,49 @@ _GREP: re.Pattern | None = None
 _GREP_CONTEXT = 2
 
 
+_GREP_LONG = 600     # a line longer than this prints as windows around its matches
+_GREP_WINDOW = 240   # characters either side of a match in such a line
+_HTML_DROP = re.compile(r"<(script|style|noscript|svg|template|head)\b.*?</\1\s*>|<!--.*?-->", re.I | re.S)
+_HTML_CELL = re.compile(r"</t[dh]\s*>", re.I)
+_HTML_BREAK = re.compile(r"<(?:br|/p|/div|/li|/tr|/h[1-6]|/dt|/dd|/section|/article|/table|p|div|li|tr|h[1-6]|dt|dd)\b[^>]*>", re.I)
+_HTML_TAG = re.compile(r"<[^>]+>")
+
+
+def html_lines(page: str) -> str:
+    """A raw page's visible text, one block per line and table cells joined
+    with " | ", so a version table's row stays one grep line (v4.53: a
+    verifier grepping the raw Cisco page for "First Published" got script
+    noise in four calls). `_visible_lines` splits at every tag, for dates."""
+    text = _HTML_DROP.sub(" ", page)
+    text = _HTML_CELL.sub(" | ", text)
+    text = _HTML_BREAK.sub("\n", text)
+    text = html.unescape(_HTML_TAG.sub(" ", text))
+    return "\n".join(ln for ln in (" ".join(x.split()) for x in text.splitlines()) if ln) + "\n"
+
+
+def _grep_line(line: str, pattern: re.Pattern, hit: bool) -> str:
+    """A long line (a table the extract printed on one line, a minified page)
+    shortened to the windows around its matches, or to its start when it is
+    only context."""
+    if len(line) <= _GREP_LONG:
+        return line
+    if not hit:
+        return line[:200] + f" … [{len(line)} chars]"
+    spans: list[list[int]] = []
+    for m in pattern.finditer(line):
+        a, b = max(0, m.start() - _GREP_WINDOW), min(len(line), m.end() + _GREP_WINDOW)
+        if spans and a <= spans[-1][1]:
+            spans[-1][1] = max(spans[-1][1], b)
+        else:
+            spans.append([a, b])
+    parts = [("… " if a else "") + line[a:b] + (" …" if b < len(line) else "") for a, b in spans]
+    return " ".join(parts) + f" [{len(spans)} window(s) of a {len(line)}-char line]"
+
+
 def grep_view(text: str, pattern: re.Pattern, context: int = 2, max_chars: int | None = None) -> str:
     """The body's leading `---` metadata block plus every matching line with
-    `context` lines around it, numbered, overlapping windows merged."""
+    `context` lines around it, numbered, overlapping windows merged. A line
+    over _GREP_LONG characters prints as windows around its matches (v4.53)."""
     lines = text.splitlines()
     head: list[str] = []
     if lines and lines[0].strip() == "---":
@@ -4231,6 +4271,7 @@ def grep_view(text: str, pattern: re.Pattern, context: int = 2, max_chars: int |
             head = lines[:end + 1]
     body_from = len(head)
     hits = [i for i in range(body_from, len(lines)) if pattern.search(lines[i])]
+    hit_set = set(hits)
     if not hits:
         return "\n".join(head + [f"# grep /{pattern.pattern}/: no line of this body ({len(text)} chars) "
                                  "matches. Try another pattern, or read the head without --grep"]) + "\n"
@@ -4245,7 +4286,7 @@ def grep_view(text: str, pattern: re.Pattern, context: int = 2, max_chars: int |
                   f"{context} line(s) of context"]
     for a, b in spans:
         out.append("--")
-        out += [f"{j + 1}: {lines[j]}" for j in range(a, b + 1)]
+        out += [f"{j + 1}: {_grep_line(lines[j], pattern, j in hit_set)}" for j in range(a, b + 1)]
     view = "\n".join(out) + "\n"
     if max_chars and len(view) > max_chars:
         view = view[:max_chars] + f"\n… [grep view truncated at {max_chars} chars: narrow the pattern]\n"
@@ -4516,6 +4557,8 @@ def main(argv: list[str]) -> int:
                             text = json.loads(text).get("text") or ""
                         except ValueError:
                             pass
+                    elif h.endswith((".html.txt", ".url.txt")) and re.search(r"<(?:html|body|div|p|table)\b", text[:20000], re.I):
+                        text = html_lines(text)  # the raw page's visible text, cells joined
                     print(f"## {h}")
                     sys.stdout.write(grep_view(text, _GREP, _GREP_CONTEXT, args.max_chars))
                 return 0

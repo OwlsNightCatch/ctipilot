@@ -445,6 +445,21 @@ def review_base(root: Path, run_id: str) -> str:
     return sha if re.fullmatch(r"[0-9a-f]{7,40}", sha) else "HEAD"
 
 
+def review_diff(root: Path, entry_id: str, base: str = "HEAD") -> str:
+    """What the fire changed in the entry, word by word (v4.53: the verifiers
+    ran this `git diff` as a call of its own after every review)."""
+    rel = entry_path(root, entry_id).relative_to(root).as_posix()
+    proc = subprocess.run(["git", "diff", "-U0", "--word-diff=plain", base, "--", rel],
+                          capture_output=True, text=True, cwd=root, timeout=30)
+    body = [ln for ln in proc.stdout.splitlines()
+            if not ln.startswith(("diff --git", "index ", "--- ", "+++ "))]
+    head = (f"## This fire's changes, word by word (git diff -U0 --word-diff=plain {base}: "
+            "removed [-...-], added {+...+}, @@ gives the line numbers)")
+    if proc.returncode != 0:
+        return head + "\n\n(no diff: " + (proc.stderr.strip().splitlines() or ["git failed"])[-1] + ")\n"
+    return head + "\n\n" + ("\n".join(body) if body else "(no change against the base)") + "\n"
+
+
 def review(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> str:
     """An updated entry as a reviewer needs it (v4.43): the current state whole
     (every frontmatter key, the main analysis, the newest section) and what
@@ -552,6 +567,9 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("entry")
     rv.add_argument("--run-id", required=True)
     rv.add_argument("--base", default=None, help="default: work/<run-id>/base.sha, else HEAD")
+    rv.add_argument("--diff", action="store_true",
+                    help="append this fire's word diff against the base (removed [-...-], added {+...+})")
+    rv.add_argument("--out", help="write the view to this file and print one line (a verifier Reads it whole)")
     pth = sub.add_parser("path", help="the entries/<date>/<slug>.md path of a new entry")
     pth.add_argument("title")
     pth.add_argument("--date", required=True, help="discovered_at's UTC date, YYYY-MM-DD")
@@ -566,7 +584,18 @@ def main(argv: list[str] | None = None) -> int:
             print(outline(root, args.entry))
             return 0
         if args.cmd == "review":
-            print(review(root, args.entry, args.run_id, args.base or review_base(root, args.run_id)))
+            base = args.base or review_base(root, args.run_id)
+            text = review(root, args.entry, args.run_id, base)
+            if args.diff:
+                text = text.rstrip("\n") + "\n\n" + review_diff(root, args.entry, base)
+            if args.out:
+                out = Path(args.out)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(text, encoding="utf-8")
+                print(f"{args.entry}: wrote {args.out} ({len(text.splitlines())} lines, {len(text)} characters): "
+                      "Read it whole, once")
+            else:
+                print(text)
             return 0
         if args.cmd == "add":
             summary = read_summary(args)
