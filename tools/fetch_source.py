@@ -138,6 +138,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -145,6 +146,7 @@ import re
 import socket
 import ssl
 import sys
+import warnings
 import time
 import urllib.error
 import urllib.parse
@@ -1133,7 +1135,12 @@ def jina_usage(*, warn_below: int = JINA_LOW_BALANCE_TOKENS) -> dict[str, Any]:
 
 def _trafilatura():
     try:
-        import trafilatura  # noqa: PLC0415 — optional dependency, lazy import
+        # trafilatura imports urllib3's SOCKS support, which warns on every
+        # import when PySocks is absent: two lines of stderr per fetch that an
+        # agent reading `2>&1` pays for. The bridge never uses a SOCKS proxy.
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message=".*SOCKS support in urllib3.*")
+            import trafilatura  # noqa: PLC0415 — optional dependency, lazy import
         return trafilatura
     except ImportError:
         return None
@@ -1283,6 +1290,48 @@ def _trafilatura_fetch(url: str) -> str | None:
     return None
 
 
+_SCRIPT_RE = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.S | re.I)
+SHELL_TEXT_MIN = 300      # visible alnum characters below which a page is a client-rendered shell
+SHELL_DATA_MIN = 2000     # ...unless it embeds this much JSON data (__NEXT_DATA__, ld+json)
+SHELL_MARKUP_MIN = 20000  # ...and only when it is this big: a small static page with one post is not an app
+
+
+def slim_html(html: str) -> str:
+    """The raw markup without what no reader uses: JavaScript code, styles,
+    SVG, templates, comments, stylesheet and preload links, inline style and
+    srcset attributes. Kept: every element with its text, `<a href>`,
+    `<time datetime>`, `<meta>`, feed `<link rel="alternate">` and JSON data
+    scripts (`application/json`, `ld+json`), which is what recipes grep a
+    listing for. A Salesforce support portal drops from 736 K to 1 K
+    characters, a server-rendered listing to 35 to 60 percent."""
+    h = re.sub(r"<!--.*?-->", "", html, flags=re.S)
+    h = _SCRIPT_RE.sub(lambda m: m.group(0) if "json" in m.group(1).lower() else "", h)
+    h = re.sub(r"<(style|svg|template)\b.*?</\1\s*>", "", h, flags=re.S | re.I)
+    h = re.sub(r"<link\b(?![^>]*\balternate\b)[^>]*>", "", h, flags=re.I)
+    h = re.sub(r'\s(?:style|srcset|sizes)="[^"]*"', "", h, flags=re.I)
+    h = re.sub(r"[ \t]+", " ", h)
+    return re.sub(r"\s*\n\s*", "\n", h).strip() + "\n"
+
+
+def _visible_alnum(html: str) -> int:
+    """Alphanumeric characters a reader would see (navigation and chrome excluded)."""
+    text = stdlib_readable(html) or ""
+    text = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S)
+    return sum(ch.isalnum() for ch in text)
+
+
+def _reader_text_alnum(md: str) -> int:
+    """Alphanumeric characters of a reader rendering's own text: the body after
+    `Markdown Content:`, without link targets and the `Links/Buttons:` index."""
+    body = md.split("Markdown Content:", 1)[-1].split("\nLinks/Buttons:", 1)[0]
+    body = re.sub(r"\]\([^)]*\)", "]", body)
+    return sum(ch.isalnum() for ch in body)
+
+
+def _data_script_chars(html: str) -> int:
+    return sum(len(m.group(2)) for m in _SCRIPT_RE.finditer(html) if "json" in m.group(1).lower())
+
+
 def extract_page(url: str) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
@@ -1295,8 +1344,12 @@ def extract_page(url: str) -> tuple[str, str]:
     Returns `(markdown_text, method)`, method ∈ {trafilatura-direct,
     trafilatura-fetch, stdlib-direct, direct-raw, jina}. `stdlib-direct` is
     the degraded text fallback when trafilatura is not installed. `direct-raw` means the page was
-    reachable but not article-shaped (extraction found no main content) —
-    the raw body is returned so the caller still gets the content."""
+    reachable but not article-shaped (extraction found no main content):
+    the markup is returned through `slim_html`, so its links, dates and
+    JSON data survive without the scripts. A client-rendered shell (no
+    visible text, no JSON data) is not returned: it goes to the reader,
+    which renders JavaScript, and fails with a pointer to WebFetch when the
+    reader cannot help."""
     direct_err = ""
     raw: str | None = None
     try:
@@ -1331,14 +1384,31 @@ def extract_page(url: str) -> tuple[str, str]:
             return extracted, "trafilatura-fetch"
         if raw is None:
             raw = html
+    shell = ""
     if raw is not None and _substantive(raw, min_alnum=1500):
         # Reachable but not article-shaped (or trafilatura missing): hand the
-        # caller the raw body rather than spending reader credit on a page we
-        # already hold.
-        return raw, "direct-raw"
+        # caller the markup rather than spending reader credit on a page we
+        # already hold, unless it is a client-rendered shell with nothing in it.
+        slim = slim_html(raw)
+        visible = _visible_alnum(raw)
+        if (visible >= SHELL_TEXT_MIN or _data_script_chars(slim) >= SHELL_DATA_MIN
+                or len(raw) < SHELL_MARKUP_MIN):
+            return slim, "direct-raw"
+        shell = (f"a client-rendered shell ({len(raw) // 1024} KB of markup, "
+                 f"{visible} characters of visible text)")
     try:
-        return _jina_fetch(url), "jina"
+        rendered = _jina_fetch(url)
+        if shell and _reader_text_alnum(rendered) < SHELL_TEXT_MIN:
+            raise RuntimeError("the rendered page is a loading or login screen too")
+        return rendered, "jina"
     except Exception as e:  # noqa: BLE001
+        if shell:
+            raise RuntimeError(
+                f"{url} is {shell} and the reader could not render it ({str(e)[:120]}). "
+                "Read it with WebFetch (outbound-links template), or take the content from an "
+                "aggregator advisory (BSI WID `bsi-csaf`, CERT-EU, NCSC-NL); "
+                "`url --direct` prints the raw markup."
+            ) from None
         raise RuntimeError(
             f"all transports failed for {url}: direct=({direct_err}); "
             f"trafilatura=(no readable body); jina=({str(e)[:160]})"
@@ -3520,6 +3590,13 @@ def main(argv: list[str]) -> int:
             return 3 if rec["chars"] == 0 else 0
     except (RuntimeError, ValueError) as e:
         print(f"fetch_source: {e}", file=sys.stderr)
+        return 1
+    except (OSError, http.client.HTTPException) as e:
+        # A timeout, reset or TLS failure is a transport result, not a crash:
+        # one line an agent can act on instead of a traceback it pays to read.
+        target = getattr(args, "url", None) or args.cmd
+        print(f"fetch_source: {type(e).__name__} reading {target}: {str(e)[:200] or 'no detail'}",
+              file=sys.stderr)
         return 1
     return 0
 

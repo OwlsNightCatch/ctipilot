@@ -12,7 +12,8 @@ captures each tool's own argparse parser (it stops `main()` at the first
 found in fenced blocks and inline code, with placeholders replaced by
 stand-ins. Documentation shorthand is expanded rather than skipped:
 `[optional]` groups are included, each alternative of `{a | b}` is checked
-on its own, and ellipses are dropped. Offline and stdlib-only.
+on its own, and ellipses are dropped. The `health_cmd` argv of every source
+record is parsed the same way. Offline and stdlib-only.
 """
 from __future__ import annotations
 
@@ -217,6 +218,23 @@ def test_every_prompt_command_parses():
     n, problems = check()
     assert n >= 60, f"only {n} commands found: the extractor stopped matching the prompts"
     assert not problems, "\n  " + "\n  ".join(problems)
+
+
+def test_every_source_health_cmd_parses():
+    """`health_cmd` in sources/sources.json is fetch_source.py argv the health
+    check runs as is: a global flag after the subcommand fails every sweep."""
+    import json  # noqa: PLC0415
+    parser = tool_parser("fetch_source")
+    assert parser is not None
+    bad = []
+    for rec in json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))["sources"]:
+        argv = rec.get("health_cmd")
+        if not argv:
+            continue
+        msg = parse(parser, [str(a) for a in argv], set())
+        if msg:
+            bad.append(f"{rec['id']}: {argv}\n      {msg}")
+    assert not bad, "\n  " + "\n  ".join(bad)
 
 
 def test_expand_shorthand():
