@@ -141,7 +141,7 @@ Decided design:
       vs assessment[] + no kev-window.txt writes + cache + claimed.tsv.
 - [ ] Cross-fire exploited-CVE gap sweep (late exploited item route; decide
       PD-7 vs PD-11 handling or surface to operator).
-- [ ] Banner bump v4.26 in cti-run.md and quality-audit.md, CHANGELOG entry
+- [x] Banner bump v4.26 in cti-run.md and quality-audit.md, CHANGELOG entry
       (Why / What changed / What stays, anchoring trade-off), compose_prompts
       --check.
 
@@ -211,7 +211,7 @@ Decided design:
 - [x] verification.md (CVE owner rule, gate checklist, Phase 5.7 summary, PD-7 (e))
 - [x] quality-audit.md (guards #10/#8, plan_sweep slices for G1-G3, coverage_lookup, spawn.T<batch>.md, cached bodies, passage in truth files, confirm-before-reverse Phase 4, generated facts in report, Phases 5.5-7 readings, pre-existing advisory in run_record)
   - quality-audit.md notes: line ~20 cites guard #12 (check new numbering), line ~116 dedup paths incl registry.yaml (now coverage_lookup), guard #9 at line 32 is now #8.
-- [ ] CHANGELOG + banners + compose --check
+- [x] CHANGELOG + banners + compose --check (v4.26 entry written; punctuation pass over cti-run, quality-audit, verification.md)
 
 Style note for all new prose (operator preference): no em dashes and no
 semicolons in docs, CHANGELOG, plan and chat. Format literals stay (the
