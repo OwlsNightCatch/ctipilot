@@ -1169,6 +1169,96 @@ def extract_readable(html: str, url: str | None = None) -> str | None:
         return None
 
 
+_STDLIB_SKIP = {"script", "style", "noscript", "svg", "template", "nav", "header", "footer",
+                "aside", "form", "button", "select", "iframe"}
+_STDLIB_BLOCK = {"p", "div", "br", "li", "tr", "section", "article", "main", "table", "ul", "ol",
+                 "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "dd", "dt"}
+_warned_no_trafilatura = False
+
+
+def stdlib_readable(html: str, url: str | None = None) -> str | None:
+    """Plain-text fallback for `extract` when trafilatura is not installed.
+
+    Without it the ladder used to hand back the raw HTML (100-400 K characters
+    of markup per page), which a research agent then reads in full. This keeps
+    the text of the page's <main>/<article> when there is one (else the whole
+    body) with scripts, styles, navigation, headers, footers and forms dropped,
+    headings marked `#` and list items `-`. No tables, no metadata beyond the
+    title: it is a degraded mode, announced once on stderr."""
+    from html.parser import HTMLParser  # noqa: PLC0415 (stdlib, only on this path)
+
+    class _P(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.skip = 0
+            self.focus = 0
+            self.all: list[str] = []
+            self.main: list[str] = []
+            self.title: list[str] = []
+            self.in_title = False
+
+        def handle_starttag(self, tag, attrs):
+            if tag in _STDLIB_SKIP:
+                self.skip += 1
+            elif tag == "title":
+                self.in_title = True
+            if tag in ("main", "article"):
+                self.focus += 1
+            if tag in _STDLIB_BLOCK:
+                self._emit("\n" + ("#" * int(tag[1]) + " " if tag[0] == "h" and tag[1:].isdigit()
+                                    else "- " if tag == "li" else ""))
+
+        def handle_endtag(self, tag):
+            if tag in _STDLIB_SKIP and self.skip:
+                self.skip -= 1
+            elif tag == "title":
+                self.in_title = False
+            if tag in ("main", "article") and self.focus:
+                self.focus -= 1
+            if tag in _STDLIB_BLOCK:
+                self._emit("\n")
+
+        def handle_data(self, data):
+            if self.in_title:
+                self.title.append(data)
+            elif not self.skip:
+                self._emit(data)
+
+        def _emit(self, s):
+            if self.skip:
+                return
+            self.all.append(s)
+            if self.focus:
+                self.main.append(s)
+
+    p = _P()
+    try:
+        p.feed(html)
+    except Exception:  # noqa: BLE001 (a fallback must never kill a fetch)
+        return None
+
+    def _clean(parts: list[str]) -> str:
+        lines = [re.sub(r"[ \t\r\f\v]+", " ", ln).strip() for ln in "".join(parts).split("\n")]
+        lines = [ln for ln in lines if ln and ln not in ("-", "#")]
+        return "\n\n".join(lines)
+
+    main = _clean(p.main)
+    text = main if sum(ch.isalnum() for ch in main) >= 300 else _clean(p.all)
+    if not text:
+        return None
+    title = " ".join("".join(p.title).split())
+    head = ["---"] + ([f"title: {title}"] if title else []) + ([f"url: {url}"] if url else []) + ["---"]
+    return "\n".join(head) + "\n" + text
+
+
+def _note_no_trafilatura() -> None:
+    global _warned_no_trafilatura
+    if not _warned_no_trafilatura:
+        _warned_no_trafilatura = True
+        sys.stderr.write("fetch_source: trafilatura is not installed, `extract` falls back to plain "
+                         "stdlib text (no tables). Install it: bash .claude/hooks/setup-deps.sh\n")
+
+
 def _trafilatura_fetch(url: str) -> str | None:
     """trafilatura's own downloader as an alternate DIRECT transport (no jina
     credit spent). Returns raw HTML or None. It sees the same egress proxy as
@@ -1203,7 +1293,8 @@ def extract_page(url: str) -> tuple[str, str]:
          or the page needs JS to render its content.
 
     Returns `(markdown_text, method)`, method ∈ {trafilatura-direct,
-    trafilatura-fetch, direct-raw, jina}. `direct-raw` means the page was
+    trafilatura-fetch, stdlib-direct, direct-raw, jina}. `stdlib-direct` is
+    the degraded text fallback when trafilatura is not installed. `direct-raw` means the page was
     reachable but not article-shaped (extraction found no main content) —
     the raw body is returned so the caller still gets the content."""
     direct_err = ""
@@ -1220,6 +1311,11 @@ def extract_page(url: str) -> tuple[str, str]:
                 extracted = extract_readable(text, url)
                 if _substantive(extracted):
                     return extracted, "trafilatura-direct"
+                if extracted is None and _trafilatura() is None:
+                    _note_no_trafilatura()
+                    extracted = stdlib_readable(text, url)
+                    if _substantive(extracted):
+                        return extracted, "stdlib-direct"
                 if extracted:
                     direct_err = "direct body extracted to a near-empty shell"
             else:

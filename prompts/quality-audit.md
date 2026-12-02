@@ -52,6 +52,7 @@ mkdir -p "work/${RUN_ID}" "runs/${RUN_DATE}"
 echo "$STARTED" | tee "work/${RUN_ID}/main.started_at"
 echo "$RUN_ID"  | tee "work/${RUN_ID}/run_id"
 : > "work/${RUN_ID}/url-liveness.tsv"
+python3 -c "import trafilatura" 2>/dev/null || bash .claude/hooks/setup-deps.sh   # extract's parser
 
 git fetch origin main
 git rev-parse HEAD | tee "work/${RUN_ID}/base.sha"   # the closing verifier loop's base (v4.21)

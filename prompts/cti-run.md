@@ -259,6 +259,7 @@ Tools: `Read`, `WebSearch`, `WebFetch`, `Agent` (sub-agent spawn), `Bash`, `Writ
    echo "$STARTED" | tee "work/${RUN_ID}/main.started_at"
    echo "$RUN_ID"  | tee "work/${RUN_ID}/run_id"
    git rev-parse HEAD > "work/${RUN_ID}/base.sha"
+   python3 -c "import trafilatura" 2>/dev/null || bash .claude/hooks/setup-deps.sh   # extract's parser
    : > "work/${RUN_ID}/url-liveness.tsv"   # ledger sub-agents append to
    : > "work/${RUN_ID}/claimed.tsv"        # cross-agent claim ledger (Phase 1)
    ```
