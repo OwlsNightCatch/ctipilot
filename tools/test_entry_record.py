@@ -255,6 +255,11 @@ def test_new_entry_path_adds_a_clash_suffix():
         assert er.new_entry_path(s.dir, "Example flaw", "2026-05-11") == "entries/2026-05-11/example-flaw.md"
         assert er.new_entry_path(s.dir, "y" * 80, "2026-05-10") == "entries/2026-05-10/" + "y" * 60 + ".md"
         _raises(lambda: er.new_entry_path(s.dir, "x", "2026-5-1"), "YYYY-MM-DD")
+        # a retitled entry whose slug did not change keeps its own path
+        assert er.new_entry_path(s.dir, "Example flaw!", "2026-05-10",
+                                 current="2026-05-10/example-flaw") == "entries/2026-05-10/example-flaw.md"
+        assert er.new_entry_path(s.dir, "Example flaw", "2026-05-10",
+                                 current="entries/2026-05-10/other.md") == "entries/2026-05-10/example-flaw-2.md"
     finally:
         s.close()
 

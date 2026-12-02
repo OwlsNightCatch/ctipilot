@@ -279,6 +279,31 @@ def test_truth_pass_verdicts_and_6a_lead_outcomes_are_counted():
         assert "fixes after a last verifier pass 3 (held 2, new-defect 1)" in line, line
 
 
+def test_init_writes_a_skeleton_the_other_commands_fill():
+    with Sandbox() as sb:
+        (sb.root / "prompts").mkdir()
+        (sb.root / "prompts" / "cti-run.md").write_text("> **Prompt version:** v9.9: bump\n", encoding="utf-8")
+        run = "2026-12-04T0355Z-intel"
+        args = ["init", run, "--started", "2026-12-04T03:55:10Z", "--window-hours", "24",
+                "--gap-hours", "11.25", "--model", "Sonnet 5.5", "--model-id", "claude-sonnet-5-5"]
+        assert rr.main(args) == 0
+        rec = cm.load_run_record(sb.root / "runs" / "2026-12-04" / f"{run}.md")
+        assert rec["kind"] == "intel" and rec["prompt_version"] == "v9.9", rec
+        assert rec["window_hours"] == 24 and rec["gap_hours"] in (11.2, 11.3), rec
+        assert rec["sub_agents"] in ({}, None) and rec["updated_entry_ids"] in ([], None), rec
+        assert rec["started"] == "2026-12-04T03:55:10Z" and rec["model_id"] == "claude-sonnet-5-5"
+        assert (sb.root / "work" / run / "main.started_at").read_text().strip() == "2026-12-04T03:55:10Z"
+        assert rr.main(args) == 2, "an existing record is never overwritten"
+        rr.set_subagent(run, "S1", {"model": "Sonnet 5.5"})
+        rr.set_keys(run, {"entries_published": 2})
+        rec = cm.load_run_record(sb.root / "runs" / "2026-12-04" / f"{run}.md")
+        assert rec["sub_agents"]["S1"]["model"] == "Sonnet 5.5" and rec["entries_published"] == 2, rec
+        text = (sb.root / "runs" / "2026-12-04" / f"{run}.md").read_text()
+        assert "## Verification & coverage notes" in text
+        assert rr.main(["init", "2026-12-04T0355Z-intel", "--started", "03:55", "--window-hours", "1",
+                        "--gap-hours", "1", "--model", "x", "--model-id", "y", "--force"]) == 2
+
+
 def test_model_and_timestamp_parsers():
     assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
     m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")

@@ -288,6 +288,41 @@ def test_advisory_findings_and_declined_fixes_add_no_class():
             cl._previous_defect_classes(work, 2)
 
 
+def test_brief_is_written_from_disk_and_never_overwritten():
+    import tempfile as _tf
+    run = "2026-12-03T0355Z-intel"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries").mkdir()
+        work = root / "work" / run
+        work.mkdir(parents=True)
+        (work / "gate.log").write_text(
+            "\n=== check_run.py 2026-12-03T0355Z-intel --pre-verify at 2026-12-03T05:00:00Z ===\n"
+            "  WARN quote-literal: 1 quote not on its page\n  PASS source-date: 2 dates match\n"
+            "summary: 50 pass · 1 warn · 0 fail\n"
+            "\n=== check_run.py 2026-12-03T0355Z-intel --pre-verify at 2026-12-03T05:20:00Z ===\n"
+            "  PASS quote-literal: 4 evidence quote(s) found verbatim\n  PASS citation-tokens: 9 tokens\n"
+            "  PASS tool-tests: 20 suites\nsummary: 51 pass · 0 warn · 0 fail\n", encoding="utf-8")
+        gate = cl.gate_lines(work)
+        assert gate == ["check_run.py 2026-12-03T0355Z-intel --pre-verify at 2026-12-03T05:20:00Z",
+                        "PASS quote-literal: 4 evidence quote(s) found verbatim",
+                        "PASS citation-tokens: 9 tokens", "summary: 51 pass · 0 warn · 0 fail"], gate
+        text = cl.brief_text(run, 2, "post-fix", ".s1", {"2026-12-03/a"}, ["2026-12-03/a", "2026-12-03/b"],
+                             {"2026-11-20/c": [{"type": "update", "fields": ["body", "cves"]}]}, gate)
+        assert "scope.iter2.s1.yaml" in text and "verification.iter2.s1.claims.yaml" in text, text
+        assert "entries/2026-12-03/a.md" in text and "2026-12-03/b" not in text, text
+        assert "2026-11-20/c" not in text and "## Deltas" in text and "remediation.iter1.txt" in text, text
+        assert "PASS citation-tokens: 9 tokens" in text and "tool-tests" not in text, text
+        first = cl.brief_text(run, 1, "first", "", None, ["2026-12-03/a"],
+                              {"2026-11-20/c": [{"type": "update", "fields": ["body"]}]}, [])
+        assert "entries/2026-11-20/c.md (update, fields body)" in first and "## Deltas" not in first, first
+        assert "no logged gate run" in first, first
+        assert cl.write_briefs(run, 1, "first", work, None, root) == ["spawn.verify.iter1.md written"]
+        (work / "spawn.verify.iter1.md").write_text("edited by the main agent\n", encoding="utf-8")
+        assert cl.write_briefs(run, 1, "first", work, None, root) == ["spawn.verify.iter1.md kept"]
+        assert (work / "spawn.verify.iter1.md").read_text(encoding="utf-8") == "edited by the main agent\n"
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

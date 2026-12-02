@@ -21,7 +21,7 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     python3 tools/entry_record.py diff <entry-id> --run-id <run-id> [--base <ref>]
 
     # the path of a NEW entry: slug cut at a word boundary, `-2` on a same-day clash
-    python3 tools/entry_record.py path "<title>" --date <YYYY-MM-DD>
+    python3 tools/entry_record.py path "<title>" --date <YYYY-MM-DD> [--current <its present path>]
 
     # the entry's map before an update: line-numbered paragraphs, word count and
     # headroom against the main-analysis bound, lengths of title and headline
@@ -292,15 +292,21 @@ def _write(path: Path, root: Path, fm: str, body: str, at: str) -> None:
         raise RecordError(f"the result did not re-parse, file left unchanged: {exc}") from exc
 
 
-def new_entry_path(root: Path, title: str, date: str) -> str:
-    """entries/<date>/<slug>.md for a new entry, `-2`, `-3` … on a same-day clash."""
+def new_entry_path(root: Path, title: str, date: str, current: str | None = None) -> str:
+    """entries/<date>/<slug>.md for a new entry, `-2`, `-3` … on a same-day clash.
+
+    `current` is the file of an unpublished entry being retitled: it is no
+    clash with itself, so an unchanged slug keeps its path."""
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         raise RecordError(f"--date must be YYYY-MM-DD, got {date!r}")
     base = cm.entry_slug(title)
     if not base:
         raise RecordError("the title has no letters or digits to make a slug from")
+    own = None
+    if current:
+        own = "entries/" + current.removeprefix("entries/").removesuffix(".md") + ".md"
     slug, n = base, 1
-    while (root / "entries" / date / f"{slug}.md").exists():
+    while (root / "entries" / date / f"{slug}.md").exists() and f"entries/{date}/{slug}.md" != own:
         n += 1
         suffix = f"-{n}"
         slug = cm.entry_slug(title, cm.ENTRY_SLUG_MAX - len(suffix)) + suffix
@@ -522,11 +528,12 @@ def main(argv: list[str] | None = None) -> int:
     pth = sub.add_parser("path", help="the entries/<date>/<slug>.md path of a new entry")
     pth.add_argument("title")
     pth.add_argument("--date", required=True, help="discovered_at's UTC date, YYYY-MM-DD")
+    pth.add_argument("--current", help="a retitled unpublished entry's present path: not a clash with itself")
     args = ap.parse_args(argv)
     root = Path(args.root).resolve()
     try:
         if args.cmd == "path":
-            print(new_entry_path(root, args.title, args.date))
+            print(new_entry_path(root, args.title, args.date, args.current))
             return 0
         if args.cmd == "outline":
             print(outline(root, args.entry))

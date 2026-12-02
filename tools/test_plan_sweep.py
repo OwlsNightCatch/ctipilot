@@ -145,6 +145,19 @@ def test_each_slice_opens_with_its_own_mission():
         assert ps.mission("S1", Path(tmp) / "missing.md") == ""
 
 
+def test_a_failed_probe_names_its_cause_and_the_reader_that_works():
+    err = ps._probe_error(
+        "fetch_source: proxy credential note (not a failure; the fetch continues)\n"
+        "fetch_source: feed unreadable for https://x.example/feed/: direct=(upstream HTTP 403 for "
+        "https://x.example/feed/); jina returned no items", ["feed", "https://x.example/feed/", "30"])
+    assert err == "feed unreadable: direct=(upstream HTTP 403); jina returned no items", err
+    rec = {"id": "x", "publisher": "X", "url": "https://x.example/", "probe": {"state": "failed", "error": err}}
+    text = ps.render_slice("S3", [rec], 24)
+    assert "probe: failed — feed unreadable: direct=(upstream HTTP 403)" in text and "`WebFetch`" in text, text
+    rec["probe"]["error"] = "timeout after 45s"
+    assert "`WebFetch`" not in ps.render_slice("S3", [rec], 24)
+
+
 def test_stale_feed():
     r = ps.assess({}, 24, NOW, {}, _feed(("Ancient", "https://x.example/z", "2026-08-01T00:00:00Z")))
     assert r["state"] == "stale-feed" and r["newest"] == "2026-08-01", r
