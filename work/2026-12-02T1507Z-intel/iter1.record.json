@@ -1,0 +1,71 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 1,
+ "started_at": "2026-12-02T15:38:00Z",
+ "ended_at": "2026-12-02T15:43:21Z",
+ "duration_seconds": 321,
+ "verdict": "NEEDS_FIXES",
+ "truth": 3,
+ "editorial": 1,
+ "advisory": 3,
+ "claims_in_scope": 24,
+ "claims_checked": 24,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "No cited page says 'source installs' or ties 6.10.2 to them. VSA-2026-074 reads 'Xen Orchestra version 6.11.0 and Xen Orchestra version 6.10.2 have been updated ... available on the latest channel and on stable channel', and VSA-2026-071/-074 list the appliance as affected only 'before 6.10.2', so an appliance on 6.10.2 is not affected by the page's own table while the entry tells every appliance to go to 6.11.0 (VSA-2026-062 and VSA-2026-070 use the same pairing as latest versus stable channel). Use the vendor's words: 6.11.0 (latest channel) and 6.10.2 (stable channel), and align the Exposure line, headline, summary and action to one boundary.",
+   "entry": "2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater",
+   "remediation_applied": "Dropped \"source installs\" and the 6.10.2-to-source-install pairing: the body, action and summary now use Vates's own words (appliance 6.11.0 and Xen Orchestra 6.10.2 as the releases that include the fix, appliance before 6.10.2 affected, fixing packages named); the \"latest and stable channels\" clause was cut from the body."
+  },
+  {
+   "code": "F3",
+   "summary": "The clause covers VSA-2026-071, -072 and -074 but is cited to the 071 page only; that page says nothing about 072 or 074. I searched all three pages fresh (no exploit, wild, proof or PoC match) so the fact holds, but the absence on 072 and 074 is carried by no cited page. Cite all three, or rewrite after the F8 finding (the discloser's GHSA does carry a PoC).",
+   "entry": "2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater",
+   "remediation_applied": "Re-read all three Vates pages and both GitHub advisories (grep for exploit, in the wild, actively: no match). The sentence now cites the three Vates pages one by one and says \"none of the three advisories\"."
+  },
+  {
+   "code": "F3",
+   "summary": "VSA-2026-074 carries only the directory mitigations (DenyUnauthenticatedBind on AD, removing bind_anon_dn on OpenLDAP) and never mentions /api/updater. The 'limit /api/updater to trusted networks' clause is on VSA-2026-071 ('Restrict network access to the appliance so that only trusted networks can reach /api/updater endpoint'). Cite 071 for that clause and 074 for the directory clause.",
+   "entry": "2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater",
+   "remediation_applied": "Split the citations: \"limit /api/updater to trusted networks\" cites VSA-2026-071, the directory clause cites VSA-2026-074."
+  },
+  {
+   "code": "F8",
+   "summary": "The project's own GitHub security advisories exist and were not read or cited. https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f (published Dec 1, 2026, High, CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H 8.1, 'No known CVE', xo-server-auth-ldap affected <= 0.10.12, patched 0.10.14) carries a full 'Steps to reproduce' section with an rpc.mjs JSON-RPC client, a 'poc.mjs (attacker)' script and lab output '[signIn password=null] OK {...permission:admin...}', and states 'Authentication bypass for every LDAP-backed XO account when the directory accepts unauthenticated simple binds, which is the default on Active Directory'. https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-49m6-wr7w-2vch (Critical, npm xoa-updater affected < 0.53.0, patched 0.53.0, no CVE) is the discloser-side record for VSA-2026-071. So a public PoC for the LDAP flaw has existed since 2026-12-01: the 'no public proof of concept' framing, the single-source flag and sourcing_note, the absent poc-public tag and the notable-priority rationale (the run record holds it at notable because no PoC is stated) all rest on reading the Vates pages only. Add the two GHSA pages as corroborating sources, say plainly that a public PoC exists for VSA-2026-074 (and that the GHSA gives CVSS 3.1 8.1 with no CVE), and re-check priority against it.",
+   "entry": "2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater",
+   "remediation_applied": "Confirmed by reading the GHSA-639q-f4mp-w69f page (published 2026-12-01T10:19:27Z, High, no known CVE, a \"poc.mjs (attacker)\" script and lab output with permission admin). Added it to sources, the tags (poc-public), the summary, the headline, the body and the sourcing note; re-checked priority, which stays notable (no exploitation stated, AC:H, needs a known login name and a directory that accepts unauthenticated binds, no deployment evidenced). The score is not cited because the page text carries only the vector."
+  },
+  {
+   "code": "F11",
+   "summary": "'through xoa-updater 0.53.0' reads like a range boundary (up to 0.53.0) in a sentence about affected and fixed versions; the page says 'List of packages fixing this issue: xoa-updater 0.53.0'. Say 'with xoa-updater 0.53.0 as the fixing package'.",
+   "entry": "2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater",
+   "remediation_applied": "\"through xoa-updater 0.53.0\" replaced by \"with xoa-updater 0.53.0 as the fixing package\"."
+  },
+  {
+   "code": "F11",
+   "summary": "VSA-2026-074 lists 'Xen Orchestra before 6.10.2' and 'Xen Orchestra Appliance before 6.10.2' as separate affected products and the body itself says source installs matter; the prior entry on VSA-2026-062 carries 'Xen Orchestra' in affected_products. Add the official name 'Xen Orchestra'. Also, the LDAP sign-in as an existing directory user without its password is a described behavior mapped to no Valid Accounts id (techniques carries T1190 only; T1078 is active in the pin).",
+   "entry": "2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater",
+   "remediation_applied": "affected_products now carries \"Xen Orchestra\" and \"Xen Orchestra Appliance\"; T1078 added for the sign-in as an existing directory user without its password."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) Run-record note. VSA-2026-070 says 'A remote privilege escalation is possible through the JSON-RPC API as an unprivileged user (Xen Orchestra Appliance before 6.10.0) can retrieve the password with xo.getAllObjects and take control of the appliance through the xoa SSH account', so it is not local-only: it needs an authenticated low-privilege XO account, plus log-reader and screen-observation paths. The drop conclusion (patched by the same 6.11.0 update; VSA-2026-075 is CSRF-only) is unaffected, but the characterisation should read 'authenticated low-privilege user'.",
+   "entry": "run:2026-12-02T1507Z-intel",
+   "remediation_applied": "Run-record note corrected: VSA-2026-070 needs an authenticated low-privilege Xen Orchestra account."
+  }
+ ],
+ "subagent_tokens": 132748,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 1,
+  "bridge_fetches": 14,
+  "urls_checked": 11,
+  "claims_in_scope": 24,
+  "claims_checked": 24
+ }
+}

@@ -1,0 +1,43 @@
+- code: F3
+  category: claim-not-supported
+  class: version
+  entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+  claim_id: ec2cf2634d
+  url_or_quote: "Update every Xen Orchestra Appliance to 6.11.0 (Xen Orchestra source installs to 6.10.2)"
+  summary: "No cited page says 'source installs' or ties 6.10.2 to them. VSA-2026-074 reads 'Xen Orchestra version 6.11.0 and Xen Orchestra version 6.10.2 have been updated ... available on the latest channel and on stable channel', and VSA-2026-071/-074 list the appliance as affected only 'before 6.10.2', so an appliance on 6.10.2 is not affected by the page's own table while the entry tells every appliance to go to 6.11.0 (VSA-2026-062 and VSA-2026-070 use the same pairing as latest versus stable channel). Use the vendor's words: 6.11.0 (latest channel) and 6.10.2 (stable channel), and align the Exposure line, headline, summary and action to one boundary."
+- code: F3
+  category: claim-not-supported
+  class: exploitation
+  entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+  claim_id: 48a31407ca
+  url_or_quote: "As of 2026-12-02 none of the three advisories states exploitation or a public proof of concept ([Vates VSA-2026-071, 2026-11-30]"
+  summary: "The clause covers VSA-2026-071, -072 and -074 but is cited to the 071 page only; that page says nothing about 072 or 074. I searched all three pages fresh (no exploit, wild, proof or PoC match) so the fact holds, but the absence on 072 and 074 is carried by no cited page. Cite all three, or rewrite after the F8 finding (the discloser's GHSA does carry a PoC)."
+- code: F3
+  category: claim-not-supported
+  class: scope
+  entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+  claim_id: da58e80d8e
+  url_or_quote: "Until then limit /api/updater to trusted networks, and where sign-in uses Active Directory or OpenLDAP, switch off unauthenticated binds on the directory ([Vates VSA-2026-074, 2026-11-30]"
+  summary: "VSA-2026-074 carries only the directory mitigations (DenyUnauthenticatedBind on AD, removing bind_anon_dn on OpenLDAP) and never mentions /api/updater. The 'limit /api/updater to trusted networks' clause is on VSA-2026-071 ('Restrict network access to the appliance so that only trusted networks can reach /api/updater endpoint'). Cite 071 for that clause and 074 for the directory clause."
+- code: F8
+  category: needs-more-research
+  class: exploitation
+  entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+  url_or_quote: "As of 2026-12-02 none of the three advisories states exploitation or a public proof of concept; sourcing_note: 'these advisories are the only source'"
+  summary: "The project's own GitHub security advisories exist and were not read or cited. https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f (published Dec 1, 2026, High, CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H 8.1, 'No known CVE', xo-server-auth-ldap affected <= 0.10.12, patched 0.10.14) carries a full 'Steps to reproduce' section with an rpc.mjs JSON-RPC client, a 'poc.mjs (attacker)' script and lab output '[signIn password=null] OK {...permission:admin...}', and states 'Authentication bypass for every LDAP-backed XO account when the directory accepts unauthenticated simple binds, which is the default on Active Directory'. https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-49m6-wr7w-2vch (Critical, npm xoa-updater affected < 0.53.0, patched 0.53.0, no CVE) is the discloser-side record for VSA-2026-071. So a public PoC for the LDAP flaw has existed since 2026-12-01: the 'no public proof of concept' framing, the single-source flag and sourcing_note, the absent poc-public tag and the notable-priority rationale (the run record holds it at notable because no PoC is stated) all rest on reading the Vates pages only. Add the two GHSA pages as corroborating sources, say plainly that a public PoC exists for VSA-2026-074 (and that the GHSA gives CVSS 3.1 8.1 with no CVE), and re-check priority against it."
+- code: F11
+  category: editorial-advisory
+  entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+  claim_id: 7b4fbadd06
+  url_or_quote: "names appliance 6.11.0 and Xen Orchestra 6.10.2 as the fix, on the latest and stable channels, through xoa-updater 0.53.0"
+  summary: "'through xoa-updater 0.53.0' reads like a range boundary (up to 0.53.0) in a sentence about affected and fixed versions; the page says 'List of packages fixing this issue: xoa-updater 0.53.0'. Say 'with xoa-updater 0.53.0 as the fixing package'."
+- code: F11
+  category: editorial-advisory
+  entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+  url_or_quote: "affected_products: [\"Xen Orchestra Appliance\"]"
+  summary: "VSA-2026-074 lists 'Xen Orchestra before 6.10.2' and 'Xen Orchestra Appliance before 6.10.2' as separate affected products and the body itself says source installs matter; the prior entry on VSA-2026-062 carries 'Xen Orchestra' in affected_products. Add the official name 'Xen Orchestra'. Also, the LDAP sign-in as an existing directory user without its password is a described behavior mapped to no Valid Accounts id (techniques carries T1190 only; T1078 is active in the pin)."
+- code: F4
+  category: hallucinated-fact
+  entry: run:2026-12-02T1507Z-intel
+  url_or_quote: "borderline-drop: Vates VSA-2026-070 (xoa SSH password readable by an unprivileged user) and VSA-2026-075 ... local or CSRF-only, no exploitation"
+  summary: "(low confidence) Run-record note. VSA-2026-070 says 'A remote privilege escalation is possible through the JSON-RPC API as an unprivileged user (Xen Orchestra Appliance before 6.10.0) can retrieve the password with xo.getAllObjects and take control of the appliance through the xoa SSH account', so it is not local-only: it needs an authenticated low-privilege XO account, plus log-reader and screen-observation paths. The drop conclusion (patched by the same 6.11.0 update; VSA-2026-075 is CSRF-only) is unaffected, but the characterisation should read 'authenticated low-privilege user'."
