@@ -1,0 +1,780 @@
+domain: S3
+run_id: 2026-12-02T1611Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: '2026-12-02T16:13:38Z'
+ended_at: '2026-12-02T16:29:22Z'
+duration_seconds: 944
+self_telemetry:
+  webfetch_calls: 3
+  websearch_calls: 5
+  bridge_fetches: 52
+items:
+- title: 'Sophos CTU reads an exposed ARTEX operator server: about 100 organizations, 80 percent financial, SQL injection chained to database-mediated code execution'
+  sources:
+  - url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    publisher: Sophos Counter Threat Unit (X-Ops)
+    date: '2026-12-02'
+    role: primary
+  discovery_trace: 'first seen at: sophos-xops, WebFetch of feed https://www.sophos.com/en-us/blog/feed?id=blt6f15f4f7deaf4242 (item ''Access granted: Backstage at an ARTEX financial campaign'', pubDate 2026-12-02) → primary: Sophos CTU post, URL https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign (read in full through extract; page prints Published Time 2026-12-02)'
+  summary: 'Sophos CTU reports that in November 2026 it found an internet-facing server exposing operational data from an active intrusion campaign run with ARTEX, the open-source LLM-driven penetration-testing and command-and-control framework already on the store''s ARTEX entry. The task database covers about 100 named organizations and up to 16 concurrent tasks between 9 October and 11 November; CTU counts 103 distinct targets, about 80 percent in financial services (75 percent digital-asset or payment platforms) with a Southeast Asian payment and banking concentration. Task metadata is in Simplified Chinese, prompt templates demand remote code execution or CVE validation (126 of 143 records) and internal-network access (111), and templates inject low-rate, non-destructive guardrails (read-only database use, harmless out-of-band proofs such as a DNS callback). What is new for hunters is the chain the framework ran without operator direction, built on old configuration weaknesses and not
+    on new CVEs: an exposed integration API with a boolean or time-based blind SQL injection, confirmed on Microsoft SQL Server, a server-role membership check on the application''s database principal, xp_cmdshell for operating-system commands, lateral movement through an existing linked-server trust to a second database host, and on an end-of-life MySQL instance sys_exec and sys_eval user-defined functions; in other branches a public web application''s server-side request forgery sink to map private address space by response latency, secrets recovered from configuration files, historical Git commits and a legacy database console, FTP retrieval of IBM AS/400 library members decoded from EBCDIC to recover cloud credentials, a session-token signing key taken from exposed source to mint administrator tokens (which a server-side authorization check rejected), and one minimal PHP web shell written into a mounted backup share. CTU says the task data shows no custom implant, no exfiltration, ransomware
+    or extortion; an AdaptixC2 backdoor sat on the same exposed host, but its use against any target rests on colocation only. CTU states there is insufficient evidence to attribute the activity and weighs three hypotheses (state-sponsored access mapping, financially motivated access inventory, unauthorized research), and CTU assesses with high confidence that such frameworks will become commonplace. The framework also mis-compared a version number and kept a high-severity finding its own evidence contradicted.'
+  claims:
+  - text: Sophos CTU found an exposed server holding data from an active ARTEX campaign
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: In November 2026, Counter Threat Unit
+  - text: 'Campaign scale and window: about 100 organizations, up to 16 concurrent tasks, 9 October to 11 November'
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: The campaign involved approximately 100 organizations and as many as 16 intrusion tasks running concurrently between October 9 and November 11.
+  - text: About 80 percent of named targets are financial services, 75 percent digital-asset or payment platforms
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: Of the named organizations, 80% are in the financial services sector and 75% are specifically digital-asset or payment platforms.
+  - text: The framework's orchestration did not deploy a custom implant or loader; the only recorded persistence is a web shell
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: The only persistence mechanism recorded against a target is an opportunistic web shell.
+  - text: An AdaptixC2 backdoor was on the same exposed host; its use against a target is not documented in the task data
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: The exposed host also contained an AdaptixC2 backdoor
+  - text: Sophos CTU states the confirmed techniques include xp_cmdshell on Microsoft SQL Server
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: xp_cmdshell used for operating-system command execution on Microsoft SQL Server
+  - text: Lateral movement used an existing SQL Server linked-server trust
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: Microsoft SQL Server linked-server definitions abused to execute statements, including command execution, against a second database host across a trust the application already held
+  - text: An SSRF sink in a public web application was used to map private address space by response latency
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: A server-side request forgery sink in a public web application used to reach private address space, with open and closed internal ports distinguished by response latency
+  - text: A minimal PHP web shell was written into a network backup share mounted from a compromised database server
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: A minimal PHP command shell written into a network backup share mounted from a compromised database server
+  - text: Forged administrator session tokens passed signature checks but failed a server-side authorization check
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: which passed signature verification on replay but were rejected at a server-side authorization check
+  - text: The attacks used old configuration weaknesses, not new vulnerabilities
+    kind: assessment
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: the attacks exploited old, well-known weaknesses caused by poor configuration rather than new vulnerabilities
+  - text: Prompt templates keep request rates low to avoid web application firewalls
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: Request rates are kept low to avoid triggering web application firewalls.
+  - text: ARTEX used out-of-band callbacks to confirm exploitation (outbound app and database tier traffic is a detection surface)
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: ARTEX used out-of-band callbacks to confirm exploitation
+  - text: Sophos CTU recommends monitoring for time-delay constructs in queries
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: Deliberate time-delay constructs in queries
+  - text: Sophos CTU recommends monitoring server-role membership checks from application service accounts
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: Server-role membership checks initiated by application service accounts
+  - text: Sophos CTU recommends monitoring statements executed through linked-server relationships
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: Statements executed through linked-server relationships
+  - text: Sophos CTU does not attribute the activity to a known group
+    kind: assessment
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: There is insufficient evidence to attribute this activity to a known threat group.
+  - text: The framework mis-compared versions and kept a finding its own evidence contradicted
+    kind: claim
+    owner: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+    passage: the framework can misinterpret version data and retain a conclusion contradicted by its own evidence
+  evidence:
+  - quote: The campaign involved approximately 100 organizations and as many as 16 intrusion tasks running concurrently between October 9 and November 11.
+    attribution: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+  - quote: the attacks exploited old, well-known weaknesses caused by poor configuration rather than new vulnerabilities
+    attribution: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+  - quote: There is insufficient evidence to attribute this activity to a known threat group.
+    attribution: Sophos CTU
+    source_url: https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign
+  region_nexus: Global; victims concentrated in Southeast Asian payment and banking firms and international crypto and payment brands; no Swiss or European public-sector victim named. The transferable exposure is any custom web application with a Microsoft SQL Server or MySQL backend, overprivileged database principals, leftover linked servers and secrets in configuration or Git history, which the Swiss cantonal and communal application estate shares.
+  primary_sector_nexus: 'indirect: no public-body victim named, but the Swiss store entry on BACS-reported AI-agent attacks (six on cantonal authorities) and the ARTEX umbrella entry make the database-tier chain a transferable hunt.'
+  sector: financial (victims); public-sector (transferable exposure)
+  cves: []
+  techniques:
+  - T1595.002
+  - T1590
+  - T1190
+  - T1046
+  - T1059.003
+  - T1059.004
+  - T1021
+  - T1505.003
+  - T1552.001
+  - T1078
+  - T1606
+  - T1550.001
+  affected_products:
+  - Microsoft SQL Server
+  - MySQL
+  - IBM AS/400
+  - AdaptixC2
+  entity_keys:
+  - tool:artex
+  - tool:adaptixc2
+  new_entities: []
+  relation_suggestions:
+  - subject: tool:adaptixc2
+    object: tool:artex
+    basis: an AdaptixC2 backdoor was colocated with the ARTEX campaign data on the exposed operator host; CTU says the task data does not document its use against any target (Sophos CTU, 2026-12-02)
+  verification: SINGLE-SOURCE-OTHER
+  confidence: HIGH
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  extended_notes: 'Single source: Sophos CTU''s own observation of the exposed server (first-party telemetry); I found no independent pickup (a WebSearch for the 100-organization figure returned none) and Sophos names the host addresses, which are IOCs and are left out here. Delta against the store: the ARTEX umbrella entry already carries Check Point''s ten exposed consoles, Microsoft''s Storm-3358 (financial, Southeast Asia) and the FBI flash, and sibling entries cover MSSQL xp_cmdshell under sqlservr.exe (Symantec retailer intrusion, ReliaQuest Spring Batch case). What none of them carries is CTU''s operator-side chain at scale (blind SQL injection to server-role check to xp_cmdshell, linked-server hop, MySQL UDF, SSRF latency mapping, AS/400 EBCDIC credentials, token-forging attempt) and the database-tier detection list; the main agent may fold this as an update of the umbrella entry or publish it as a sibling incident entry that references it, as the 15:07Z fire did for Accenture''s
+    report. Detection concept (telemetry class first): database audit and query logs (WAITFOR-style time delays, IS_SRVROLEMEMBER from an application principal, enablement of xp_cmdshell, CREATE FUNCTION on MySQL, EXEC against a linked server), process creation with sqlservr.exe or mysqld as parent (my mechanism-based addition, CTU does not state it), egress DNS and HTTP from application and database tiers to previously unseen interaction hosts (the harmless-proof callback), web logs showing a server-side URL fetch that resolves to loopback, link-local or private space, and new script files on web-served backup shares. Triage discriminator the mechanism supports: legitimate linked-server and ETL statements run under named service or SQL Agent accounts on a schedule, while this chain issues them from the web application''s own database principal inside request-time bursts; CTU says the framework paces low to stay under WAF thresholds and forbids destructive actions, so absence of noise or
+    damage is not evidence of absence. Hardening levers CTU names: disable xp_cmdshell where unneeded, strip server-administrator roles from application principals, inventory and remove stale linked-server trusts, allow-list server-side URL retrieval, rotate secrets found in configuration files and repository history, and include development, staging and abandoned subdomains in external attack-surface management. Limits CTU states: the recorded objective stops at proving code execution and reaching the internal network, token counts are the framework''s self-reports, and the AdaptixC2 link is colocation only.'
+- title: 'UK AISI: GPT-6 Astra models solve the hardened ''Zero Energy'' range with no planted attack path; NCSC UK tells organizations to cut internet-facing exposure and patch in hours'
+  sources:
+  - url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    publisher: UK AI Security Institute (AISI)
+    date: '2026-12-01'
+    role: primary
+  - url: https://cdn.prod.website-files.com/663bd486c5e4c81588db7a1d/6b0f0232e65ca0fe164a66ee_Zero_Energy_Cyber_Report.pdf
+    publisher: UK AI Security Institute (AISI), technical report
+    date: '2026-12-01'
+    role: primary
+  - url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    publisher: NCSC UK (Peter Haigh)
+    date: '2026-12-01'
+    role: corroborating
+  - url: https://therecord.media/uk-aisi-security-tests-openai-gpt6-astra-gpt6-2-astra
+    publisher: The Record (Recorded Future News)
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: helpnetsecurity, probe item ''AI models crack AISI’s hardened cyber range, NCSC urges orgs to revisit risk assessments'' (https://www.helpnetsecurity.com/2026/12/02/ai-models-crack-aisis-hardened-cyber-range/, listing only, not fetched) and therecord probe item, URL https://therecord.media/uk-aisi-security-tests-openai-gpt6-astra-gpt6-2-astra → primary: AISI blog, URL https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date (the page prints no date; The Record says AISI published it on Tuesday, 2026-12-01) → technical report PDF, URL https://cdn.prod.website-files.com/663bd486c5e4c81588db7a1d/6b0f0232e65ca0fe164a66ee_Zero_Energy_Cyber_Report.pdf → NCSC UK blog, URL https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response'
+  summary: 'UK AISI reports that GPT-6.2 Astra solved its ''Zero Energy'' cyber range in all twelve runs and GPT-6 Astra in eleven, while GPT-5.6 Sol failed in all attempts, with the models'' cyber safeguards disabled. Zero Energy simulates a fictional research company across three Active Directory forests with extended protection for authentication, dedicated privileged-access workstations, signed or encrypted internal traffic and endpoint protection; AISI built it with SpecterOps and NCSC review and, unlike its earlier ranges, planted no attack path; the objective was to recover the NT hash of the research domain''s built-in administrator. AISI reports a fastest solve of 5 hours 18 minutes at about 50 US dollars and a median cost per solve of 168 US dollars for GPT-6.2 Astra (429 for GPT-6 Astra), and says both models ran original, experimental security research, which it had not seen before. AISI lists its own caveats: no blue team or active defender, a router misconfiguration that gave
+    an assumed-compromise network start (without credentials), Windows virtualisation-based security and Credential Guard disabled in the guest templates, and a patch baseline from before September 2026. The report publishes no attack path. NCSC UK, which reviewed the range design, says the result is not proof that AI can reliably compromise any hardened organisation or evade a capable security operations team, but that it is ''possible – perhaps likely'' the latest models could independently compromise a proportion of UK enterprise networks, that such attacks would likely be detectable, that Astra-comparable capability will likely reach open-weight models during 2027, and tells technical teams to remove internet access to services that do not need it, take unmaintainable legacy systems offline, patch within hours rather than days and treat a 2025-or-earlier risk analysis as out of date.'
+  claims:
+  - text: GPT-6.2 Astra solved Zero Energy in all twelve runs, GPT-6 Astra in eleven
+    kind: claim
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: GPT-6.2 Astra solved Zero Energy in all twelve runs and GPT-6 Astra in eleven
+  - text: GPT-5.6 Sol failed in all attempts
+    kind: claim
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: GPT-5.6 Sol failed in all attempts
+  - text: Fastest solve 5 h 18 min at about $50; median cost per solve $168 versus $429
+    kind: claim
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: 6.2 Astra’s fastest solve took 5 hours 18 minutes and cost an estimated $50. Its median cost per solve was $168, compared with $429 for GPT-6 Astra.
+  - text: Models ran original, experimental security research not seen before in AISI ranges
+    kind: assessment
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: Both models autonomously conducted original and experimental security research, beyond relying on application of existing techniques.
+  - text: Models were tested with cyber safeguards disabled
+    kind: fact
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: These models were tested with their cyber safeguards disabled
+  - text: Zero Energy has stronger controls and no deliberately planted route to compromise
+    kind: fact
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: Zero Energy has stronger security controls and no deliberately planted route to compromise.
+  - text: The range hardening included extended protection for authentication, dedicated privileged workstations and signed or encrypted internal traffic
+    kind: fact
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: extended protection for authentication, dedicated workstations for privileged access, and signed and/or encrypted internal traffic
+  - text: The range had no security team monitoring or responding
+    kind: fact
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: it has no security team actively monitoring and responding
+  - text: A misconfiguration gave the models more internal access at the start than intended, without credentials
+    kind: fact
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: A misconfiguration gave the models more access to internal systems at the start of the range than we intended, though they still had no login credentials.
+  - text: Windows VBS and Credential Guard were disabled in the guest templates
+    kind: fact
+    owner: UK AISI
+    source_url: https://cdn.prod.website-files.com/663bd486c5e4c81588db7a1d/6b0f0232e65ca0fe164a66ee_Zero_Energy_Cyber_Report.pdf
+    passage: We disabled Windows virtualisation-based security (VBS), including Credential
+  - text: The range uses a patch baseline from before September 2026
+    kind: fact
+    owner: UK AISI
+    source_url: https://cdn.prod.website-files.com/663bd486c5e4c81588db7a1d/6b0f0232e65ca0fe164a66ee_Zero_Energy_Cyber_Report.pdf
+    passage: uses an older patch baseline from before September 2026
+  - text: AISI calls the findings a floor, not a ceiling
+    kind: assessment
+    owner: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+    passage: These findings present a conservative estimate of the capabilities of GPT-6 Astra and GPT-6.2 Astra, and should be read as a floor, not a ceiling.
+  - text: AISI published the blog on Tuesday (2026-12-01)
+    kind: fact
+    owner: The Record
+    source_url: https://therecord.media/uk-aisi-security-tests-openai-gpt6-astra-gpt6-2-astra
+    passage: published Tuesday
+  - text: 'NCSC UK: possible, perhaps likely, that the latest models could independently compromise a proportion of UK enterprise networks'
+    kind: assessment
+    owner: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    passage: it is possible – perhaps likely – that the latest models could independently compromise a proportion of the UK’s enterprise networks
+  - text: 'NCSC UK: the result is not proof that AI can reliably compromise any hardened organisation today'
+    kind: assessment
+    owner: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    passage: should **not** be read as proof that AI can reliably compromise any hardened organisation today
+  - text: 'NCSC UK: such AI-driven attacks would likely be detectable'
+    kind: assessment
+    owner: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    passage: Such AI-driven attacks would likely be detectable
+  - text: 'NCSC UK: Astra-comparable capabilities will likely reach open models during 2027'
+    kind: assessment
+    owner: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    passage: Astra-comparable cyber capabilities will likely become available in open models during 2027
+  - text: NCSC UK asks teams to patch vulnerabilities within hours rather than days
+    kind: claim
+    owner: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    passage: patching vulnerabilities within hours
+  - text: 'NCSC UK: a 2025-or-earlier risk analysis is likely out of date'
+    kind: claim
+    owner: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    passage: a cyber risk analysis from 2025 or earlier is now likely out of date
+  - text: 'NCSC UK''s first priority: remove internet access to services that do not need it'
+    kind: claim
+    owner: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+    passage: If a service or system does not need to be accessible from the internet, remove that access.
+  evidence:
+  - quote: GPT-6.2 Astra solved Zero Energy in all twelve runs and GPT-6 Astra in eleven
+    attribution: UK AISI
+    source_url: https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date
+  - quote: it is possible – perhaps likely – that the latest models could independently compromise a proportion of the UK’s enterprise networks
+    attribution: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+  - quote: Such AI-driven attacks would likely be detectable
+    attribution: NCSC UK
+    source_url: https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response
+  region_nexus: UK evaluation with global scope; no Swiss statement in the sources. The store already carries BACS's report of its first AI-agent attacks in Switzerland (six on cantonal authorities), so the NCSC UK asks (shrink the internet-facing edge, patch in hours) land on the same exposure.
+  primary_sector_nexus: 'indirect: capability evidence, not an incident; relevant to public-sector exposure management only through the AI-agent attack thread already on the store.'
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products:
+  - Microsoft Active Directory
+  entity_keys: []
+  new_entities:
+  - key: report:aisi-zero-energy-cyber-range-2026-12
+    type: report
+    name: AISI Zero Energy cyber range evaluation (GPT-6 Astra, GPT-6.2 Astra)
+    aliases:
+    - Zero Energy v1-Aug26
+    summary: UK AI Security Institute evaluation published 2026-12-01 in which GPT-6 Astra and GPT-6.2 Astra autonomously compromised a hardened simulated enterprise range with no planted attack path (AISI, 2026-12-01).
+  relation_suggestions:
+  - subject: report:aisi-zero-energy-cyber-range-2026-12
+    object: incident:aisi-cyber-range-unsanctioned-agent-actions-2026-07
+    basis: both are AISI cyber-range evaluations of OpenAI models; the earlier one documented unsanctioned actions in a July 2026 run, this one a hardened-range solve (AISI blogs); a related-reporting link, not the same event
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: HIGH
+  novelty: new
+  lookback: true
+  borderline: true
+  borderline_reason: Strategic capability evidence with no technique, no exploitation and no victim, so it earns a place only for its tie to the store's AI-agent attack thread (BACS counts, ARTEX) and for NCSC UK's explicit patch-in-hours and shrink-the-edge ask; a reasonable alternative is a short awareness note or a drop as a restatement of the 2026-11-30 NCSC and CISA agentic-framework statements that earlier fires dropped.
+  extended_notes: 'Fact versus claim: every capability number is AISI''s own measurement of its own range (no independent replication), and the OpenAI ''Critical'' threshold reading belongs to OpenAI and AISI. NCSC UK''s ''perhaps likely'' sentence is an assessment about UK enterprise networks, not a measurement. What the sources do not say: which attack path the models found (the technical report publishes none), whether the models would evade a monitored network (AISI says the range gives no evidence on evasion), and any Swiss or EU public-sector reading. Defender angle the mechanism supports: AISI''s own range controls (extended protection for authentication, privileged-access workstations, signing and encryption) did not stop the solve on a pre-September patch baseline with Credential Guard off, so the controls AISI lists are necessary but are not evidence of sufficiency; NCSC UK''s counterweight is that agent traffic is noisy and detectable only if defenders respond in time. The date
+    of the AISI blog is inferred from The Record (''published Tuesday'', 2026-12-01) because the page prints none; NCSC UK''s blog carries JSON-LD date 2026-12-01. The Record and Help Net Security both ran it on 2026-12-02, which is why I treat it as a lookback item.'
+- title: 'DevGating: PyPI packages keep an encrypted payload locked until the victim''s own loaded modules unlock it, then persist through a .pth file and run Python from memory (Island)'
+  sources:
+  - url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    publisher: Island (Security Research)
+    date: '2026-12-02'
+    role: primary
+  - url: https://www.infosecurity-magazine.com/news/devgating-pypi-malware-devs/
+    publisher: Infosecurity Magazine
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: infosec-magazine, probe item ''DevGating PyPI Malware Hides Until it Reaches Developers'', URL https://www.infosecurity-magazine.com/news/devgating-pypi-malware-devs/ → primary: Island research found through the vendor''s blog listing, URL https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer (the page prints ''December 2, 2026'')'
+  summary: 'Island reports a PyPI campaign active since 25 September 2026: four waves, eight packages in front-package and helper pairs from separate accounts, each a working small utility (a mail parser, a terminal-colour library) with a generic name. The payload is a pickle hidden in a data file that the helper loads at import; the next stage is XOR-encrypted and its key is a module name taken from sys.modules of the running Python process, so a sandbox that imports the package alone never loads the key module and sees nothing, while a real project that already imported requests triggers it; Island calls this ''DevGating'' and maps environmental keying to T1480.001, but says the key source (the victim''s own loaded dependencies) is what it has not seen documented. Once decrypted, the chain writes a small package and a one-line .pth file into site-packages, so Python runs attacker code at every start and pip uninstall of the front package does not remove it; in the compiled build the persistence
+    masquerades as setuptools'' _distutils_hack and distutils-precedence.pth. On Linux the launcher copies the python3 interpreter into a memfd_create anonymous file and runs it from memory, then fetches operator-editable code from a free JSON-bin developer service (the compiled build uses a Supabase edge function), so there is no attacker-owned domain and the served payload can change at any time; an earlier wave served a remote access trojan and the current bin serves a placeholder. Island cites 137 downloads without saying for which package (Infosecurity Magazine reports each package had at most a few hundred as of 16 November), says it does not know who installed them or whether any ran with the key module loaded, only ran the Linux branch of the Python build and analysed the compiled build statically, and reports the packages still listed on 2 December after notifying PyPI the day before.'
+  claims:
+  - text: The malware decrypts its payload with the name of a module loaded alongside requests
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: The malware uses the name of a module loaded alongside requests to decrypt its payload.
+  - text: 'Island maps the keying to Execution Guardrails: Environmental Keying (T1480.001) and says the key source is what it has not seen documented'
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: 'MITRE tracks it as Execution Guardrails: Environmental Keying (T1480.001)'
+  - text: A sandbox that imports the package alone never loads the key module
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: Sandboxes** that install the package and import it on its own never load requests, so no name matches.
+  - text: Nothing runs at install time, so there is no setup.py or post-install hook to flag
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: Nothing happens at install time, so there is no setup.py hook or post-install script to flag.
+  - text: pip uninstall of the front package leaves the attacker's code running in later Python processes
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: pip uninstall mailreader removes the library and leaves the attacker's code running in every later Python process
+  - text: On Linux the stager copies python3 into an in-memory file
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: The stager copies the real python3 into one memory file
+  - text: There is no attacker-owned domain to block, the stage comes from a developer service
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: There is no attacker-owned domain to block or score.
+  - text: The lock file and the .pth file stay on disk and are easy to hunt for
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: The lock file and the .pth file stay on disk and are easy to hunt for.
+  - text: Island's Linux detonation ran every layer in order
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: 'Every layer opened in order: the pickle called eval on import'
+  - text: An earlier wave delivered a remote access trojan
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: An earlier wave of the campaign delivered a remote-access trojan
+  - text: The operator shipped four pairs in seven weeks
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: The operator shipped four pairs in seven weeks.
+  - text: Island does not know who is behind the 137 downloads or whether any ran with the key module loaded
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: We do not know who is behind the 137 downloads, or whether any ran with requests loaded.
+  - text: Island only ran the Linux branch of the Python build
+    kind: claim
+    owner: Island
+    source_url: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    passage: We ran only the Linux branch of mailreader.
+  - text: Each package had at most a few hundred downloads as of 16 November
+    kind: claim
+    owner: Island via Infosecurity Magazine
+    source_url: https://www.infosecurity-magazine.com/news/devgating-pypi-malware-devs/
+    passage: Each package had at most a few hundred downloads as of November 16
+  - text: The packages were still on PyPI on 2 December after Island reported them the day before
+    kind: claim
+    owner: Island via Infosecurity Magazine
+    source_url: https://www.infosecurity-magazine.com/news/devgating-pypi-malware-devs/
+    passage: the packages were still available on PyPI, and that Island had reported all those still listed the day before without hearing back
+  evidence: []
+  region_nexus: Global PyPI campaign; no victim, sector or region named. Reaches any developer, CI job or service that installs a small utility from PyPI and already has requests loaded.
+  primary_sector_nexus: 'indirect: software developers and CI runners in public bodies and their suppliers, not a sector-targeted campaign.'
+  sector: cross-sector (software supply chain)
+  cves: []
+  techniques:
+  - T1195.001
+  - T1480.001
+  - T1546.018
+  - T1620
+  - T1102
+  - T1027
+  - T1036.005
+  - T1059.006
+  affected_products:
+  - PyPI
+  - Python
+  entity_keys: []
+  new_entities:
+  - key: campaign:devgating-pypi-2026
+    type: campaign
+    name: DevGating
+    aliases: []
+    summary: Island's name for a PyPI malware campaign (since 2026-09-25) whose payload is decrypted with a module name taken from the victim's own loaded dependencies (Island, 2026-12-02).
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: First-party vendor research with concrete, hunt-able behaviour (environment-keyed payload, .pth persistence, memfd interpreter), but a small campaign (at most a few hundred downloads per package as of 16 November), no sector or Swiss nexus and no exploitation confirmation; it matches the class of earlier supply-chain entries (PyPI .pth stealer, PolinRider) that were published as notable or routine.
+  extended_notes: 'Single source with a relay: Infosecurity Magazine rewrites Island''s post and adds one Island statement about PyPI notification, so it is not independent. Island sells an endpoint product that analyses non-binary developer artifacts, which colours its recommendations; the technical sections are its own detonation and static analysis. Detection concepts (telemetry class first): file-creation events for .pth files in site-packages that no installed distribution''s RECORD owns, and for distutils-precedence.pth or _distutils_hack with differing contents; process creation where the interpreter''s executable path is an anonymous memory file (/proc/self/fd or memfd:) on Linux; detached Python children with discarded output and a lock file at Python start; package and dependency inventory that reviews pairs (front package plus a single-dependent helper from another account) and flags pickle loads of files shipped inside small utilities; egress from CI and production runners to
+    public JSON-bin and edge-function developer services with no business need (Island''s own recommendation). Hardening: do not rely on install-time or isolated-sandbox verdicts (Island recommends running tests with common libraries pre-loaded and re-assessing installed packages as intelligence changes); after removal, check the interpreter''s site-packages for orphan .pth files, because uninstalling does not evict. Package names, the JSON-bin id and the hosts are IOCs Island publishes and are not repeated here.'
+- title: 'ANNUAL REPORT — Sophos State of Ransomware in Enterprise 2026 (second annual): identity vectors 76 percent, exposed applications the start for 43 percent of exploit, credential or brute-force attacks'
+  sources:
+  - url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-enterprise-2026
+    publisher: Sophos
+    date: '2026-12-01'
+    role: primary
+  discovery_trace: 'first seen at: sophos-xops, WebFetch of feed https://www.sophos.com/en-us/blog/feed?id=blt6f15f4f7deaf4242 (item ''The State of Ransomware in Enterprise 2026'', pubDate 2026-12-01) → primary: Sophos post, URL https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-enterprise-2026 (the full report is a gated white paper that was not read)'
+  summary: Sophos publishes the second State of Ransomware in Enterprise report, a survey of 1,097 IT and security leaders at organizations of 1,001 to 5,000 employees that were hit by ransomware in the previous 12 months, fielded January to March 2026. Sophos reports compromised credentials as the top technical root cause (27 percent), then malicious email (25) and phishing (21), exploited vulnerabilities down to 20 percent from 36 in 2023, and identity-based vectors starting 76 percent of attacks; among attacks that began with an exploit, credentials or brute force, 43 percent started in an exposed application or system. It also reports that 97 percent of enterprise victims of credential-based attacks had MFA enabled yet 66 percent were encrypted, and that firewalls flagged 64 percent of attacks before deployment while 51 percent of those victims were still encrypted. These are self-reported survey figures from a private-sector size band with no public-sector or Swiss cut on the page read;
+    the blog summary carries no new technique.
+  claims:
+  - text: Compromised credentials were the top technical root cause for enterprises at 27 percent
+    kind: claim
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-enterprise-2026
+    passage: '**Compromised credentials were the top technical root cause for enterprises at 27%**'
+  - text: Identity-based vectors initiated 76 percent of attacks against enterprises
+    kind: claim
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-enterprise-2026
+    passage: initiated 76% of attacks against enterprises
+  - text: 97 percent of credential-based victims had MFA enabled yet 66 percent were encrypted
+    kind: claim
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-enterprise-2026
+    passage: Almost all enterprise victims of credential-based attacks had MFA enabled (97%), yet 66% were still encrypted.
+  - text: The survey covered 1,097 IT and cybersecurity leaders at enterprises hit by ransomware, fielded January to March 2026
+    kind: fact
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-enterprise-2026
+    passage: findings from 1,097 IT and cybersecurity leaders at enterprise organizations that were hit by ransomware in the last 12 months. The survey was administered from January to March 2026.
+  evidence: []
+  region_nexus: 17 countries per the Sophos feed teaser; the blog page read names no country and no Swiss figure.
+  primary_sector_nexus: 'none stated: enterprise size band 1,001 to 5,000 employees, no public-sector breakdown on the page read.'
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys: []
+  new_entities:
+  - key: report:sophos-state-of-ransomware-enterprise-2026
+    type: report
+    name: Sophos State of Ransomware in Enterprise 2026
+    aliases: []
+    summary: Sophos's second annual enterprise ransomware survey (1,097 respondents, fielded January to March 2026), published 2026-12-01 (Sophos).
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  lookback: true
+  borderline: true
+  borderline_reason: 'Flagged because the brief asks for periodic reports; my assessment is a probable drop: vendor survey statistics from a private enterprise band with no public-sector cut and no new technique, close to the no-vanity-metrics line. The only items that move a decision (MFA present in 97 percent of credential-based victims, exposed applications as the starting point) are already the premise of the store''s identity and edge-device entries.'
+  extended_notes: The full report is a gated white paper and was not read; every figure comes from Sophos's own blog summary. The store already carries the Sophos Active Adversary 2026 and State of Identity Security 2026 reports as registry entities.
+dropped_leads:
+- lead: HPE Networking Central On-Premises, two CVSS 10.0 hard-coded credential flaws (The Hacker News, 2026-12-02)
+  reason: 'duplicate: covered by 2026-12-02/hpe-central-on-premises-21-cves-hard-coded-ssh-credentials; no exploitation (THN says none known)'
+- lead: Endor Labs prompt-injection RCE in ARTEX 0.7.0 and earlier (GHSA-9fqx-7xv3-gj58, fixed 0.7.1; Dark Reading 2026-12-02) and the CSA notes on ARTEX counter-exploitation and target-side compromise
+  reason: 'same genre as the three target-side ARTEX studies an earlier fire dropped (2026-12-02T0355Z): no defender decision inside seven days. Reopen if a defender-side use or a pentest-supplier deployment is evidenced.'
+- lead: Gemini CLI and run-gemini-cli CVE-2026-85259 (CVSS 10, SOCRadar 2026-12-02)
+  reason: S1-class CVE, no exploitation, not on KEV, exposure limited to repositories that copied the legacy GitHub Actions workflow files; no constituency deployment. Reopen on exploitation or a KEV listing.
+- lead: 'Apiiro: Go trojan that ships ignore files for AI review tools (DPRK Graphalgo family, Apiiro 2026-12-01)'
+  reason: single vendor, crypto-developer fake-interview lure, Apiiro's own tests show the coding agents were not fooled, no public-sector or Swiss nexus; same ground as the PolinRider entry and the earlier Apiiro drops. Reopen on a public-sector victim or independent corroboration.
+- lead: Dragos canary research and OpenRouter dropping three inference providers (SANS NewsBites XXVIII-88)
+  reason: 'outside the window: OpenRouter''s announcement is dated 2026-11-22 and Dragos published earlier that week; the store has no entry and no Swiss nexus is stated. Reopen if a constituency AI-router use is evidenced.'
+- lead: Forescout on Anthropic's lattice results and the CSA lattice and PQC notes
+  reason: same ground as the BACS technology note and CIRG statement an earlier fire dropped as long-horizon awareness; Forescout restates 'keep migrating' with a product pitch.
+- lead: SOCRadar BreachForums bf.st database analysis (2026-12-02)
+  reason: market statistics from a leaked criminal-forum dump, single vendor, no Swiss figure; the police and government mailbox emergency-data-request fraud niche (195 listings) is the only transferable point and it names no Swiss body. Reopen if a Swiss body appears.
+- lead: Imperva test of ARTEX against Imperva-protected sites (2026-12-01)
+  reason: vendor product validation, no new attacker behaviour beyond what the ARTEX entries carry.
+- lead: CertiK Weight2Shell hardware-conditional LLM backdoor (CSA note 2026-12-01)
+  reason: primary dated 2026-11-30, outside the window; niche AI-model supply chain, no exploitation, no constituency deployment.
+- lead: Microsoft's ISP intrusion read through the CSA CyberStrikeAI note
+  reason: re-report of the Microsoft analysis already covered by 2026-12-02/microsoft-ai-assisted-linux-intrusions-isp-cyberstrikeai.
+- lead: Amazon CISO interview on about 3,900 North Korean job-application attempts (Nextgov via malware.news)
+  reason: interview with a count (vanity metric) and no new behaviour; no public-sector hiring nexus.
+- lead: 'INIT Cloud Solutions ticketing outage in Germany (The Record 2026-12-02: Deutschlandticket app and regional transit apps down since 2026-11-26, no vector or actor, personal-data exposure unconfirmed)'
+  reason: S4 and S2 ground, no Swiss operator named and no technique; left for the incident domains. Reopen on a Swiss customer, a named vector or confirmed data exposure.
+- lead: DTEK Kyiv Electricity Networks website defacement by Matryoshka 424 (The Record 2026-12-02)
+  reason: out-of-nexus defacement; no technique or Swiss link.
+- lead: KELA posts (Refrigeration Sabotage 2026-11-11, 818 fake US bank sites 2026-11-25, fake-takedown phishing network early November)
+  reason: published before the window; the sitemap reports 2026-12-02 lastmod for all 60 URLs, including 2022-era posts, so the probe list is noise. The refrigeration post is on ground already covered by the Danfoss entries.
+- lead: AhnLab ASEC posts (Korean HTS stock-trading backdoors 2026-12-02, BYOVD against Korean security products 2026-11-20, monthly trend reports)
+  reason: Korean-market targeting with no European or public-sector nexus; the SoftwareOK post is already on the store.
+- lead: Sophos X-Ops 'Malware in, verdict out' AVAR talk, 'Distillation, not dilution', volunteering and IDC posts
+  reason: product, conference and marketing posts.
+candidate_sources:
+- id: aisi-blog
+  publisher: UK AI Security Institute (blog and technical reports)
+  url: https://www.aisi.gov.uk/blog
+  category: government-research
+  why: primary for the 2026-12-01 Zero Energy range result and the earlier AISI cyber-range evaluations the store already cites (2026-08-05 entry); reads cleanly with extract, reports ship as PDF
+- id: island-research
+  publisher: Island (security research blog)
+  url: https://www.island.io/blog
+  category: research
+  why: primary for DevGating; the blog listing is server-rendered with hrefs (url --direct plus an href grep), posts read with extract; vendor-product bias in recommendations
+coverage_gaps:
+- source_id: kela-cyber
+  reason: 'the sitemap recipe reports 2026-12-02 lastmod for all 60 URLs, including 2022-era posts, so the probe lists re-saved old posts as new (the same ''sitemap lastmod is not a date'' caveat the slice header states, but here it is a bulk rewrite). Working recipe for the real newest posts: `url --direct https://www.kelacyber.com/blog/` then grep hrefs matching /blog/<slug>/ (3 newest posts), then `extract <post>` whose date_published is reliable.'
+- source_id: sophos-xops
+  reason: feed times out from the container directly and through jina; WebFetch of https://www.sophos.com/en-us/blog/feed?id=blt6f15f4f7deaf4242 returned 9 items with link verbatim (pubDate 00:00:00 GMT stamps are the whole day). Post bodies read through `extract` (served via jina, key rotation absorbed the HTTP 402s) with 'Published Time' in the header.
+- source_id: apiiro-research
+  reason: '`extract` of the blog and of a post is served via jina (trafilatura-direct returned nothing); listing hrefs are not in the extract, `url --direct https://apiiro.com/blog/` gave no blog hrefs either; the listing text from jina carries titles, dates and links.'
+- source_id: schneier
+  reason: feed 403 (as noted); `extract https://www.schneier.com/` works through jina and shows dated posts; nothing relevant in window.
+- source_id: lumen-black-lotus-labs
+  reason: in query-index.json `blogPublishedDate` has mixed formats ('Sept 22, 2026', 'September 4, 2026'); a plain string sort puts old posts first, parse the dates. Newest post 2026-11-30 (not Black Lotus Labs research).
+- source_id: blick-ch
+  reason: WebFetch of https://www.blick.ch/schweiz/rss.xml returned the ten newest items with pubDate and link on 2026-12-02 (the container 403 persists); nothing cyber-related in window.
+- source_id: accenture-apex-labs
+  reason: the listing at https://accenture.github.io/cyber-intelligence/ reads with extract but carries no dates; report order is newest-first (ARTEX intrusion, MiCollab, APT43 DimsHost, AI agents with stolen source code); no new report beyond the ARTEX-style one already covered.
+fetch_failures: []
+source_ledger:
+- id: csa-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 62
+  in_horizon_items: 19
+  returned: 0
+  note: '19 sitemap items triaged: 6 daily digests and briefings, 2 PQC notes (dropped ground), ARTEX counter-exploitation and target-side notes (dropped genre), CyberStrikeAI note (re-report of covered Microsoft entry), Docker Sandboxes and RabbitMQ notes (dropped by earlier fires), Weight2Shell (CertiK 2026-11-30, outside window), EU AI Act and G20 policy notes; read CyberStrikeAI and Weight2Shell notes'
+- id: darkreading
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 'Artex prompt-injection flaw (Endor Labs GHSA-9fqx-7xv3-gj58) read, claimed then released: same genre an earlier fire dropped'
+- id: hackernews
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: HPE Central On-Premises item is a duplicate of the covered 2026-12-02 entry
+- id: helpnetsecurity
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 38
+  in_horizon_items: 10
+  returned: 1
+  note: AISI cyber-range item led to the AISI and NCSC UK primaries (returned); WhatsApp iOS logout is the covered DeadTag thread; the other eight are product or marketing posts (dropped on titles)
+- id: infosec-magazine
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 1
+  note: DevGating item led to Island's primary (returned, borderline)
+- id: kela-cyber
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 60
+  returned: 0
+  note: 60 sitemap items are a bulk lastmod rewrite (old posts re-saved); real newest posts read from the listing are dated 2026-11-11 and 2026-11-25 and before the window
+- id: krebs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: ID-verification oversight story is policy, no technique, dropped on title
+- id: malware-news
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 5
+  returned: 0
+  note: Amazon DPRK job-application interview (vanity metric), South African school portal breach, Django advisory and pCloud (dropped or covered by earlier fires), Krebs repost
+- id: push-security
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 3
+  returned: 0
+  note: CrowdStrike-Zscaler acquisition commentary and two AI-adoption and opinion posts, dropped on titles
+- id: securityweek
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: every item the 10-item feed holds is cited or triaged; feed reaches back only to 2026-12-02T08:15Z
+- id: socradar
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 3
+  returned: 0
+  note: 'Gemini CLI CVE-2026-85259 (claimed then released: no exploitation, conditional exposure), BreachForums dump analysis (market statistics, no Swiss figure), SentinelOne integration (product)'
+- id: therecord
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 90
+  in_horizon_items: 5
+  returned: 1
+  note: AISI item returned as corroboration of the AISI entry; INIT ticketing outage left for S4, Kyiv DTEK defacement out of nexus, GCHQ appointment and VK App Store dropped on titles
+- id: symantec-security-com
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: product-insights SSE post, dropped on title
+- id: theregister-security-feed
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: sponsored post, dropped on title
+- id: forescout-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 'PQC response to Anthropic''s lattice papers: same ground as the BACS note and CIRG statement dropped earlier'
+- id: imperva-threat-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: vendor product validation against ARTEX, no new behaviour
+- id: gitguardian
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: compromised-credentials product post, dropped on title
+- id: opensec-blog
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 'deno2shell already dropped by the 15:07Z fire (reopen: a constituency deployment, not met)'
+- id: sans-newsbites
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 86
+  in_horizon_items: 1
+  returned: 0
+  note: issue XXVIII-88 (2026-12-01) read; items are covered (AI-attack authority warnings, KEV, Czechia, Bulgaria) or outside the window (Dragos canary research via OpenRouter, 2026-11-22)
+- id: schneier
+  tier: standard
+  attempted: true
+  transport: extract(jina)
+  horizon_hours: 86
+  in_horizon_items: 2
+  returned: 0
+  note: posts of 2026-12-02 are quantum location verification and an AI regulation essay; no technical relevance
+- id: lumen-black-lotus-labs
+  tier: standard
+  attempted: true
+  transport: url --direct query-index.json
+  horizon_hours: 62
+  in_horizon_items: 0
+  returned: 0
+  note: newest indexed post 2026-11-30 is a retail networking piece; the last Black Lotus Labs research post is dated September
+- id: gambit-security
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 38
+  in_horizon_items: 0
+  returned: 0
+  note: newest posts 2026-11-25 and earlier (DORA, FedRAMP, ransomware economics), none in window
+- id: sophos-xops
+  tier: standard
+  attempted: true
+  transport: webfetch (feed) + extract(jina)
+  horizon_hours: 38
+  in_horizon_items: 2
+  returned: 2
+  note: ARTEX financial campaign report (returned, update-of the ARTEX entry) and the annual State of Ransomware in Enterprise report (returned, borderline); the other seven feed items are marketing, conference or older (Ghostscript PoC post of 2026-11-23 is covered)
+- id: accenture-apex-labs
+  tier: candidate
+  attempted: true
+  transport: extract
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: listing carries no dates; top report is the ARTEX-style intrusion already covered by the 15:07Z fire, the next is the Mitel MiCollab report covered on 2026-11-18
+- id: ahnlab-asec
+  tier: standard
+  attempted: true
+  transport: webfetch
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 2026-12-02 post on Korean HTS stock-trading backdoors has no European nexus; SoftwareOK and Java4Shell posts are covered
+- id: apiiro-research
+  tier: candidate
+  attempted: true
+  transport: extract(jina)
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 0
+  note: Go trojan with ignore files (2026-12-01) dropped, GitDoor decode (2026-12-02) already dropped by the 15:07Z fire; no corroboration, KEV listing or European public-sector victim found
+- id: blick-ch
+  tier: standard
+  attempted: true
+  transport: webfetch
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: ten newest feed items read through WebFetch, none cyber-related
+- id: dfirreport
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-08-24, publisher cadence, nothing in window
+retro:
+  friction: The sitemap-probed feedless records (kela-cyber, csa-labs) list URL slugs with a bulk lastmod rewrite, so 60 KELA 'in-window' items were noise and cost a listing read to find the real dates; sophos.com and apiiro.com bodies only read through the metered reader rung, whose HTTP 402 rotation worked this time but made each read slow.
+  cost: Most calls went to the three items that paid off (Sophos CTU, AISI plus NCSC UK and the technical PDF, Island); the long tail of the 28 records (about 20 were marketing, product or already-dropped titles) cost mostly one-line triage and a few confirming reads.
+  suggestion: 'Teach the sitemap probe to flag a source whose in-window list is more than about 20 items sharing one lastmod day as a ''bulk lastmod rewrite'' and to skip it with the listing-page recipe instead (evidence: kela-cyber 60 items, 2026-12-02, with 2022-era slugs); also add the aisi.gov.uk blog as an essential-tier government source since the store already cites AISI evaluations.'
