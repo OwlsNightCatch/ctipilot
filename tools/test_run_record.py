@@ -258,6 +258,27 @@ def test_backlog_open_rows():
         assert rows[0]["item"].startswith("AIM Consulting SA")
 
 
+def test_truth_pass_verdicts_and_6a_lead_outcomes_are_counted():
+    with Sandbox() as sb:
+        (sb.work / "truth-TA.yaml").write_text(
+            "entries:\n"
+            "  - entry: 2026-12-01/a\n    verdict: clean\n"
+            "    leads_6a:\n      - finding: F3 count\n        outcome: held\n"
+            "      - finding: F4 date\n        outcome: new-defect\n"
+            "  - entry: 2026-12-01/b\n    verdict: factual-error\n"
+            "    leads_6a:\n      - finding: F3 scope\n        outcome: held\n", encoding="utf-8")
+        (sb.work / "truth-TA.claims.yaml").write_text("entries: [{verdict: clean}]\n", encoding="utf-8")
+        tv, leads = rr.truth_pass_counts(RUN)
+        assert tv == {"clean": 1, "factual-error": 1}, tv
+        assert leads == {"held": 2, "new-defect": 1}, leads
+        f = {"new_entries": [], "updated_entry_ids": [], "entities_added": [],
+             "records": {"total": 0, "by_type": {}, "internal": 0},
+             "cves_seen": {"added": [], "last_seen_bumped": 0}, "truth_pass_verdicts": tv,
+             "leads_6a": leads}
+        line = rr.facts_line(f)
+        assert "fixes after a last verifier pass 3 (held 2, new-defect 1)" in line, line
+
+
 def test_model_and_timestamp_parsers():
     assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
     m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")

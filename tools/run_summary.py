@@ -504,8 +504,36 @@ def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None
     return out
 
 
-def render_unconfirmed(rows: list, since: str) -> str:
+def loop_outcomes(since: str, runs: list | None = None) -> dict:
+    """Totals over every non-stood-down fire since `since` with a verifier
+    loop: how the loops ended and how many iterations they took."""
+    runs = cm.collect_runs() if runs is None else runs
+    out = {"fires": 0, "confirmed": 0, "needs_fixes_final": 0, "unconfirmed_clean": 0,
+           "iterations": 0}
+    for r in runs:
+        if str(r.get("started") or "")[:10] < since or r.get("stood_down"):
+            continue
+        ver = r.get("verification") if isinstance(r.get("verification"), dict) else {}
+        iters = [i for i in (ver.get("iterations") or []) if isinstance(i, dict)] \
+            if isinstance(ver.get("iterations"), list) else []
+        if not iters:
+            continue
+        out["fires"] += 1
+        out["iterations"] += len(iters)
+        outcome = verification_outcome(r)
+        key = ("confirmed" if outcome is None else
+               "needs_fixes_final" if outcome.startswith("NEEDS_FIXES") else "unconfirmed_clean")
+        out[key] += 1
+    return out
+
+
+def render_unconfirmed(rows: list, since: str, totals: dict | None = None) -> str:
     lines = [f"# Fires since {since} that published without a confirmed CLEAN: {len(rows)}"]
+    if totals and totals["fires"]:
+        lines.append(f"Loop outcomes: {totals['fires']} fire(s) with a verifier loop, "
+                     f"{totals['confirmed']} confirmed CLEAN, {totals['needs_fixes_final']} ended on "
+                     f"NEEDS_FIXES, {totals['unconfirmed_clean']} on an unconfirmed CLEAN, "
+                     f"{totals['iterations'] / totals['fires']:.1f} iterations per fire.")
     if not rows:
         lines.append("none")
     for row in rows:
@@ -556,8 +584,10 @@ def main() -> int:
     if args.unconfirmed_since:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.unconfirmed_since):
             ap.error("--unconfirmed-since takes YYYY-MM-DD")
-        sys.stdout.write(render_unconfirmed(unconfirmed_fires(args.unconfirmed_since),
-                                            args.unconfirmed_since))
+        runs = cm.collect_runs()
+        sys.stdout.write(render_unconfirmed(unconfirmed_fires(args.unconfirmed_since, runs=runs),
+                                            args.unconfirmed_since,
+                                            loop_outcomes(args.unconfirmed_since, runs=runs)))
         return 0
 
     # "now" is the Phase 0 network-verified start when the caller passes it

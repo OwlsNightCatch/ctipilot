@@ -65,6 +65,11 @@ def test_lister_keeps_only_unconfirmed_fires_that_touched_entries():
     text = rs.render_unconfirmed(rows, "2026-11-30")
     assert "published 2026-12-02/new-entry" in text and "| no fix applied" in text, text
     assert rs.render_unconfirmed([], "2026-11-30").endswith("none\n")
+    totals = rs.loop_outcomes("2026-11-30", runs=runs)
+    assert totals == {"fires": 3, "confirmed": 1, "needs_fixes_final": 2, "unconfirmed_clean": 0,
+                      "iterations": 8}, totals   # the stood-down fire is not counted
+    assert "3 fire(s) with a verifier loop, 1 confirmed CLEAN, 2 ended on NEEDS_FIXES" in \
+        rs.render_unconfirmed(rows, "2026-11-30", totals)
 
 
 def main() -> int:

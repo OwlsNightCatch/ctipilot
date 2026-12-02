@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.33 — 2026-12-02 (measuring the early exit)
+
+### Why
+
+Verifier iterations are the costliest part of a fire: 38 fires with a loop from 2026-11-01 to 2026-12-02 averaged 5.2 iterations, and 26 of them published on a NEEDS_FIXES final iteration through the early exit (decision rule 5) or the cap, so the last fixes reached readers unread. Whether the early exit is safe, or too strict, turns on one number nobody measured: how often a fix applied after the last pass holds. v4.32 handed those fixes to the audit's truth passes as leads, but their outcomes were not recorded or counted.
+
+### What changed
+
+- `prompts/quality-audit.md` Phase 0 step 6a: the truth pass records each lead's outcome under its entry (`leads_6a:` rows, outcome `held`, `failed` or `new-defect`).
+- `tools/run_record.py facts` counts them (`fixes after a last verifier pass N (held …, failed …, new-defect …)`), so the report's counts are generated like the truth verdicts.
+- Phase 3 item 1 (telemetry): the report pastes the `Loop outcomes:` line `run_summary.py --unconfirmed-since` now prints (fires, confirmed CLEAN, NEEDS_FIXES finals, unconfirmed CLEAN, iterations per fire) and recommends keeping rule 5 as written or re-spawning after any fix to a truth finding, from this audit's lead counts and the previous audits'.
+
+### What stays
+
+- Decision rule 5 itself. The audit measures and recommends. It changes the rule only with the counts of several audits behind it.
+
+---
+
 ## 4.32 — 2026-12-02 (fixes no verifier re-read reach the audit)
 
 ### Why

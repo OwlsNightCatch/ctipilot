@@ -329,7 +329,20 @@ def facts(run_id: str) -> dict:
                                      "borderline": sum(bool(i.get("borderline")) for i in items)}
     if gs:
         out["resweep_items"] = gs
+    tv, leads = truth_pass_counts(run_id)
+    if tv:
+        out["truth_pass_verdicts"] = tv
+    if leads:
+        out["leads_6a"] = leads
+    return out
+
+
+def truth_pass_counts(run_id: str) -> tuple[dict, dict]:
+    """An audit's truth-pass verdicts per entry, and the outcomes of the
+    step 6a leads (fixes applied after a fire's last verifier pass:
+    held, failed, new-defect), from work/<run-id>/truth-T*.yaml."""
     tv: dict = {}
+    leads: dict = {}
     for f in sorted((WORK / run_id).glob("truth-T*.yaml")):
         if f.name.count(".") != 1:  # truth-TA.yaml only, not .claims/.ledger
             continue
@@ -338,12 +351,15 @@ def facts(run_id: str) -> dict:
         except Exception:  # noqa: BLE001
             continue
         for e in (doc or {}).get("entries") or []:
-            if isinstance(e, dict):
-                v = str(e.get("verdict") or "unknown")
-                tv[v] = tv.get(v, 0) + 1
-    if tv:
-        out["truth_pass_verdicts"] = tv
-    return out
+            if not isinstance(e, dict):
+                continue
+            v = str(e.get("verdict") or "unknown")
+            tv[v] = tv.get(v, 0) + 1
+            for row in e.get("leads_6a") or []:
+                if isinstance(row, dict):
+                    o = str(row.get("outcome") or "unknown")
+                    leads[o] = leads.get(o, 0) + 1
+    return tv, leads
 
 
 def facts_line(f: dict) -> str:
@@ -377,6 +393,10 @@ def facts_line(f: dict) -> str:
         tv = f["truth_pass_verdicts"]
         parts.append(f"truth passes {sum(tv.values())} entries ("
                      + ", ".join(f"{k} {v}" for k, v in sorted(tv.items())) + ")")
+    if f.get("leads_6a"):
+        ld = f["leads_6a"]
+        parts.append(f"fixes after a last verifier pass {sum(ld.values())} ("
+                     + ", ".join(f"{k} {v}" for k, v in sorted(ld.items())) + ")")
     return f"{FACTS_PREFIX} " + " · ".join(parts) + "."
 
 
