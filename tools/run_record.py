@@ -10,6 +10,11 @@ internal that was not), and the 2026-12-02 fire spent two iterations on
 "five vs six changelog records" and a missing `entities_added` key. Every one
 of those values is on disk. This tool computes them.
 
+  init <run-id> --started T --window-hours N --gap-hours G --model M --model-id ID
+                            Phase 1: writes the run-record skeleton (every
+                            frontmatter key in its place, `prompt_version`
+                            from the prompt banner, the notes heading).
+                            Refuses an existing record unless --force.
   facts <run-id>            the checkable facts of the fire, from disk and git:
                             new entries, changelog records by type (internal
                             count), updated ids, registry keys added, cves_seen
@@ -441,6 +446,58 @@ def cmd_fill(args) -> int:
     return 0
 
 
+def banner_version(kind: str) -> str:
+    """`v4.44` from the banner of the prompt the fire runs."""
+    prompt = ROOT / "prompts" / ("quality-audit.md" if kind == "audit" else "cti-run.md")
+    try:
+        m = re.search(r"\*\*Prompt version:\*\*\s*(v\d+\.\d+)", prompt.read_text(encoding="utf-8"))
+    except OSError:
+        m = None
+    return m.group(1) if m else "unknown"
+
+
+def _num(x: float):
+    return int(x) if float(x).is_integer() else round(float(x), 1)
+
+
+SKELETON_BODY = """
+## Verification & coverage notes
+
+"""
+
+
+def cmd_init(args) -> int:
+    path = record_path(args.run_id)
+    if path.exists() and not args.force:
+        print(f"init: {path.relative_to(ROOT)} exists (re-run with --force to start over)", file=sys.stderr)
+        return 2
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T\d{4}Z-([a-z]+)$", args.run_id)
+    if not m:
+        print(f"init: {args.run_id!r} is not a run id (YYYY-MM-DDTHHMMZ-kind)", file=sys.stderr)
+        return 2
+    if _parse_iso(args.started) is None:
+        print(f"init: --started {args.started!r} is not UTC ISO 8601 (YYYY-MM-DDTHH:MM:SSZ)", file=sys.stderr)
+        return 2
+    kind = m.group(2)
+    fm = {"schema": 1, "run_id": args.run_id, "kind": kind, "date": m.group(1),
+          "started": args.started, "model": args.model, "model_id": args.model_id,
+          "prompt_version": args.prompt_version or banner_version(kind),
+          "window_hours": _num(args.window_hours), "gap_hours": _num(args.gap_hours),
+          "entries_published": 0, "entries_updated": 0, "updated_entry_ids": [],
+          "deep_dive": None, "sub_agents": {}, "fetch_failures": [], "bridge_uses": [],
+          "sources_changed": [], "entities_added": [], "entries_dropped_by_verification": 0}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("---\n" + cm.dump_yaml_subset(fm) + "---\n" + SKELETON_BODY, encoding="utf-8")
+    stamp = WORK / args.run_id / "main.started_at"
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    if not stamp.exists():
+        stamp.write_text(args.started + "\n", encoding="utf-8")
+    print(f"init: wrote {path.relative_to(ROOT)} ({kind}, {fm['prompt_version']}, window {fm['window_hours']} h, "
+          f"gap {fm['gap_hours']} h). The tools fill the counters, probe, sub_agents, clock, verification and "
+          "publish keys. You write deep_dive, fetch_failures, bridge_uses, sources_changed and the notes.")
+    return 0
+
+
 def _parse_iso(s) -> datetime | None:
     try:
         return datetime.strptime(str(s).strip().strip("'\""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
@@ -799,6 +856,15 @@ def cmd_publish(args) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("init", help="write the run-record skeleton (Phase 1)")
+    p.add_argument("run_id")
+    p.add_argument("--started", required=True, help="UTC ISO 8601 Z, the fire's verified start")
+    p.add_argument("--window-hours", type=float, required=True)
+    p.add_argument("--gap-hours", type=float, required=True)
+    p.add_argument("--model", required=True, help="the friendly name your system prompt states, e.g. 'Sonnet 5.5'")
+    p.add_argument("--model-id", required=True, help="the exact model id your system prompt states")
+    p.add_argument("--prompt-version", help="default: the prompt banner")
+    p.add_argument("--force", action="store_true")
     p = sub.add_parser("facts")
     p.add_argument("run_id")
     p = sub.add_parser("fill")
@@ -842,7 +908,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.cmd == "verification":
         return cmd_ingest(args) if args.vcmd == "ingest" else cmd_render(args)
-    return {"facts": cmd_facts, "fill": cmd_fill, "restamp": cmd_restamp,
+    return {"init": cmd_init, "facts": cmd_facts, "fill": cmd_fill, "restamp": cmd_restamp,
             "subagent": cmd_subagent, "publish": cmd_publish}[args.cmd](args)
 
 
