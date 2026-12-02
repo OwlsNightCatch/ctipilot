@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.35: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.36: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, **fired on an operator-chosen cadence**: several times a day, once a day, or anything else. The operator tunes the schedule at will and the prompt is cadence-agnostic and self-healing (the window is always derived from the gap to the last run, PD-7). The main agent composes entries and owns the publishing chain. Parallel research and cold-reader verification are delegated to sub-agents defined under [`.claude/agents/`](../.claude/agents/). Main agent and sub-agents may run on different models: every agent self-identifies (§ Self-identification).
 >
@@ -345,7 +345,7 @@ S1 owns two completeness duties the audits keep recovering misses of:
 - **Scheduled multi-product releases** in the window (Patch Tuesday, Oracle, SAP, Adobe, Fortinet, Ivanti, Cisco bundles, a CERT's multi-product bundle): every CVE that is exploited, publicly disclosed, or pre-auth network-reachable at CVSS ≥ 9.0 comes back with a disposition (an item, or one line on why it fails PD-11), read from the vendor's own structured table (risk matrix, CSAF, update guide), never a news summary of it.
 - **Advisories revised after publication** that an in-window or recent entry cites (a replaced hotfix, a newly stated exploitation status, an incomplete fix): an `update-of` item, since the covered entry otherwise asserts a superseded fix.
 
-S2 sweeps the standing policy and regulatory watch every fire. An item enters only when it changes what the constituency must or should do (a transposition step, a deadline, an enforcement action, authority guidance) and publishes as a `policy` entry or a record on the entry it develops:
+S2 sweeps the standing policy and regulatory watch every fire, through its slice's authority records and `news-search`, with `WebSearch` only for a watch item neither reaches. A fire whose window is under 12 hours checks what moved since the previous fire (`news-search --days 1`), not the whole watch again. An item enters only when it changes what the constituency must or should do (a transposition step, a deadline, an enforcement action, authority guidance) and publishes as a `policy` entry or a record on the entry it develops:
 
 <!-- ORG-PROFILE:BEGIN org-policy-watch -->
 <!-- GENERATED from config/org-profile.yaml — do not edit by hand; edit the config and run: python3 tools/compose_prompts.py --write -->

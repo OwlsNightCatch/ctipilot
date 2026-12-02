@@ -2335,7 +2335,7 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
             src = it.find("source")
             publisher = (src.text or "").strip() if src is not None else ""
             site = (src.get("url") or "").strip() if src is not None else ""
-            title = (it.findtext("title") or "").strip()
+            title = (it.findtext("title") or "").replace("\u00ad", "").strip()  # soft hyphens
             if publisher and title.endswith(" - " + publisher):
                 title = title[: -len(" - " + publisher)].strip()
             key = (title.lower(), site)
@@ -2357,6 +2357,31 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
     if not results and errors and len(errors) == len([x for x in langs.split(",") if x.strip()]):
         raise RuntimeError(f"news-search unreadable for every language: {errors}")
     return out
+
+
+def render_news(out: dict[str, Any], langs: str = "") -> str:
+    """news-search as one line per item (v4.36): date, publisher, host,
+    language, title. The Google pointer is half of the JSON and can never be
+    read or cited, so the default output leaves it out (`--json` keeps it)."""
+    head = (f'news-search "{out.get("query")}" · country {out.get("country")}'
+            + (f" · {langs}" if langs else "") + f' · last {out.get("days")} d · '
+            f'{out.get("count")} item(s), newest first')
+    lines = [head, "Find each article on its publisher's site (WebSearch \"<title>\" site:<host>, "
+                   "or the site's own search or feed), read it there and cite that URL."]
+    for it in out.get("items") or []:
+        when = str(it.get("published") or "")
+        try:
+            dt = parsedate_to_datetime(when)
+            when = dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ")
+        except (TypeError, ValueError):
+            pass
+        host = urllib.parse.urlsplit(str(it.get("publisher_site") or "")).netloc
+        host = host[4:] if host.startswith("www.") else host
+        lines.append(f'{when} | {it.get("publisher") or "?"} | {host or "?"} | {it.get("lang")} | '
+                     f'{it.get("title")}')
+    if out.get("errors"):
+        lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in out["errors"].items()))
+    return "\n".join(lines) + "\n"
 
 
 # ── Microsoft MSRC Update Guide ───────────────────────────────
@@ -3554,7 +3579,10 @@ def main(argv: list[str]) -> int:
     p_news.add_argument("--langs", default="de,fr,it")
     p_news.add_argument("--days", type=int, default=7)
     p_news.add_argument("--count", type=int, default=20)
-    p_news.add_argument("--country", default="CH")
+    p_news.add_argument("--country", default="CH",
+                        help="the editions to search: CH (default), or a neighbour (DE, AT, FR, IT)")
+    p_news.add_argument("--json", action="store_true",
+                        help="the structured form, Google redirect pointers included")
 
     # Microsoft MSRC Update Guide (SPA-backed by public CVRF + SUG OData APIs)
     p_msrc = sub.add_parser("msrc", help="Microsoft MSRC Update Guide — SPA backed by anonymous CVRF + SUG OData APIs")
@@ -3741,9 +3769,12 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write("\n")
             return 0
         if args.cmd == "news-search":
-            json.dump(news_search(args.query, args.langs, args.days, args.count, args.country),
-                      sys.stdout, indent=2, ensure_ascii=False)
-            sys.stdout.write("\n")
+            res = news_search(args.query, args.langs, args.days, args.count, args.country)
+            if args.json:
+                json.dump(res, sys.stdout, indent=2, ensure_ascii=False)
+                sys.stdout.write("\n")
+            else:
+                sys.stdout.write(render_news(res, args.langs))
             return 0
         if args.cmd == "feed":
             json.dump(feed_recent(args.feed_url, args.count), sys.stdout, indent=2)

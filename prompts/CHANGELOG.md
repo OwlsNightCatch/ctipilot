@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.36 — 2026-12-02 (regional discovery goes through compact news-search first)
+
+### Why
+
+Across the 136 research returns of 2026-11-01 to 2026-12-02, agents made 2,626 `WebSearch` calls and 17 items were first discovered through one (7 reached an entry, mostly as updates). S2 and S4 ran 27 to 28 queries per spawn against a guide of 4 to 10, and the 13:25Z fire, on a two-hour window, still ran 22 for S2. The search index lags by days, so a query for the last day or two returns older material (that fire's S1 note), and the standing policy watch was swept by `WebSearch` on every fire in three languages. `news-search` is dated, fresh and country-scoped, but half of its JSON was the Google redirect pointer, which never resolves and must never be cited.
+
+### What changed
+
+- **`news-search` prints one dated line per article** (date, publisher, host, language, title, newest first) under a header naming the query, country, languages and window. The pointer is left out, and `--json` keeps the structured form with it. Soft hyphens are stripped from titles. On a 9-item query the output falls from 5.2K to about 1.3K characters.
+- **`--country` is documented** for neighbouring public bodies (`DE`, `AT`, `FR`, `IT`). A German query surfaced the Neuried municipal attack, one of the 17 items only `WebSearch` had found.
+- **`cti-research.md`:** a new `WebSearch` bullet states the index lag with the measured yield, sends the window's newest items to the slice, the probe, structured recipes and `news-search` (home country and neighbours first), and keeps `WebSearch` for pivots from a named thing and for a gap the mission names that those routes cannot reach.
+- **`cti-run.md`:** S2 sweeps the policy watch every fire through its slice's authority records and `news-search`, with `WebSearch` only for a watch item neither reaches, and a fire whose window is under 12 hours checks what moved since the previous fire instead of the whole watch.
+- **`research-missions.md` S4:** breach-journalism discovery names `news-search` and `--country` before `WebSearch`.
+
+### What stays
+
+Every mission question, the policy watch on every fire, the "dead query is a reformulation prompt" rule and pivots through `WebSearch` are unchanged, and nothing caps the number of queries. The change moves broad regional and incident sweeps to the fresher, cheaper route. Whether recall holds is measured by the audit's coverage re-sweeps (G1 to G3), which keep their own searches.
+
+---
+
 ## 4.35 — 2026-12-02 (a source's date is its publication date, and feedless blogs are probed)
 
 ### Why

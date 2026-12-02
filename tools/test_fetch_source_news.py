@@ -53,6 +53,31 @@ def test_news_search_parses_and_dedups():
     assert sum("hl=it" in u for u in urls) == 2  # one retry, then give up on that language
 
 
+def test_compact_rendering_drops_the_pointer():
+    out = {"query": "Cyberangriff Gemeinde", "country": "DE", "days": 3, "count": 1,
+           "items": [{"title": "Cy\u00adber\u00adan\u00adgriff auf Neuried", "publisher": "SWR",
+                      "publisher_site": "https://www.swr.de", "lang": "de",
+                      "published": "Wed, 02 Dec 2026 09:30:00 GMT",
+                      "pointer": "https://news.google.com/rss/articles/AAA?oc=5"}],
+           "errors": {"it": "upstream HTTP 503"}}
+    text = fs.render_news(out, "de")
+    assert "news.google.com" not in text, text
+    assert "2026-12-02 09:30Z | SWR | swr.de | de | Cy\u00adber" in text, text
+    assert text.splitlines()[0].startswith('news-search "Cyberangriff Gemeinde" · country DE · de'), text
+    assert text.rstrip().endswith("errors: it=upstream HTTP 503"), text
+
+
+def test_soft_hyphens_are_stripped_from_titles():
+    body = RSS.replace("Gemeinde X meldet", "Ge\u00admein\u00adde X meldet")
+    saved, saved_sleep = fs.fetch_text, fs.time.sleep
+    fs.fetch_text, fs.time.sleep = (lambda url, **kw: body), (lambda _s: None)
+    try:
+        out = fs.news_search("x", langs="de", days=3, count=5)
+    finally:
+        fs.fetch_text, fs.time.sleep = saved, saved_sleep
+    assert out["items"][0]["title"] == "Gemeinde X meldet Cyberangriff", out["items"][0]
+
+
 def test_news_search_all_languages_failing_raises():
     saved, saved_sleep = fs.fetch_text, fs.time.sleep
     fs.fetch_text = lambda url, **kw: (_ for _ in ()).throw(RuntimeError("down"))
