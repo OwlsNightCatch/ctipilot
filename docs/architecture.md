@@ -321,11 +321,16 @@ normal state — costs nothing.
   in the agent's own system prompt, which sees the definition's `model:`
   pin; env vars `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID` as marked
   container-default fallback). Before fetching, each
-  worker reads `work/<run-id>/prior_coverage.json` (which includes entries
-  earlier runs published *today* — an afternoon fire never re-researches
-  the morning's entries) and `entities/registry.yaml` (canonical names +
-  aliases; genuinely new entities return as `new_entity` suggestions,
-  covered stories as `novelty: update-of:<entry-id>`). Appends one TSV line
+  worker reads the compact coverage brief
+  `work/<run-id>/prior_coverage_brief.md` (one line per entry of the last
+  14 days by activity, including entries earlier runs published *today*, so
+  an afternoon fire never re-researches the morning's entries) and checks
+  candidates with `tools/coverage_lookup.py check` (full matching records,
+  store-wide CVE index included) and names with `coverage_lookup.py entity`
+  (registry keys, aliases, tombstones). It never reads the coverage index
+  or `entities/registry.yaml` whole. Genuinely new entities return as
+  `new_entity` suggestions, covered stories as
+  `novelty: update-of:<entry-id>`. Appends one TSV line
   per successful fetch to `work/<run-id>/url-liveness.tsv` so
   `tools/check_run.py` can skip redundant HEAD/GETs.
 - [`cti-verification.md`](../.claude/agents/cti-verification.md) — read-only,
@@ -375,7 +380,7 @@ history. These remain:
   luck.
 - [`state/coverage_backlog.md`](../state/coverage_backlog.md): the queue of
   verified-but-unpublished items (an overtaken fire's findings, a held
-  leak-site claim) that every fire re-gates in Phase 0 step 5b; rows are
+  leak-site claim) that every fire re-gates in Phase 0 step 6; rows are
   published, struck with a reason, or held on a named, dated condition.
 - [`state/legacy_review.json`](../state/legacy_review.json): the legacy
   re-verification queue `tools/legacy_review.py` keeps for the v2-migrated
@@ -447,13 +452,31 @@ every edit is recorded in the run record's `sources_changed[]`.
   and the audit) **including entries earlier runs published today** and
   writes `work/<run-id>/prior_coverage.json` (full records incl. each
   entry's `summary`, `updated_at`, its changelog record count and the last
-  record's summary — the main agent AND the sub-agents read this to load
-  every in-window brief for compose-time / fetch-time dedup, and to decide
-  new-entry vs update-record) +
-  `prior_coverage_keys.json` (lean keys-only metadata index). Coverage
-  older than the window is caught by the store-wide `state/cves_seen.json`
-  metadata check. This machinery is the mechanical heart of the
-  no-repetition discipline.
+  record's summary) +
+  `prior_coverage_keys.json` (lean keys-only metadata index). Agents never
+  read these whole (v4.26): they are the index behind
+  [`tools/coverage_lookup.py`](../tools/coverage_lookup.py), which prints
+  the compact coverage brief (`brief`, one line per entry, about 10k
+  tokens), the full matching records for a candidate (`check`, by CVE,
+  name or URL, with the store-wide CVE index for coverage older than the
+  window) and registry resolution (`entity`). This machinery is the
+  mechanical heart of the no-repetition discipline.
+- [`tools/plan_sweep.py`](../tools/plan_sweep.py) — Phase 0 helper (v4.26):
+  writes the S1 to S4 source slices `work/<run-id>/slice.S*.md` and a
+  mechanical feed probe `probe.json` (feeds with nothing new in the window
+  are skipped, so workers spend their budget on sources that moved).
+- [`tools/claim_ledger.py`](../tools/claim_ledger.py) — Phase 5.7 helper:
+  writes the exact claim scope each verifier pass answers for
+  (`first` and `confirmation`: every claim, fresh reads; `post-fix`:
+  changed claims, remediated surfaces, earlier defect classes and a seeded
+  quarter, from cached bodies), shards it by entry when large, and
+  reports coverage so an incomplete pass's CLEAN never counts.
+- [`tools/run_record.py`](../tools/run_record.py) — run-record plumbing:
+  `facts` / `fill` generate counts, clocks and the generated meta-claims,
+  `subagent` records each spawn, `verification ingest|render` turns the
+  verifier's files into the verification block, `restamp` and `publish`
+  handle the clock and publish-status amendments. Nothing in a run record
+  that a tool can compute is typed by hand.
 - [`tools/run_summary.py`](../tools/run_summary.py) — Phase 0 helper:
   compact state digest (known CVE ids, active sources, last run + gap
   anchor, fetch-gap rotation candidates, and the rolling-24 h budget
@@ -523,6 +546,7 @@ System reference for operators, contributors, and curious readers. With one exce
 - [`docs/customization.md`](customization.md) — downstream fork / rebrand guide (two-config model, upstream-merge workflow).
 - [`docs/private-deployment.md`](private-deployment.md) — org-internal hosting: private repo + scheduled pull/build/serve.
 - [`docs/analytics.md`](analytics.md) — public-facing privacy disclosure (what we measure, what we don't).
+- [`docs/cost-and-quality-v4.26.md`](cost-and-quality-v4.26.md) — the v4.26 cost review: each change, the 2026-11-29 audit numbers it targets, where the next audit's numbers show whether it worked, and the revision pre-pass measurement ([`docs/measurements/revision_prepass.py`](measurements/revision_prepass.py)).
 
 ### `.github/workflows/` — CI
 
@@ -663,11 +687,12 @@ entries.
  │  intel run   │─────────────▶│ compute RUN_ID (YYYY-MM-DDTHHMMZ-intel)│
  │  fires       │  preflight   │ build_prior_coverage.py → work/<id>/  │
  │  (N×/day,    │              │   prior_coverage{,_keys}.json          │
- │  operator-   │              │   (last 14 days INCL. earlier runs     │
- │  scheduled)  │              │    today — main agent loads all)       │
+ │  operator-   │              │ coverage_lookup.py brief → one line    │
+ │  scheduled)  │              │   per entry (14 d incl. today's runs)  │
+ │              │              │ plan_sweep.py → slices + feed probe    │
  └──────────────┘              │ run_summary.py → state digest +        │
                                │   rolling-24 h budget snapshot         │
-                               │ Read entities/registry.yaml + taxonomy │
+                               │ entity names via coverage_lookup entity│
                                │ gap → window_hours (self-healing)      │
                                │ detect intel/<date>/ drops (⇒ S5)      │
                                └──────────┬────────────────────────────┘
@@ -679,7 +704,7 @@ entries.
  │ S3 research & investigative reporting               │
  │ S4 incidents & disclosures        (+supplier sweep) │
  │ S5 closed-source intake             (conditional)   │
- │  each: reads prior_coverage + registry BEFORE       │
+ │  each: reads coverage brief + lookups BEFORE        │
  │  fetching; writes work/<id>/findings.<Sn>.yaml +    │
  │  url-liveness.tsv appends + .ended_at checkpoint    │
  └──────────┬─────────────────────────────────────────┘
@@ -725,9 +750,11 @@ entries.
  ┌────────────────────────────────────────────────────┐
  │ Phase 5.7 — verifier loop (≤8 iterations)           │
  │  every iter: cti-verification (sonnet), fresh;      │
- │    a post-fix iter gets the prior-iteration deltas  │
- │    block, a confirmation pass reads cold            │
- │  scope: this run's new + updated entries + record   │
+ │    scope = claim_ledger.py file for the role:       │
+ │    first/confirmation: every claim, fresh reads;    │
+ │    post-fix: changed claims + earlier defect        │
+ │    classes + seeded quarter, from cached bodies     │
+ │  run: this run's new + updated entries + record     │
  │  NEEDS_FIXES → remediate (incl. dropping entries)   │
  │    → re-run check_run.py → fresh re-spawn           │
  │  2× CLEAN → publish · iter 8 NEEDS_FIXES → fail-open,│
