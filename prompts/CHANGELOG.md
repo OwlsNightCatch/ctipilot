@@ -4,7 +4,7 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
-## 4.41 — 2026-12-02 (news-search remembers what the last 48 h of fires listed)
+## 4.41 — 2026-12-02 (news-search remembers what the last 48 h of fires listed, post-verifier fixes measured)
 
 ### Why
 
