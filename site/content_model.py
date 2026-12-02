@@ -200,6 +200,27 @@ def slugify(text: str) -> str:
     return text.strip("-")
 
 
+ENTRY_SLUG_MAX = 60
+# Words a slug never ends on: a cut after them reads as a broken phrase.
+SLUG_TAIL_STOPWORDS = frozenset(
+    "a an the of in on to for and or with by at from via as is are its into over under than".split())
+
+
+def entry_slug(title: str, limit: int = ENTRY_SLUG_MAX) -> str:
+    """The slug of a new entry: `slugify(title)` cut to at most `limit`
+    characters at a word boundary, trailing stopwords dropped. A plain
+    `[:60]` cut left ids such as `...-access-to-an-encrypte` and
+    `...-session-flaw-in-the`, and entry ids are permanent."""
+    full = slugify(title)
+    cut = full[:limit]
+    if len(full) > limit and full[limit] != "-" and "-" in cut:
+        cut = cut.rsplit("-", 1)[0]
+    parts = cut.strip("-").split("-")
+    while len(parts) > 1 and parts[-1] in SLUG_TAIL_STOPWORDS:
+        parts.pop()
+    return "-".join(parts)
+
+
 # ---------------------------------------------------------------------------
 # Strict YAML-subset parser
 # ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.28: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.29: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, **fired on an operator-chosen cadence**: several times a day, once a day, or anything else. The operator tunes the schedule at will and the prompt is cadence-agnostic and self-healing (the window is always derived from the gap to the last run, PD-7). The main agent composes entries and owns the publishing chain. Parallel research and cold-reader verification are delegated to sub-agents defined under [`.claude/agents/`](../.claude/agents/). Main agent and sub-agents may run on different models: every agent self-identifies (§ Self-identification).
 >
@@ -454,7 +454,7 @@ The two dominant truth defects (F3 claim not supported, F4 hallucinated fact) en
 
 `Read prompts/entry-template.md` once before composing (skeleton per kind and a worked-good fragment). One `Write entries/<RUN_DATE>/<slug>.md` per entry, ≤5 writes per turn:
 
-- **Path:** `slugify(title)` cut to 60 characters, `-2` on a same-day clash. The folder date equals `discovered_at`'s UTC date.
+- **Path:** `python3 tools/entry_record.py path "<title>" --date <YYYY-MM-DD>` prints it: the title's slug cut at a word boundary within 60 characters with trailing stopwords dropped, `-2` on a same-day clash. Entry ids are permanent, so take the path from the tool, never cut a slug by hand. The folder date equals `discovered_at`'s UTC date.
 - **Frontmatter** (contract: [`docs/pipeline.md`](../docs/pipeline.md)): `schema: 1`, `kind`, `title` (≤160 chars, one line: the CVE or name, vendor and product, the flaw or event, and CVSS for a vulnerability. Fixed versions, exploitation status, counts and later developments live in `summary`, `headline` and the body, so the title never needs rewriting as the finding moves), `headline` (≤120 chars), `summary` (1–3 self-contained sentences naming products, regions, CVEs: the TL;DR bullet, feed description and notification text), `discovered_at`, `event_date`, `run_id`, `priority`, `immediate_action` (critical only), `tags`/`regions`/`sectors` (taxonomy values), `entities` (registry keys), `techniques[]`, `affected_products[]` (the vendor's official `"Vendor Product"` names, each resolves to a product entity, so reuse the vendor's name, never a clause or caveat, never a bare vendor), `cves[]` (id, cvss, type, vector, auth, status, affected, fixed), `sources[]` (most primary first, `role: primary`, `date: YYYY-MM-DD`), `closed_sources[]`, `evidence[]`, `verification`, `sourcing_note`, `confidence`, `references[]`, `updated_at: null`, `updates: []`, `deep_dive` + `deep_dive_category`, `org_triage`, `watchlist_hit`, `actions[]`.
 - **Body:** a 3–6 sentence narrative (deep dives longer, the main analysis within 550 words, 1,100 for a deep dive) with inline links at point of claim, then the labelled lines. No footer: metadata lives in frontmatter.
 - **Timestamps come from the clock**: `date -u +%Y-%m-%dT%H:%M:%SZ` at the moment of writing, never typed from memory (`check_run.py` FAILs a timestamp in the future).
@@ -656,7 +656,7 @@ Record every decision in `work/<run-id>/remediation.iter<N>.txt`, one line per f
 
 1. CLEAN, and the previous iteration was also CLEAN: **confirmed**, go to Phase 6.
 2. CLEAN, unconfirmed: the next iteration is a `confirmation` pass. CLEAN confirms (rule 1). NEEDS_FIXES restarts the chain. If N is already the cap, publish on the single CLEAN with `verification.confirmation_waived: "single CLEAN at iteration cap"`.
-3. NEEDS_FIXES with F1 (broken URL) or F4 (hallucinated fact): remediate and re-spawn (`post-fix`).
+3. NEEDS_FIXES with F1 (broken URL) or F4 (hallucinated fact): remediate and re-spawn (`post-fix`). A finding marked `(low confidence)` is advisory and never counts here or in rules 4 and 5: re-read its passage, then apply or reject it.
 4. NEEDS_FIXES with truth + editorial ≥ 3: remediate and re-spawn.
 5. NEEDS_FIXES with truth + editorial ≤ 2 and no F1/F4: remediate and publish (early exit), residuals logged.
 6. Iteration 8 without a publishable outcome: publish (fail-open), `verification_residual_count` = the final truth + editorial (never 0 on a NEEDS_FIXES final iteration).

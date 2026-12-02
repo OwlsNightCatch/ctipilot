@@ -140,6 +140,7 @@ import argparse
 import hashlib
 import http.client
 import ipaddress
+import html
 import json
 import os
 import re
@@ -366,7 +367,9 @@ def _check_url(url: str) -> None:
     host = (parsed.hostname or "").lower()
     scheme = (parsed.scheme or "").lower()
     if scheme != "https":
-        raise ValueError(f"refused: only https:// is allowed (got {scheme!r})")
+        hint = (f": fetch {'https://' + url.split('://', 1)[1]} instead"
+                if scheme == "http" and "://" in url else "")
+        raise ValueError(f"refused: only https:// is allowed (got {scheme!r}){hint}")
     if not host:
         raise ValueError("refused: no host in URL")
     _resolve_and_check(host)
@@ -537,7 +540,13 @@ def fetch_json(url: str) -> Any:
         text = body.decode("utf-8")
     except UnicodeDecodeError:
         text = body.decode("latin-1", errors="replace")
-    return json.loads(text)
+    data = json.loads(text)
+    # The structured recipes (`ncsc-nl csaf`, `cisa csaf`, `bsi-csaf`, `osv vuln`
+    # …) read a document an entry then cites by this URL. Keep the body where
+    # `url --direct` would, so `cached <URL>`, the gate's page checks and the
+    # verifier reuse this read instead of fetching the document again.
+    cache_put(url, "html", text)
+    return data
 
 
 # ── NCSC Cyber Security Hub (CSH) — public TLP:CLEAR slice ────────────
@@ -2054,6 +2063,23 @@ def _jina_feed_items(feed_url: str, limit: int) -> list[dict[str, str]]:
     return items
 
 
+FEED_SUMMARY_MAX = 3000
+
+
+def _summary_text(summary: str) -> str:
+    """A feed item's summary as plain text, at most FEED_SUMMARY_MAX
+    characters. Blogger and WordPress feeds carry the whole article as HTML
+    (three Chrome release items came to 160 KB), which an agent reading the
+    feed paid for in full. The raw feed stays in the run's body cache."""
+    if "<" in summary:
+        summary = html.unescape(re.sub(r"<[^>]+>", " ", summary))
+    summary = " ".join(summary.split())
+    if len(summary) > FEED_SUMMARY_MAX:
+        summary = (summary[:FEED_SUMMARY_MAX].rsplit(" ", 1)[0]
+                   + f" … [{len(summary)} chars: read the item link, or `cached <feed URL>` for the raw feed]")
+    return summary
+
+
 def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
     """Fetch any RSS/Atom feed and return the most-recent N items as
     `{source, feed, count, items: [{title, link, published, summary}]}`.
@@ -2072,6 +2098,7 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
             accept="application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.5",
         )
         items = _parse_rss(body, limit=max(1, int(count)))
+        cache_put(feed_url, "html", body)  # full item bodies stay greppable (`cached <feed URL>`)
     except Exception as e:  # noqa: BLE001 — try the reader before giving up
         direct_err = str(e)[:300]
     if not items:
@@ -2094,6 +2121,13 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
                 f"feed unreadable for {feed_url}: direct=({direct_err}); "
                 f"jina returned no items"
             )
+    # The bridge fetches https only, and feeds such as Google's Blogger
+    # (chromereleases.googleblog.com) still emit http:// item links that serve
+    # the same page over https. An http link would reach the agent unusable.
+    for it in items:
+        if str(it.get("link") or "").startswith("http://"):
+            it["link"] = "https://" + it["link"][len("http://"):]
+        it["summary"] = _summary_text(it.get("summary") or "")
     # Use the hostname as a stable `source` field so a multi-feed run can
     # be sorted / aggregated downstream without re-parsing the URL.
     out = {"source": host or "feed", "feed": feed_url, "method": method,

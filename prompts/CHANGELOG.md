@@ -4,6 +4,31 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.29 — 2026-12-02 (entry paths from a tool, advisory F4s, feed and recipe reads)
+
+### Why
+
+The live validation fire of 2026-12-02 (11:35Z, v4.27) published cleanly in 57 minutes and surfaced four defects in the machinery around it.
+
+- **Slugs cut mid-word.** The path rule was `slugify(title)` cut to 60 characters, so the fire's two new entries got the permanent ids `…-access-to-an-encrypte` and `…-forged-session-flaw-in-the`. Four of the 153 entries published since 2026-11-01 carry such a slug.
+- **Advisory F4s.** Iteration 2 returned one counted truth finding plus two `(low confidence)` F4s. Decision rule 3 ("NEEDS_FIXES with F1 or F4: re-spawn") does not say whether an advisory F4 counts. The fire read the verifier definition (advisory never makes the verdict NEEDS_FIXES on its own) and took the early exit, which was correct, but the rule left it to inference.
+- **http feed links.** Google's Blogger feeds (Chrome Releases) emit `http://` item links. The bridge fetches https only, so every probe item reached S1 unusable until the agent rewrote it by hand.
+- **Recipe reads not cached.** `ncsc-nl csaf` printed the CSAF JSON without caching it, so a verifier checking the citation fetched the document again (S1 logged it as a coverage gap). Feed summaries carried whole articles as HTML: three Chrome Releases items came to 160 KB.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4: the path of a new entry comes from `python3 tools/entry_record.py path "<title>" --date <YYYY-MM-DD>` (new subcommand): the slug is cut at a word boundary within 60 characters with trailing stopwords dropped, and `-2`, `-3` … on a same-day clash. `site/content_model.py` gains `entry_slug`. `tools/check_run.py` `entry-shape` WARNs on a new entry whose slug is cut inside a word of its title or ends on a stopword (runs from v4.29, older ids are never re-judged).
+- `prompts/cti-run.md` Phase 5.7 decision rule 3: a `(low confidence)` finding is advisory and never counts in rules 3 to 5. The main agent re-reads its passage and applies or rejects it.
+- `tools/fetch_source.py`: `feed` upgrades `http://` item links to `https://`, returns summaries as plain text capped at 3,000 characters and caches the raw feed under its URL. `fetch_json` (every structured recipe: `ncsc-nl csaf`, `cisa csaf`, `bsi-csaf`, `osv vuln` …) caches the body where `url --direct` would, so `cached <URL>`, the gate and the verifier reuse it. The https-only refusal names the https form of an http URL.
+- `CLAUDE.md`, `docs/pipeline.md`: the `path` subcommand and the slug check.
+
+### What stays
+
+- Existing entry ids. They are permanent, and nothing renames them.
+- The double-CLEAN gate, the early-exit thresholds and every other decision rule.
+
+---
+
 ## 4.28 — 2026-12-02 (waiting on sub-agents inside a tool call)
 
 ### Why

@@ -156,6 +156,49 @@ def test_akamai_refusal_names_the_remedy():
     assert fs._http_error(404, "https://x.example/", body, {"Server": "AkamaiGHost"}).endswith("x.example/")
 
 
+def test_structured_recipe_json_is_cached_under_its_url():
+    """`ncsc-nl csaf` printed the CSAF JSON without caching it, so the
+    verifier fetched the document again to check a citation of it."""
+    import shutil  # noqa: PLC0415
+    run = "2026-01-01T0000Z-cachetest"
+    url = "https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json"
+    saved = (fs.fetch, fs._CACHE_RUN)
+    fs.fetch = lambda u, accept=None, max_bytes=None: (200, b'{"document": {"title": "MiCollab"}}', {})
+    fs._CACHE_RUN = run
+    try:
+        assert fs.ncsc_nl_csaf("NCSC-2026-0514")["document"]["title"] == "MiCollab"
+        path = fs.body_cache_path(url, "html")
+        assert path is not None and path.is_file(), path
+        assert path.read_text(encoding="utf-8").startswith(f"<!-- {url} -->\n{{")
+    finally:
+        fs.fetch, fs._CACHE_RUN = saved
+        shutil.rmtree(_HERE.parent / "work" / run, ignore_errors=True)
+
+
+def test_feed_item_links_are_upgraded_to_https():
+    rss = (b'<?xml version="1.0"?><rss version="2.0"><channel><title>Chrome Releases</title>'
+           b'<item><title>Stable Channel Update</title>'
+           b'<link>http://chromereleases.googleblog.com/2026/12/stable.html</link>'
+           b'<pubDate>Tue, 01 Dec 2026 20:00:00 GMT</pubDate></item></channel></rss>')
+    saved = fs.fetch
+    fs.fetch = lambda url, accept=None, **_k: (200, rss, {})
+    try:
+        out = fs.feed_recent("https://feeds.feedburner.com/GoogleChromeReleases", 5)
+    finally:
+        fs.fetch = saved
+    assert out["items"][0]["link"] == "https://chromereleases.googleblog.com/2026/12/stable.html", out
+    long = "<p>" + "Security fix CVE-2026-1 in V8 &amp; Blink. " * 400 + "</p>"
+    text = fs._summary_text(long)
+    assert "<p>" not in text and "&amp;" not in text and "V8 & Blink" in text
+    assert len(text) < fs.FEED_SUMMARY_MAX + 200 and "read the item link" in text, len(text)
+    try:
+        fs._check_url("http://chromereleases.googleblog.com/x.html")
+    except ValueError as exc:
+        assert "fetch https://chromereleases.googleblog.com/x.html instead" in str(exc), exc
+    else:
+        raise AssertionError("http must stay refused")
+
+
 def test_trafilatura_import_prints_no_socks_warning():
     """urllib3 warns about missing PySocks when trafilatura imports it: two
     stderr lines per fetch that an agent reading `2>&1` used to pay for."""

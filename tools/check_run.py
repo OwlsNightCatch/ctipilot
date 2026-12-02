@@ -4869,10 +4869,25 @@ def _committed_entry(entry_id: str) -> tuple[dict, str] | None:
 
 TITLE_MAX = 160  # v4.27: the one-line title every list, feed and graph label shows
 TITLE_LIMIT_FROM = (4, 27)  # runs composed before the rule are never re-judged by it
+SLUG_RULE_FROM = (4, 29)  # entry ids are permanent: older slugs are never re-judged
+
+
+def _slug_defect(entry_id: str, title: str) -> str | None:
+    """Why a new entry's slug reads as a broken phrase, or None (v4.29). The
+    path rule was `slugify(title)` cut to 60 characters, which left ids such as
+    `...-access-to-an-encrypte` and `...-session-flaw-in-the`."""
+    slug = entry_id.split("/", 1)[-1]
+    base = re.sub(r"-\d+$", "", slug) or slug
+    if base.split("-")[-1] in cm.SLUG_TAIL_STOPWORDS:
+        return f"ends on the stopword '{base.split('-')[-1]}'"
+    full = cm.slugify(title)
+    if len(full) > len(base) and full.startswith(base) and full[len(base)] != "-":
+        return "is cut inside a word of its title"
+    return None
 
 
 def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run_id: str,
-                           enforce: bool, title_limit: bool = True) -> None:
+                           enforce: bool, title_limit: bool = True, slug_rule: bool = True) -> None:
     """Composition-shape checks the 2026-09-29 entry audit found missing
     (v4.17). New entries: the body carries at least one inline citation
     (FAIL); the headline stays within 120 characters, the main analysis within
@@ -4888,7 +4903,9 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
     grown through changelog records the new-entry check never saw). A title
     over 160 characters, on a new entry or lengthened by this fire (WARN,
     v4.27: titles of the entries published 2026-11-15 to 12-02 had a median
-    of 308 characters, and every list, feed and graph label shows them)."""
+    of 308 characters, and every list, feed and graph label shows them). A
+    new entry's slug cut inside a word or ending on a stopword (WARN, v4.29:
+    `tools/entry_record.py path` makes the path)."""
     if not enforce:
         return
     fails: list[str] = []
@@ -4968,6 +4985,11 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
             warns.append(f"{e['id']}: title is {len(str(e.get('title')))} characters — keep it "
                          f"within {TITLE_MAX}: identifier, vendor and product, the flaw or event; "
                          "versions and status belong in the summary")
+        defect = _slug_defect(str(e.get("id") or ""), str(e.get("title") or "")) if slug_rule else None
+        if defect:
+            warns.append(f"{e['id']}: the slug {defect}. Entry ids are permanent, so rename the file "
+                         "before the first commit to the path `tools/entry_record.py path \"<title>\" "
+                         "--date <date>` prints")
         words = len(re.sub(r"\s+", " ", _MD_LINK_TEXT_RE.sub(r"\1", main)).split())
         limit = 1100 if e.get("deep_dive") else 550
         if words > limit:
@@ -5257,7 +5279,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== entry shape: citations, dates, length, patch status ==")
     pv = _prompt_version_tuple((run or {}).get("prompt_version"))
     check_entry_shape_v417(new_entries, run_entries, run_id, enforce=_setup_review_enforced(run),
-                           title_limit=pv is not None and pv >= TITLE_LIMIT_FROM)
+                           title_limit=pv is not None and pv >= TITLE_LIMIT_FROM,
+                           slug_rule=pv is not None and pv >= SLUG_RULE_FROM)
 
     print("\n== v4 shape (retired weekly fields / run kind) ==")
     check_legacy_shape(run, new_entries)

@@ -1215,7 +1215,7 @@ source URL plus an entity or most of its title, FAIL unless declared in
 editorial finding); `entry-shape` (a new body with no inline citation FAILs;
 headline over 120 characters, main analysis over 550 words or 1,100 for a
 deep dive (on an existing entry: when this fire's record grew the analysis
-past the bound or lengthened the headline past 120, v4.24), a title over 160 characters on a new entry or lengthened by this fire (v4.27), an uncited `sources[]` URL, an inline citation date differing from
+past the bound or lengthened the headline past 120, v4.24), a title over 160 characters on a new entry or lengthened by this fire (v4.27), a new entry's slug cut inside a word or ending on a stopword (v4.29), an uncited `sources[]` URL, an inline citation date differing from
 its `sources[]` record, an inline citation whose URL has no `sources[]`
 record (v4.19), `no-patch` beside a fixed version, a critical
 `immediate_action` naming no fixed version — WARN); `exploitation-consistency`

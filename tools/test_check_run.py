@@ -33,6 +33,16 @@ cr = _load()
 sk = cr._quote_skeleton
 
 
+def test_slug_defects_are_named():
+    title = "pCloud Pass intrusion: attackers gained access to an encrypted vault copy"
+    assert "inside a word" in cr._slug_defect("2026-12-02/pcloud-pass-intrusion-attackers-gained-access-to-an-encrypte", title)
+    assert "stopword 'the'" in cr._slug_defect("2026-12-02/shibboleth-sp-critical-flaw-in-the", "Shibboleth SP critical flaw in the ECP endpoint")
+    assert cr._slug_defect("2026-12-02/pcloud-pass-intrusion-attackers-gained-access", title) is None
+    assert cr._slug_defect("2026-12-02/example-flaw-2", "Example flaw") is None
+    # a title revised after the path was chosen is not a defect
+    assert cr._slug_defect("2026-12-02/acme-gateway-flaw", "Acme Gateway: pre-auth RCE") is None
+
+
 def test_extract_keeps_literal_angle_brackets():
     # 2026-10-18 audit: an AhnLab quote with "<FIRST 4 digits of UUID>" failed
     # because trafilatura's markdown went through the HTML tag stripper.

@@ -233,6 +233,32 @@ def test_diff_names_changed_fields():
         s.close()
 
 
+def test_entry_slug_cuts_at_a_word_boundary():
+    title = "pCloud Pass intrusion: attackers gained access to an encrypted vault copy"
+    assert cm.slugify(title)[:60].endswith("-encrypte")
+    assert cm.entry_slug(title) == "pcloud-pass-intrusion-attackers-gained-access"
+    long = ("Shibboleth SP OpenSAML-C: critical forged-session flaw in the default ECP endpoint, "
+            "fixed in OpenSAML-C 3.3.2")
+    assert cm.entry_slug(long) == "shibboleth-sp-opensaml-c-critical-forged-session-flaw"
+    exact = "CVE-2026-117691: Keycloak SAML HTTP-Redirect signature bypass allows forged logins"
+    assert cm.entry_slug(exact) == "cve-2026-117691-keycloak-saml-http-redirect-signature-bypass"
+    assert cm.entry_slug("Fix for the") == "fix"
+    for t in (title, long, exact, "x" * 90):
+        s = cm.entry_slug(t)
+        assert len(s) <= 60 and cm.ENTRY_ID_RE.match("2026-12-02/" + s), s
+
+
+def test_new_entry_path_adds_a_clash_suffix():
+    s = Store(FRESH)
+    try:
+        assert er.new_entry_path(s.dir, "Example flaw", "2026-05-10") == "entries/2026-05-10/example-flaw-2.md"
+        assert er.new_entry_path(s.dir, "Example flaw", "2026-05-11") == "entries/2026-05-11/example-flaw.md"
+        assert er.new_entry_path(s.dir, "y" * 80, "2026-05-10") == "entries/2026-05-10/" + "y" * 60 + ".md"
+        _raises(lambda: er.new_entry_path(s.dir, "x", "2026-5-1"), "YYYY-MM-DD")
+    finally:
+        s.close()
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
