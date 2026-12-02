@@ -177,6 +177,74 @@ def test_without_base_scope_is_unchanged():
         s.close()
 
 
+def _claim(cid, entry, surface, text, urls=(), kind="cited"):
+    return {"claim_id": cid, "entry": entry, "surface": surface, "kind": kind,
+            "text": text, "urls": list(urls)}
+
+
+def test_tags_and_passages():
+    assert "date" in cl.tags("Cisco revised the advisory on 2026-11-30.")
+    assert "version" in cl.tags("Fixed in 2.5.8.13 and later.")
+    assert "count" in cl.tags("Seven flaws need a low-privilege login.")
+    assert "modality" in cl.tags("An attacker could change files.")
+    page = ("Intro text. " * 30 + "Central On-Premises 2.5.8.13 and above fixes CVE-2026-137285. "
+            + "Other text. " * 30)
+    got = cl.passages("Upgrade to 2.5.8.13 to fix CVE-2026-137285", page)
+    assert got and "2.5.8.13" in got[0], got
+    assert cl.passages("nothing in common here", "zzz " * 100) == []
+
+
+def test_post_fix_scope_and_shards():
+    import json as _json
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        run = "2026-12-03T0355Z-intel"
+        work = root / "work" / run
+        (work / "quote-bodies").mkdir(parents=True)
+        url = "https://vendor.example/blog/post"
+        key = __import__("hashlib").sha1(url.encode()).hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "filler " * 50 + "the flaw affects 4.2.1 and was fixed in 4.2.2 " + "tail " * 50,
+            encoding="utf-8")
+        old = [_claim("a" * 10, "E1", "body", "The flaw affects 4.2.1.", [url]),
+               _claim("b" * 10, "E1", "summary", "Summary of E1.", kind="frontmatter"),
+               _claim("c" * 10, "E2", "body", "E2 was seen on 2026-11-30.", [url]),
+               _claim("d" * 10, "E3", "body", "Three hosts were hit.", kind="uncited")]
+        old += [_claim(f"{i:010d}", "E4", "body", f"Plain sentence number {i} without tags.")
+                for i in range(8)]
+        (work / "claims.iter1.yaml").write_text(cl._dump(old, {"run_id": run}), encoding="utf-8")
+        (work / "verification.iter1.findings.yaml").write_text("- code: F14\n  item: x\n", encoding="utf-8")
+        (work / "remediation.iter1.txt").write_text("1 | applied | date | reworded\n", encoding="utf-8")
+        new = [dict(c) for c in old]
+        new[0] = _claim("e" * 10, "E1", "body", "The flaw affects 4.2.1 and 4.2.0.", [url])
+        scope, info = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
+                                     role="post-fix", work=work, sample=0.25, root=root)
+        why = {c["claim_id"]: c["why"] for c in scope}
+        assert why["e" * 10] == "changed"
+        assert why["b" * 10] == "remediated-entry"         # restating field of a touched entry
+        assert why["c" * 10] == "class-sweep"              # date class from the remediation file
+        assert why["d" * 10] == "class-sweep"              # count class from F14
+        assert info["defect_classes"] == ["count", "date"]
+        assert sum(1 for c in scope if c["why"] == "random-sample") == 2   # 25% of 8
+        changed = next(c for c in scope if c["claim_id"] == "e" * 10)
+        assert changed["fetch"] == "fresh" and changed.get("passages")
+        assert next(c for c in scope if c["claim_id"] == "c" * 10)["fetch"] == "cache"
+        again, _ = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
+                                  role="post-fix", work=work, sample=0.25, root=root)
+        assert [c["claim_id"] for c in again] == [c["claim_id"] for c in scope], "seed not stable"
+        full, _ = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
+                                 role="confirmation", work=work, root=root)
+        assert len(full) == len(new) and all(c["fetch"] == "fresh" for c in full)
+        parts = cl.shard(full, 2)
+        assert sum(len(p) for p in parts) == len(full)
+        for p in parts:
+            assert len({c["entry"] for c in p} & {c["entry"] for c in parts[0 if p is parts[1] else 1]}) == 0
+        rot = cl.shard(full, 2, offset=1)
+        assert [c["claim_id"] for c in rot[0]] == [c["claim_id"] for c in parts[1]]
+        _ = _json
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -599,14 +599,19 @@ def _claim_ids(paths: list[Path]) -> set[str]:
     return ids
 
 
-def _remediations(path: str | None) -> dict:
-    """`<finding number> | <applied|declined|partial> | <text>` per line."""
+def _remediations(path: str | Path | None) -> dict:
+    """work/<run-id>/remediation.iter<N>.txt, one line per finding:
+    `<finding no> | <applied|declined|partial> | <class or -> | <text>`
+    (the class column feeds the next pass's class sweep, claim_ledger.py;
+    a three-column line without it is accepted)."""
     out = {}
-    if not path:
+    if not path or not Path(path).is_file():
         return out
     for line in Path(path).read_text(encoding="utf-8").splitlines():
-        parts = [p.strip() for p in line.split("|", 2)]
-        if len(parts) == 3 and parts[0].isdigit():
+        parts = [p.strip() for p in line.split("|", 3)]
+        if len(parts) == 4 and parts[0].isdigit():
+            out[int(parts[0])] = (parts[1], parts[3])
+        elif len(parts) == 3 and parts[0].isdigit():
             out[int(parts[0])] = (parts[1], parts[2])
     return out
 
@@ -614,7 +619,7 @@ def _remediations(path: str | None) -> dict:
 def cmd_ingest(args) -> int:
     run_id, n = args.run_id, args.iteration
     findings = _findings(run_id, n)
-    rem = _remediations(args.remediation)
+    rem = _remediations(args.remediation or (WORK / run_id / f"remediation.iter{n}.txt"))
     counts = {"truth": 0, "editorial": 0, "advisory": 0}
     rows = []
     for i, f in enumerate(findings, 1):
@@ -796,7 +801,8 @@ def main(argv=None) -> int:
     p.add_argument("--model-line")
     p.add_argument("--tokens", type=int)
     p.add_argument("--telemetry")
-    p.add_argument("--remediation", help="file of `<finding no> | applied|declined|partial | <text>` lines")
+    p.add_argument("--remediation", help="default work/<run-id>/remediation.iter<N>.txt: "
+                   "`<finding no> | applied|declined|partial | <class or -> | <text>` lines")
     p = vs.add_parser("render")
     p.add_argument("run_id")
     p.add_argument("--waived", help="set verification.confirmation_waived (empty string clears)")

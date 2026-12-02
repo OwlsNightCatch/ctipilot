@@ -64,12 +64,16 @@ Legend: [x] done and committed, [~] written but not tested/committed, [ ] open.
 - [x] `tools/state_edit.py` (cve add/bump/remove, source --set/--note,
       source-add, check) + tools/test_state_edit.py. Registry stays an Edit
       append (text-level, merge_state handles it).
-- [ ] `tools/claim_ledger.py`: `--role first|post-fix|confirmation`,
-      scope.iterN.yaml (+ shards), class tags, pre-located passages from
-      quote-bodies, `refresh` flags for living advisories, changed claims incl.
-      in-place edits of earlier sections and sourcing_note, `--coverage`
-      against the scope file and shard files, defect-class sweep input.
-      Tests in tools/test_claim_ledger.py.
+- [x] `tools/claim_ledger.py`: `--iteration N --role first|post-fix|confirmation
+      [--shards K] [--sample 0.25] [--classes a,b]` writes scope.iterN[.sK].yaml
+      with tags, why, fetch (fresh|cache) and cached passages; title and
+      sourcing_note are claim surfaces; post-fix = changed + same surface and
+      restating fields of touched entries + class sweep (F13/F14/F5/F18 codes
+      and the class column of remediation.iterN.txt) + seeded 25%; shards by
+      entry, confirmation rotated; `--coverage` reads scope and shard files.
+      12-02 trial: post-fix 131/232 claims, 2 shards, cached bodies for most.
+      Remediation file (both tools): work/<run-id>/remediation.iter<N>.txt,
+      `<n> | applied|declined|partial | <class or -> | <text>`.
 - [ ] `tools/run_summary.py`: open backlog rows listed explicitly; phantom
       source ids (not in sources.json) dropped from rotation/fetch-gap lists;
       small-pool rotation (skip recent_attempts exclusion when it empties a

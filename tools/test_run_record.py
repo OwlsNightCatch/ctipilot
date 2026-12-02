@@ -173,7 +173,7 @@ def test_ingest_and_render():
             "claims:\n- claim_id: aaaaaaaaaa\n- claim_id: bbbbbbbbbb\n", encoding="utf-8")
         _write_iteration(sb, 1, FINDINGS_1, "2026-12-03T05:00:00Z", "2026-12-03T05:15:00Z", 900)
         rem = sb.root / "rem.txt"
-        rem.write_text("1 | applied | moved to 1.5\n3 | declined | the four tasks are one rollout\n",
+        rem.write_text("1 | applied | version | moved to 1.5\n3 | declined | the four tasks are one rollout\n",
                        encoding="utf-8")
         ns = type("A", (), {"run_id": RUN, "iteration": 1, "role": "first", "model_line": None,
                             "tokens": 300000, "telemetry": "webfetch_calls=2 bridge_fetches=40",

@@ -21,6 +21,11 @@ every claim has a row.
     python3 tools/claim_ledger.py <run-id>                 # write work/<run-id>/claims.yaml
     python3 tools/claim_ledger.py <run-id> --iteration N   # also snapshot claims.iterN.yaml
                                                            # and list what changed since N-1
+    python3 tools/claim_ledger.py <run-id> --iteration N --role R [--shards K]
+                                                           # v4.26: also write the pass's exact
+                                                           # scope (first | post-fix |
+                                                           # confirmation) with class tags,
+                                                           # fetch mode and cached passages
     python3 tools/claim_ledger.py <run-id> --coverage N    # compare the verifier's
                                                            # verification.iterN.claims.yaml
                                                            # against the ledger
@@ -123,8 +128,14 @@ def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:
     def wants(name: str) -> bool:
         return fields is None or name in fields
 
+    if wants("title"):
+        add("title", e.get("title"))
     if wants("headline"):
         add("headline", e.get("headline"))
+    if wants("sourcing_note"):
+        # v4.26: in-place edits of the sourcing note were outside every
+        # post-fix scope (2026-12-02 retrospective).
+        add("sourcing_note", e.get("sourcing_note"))
     if wants("summary"):
         add("summary", e.get("summary"))
     ia = e.get("immediate_action")
@@ -211,6 +222,260 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
     return unique
 
 
+# --- v4.26: claim classes, cached passages, verifier scopes ----------------
+
+_MONTHS = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|"
+           r"Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)")
+TAG_RES = {
+    "date": re.compile(rf"\b20\d\d-\d\d-\d\d\b|\b{_MONTHS}\.? \d{{1,2}}\b|\b\d{{1,2}} {_MONTHS}\b"
+                       rf"|\bmid-{_MONTHS}\b|\b(?:early|late) {_MONTHS}\b", re.I),
+    "version": re.compile(r"\b\d+\.\d+(?:\.\d+)+\b|\bversions? \d|\bv\d+\.\d+\b", re.I),
+    "cvss": re.compile(r"\bCVSS\b|\bscore[sd]? \d", re.I),
+    "count": re.compile(r"\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozens?|"
+                        r"hundreds?|thousands?|millions?)\b|\b\d[\d,]*\s+(?:CVEs?|flaws|"
+                        r"vulnerabilit\w+|products|victims|organi[sz]ations|countries|hosts|"
+                        r"devices|customers|users|records|versions|bugs|issues|domains|servers|"
+                        r"packages|repositories|instances)\b", re.I),
+    "scope": re.compile(r"\b(?:all|every|only|none|never|entire|worldwide|globally|mostly|solely|"
+                        r"no (?:source|vendor|evidence|public|known|fix|patch))\b", re.I),
+    "modality": re.compile(r"\b(?:could|may|might|reportedly|likely|possibly|suspected|alleged(?:ly)?|"
+                           r"claims?|claimed|appears?|assess(?:es|ed)?|believes?|probably)\b", re.I),
+    "exploitation": re.compile(r"\bexploit\w*|\bin the wild\b|\bKEV\b|\bproof[- ]of[- ]concept\b|"
+                               r"\bPoC\b|\bzero-day\b|\b0-day\b", re.I),
+    "attribution": re.compile(r"\battribut\w+|\blinked to\b|\boverlap\w*|\btied to\b|"
+                              r"\bassociated with\b|\bstate-sponsored\b", re.I),
+    "revision": re.compile(r"\brevis\w+|\bnow (?:lists|says|states|reads)\b|\bchange ?log\b|"
+                           r"\badvisory (?:version|v)\s?\d", re.I),
+    "fix": re.compile(r"\bfix\w*|\bpatch\w*|\breleased?\b|\bshipped\b|\bupgrade\w*", re.I),
+}
+
+# Living advisories: pages their publishers revise in place (version tables,
+# fixed-release columns, change logs). Every real F4 of the 2026-12-02 fire
+# that a post-fix pass would have missed sat on one (Cisco, Splunk, Tenable,
+# HPE, Siemens), and the 2026-11-29 audit's Cacti FAQ was revised mid-run.
+LIVING_RE = re.compile(
+    r"(?:/security/advisor|/advisor(?:y|ies)/|securityadvisor|/psirt|psirt\.|/security-bulletin|"
+    r"/bulletin|/kb/|/support/|/csaf|/security/center/|/sa-\d|ghsa-|/security-center|"
+    r"cert-portal\.siemens|/productcert|/vuldb|/svd-\d|/tenable\.com/(?:security|plugins)|"
+    r"/hpesb|/docs/display/|/faq|/security/vulnerabilit|msrc\.microsoft\.com|/update-guide)",
+    re.I)
+
+_PASSAGE_CHARS = 360
+_CACHE_MODES = ("extract", "html", "url", "jina", "pdf")
+_TOKEN_RE = re.compile(r"CVE-\d{4}-\d{4,7}|\d+(?:\.\d+)+|\d{4}-\d\d-\d\d|[A-Za-z][A-Za-z0-9-]{3,}")
+_STOP = {"that", "this", "with", "from", "which", "their", "there", "where", "when", "have",
+         "been", "were", "they", "them", "than", "then", "into", "also", "only", "more", "most",
+         "such", "these", "those", "would", "could", "about", "after", "before", "under", "over",
+         "says", "said", "page", "advisory", "entry"}
+
+
+def tags(text: str) -> list[str]:
+    return [name for name, rx in TAG_RES.items() if rx.search(text or "")]
+
+
+def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
+    """The run's cached body for `url` (tools/fetch_source.py --run cache):
+    the extract first, then raw html (tags stripped), url, jina, pdf."""
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    base = root / "work" / run_id / "quote-bodies"
+    for mode in _CACHE_MODES:
+        path = base / f"{key}.{mode}.txt"
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        first, _, rest = text.partition("\n")
+        text = rest if first.startswith("<!--") else text
+        if mode == "pdf":
+            try:
+                text = json.loads(text).get("text") or ""
+            except ValueError:
+                pass
+        if mode == "html":
+            text = re.sub(r"(?is)<(script|style|nav|footer|header)\b.*?</\1>", " ", text)
+            text = re.sub(r"<[^>]+>", " ", text)
+        text = re.sub(r"\s+", " ", text)
+        if len(text) > 200:
+            return text
+    return None
+
+
+def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
+    """Up to k windows of the cached page that share the most distinctive
+    tokens with the claim (numbers, versions, dates, CVE ids weigh triple). A
+    pointer for the verifier, never the boundary of what it reads."""
+    toks = {t.lower() for t in _TOKEN_RE.findall(claim_text) if t.lower() not in _STOP}
+    if not toks or not page:
+        return []
+    low = page.lower()
+    hits: dict[int, float] = {}
+    for t in toks:
+        weight = 3.0 if re.match(r"^(?:cve-|\d)", t) else 1.0
+        start = 0
+        n = 0
+        while n < 40:
+            i = low.find(t, start)
+            if i < 0:
+                break
+            bucket = i // 120
+            hits[bucket] = hits.get(bucket, 0.0) + weight
+            start = i + len(t)
+            n += 1
+    if not hits:
+        return []
+    # score a window of three buckets around each bucket
+    scored = sorted(((hits.get(b - 1, 0) + hits[b] + hits.get(b + 1, 0), b) for b in hits), reverse=True)
+    out, used = [], set()
+    for score, b in scored:
+        if len(out) >= k or score < 2:
+            break
+        if any(abs(b - u) < 3 for u in used):
+            continue
+        used.add(b)
+        start = max(0, b * 120 - 120)
+        frag = page[start:start + _PASSAGE_CHARS].strip()
+        out.append(("…" if start else "") + frag + "…")
+    return out
+
+
+CODE_CLASSES = {"F13": "attribution", "F14": "count", "F5": "uncited", "F18": "actions"}
+CLASS_NAMES = tuple(TAG_RES) + ("uncited", "actions")
+
+
+def _previous_defect_classes(work: Path, upto: int) -> list[str]:
+    """Classes an earlier iteration of this run found defective, from two
+    places: the finding codes that name a class (F13 attribution, F14 count,
+    F5 uncited, F18 actions), and an explicit `class:` key the main agent
+    adds to a finding when it remediates it (one of CLASS_NAMES). Classes
+    only, never the findings: the next pass sweeps every claim of a class
+    cold."""
+    classes: set[str] = set()
+    for n in range(1, upto):
+        for path in sorted(work.glob(f"verification.iter{n}*.findings.yaml")):
+            text = path.read_text(encoding="utf-8")
+            for code in re.findall(r"code:\s*[\"']?(F\d+)", text):
+                if code in CODE_CLASSES:
+                    classes.add(CODE_CLASSES[code])
+        rem = work / f"remediation.iter{n}.txt"
+        if rem.is_file():
+            # `<finding no> | applied|declined|partial | <class> | <text>`
+            for line in rem.read_text(encoding="utf-8").splitlines():
+                parts = [x.strip() for x in line.split("|")]
+                if len(parts) >= 4 and parts[2] in CLASS_NAMES:
+                    classes.add(parts[2])
+    return sorted(classes)
+
+
+def _in_class(c: dict, cls: str) -> bool:
+    if cls == "uncited":
+        return c.get("kind") == "uncited"
+    if cls == "actions":
+        return str(c.get("surface", "")).startswith(("actions[", "immediate_action"))
+    return cls in (c.get("tags") or [])
+
+
+def _snapshot_claims(path: Path) -> dict[str, dict]:
+    """claim_id -> {text} from a ledger snapshot file (for class lookup)."""
+    out: dict[str, dict] = {}
+    if not path.is_file():
+        return out
+    cur = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"\s*- claim_id: ([0-9a-f]{10})", line)
+        if m:
+            cur = {"claim_id": m.group(1)}
+            out[cur["claim_id"]] = cur
+            continue
+        m = re.match(r"\s+text: (.*)$", line)
+        if m and cur is not None:
+            try:
+                cur["text"] = json.loads(m.group(1))
+            except ValueError:
+                cur["text"] = m.group(1)
+            cur["tags"] = tags(cur["text"])
+    return out
+
+
+def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
+                work: Path, sample: float = 0.25, classes: list[str] | None = None,
+                root: Path = ROOT) -> tuple[list[dict], dict]:
+    """The exact claim set a verifier pass answers for, with tags, a fetch
+    mode and pre-located passages. first / confirmation: every claim, fresh
+    fetch. post-fix: changed claims, the other claims of every entry a
+    changed claim sits in, every claim of a class an earlier pass found
+    defective, and a seeded random share of the rest; cached bodies, a
+    fresh fetch only for changed claims and living advisories."""
+    import random  # noqa: PLC0415
+    for c in claims:
+        c["tags"] = tags(c["text"])
+    prev = _snapshot_claims(work / f"claims.iter{iteration - 1}.yaml") if iteration > 1 else {}
+    changed_ids = {c["claim_id"] for c in claims if prev and c["claim_id"] not in prev}
+    unknown = sorted(set(classes or []) - set(CLASS_NAMES))
+    if unknown:
+        raise SystemExit(f"claim_ledger: unknown class(es) {unknown}; use {', '.join(CLASS_NAMES)}")
+    defect_classes = sorted(set(classes or []) | set(_previous_defect_classes(work, iteration)))
+    info = {"role": role, "changed": len(changed_ids), "defect_classes": defect_classes}
+    if role in ("first", "confirmation") or iteration == 1:
+        scope = list(claims)
+        info["why"] = {"all": len(scope)}
+    else:
+        # A fix can break what restates it: the same section and the entry's
+        # restating fields (title, headline, summary, immediate action).
+        touched = {(c["entry"], c["surface"]) for c in claims if c["claim_id"] in changed_ids}
+        touched_entries = {e for e, _ in touched}
+        restating = ("title", "headline", "summary", "immediate_action")
+        reason: dict[str, str] = {}
+        for c in claims:
+            if c["claim_id"] in changed_ids:
+                reason[c["claim_id"]] = "changed"
+            elif (c["entry"], c["surface"]) in touched or (
+                    c["entry"] in touched_entries and c["surface"] in restating):
+                reason[c["claim_id"]] = "remediated-entry"
+            elif any(_in_class(c, cls) for cls in defect_classes):
+                reason[c["claim_id"]] = "class-sweep"
+        rest = sorted(c["claim_id"] for c in claims if c["claim_id"] not in reason)
+        rng = random.Random(f"{run_id}:{iteration}")
+        for cid in rng.sample(rest, k=round(len(rest) * sample)) if rest else []:
+            reason[cid] = "random-sample"
+        scope = [dict(c, why=reason[c["claim_id"]]) for c in claims if c["claim_id"] in reason]
+        why: dict[str, int] = {}
+        for c in scope:
+            why[c["why"]] = why.get(c["why"], 0) + 1
+        info["why"] = why
+    page_cache: dict[str, str | None] = {}
+    for c in scope:
+        fresh = role in ("first", "confirmation") or iteration == 1 \
+            or c["claim_id"] in changed_ids or any(LIVING_RE.search(u) for u in c["urls"])
+        c["fetch"] = "fresh" if fresh else "cache"
+        found = []
+        for u in c["urls"][:2]:
+            if u not in page_cache:
+                page_cache[u] = _cache_text(u, run_id, root)
+            found += [f"{u} :: {p}" for p in passages(c["text"], page_cache[u] or "")]
+        if found:
+            c["passages"] = found[:2]
+    info["cached_pages"] = sum(1 for v in page_cache.values() if v)
+    info["cited_pages"] = len(page_cache)
+    return scope, info
+
+
+def shard(scope: list[dict], k: int, offset: int = 0) -> list[list[dict]]:
+    """Split by entry (an entry is never split), balanced by claim count;
+    `offset` rotates the assignment so a confirmation pass gives each entry
+    to a different shard than the pass before it."""
+    by_entry: dict[str, list[dict]] = {}
+    for c in scope:
+        by_entry.setdefault(c["entry"], []).append(c)
+    bins: list[list[dict]] = [[] for _ in range(k)]
+    sizes = [0] * k
+    for entry, cl in sorted(by_entry.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        i = min(range(k), key=lambda j: (sizes[j], j))
+        bins[i] += cl
+        sizes[i] += len(cl)
+    if offset:
+        bins = bins[offset % k:] + bins[:offset % k]
+    return bins
+
+
 def _dump(claims: list[dict], header: dict) -> str:
     lines = [f"# {k}: {v}" for k, v in header.items()]
     lines.append("claims:")
@@ -222,6 +487,16 @@ def _dump(claims: list[dict], header: dict) -> str:
         lines.append(f"    text: {json.dumps(c['text'], ensure_ascii=False)}")
         if c["urls"]:
             lines.append("    urls: [" + ", ".join(json.dumps(u) for u in c["urls"]) + "]")
+        if c.get("tags"):
+            lines.append("    tags: [" + ", ".join(c["tags"]) + "]")
+        if c.get("why"):
+            lines.append(f"    why: {c['why']}")
+        if c.get("fetch"):
+            lines.append(f"    fetch: {c['fetch']}")
+        for i, p in enumerate(c.get("passages") or []):
+            if i == 0:
+                lines.append("    passages:")
+            lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
     return "\n".join(lines) + "\n"
 
 
@@ -233,15 +508,36 @@ def _load_ids(path: Path) -> set[str]:
     return set(re.findall(r"""["']?claim_id["']?\s*:\s*["']?([0-9a-f]{10})""", path.read_text(encoding="utf-8")))
 
 
+def _scope_files(work: Path, n: int) -> list[Path]:
+    shards = sorted(work.glob(f"scope.iter{n}.s*.yaml"))
+    single = work / f"scope.iter{n}.yaml"
+    return shards or ([single] if single.is_file() else [])
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("run_id")
     ap.add_argument("--iteration", type=int, help="snapshot the ledger for verifier iteration N")
+    ap.add_argument("--role", choices=["first", "post-fix", "confirmation"],
+                    help="with --iteration: write work/<run-id>/scope.iterN.yaml, the exact "
+                         "claim set that pass answers for (v4.26)")
+    ap.add_argument("--shards", type=int, default=1,
+                    help="split the scope by entry into K parallel verifier shards "
+                         "(scope.iterN.sK.yaml)")
+    ap.add_argument("--sample", type=float, default=0.25,
+                    help="post-fix: seeded random share of the claims outside the "
+                         "changed / remediated-entry / class-sweep set (default 0.25)")
+    ap.add_argument("--classes", default="",
+                    help="post-fix: defect classes to sweep (comma list of "
+                         f"{', '.join(CLASS_NAMES)}); F13/F14/F5/F18 findings and the `class` "
+                         "column of work/<run-id>/remediation.iter<N>.txt add theirs "
+                         "automatically")
     ap.add_argument("--coverage", type=int, metavar="N",
-                    help="report how many ledger claims verification.iterN.claims.yaml answered")
+                    help="report how many in-scope claims the iteration-N verifier rows answered "
+                         "(scope.iterN[.sK].yaml when written, else the full ledger)")
     ap.add_argument("--base", metavar="REF",
                     help="on updated entries keep only claims changed since git REF "
-                         "(default: work/<run-id>/base.sha when present — the audit writes it)")
+                         "(default: work/<run-id>/base.sha, written in Phase 0)")
     args = ap.parse_args(argv)
     work = ROOT / "work" / args.run_id
     work.mkdir(parents=True, exist_ok=True)
@@ -250,16 +546,28 @@ def main(argv=None) -> int:
         base = (work / "base.sha").read_text(encoding="utf-8").strip() or None
 
     if args.coverage:
-        ledger = _load_ids(work / f"claims.iter{args.coverage}.yaml") or _load_ids(work / "claims.yaml")
-        answered = _load_ids(work / f"verification.iter{args.coverage}.claims.yaml")
+        n = args.coverage
+        scope_files = _scope_files(work, n)
+        ledger: set[str] = set()
+        for f in scope_files:
+            ledger |= _load_ids(f)
+        source = "scope" if scope_files else "ledger"
+        if not ledger:
+            ledger = _load_ids(work / f"claims.iter{n}.yaml") or _load_ids(work / "claims.yaml")
+        answered: set[str] = set()
+        for f in [work / f"verification.iter{n}.claims.yaml"] + sorted(
+                work.glob(f"verification.iter{n}.s*.claims.yaml")):
+            answered |= _load_ids(f)
         missing = sorted(ledger - answered)
-        print(f"claim coverage iteration {args.coverage}: {len(ledger & answered)}/{len(ledger)} "
+        print(f"claim coverage iteration {n} ({source}): {len(ledger & answered)}/{len(ledger)} "
               f"claims answered; {len(missing)} missing")
         for cid in missing[:40]:
             print(f"  missing {cid}")
         return 0 if not missing else 1
 
     claims = build(args.run_id, base)
+    for c in claims:
+        c["tags"] = tags(c["text"])
     by_kind: dict[str, int] = {}
     for c in claims:
         by_kind[c["kind"]] = by_kind.get(c["kind"], 0) + 1
@@ -270,16 +578,44 @@ def main(argv=None) -> int:
     (work / "claims.yaml").write_text(_dump(claims, header), encoding="utf-8")
     msg = f"claim ledger: {len(claims)} claims {by_kind} -> work/{args.run_id}/claims.yaml"
     if args.iteration:
-        snap = work / f"claims.iter{args.iteration}.yaml"
-        snap.write_text(_dump(claims, header), encoding="utf-8")
-        prev = _load_ids(work / f"claims.iter{args.iteration - 1}.yaml") if args.iteration > 1 else set()
+        n = args.iteration
+        snap = work / f"claims.iter{n}.yaml"
+        prev = _load_ids(work / f"claims.iter{n - 1}.yaml") if n > 1 else set()
         if prev:
             changed = [c for c in claims if c["claim_id"] not in prev]
-            (work / f"claims.changed.iter{args.iteration}.yaml").write_text(
-                _dump(changed, {**header, "changed_since_iteration": args.iteration - 1,
+            (work / f"claims.changed.iter{n}.yaml").write_text(
+                _dump(changed, {**header, "changed_since_iteration": n - 1,
                                 "changed": len(changed)}), encoding="utf-8")
-            msg += (f"; {len(changed)} new or changed since iteration {args.iteration - 1} -> "
-                    f"work/{args.run_id}/claims.changed.iter{args.iteration}.yaml")
+            msg += (f"; {len(changed)} new or changed since iteration {n - 1} -> "
+                    f"work/{args.run_id}/claims.changed.iter{n}.yaml")
+        if args.role:
+            scope, info = build_scope(
+                [dict(c) for c in claims], run_id=args.run_id, iteration=n, role=args.role,
+                work=work, sample=args.sample,
+                classes=[x.strip() for x in args.classes.split(",") if x.strip()])
+            for old in _scope_files(work, n):
+                old.unlink()
+            shead = {**header, "iteration": n, "role": args.role, "in_scope": len(scope),
+                     "why": json.dumps(info["why"], sort_keys=True),
+                     "defect_classes": ",".join(info["defect_classes"]) or "none",
+                     "cached_pages": f"{info['cached_pages']}/{info['cited_pages']}"}
+            k = max(1, args.shards)
+            if k == 1:
+                (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead), encoding="utf-8")
+                msg += f"; scope ({args.role}) {len(scope)} claims {info['why']} -> scope.iter{n}.yaml"
+            else:
+                offset = 1 if args.role == "confirmation" else 0
+                parts = shard(scope, k, offset=offset)
+                for i, part in enumerate(parts, 1):
+                    (work / f"scope.iter{n}.s{i}.yaml").write_text(
+                        _dump(part, {**shead, "shard": f"{i}/{k}", "in_shard": len(part),
+                                     "entries": len({c['entry'] for c in part})}),
+                        encoding="utf-8")
+                msg += (f"; scope ({args.role}) {len(scope)} claims {info['why']} in {k} shards "
+                        f"({', '.join(str(len(p)) for p in parts)}) -> scope.iter{n}.s1..s{k}.yaml")
+            if info["defect_classes"]:
+                msg += f"; class sweep: {', '.join(info['defect_classes'])}"
+        snap.write_text(_dump(claims, header), encoding="utf-8")
     print(msg)
     return 0
 
