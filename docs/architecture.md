@@ -510,8 +510,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   (`first` and `confirmation`: every claim; `post-fix`: changed claims,
   remediated surfaces, earlier defect classes and a seeded quarter; since
   v4.39 every pass reads the fire's cached bodies, fresh only for living
-  advisories, changed claims and uncached pages), shards it by entry when
-  large, and
+  advisories, changed claims and uncached pages), shards it by entry (v4.48:
+  one shard per about 40 claims, at most four), writes each shard's brief
+  with its own post-fix deltas, and
   reports coverage so an incomplete pass's CLEAN never counts.
 - [`tools/run_record.py`](../tools/run_record.py) — run-record plumbing:
   `facts` / `fill` generate counts, clocks and the generated meta-claims,

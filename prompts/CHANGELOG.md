@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.48 — 2026-12-02 (verifier passes shard themselves by entry, and each post-fix shard brief carries its own deltas)
+
+### Why
+
+The 2026-12-02 18:23Z validation fire cost $31.46 against $24.03 for the 16:11Z fire, with 149.3 M cache reads against 115.75 M. The difference is about three extra verifier passes. All five of its passes ran as one verifier each, because the shard rule started at about 150 claims, and every post-fix scope held 68 to 77 claims, close to the 72 of the first pass. One verifier over a whole fire re-reads every earlier tool result on each call, so its cost grows with its calls times its context: each pass came to about 11 M cache reads, and the verifiers peaked near 250 K tokens of context. Two verifiers over half the fire each make about half the calls on about half the context, so together they cost about half as much, finish sooner and hold fewer entries in view while checking them.
+
+### What changed
+
+- **`claim_ledger.py --shards` defaults to auto.** One shard per about 40 claims, at most four, never more than the scope has entries (an entry is never split), and fewer while the balanced split would leave a shard under ten claims. Its output line names the count and how it was chosen. On the 18:23Z scopes every pass becomes two shards of 33 to 42 claims. An integer still fixes the count.
+- **Post-fix shard briefs fill `## Deltas` themselves.** Each brief lists the previous iteration's findings on its own entries, plus any on the run record, numbered as `run_record.py verification ingest` numbers them, each with its decision from `remediation.iter<N-1>.txt`. The main agent writes that file before the ledger and adds only a `verify_in_this_iteration` line where a fix needs a specific check. Splitting the deltas by hand across shards is gone.
+- **`cti-run.md` Phase 5.7** states the automatic shard rule and the filled deltas. **`quality-audit.md`** keeps its explicit spawn budget: the audit always passes `--shards K`, since the automatic count is sized for intel fires.
+
+### What stays
+
+Every pass still answers for every claim in its scope, a shard's CLEAN counts only when the whole iteration is complete, two consecutive CLEAN iterations gate a CLEAN publish, the cap stays at eight with fail-open, and confirmation passes still rotate entries across shards. Shards of one iteration are still spawned in one message and together form one iteration in the run record.
+
+---
+
 ## 4.47 — 2026-12-02 (one IOC definition for composer and verifier, a publish poll that waits out a slow merge queue)
 
 ### Why

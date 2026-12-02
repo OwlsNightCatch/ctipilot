@@ -21,7 +21,8 @@ every claim has a row.
     python3 tools/claim_ledger.py <run-id>                 # write work/<run-id>/claims.yaml
     python3 tools/claim_ledger.py <run-id> --iteration N   # also snapshot claims.iterN.yaml
                                                            # and list what changed since N-1
-    python3 tools/claim_ledger.py <run-id> --iteration N --role R [--shards K]
+    python3 tools/claim_ledger.py <run-id> --iteration N --role R [--shards K|auto]
+                                                           # v4.48: shards default to auto
                                                            # v4.26: also write the pass's exact
                                                            # scope (first | post-fix |
                                                            # confirmation) with class tags,
@@ -527,6 +528,27 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     return scope, info
 
 
+# v4.48: verifier cost grows with calls times the context each call re-reads,
+# so one verifier over a whole fire costs about twice what two shards of half
+# the fire cost together. The 2026-12-01 validation fire ran five unsharded
+# passes of 68-77 claims at about 11 M cache reads each.
+AUTO_SHARD_CLAIMS = 40   # about one shard per this many claims
+AUTO_SHARD_MAX = 4
+AUTO_SHARD_MIN = 10      # no shard smaller than this: its fixed cost would exceed the saving
+
+
+def auto_shards(scope: list[dict]) -> int:
+    """The shard count for `--shards auto`: one per about AUTO_SHARD_CLAIMS
+    claims, never more than the scope has entries (an entry is never split)
+    nor AUTO_SHARD_MAX, and fewer while the balanced split leaves a shard
+    under AUTO_SHARD_MIN claims."""
+    entries = len({c["entry"] for c in scope})
+    k = min(entries, -(-len(scope) // AUTO_SHARD_CLAIMS), AUTO_SHARD_MAX)
+    while k > 1 and min(len(p) for p in shard(scope, k)) < AUTO_SHARD_MIN:
+        k -= 1
+    return max(1, k)
+
+
 def shard(scope: list[dict], k: int, offset: int = 0) -> list[list[dict]]:
     """Split by entry (an entry is never split), balanced by claim count;
     `offset` rotates the assignment so a confirmation pass gives each entry
@@ -624,8 +646,64 @@ def gate_lines(work: Path) -> list[str]:
     return out
 
 
+def prior_findings(work: Path, n: int) -> list[dict]:
+    """Iteration N's findings in the order `run_record.py verification ingest`
+    numbers them (shard files sorted, else the single file), each with the
+    decision its line in remediation.iterN.txt records (v4.48)."""
+    files = sorted(work.glob(f"verification.iter{n}.s*.findings.yaml"))
+    single = work / f"verification.iter{n}.findings.yaml"
+    files = files or ([single] if single.is_file() else [])
+    out: list[dict] = []
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        try:
+            doc = cm.parse_yaml_subset(text)
+        except Exception:  # noqa: BLE001
+            try:
+                import yaml  # noqa: PLC0415 — optional dependency
+                doc = yaml.safe_load(text)
+            except Exception:  # noqa: BLE001
+                doc = None
+        items = doc if isinstance(doc, list) else (doc or {}).get("findings") if isinstance(doc, dict) else None
+        out += [f for f in items or [] if isinstance(f, dict)]
+    rem: dict[int, tuple[str, str]] = {}
+    path = work / f"remediation.iter{n}.txt"
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            parts = [x.strip() for x in line.split("|", 3)]
+            if len(parts) >= 3 and parts[0].isdigit():
+                rem[int(parts[0])] = (parts[1], parts[-1])
+    for i, f in enumerate(out, 1):
+        f["_n"] = i
+        if i in rem:
+            f["_decision"] = rem[i]
+    return out
+
+
+def _clip(text: object, limit: int) -> str:
+    t = " ".join(str(text or "").split())
+    return t if len(t) <= limit else t[:limit - 1].rstrip() + "…"
+
+
+def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[str]) -> list[str]:
+    """A post-fix shard's deltas: the previous findings on its own entries,
+    plus those on no entry of the scope (the run record), with the decision."""
+    lines = []
+    for f in findings:
+        ent = str(f.get("entry") or f.get("item") or "").strip()
+        if entries is not None and ent in universe and ent not in entries:
+            continue
+        dec = f.get("_decision")
+        decision = (f"{dec[0]}: {_clip(dec[1], 240)}" if dec
+                    else "no decision recorded, see the notes below")
+        lines.append(f"- {f['_n']}. {f.get('code', '?')} {ent or '(no entry)'}: "
+                     f"{_clip(f.get('summary') or f.get('item'), 240)} | {decision}")
+    return lines
+
+
 def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str] | None,
-               new: list[str], updated: dict[str, list[dict]], gate: list[str]) -> str:
+               new: list[str], updated: dict[str, list[dict]], gate: list[str],
+               deltas: list[str] | None = None) -> str:
     """The verifier brief cti-run.md Phase 5.7 § Spawn asks for, from disk."""
     name = f"verify.iter{n}{shard_tag}"
     date = run_id[:10]
@@ -663,9 +741,15 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
         lines.append(f"- Previous findings and the remediation applied: "
                      f"work/{run_id}/verification.iter{n - 1}*.findings.yaml and "
                      f"work/{run_id}/remediation.iter{n - 1}.txt (check each fix first).")
-        lines += ["", "## Deltas", "",
-                  "<one line per applied fix: code / entry / summary / remediation_applied / "
-                  "verify_in_this_iteration>"]
+        lines += ["", "## Deltas", ""]
+        if deltas:
+            lines += [f"Iteration {n - 1} findings on this brief's entries, numbered as in "
+                      f"remediation.iter{n - 1}.txt, each with the decision recorded there. "
+                      "Check every applied fix against its cited passage before you walk the scope.", ""]
+            lines += deltas
+        else:
+            lines.append("<one line per applied fix: code / entry / summary / remediation_applied / "
+                         "verify_in_this_iteration>")
     lines += ["", "## Notes from the main agent", "", "None."]
     return "\n".join(lines) + "\n"
 
@@ -678,12 +762,15 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
     out = []
     targets = [("", None)] if parts is None else [
         (f".s{i}", {c["entry"] for c in part}) for i, part in enumerate(parts, 1)]
+    prior = prior_findings(work, n - 1) if role == "post-fix" and n > 1 else []
+    universe = set(new) | set(updated) | {e for _, ents in targets if ents for e in ents}
     for tag, ents in targets:
         path = work / f"spawn.verify.iter{n}{tag}.md"
         if path.exists():
             out.append(f"{path.name} kept")
             continue
-        path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate), encoding="utf-8")
+        path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate,
+                                   delta_lines(prior, ents, universe)), encoding="utf-8")
         out.append(f"{path.name} written")
     return out
 
@@ -709,9 +796,11 @@ def main(argv=None) -> int:
     ap.add_argument("--role", choices=["first", "post-fix", "confirmation"],
                     help="with --iteration: write work/<run-id>/scope.iterN.yaml, the exact "
                          "claim set that pass answers for (v4.26)")
-    ap.add_argument("--shards", type=int, default=1,
+    ap.add_argument("--shards", default="auto",
                     help="split the scope by entry into K parallel verifier shards "
-                         "(scope.iterN.sK.yaml)")
+                         "(scope.iterN.sK.yaml). Default auto (v4.48): one shard per about "
+                         f"{AUTO_SHARD_CLAIMS} claims, at most {AUTO_SHARD_MAX} and at most one per "
+                         "entry. Pass an integer to fix the count (1: one verifier)")
     ap.add_argument("--sample", type=float, default=0.25,
                     help="post-fix: seeded random share of the claims outside the "
                          "changed / remediated-entry / class-sweep set (default 0.25)")
@@ -790,12 +879,15 @@ def main(argv=None) -> int:
                      "why": json.dumps(info["why"], sort_keys=True),
                      "defect_classes": ",".join(info["defect_classes"]) or "none",
                      "cached_pages": f"{info['cached_pages']}/{info['cited_pages']}"}
-            k = max(1, args.shards)
+            auto = str(args.shards).strip().lower() == "auto"
+            k = auto_shards(scope) if auto else max(1, int(args.shards))
+            how = "auto" if auto else "--shards"
             parts = None
             if k == 1:
                 (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"]),
                                                           encoding="utf-8")
-                msg += f"; scope ({args.role}) {len(scope)} claims {info['why']} -> scope.iter{n}.yaml"
+                msg += (f"; scope ({args.role}) {len(scope)} claims {info['why']} -> scope.iter{n}.yaml "
+                        f"(one verifier, {how})")
             else:
                 offset = 1 if args.role == "confirmation" else 0
                 parts = shard(scope, k, offset=offset)
@@ -804,8 +896,9 @@ def main(argv=None) -> int:
                         _dump(part, {**shead, "shard": f"{i}/{k}", "in_shard": len(part),
                                      "entries": len({c['entry'] for c in part})}, info["bodies"]),
                         encoding="utf-8")
-                msg += (f"; scope ({args.role}) {len(scope)} claims {info['why']} in {k} shards "
-                        f"({', '.join(str(len(p)) for p in parts)}) -> scope.iter{n}.s1..s{k}.yaml")
+                msg += (f"; scope ({args.role}) {len(scope)} claims {info['why']} in {k} shards ({how}: "
+                        f"{', '.join(str(len(p)) for p in parts)}) -> scope.iter{n}.s1..s{k}.yaml, spawn "
+                        f"all {k} in one message")
             if info["defect_classes"]:
                 msg += f"; class sweep: {', '.join(info['defect_classes'])}"
             if not args.no_brief:

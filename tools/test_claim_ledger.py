@@ -326,6 +326,60 @@ def test_brief_is_written_from_disk_and_never_overwritten():
         assert (work / "spawn.verify.iter1.md").read_text(encoding="utf-8") == "edited by the main agent\n"
 
 
+def test_auto_shards_split_by_entry_and_skip_small_shards():
+    def scope(sizes):
+        out = []
+        for e, k in sizes.items():
+            out += [_claim(f"{e}{i:08d}", e, "body", "x") for i in range(k)]
+        return out
+    # one entry is never split, however large
+    assert cl.auto_shards(scope({"E1": 120})) == 1
+    # a small fire stays one verifier
+    assert cl.auto_shards(scope({"E1": 20, "E2": 18})) == 1
+    # the 2026-12-02 18:23Z post-fix scopes (68-77 claims, four entries) take two
+    assert cl.auto_shards(scope({"E1": 30, "E2": 20, "E3": 15, "E4": 7})) == 2
+    # one shard per about 40 claims, capped by the entry count and at four
+    assert cl.auto_shards(scope({"E1": 40, "E2": 40, "E3": 40})) == 3
+    assert cl.auto_shards(scope({f"E{i}": 30 for i in range(9)})) == 4
+    # a split that would leave a shard under ten claims is not worth its agent
+    assert cl.auto_shards(scope({"E1": 70, "E2": 6})) == 1
+    parts = cl.shard(scope({"E1": 30, "E2": 20, "E3": 15, "E4": 7}), 2)
+    owners = [{c["entry"] for c in part} for part in parts]
+    assert not owners[0] & owners[1], owners            # every entry read whole by one verifier
+    assert all(len(part) >= cl.AUTO_SHARD_MIN for part in parts)
+
+
+def test_post_fix_shard_briefs_carry_their_own_deltas():
+    import tempfile as _tf
+    run = "2026-12-03T0355Z-intel"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries").mkdir()
+        work = root / "work" / run
+        work.mkdir(parents=True)
+        (work / "verification.iter1.s1.findings.yaml").write_text(
+            "- code: F8\n  entry: 2026-12-03/a\n  summary: range wrong on a\n"
+            "- code: F3\n  entry: runs/2026-12-03/2026-12-03T0355Z-intel\n  summary: note on the record\n",
+            encoding="utf-8")
+        (work / "verification.iter1.s2.findings.yaml").write_text(
+            "- code: F9\n  entry: 2026-12-03/b\n  summary: score wrong on b\n", encoding="utf-8")
+        (work / "remediation.iter1.txt").write_text(
+            "1 | applied | version | range restated from the per-CVE page\n"
+            "3 | declined | - | the page states 8.1\n", encoding="utf-8")
+        found = cl.prior_findings(work, 1)
+        assert [f["_n"] for f in found] == [1, 2, 3] and found[2]["_decision"][0] == "declined"
+        parts = [[_claim("a" * 10, "2026-12-03/a", "body", "x")],
+                 [_claim("b" * 10, "2026-12-03/b", "body", "y")]]
+        cl.write_briefs(run, 2, "post-fix", work, parts, root)
+        s1 = (work / "spawn.verify.iter2.s1.md").read_text(encoding="utf-8")
+        s2 = (work / "spawn.verify.iter2.s2.md").read_text(encoding="utf-8")
+        assert "1. F8 2026-12-03/a: range wrong on a | applied: range restated" in s1, s1
+        assert "score wrong on b" not in s1 and "range wrong on a" not in s2, s2
+        assert "3. F9 2026-12-03/b: score wrong on b | declined: the page states 8.1" in s2, s2
+        # a finding on the run record goes to every shard
+        assert "note on the record | no decision recorded" in s1 and "note on the record" in s2
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
