@@ -4,6 +4,27 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.51 — 2026-12-02 (a page read and its passage search are one call, quiet probes are trusted, and a claimed story cannot vanish without a verdict)
+
+### Why
+
+A read of the 20:49Z validation fire's S1 transcript (91 calls, 84 % single-tool, 15.0 M cache-read tokens, the fire's second largest block) found about 40 avoidable calls. About a dozen were an `extract` followed by a `grep` and a `sed` of the same cache file, three went to a PDF whose cache file is JSON, several re-read feeds the planner's probe had already marked quiet, and the coverage brief (37.5 K characters) was printed through Bash three times because the 30 K print limit cut it. The same read found a recall gap: S1 claimed a pre-auth netkit telnetd disclosure, read it, and returned with no item, no drop row and no release, so the lead disappeared without a decision.
+
+### What changed
+
+- **`tools/fetch_source.py`:** global `--grep '<regex>'` (case-insensitive) and `--context N` (default 2) on `extract`, `url`, `pdf`, `jina` and `cached`. The output is the body's metadata head and only the matching lines, numbered, with overlapping windows merged, from the cache when the page was read already. `cached <URL> --grep` searches every cached body of the URL and decodes a PDF's JSON cache. The truncation trailer points at `--grep`.
+- **`tools/findings_digest.py`:** per domain, a `claimed but undecided:` line for every live claim in `claimed.tsv` that no item, drop or check section, ledger note or coverage gap of that agent's findings names (by CVE, URL, key or most of its title's words, never by a candidate-source or retro line). On the 20:49Z fire it flags the telnetd claim and nothing else.
+- **`cti-run.md`:** guard #5 names `--grep`, Phase 2 decides `claimed but undecided:` lines like any lead, and confirm-before-reverse reads use `--grep`.
+- **`.claude/agents/cti-research.md`:** the flag and `cached --grep` in the recipe list, the coverage brief is read with `Read`, every claim ends as an item, a drop row or a release, and rule 9 names the three habits. A `probe: quiet` record gets its ledger row from the probe line (the planner's own contract), unless the brief names it or its notes say the feed misses part of the source. A passage is read with `--grep`, not with a `grep` and a `sed`. Candidates are drilled in waves.
+- **`.claude/agents/cti-verification.md`:** the body-cache paragraph reads passages with `--grep … cached <URL>`.
+- **`quality-audit.md`:** banner.
+
+### What stays
+
+Every record is still attempted and ledgered, `partial` and `undated` probes are still read, the literal-substring check of passages (`grep -F` on the cached body) is unchanged, and `--grep` without `--run` reads the page live like any other call. Essential records stay in their slice whatever the probe says.
+
+---
+
 ## 4.50 — 2026-12-02 (the tools print what the next step needs, so the main agent stops spending its costliest calls reading back their files)
 
 ### Why

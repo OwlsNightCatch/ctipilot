@@ -4166,14 +4166,56 @@ def cache_put(url: str, mode: str, text: str) -> Path | None:
 
 
 DEFAULT_PRINT_CHARS = 20000
+# v4.51: `--grep PATTERN` prints a body's metadata head and only the passages
+# that match, so a read and its passage search are one call (the 2026-12-02
+# 20:49Z S1 spent about a dozen calls extracting a page, then grepping and
+# `sed`-ing its cache file, and three on a PDF whose cache file is JSON).
+_GREP: re.Pattern | None = None
+_GREP_CONTEXT = 2
+
+
+def grep_view(text: str, pattern: re.Pattern, context: int = 2, max_chars: int | None = None) -> str:
+    """The body's leading `---` metadata block plus every matching line with
+    `context` lines around it, numbered, overlapping windows merged."""
+    lines = text.splitlines()
+    head: list[str] = []
+    if lines and lines[0].strip() == "---":
+        end = next((i for i in range(1, min(len(lines), 80)) if lines[i].strip() == "---"), None)
+        if end is not None:
+            head = lines[:end + 1]
+    body_from = len(head)
+    hits = [i for i in range(body_from, len(lines)) if pattern.search(lines[i])]
+    if not hits:
+        return "\n".join(head + [f"# grep /{pattern.pattern}/: no line of this body ({len(text)} chars) "
+                                 "matches. Try another pattern, or read the head without --grep"]) + "\n"
+    spans: list[list[int]] = []
+    for i in hits:
+        a, b = max(body_from, i - context), min(len(lines) - 1, i + context)
+        if spans and a <= spans[-1][1] + 1:
+            spans[-1][1] = max(spans[-1][1], b)
+        else:
+            spans.append([a, b])
+    out = head + [f"# grep /{pattern.pattern}/: {len(hits)} matching line(s) of {len(lines)}, "
+                  f"{context} line(s) of context"]
+    for a, b in spans:
+        out.append("--")
+        out += [f"{j + 1}: {lines[j]}" for j in range(a, b + 1)]
+    view = "\n".join(out) + "\n"
+    if max_chars and len(view) > max_chars:
+        view = view[:max_chars] + f"\n… [grep view truncated at {max_chars} chars: narrow the pattern]\n"
+    return view
 
 
 def _emit(text: str, url: str, mode: str, max_chars: int | None) -> None:
+    if _GREP is not None:
+        sys.stdout.write(grep_view(text, _GREP, _GREP_CONTEXT, max_chars))
+        return
     if max_chars and len(text) > max_chars:
         path = body_cache_path(url, mode)
         sys.stdout.write(text[:max_chars])
-        where = (f"cached at {path.relative_to(path.parents[3])} — grep it for the rest"
-                 if path else "rerun with --run <run-id> to keep the full body on disk")
+        where = (f"cached at {path.relative_to(path.parents[3])}: rerun with --grep '<pattern>' "
+                 "for the passages you need" if path
+                 else "rerun with --run <run-id> to keep the full body on disk")
         sys.stdout.write(f"\n… [truncated at {max_chars} of {len(text)} chars; {where}]\n")
         return
     sys.stdout.write(text)
@@ -4211,8 +4253,15 @@ def main(argv: list[str]) -> int:
     p.add_argument("--max-chars", type=int, default=None,
                    help="print at most N chars of a page body (the full body stays in the cache); "
                         "with --run the default is 20000, and 0 prints the whole body")
+    p.add_argument("--grep", metavar="PATTERN",
+                   help="print only the body's metadata head and the lines matching PATTERN (a "
+                        "case-insensitive regex) with --context lines around them: extract, url, pdf, "
+                        "jina and cached (v4.51)")
+    p.add_argument("--context", type=int, default=2, metavar="N",
+                   help="lines of context around each --grep match (default 2)")
     sub = p.add_subparsers(dest="cmd", required=True)
-    p_cached = sub.add_parser("cached", help="print the cache path(s) of a URL for --run (exit 1 if none)")
+    p_cached = sub.add_parser("cached", help="print the cache path(s) of a URL for --run (exit 1 if none), "
+                                             "with --grep the matching passages of each cached body")
     p_cached.add_argument("url")
     sub.add_parser("manifest", help="print the --run body-cache manifest as TSV (url, mode, chars, sha256, fetched_at)")
 
@@ -4388,8 +4437,15 @@ def main(argv: list[str]) -> int:
                             "instead of just the text")
 
     args = p.parse_args(argv)
-    global _CACHE_RUN, _CACHE_FRESH
-    _CACHE_RUN, _CACHE_FRESH = args.run, args.fresh
+    global _CACHE_RUN, _CACHE_FRESH, _GREP, _GREP_CONTEXT
+    _CACHE_RUN, _CACHE_FRESH, _GREP = args.run, args.fresh, None
+    if args.grep:
+        try:
+            _GREP = re.compile(args.grep, re.I)
+        except re.error as e:
+            print(f"fetch_source: --grep {args.grep!r} is not a valid regex: {e}", file=sys.stderr)
+            return 2
+        _GREP_CONTEXT = max(0, args.context)
     if args.max_chars is None and args.run:
         # v4.36: a page read without --max-chars printed its whole body until
         # the harness cut it at 30K characters with no hint where the rest was
@@ -4402,6 +4458,19 @@ def main(argv: list[str]) -> int:
         if args.cmd == "cached":
             hits = [str(pth) for mode in ("extract", "html", "url", "pdf", "jina")
                     if (pth := body_cache_path(args.url, mode)) is not None and pth.is_file()]
+            if hits and _GREP is not None:
+                for h in hits:
+                    raw = Path(h).read_text(encoding="utf-8", errors="replace")
+                    first, _, rest = raw.partition("\n")
+                    text = rest if first.startswith("<!--") else raw
+                    if h.endswith(".pdf.txt"):
+                        try:
+                            text = json.loads(text).get("text") or ""
+                        except ValueError:
+                            pass
+                    print(f"## {h}")
+                    sys.stdout.write(grep_view(text, _GREP, _GREP_CONTEXT, args.max_chars))
+                return 0
             print("\n".join(hits) if hits else f"no cached body for {args.url}")
             return 0 if hits else 1
         if args.cmd == "manifest":

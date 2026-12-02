@@ -442,6 +442,48 @@ def test_a_meta_refresh_stub_is_followed_to_the_page():
     assert "Flaw number" in hop, hop[:300]
 
 
+def test_grep_view_keeps_the_head_and_merges_windows():
+    import re as _re
+    text = ("---\ntitle: Advisory\ndate_published: \"2026-12-01\"\n---\n"
+            + "\n".join(f"line {i}" for i in range(1, 21))
+            + "\nFixed in 4.2.2 for CVE-2026-1\nline 22\nfixed again\n")
+    out = fs.grep_view(text, _re.compile("fixed", _re.I), 1)
+    assert out.startswith("---\ntitle: Advisory\ndate_published"), out
+    assert "2 matching line(s)" in out and out.count("\n--\n") == 1, out
+    assert "25: Fixed in 4.2.2 for CVE-2026-1" in out and "24: line 20" in out and "27: fixed again" in out, out
+    assert "line 5" not in out, out
+    miss = fs.grep_view(text, _re.compile("exploited"), 2)
+    assert "no line of this body" in miss and "title: Advisory" in miss, miss
+    title_only = fs.grep_view(text, _re.compile("Advisory"), 2)
+    assert "no line of this body" in title_only, "the metadata head is never a match"
+
+
+def test_cached_grep_reads_a_pdf_body_as_text():
+    import contextlib
+    import json as _json
+    import shutil
+    import tempfile
+    root = Path(tempfile.mkdtemp())
+    run = "2026-12-03T0355Z-intel"
+    try:
+        url = "https://vendor.example/advisory.pdf"
+        saved = fs.body_cache_path
+        fs.body_cache_path = lambda u, m, run_id=None: root / f"x.{m}.txt"
+        (root / "x.pdf.txt").write_text(f"<!-- {url} -->\n" + _json.dumps(
+            {"text": "Intro\nAffected: 7.10.2 and earlier\nFixed: 7.10.3", "chars": 40}, indent=2),
+            encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = fs.main(["--run", run, "--grep", "fixed|affected", "--context", "0", "cached", url])
+        out = buf.getvalue()
+        assert rc == 0 and "2: Affected: 7.10.2 and earlier" in out and "3: Fixed: 7.10.3" in out, out
+        assert '"text"' not in out, out
+    finally:
+        fs.body_cache_path = saved
+        fs._GREP = None
+        shutil.rmtree(root)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

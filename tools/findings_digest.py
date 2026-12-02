@@ -111,6 +111,48 @@ def digest_item(ref: str, it: dict) -> list[str]:
     return out
 
 
+def _claim_module():
+    import importlib.util  # noqa: PLC0415
+    spec = importlib.util.spec_from_file_location("claim_for_digest", Path(__file__).resolve().parent / "claim.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# A story is accounted for when a decision names it: an item, a drop or check
+# section, a ledger note or a coverage gap. A candidate-source `why` or a retro
+# line can mention a story without deciding anything about it.
+UNDECIDED_KEYS = {"candidate_sources", "retro", "self_telemetry"}
+
+
+def unaccounted_claims(run_id: str, agent: str, doc: dict) -> list[str]:
+    """Live claims of this agent that nothing in its findings names (v4.51).
+    The 2026-12-02 20:49Z S1 claimed a pre-auth telnetd disclosure, read it,
+    and returned with no item, no drop row and no release: the lead was lost
+    without a decision. A claim counts as named by any of its CVE ids, URLs or
+    key, or by most of its title's content words."""
+    cl = _claim_module()
+    rows = [c for c in cl.read_claims(ROOT / "work" / run_id / "claimed.tsv") if c["agent"] == agent]
+    if not rows:
+        return []
+    body = yaml.safe_dump({k: v for k, v in doc.items() if k not in UNDECIDED_KEYS},
+                          allow_unicode=True, width=WIDTH).lower()
+    flat = re.sub(r"https?://(www\.)?", "", body)
+    words = {w.lower() for w in cl.WORD_RE.findall(body)}
+    out = []
+    for c in rows:
+        ids = cl.identifiers(c["key"], c["title"])
+        named = (any(x.lower() in body for x in ids["cves"]) or any(u in flat for u in ids["urls"])
+                 or (ids["key"] and ids["key"] in body))
+        if not named and ids["words"]:
+            shared = ids["words"] & words
+            named = len(shared) >= min(3, len(ids["words"])) and len(shared) / len(ids["words"]) >= 0.6
+        if not named:
+            out.append(f"claimed but undecided: {c['key']} | {c['title']} (no item, drop row or ledger "
+                       "note names it: decide it in triage, the agent read it and returned without a verdict)")
+    return out
+
+
 def digest(run_id: str, domains: set[str] | None = None) -> str:
     out = [f"# Findings digest — {run_id} (triage view; `--items S1#1,…` prints an item whole)"]
     for name, path in _files(run_id, domains):
@@ -138,6 +180,7 @@ def digest(run_id: str, domains: set[str] | None = None) -> str:
                 out.append(f"{key}: {_one(row)}")
         if doc.get("watchlist_sweep"):
             out.append(f"watchlist_sweep: {_one(doc['watchlist_sweep'])}")
+        out += unaccounted_claims(run_id, name, doc)
         for key, val in doc.items():
             if key in HEADER_KEYS or val in (None, [], {}, ""):
                 continue

@@ -87,6 +87,28 @@ def test_items_prints_the_whole_record_with_its_cve_rows():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_a_claim_no_decision_names_is_surfaced():
+    root = _store()
+    try:
+        (root / "work" / RUN / "claimed.tsv").write_text(
+            "S1\tCVE-2026-1\tWidget RCE exploited CVE-2026-1\n"
+            "S1\tCVE-2026-77\tnetkit telnetd pre-authentication environment injection CVE-2026-77\n"
+            "S1\thttps://cert.example/1\tCERT note on the widget\n"
+            "S1\tMarginal library story\tMarginal library bug in a niche runtime\n"
+            "S1\tCVE-2026-88\tdropped later\n"
+            "S1\tCVE-2026-88\tRELEASED: not ours\n"
+            "S2\tCVE-2026-99\tsomething S2 holds\n", encoding="utf-8")
+        doc = dict(S1)
+        doc["candidate_sources"] = [{"id": "ow", "why": "surfaced the netkit telnetd pre-auth disclosure"}]
+        got = fd.unaccounted_claims(RUN, "S1", doc)
+        assert len(got) == 1 and "CVE-2026-77" in got[0], got
+        assert fd.unaccounted_claims(RUN, "S3", doc) == []
+        out = fd.digest(RUN, {"S1"})
+        assert "claimed but undecided: CVE-2026-77" in out, out
+    finally:
+        shutil.rmtree(root)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
