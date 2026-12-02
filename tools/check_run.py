@@ -50,6 +50,7 @@ Design rules (carried over from check_brief.py):
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import subprocess
@@ -3857,6 +3858,77 @@ def check_run_facts(run: dict[str, Any], run_id: str) -> None:
         ok("run-facts", "generated facts line matches disk")
 
 
+RETRO_FROM = (4, 30)        # fires before the retrospective contract carry none
+RETRO_DISPOSE_DAYS = 21     # an audit decides each suggestion well inside this
+RETRO_KINDS = ("intel", "audit")
+
+
+def _retro_tool():
+    spec = importlib.util.spec_from_file_location("ctipilot_retro", ROOT / "tools" / "retro.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _retro_due(run: dict[str, Any]) -> bool:
+    pv = _prompt_version_tuple(run.get("prompt_version"))
+    return run.get("kind") in RETRO_KINDS and pv is not None and pv >= RETRO_FROM
+
+
+def check_retro(run: dict[str, Any], run_id: str, content_root: Path,
+                pre_verify: bool = False) -> None:
+    """v4.30: every intel fire and audit leaves `retros/<date>/<run-id>.md`,
+    the agent's own account of the fire (what went well, what broke, what it
+    would have liked to know, what it is unsure about, what cost the most)
+    with structured suggestions the quality audit decides. Written in Phase 6
+    step 0 after the verifier loop, so `--pre-verify` does not ask for it."""
+    if not _retro_due(run):
+        ok("retro", f"not required for {run.get('kind')} {run.get('prompt_version')} "
+           f"(intel and audit fires from v{RETRO_FROM[0]}.{RETRO_FROM[1]})")
+        return
+    if pre_verify:
+        ok("retro", "written in Phase 6 step 0 after the verifier loop; the full gate checks it")
+        return
+    tool = _retro_tool()
+    path = content_root / "retros" / str(run_id)[:10] / f"{run_id}.md"
+    if not path.is_file():
+        fail("retro", f"{path.relative_to(content_root)} missing: "
+             f"`python3 tools/retro.py template {run_id}`, answer every section, add suggestions[]")
+        return
+    errors, drift = tool.check_file(path, content_root)
+    for e in errors:
+        fail("retro", f"{path.relative_to(content_root)}: {e}")
+    for d in drift:
+        warn("retro", f"{path.relative_to(content_root)}: {d}")
+    if not errors and not drift:
+        ok("retro", f"{path.relative_to(content_root)} answers every question")
+
+
+def check_all_retros(runs: list[dict], content_root: Path) -> None:
+    """--all: every retro well-formed, every v4.30+ fire has one, and no
+    suggestion waits past RETRO_DISPOSE_DAYS without a decision (the audit
+    decides them with `retro.py dispose`)."""
+    tool = _retro_tool()
+    paths = tool.all_retros(content_root)
+    n_bad = 0
+    for path in paths:
+        errors, _ = tool.check_file(path, content_root)
+        for e in errors:
+            n_bad += 1
+            fail("retro", f"{path.relative_to(content_root)}: {e}")
+    have = {p.stem for p in paths}
+    missing = [str(r.get("run_id")) for r in runs if _retro_due(r) and str(r.get("run_id")) not in have]
+    if missing:
+        warn("retro", f"{len(missing)} v4.30+ fire(s) without a retrospective: {', '.join(missing[:8])}")
+    stale = tool.open_since(tool.suggestions(content_root), RETRO_DISPOSE_DAYS)
+    if stale:
+        ids = ", ".join(f"{r['retro']}#{r['id']}" for r in stale[:10])
+        warn("retro-backlog", f"{len(stale)} suggestion(s) undecided for over {RETRO_DISPOSE_DAYS} days "
+             f"({ids}): decide each with `python3 tools/retro.py dispose`")
+    if not n_bad and not missing and not stale:
+        ok("retro", f"{len(paths)} retrospective(s) well-formed, none missing, no suggestion overdue")
+
+
 def check_fetch_failure_ids(run: dict[str, Any], sources_data: Any) -> None:
     """v4.26: a fetch_failures[].id that names no sources.json record is a
     phantom — the state digest turns those ids into rotation priorities
@@ -5130,6 +5202,9 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     print("\n== all: run records ==")
     check_all_run_records(runs)
 
+    print("\n== all: run retrospectives ==")
+    check_all_retros(runs, content_root)
+
     print("\n== build-side smoke tests ==")
     check_test_build(skip_build_tests)
     check_tool_tests(skip_build_tests)
@@ -5347,6 +5422,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
         print("\n== run-record facts (generated line vs disk) ==")
         check_run_facts(run, run_id)
+
+        print("\n== run retrospective (v4.30) ==")
+        check_retro(run, run_id, content_root, pre_verify=pre_verify)
 
     print("\n== source URL liveness (new entries: every source; updated entries: sources added) ==")
     if _CACHE_ONLY and not skip_link_check:

@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.29: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.30: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, **fired on an operator-chosen cadence**: several times a day, once a day, or anything else. The operator tunes the schedule at will and the prompt is cadence-agnostic and self-healing (the window is always derived from the gap to the last run, PD-7). The main agent composes entries and owns the publishing chain. Parallel research and cold-reader verification are delegated to sub-agents defined under [`.claude/agents/`](../.claude/agents/). Main agent and sub-agents may run on different models: every agent self-identifies (§ Self-identification).
 >
@@ -694,13 +694,24 @@ python3 tools/run_record.py facts "$RUN_ID"      # prints the "- Facts (generate
 python3 tools/fetch_source.py --run "$RUN_ID" manifest > "work/${RUN_ID}/bodies.tsv"   # url, transport, size, text hash, time: the committed trace of every page read (the bodies stay ignored)
 ```
 
-Paste the printed facts line verbatim into the notes body (replace an earlier one), and state nothing about the fire's counts, ids or backlog that the line contradicts. Then run the full gate (`check_run.py "$RUN_ID"`): it FAILs `run-clock` when `completed` precedes any iteration or sub-agent `ended_at`, and WARNs `run-facts` when the pasted line differs from disk. A corrected duration past 24 h is explained in the notes, never trimmed.
+Paste the printed facts line verbatim into the notes body (replace an earlier one), and state nothing about the fire's counts, ids or backlog that the line contradicts.
+
+**Retrospective (MANDATORY, v4.30).** Every fire leaves its own account for the quality audit, which decides what to change:
+
+```bash
+python3 tools/retro.py template "$RUN_ID"   # retros/<date>/<run-id>.md: generated facts (durations, per-agent tokens, gate runs, probe counts) plus the sub-agents' retro blocks
+python3 tools/retro.py check "$RUN_ID"
+```
+
+Answer every section in a few plain lines from this fire's evidence ("None." is an answer): what went well, what needs improvement, what you would have liked to know from the start, what would make the setup better, what you are unsure about (a priority call, an inclusion, a drop, a fix the loop never re-verified: the audit re-judges each one), what cost the most tokens and resources, what took long, and how to run it cheaper at the same or better quality. Argue from the facts block and the files under `work/<run-id>/`, never from memory. Your own token use is not visible to you: estimate it from what you read (file sizes, repeated reads) and say it is an estimate. Turn each improvement you can support into one `suggestions:` record `{id: R<n>, area, target, problem, evidence, proposal, effect, confidence}`, with `area` one of research, sources, triage, composition, verification, gate, state, publish, tooling, prompt, cost, content, other, `effect` one or more of tokens, time, quality, recall, reliability, `evidence` a file, line or number from this fire, and `from: S2` when a sub-agent raised it. Fold the sub-agents' retro lines into your sections and suggestions where they hold. A fix this fire already shipped belongs in the run record's notes, not in a suggestion. The operator may later attach the session's usage report (`python3 tools/retro.py usage <run-id> --file <report>`).
+
+Then run the full gate (`check_run.py "$RUN_ID"`): it FAILs a missing or unanswered retrospective, it FAILs `run-clock` when `completed` precedes any iteration or sub-agent `ended_at`, and WARNs `run-facts` when the pasted line differs from disk. A corrected duration past 24 h is explained in the notes, never trimmed.
 
 **1. Stage specifics and commit.** Never `git add -A`. Stage `.claude/memory/` whenever memory was touched, and the whole `work/<run-id>/` directory (the operator's forensic surface):
 
 ```bash
 git add -u entries/            # every tracked entry this run updated, in its own date folder
-git add "entries/${RUN_DATE}/" "runs/${RUN_DATE}/" entities/registry.yaml \
+git add "entries/${RUN_DATE}/" "runs/${RUN_DATE}/" "retros/${RUN_DATE}/" entities/registry.yaml \
         state/cves_seen.json state/source_health.json state/coverage_backlog.md \
         sources/sources.json .claude/memory/ "work/${RUN_ID}/"
 git commit -m "run: ${RUN_ID}

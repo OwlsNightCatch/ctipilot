@@ -4,6 +4,29 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.30 — 2026-12-02 (run retrospectives)
+
+### Why
+
+The operator closes every fire by asking the agent the same questions: what went well and what needs improvement, what it would have liked to know from the start, what would make the setup better, what it is unsure about, what cost the most tokens and what took long, and how to run it cheaper at the same or better quality. The answers are good. The retrospective of the 2026-12-02 11:35Z fire named nine concrete improvements and six content calls it was unsure about. But they lived in a chat window: nothing committed them, nothing checked them against the fire's files, and nothing made the next audit decide them. Some of them are also wrong in useful ways. That retro blamed the gate's test suites for a slow gate, while the suites take about 2 of the gate's 17 seconds.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 6 step 0: every fire writes `retros/<date>/<run-id>.md` before the full gate. `python3 tools/retro.py template` generates the frontmatter's `facts` block from the run record and `work/<run-id>/` (duration, window and gap, entry counts, per-agent minutes, tokens, tool uses and web searches, verifier roles and verdicts, gate runs, probe counts) and folds in the sub-agents' retro notes. The agent answers eight required sections, the operator's questions, and turns each improvement it can support with evidence into a structured `suggestions:` record (`id`, `area`, `target`, `problem`, `evidence`, `proposal`, `effect`, `confidence`, optional `from`). Staging adds `retros/<date>/`.
+- `.claude/agents/cti-research.md`: the findings file carries a `retro:` block (friction, cost, suggestion). `.claude/agents/cti-verification.md`: the report closes with `## Retro`, at most three lines, never a finding.
+- `prompts/quality-audit.md` Phase 3 item 14: the audit runs `retro.py digest --since <window start> --prompt`, checks each open suggestion against the artefacts it cites, and decides it (adopted with the shipping version or commit, rejected with the evidence, deferred with a condition, or duplicate) with `retro.py dispose`. Every "unsure" item about published content becomes a truth-pass or re-sweep target or a watch item. The report gains a `Run retrospectives` section, and the audit writes its own retro through the shared Phase 6 step.
+- `tools/retro.py` (new, `template`, `refresh`, `check`, `digest`, `dispose`, `usage`) with `tools/test_retro.py`. Decisions append to `retros/dispositions/<by>.yaml`, one file per deciding run or session, so concurrent writers never share a file and the retro itself is never rewritten. `usage` attaches the operator's pasted usage report (cost, API and wall minutes, per-model tokens, web searches, agent shares).
+- `tools/check_run.py`: the full gate FAILs a v4.30+ intel or audit run without a well-formed, fully answered retro and WARNs a facts block that drifted from the run record (`--pre-verify` does not ask for it). `--all` checks every retro, WARNs a v4.30+ fire without one, and WARNs every suggestion undecided after 21 days.
+- `CLAUDE.md`, `docs/pipeline.md` (§ Run retrospectives), `docs/architecture.md`: the contract and the command. The run-record-per-fire invariant now reads run record and retrospective per fire.
+- Seed: `retros/2026-12-02/2026-12-02T1135Z-intel.md` carries that fire's own retrospective, the token trace of its session and the operator's usage report.
+
+### What stays
+
+- Run records stay immutable and keep their notes. A retro is the fire's opinion of itself and never a source for a reader-facing claim.
+- A suggestion changes nothing on its own. Fixes still ship through the versioning rule, and every hard invariant holds.
+
+---
+
 ## 4.29 — 2026-12-02 (entry paths from a tool, advisory F4s, feed and recipe reads)
 
 ### Why

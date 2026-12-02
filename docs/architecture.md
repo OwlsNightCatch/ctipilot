@@ -470,6 +470,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   sub-agents returned (their `.ended_at` marker) or stalled (60 minutes
   with no write under their name), and exits 3 after nine minutes so the
   main agent re-issues it instead of ending the turn.
+- [`tools/retro.py`](../tools/retro.py) — run retrospectives (v4.30):
+  `template` writes `retros/<date>/<run-id>.md` in Phase 6 step 0 with a
+  generated facts block and the sub-agents' retro notes; the main agent
+  answers the operator's standing questions and lists suggestions; the
+  quality audit reads `digest` and records a decision per suggestion with
+  `dispose` (`retros/dispositions/<by>.yaml`).
 - [`tools/claim_ledger.py`](../tools/claim_ledger.py) — Phase 5.7 helper:
   writes the exact claim scope each verifier pass answers for
   (`first` and `confirmation`: every claim, fresh reads; `post-fix`:

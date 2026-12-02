@@ -364,6 +364,12 @@ source_ledger:
   - { id: talos, tier: standard, attempted: true, transport: "probe+extract",
       horizon_hours: 143, in_horizon_items: 4, returned: 1, note: "2 off-scope on titles, 1 claimed_by: S3" }
   - { id: trellix, tier: standard, attempted: false, note: "listing surfaces no article hrefs on any transport" }
+# REQUIRED (v4.30): your retrospective of this sweep, one or two plain lines each, "none" where true.
+# The main agent folds it into the fire's retros/<date>/<run-id>.md, which the quality audit decides.
+retro:
+  friction: "what slowed or misled you: a recipe that failed, an unclear rule, a tool output you had to work around"
+  cost: "what spent the most calls or tokens, and whether it paid off in items"
+  suggestion: "one change to your brief, slice, tools or sources that makes the next sweep cheaper or better, with its evidence"
 ```
 
 S1 (and DR helpers on vulnerability items) also write a `cve_table:` list, `{cve, product, cvss, epss, kev, exploited, affected, fixed, type, vector, auth, source}`, read from structured fields (CSAF `product_status` and `remediations`, the vendor's version table), `fixed` vendor-verbatim per supported branch with end-of-life branches named as unfixed. It feeds the entry's `cves[]` and is never rendered.

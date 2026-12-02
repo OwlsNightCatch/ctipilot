@@ -242,6 +242,8 @@ Then `### Findings summary (machine-readable)`, a fenced YAML block identical to
   summary: "the PSIRT table gives 7.4.2 as the first fixed release on the 7.4 branch"
 ```
 
+Close the report with `## Retro` (v4.30): at most three plain lines on what in your scope file, brief, tools or page reads cost you the most or slowed you, and one change that would make the next pass cheaper at equal rigour, or "none". It feeds the fire's retrospective and never counts as a finding.
+
 `category` slugs: `broken-url` (F1), `generic-url` (F2), `claim-not-supported` (F3), `hallucinated-fact` (F4), `missing-citation` (F5), `strengthen-primary-source` (F6), `drop` (F7), `needs-more-research` (F8), `surface-contradiction` (F9), `missed-angle` (F10), `editorial-advisory` (F11), `single-source-flag-missing` (F12), `analytical-link-as-fact` (F13), `quantifier-without-source` (F14), `name-collision-unflagged` (F15), `org-triage` (F16), `classification` (F17), `action-item-discipline` (F18).
 
 ## Hard rules

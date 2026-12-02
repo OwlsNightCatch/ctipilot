@@ -59,6 +59,8 @@ attack/enterprise-attack.json  # pinned MITRE ATT&CK release (see § The ATT&CK 
 attack/README.md               # ATT&CK dataset contract + update procedure
 runs/YYYY-MM-DD/<run-id>.md    # one run record per fire: frontmatter = telemetry, body = verification notes
 runs/README.md                 # run-record contract pointer
+retros/YYYY-MM-DD/<run-id>.md  # one retrospective per intel fire and audit (v4.30, § Run retrospectives)
+retros/dispositions/<by>.yaml  # decisions on retro suggestions, one file per deciding run or session
 state/cves_seen.json           # flat fast-lookup CVE index (kept from v2)
 state/source_health.json       # source accessibility snapshots (kept from v2)
 state/warning_acknowledgments.json  # audit-reviewed ledger of settled-history check_run.py WARNs (v3.28)
@@ -1030,6 +1032,55 @@ verification:
       advisory: 0
       findings: []
 ---
+
+## Run retrospectives — `retros/YYYY-MM-DD/<run-id>.md` (v4.30)
+
+Every intel fire and every audit ends with the agent's own account of the
+fire, written in Phase 6 step 0 after the verifier loop and committed with
+the run. It answers the operator's standing questions as eight required
+`##` sections: what went well, what needs improvement, what the agent
+would have liked to know from the start, what would make the setup better,
+what it is unsure about, what cost the most tokens and resources, what took
+long, and how to run it cheaper at the same or better quality.
+
+The frontmatter carries `retro_of`, `run_kind`, `prompt_version`,
+`written_at`, a generated `facts` block (`tools/retro.py template` reads the
+run record and `work/<run-id>/`: duration, window and gap, entry counts,
+per-agent minutes, tokens, tool uses and web searches, verifier roles and
+verdicts, gate runs, probe counts), an optional `usage.operator` block the
+operator adds from the session's usage report (`retro.py usage`), and
+`suggestions[]`:
+
+```yaml
+suggestions:
+  - id: R1                      # R<n>, unique in the file
+    area: research              # research sources triage composition verification gate state publish tooling prompt cost content other
+    target: tools/plan_sweep.py # the file, phase or source it would change
+    problem: "…"                # one or two sentences
+    evidence: "…"               # a file, line or number from this fire
+    proposal: "…"
+    effect: [tokens, time]      # tokens time quality recall reliability
+    confidence: medium          # high medium low
+    from: S2                    # optional: the sub-agent that raised it
+```
+
+Research sub-agents add a `retro:` block (friction, cost, suggestion) to
+their findings file and verifiers close their report with `## Retro`;
+`template` folds both into a generated `## Sub-agent notes` section.
+
+A retro is the fire's claim about itself, not a change. The quality audit
+decides every suggestion (Phase 3 item 14): it checks the claim against the
+artefacts, then adopts it as a fix, rejects it with the evidence, defers it
+with a condition, or marks it a duplicate, recording the decision with
+`retro.py dispose`. Decisions are appended to
+`retros/dispositions/<by>.yaml`, one file per deciding run or session, so
+two writers never touch one file; the latest decision per suggestion wins
+and the retro file itself is never rewritten by a decision. `retro.py
+digest` lists what is open across retros, most-named targets first, and
+with `--prompt` prints a brief for an improvement agent. The gate FAILs a
+v4.30+ intel or audit run without a well-formed retro (full gate only, not
+`--pre-verify`), WARNs a facts block that drifted from the run record, and
+under `--all` WARNs every suggestion undecided after 21 days.
 
 ## Verification & coverage notes
 

@@ -43,6 +43,33 @@ def test_slug_defects_are_named():
     assert cr._slug_defect("2026-12-02/acme-gateway-flaw", "Acme Gateway: pre-auth RCE") is None
 
 
+def test_retro_required_from_v430_after_the_verifier_loop():
+    root = Path(tempfile.mkdtemp())
+    run_id = "2026-12-03T0355Z-intel"
+    try:
+        def gate(run, pre_verify=False):
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            cr.check_retro(run, run_id, root, pre_verify=pre_verify)
+            return list(cr.FAILS), list(cr.WARNS)
+        old = {"kind": "intel", "prompt_version": "v4.29"}
+        assert gate(old) == ([], [])
+        new = {"kind": "intel", "prompt_version": "v4.30"}
+        assert gate(new, pre_verify=True) == ([], [])
+        fails, _ = gate(new)
+        assert fails and "missing" in fails[0], fails
+        path = root / "retros" / "2026-12-03" / f"{run_id}.md"
+        path.parent.mkdir(parents=True)
+        path.write_text("---\nretro_of: " + run_id + "\nrun_kind: intel\nprompt_version: v4.30\n"
+                        "written_at: 2026-12-03T05:00:00Z\nfacts: {}\nsuggestions: []\n---\n\n"
+                        "## What went well\n\nTODO\n", encoding="utf-8")
+        fails, _ = gate(new)
+        assert any("unanswered" in f for f in fails) and any("missing" in f for f in fails), fails
+        assert gate({"kind": "triage", "prompt_version": "v4.30"}) == ([], [])
+    finally:
+        shutil.rmtree(root)
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 def test_extract_keeps_literal_angle_brackets():
     # 2026-10-18 audit: an AhnLab quote with "<FIRST 4 digits of UUID>" failed
     # because trafilatura's markdown went through the HTML tag stripper.
