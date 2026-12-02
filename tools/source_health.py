@@ -108,7 +108,7 @@ API_BRIDGE_CMD: dict[str, list[str]] = {
     "cisa-advisories": ["cisa", "feed", "https://www.cisa.gov/cybersecurity-advisories/all.xml", "3"],
     "cisa-news": ["cisa", "feed", "https://www.cisa.gov/news.xml", "3"],
     "cisa-directives": ["cisa", "page", "https://www.cisa.gov/news-events/directives"],
-    "ncsc-ch-security-hub": ["ncsc-csh", "recent", "1"],
+    "ncsc-ch-security-hub": ["ncsc-csh", "recent", "1", "--json"],
     "anssi-fr": ["cert-fr", "avis-recent", "1"],
     "cert-eu": ["cert-eu", "recent", "1"],
     "sec-disclosures-edgar": ["sec-edgar", "8k"],

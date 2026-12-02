@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.54 — 2026-12-02 (Adobe and the NCSC.ch security hub get line recipes and probes, and cited hub posts are watched for revisions)
+
+### Why
+
+The S1 transcript of the 20:49Z fire showed three avoidable costs on two sources the constituency leans on. Adobe has no feed, so the research agent fetched the bulletin collection's JSON and parsed it twice on the wrong keys before it found the bulletin rows. `ncsc-csh recent 30` printed every post whole, about 119K characters of JSON, four times the console cap, so the agent read it in slices and re-read it through grep. And 85 entries cite NCSC.ch security hub posts, yet the revision watch never saw a hub post change: the hub is a single-page app whose post URL returns the same shell for every id, so a revised exploitation status or a new CVE on a cited post went unnoticed.
+
+### What changed
+
+- `fetch_source.py adobe [N] [--days D] [--feed]` reads Adobe's bulletin collection and prints one line per bulletin, newest first: date, APSB id, product, priority, CVEs and the bulletin URL, with a head line that says what Priority 1 means and where a bulletin's per-CVE table lives. `--feed` prints the feed-shaped JSON the planner probes.
+- `fetch_source.py ncsc-csh recent [N]` now prints one line per post: created, id, title (with its revision date when the post was revised), exploitation status, CVEs and the primary reference. `--json` prints the former output with every post whole, `--feed` the dashboard listing in feed shape, where a revised post counts from its revision.
+- `plan_sweep.py` probes both through their `--feed` forms (`FEED_LISTINGS`), so a quiet Adobe or hub window is skipped and new items are counted like any feed.
+- `revision_watch.py` treats cited hub posts as living pages and reads each through its API record (a twin URL), and canonical JSON now splits a multi-line string field into lines (norm 3), so a revision diffs as the changed lines rather than one rewritten line. Snapshots taken under an earlier norm are still diffed under their own.
+- `claim_ledger.py` marks hub posts as living, so a verifier reads them fresh.
+- The source records for `adobe-psirt` and `ncsc-ch-security-hub` carry the new health commands, and `source_health.py` keeps checking the hub through `--json`.
+- The research agent's recipe line names `adobe` and the new `ncsc-csh recent` output, and its GitHub advisory note now says `extract` adds GitHub's advisory record where the API answers.
+
+### What stays
+
+Every hub post is still cited at its `#/posts/<id>` page and read whole with `ncsc-csh post <id>`. Adobe bulletins are still cited at their bulletin page, and a bulletin's per-CVE table is still read from its raw body. The revision watch's snapshot format, its partial-read handling for GitHub advisories and every verification and publishing rule are unchanged.
+
+---
+
 ## 4.53 — 2026-12-02 (a verifier pass closes in one call, reads each page once, and only one shard reads the run record)
 
 ### Why

@@ -178,6 +178,10 @@ def test_feedless_record_is_probed_through_its_sitemap():
     assert ps._probe_argv({"id": "y", "rss_url": "https://y.example/feed"}) == \
         ["feed", "https://y.example/feed", n]
     assert ps._probe_argv({"id": "z", "url": "https://z.example/blog"}) is None
+    # v4.54: a parsed listing recipe with feed-shaped --json is probed like a feed
+    assert ps._probe_argv({"id": "adobe-psirt", "health_cmd": ["adobe", "20"]}) == ["adobe", n, "--feed"]
+    assert ps._probe_argv({"id": "ncsc-ch-security-hub", "health_cmd": ["ncsc-csh", "recent", "1", "--json"]}) == \
+        ["ncsc-csh", "recent", n, "--feed"]
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
     feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
     assert ps.assess(rec, 48, NOW, {}, feed)["state"] == "quiet"

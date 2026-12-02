@@ -268,7 +268,8 @@ LIVING_RE = re.compile(
     r"cert-portal\.siemens|/productcert|/vuldb|/svd-\d|/tenable\.com/(?:security|plugins)|"
     r"/hpesb|/docs/display/|/faq|/security/vulnerabilit|msrc\.microsoft\.com|/update-guide|"
     r"access\.redhat\.com/(?:security/cve/|hydra/rest/securitydata/cve/)|ubuntu\.com/security/cve-|"
-    r"security-tracker\.debian\.org/tracker/|suse\.com/security/cve/)",
+    r"security-tracker\.debian\.org/tracker/|suse\.com/security/cve/|"
+    r"security-hub\.ncsc\.admin\.ch/#/posts/)",
     re.I)
 
 _PASSAGE_CHARS = 360

@@ -117,7 +117,19 @@ def _probe_argv(s: dict) -> list | None:
     if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "sitemap":
         argv = [str(a) for a in cmd]
         return argv[:2] + [str(PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
+    if isinstance(cmd, list) and cmd and str(cmd[0]) in FEED_LISTINGS:
+        # a parsed listing recipe that prints feed-shaped JSON (v4.54: Adobe's
+        # bulletin API was read by hand twice in the 2026-12-02 20:49Z fire,
+        # and NCSC.ch's listing printed every post whole)
+        return FEED_LISTINGS[str(cmd[0])](str(PROBE_ITEMS))
     return None
+
+
+# fetch_source.py listing recipes whose `--feed` prints `feed`'s item shape.
+FEED_LISTINGS = {
+    "adobe": lambda n: ["adobe", n, "--feed"],
+    "ncsc-csh": lambda n: ["ncsc-csh", "recent", n, "--feed"],
+}
 
 
 _DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

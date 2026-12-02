@@ -76,7 +76,10 @@ Usage:
     python3 tools/fetch_source.py jina-usage                         # token balance of every configured reader key — warns when new keys are needed
     python3 tools/fetch_source.py ncsc-csh list [N]                  # NCSC CSH public dashboard (last N TLP:CLEAR posts as JSON)
     python3 tools/fetch_source.py ncsc-csh post <ID>                 # one TLP:CLEAR post (Markdown body + metadata)
-    python3 tools/fetch_source.py ncsc-csh recent [N]                # combined: list + each post's full content (default 10)
+    python3 tools/fetch_source.py ncsc-csh recent [N]                # one line per post: created | id | title | exploitation | CVEs | primary ref (default 10)
+    python3 tools/fetch_source.py ncsc-csh recent [N] --json         # the listing with every post's full content (the pre-v4.54 output)
+    python3 tools/fetch_source.py ncsc-csh recent [N] --feed         # the dashboard listing in feed shape (the planner's probe)
+    python3 tools/fetch_source.py adobe [N] [--days D] [--feed]      # Adobe security bulletins, one line each, newest first (APSB id, product, date, title)
     python3 tools/fetch_source.py cisa-kev                           # full CISA KEV JSON catalog
     python3 tools/fetch_source.py cisa page <URL>                    # one cisa.gov page body (direct → r.jina.ai reader fallback; Akamai 403s a direct hit)
     python3 tools/fetch_source.py cisa feed <FEED-URL> [N]           # a cisa.gov RSS/Atom feed → {title, link} items (news.xml / all.xml / blog.xml / ics*.xml)
@@ -607,6 +610,59 @@ def ncsc_post(post_id: int) -> dict[str, Any]:
     # Synthesise the canonical detail URL the brief should cite.
     data["citation_url"] = f"{NCSC_CSH_BASE}/#/posts/{int(post_id)}"
     return data
+
+
+_CSH_EXPLOIT_RE = re.compile(r"exploitation status\**\s*:?\s*\**\s*:?\s*([^\n]+)", re.I)
+_CSH_URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
+
+
+def ncsc_lines(doc: dict) -> list[str]:
+    """`ncsc-csh recent` as one line per post (v4.54: thirty posts printed
+    whole were 119 K characters, four times the console, so every agent's
+    first read of the home CERT overflowed): created, id, title, the post's
+    exploitation status line, its CVE ids and its primary reference."""
+    posts = [p for p in doc.get("posts") or [] if isinstance(p, dict)]
+    out = [f"# ncsc-csh: {len(posts)} post(s), newest first (created | id | title | exploitation | CVEs | "
+           f"primary reference). Cite {NCSC_CSH_BASE}/#/posts/<id>. `ncsc-csh post <id>` prints one post "
+           "whole, `recent N --json` all of them."]
+    for p in sorted(posts, key=lambda x: str(x.get("created") or ""), reverse=True):
+        if p.get("error"):
+            out.append(f"? | {p.get('id')} | read failed: {str(p['error'])[:120]}")
+            continue
+        content = str(p.get("content") or "")
+        m = _CSH_EXPLOIT_RE.search(content)
+        exploit = m.group(1).strip(" *") if m else "not stated"
+        cves = list(dict.fromkeys(re.findall(r"CVE-\d{4}-\d{4,}", content + " " + str(p.get("title") or ""))))
+        refs = content.split("REFERENCES", 1)[-1] if "REFERENCES" in content else content
+        primary = refs.split("Primary:", 1)[-1] if "Primary:" in refs else refs
+        url = next(iter(_CSH_URL_RE.findall(primary)), "none")
+        hist = [h for h in p.get("history") or [] if isinstance(h, dict)]
+        when = str(p.get("created") or "")[:16] + ("Z" if p.get("created") else "")
+        upd = (f" (revised {str(hist[-1].get('timestamp') or '')[:10]})"
+               if len(hist) > 1 and str(hist[-1].get("timestamp") or "")[:10] != str(p.get("created") or "")[:10]
+               else "")
+        shown = ", ".join(cves[:6]) + (f", … {len(cves) - 6} more" if len(cves) > 6 else "")
+        out.append(f"{when} | {p.get('id')} | {' '.join(str(p.get('title') or '').split())}{upd} | "
+                   f"exploitation: {exploit} | CVEs: {shown or 'none'} | {url}")
+    return out
+
+
+def ncsc_feed(listing: list) -> dict:
+    """The dashboard listing in `feed`'s JSON shape, which the planner's probe
+    reads (one request, no post bodies)."""
+    items = []
+    for i in listing:
+        if not isinstance(i, dict) or not i.get("id"):
+            continue
+        created, changed = str(i.get("created") or ""), str(i.get("lastChange") or "")
+        revised = changed[:10] > created[:10]
+        # A revised post (an exploitation status added weeks later) counts from
+        # its revision, so the probe shows it inside the window it changed in.
+        items.append({"title": " ".join(str(i.get("title") or "").split())
+                      + (f" (revised {changed[:10]})" if revised else ""),
+                      "link": f"{NCSC_CSH_BASE}/#/posts/{int(i['id'])}",
+                      "published": changed if revised else created})
+    return {"source": f"{NCSC_CSH_BASE}/#/dashboard", "items": items}
 
 
 def ncsc_recent(page_size: int = 10) -> dict[str, Any]:
@@ -2178,6 +2234,58 @@ _BSI_WID_RE = re.compile(r"^WID-SEC-(\d{4})-(\d{1,5})$")
 
 def bsi_rss() -> str:
     return fetch_text(BSI_RSS_URL, accept="application/rss+xml, application/xml, */*;q=0.5")
+
+
+ADOBE_BULLETINS = ("https://www.adobe.com/chimera-api/collection?originSelection=hawks&contentTypeTags="
+                   "caas:content-type/documentation&collectionTags=caas:trust-center/security-bulletin"
+                   "&language=en&country=us&size=250&draft=false")
+
+
+def adobe_bulletins(doc: dict) -> list[dict]:
+    """Adobe's security bulletins from the Trust Center's card API, newest
+    first: {date, apsb, product, priority, cves, url}. `cardDate` is the
+    publication date (`modifiedDate` was bulk-rewritten on 2026-09-30), and
+    the API returns the cards in no date order (v4.54: S1 parsed the JSON by
+    hand twice in the 2026-12-02 20:49Z fire, once on the wrong keys)."""
+    rows = []
+    for c in doc.get("cards") or []:
+        ca = c.get("contentArea") or {}
+        url = ca.get("url") or c.get("ctaLink") or ""
+        prio = re.search(r"Priority\s*(\d)", str(ca.get("description") or ""))
+        rows.append({"date": str(c.get("cardDate") or c.get("createdDate") or "")[:10],
+                     "apsb": str(ca.get("title") or "").strip(),
+                     "product": str(ca.get("detailText") or "").rsplit("/", 1)[-1].replace("adobe-", ""),
+                     "priority": int(prio.group(1)) if prio else None,
+                     "cves": re.findall(r"CVE-\d{4}-\d{4,}", str((c.get("search") or {}).get("search") or "")),
+                     "url": url})
+    rows.sort(key=lambda r: (r["date"], r["apsb"]), reverse=True)
+    return rows
+
+
+def adobe_lines(rows: list[dict], count: int = 20, days: int | None = None,
+                now: datetime | None = None) -> list[str]:
+    now = now or datetime.now(timezone.utc)
+    cut = (now - timedelta(days=days)).strftime("%Y-%m-%d") if days else ""
+    keep = [r for r in rows if r["date"] >= cut][:count]
+    head = (f"# adobe: {len(keep)} of {len(rows)} bulletin(s)" + (f" in the last {days} day(s)" if days else "")
+            + ", newest first (date | APSB id | product | priority | CVEs | bulletin). Priority 1 means "
+            "Adobe sees the flaws targeted, or at higher risk of being targeted, in the wild. A bulletin's "
+            "per-CVE table is in its page's raw body: `url <bulletin> --direct`, extract drops it.")
+    out = [head]
+    for r in keep:
+        cves = r["cves"]
+        shown = ", ".join(cves[:6]) + (f", … {len(cves) - 6} more" if len(cves) > 6 else "")
+        out.append(f"{r['date']} | {r['apsb']} | {r['product']} | Priority {r['priority'] or '?'} | "
+                   f"{len(cves)} CVE(s): {shown or 'none listed'} | {r['url']}")
+    return out
+
+
+def adobe_feed(rows: list[dict], count: int) -> dict:
+    """The bulletins in `feed`'s JSON shape, which the planner's probe reads."""
+    return {"source": ADOBE_BULLETINS, "items": [
+        {"title": f"{r['apsb']} {r['product']} (Priority {r['priority'] or '?'}, {len(r['cves'])} CVEs)",
+         "link": r["url"], "published": f"{r['date']}T00:00:00Z" if r["date"] else ""}
+        for r in rows[:count]]}
 
 
 def bsi_rss_lines(xml_text: str, hours: float | None = None, now: datetime | None = None) -> list[str]:
@@ -4377,8 +4485,12 @@ def main(argv: list[str]) -> int:
     p_csh_list.add_argument("count", type=int, nargs="?", default=20)
     p_csh_post = csh_sub.add_parser("post", help="one post by ID")
     p_csh_post.add_argument("id", type=int)
-    p_csh_recent = csh_sub.add_parser("recent", help="list + full content of each (combined)")
+    p_csh_recent = csh_sub.add_parser("recent", help="one line per post: created | id | title | exploitation | "
+                                      "CVEs | primary reference (--json: every post whole)")
     p_csh_recent.add_argument("count", type=int, nargs="?", default=10)
+    p_csh_recent.add_argument("--json", action="store_true", help="the listing with each post's full content")
+    p_csh_recent.add_argument("--feed", action="store_true",
+                              help="feed-shaped JSON from the listing alone (the planner's probe)")
 
     p_cisa = sub.add_parser("cisa-kev", help="CISA Known Exploited Vulnerabilities catalog (JSON)")
 
@@ -4408,6 +4520,11 @@ def main(argv: list[str]) -> int:
     p_euvd_win.add_argument("--min-score", type=float, default=9.0)
     p_euvd_win.add_argument("--json", action="store_true", help="the structured rows instead of one line each")
 
+    p_adobe = sub.add_parser("adobe", help="Adobe security bulletins, one line each, newest first "
+                             "(date | APSB id | product | priority | CVEs | bulletin)")
+    p_adobe.add_argument("count", nargs="?", type=int, default=20)
+    p_adobe.add_argument("--days", type=int, default=None, help="only bulletins of the last N days")
+    p_adobe.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_bsi = sub.add_parser("bsi-rss", help="BSI cert-bund WID-SEC advisories, one line each (time | id | title)")
     p_bsi.add_argument("--hours", type=float, default=None, help="only the items of the last N hours")
     p_bsi.add_argument("--xml", action="store_true", help="the raw RSS XML instead")
@@ -4619,7 +4736,13 @@ def main(argv: list[str]) -> int:
             elif args.csh_cmd == "post":
                 json.dump(ncsc_post(args.id), sys.stdout, indent=2)
             elif args.csh_cmd == "recent":
-                json.dump(ncsc_recent(args.count), sys.stdout, indent=2)
+                if args.feed:
+                    json.dump(ncsc_feed(ncsc_list(page_size=args.count)), sys.stdout, indent=1)
+                elif args.json:
+                    json.dump(ncsc_recent(args.count), sys.stdout, indent=2)
+                else:
+                    print("\n".join(ncsc_lines(ncsc_recent(args.count))))
+                    return 0
             sys.stdout.write("\n")
             return 0
         if args.cmd == "cisa-kev":
@@ -4664,6 +4787,18 @@ def main(argv: list[str]) -> int:
                 else:
                     sys.stdout.write("\n".join(euvd_lines(doc)))
             sys.stdout.write("\n")
+            return 0
+        if args.cmd == "adobe":
+            code, body, _ = fetch(ADOBE_BULLETINS, accept="application/json")
+            if code != 200:
+                print(_http_error(code, ADOBE_BULLETINS, body), file=sys.stderr)
+                return 1
+            rows = adobe_bulletins(json.loads(body))
+            if args.feed:
+                json.dump(adobe_feed(rows, args.count), sys.stdout, indent=1)
+                sys.stdout.write("\n")
+            else:
+                print("\n".join(adobe_lines(rows, args.count, args.days)))
             return 0
         if args.cmd == "bsi-rss":
             raw = bsi_rss()

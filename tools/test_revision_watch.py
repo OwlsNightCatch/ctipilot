@@ -252,6 +252,30 @@ def test_a_github_advisory_without_its_api_record_is_partial_not_revised():
         "only GitHub advisories carry the API record"
 
 
+def test_ncsc_hub_posts_are_watched_through_their_api_record():
+    root = _store()
+    csh = "https://security-hub.ncsc.admin.ch/#/posts/13093"
+    _entry(root, "2026-11-30", "cisco-expressway", "2026-11-30T04:00:00Z", [csh])
+    assert csh in rw.active_pages(datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc), 14), "a hub post is living"
+    assert rw.read_url(csh) == "https://security-hub.ncsc.admin.ch/api/v1/posts/13093/details"
+    body = "\n".join(["##### SEVERITY AND IMPACT:", "- **Current exploitation status**: UNKNOWN"]
+                     + [f"- Affected line {i}" for i in range(40)])
+    rec = lambda b, hist: json.dumps({"id": 13093, "title": "Cisco", "content": b, "history": hist})
+    one = [{"timestamp": "2026-10-22T12:53:01Z", "type": "Published"}]
+    old = rec(body, one)
+    new = rec(body.replace("UNKNOWN", "Actively Exploited"), one + [{"timestamp": "2026-11-23T08:00:00Z",
+                                                                      "type": "Updated"}])
+    d = rw.diff(rw.fingerprint(old, "2026-12-01T04:00:00Z"), new)
+    assert "- **Current exploitation status**: Actively Exploited" in d["added"], d["added"]
+    assert d["removed"] >= 1, d
+    assert len(d["added"]) <= 6, ("the revised line shows as itself, not the body rewritten", d["added"])
+    # a norm-2 snapshot of the same record diffs the old way: no change by itself
+    two = rw.fingerprint(old, "2026-12-01T04:00:00Z")
+    two["lines"] = " ".join(dict.fromkeys(rw.line_hash(x) for x in rw.normalise(old, 2)))
+    two["norm"], two["sha"] = 2, rw.fingerprint_sha(old, 2)
+    assert rw.diff(two, old)["added"] == [] and rw.diff(two, old)["removed"] == 0
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

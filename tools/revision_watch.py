@@ -83,7 +83,7 @@ _TOKENS = [
 _TOKENS_V2 = _TOKENS + [
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
 ]
-NORM = 2
+NORM = 3  # 3 (v4.54): multi-line JSON string fields split into lines (_canon)
 # GitHub advisories (v4.53): `extract` opens the body with the advisory record
 # from GitHub's API (severity, CVSS vector, affected and patched ranges). The
 # API allows 60 unauthenticated calls an hour, and a read past the limit comes
@@ -126,18 +126,29 @@ def _dt(value) -> datetime | None:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
-def _canon(text: str) -> str:
+def _canon(text: str, norm: int = NORM) -> str:
     """A JSON body (a CSAF document, an API record) pretty-printed with sorted
-    keys, so one changed field is one changed line; anything else as is."""
+    keys, so one changed field is one changed line; anything else as is.
+    From `norm` 3 (v4.54) a top-level string field that holds several lines
+    (an NCSC.ch post's Markdown body) prints as those lines, so a revised
+    exploitation line shows as itself, not as the whole body rewritten."""
     body = text
     if body.startswith("<!-- "):
         body = body.partition("\n")[2]
     stripped = body.strip()
     if stripped[:1] in "{[":
         try:
-            return json.dumps(json.loads(stripped), indent=1, sort_keys=True, ensure_ascii=False)
+            doc = json.loads(stripped)
         except ValueError:
-            pass
+            return text
+        if norm >= 3 and isinstance(doc, dict):
+            multi = {k: v for k, v in doc.items() if isinstance(v, str) and "\n" in v}
+            rest = {k: v for k, v in doc.items() if k not in multi}
+            out = json.dumps(rest, indent=1, sort_keys=True, ensure_ascii=False)
+            for k in sorted(multi):
+                out += f"\n{k}:\n" + multi[k]
+            return out
+        return json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False)
     return text
 
 
@@ -147,7 +158,7 @@ def normalise(text: str, norm: int = NORM) -> list[str]:
     comment too. `norm` 1 is the scrubbing of snapshots written before v4.52."""
     out = []
     tokens = _TOKENS_V2 if norm >= 2 else _TOKENS
-    for raw in _canon(text).splitlines():
+    for raw in _canon(text, norm).splitlines():
         line = " ".join(raw.split())
         for rx, repl in tokens:
             line = rx.sub(repl, line)
@@ -317,6 +328,11 @@ _TWINS = [
     (re.compile(r"^https://msrc\.microsoft\.com/update-guide/(?:[a-z]{2}-[A-Z]{2}/)?(?:vulnerability|advisory)/"
                 r"(CVE-\d{4}-\d+)/?$", re.I),
      lambda m: f"https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/{m[1].upper()}",
+     ["url", "--direct"]),
+    # v4.54: an NCSC.ch Cyber Security Hub post (85 entries cite one) is a
+    # script shell. Its API record carries the body and the revision history.
+    (re.compile(r"^https://security-hub\.ncsc\.admin\.ch/#/posts/(\d+)/?$"),
+     lambda m: f"https://security-hub.ncsc.admin.ch/api/v1/posts/{m[1]}/details",
      ["url", "--direct"]),
 ]
 

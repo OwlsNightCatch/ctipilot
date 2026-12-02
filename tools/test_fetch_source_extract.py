@@ -197,6 +197,52 @@ def test_grep_windows_long_lines_and_reads_raw_html_as_text():
     assert "9.0 | 9.0.2.0300 |" in text, text
 
 
+def test_adobe_bulletins_are_sorted_by_card_date_and_feed_shaped():
+    from datetime import datetime as _dt, timezone as _tz
+    card = lambda apsb, prod, date, prio, cves: {
+        "contentArea": {"title": apsb, "detailText": f"caas:mnemonics/{prod}", "description": f"Priority {prio} Security update",
+                        "url": f"https://www.adobe.com/trust/security/products/{prod}/{apsb.lower()}"},
+        "search": {"search": " ".join(cves)}, "cardDate": f"{date}T00:00:00.000Z", "modifiedDate": "2026-09-30T15:15:11.000Z"}
+    doc = {"cards": [card("APSB26-01", "dreamweaver", "2026-01-13", 3, ["CVE-2026-21267"]),
+                     card("APSB26-208", "animate", "2026-11-19", 1, ["CVE-2026-121284"]),
+                     card("APSB26-194", "adobe-campaign", "2026-11-24", 2, [f"CVE-2026-12{i:04d}" for i in range(8)])]}
+    rows = fs.adobe_bulletins(doc)
+    assert [r["apsb"] for r in rows] == ["APSB26-194", "APSB26-208", "APSB26-01"], rows
+    assert rows[0]["product"] == "campaign" and rows[1]["priority"] == 1, rows
+    lines = fs.adobe_lines(rows, 20, days=14, now=_dt(2026, 12, 2, tzinfo=_tz.utc))
+    assert lines[0].startswith("# adobe: 2 of 3 bulletin(s) in the last 14 day(s)"), lines
+    assert lines[1].startswith("2026-11-24 | APSB26-194 | campaign | Priority 2 | 8 CVE(s): ") and "… 2 more" in lines[1], lines
+    feed = fs.adobe_feed(rows, 2)
+    assert feed["items"][1] == {"title": "APSB26-208 animate (Priority 1, 1 CVEs)",
+                                "link": "https://www.adobe.com/trust/security/products/animate/apsb26-208",
+                                "published": "2026-11-19T00:00:00Z"}, feed
+
+
+def test_ncsc_csh_recent_prints_one_line_per_post_and_a_probe_feed():
+    content = ("##### SEVERITY AND IMPACT:\n- **Current exploitation status**: Actively Exploited\n\n"
+               "##### CVEs IN THIS ADVISORY:\n- CVE-2026-125812 CVSS3.1: 9.8\n\n##### REFERENCES:\nPrimary:\n"
+               "- Source Advisory: https://vendor.example/advisory/1\n\nSupporting:\n- News: https://news.example/x\n")
+    doc = {"posts": [
+        {"id": 13093, "created": "2026-10-22T12:53:01Z", "title": "[Advisory] Cisco: Expressway",
+         "history": [{"timestamp": "2026-10-22T12:53:01Z"}, {"timestamp": "2026-11-23T08:00:00Z"}],
+         "content": "- Current exploitation status: Exploited\nhttps://cisco.example/sa"},
+        {"id": 13279, "created": "2026-12-01T15:11:43.97Z", "title": "[Advisory] WP Rocket (CVE-2026-125812)",
+         "history": [{"timestamp": "2026-12-01T15:11:43.97Z"}], "content": content}]}
+    lines = fs.ncsc_lines(doc)
+    assert lines[0].startswith("# ncsc-csh: 2 post(s), newest first"), lines
+    assert lines[1] == ("2026-12-01T15:11Z | 13279 | [Advisory] WP Rocket (CVE-2026-125812) | exploitation: "
+                        "Actively Exploited | CVEs: CVE-2026-125812 | https://vendor.example/advisory/1"), lines[1]
+    assert "(revised 2026-11-23)" in lines[2] and "exploitation: Exploited" in lines[2], lines[2]
+    feed = fs.ncsc_feed([{"id": 13093, "created": "2026-10-22T12:53:01Z", "lastChange": "2026-11-23T08:00:00Z",
+                          "title": "[Advisory] Cisco: Expressway"},
+                         {"id": 13279, "created": "2026-12-01T15:11:43Z", "lastChange": "2026-12-01T15:11:43Z",
+                          "title": "[Advisory] WP Rocket"}])
+    assert feed["items"][0] == {"title": "[Advisory] Cisco: Expressway (revised 2026-11-23)",
+                                "link": "https://security-hub.ncsc.admin.ch/#/posts/13093",
+                                "published": "2026-11-23T08:00:00Z"}, feed
+    assert feed["items"][1]["published"] == "2026-12-01T15:11:43Z", feed
+
+
 def test_a_github_api_limit_answer_is_retried_once():
     calls = []
 
