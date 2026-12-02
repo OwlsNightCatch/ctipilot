@@ -1,6 +1,6 @@
 # CTI Quality Audit: Master Prompt
 
-> **Prompt version:** v4.42: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
+> **Prompt version:** v4.43: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, fired **on an operator-chosen cadence** (typically weekly, recommended after the day's intel fires, the prompt is schedule-agnostic and self-healing: the window is always the gap since the previous full audit). Same delegation model as the intel run: the main agent owns diffing, root-causing, fixing and publishing. Bulk source fetching runs in sub-agents.
 >
@@ -197,7 +197,7 @@ Empty sections state "none found": the absence is a result. **Counts are generat
 **`Read prompts/cti-run.md` now** (Phases 5, 5.5, 5.7, 6, 7) and execute them with this run's `RUN_ID`: state lifecycle only where recovered entries touched it, the full gate (`check_run.py "$RUN_ID" --pre-verify`) at exit 0 before the first verifier spawn, the verifier loop with its roles and decision rules, the publishing chain. The audit's readings:
 
 - **Scope of the closing loop.** `claim_ledger.py` (with `base.sha`) lists the run's recovered entries whole, **the claims this fire changed on every entry it appended a changelog record to** (new sections, changed fields, changed sentences), the run record, and **the audit report**: the report makes checkable claims about published files, records and state, and a cold reader confirms they hold on disk (the 07-11 audit's own iteration 1 caught a claimed repair-log entry that was not there). Shard per § Session budget item 3.
-- **`(pre-existing)` findings.** The verifier reads each updated entry whole for context and labels a defect in text this fire did not change `(pre-existing)`. It is advisory (`run_record.py verification ingest` counts it so), goes to the report's carry-forward for the next audit's truth pass, and is never fixed in this loop, except an F4 (a pre-existing fact no source supports), which is fixed this fire.
+- **`(pre-existing)` findings.** The verifier reads each updated entry's current state for context (`entry_record.py review`: the frontmatter, main analysis and newest section whole, the untouched history folded) and labels a defect in text this fire did not change `(pre-existing)`. Folded history is the next truth pass's ground, not this loop's. It is advisory (`run_record.py verification ingest` counts it so), goes to the report's carry-forward for the next audit's truth pass, and is never fixed in this loop, except an F4 (a pre-existing fact no source supports), which is fixed this fire.
 - **Confirm before you reverse** applies to verifier findings exactly as to truth-pass findings (Phase 4).
 - **Budget.** Log every verifier spawn in `budget.tsv`. A spent budget ends the loop on the fail-open path (§ Session budget item 4).
 

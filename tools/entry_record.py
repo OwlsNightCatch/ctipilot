@@ -27,6 +27,10 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     # headroom against the main-analysis bound, lengths of title and headline
     python3 tools/entry_record.py outline <entry-id>
 
+    # an updated entry for review: current state and this fire's changes whole,
+    # untouched history (earlier records, evidence, sections) folded to a line
+    python3 tools/entry_record.py review <entry-id> --run-id <run-id> [--base <ref>]   # base: the fire's base.sha
+
 `--summary TEXT` may replace `--summary-file`. The record's `at` is the current
 UTC second, waiting out a clash with the previous record (`--at` overrides it,
 for tests and same-minute retries). `updated_at` moves only for a non-internal
@@ -360,6 +364,129 @@ def outline(root: Path, entry_id: str) -> str:
     return "\n".join(out)
 
 
+COLLAPSE_KEYS = ("updates", "evidence")
+_TOP_KEY_RE = re.compile(r"^[A-Za-z_][\w-]*:")
+
+
+def _numbered(lines: list[str], start: int, end: int) -> list[str]:
+    return [f"{i + 1:>5}  {lines[i]}" for i in range(start, end)]
+
+
+def _list_items(lines: list[str], start: int, end: int) -> list[tuple[int, int]]:
+    """The (first, end) line ranges of a top-level YAML block list's items."""
+    heads = [i for i in range(start, end) if lines[i].startswith("  - ") or lines[i] == "  -"]
+    return [(h, heads[k + 1] if k + 1 < len(heads) else end) for k, h in enumerate(heads)]
+
+
+def _fm_blocks(lines: list[str], fm_end: int) -> list[tuple[str, int, int]]:
+    keys = [i for i in range(1, fm_end) if _TOP_KEY_RE.match(lines[i])]
+    return [(lines[i].split(":", 1)[0], i, keys[k + 1] if k + 1 < len(keys) else fm_end)
+            for k, i in enumerate(keys)]
+
+
+def _items_text(lines: list[str], start: int, end: int) -> set[str]:
+    return {"\n".join(lines[a:b]).strip() for a, b in _list_items(lines, start, end)}
+
+
+def _record_line(text: str) -> str:
+    """One `updates[]` record as `<at> <type>[ internal]: <summary>` on one line."""
+    try:
+        rec = cm.parse_yaml_subset("r:\n" + text + "\n").get("r") or [{}]
+        rec = rec[0] if isinstance(rec, list) and rec else {}
+    except Exception:  # noqa: BLE001
+        rec = {}
+    if not isinstance(rec, dict) or not rec.get("at"):
+        return " ".join(text.split())[:300]
+    return (f"{rec.get('at')} {rec.get('type')}{' internal' if rec.get('internal') else ''}: "
+            + " ".join(str(rec.get("summary") or "").split()))
+
+
+def review_base(root: Path, run_id: str) -> str:
+    """The commit a fire started from (`work/<run-id>/base.sha`, both routines
+    write it in Phase 0), else HEAD."""
+    f = root / "work" / run_id / "base.sha"
+    try:
+        sha = f.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "HEAD"
+    return sha if re.fullmatch(r"[0-9a-f]{7,40}", sha) else "HEAD"
+
+
+def review(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> str:
+    """An updated entry as a reviewer needs it (v4.43): the current state whole
+    (every frontmatter key, the main analysis, the newest section) and what
+    changed since `base`, with the history the run did not touch collapsed to
+    one line each: earlier `updates[]` records, `evidence[]` records already at
+    `base`, and earlier sections identical to `base`. Lines carry their file
+    numbers, so a collapsed part is one `Read` with offset away."""
+    path = entry_path(root, entry_id)
+    rel = path.relative_to(root).as_posix()
+    lines = path.read_text(encoding="utf-8").splitlines()
+    show = subprocess.run(["git", "show", f"{base}:{rel}"], capture_output=True, text=True,
+                          cwd=root, timeout=15)
+    if show.returncode != 0:
+        return "\n".join([f"# review {rel}: not at {base} (a new entry), shown whole"]
+                         + _numbered(lines, 0, len(lines)))
+    blines = show.stdout.splitlines()
+    fm_end = next(i for i, ln in enumerate(lines) if i > 0 and ln == "---")
+    bfm_end = next(i for i, ln in enumerate(blines) if i > 0 and ln == "---")
+    bblocks = {k: (a, b) for k, a, b in _fm_blocks(blines, bfm_end)}
+    out, notes = [], []
+    out += _numbered(lines, 0, 1)
+    for key, a, b in _fm_blocks(lines, fm_end):
+        items = _list_items(lines, a + 1, b) if key in COLLAPSE_KEYS else []
+        if not items:
+            out += _numbered(lines, a, b)
+            continue
+        old = _items_text(blines, *bblocks[key]) if key in bblocks else set()
+        out += _numbered(lines, a, items[0][0])
+        hidden: list[tuple[int, int]] = []
+        collapsed = 0
+        for x, y in items:
+            text = "\n".join(lines[x:y]).strip()
+            own = key == "updates" and re.search(rf"^\s*run_id:\s*\"?{re.escape(run_id)}\"?\s*$",
+                                                 text, re.M)
+            if text in old and not own:
+                collapsed += 1
+                if key == "updates":
+                    # The entry's history in brief: what each earlier record said it changed.
+                    out.append(f"{x + 1:>5}  … {_record_line(chr(10).join(lines[x:y]))}")
+                    continue
+                hidden.append((x, y))
+                continue
+            if hidden:
+                out.append(f"        … {len(hidden)} {key} record(s) unchanged since {base}, "
+                           f"lines {hidden[0][0] + 1}-{hidden[-1][1]}")
+                hidden = []
+            out += _numbered(lines, x, y)
+        if hidden:
+            out.append(f"        … {len(hidden)} {key} record(s) unchanged since {base}, "
+                       f"lines {hidden[0][0] + 1}-{hidden[-1][1]}")
+        notes.append(f"{key} {collapsed}/{len(items)}")
+    out += _numbered(lines, fm_end, fm_end + 1)
+
+    def sections(ls: list[str], start: int) -> list[tuple[str, int, int]]:
+        heads = [i for i in range(start, len(ls)) if cm.UPDATE_HEADING_RE.match(ls[i])]
+        return [(ls[h], h, heads[k + 1] if k + 1 < len(heads) else len(ls)) for k, h in enumerate(heads)]
+
+    secs = sections(lines, fm_end + 1)
+    bsecs = {h: "\n".join(blines[a:b]).strip() for h, a, b in sections(blines, bfm_end + 1)}
+    out += _numbered(lines, fm_end + 1, secs[0][1] if secs else len(lines))
+    folded = 0
+    for k, (head, a, b) in enumerate(secs):
+        text = "\n".join(lines[a:b]).strip()
+        if k < len(secs) - 1 and bsecs.get(head) == text:
+            folded += 1
+            words = _words("\n".join(lines[a + 1:b]))
+            out.append(f"{a + 1:>5}  {head}   … unchanged since {base}, {words} words, lines {a + 1}-{b}")
+            continue
+        out += _numbered(lines, a, b)
+    notes.append(f"sections {folded}/{len(secs)}")
+    head = (f"# review {rel} against {base} for {run_id}: current state and every change whole; "
+            f"collapsed: {', '.join(notes)} (Read the file at those lines for any of them)")
+    return "\n".join([head] + out)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
@@ -388,6 +515,10 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--base", default="HEAD")
     o = sub.add_parser("outline", help="line-numbered paragraph map with word headroom")
     o.add_argument("entry")
+    rv = sub.add_parser("review", help="an updated entry's current state and changes, history collapsed")
+    rv.add_argument("entry")
+    rv.add_argument("--run-id", required=True)
+    rv.add_argument("--base", default=None, help="default: work/<run-id>/base.sha, else HEAD")
     pth = sub.add_parser("path", help="the entries/<date>/<slug>.md path of a new entry")
     pth.add_argument("title")
     pth.add_argument("--date", required=True, help="discovered_at's UTC date, YYYY-MM-DD")
@@ -399,6 +530,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "outline":
             print(outline(root, args.entry))
+            return 0
+        if args.cmd == "review":
+            print(review(root, args.entry, args.run_id, args.base or review_base(root, args.run_id)))
             return 0
         if args.cmd == "add":
             summary = read_summary(args)

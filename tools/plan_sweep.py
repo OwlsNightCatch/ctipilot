@@ -486,7 +486,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                               "window: take each one's date from its page before triaging"
                               if state == "undated" else f"{len(items)} unseen in-window item(s)")
                            + (f", {seen} already cited" if seen else "")
-                           + (f", {tri} triaged and dropped by an earlier fire" if tri else "")
+                           + (f", {tri} triaged and dropped by an earlier fire (`--items {r['id']}` lists them)"
+                              if tri else "")
                            + (f" — {pr['note']}" if pr.get("note") else "")
                            + (" (read from the sitemap: titles are URL slugs and dates its lastmod, "
                               "so a re-saved old post can show as new; never cite that date)"
@@ -498,7 +499,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 for i in items[:shown]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
                 if len(items) > shown:
-                    out.append(f"  - … {len(items) - shown} more in work/<run-id>/probe.json")
+                    out.append(f"  - … {len(items) - shown} more: `python3 tools/plan_sweep.py "
+                               f"<run-id> --items {r['id']}`")
             else:
                 out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:160]}"
                                                  if pr.get('error') or pr.get('newest') else ""))
@@ -573,6 +575,33 @@ def attempted(run_id: str, domain: str) -> list:
     return sorted(set(ids))
 
 
+def probe_items(run_id: str, ids: list[str]) -> str:
+    """Every probed item of the named records, with what the slice leaves out:
+    items past the slice's first twelve, and the ones an entry cites (`seen`)
+    or an earlier fire triaged (`triaged`), each with the fire that did (v4.43:
+    research agents wrote ad hoc Python against probe.json for this)."""
+    path = ROOT / "work" / run_id / "probe.json"
+    try:
+        probes = json.loads(path.read_text(encoding="utf-8")).get("probes") or {}
+    except (OSError, ValueError) as exc:
+        return f"probe.json unreadable: {exc}\n"
+    out = []
+    for sid in ids:
+        pr = probes.get(sid)
+        if not pr:
+            out.append(f"## {sid}: not probed this fire")
+            continue
+        items = pr.get("items") or []
+        out.append(f"## {sid}: {pr.get('state')}, {len(items)} item(s)"
+                   + (f" via {pr['via']}" if pr.get("via") else "")
+                   + (f" — {pr['note']}" if pr.get("note") else ""))
+        for i in items:
+            mark = (f" [seen in {i['seen_in']}]" if i.get("seen_in")
+                    else f" [triaged in {i['triaged_in']}]" if i.get("triaged_in") else "")
+            out.append(f"  - {str(i.get('published') or '')[:16]} {i.get('title')} <{i.get('link')}>{mark}")
+    return "\n".join(out) + "\n"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("run_id")
@@ -589,7 +618,12 @@ def main(argv=None) -> int:
                          "still has enough others (belt-and-braces; the cursor already does this)")
     ap.add_argument("--attempted", metavar="DOMAIN",
                     help="print the sources_attempted flow list for sub_agents.<DOMAIN> and exit")
+    ap.add_argument("--items", metavar="ID[,ID…]",
+                    help="print every probed item of these records, seen and triaged ones marked, and exit")
     args = ap.parse_args(argv)
+    if args.items:
+        sys.stdout.write(probe_items(args.run_id, [x.strip() for x in args.items.split(",") if x.strip()]))
+        return 0
     if args.attempted:
         print("[" + ", ".join(attempted(args.run_id, args.attempted)) + "]")
         return 0

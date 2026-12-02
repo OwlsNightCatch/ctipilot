@@ -202,6 +202,29 @@ def test_a_site_wide_resave_is_flagged_not_listed():
     assert "bulk_rewrite" not in ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, busy))
 
 
+def test_items_view_lists_what_the_slice_leaves_out():
+    import json as _json
+    import shutil as _sh
+    import tempfile as _tf
+    many = _feed(*[(f"post {i}", f"https://x.example/p{i}", f"2026-12-02T0{i % 9}:00:00Z") for i in range(14)])
+    r = ps.assess({}, 24, NOW, {}, many, {"x.example/p0": "2026-12-01T2000Z-intel"})
+    text = ps.render_slice("S1", [{"id": "r1", "probe": r}], 24)
+    assert "more: `python3 tools/plan_sweep.py <run-id> --items r1`" in text, text
+    assert "(`--items r1` lists them)" in text, text
+    root = Path(_tf.mkdtemp())
+    old_root = ps.ROOT
+    try:
+        (root / "work" / "RUN").mkdir(parents=True)
+        (root / "work" / "RUN" / "probe.json").write_text(_json.dumps({"probes": {"r1": r}}), encoding="utf-8")
+        ps.ROOT = root
+        out = ps.probe_items("RUN", ["r1", "r9"])
+        assert out.count("\n  - ") == 14 and "[triaged in 2026-12-01T2000Z-intel]" in out, out
+        assert "## r9: not probed this fire" in out, out
+    finally:
+        ps.ROOT = old_root
+        _sh.rmtree(root)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -116,11 +116,12 @@ def _brief_line(r: dict) -> str:
 def _research_line(r: dict) -> str:
     """The research agents' view of one entry: enough to recognise a story on a
     title (headline, CVEs, entity keys), none of what only composition needs
-    (actions, the latest development). `check` prints the full record."""
+    (the id, kind and priority, actions, the latest development: v4.43 cut the
+    id and kind, a fifth of each line, which every research call re-read).
+    `check` prints the full record, the id an `update-of` names included."""
     cves = r.get("cves") or []
     ents = r.get("entities") or []
-    parts = [r.get("id") or "?", f"{r.get('kind') or '?'}/{r.get('priority') or '?'}",
-             _clip(r.get("headline") or r.get("title"), 110)]
+    parts = [_clip(r.get("headline") or r.get("title"), 110)]
     if cves:
         parts.append(",".join(cves[:3]) + (f" +{len(cves) - 3}" if len(cves) > 3 else ""))
     if ents:
@@ -182,9 +183,9 @@ def cmd_brief(args) -> int:
     # they get the slim view (about 60 % of the full brief) and look matches up.
     rlines = [
         f"# Coverage for research — {args.run_id} — {len(recs)} entries active in the last "
-        f"{doc.get('window_days')} days. Format: id | kind/priority | headline | CVEs | entity keys.",
+        f"{doc.get('window_days')} days. Format: headline | CVEs | entity keys.",
         "# Anything close to a line here: `python3 tools/coverage_lookup.py check "
-        f"{args.run_id} <CVE|name|URL>` prints the full record. A match is an update-of or a drop.",
+        f"{args.run_id} <CVE|name|URL>` prints the full record and its id. A match is an update-of or a drop.",
         "",
     ] + [_research_line(r) for r in recs]
     rlines += ["", f"## Borderline drops of the last {args.drops_days} days' intel fires "

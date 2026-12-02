@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.43 — 2026-12-02 (context per call: sub-agents without CLAUDE.md, a findings digest, review views of updated entries, batched close-out)
+
+### Why
+
+The 16:11Z validation fire cost $24 in total, and cache reads were nearly all of it: every API call re-reads the agent's whole context, so what an agent holds early is paid for on every later call. `docs/measurements/2026-12-02-context-anatomy.md` takes the fire apart call by call (562 calls, 117.9 M tokens processed). The fixed prefix at call 1 was 21 % of everything, and CLAUDE.md (36 K characters) rode in all seven agents' prefixes although the agent definitions carry every rule a sub-agent follows. The main agent's last 42 calls (gate, two verifier rounds, 21 single-`Edit` fixes, close-out) averaged 440 K tokens each, 53 % of its total. Verifiers read the 53 K-character Zammad entry whole, of which about half was history the fire had not touched, and one verifier `cat`ted a 40 K page body and a 52 K entry and then `Read` the harness's saved copies of both outputs, a fifth of its tokens. Research agents re-read a 42 K coverage brief on every call and wrote ad hoc Python against `probe.json` to see items the slice left out.
+
+### What changed
+
+- **`cti-research.md` and `cti-verification.md`: `omitClaudeMd: true`.** The sub-agents start without CLAUDE.md (documented frontmatter field). Every rule they follow already lives in their definition or brief. CLAUDE.md says so, and that a rule a sub-agent needs goes into its definition.
+- **`tools/findings_digest.py` (new, with tests).** The Phase 2 triage view of a fire's findings files (152 K to 47 K characters on the 16:11Z fire): per domain the open ledger rows, gaps and candidate sources, per item its id, novelty, verification, CVEs, entities, primary, nexus, borderline reason and summary. `--items S1#3,…` prints named items whole with their `cve_table` rows. `cti-run.md` Phase 2 reads findings through it, and Phase 4's claim table comes from `--items`.
+- **`tools/entry_record.py review` (new, with a test).** An updated entry as its verifier needs it: the current state and every line the fire touched in full, each earlier `updates[]` record folded to one line (date, type, summary: the history in brief), earlier evidence to a count, earlier sections to their heading, all with file line numbers. Base: the fire's `base.sha`, else HEAD. The Zammad entry reviews in 31 K characters instead of 53 K. `cti-verification.md` reads updated entries through it (check 10 is the contract, the stale "check 4c" label is gone).
+- **Reading discipline.** `cti-verification.md`: a cached body is grepped and read around the passage, whole only for a table the claim needs, and an output the harness saved as too large is grepped, never `Read` whole. `cti-research.md` rule 8 says the same.
+- **`cti-run.md` guard 11.** Every call re-reads the whole context: independent tool calls go in one message, plumbing chains in one `Bash` call, and a verifier pass's findings are all decided before the edits, which are applied together, followed by one `--fast` gate (§ After each return).
+- **`check_run.py` run-scope console.** Only the checks that need action and the summary print (about 10 lines instead of about 150). `--verbose` prints everything, and `gate.log` keeps everything. `cti-run.md` Phase 5.5 says so.
+- **`coverage_lookup.py brief`, research view.** Lines carry headline, CVEs and entity keys, as the prompts already described, without the id and kind (a fifth of each line). `check` prints the id an `update-of` names.
+- **`plan_sweep.py --items <id>,…`.** Every probed item of a record, the ones past the slice's twelve and the triaged and cited ones marked. The slice's "more" and "triaged" lines point at it, and `cti-research.md` uses it instead of parsing `probe.json`.
+- **Docs.** CLAUDE.md lists the digest, `review` and `--items`. `cti-run.md` Phase 0 states the coverage brief's real size. The measurement is committed as `docs/measurements/2026-12-02-context-anatomy.md`.
+
+### What stays
+
+Every fact is still checked against a page read in the fire, the verifier loop, its scopes and the double-CLEAN gate are unchanged, and each claim is still read by a verifier. Folded history is one `Read` away by line number, and the review view keeps each earlier record's summary so the genuine-delta and record-type checks still see the history. The research and verifier effort levels, the domains, the coverage window and the main agent's full coverage brief are unchanged. The operator-level levers (the main prefix's roughly 60 K tokens that are neither CLAUDE.md nor memory, most likely connector and plugin definitions attached to the routine environment) are outside the repository.
+
 ## 4.42 — 2026-12-02 (the 16:11Z validation fire: readable release pages, redirect stubs, distribution CVE pages watched, bounded news resolution)
 
 ### Why

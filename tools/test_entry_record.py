@@ -274,6 +274,48 @@ def test_outline_maps_paragraphs_and_headroom():
         s.close()
 
 
+def test_review_folds_untouched_history():
+    if shutil.which("git") is None:
+        print("  skip test_review_folds_untouched_history: no git")
+        return
+    base = UPDATED.replace("tags: [vulnerability]\n", "evidence:\n  - quote: \"old quote\"\n    publisher: \"V\"\n"
+                           "tags: [vulnerability]\n").replace(
+        "\n## Update — 2026-05-12T04:00:00Z", "\n## Update — 2026-05-11T04:00:00Z\n\nFirst delta.\n"
+        "\n## Update — 2026-05-12T04:00:00Z")
+    base = base.replace('updates:\n  - at: "2026-05-12', 'updates:\n  - at: "2026-05-11T04:00:00Z"\n'
+                        '    run_id: 2026-05-11T0400Z-intel\n    type: update\n    summary: >\n      First.\n'
+                        '    fields: [body]\n  - at: "2026-05-12')
+    s = Store(base)
+    try:
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        for cmd in (["git", "init", "-q"], ["git", "add", "."], ["git", "commit", "-qm", "base"]):
+            subprocess.run(cmd, cwd=s.dir, check=True, env=env, capture_output=True)
+        s.path.write_text(s.text().replace('    publisher: "V"\n', '    publisher: "V"\n  - quote: "new quote"\n'
+                                           '    publisher: "W"\n'), encoding="utf-8")
+        er.add(s.dir, s.id, "update", RUN, ["evidence", "body"], "Patched.", "Fixed in 2.0.", False)
+        out = er.review(s.dir, s.id, RUN)
+        assert "collapsed: updates 3/4, evidence 1/2, sections 2/3" in out.splitlines()[0], out
+        assert "new quote" in out and "old quote" not in out, out
+        assert "Patched." in out and "… 2026-05-11T04:00:00Z update: First." in out, out
+        assert "… 2026-05-13T04:00:00Z improvement internal: Mapping added." in out, out
+        assert "fields: [techniques]" not in out, out
+        assert "Fixed in 2.0." in out and "First delta." not in out and "Exploited now" not in out, out
+        assert "## Update — 2026-05-11T04:00:00Z   … unchanged since HEAD" in out, out
+        assert "The analysis." in out and "title: \"Example flaw\"" in out, out
+        line = next(ln for ln in out.splitlines() if "new quote" in ln)
+        n = int(line.split()[0])
+        assert "new quote" in s.text().splitlines()[n - 1], (n, line)
+        assert er.review_base(s.dir, RUN) == "HEAD"
+        (s.dir / "work" / RUN).mkdir(parents=True)
+        (s.dir / "work" / RUN / "base.sha").write_text("0123abcd\n", encoding="utf-8")
+        assert er.review_base(s.dir, RUN) == "0123abcd"
+        new = er.review(s.dir, s.id, RUN, base="HEAD~5")
+        assert "shown whole" in new.splitlines()[0] and "old quote" in new, new
+    finally:
+        s.close()
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
