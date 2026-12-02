@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Stdlib-only offline self-test for `tools/run_record.py`.
+
+    python3 tools/test_run_record.py
+
+Each case works on a throwaway run record and work directory in a temporary
+root, so nothing in the repository is touched and no network is used. The
+cases pin what the tool exists to get right: frontmatter edits that the
+repo's YAML parser reads back, the body left byte-identical, the verifier's
+own header lines taken verbatim, `(low confidence)` findings counted as
+advisory, counters that reconcile with findings[], the residual rule, the
+clock re-stamp, and the open-backlog parse.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("run_record_under_test", _HERE / "run_record.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+rr = _load()
+cm = rr.cm
+RUN = "2026-12-03T0355Z-intel"
+
+RECORD = """---
+schema: 1
+run_id: 2026-12-03T0355Z-intel
+kind: intel
+date: '2026-12-03'
+started: '2026-12-03T03:55:00Z'
+completed: null
+duration_seconds: null
+entries_published: 0
+entries_updated: 0
+updated_entry_ids: []
+deep_dive: null
+sub_agents:
+  S1:
+    model: Sonnet 5.5
+    model_id: claude-sonnet-5-5
+    telemetry: {webfetch_calls: 3, websearch_calls: 12}
+verification_iterations: 0
+verification_residual_count: 0
+verification:
+  confirmation_waived: null
+  iterations: []
+publish_status: pending
+publish_checked_at: null
+publish_note: null
+---
+
+## Run notes
+
+Body text: stays byte-identical — even with a colon and a dash.
+"""
+
+FINDINGS_1 = """- code: F4
+  category: hallucinated-fact
+  section: 2026-12-03/example
+  item: "Example: version cited as 1.4"
+  summary: "The live page is at 1.5."
+- code: F3
+  category: claim-not-supported
+  section: 2026-12-03/example
+  item: "(low confidence) 'heap overflow' cited to the wrong page"
+  summary: "The page never says heap."
+- code: F18
+  category: action-bar
+  section: 2026-12-03/example
+  item: "actions[0] bundles four tasks"
+  summary: "Split or trim."
+- code: F11
+  category: advisory
+  section: 2026-12-03/example
+  item: "techniques[] could add one id"
+  summary: "Optional."
+"""
+
+HEADER = ("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)\n"
+          "**Timestamps:** started_at={s} · ended_at={e} · duration_seconds={d}\n\n"
+          "## Verification report\n")
+
+
+class Sandbox:
+    def __enter__(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        (root / "runs" / "2026-12-03").mkdir(parents=True)
+        (root / "work" / RUN).mkdir(parents=True)
+        (root / "state").mkdir()
+        self.record = root / "runs" / "2026-12-03" / f"{RUN}.md"
+        self.record.write_text(RECORD, encoding="utf-8")
+        self.work = root / "work" / RUN
+        self.saved = (rr.ROOT, rr.WORK)
+        rr.ROOT, rr.WORK = root, root / "work"
+        self.root = root
+        return self
+
+    def __exit__(self, *exc):
+        rr.ROOT, rr.WORK = self.saved
+        self.tmp.cleanup()
+
+    def load(self) -> dict:
+        return cm.load_run_record(self.record)
+
+    def body(self) -> str:
+        text = self.record.read_text(encoding="utf-8")
+        return text[text.index("\n---", 4) + 4:]
+
+
+def test_set_keys_round_trip_and_body_untouched():
+    with Sandbox() as sb:
+        before = sb.body()
+        rr.set_keys(RUN, {"entries_published": 3,
+                          "updated_entry_ids": ["2026-11-01/a", "2026-11-02/b"],
+                          "probe": {"probed": 12, "quiet": ["x", "y"], "new": 4, "failed": []}},
+                    after="deep_dive")
+        rec = sb.load()
+        assert rec["entries_published"] == 3
+        assert rec["updated_entry_ids"] == ["2026-11-01/a", "2026-11-02/b"]
+        assert rec["probe"]["quiet"] == ["x", "y"]
+        assert sb.body() == before, "body changed"
+        assert sb.record.read_text(encoding="utf-8").startswith("---\nschema: 1\n")
+
+
+def test_subagent_merges_existing_block():
+    with Sandbox() as sb:
+        args = type("A", (), {"run_id": RUN, "name": "S1", "model_line": None,
+                              "timestamps_line": "started_at=2026-12-03T03:57:00Z · ended_at=2026-12-03T04:20:00Z",
+                              "telemetry": None, "tokens": 400000, "tool_uses": 120, "items": 5})
+        rr.cmd_subagent(args)
+        s1 = sb.load()["sub_agents"]["S1"]
+        assert s1["subagent_tokens"] == 400000
+        assert s1["duration_seconds"] == 23 * 60
+        assert s1["telemetry"]["websearch_calls"] == 12, "existing telemetry dropped"
+        assert s1["model_id"] == "claude-sonnet-5-5", "existing model dropped by an unknown model line"
+
+
+def test_low_confidence_is_advisory():
+    assert rr.classify({"code": "F3", "item": "(low confidence) x"}) == "advisory"
+    assert rr.classify({"code": "F4", "summary": "(Low confidence) y"}) == "advisory"
+    assert rr.classify({"code": "F4", "confidence": "low"}) == "advisory"
+    assert rr.classify({"code": "F4", "item": "x"}) == "truth"
+    assert rr.classify({"code": "F18", "item": "x"}) == "editorial"
+    assert rr.classify({"code": "F11", "item": "x"}) == "advisory"
+    # a later mention of the phrase inside the text is not a confidence label
+    assert rr.classify({"code": "F4", "item": "x" * 60 + " (low confidence) quoted"}) == "truth"
+
+
+def _write_iteration(sb, n, findings, start, end, dur, shard=None):
+    tag = f"iter{n}" + (f".s{shard}" if shard else "")
+    (sb.work / f"verification.{tag}.findings.yaml").write_text(findings, encoding="utf-8")
+    (sb.work / f"verification.{tag}.md").write_text(HEADER.format(s=start, e=end, d=dur), encoding="utf-8")
+    (sb.work / f"verification.{tag}.claims.yaml").write_text(
+        "claims:\n- claim_id: aaaaaaaaaa\n  verdict: ok\n- claim_id: bbbbbbbbbb\n  verdict: ok\n",
+        encoding="utf-8")
+
+
+def test_ingest_and_render():
+    with Sandbox() as sb:
+        (sb.work / "scope.iter1.yaml").write_text(
+            "claims:\n- claim_id: aaaaaaaaaa\n- claim_id: bbbbbbbbbb\n", encoding="utf-8")
+        _write_iteration(sb, 1, FINDINGS_1, "2026-12-03T05:00:00Z", "2026-12-03T05:15:00Z", 900)
+        rem = sb.root / "rem.txt"
+        rem.write_text("1 | applied | moved to 1.5\n3 | declined | the four tasks are one rollout\n",
+                       encoding="utf-8")
+        ns = type("A", (), {"run_id": RUN, "iteration": 1, "role": "first", "model_line": None,
+                            "tokens": 300000, "telemetry": "webfetch_calls=2 bridge_fetches=40",
+                            "remediation": str(rem)})
+        assert rr.cmd_ingest(ns) == 0
+        rec = json.loads((sb.work / "iter1.record.json").read_text(encoding="utf-8"))
+        assert (rec["truth"], rec["editorial"], rec["advisory"]) == (1, 1, 2)
+        assert rec["verdict"] == "NEEDS_FIXES"
+        assert rec["started_at"] == "2026-12-03T05:00:00Z" and rec["duration_seconds"] == 900
+        assert rec["model_id"] == "claude-sonnet-5-5"
+        assert rec["claims_in_scope"] == 2 and rec["claims_checked"] == 2
+        assert rec["findings"][1]["summary"].startswith("(low confidence)")
+        assert rec["findings"][0]["remediation_applied"] == "moved to 1.5"
+        assert rec["findings"][2]["remediation_applied"].startswith("Declined:")
+        # iteration 2: two shards, both clean apart from advisories
+        (sb.work / "scope.iter2.s1.yaml").write_text("claims:\n- claim_id: aaaaaaaaaa\n", encoding="utf-8")
+        (sb.work / "scope.iter2.s2.yaml").write_text("claims:\n- claim_id: bbbbbbbbbb\n", encoding="utf-8")
+        _write_iteration(sb, 2, "[]\n", "2026-12-03T05:20:00Z", "2026-12-03T05:28:00Z", 480, shard=1)
+        _write_iteration(sb, 2, "- code: F11\n  item: advisory only\n", "2026-12-03T05:20:05Z",
+                         "2026-12-03T05:30:00Z", 595, shard=2)
+        ns.iteration, ns.role, ns.remediation = 2, "confirmation", None
+        assert rr.cmd_ingest(ns) == 0
+        rec2 = json.loads((sb.work / "iter2.record.json").read_text(encoding="utf-8"))
+        assert rec2["shards"] == 2 and rec2["verdict"] == "CLEAN"
+        assert rec2["started_at"] == "2026-12-03T05:20:00Z" and rec2["ended_at"] == "2026-12-03T05:30:00Z"
+        assert rr.cmd_render(type("R", (), {"run_id": RUN, "waived": None})) == 0
+        run = sb.load()
+        assert run["verification_iterations"] == 2
+        assert run["verification_residual_count"] == 0
+        it = run["verification"]["iterations"]
+        assert [i["verdict"] for i in it] == ["NEEDS_FIXES", "CLEAN"]
+        for i in it:
+            assert i["truth"] + i["editorial"] + i["advisory"] == len(i["findings"])
+        assert run["verification"]["confirmation_waived"] is None
+
+
+def test_ingest_flags_unanswered_scope():
+    with Sandbox() as sb:
+        (sb.work / "scope.iter1.yaml").write_text(
+            "claims:\n- claim_id: aaaaaaaaaa\n- claim_id: bbbbbbbbbb\n- claim_id: cccccccccc\n",
+            encoding="utf-8")
+        _write_iteration(sb, 1, "[]\n", "2026-12-03T05:00:00Z", "2026-12-03T05:15:00Z", 900)
+        ns = type("A", (), {"run_id": RUN, "iteration": 1, "role": "first", "model_line": None,
+                            "tokens": None, "telemetry": None, "remediation": None})
+        assert rr.cmd_ingest(ns) == 1, "an incomplete pass must exit non-zero"
+
+
+def test_restamp():
+    with Sandbox() as sb:
+        rr.cmd_restamp(type("A", (), {"run_id": RUN, "now": "2026-12-03T05:55:00Z"}))
+        run = sb.load()
+        assert run["completed"] == "2026-12-03T05:55:00Z"
+        assert run["duration_seconds"] == 2 * 3600
+
+
+def test_publish_amend_without_poll():
+    with Sandbox() as sb:
+        rr.cmd_publish(type("A", (), {"run_id": RUN, "status": "ok", "note": "site polling disabled",
+                                      "deadline_seconds": 1, "interval": 1}))
+        run = sb.load()
+        assert run["publish_status"] == "ok" and run["publish_note"] == "site polling disabled"
+        assert run["publish_checked_at"]
+
+
+def test_backlog_open_rows():
+    with Sandbox() as sb:
+        (sb.root / "state" / "coverage_backlog.md").write_text(
+            "# Coverage backlog\n\n## Open\n\n"
+            "| Surfaced | By run | Item | Why | Primary source | Event date |\n"
+            "|---|---|---|---|---|---|\n"
+            "| 2026-11-28 | 2026-11-28T0355Z-intel | **AIM Consulting SA** listed by a group. Held: expiry 2026-12-12. | x | y | 2026-11-26 |\n"
+            "\n## Struck\n\n| a | b |\n|---|---|\n| 1 | 2 |\n", encoding="utf-8")
+        rows = rr.backlog_open()
+        assert len(rows) == 1, rows
+        assert rows[0]["held_until"] == "2026-12-12"
+        assert rows[0]["item"].startswith("AIM Consulting SA")
+
+
+def test_model_and_timestamp_parsers():
+    assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
+    m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")
+    assert m[0] == "Opus 5.5" and "env fallback" in m[1]
+    ts = rr.parse_timestamps("**Timestamps:** started_at=2026-12-03T05:00:00Z · ended_at=2026-12-03T05:10:00Z")
+    assert ts["duration_seconds"] == 600
+
+
+def main() -> int:
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc!r}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

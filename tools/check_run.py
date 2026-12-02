@@ -1496,7 +1496,10 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
                     entity_hits.append(
                         f"{e['id']}: entity {sorted(ent_overlap)} also on {p['id']} — "
                         "confirm the new-entry decision was deliberate (a distinct story, not a "
-                        "delta that belongs in that entry's changelog)")
+                        "delta that belongs in that entry's changelog). A deliberate, distinct "
+                        "story declares the older entry in references[] (the reviewable record "
+                        "of the decision, rendered as a related-entry link), which clears this "
+                        "warning; otherwise append a changelog record to it")
     for h in cve_hits:
         fail("dedup", h)
     for h in entity_hits:
@@ -3759,6 +3762,89 @@ def check_essential_coverage(run: dict[str, Any], sources_data: dict[str, Any] |
            f"all {len(essential)} essential sources attempted this run")
 
 
+FACTS_LINE_FROM = (4, 26)
+
+
+def _record_uncommitted(rel: str) -> bool:
+    """True while the run record is untracked or differs from HEAD (the
+    pre-commit gate); False once the fire's commit holds it."""
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=ROOT,
+                             capture_output=True).returncode == 0
+    if not tracked:
+        return True
+    return subprocess.run(["git", "diff", "--quiet", "HEAD", "--", rel], cwd=ROOT,
+                          capture_output=True).returncode != 0
+
+
+def check_run_facts(run: dict[str, Any], run_id: str) -> None:
+    """v4.26: the run record's notes carry the line `tools/run_record.py facts`
+    generates (new entries, changelog records by type and internal count,
+    registry keys, cves_seen adds, KEV window, open backlog rows, re-sweep and
+    truth-pass counts). Six of the 28 verifier findings of the 2026-11-29
+    audit, and two iterations of the 2026-12-02 fire, were wrong statements
+    about the run itself; every one of those values is on disk. The gate
+    recomputes the line and WARNs when the record's copy is missing or has
+    drifted. Pre-commit only: after the commit the base-to-tree diff the line
+    is computed from no longer describes this run alone."""
+    v = _prompt_version_tuple(run.get("prompt_version"))
+    if v is None or v < FACTS_LINE_FROM or run.get("kind") not in ("intel", "audit"):
+        return
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T", run_id)
+    if not m:
+        return
+    rel = f"runs/{m.group(1)}/{run_id}.md"
+    if not _record_uncommitted(rel):
+        ok("run-facts", "record committed — the facts cross-check runs pre-commit only")
+        return
+    tools_dir = str(ROOT / "tools")
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    try:
+        import run_record  # noqa: PLC0415
+        expect = run_record.facts_line(run_record.facts(run_id))
+    except Exception as exc:  # noqa: BLE001
+        warn("run-facts", f"could not compute the facts line: {exc}")
+        return
+    text = (ROOT / rel).read_text(encoding="utf-8")
+    stated = next((ln.strip() for ln in text.splitlines()
+                   if ln.strip().startswith(run_record.FACTS_PREFIX)), None)
+    if stated is None:
+        warn("run-facts", f"{run_id}: the notes carry no `{run_record.FACTS_PREFIX}` line — "
+             f"paste the line `python3 tools/run_record.py facts {run_id}` prints, and state "
+             "counts in the notes only as that line gives them")
+    elif stated != expect:
+        a, b = stated.split(" · "), expect.split(" · ")
+        diff = [f"stated {x!r} / disk {y!r}" for x, y in zip(a, b) if x != y][:3]
+        if len(a) != len(b):
+            diff.append(f"{len(a)} vs {len(b)} parts")
+        warn("run-facts", f"{run_id}: the facts line differs from disk — " + "; ".join(diff)
+             + f". Re-run `python3 tools/run_record.py facts {run_id}` after the last edit and "
+             "replace the line (and any count in the notes that repeats it)")
+    else:
+        ok("run-facts", "generated facts line matches disk")
+
+
+def check_fetch_failure_ids(run: dict[str, Any], sources_data: Any) -> None:
+    """v4.26: a fetch_failures[].id that names no sources.json record is a
+    phantom — the state digest turns those ids into rotation priorities
+    (baselland-ch, f5-k-articles and juniper-support-portal circulated for
+    a week). Use the source id the slice gave; a host outside the registry is
+    named in `url` with `id: unregistered`."""
+    failures = run.get("fetch_failures") or []
+    if not isinstance(failures, list) or not isinstance(sources_data, dict):
+        return
+    known = {str(s.get("id")) for s in sources_data.get("sources") or [] if isinstance(s, dict)}
+    bad = sorted({str(f.get("id")) for f in failures if isinstance(f, dict) and f.get("id")
+                  and str(f.get("id")) not in known and str(f.get("id")) != "unregistered"})
+    v = _prompt_version_tuple(run.get("prompt_version"))
+    if bad and v is not None and v >= FACTS_LINE_FROM:
+        warn("fetch-failure-ids", f"fetch_failures id(s) {bad} name no sources/sources.json "
+             "record — use the slice's source id, or `id: unregistered` with the url")
+    elif failures:
+        ok("fetch-failure-ids", "every fetch_failures id names a source record"
+           if not bad else f"pre-v4.26 record: {len(bad)} unregistered id(s) not enforced")
+
+
 def check_fetch_failures(run: dict[str, Any]) -> None:
     """The record's fetch_failures[] rich-shape checks (v2 origin:
     check_fetch_source_for_known_403 ~lines 1347-1480, parts 2-3):
@@ -5183,6 +5269,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
         print("\n== fetch failures (rich shape + bridge allowlist) ==")
         check_fetch_failures(run)
+        check_fetch_failure_ids(run, sources_data)
+
+        print("\n== run-record facts (generated line vs disk) ==")
+        check_run_facts(run, run_id)
 
     print("\n== source URL liveness (new entries: every source; updated entries: sources added) ==")
     if _CACHE_ONLY and not skip_link_check:
@@ -5341,11 +5431,19 @@ def _tee_gate_log(args, content_root: Path) -> None:
     not tell whether the gate had judged the pages unreadable or the verifier
     had missed them, because no fire kept its gate output. Only an explicit
     run id in the real store is logged (not --all, not --root fixtures), and
-    only when the run's work directory already exists."""
-    if not args.run_id or args.all or content_root != ROOT:
+    only when the run's work directory already exists.
+
+    v4.26: `--fast` invocations (the loop-internal re-checks) are not logged,
+    and neither is any invocation once the run record is committed — a gate
+    re-run after the fire's commit used to rewrite the committed log and
+    leave a dirty tree behind the publish (2026-12-01 retrospective)."""
+    if not args.run_id or args.all or content_root != ROOT or getattr(args, "fast", False):
         return
     work = WORK_DIR / args.run_id
     if not work.is_dir():
+        return
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T", args.run_id)
+    if m and not _record_uncommitted(f"runs/{m.group(1)}/{args.run_id}.md"):
         return
     try:
         fh = open(work / "gate.log", "a", encoding="utf-8")

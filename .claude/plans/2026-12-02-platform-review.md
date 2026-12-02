@@ -1,0 +1,166 @@
+# Platform review plan (v4.26): cost, quality, coherence
+
+Working plan for the 2026-12 platform review on branch `claude/platform-review-k7x2`.
+It is the durable state of the work: after a context compaction, read this file
+first, then `git log --oneline origin/main..HEAD`, then continue at the first
+unchecked item. Update the status marks and the "Done so far" log in the same
+commit as the work they describe.
+
+Pushing a `claude/**` branch auto-merges to `main`, and the next routine fire
+(daily ~03:55Z) runs whatever is on `main`. So push only coherent states:
+additive tools first, then the prompt version (v4.26) as one consistent unit
+together with the tools it names. Never push a half-edited prompt.
+
+## Goal (operator, verbatim essence)
+
+World-class, actionable threat intel for Tier 2/3 analysts; agents find all
+relevant threats; every issue resolved; token usage of daily runs cut at the
+same or better quality (minor findings, verifier refetching); platform,
+workflows and prompts, not content; everything coherent and correctly
+formatted. Plus the audit task spec (10 ranked changes) and five intel-fire
+retrospectives (2026-11-28 .. 2026-12-02).
+
+## Evidence and cost model
+
+- Cost is roughly context size times turns, per agent. Cache reads dominate
+  (71M cache read for one fire).
+- Intel fire 12-02: research S1-S4 ~1.65M, DR ~0.52M, verifier 4 iterations
+  ~1.79M, 2 h 10 min. Main context: cti-run.md ~68k, prior_coverage.json ~56k,
+  state digest ~45k before any work.
+- Audit 11-29: 3 h 49 min, verifier 8 iterations 4.19M (73% of wall time),
+  main agent 424 turns at ~415k context.
+- Verifier: 60-90 URL refetches per pass, never converges (random walk over
+  low-confidence nits), post-fix passes over-scoped to the full ledger.
+- Stop hook (`~/.claude/stop-hook-git-check.sh`, harness launcher settings, not
+  in the repo) fires on every end-of-turn with a dirty tree; each costs a full
+  context turn. Fix on our side: never end a turn mid-run (foreground parallel
+  spawns, blocking waits), and say so in the prompt.
+
+## Workstreams and status
+
+Legend: [x] done and committed, [~] written but not tested/committed, [ ] open.
+
+### W1 Tools (additive, safe to push)
+
+- [x] `tools/coverage_lookup.py` brief/check/entity (compact 10.5k-token index
+      replaces the 56k prior_coverage.json read; full records on demand).
+- [x] `tools/plan_sweep.py` slices + mechanical feed probe (quiet sources
+      skipped; slice.Sn.md for agents; probe.json).
+- [x] `tools/fetch_source.py` shared body cache (`--run`, `--fresh`,
+      `--max-chars`, `cached`, `manifest`).
+- [x] `tools/check_run.py --fast` (cache-only page checks, no tool suites).
+- [x] `check_run.py` citation-tokens WARN (dates, versions, CVSS on the cited
+      page; revision-history flag; absence clauses exempt) + 4 tests.
+- [x] `.gitignore`: quote-bodies/ and bodies/ ignored; bodies.tsv manifest is
+      the committed record (operator-reversible decision, report it).
+- [x] `tools/run_record.py` facts / fill / restamp / subagent / publish /
+      verification ingest+render (+ tools/test_run_record.py, 9 tests). Facts
+      diff against work/<run-id>/base.sha (Phase 0 must write it on intel
+      fires too). `(low confidence)` = advisory in ingest. Note: on the 12-02
+      fire this rule turns iteration 4 into CLEAN (1/1/3 → 0/0/5).
+- [x] `check_run.py` run-facts WARN (pre-commit only), fetch-failure-ids
+      WARN (v4.26+), dedup entity-overlap message names references[] as the
+      reviewed path, gate.log not teed for --fast or committed records.
+- [ ] `tools/state_edit.py`: cves_seen add/bump, sources set-field, registry
+      add/alias, all in the original serialization (indent=1, ASCII, order).
+      Test round-trip is byte-identical.
+- [ ] `tools/claim_ledger.py`: `--role first|post-fix|confirmation`,
+      scope.iterN.yaml (+ shards), class tags, pre-located passages from
+      quote-bodies, `refresh` flags for living advisories, changed claims incl.
+      in-place edits of earlier sections and sourcing_note, `--coverage`
+      against the scope file and shard files, defect-class sweep input.
+      Tests in tools/test_claim_ledger.py.
+- [ ] `tools/run_summary.py`: open backlog rows listed explicitly; phantom
+      source ids (not in sources.json) dropped from rotation/fetch-gap lists;
+      small-pool rotation (skip recent_attempts exclusion when it empties a
+      pool); `--compact` digest.
+- [ ] `check_run.py` small fixes: ioc-scan skips version tokens equal to the
+      entry's cves[].affected/fixed strings; WARN on fetch_failures ids absent
+      from sources.json; FAIL future discovered_at / record `at`; word count
+      excludes URLs (check `_main_words`); dedup entity-overlap acknowledgement
+      path (audit-reviewed, never self-acknowledged); review citation-cve raw
+      HTML (strip script/style/nav before matching).
+- [ ] `tools/kev_window_diff.py`: refuse to overwrite an existing
+      kev-window.txt without `--force`; KEV-status contradiction scan
+      ("not on KEV/the list" in a covered entry whose CVE is listed).
+- [ ] `tools/source_health.py --only <id>`; check source_health.json churn
+      (write only changed records if the churn is serialization).
+- [ ] `fetch_source.py`: jina 402 short-circuit per process; `news-search`
+      (Google News RSS gl=CH) recipe.
+- [ ] Spawn-prompt persistence: prompt rule (work/<run-id>/spawn.<name>.md).
+
+### W2 Verifier loop redesign (prompt + agent + tools)
+
+Decided design:
+- `(low confidence)` findings count as advisory; NEEDS_FIXES only on a
+  normal-confidence truth/editorial finding.
+- Confirm-before-reverse: the main agent re-reads the cited passage before
+  applying any finding that reverses or removes a claim (intel and audit).
+- Roles: first (full ledger, fresh fetch), post-fix (scope file from
+  claim_ledger: changed + remediated entries' other claims + earlier defect
+  classes + seeded 25%, reads cached bodies, refetch only changed claims or
+  living advisories), confirmation (full ledger, fresh fetch, cold; may be
+  split into 2 parallel shards).
+- Double-CLEAN, cap 8, fail-open, early-exit rule 5 kept.
+- Canonical phrasing for publisher revisions, dates, scope words; settled
+  F5-vs-advisory rule for an uncited cves[].cvss.
+- Verifier writes no scratch outside work/<run-id>/.
+- [ ] `.claude/agents/cti-verification.md` rewrite (scope file input, shards,
+      passages, cache, refresh, class sweep, rubric additions, slimmer).
+- [ ] `prompts/cti-run.md` Phase 5.7 rewrite.
+- [ ] `prompts/verification.md` alignment (check what it is first).
+- [ ] `prompts/quality-audit.md` verifier references + confirm-before-reverse.
+
+### W3 Prompt slimming and phase changes (v4.26, one versioned unit)
+
+- [ ] Measure: sections of cti-run.md by size; identify rationale/history
+      paragraphs to move to docs/ (target: cut 25-35%).
+- [ ] Phase 0: coverage_lookup brief (not prior_coverage.json), run_summary
+      compact digest, plan_sweep probe, previous run notes + borderline drops,
+      `.claude/memory/` read, open backlog rows from the digest.
+- [ ] Phase 1: agents read slice.Sn.md, triage probe titles before drilling,
+      relevance gate before drilling (one-line drops), body cache (`--run`),
+      shared work/<run-id>/claimed.tsv, merge S2+S4 on a quiet probe,
+      foreground parallel spawns, persist spawn prompts.
+- [ ] Phase 3/4: deep reads only for table-heavy or contested items (scoped
+      DR agents when will-publish > ~8), claim table first, title and summary
+      last, modality kept, canonical phrasing, gate-pitfalls note, KEV-status
+      cross-check, timestamps from the clock, entry_record.py.
+- [ ] Phase 5.5: `check_run.py --fast` inside loops, full gate once before
+      commit.
+- [ ] Phase 6/7: run_record.py fill/facts/restamp/subagent/verification/publish.
+- [ ] Never end a turn mid-run (stop hook); ignore commit nudges until Phase 6.
+- [ ] `.claude/agents/cti-research.md` slimming + findings contract facts[]
+      vs assessment[] + no kev-window.txt writes + cache + claimed.tsv.
+- [ ] Cross-fire exploited-CVE gap sweep (late exploited item route; decide
+      PD-7 vs PD-11 handling or surface to operator).
+- [ ] Banner bump v4.26 in cti-run.md and quality-audit.md, CHANGELOG entry
+      (Why / What changed / What stays, anchoring trade-off), compose_prompts
+      --check.
+
+### W4 Coherence, docs, measurement
+
+- [ ] Audit item 9: measure page-revision detection on the 11-29 audit
+      (committed bodies vs current pages vs truth-pass flags). Report only.
+- [ ] docs: pipeline.md (run-record dialect, verifier roles), architecture.md,
+      operating.md, routines.md, CLAUDE.md (commands table, guardrails,
+      sub-agent description).
+- [ ] docs note `docs/cost-and-quality-v4.26.md`: each change, the 11-29 /
+      12-02 numbers it targets, how the next audit shows it worked.
+- [ ] Full checks: all tools/test_*.py, site/test_build.py, check_run --all
+      0 warn 0 fail, site/build.py no self-check warning.
+- [ ] Commit in small commits, push with retry, report to the user
+      (operator questions: bodies in git, stop hook, late exploited items,
+      CERT-table CVEs in cves[]).
+
+## Resume protocol after compaction
+
+1. `cat .claude/plans/2026-12-02-platform-review.md` (this file).
+2. `git status --short; git log --oneline origin/main..HEAD`.
+3. Continue at the first [ ] or [~] item of the lowest workstream.
+4. Keep file reads narrow (sed -n ranges, grep -n); never cat a whole prompt.
+
+## Done so far (log)
+
+- ef467ad6 tools: coverage lookup, sweep planner with feed probe, shared body
+  cache, citation-token gate check.

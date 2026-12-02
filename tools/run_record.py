@@ -1,0 +1,811 @@
+#!/usr/bin/env python3
+"""Run-record plumbing: the facts, counters, clock and blocks a fire used to
+hand-write (v4.26).
+
+Hand-maintained run records cost every fire dozens of main-agent turns and
+produced a whole verifier finding class: six of the 28 findings of the
+2026-11-29 audit's verification loop were wrong statements about the run
+itself (a count, "no open backlog row" while one was open, a record called
+internal that was not), and the 2026-12-02 fire spent two iterations on
+"five vs six changelog records" and a missing `entities_added` key. Every one
+of those values is on disk. This tool computes them.
+
+  facts <run-id>            the checkable facts of the fire, from disk and git:
+                            new entries, changelog records by type (internal
+                            count), updated ids, registry keys added, cves_seen
+                            adds/bumps, source-record changes, KEV-window
+                            dispositions owed, OPEN backlog rows with their
+                            hold dates, probe and ledger stats, and (audits)
+                            G-sweep and truth-pass counts. Prints the
+                            "- Facts (generated): …" lines the notes paste
+                            verbatim; writes work/<run-id>/facts.json.
+                            `check_run.py` re-computes the generated line and
+                            WARNs when the record's copy has drifted.
+  fill <run-id>             writes entries_published, entries_updated,
+                            updated_entry_ids, entities_added and the
+                            `probe:` block into the run record from disk.
+  restamp <run-id> [--now]  completed = now, duration_seconds = completed −
+                            started (Phase 6, and after any late edit).
+  subagent <run-id> <name> --model-line L --timestamps-line T [--telemetry T]
+                            [--tokens N] [--tool-uses N] [--items N]
+                            writes sub_agents.<name>; sources_attempted /
+                            sources_used come from the agent's findings
+                            ledger restricted to its slice.
+  verification ingest <run-id> <N> --role R --model-line L [--tokens N]
+                            [--telemetry T] [--remediation FILE]
+                            merges the iteration's verifier files (one or
+                            several shards) into work/<run-id>/iter<N>.record.json
+  publish <run-id> [--status S --note N]
+                            Phase 7: polls origin/main for the record and the
+                            site for the run id (10 min), then amends
+                            publish_status / publish_checked_at / publish_note.
+  verification render <run-id> [--waived TEXT]
+                            renders every iter<N>.record.json into the run
+                            record: verification_iterations,
+                            verification_residual_count and `verification:`.
+
+Every write edits the run record's frontmatter in place (one top-level key or
+one sub_agents child at a time); the body is never touched. Stdlib only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "tools"))
+import content_model as cm  # noqa: E402
+
+WORK = ROOT / "work"
+TRUTH_CODES = {"F1", "F2", "F3", "F4", "F13", "F14", "F15"}
+ADVISORY_CODES = {"F11"}
+FACTS_PREFIX = "- Facts (generated):"
+
+
+# ---------------------------------------------------------------------------
+# run record I/O
+# ---------------------------------------------------------------------------
+
+def record_path(run_id: str) -> Path:
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T", run_id)
+    if not m:
+        raise SystemExit(f"run_record: {run_id!r} is not a run id")
+    return ROOT / "runs" / m.group(1) / f"{run_id}.md"
+
+
+def _split(text: str) -> tuple[list[str], str]:
+    if not text.startswith("---\n"):
+        raise SystemExit("run_record: the run record has no frontmatter")
+    end = text.find("\n---", 4)
+    if end < 0:
+        raise SystemExit("run_record: unterminated frontmatter")
+    return text[4:end + 1].splitlines(), text[end + 1:]
+
+
+def _key_span(lines: list[str], key: str, indent: int = 0, start: int = 0,
+              stop: int | None = None) -> tuple[int, int] | None:
+    stop = len(lines) if stop is None else stop
+    pat = re.compile(rf"^{' ' * indent}{re.escape(key)}:(\s|$)")
+    for i in range(start, stop):
+        if pat.match(lines[i]):
+            j = i + 1
+            while j < stop and (not lines[j].strip() or
+                                len(lines[j]) - len(lines[j].lstrip(" ")) > indent or
+                                (indent == 0 and lines[j].startswith("- "))):
+                j += 1
+            return i, j
+    return None
+
+
+def _dump_key(key: str, value, indent: int = 0) -> list[str]:
+    text = cm.dump_yaml_subset({key: value}).rstrip("\n")
+    return [(" " * indent) + ln if ln else ln for ln in text.splitlines()]
+
+
+def set_keys(run_id: str, values: dict, after: str | None = None) -> None:
+    """Replace (or append) top-level frontmatter keys."""
+    path = record_path(run_id)
+    lines, body = _split(path.read_text(encoding="utf-8"))
+    for key, value in values.items():
+        new = _dump_key(key, value)
+        span = _key_span(lines, key)
+        if span:
+            lines[span[0]:span[1]] = new
+        else:
+            anchor = _key_span(lines, after) if after else None
+            at = anchor[1] if anchor else len(lines)
+            lines[at:at] = new
+    path.write_text("---\n" + "\n".join(lines) + "\n" + body, encoding="utf-8")
+
+
+def set_subagent(run_id: str, name: str, block: dict) -> None:
+    path = record_path(run_id)
+    lines, body = _split(path.read_text(encoding="utf-8"))
+    span = _key_span(lines, "sub_agents")
+    new_child = _dump_key(name, block, indent=2)
+    if not span:
+        lines += ["sub_agents:"] + new_child
+    else:
+        s, e = span
+        if lines[s].strip() != "sub_agents:":
+            lines[s] = "sub_agents:"  # an inline `{}` placeholder
+        child = _key_span(lines, name, indent=2, start=s + 1, stop=e)
+        if child:
+            lines[child[0]:child[1]] = new_child
+        else:
+            lines[e:e] = new_child
+    path.write_text("---\n" + "\n".join(lines) + "\n" + body, encoding="utf-8")
+
+
+def load_record(run_id: str) -> dict:
+    return cm.load_run_record(record_path(run_id))
+
+
+def load_yaml(path: Path):
+    """The repo's YAML subset first; full YAML (PyYAML, when installed) for
+    sub-agent files that wrap long scalars. Raises on neither."""
+    text = path.read_text(encoding="utf-8")
+    try:
+        return cm.parse_yaml_subset(text)
+    except Exception as exc:  # noqa: BLE001
+        try:
+            import yaml  # noqa: PLC0415 — optional dependency
+        except ImportError:
+            raise exc
+        return yaml.safe_load(text)
+
+
+# ---------------------------------------------------------------------------
+# facts
+# ---------------------------------------------------------------------------
+
+_BASE = {"rev": "HEAD"}
+
+
+def base_rev(run_id: str) -> str:
+    """The commit the run started from: work/<run-id>/base.sha (written in
+    Phase 0 by intel fires and audits alike), else HEAD. Diffing against the
+    base keeps the facts stable after the run's own commit."""
+    path = WORK / run_id / "base.sha"
+    try:
+        sha = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "HEAD"
+    return sha if re.fullmatch(r"[0-9a-f]{7,40}", sha) else "HEAD"
+
+
+def _git_show(rel: str) -> str | None:
+    p = subprocess.run(["git", "show", f"{_BASE['rev']}:{rel}"], cwd=ROOT,
+                       capture_output=True, text=True)
+    return p.stdout if p.returncode == 0 else None
+
+
+def _run_entries(run_id: str) -> tuple[list[dict], list[dict], list[dict]]:
+    new, updated, records = [], [], []
+    for e in cm.collect_entries():
+        if str(e.get("run_id") or "") == run_id:
+            new.append(e)
+        recs = [r for r in (e.get("updates") or [])
+                if isinstance(r, dict) and str(r.get("run_id") or "") == run_id]
+        if recs:
+            if str(e.get("run_id") or "") != run_id:
+                updated.append(e)
+            records += [dict(r, entry=e["id"]) for r in recs]
+    return new, updated, records
+
+
+def registry_added() -> list[str]:
+    now = set(cm.load_registry().keys())
+    old_text = _git_show("entities/registry.yaml")
+    if old_text is None:
+        return []
+    old = set(re.findall(r'^\s*-\s*key:\s*"?([^"\n]+)"?\s*$', old_text, re.M))
+    return sorted(now - old)
+
+
+def cves_seen_delta() -> tuple[list[str], list[str]]:
+    try:
+        cur = {c["id"]: c for c in json.loads((ROOT / "state" / "cves_seen.json")
+                                              .read_text(encoding="utf-8"))["cves"]}
+    except (OSError, ValueError, KeyError):
+        return [], []
+    old_text = _git_show("state/cves_seen.json")
+    old = {c["id"]: c for c in json.loads(old_text)["cves"]} if old_text else {}
+    added = sorted(set(cur) - set(old))
+    bumped = sorted(k for k in set(cur) & set(old) if cur[k].get("last_seen") != old[k].get("last_seen"))
+    return added, bumped
+
+
+def sources_delta() -> dict:
+    try:
+        cur = {s["id"]: s for s in json.loads((ROOT / "sources" / "sources.json")
+                                              .read_text(encoding="utf-8"))["sources"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+    old_text = _git_show("sources/sources.json")
+    old = {s["id"]: s for s in json.loads(old_text)["sources"]} if old_text else {}
+    return {
+        "added": sorted(set(cur) - set(old)),
+        "status_changed": sorted(f"{k} {old[k].get('status')}→{cur[k].get('status')}"
+                                 for k in set(cur) & set(old)
+                                 if cur[k].get("status") != old[k].get("status")),
+        "last_successful_fetch_moved": sorted(k for k in set(cur) & set(old)
+                                              if cur[k].get("last_successful_fetch")
+                                              != old[k].get("last_successful_fetch")),
+    }
+
+
+def backlog_open() -> list[dict]:
+    path = ROOT / "state" / "coverage_backlog.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    m = re.search(r"^## Open\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    rows = []
+    for line in (m.group(1) if m else "").splitlines():
+        if not line.startswith("|") or line.startswith("|---") or line.startswith("| Surfaced"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        item = re.sub(r"\*\*", "", cells[2])
+        expiry = re.search(r"expiry (\d{4}-\d{2}-\d{2})", item)
+        rows.append({"surfaced": cells[0], "by_run": cells[1],
+                     "item": item.split(".")[0][:160],
+                     "held_until": expiry.group(1) if expiry else None})
+    return rows
+
+
+def kev_window(run_id: str) -> dict:
+    path = WORK / run_id / "kev-window.txt"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    out = {}
+    m = re.search(r"KEV additions since \S+: (\d+) \((\d+) not covered", text)
+    if m:
+        out["additions"], out["not_covered"] = int(m.group(1)), int(m.group(2))
+    for state in ("COVERED-STALE", "MENTION-ONLY", "NOT COVERED", "RANSOMWARE"):
+        n = len(re.findall(rf"^\s*{re.escape(state)}\b", text, re.M))
+        if n:
+            out[state.lower().replace(" ", "_").replace("-", "_")] = n
+    return out
+
+
+def _yaml_items(path: Path) -> list:
+    try:
+        doc = load_yaml(path)
+    except Exception:  # noqa: BLE001
+        return []
+    if isinstance(doc, dict):
+        for k in ("items", "findings", "candidates"):
+            if isinstance(doc.get(k), list):
+                return doc[k]
+    return doc if isinstance(doc, list) else []
+
+
+def facts(run_id: str) -> dict:
+    _BASE["rev"] = base_rev(run_id)
+    new, updated, records = _run_entries(run_id)
+    by_type: dict = {}
+    internal = 0
+    for r in records:
+        by_type[r.get("type")] = by_type.get(r.get("type"), 0) + 1
+        internal += bool(r.get("internal"))
+    added, bumped = cves_seen_delta()
+    out = {
+        "run_id": run_id,
+        "new_entries": [{"id": e["id"], "kind": e.get("kind"), "priority": e.get("priority")}
+                        for e in sorted(new, key=lambda x: x["id"])],
+        "updated_entry_ids": sorted(e["id"] for e in updated),
+        "records": {"total": len(records), "by_type": by_type, "internal": internal},
+        "entities_added": registry_added(),
+        "cves_seen": {"added": added, "last_seen_bumped": len(bumped)},
+        "sources": sources_delta(),
+        "kev_window": kev_window(run_id),
+        "backlog_open": backlog_open(),
+    }
+    probe = WORK / run_id / "probe.json"
+    if probe.is_file():
+        doc = json.loads(probe.read_text(encoding="utf-8"))
+        states: dict = {}
+        for p in doc.get("probes", {}).values():
+            states[p["state"]] = states.get(p["state"], 0) + 1
+        out["probe"] = states
+    gs = {}
+    for f in sorted((WORK / run_id).glob("findings.G*.yaml")):
+        items = [i for i in _yaml_items(f) if isinstance(i, dict)]
+        gs[f.name.split(".")[1]] = {"items": len(items),
+                                     "borderline": sum(bool(i.get("borderline")) for i in items)}
+    if gs:
+        out["resweep_items"] = gs
+    tv: dict = {}
+    for f in sorted((WORK / run_id).glob("truth-T*.yaml")):
+        if f.name.count(".") != 1:  # truth-TA.yaml only, not .claims/.ledger
+            continue
+        try:
+            doc = load_yaml(f)
+        except Exception:  # noqa: BLE001
+            continue
+        for e in (doc or {}).get("entries") or []:
+            if isinstance(e, dict):
+                v = str(e.get("verdict") or "unknown")
+                tv[v] = tv.get(v, 0) + 1
+    if tv:
+        out["truth_pass_verdicts"] = tv
+    return out
+
+
+def facts_line(f: dict) -> str:
+    kinds = ", ".join(f"{e['kind']}/{e['priority']}" for e in f["new_entries"]) or "none"
+    rec = f["records"]
+    types = ", ".join(f"{k} {v}" for k, v in sorted(rec["by_type"].items(), key=lambda kv: str(kv[0])))
+    parts = [
+        f"{len(f['new_entries'])} new entr{'y' if len(f['new_entries']) == 1 else 'ies'} ({kinds})",
+        f"{rec['total']} changelog record{'s' if rec['total'] != 1 else ''} on "
+        f"{len(f['updated_entry_ids'])} existing entr{'y' if len(f['updated_entry_ids']) == 1 else 'ies'}"
+        + (f" ({types}; {rec['internal']} internal)" if rec["total"] else ""),
+        f"{len(f['entities_added'])} registry key{'s' if len(f['entities_added']) != 1 else ''} added",
+        f"cves_seen +{len(f['cves_seen']['added'])} new, {f['cves_seen']['last_seen_bumped']} bumped",
+    ]
+    kev = f.get("kev_window") or {}
+    if kev:
+        parts.append(f"KEV window {kev.get('additions', 0)} addition(s), {kev.get('not_covered', 0)} not covered")
+    bl = f.get("backlog_open") or []
+    def _short(text: str, n: int = 60) -> str:
+        text = re.split(r"\s+\(|,", text)[0].strip()
+        return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + "…"
+    parts.append(f"{len(bl)} open backlog row{'s' if len(bl) != 1 else ''}"
+                 + (" (" + "; ".join(f"{_short(r['item'])} held to {r['held_until'] or 'no expiry'}"
+                                     for r in bl) + ")" if bl else ""))
+    if f.get("probe"):
+        parts.append("probe " + ", ".join(f"{k} {v}" for k, v in sorted(f["probe"].items())))
+    if f.get("resweep_items"):
+        parts.append("re-sweep items " + ", ".join(
+            f"{k} {v['items']} ({v['borderline']} borderline)" for k, v in f["resweep_items"].items()))
+    if f.get("truth_pass_verdicts"):
+        tv = f["truth_pass_verdicts"]
+        parts.append(f"truth passes {sum(tv.values())} entries ("
+                     + ", ".join(f"{k} {v}" for k, v in sorted(tv.items())) + ")")
+    return f"{FACTS_PREFIX} " + " · ".join(parts) + "."
+
+
+def cmd_facts(args) -> int:
+    f = facts(args.run_id)
+    (WORK / args.run_id).mkdir(parents=True, exist_ok=True)
+    (WORK / args.run_id / "facts.json").write_text(json.dumps(f, indent=1, ensure_ascii=False) + "\n",
+                                                  encoding="utf-8")
+    print(facts_line(f))
+    if f["backlog_open"]:
+        print("# open backlog rows (every one leaves this fire published, struck, or held with its condition):")
+        for r in f["backlog_open"]:
+            print(f"#   {r['surfaced']} {r['by_run']}: {r['item']} — held until {r['held_until']}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# fill / restamp
+# ---------------------------------------------------------------------------
+
+def cmd_fill(args) -> int:
+    f = facts(args.run_id)
+    rec = load_record(args.run_id)
+    values = {
+        "entries_published": len(f["new_entries"]),
+        "entries_updated": len(f["updated_entry_ids"]),
+        "updated_entry_ids": f["updated_entry_ids"],
+        "entities_added": sorted(set(rec.get("entities_added") or []) | set(f["entities_added"]))
+        if args.merge_entities else f["entities_added"],
+    }
+    probe = WORK / args.run_id / "probe.json"
+    if probe.is_file():
+        doc = json.loads(probe.read_text(encoding="utf-8"))
+        plan = doc.get("plan") or {}
+        quiet = sorted({sid for d in plan.values() for sid in d.get("quiet") or []})
+        values["probe"] = {"probed": doc.get("probed", 0), "quiet": quiet,
+                           "new": sum(len(d.get("new") or []) for d in plan.values()),
+                           "failed": sorted(sid for sid, p in (doc.get("probes") or {}).items()
+                                            if p.get("state") in ("failed", "stale-feed"))}
+    set_keys(args.run_id, values, after="deep_dive")
+    print(f"fill: {', '.join(f'{k}={v if not isinstance(v, (list, dict)) else len(v)}' for k, v in values.items())}")
+    return 0
+
+
+def _parse_iso(s) -> datetime | None:
+    try:
+        return datetime.strptime(str(s).strip().strip("'\""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def cmd_restamp(args) -> int:
+    rec = load_record(args.run_id)
+    started = _parse_iso(rec.get("started"))
+    stamp = WORK / args.run_id / "main.started_at"
+    if started is None and stamp.is_file():
+        started = _parse_iso(stamp.read_text(encoding="utf-8"))
+    now = _parse_iso(args.now) if args.now else datetime.now(timezone.utc).replace(microsecond=0)
+    if started is None or now is None:
+        print("restamp: cannot parse started / now", file=sys.stderr)
+        return 2
+    set_keys(args.run_id, {"completed": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                           "duration_seconds": int((now - started).total_seconds())})
+    print(f"restamp: completed {now:%Y-%m-%dT%H:%M:%SZ}, duration {int((now - started).total_seconds())} s")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# sub-agents
+# ---------------------------------------------------------------------------
+
+def parse_model_line(line: str | None) -> tuple[str, str]:
+    if not line:
+        return "unknown", "unknown"
+    m = re.search(r"\*\*Model:\*\*\s*(.+?)\s*\(`?([^`)]+?)`?(\s*—[^)]*)?\)", line)
+    if m:
+        return m.group(1).strip(), (m.group(2) + (m.group(3) or "")).strip()
+    return line.replace("**Model:**", "").strip() or "unknown", "unknown"
+
+
+def parse_timestamps(line: str | None) -> dict:
+    out = {}
+    for key in ("started_at", "ended_at", "duration_seconds"):
+        m = re.search(rf"{key}=([^\s·]+)", line or "")
+        if m and m.group(1) not in ("…", "unknown"):
+            out[key] = int(m.group(1)) if key == "duration_seconds" and m.group(1).isdigit() else m.group(1)
+    if "duration_seconds" not in out and "started_at" in out and "ended_at" in out:
+        a, b = _parse_iso(out["started_at"]), _parse_iso(out["ended_at"])
+        if a and b:
+            out["duration_seconds"] = int((b - a).total_seconds())
+    return out
+
+
+def parse_telemetry(text: str | None) -> dict:
+    return {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", text or "")}
+
+
+def _ledger(run_id: str, name: str) -> list[dict]:
+    path = WORK / run_id / f"findings.{name}.yaml"
+    try:
+        doc = load_yaml(path)
+    except Exception:  # noqa: BLE001
+        return []
+    rows = doc.get("source_ledger") if isinstance(doc, dict) else None
+    return [r for r in rows or [] if isinstance(r, dict)]
+
+
+def cmd_subagent(args) -> int:
+    model, model_id = parse_model_line(args.model_line)
+    ts = parse_timestamps(args.timestamps_line)
+    for key, fname in (("started_at", f"{args.name}.started_at"), ("ended_at", f"{args.name}.ended_at")):
+        if key not in ts and (WORK / args.run_id / fname).is_file():
+            ts[key] = (WORK / args.run_id / fname).read_text(encoding="utf-8").strip()
+    if "duration_seconds" not in ts and "started_at" in ts and "ended_at" in ts:
+        a, b = _parse_iso(ts["started_at"]), _parse_iso(ts["ended_at"])
+        ts["duration_seconds"] = int((b - a).total_seconds()) if a and b else None
+    rows = _ledger(args.run_id, args.name)
+    slice_path = WORK / args.run_id / f"slice.{args.name}.json"
+    slice_ids = ({r["id"] for r in json.loads(slice_path.read_text(encoding="utf-8"))}
+                 if slice_path.is_file() else None)
+    attempted = [r["id"] for r in rows if r.get("attempted") is True
+                 and (slice_ids is None or r.get("id") in slice_ids)]
+    used = [r["id"] for r in rows if isinstance(r.get("returned"), int) and r["returned"] > 0]
+    block = {"model": model, "model_id": model_id,
+             "started_at": ts.get("started_at"), "ended_at": ts.get("ended_at"),
+             "duration_seconds": ts.get("duration_seconds"),
+             "sources_attempted": attempted, "sources_used": used,
+             "items_returned": args.items, "returned": True}
+    tele = parse_telemetry(args.telemetry)
+    if tele:
+        block["telemetry"] = tele
+    if args.tokens is not None:
+        block["subagent_tokens"] = args.tokens
+    if args.tool_uses is not None:
+        block["tool_uses"] = args.tool_uses
+    prior = (load_record(args.run_id).get("sub_agents") or {}).get(args.name)
+    if isinstance(prior, dict):
+        # keep what the record already holds unless this call measured it
+        block = {**prior, **{k: v for k, v in block.items() if v not in (None, [], "unknown")}}
+    set_subagent(args.run_id, args.name, block)
+    print(f"sub_agents.{args.name}: {model} · {len(attempted)} attempted · {len(used)} used"
+          + (f" · {args.tokens} tokens" if args.tokens is not None else ""))
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# verification
+# ---------------------------------------------------------------------------
+
+def _shard_files(run_id: str, n: int, suffix: str) -> list[Path]:
+    work = WORK / run_id
+    shards = sorted(work.glob(f"verification.iter{n}.s*.{suffix}"))
+    single = work / f"verification.iter{n}.{suffix}"
+    return shards or ([single] if single.is_file() else [])
+
+
+def _findings(run_id: str, n: int) -> list[dict]:
+    out = []
+    for path in _shard_files(run_id, n, "findings.yaml"):
+        try:
+            doc = load_yaml(path)
+        except Exception as exc:  # noqa: BLE001
+            raise SystemExit(f"verification ingest: {path} does not parse: {exc}")
+        items = doc if isinstance(doc, list) else (doc or {}).get("findings") or []
+        out += [f for f in items if isinstance(f, dict)]
+    return out
+
+
+def is_low_confidence(f: dict) -> bool:
+    if str(f.get("confidence") or "").strip().lower() == "low":
+        return True
+    return any("(low confidence)" in str(f.get(k) or "").lower()[:40]
+               for k in ("item", "summary", "category"))
+
+
+def classify(f: dict) -> str:
+    """v4.26: a `(low confidence)` finding is advisory whatever its code — it
+    never holds the verdict at NEEDS_FIXES and never drives an iteration. The
+    main agent still decides each one against the cited passage."""
+    code = str(f.get("code") or "").upper()
+    if is_low_confidence(f):
+        return "advisory"
+    if code in ADVISORY_CODES:
+        return "advisory"
+    return "truth" if code in TRUTH_CODES else "editorial"
+
+
+def _headers(run_id: str, n: int) -> list[dict]:
+    """The verifier's own header lines (`**Model:**`, `**Timestamps:**`) of
+    each shard report, taken verbatim — never estimated."""
+    out = []
+    for path in _shard_files(run_id, n, "md"):
+        head = path.read_text(encoding="utf-8").splitlines()[:6]
+        model = next((ln for ln in head if ln.startswith("**Model:**")), None)
+        stamps = next((ln for ln in head if ln.startswith("**Timestamps:**")), None)
+        out.append({"model_line": model, **parse_timestamps(stamps)})
+    return out
+
+
+def _stamps(run_id: str, n: int) -> tuple[str | None, str | None]:
+    """Earliest start and latest end over the iteration's shards: the
+    verifier's header lines first, the checkpoint files as fallback."""
+    work = WORK / run_id
+    heads = _headers(run_id, n)
+    starts = [h["started_at"] for h in heads if h.get("started_at")]
+    ends = [h["ended_at"] for h in heads if h.get("ended_at")]
+    if not starts:
+        starts = [p.read_text(encoding="utf-8").strip() for p in
+                  sorted(work.glob(f"verify.iter{n}.started_at")) + sorted(work.glob(f"verify.iter{n}.s*.started_at"))]
+    if not ends:
+        ends = [p.read_text(encoding="utf-8").strip() for p in
+                sorted(work.glob(f"verify.iter{n}.ended_at")) + sorted(work.glob(f"verify.iter{n}.s*.ended_at"))]
+    return (min(starts) if starts else None), (max(ends) if ends else None)
+
+
+def _claim_ids(paths: list[Path]) -> set[str]:
+    ids: set[str] = set()
+    for p in paths:
+        ids |= set(re.findall(r"""["']?claim_id["']?\s*:\s*["']?([0-9a-f]{10})""",
+                              p.read_text(encoding="utf-8")))
+    return ids
+
+
+def _remediations(path: str | None) -> dict:
+    """`<finding number> | <applied|declined|partial> | <text>` per line."""
+    out = {}
+    if not path:
+        return out
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        parts = [p.strip() for p in line.split("|", 2)]
+        if len(parts) == 3 and parts[0].isdigit():
+            out[int(parts[0])] = (parts[1], parts[2])
+    return out
+
+
+def cmd_ingest(args) -> int:
+    run_id, n = args.run_id, args.iteration
+    findings = _findings(run_id, n)
+    rem = _remediations(args.remediation)
+    counts = {"truth": 0, "editorial": 0, "advisory": 0}
+    rows = []
+    for i, f in enumerate(findings, 1):
+        counts[classify(f)] += 1
+        label = str(f.get("item") or f.get("summary") or "").strip()
+        if is_low_confidence(f) and "(low confidence)" not in label.lower():
+            label = "(low confidence) " + label
+        row = {"code": f.get("code"), "summary": label}
+        if f.get("entry") or f.get("item"):
+            row["entry"] = f.get("entry") or f.get("item")
+        if i in rem:
+            outcome, text = rem[i]
+            row["remediation_applied"] = text if outcome.lower() == "applied" \
+                else f"{outcome.capitalize()}: {text}"
+        rows.append(row)
+    scope_files = sorted((WORK / run_id).glob(f"scope.iter{n}.s*.yaml"))
+    scope = _claim_ids(scope_files or [p for p in [WORK / run_id / f"scope.iter{n}.yaml",
+                                                   WORK / run_id / f"claims.iter{n}.yaml"] if p.is_file()][:1])
+    answered = _claim_ids(_shard_files(run_id, n, "claims.yaml"))
+    started, ended = _stamps(run_id, n)
+    a, b = _parse_iso(started), _parse_iso(ended)
+    heads = _headers(run_id, n)
+    model, model_id = parse_model_line(args.model_line or next(
+        (h["model_line"] for h in heads if h.get("model_line")), None))
+    record = {
+        "n": n, "role": args.role, "model": model, "model_id": model_id,
+        "subagent_type": "cti-verification",
+        "shards": max(1, len(_shard_files(run_id, n, "findings.yaml"))),
+        "started_at": started, "ended_at": ended,
+        "duration_seconds": int((b - a).total_seconds()) if a and b else None,
+        "verdict": "NEEDS_FIXES" if counts["truth"] + counts["editorial"] else "CLEAN",
+        **counts,
+        "claims_in_scope": len(scope), "claims_checked": len(scope & answered) if scope else len(answered),
+        "complete": not (scope - answered) if scope else True,
+        "findings": rows,
+    }
+    if args.tokens is not None:
+        record["subagent_tokens"] = args.tokens
+    tele = parse_telemetry(args.telemetry)
+    if tele:
+        record["telemetry"] = tele
+    out = WORK / run_id / f"iter{n}.record.json"
+    out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    missing = len(scope - answered) if scope else 0
+    print(f"iteration {n} ({args.role}): {record['verdict']} truth={counts['truth']} "
+          f"editorial={counts['editorial']} advisory={counts['advisory']} · claims "
+          f"{record['claims_checked']}/{record['claims_in_scope']}"
+          + (f" · {missing} unanswered — the pass is incomplete" if missing else "")
+          + f" → {out.relative_to(ROOT)}")
+    return 0 if not missing else 1
+
+
+def cmd_render(args) -> int:
+    run_id = args.run_id
+    recs = []
+    for p in sorted((WORK / run_id).glob("iter*.record.json"),
+                    key=lambda p: int(re.search(r"iter(\d+)", p.name).group(1))):
+        recs.append(json.loads(p.read_text(encoding="utf-8")))
+    if not recs:
+        print("render: no work/<run-id>/iter<N>.record.json", file=sys.stderr)
+        return 2
+    rec = load_record(run_id)
+    ver = rec.get("verification") if isinstance(rec.get("verification"), dict) else {}
+    keep = {k: v for k, v in ver.items() if k not in ("iterations",)}
+    if args.waived is not None:
+        keep["confirmation_waived"] = args.waived or None
+    keep.setdefault("confirmation_waived", None)
+    iters = []
+    for r in recs:
+        it = {k: r.get(k) for k in ("n", "role", "model", "model_id", "subagent_type", "shards",
+                                     "started_at", "ended_at", "duration_seconds", "verdict",
+                                     "truth", "editorial", "advisory", "claims_in_scope",
+                                     "claims_checked", "complete", "subagent_tokens")
+              if r.get(k) is not None}
+        it["findings"] = [{k: v for k, v in f.items() if v is not None} for f in r.get("findings") or []]
+        iters.append(it)
+    final = recs[-1]
+    residual = 0 if final["verdict"] == "CLEAN" else final["truth"] + final["editorial"]
+    set_keys(run_id, {"verification_iterations": len(recs), "verification_residual_count": residual})
+    set_keys(run_id, {"verification": {**keep, "iterations": iters}})
+    print(f"render: {len(recs)} iteration(s), final {final['verdict']}, residual {residual}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# publish (Phase 7)
+# ---------------------------------------------------------------------------
+
+def _poll_main(rel: str, deadline: float, interval: int) -> bool:
+    import time  # noqa: PLC0415
+    while True:
+        subprocess.run(["git", "fetch", "--quiet", "origin", "main"], cwd=ROOT,
+                       capture_output=True)
+        if subprocess.run(["git", "cat-file", "-e", f"origin/main:{rel}"], cwd=ROOT,
+                          capture_output=True).returncode == 0:
+            return True
+        if time.time() + interval > deadline:
+            return False
+        time.sleep(interval)
+
+
+def _poll_site(site: str, run_id: str, deadline: float, interval: int) -> bool:
+    import time  # noqa: PLC0415
+    url = site.rstrip("/") + "/data/briefbook.json"
+    while True:
+        p = subprocess.run(["curl", "-fsS", "--max-time", "15", url], capture_output=True, text=True)
+        if p.returncode == 0 and run_id in p.stdout:
+            return True
+        if time.time() + interval > deadline:
+            return False
+        time.sleep(interval)
+
+
+def cmd_publish(args) -> int:
+    """Phase 7: poll main for the run record, then the site for the run id,
+    and amend publish_status / publish_checked_at / publish_note in place.
+    The commit and push of the amendment stay in the prompt's shell block."""
+    import time  # noqa: PLC0415
+    run_id = args.run_id
+    rel = str(record_path(run_id).relative_to(ROOT))
+    status, note = args.status, args.note
+    if status is None:
+        deadline = time.time() + args.deadline_seconds
+        site = subprocess.run([sys.executable, str(ROOT / "tools" / "compose_prompts.py"),
+                               "--get", "deployment.site_url"], cwd=ROOT,
+                              capture_output=True, text=True).stdout.strip()
+        landed = _poll_main(rel, deadline, args.interval)
+        if not landed:
+            status, note = "pending", "run record not on origin/main at the poll deadline"
+        elif not site:
+            status, note = "ok", "site polling disabled"
+        elif _poll_site(site, run_id, deadline, args.interval):
+            status, note = "ok", "run record on origin/main and run id in the live briefbook.json"
+        else:
+            status, note = "main-only", "run record on origin/main; site rebuild not confirmed by the deadline"
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    set_keys(run_id, {"publish_status": status, "publish_checked_at": now, "publish_note": note})
+    print(f"publish: {status} ({note})")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("facts")
+    p.add_argument("run_id")
+    p = sub.add_parser("fill")
+    p.add_argument("run_id")
+    p.add_argument("--merge-entities", action="store_true",
+                   help="keep entities_added keys already on the record (registry keys the gate "
+                        "cannot see as new, e.g. a product upserted by an earlier step)")
+    p = sub.add_parser("restamp")
+    p.add_argument("run_id")
+    p.add_argument("--now", help="UTC ISO 8601 Z (default: the container clock)")
+    p = sub.add_parser("subagent")
+    p.add_argument("run_id")
+    p.add_argument("name")
+    p.add_argument("--model-line")
+    p.add_argument("--timestamps-line")
+    p.add_argument("--telemetry")
+    p.add_argument("--tokens", type=int)
+    p.add_argument("--tool-uses", type=int)
+    p.add_argument("--items", type=int, default=0)
+    p = sub.add_parser("publish")
+    p.add_argument("run_id")
+    p.add_argument("--status", choices=["ok", "main-only", "pending"],
+                   help="amend without polling (default: poll main, then the site)")
+    p.add_argument("--note")
+    p.add_argument("--deadline-seconds", type=int, default=600)
+    p.add_argument("--interval", type=int, default=20)
+    v = sub.add_parser("verification")
+    vs = v.add_subparsers(dest="vcmd", required=True)
+    p = vs.add_parser("ingest")
+    p.add_argument("run_id")
+    p.add_argument("iteration", type=int)
+    p.add_argument("--role", required=True, choices=["first", "post-fix", "confirmation", "rescope"])
+    p.add_argument("--model-line")
+    p.add_argument("--tokens", type=int)
+    p.add_argument("--telemetry")
+    p.add_argument("--remediation", help="file of `<finding no> | applied|declined|partial | <text>` lines")
+    p = vs.add_parser("render")
+    p.add_argument("run_id")
+    p.add_argument("--waived", help="set verification.confirmation_waived (empty string clears)")
+    args = ap.parse_args(argv)
+    if args.cmd == "verification":
+        return cmd_ingest(args) if args.vcmd == "ingest" else cmd_render(args)
+    return {"facts": cmd_facts, "fill": cmd_fill, "restamp": cmd_restamp,
+            "subagent": cmd_subagent, "publish": cmd_publish}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
