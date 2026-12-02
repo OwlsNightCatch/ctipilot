@@ -682,42 +682,35 @@ writes `verification_iterations`, `verification_residual_count` and the `verific
 
 ## Phase 6 — Commit & sync & push (publishing chain)
 
-Output lands on `main` exclusively via the auto-merge GitHub Action. The routine **never pushes to `main` directly**.
+Output reaches `main` only through the auto-merge workflow; the routine never pushes to `main`.
 
-**0. Re-stamp the run clock (MANDATORY first action of Phase 6 — v3.33).** The Phase 5 `main.ended_at` was written before the gate and the verifier loop; the fire ends *here*. Overwrite it and rewrite the record's `completed` and `duration_seconds` from the new value, so the clock covers the whole run:
+**0. Close the record from disk (MANDATORY first step).** The fire ends here, so the clock, the counters and the facts are taken now, after the verifier loop:
 
 ```bash
-date -u +"%Y-%m-%dT%H:%M:%SZ" | tee "work/${RUN_ID}/main.ended_at"
-# completed  = this value
-# duration_seconds = completed − started (from work/<run-id>/main.started_at)
+python3 tools/run_record.py fill "$RUN_ID"       # counters again: the loop may have dropped or reverted entries
+python3 tools/run_record.py restamp "$RUN_ID"    # completed = now, duration_seconds from main.started_at
+python3 tools/run_record.py facts "$RUN_ID"      # prints the "- Facts (generated): …" line
 ```
 
-Then re-run `python3 tools/check_run.py "$RUN_ID"` — it FAILs (`run-clock`) if `completed` still precedes any verifier-iteration or sub-agent `ended_at` the record itself carries. If the corrected duration now trips the 24 h stall warning, explain the cause in the run notes rather than trimming the number.
+Paste the printed facts line verbatim into the notes body (replace an earlier one), and state nothing about the fire's counts, ids or backlog that the line contradicts. Then run the full gate (`check_run.py "$RUN_ID"`): it FAILs `run-clock` when `completed` precedes any iteration or sub-agent `ended_at`, and WARNs `run-facts` when the pasted line differs from disk. A corrected duration past 24 h is explained in the notes, never trimmed.
 
-**1. Stage and commit on the current branch.** Stage specifics — never `git add -A`. **Include `.claude/memory/` whenever memory was touched.** Commit the per-run `work/<run-id>/` directory (findings YAMLs, verification reports, url-liveness ledger, checkpoints, prior-coverage snapshot) — it is the operator's forensic surface.
+**1. Stage specifics and commit** (never `git add -A`; `.claude/memory/` whenever memory was touched; the whole `work/<run-id>/` directory, the operator's forensic surface):
 
 ```bash
-# New entries live under today's folder; UPDATED entries live under their own
-# original folder dates — `git add -u entries/` stages every tracked entry this
-# run modified (and only those), then today's folder adds the new files.
-git add -u entries/
-git add "entries/${RUN_DATE}/" \
-        "runs/${RUN_DATE}/" \
-        entities/registry.yaml \
-        state/cves_seen.json state/source_health.json \
-        sources/sources.json \
-        .claude/memory/ \
-        "work/${RUN_ID}/"
+git add -u entries/            # every tracked entry this run updated, in its own date folder
+git add "entries/${RUN_DATE}/" "runs/${RUN_DATE}/" entities/registry.yaml \
+        state/cves_seen.json state/source_health.json state/coverage_backlog.md \
+        sources/sources.json .claude/memory/ "work/${RUN_ID}/"
 git commit -m "run: ${RUN_ID}
 
-- entries: N new (threat: N · vuln: N · research: N) · updated: N (<entry ids, or 'none'>) · deep-dive: <slug or 'none'> · critical: N
-- entities: <keys added, or 'none'> · sources: <one-line summary of changes>
-- cves: <new: N · updated: N · removed: N (with reason)>
+- entries: N new (threat: N · vuln: N · research: N) · updated: N (<ids or 'none'>) · deep-dive: <slug or 'none'> · critical: N
+- entities: <keys added or 'none'> · sources: <one-line summary>
+- cves: new N · updated N · removed N (<reason>)
 - verification: N iteration(s), <confirmed CLEAN | residuals: N>
 "
 ```
 
-**2. Sync the feature branch with `origin/main`.** Main may have advanced (another intel run, the audit, an operator commit) and the container's clone may be stale. Attempt the merge; on conflict resolve the shared state files **structurally** with `tools/merge_state.py` (a record-aware three-way merge: `cves_seen.json` unioned by CVE id, `sources.json` merged per source and field with both sides' `notes` kept, the registry merged per entity key so both sides' new entities survive, the backlog merged per row, `source_health.json` newest snapshot); anything it cannot prove sound, and any other conflicted path, aborts the merge and the feature branch is pushed as-is (the workflow runs the same tool on a fresh runner and fails loud if it cannot resolve either). The former whole-file `--ours` / `--theirs` rules discarded the other side's work: a concurrent fire's CVE records, its registered entities (leaving its entries pointing at keys that no longer existed), its source-recipe fixes.
+**2. Sync with `origin/main`.** A concurrent fire, the audit or an operator commit may have advanced it. Conflicts on the shared state files are resolved structurally by `tools/merge_state.py` (cves by id, sources per field with both sides' notes, the registry per key, backlog per row, source health newest snapshot); anything it cannot prove sound aborts the merge and the branch is pushed as-is (the workflow runs the same tool and fails loud):
 
 ```bash
 current_branch=$(git rev-parse --abbrev-ref HEAD)
@@ -730,16 +723,15 @@ elif python3 tools/merge_state.py resolve; then
     SYNC_OK=true
 else
     git merge --abort
-    echo "sync: unresolved conflicts listed above; pushing feature branch as-is — auto-merge will surface them"
+    echo "sync: unresolved conflicts listed above; pushing the feature branch as-is"
 fi
-# After a merge that pulled new entries or entities, re-run the gate: a
-# concurrent fire may have published the same finding (guard #10).
+# a concurrent fire may have published the same finding (guard #9)
 [ "$SYNC_OK" = "true" ] && python3 tools/check_run.py "$RUN_ID" --no-link-check || true
 ```
 
-(New entry and run-record files are per-run unique paths — they can never conflict. `merge_state.py` prints a NOTE when an entity was edited on both sides with conflicting lines and one side's block had to win: check that entity after the merge. An **updated** entry can: two fires appending a record to the same entry in the same window collide on that file. That conflict surfaces to the operator by design — resolve it by keeping BOTH records in `at` order with their sections, never by dropping one — and the re-sync-and-re-dedup rule of guard #10 makes it rare: re-read the entry from `origin/main` before appending when the sync pulled new records. The registry conflicts when two runs added entities concurrently; the structural merge keeps both.)
+New entry and run-record paths are unique per run and never conflict. An **updated** entry can, when two fires appended to it in one window: keep BOTH records in `at` order with their sections, never drop one (re-read the entry from `origin/main` before appending when the sync pulled new records). `merge_state.py` prints a NOTE when one side's registry block had to win: check that entity.
 
-**3. Push the feature branch** (retry 3× with backoff):
+**3. Push the feature branch:**
 
 ```bash
 PUSH_OK=false
@@ -752,92 +744,52 @@ for attempt in 1 2 3; do
     sleep $((attempt * 5))
 done
 if [ "$PUSH_OK" != "true" ]; then
-    echo "push: feature-branch push failed after 3 attempts — local commit preserved at $(git rev-parse --short HEAD)"
+    echo "push: failed after 3 attempts; local commit preserved at $(git rev-parse --short HEAD)"
 fi
 ```
 
-**Hard rules:** never `git push origin HEAD:main`; never `--force`; never roll back the local commit on push failure. Structural resolution applies only to the paths `tools/merge_state.py` knows; anything else surfaces to the operator.
+Never `git push origin HEAD:main`, never `--force`, never roll back the local commit on a push failure.
 
 ---
 
 ## Phase 7 — Publish verification (the run is not done until it is live)
 
-A pushed feature branch is not a published run. **Total budget: 10 minutes** (a publish poll, not a work limit: it is one of the bounds that make every run end).
+A pushed feature branch is not a published run. One blocking command polls `origin/main` for the record and then the site's `data/briefbook.json` for the run id (10 minutes in all, a bound, not a work limit) and amends `publish_status`, `publish_checked_at` and `publish_note` in place (the one sanctioned post-commit edit of a run record, META invariant #19):
 
 ```bash
-run_record="runs/${RUN_DATE}/${RUN_ID}.md"
-DEADLINE=$(($(date +%s) + 600))
-SITE_URL=$(python3 tools/compose_prompts.py --get deployment.site_url)
-
-# 7a — auto-merge landed the run on main?
-LANDED=false
-while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-    git fetch --quiet origin main
-    if git cat-file -e "origin/main:${run_record}" 2>/dev/null; then
-        LANDED=true
-        echo "publish: run record on origin/main at $(git rev-parse --short origin/main)"
-        break
-    fi
-    sleep 20
-done
-
-# 7b — the site rebuilt with this run? (skipped when site polling is disabled: empty SITE_URL)
-SITE_LIVE=false
-if [ "$LANDED" = "true" ] && [ -n "$SITE_URL" ]; then
-    while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-        if curl -fsS --max-time 15 "${SITE_URL}data/briefbook.json" | grep -q "${RUN_ID}"; then
-            SITE_LIVE=true
-            echo "publish: site briefbook carries ${RUN_ID}"
-            break
-        fi
-        sleep 20
-    done
-fi
-```
-
-Report exactly one outcome: `publish: ok` (both legs) · `publish: ok (main — site polling disabled)` (empty `site_url`) · `publish: main-only` (deploy-site likely failed — operator checks Actions) · `publish: pending (<reason>)` (auto-merge running / conflict / push failed / unknown). Never delete the local commit or re-push during the poll itself — the poll is read-only.
-
-### 7c — publish-status amendment (machine-auditable outcome)
-
-The stdout report above is ephemeral; the record on `main` must carry the outcome too. After the poll resolves, update this run's record **in place** (the one sanctioned post-commit record update — hard invariant #19): set `publish_status` (`ok` when the record landed AND the site rebuilt or site polling is disabled; `main-only` when the record landed but the site rebuild never confirmed; leave `pending` otherwise), `publish_checked_at` (UTC now), and `publish_note` (the human clause — e.g. `site polling disabled`, `auto-merge pending at deadline`). Then one amendment commit and push, **fire-and-forget**:
-
-```bash
-git add "$run_record"
-git commit -m "run: ${RUN_ID} publish-status: ${PUBLISH_STATUS}"
+python3 tools/run_record.py publish "$RUN_ID"     # prints publish: ok | main-only | pending (<reason>)
+git add "runs/${RUN_DATE}/${RUN_ID}.md"
+git commit -m "run: ${RUN_ID} publish-status"
 git push origin "$current_branch" || { sleep 5; git push origin "$current_branch"; } \
-    || echo "publish-status amendment push failed — record stays 'pending' on main (operator signal)"
+    || echo "publish-status amendment push failed: the record stays 'pending' on main (operator signal)"
 ```
 
-Do **not** re-enter the Phase 7 poll for the amendment — auto-merge promotes it on its own, and the next fire's state digest (`runs.last_run.publish_status`) is the check: a record still `pending` on main means this amendment never landed or the fire died before Phase 7, and the next run notes it. A failed amendment push is logged, never retried beyond the one backoff, and never blocks run completion.
-
+`ok` means the record landed and the site rebuilt (or site polling is disabled), `main-only` that the rebuild never confirmed (the operator checks Actions), `pending` anything else. The amendment push is fire-and-forget: never re-enter the poll for it. The next fire's state brief shows a record still `pending` on main, which means this amendment never landed or the fire died before Phase 7.
 
 ---
 
-## Quality gates (self-check)
+## Quality gates (self-check before the final turn)
 
-- [ ] Every claim has an inline link to a source fetched this run; English; zero IOCs; zero vanity metrics; no training-data content.
-- [ ] No candidate duplicating covered ground (incl. earlier runs today, and the store-wide CVE index) shipped as a new entry — every repeat is a changelog record on the existing entry with a material delta, or dropped; every non-internal record has its `## <Type> — <at>` section (internal records none), `updated_at` mirrors the last non-internal `type: update` record, the frontmatter reflects the current state, and no entry was edited without a record (`silent-edit`).
-- [ ] Every entry passed two-source verification OR carries the correct `verification` carve-out value + `sourcing_note`.
-- [ ] CVE identifiers verified on NVD/MITRE; every `vulnerability` entry demands action **beyond the regular patch cycle** (actively exploited / imminent mass exploitation / pre-auth-RCE on exposed edge + public PoC / other out-of-band response) — routine patch-cycle CVEs dropped; non-clearing CVEs logged in the run record.
-- [ ] `priority` calibrated: `critical` ⇔ immediate_action bar (reserved for genuine stop-and-act items, not gated by a count); `high` genuinely TL;DR-worthy; every entry clears the strict relevance/actionability gate (PD-11).
-- [ ] `actions[]` carries only do-now, finding-derived tasks (Phase 4 § `actions[]` bar): each one concrete and self-contained, none true independently of this finding (no generic advice), none restating body detection/hardening guidance, no duplicate of an earlier in-window entry's action; empty on every entry where nothing clears the bar.
-- [ ] **Sound throughout, complete on the critical/high signal:** everything published is relevant/accurate/actionable (no marginal item; below-critical items short or absent), AND every critical/high in-window item the run surfaced is published (none dropped to save space) — a reader relying on ctipilot.ch alone has no blind spot; the Phase 2 completeness sweep ran.
-- [ ] **Triage-ready:** every attacker-activity entry describes the observable behavior (telemetry classes, vendor-neutral) the sources support; every source-supported ATT&CK id captured in `techniques[]` (active ids per the pinned dataset), **no `threat`/`incident`/`vulnerability` entry with an empty `techniques[]`** (`check_run.py` FAILs it — the access/exploitation vector is always mappable), inline ids in prose only where essential and never as a bare list; triage discriminators present where the mechanism supports one and never invented; `affected_products[]` carries official product names where the entry is product-specific (each becomes a product entity — vendor name alone is not a product, and the field carries names, never clauses).
-- [ ] **Every entry rated — never zero ratings:** each entry carries the NATO Admiralty `classification` block (or `org_triage` on triage kinds when a scheme is configured; with no scheme configured triage kinds carry the Admiralty block too). `check_run.py` FAILs a missing or out-of-vocabulary rating.
-- [ ] Deep-dive treatment reserved for an item that earns it; category rotation used as a tie-breaker only; Background paragraph when PD-10 applies.
-- [ ] All entities linked via registry keys; new entities registered with sourced definitions; no duplicate/alias collisions.
-- [ ] `entities/registry.yaml`, `state/cves_seen.json`, `sources/sources.json`, `state/source_health.json` updated; run record complete (telemetry incl. `entries_updated` + `updated_entry_ids[]` + notes + parseable lines).
-- [ ] **`python3 tools/check_run.py "$RUN_ID" --pre-verify` exits 0 BEFORE the first Phase 5.7 spawn**, and the plain invocation exits 0 after every fix iteration and before commit.
-- [ ] **Phase 5.7 ran ≥1 iteration (≥2 for a CLEAN publish)**; confirmed CLEAN (two consecutive CLEANs), low-residual early exit, or documented fail-open (`confirmation_waived` set where a CLEAN went unconfirmed); counters recorded.
-- [ ] **Run record exists at `runs/<date>/<run-id>.md`** — even on a zero-entry run, even with sub-agent failures.
-- [ ] **The run clock covers the whole fire** — Phase 6 step 0 re-stamped `main.ended_at` after the verifier loop, and `completed` / `duration_seconds` are at or after every verifier-iteration and sub-agent `ended_at` in the record (`check_run.py` `run-clock`).
-- [ ] **Phase 7 ran** — the `publish:` line reports the actual poll result, not a guess; the 7c publish-status amendment was committed and pushed (or its failure logged).
+- [ ] Every claim inline-linked to a source fetched this run; English; no IOCs, vanity metrics or training-data content.
+- [ ] Nothing that duplicates covered ground (earlier runs today and the store-wide CVE index included) shipped as a new entry: every repeat is a changelog record with a material delta, or dropped. Every non-internal record has its section, `updated_at` mirrors the last non-internal `update`, the frontmatter is current, no silent edit.
+- [ ] Two-source verification or the right carve-out with a `sourcing_note` on every entry; CVE ids and scores from their owner; every negative claim checked this run against its authoritative channel.
+- [ ] Every `vulnerability` entry demands action beyond the regular patch cycle; `critical` meets the immediate-action bar; `high` the TL;DR bar; every entry clears PD-11.
+- [ ] `actions[]` only do-now, finding-derived tasks; empty wherever nothing clears the bar; no duplicate of another in-window entry's action.
+- [ ] **Sound throughout, complete on the critical/high signal**: the Phase 2 completeness sweep ran; every KEV-window row and backlog row has its disposition.
+- [ ] Triage-ready: observable behavior in vendor-neutral telemetry terms; `techniques[]` complete, evidence-bound, active ids, never empty on `threat`/`incident`/`vulnerability`; discriminators only where honest; `affected_products[]` official names.
+- [ ] Every entry carries exactly one rating.
+- [ ] Deep dives only where earned; Background where PD-10 applies.
+- [ ] Entities keyed canonically; new ones registered with sourced definitions; no alias collisions.
+- [ ] State updated through the tools; `state_edit.py check` canonical; run record complete with the generated facts line.
+- [ ] Full gate exit 0 before the first verifier spawn, after every fix round and before commit; zero fixable warnings.
+- [ ] Phase 5.7 ran ≥ 1 iteration (≥ 2 for a CLEAN publish) with every pass complete over its scope; the verification block rendered by `run_record.py`.
+- [ ] The run record exists, its clock covers the whole fire (restamped in Phase 6), and Phase 7's `publish:` line is the actual poll result.
 
 ---
 
 ## Output
 
-Write the entries + run record, update state, stage/commit/sync/push, verify. Print only:
+Print only:
 
 ```
 run: runs/YYYY-MM-DD/<run-id>.md
@@ -866,12 +818,12 @@ The agent has full authority to modify this prompt, the source list, documentati
 8. No workflow-internal language in published content.
 9. Publishing chain: feature-branch-only push → auto-merge promotes → Phase 7 verification. No direct pushes to main.
 10. Phase 5.5 mechanical gate (`python3 tools/check_run.py` exits 0) before Phase 5.7 and between fix iterations.
-11. Phase 5.7 verification loop (≤8 iterations, double-CLEAN publish gate — two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, follow-up sub-agents scoped to the findings; the iteration cap is the fail-open termination guarantee, not the goal).
+11. Phase 5.7 verification loop (≤8 iterations; double-CLEAN publish gate: two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, each pass complete over its scope, iteration 1 and every confirmation over every claim with fresh reads; follow-up sub-agents scoped to the findings; the iteration cap is the fail-open termination guarantee, not the goal).
 12. Entry frontmatter is the complete metadata contract (docs/pipeline.md); taxonomy values from `site/taxonomy.yaml`; entity keys from `entities/registry.yaml`.
 13. Strict CSP + vendored-library integrity in the site build.
 14. CISA + NCSC.ch every run through their working readers (`cisa-kev`, `cisa csaf-recent`, `ncsc-csh` on the bridge; `WebFetch` for the cisa.gov pages the container is walled out of, v4.18); never let 403/429 go unmitigated.
 15. Run-record telemetry populated every fire — the Ops dashboard depends on it.
-16. **Main agent does NO source fetching during Phase 1** (anti-classifier-trip; exceptions after Phase 1 returns: Phase 2 spot-checks, the Phase 4 deep read of the will-publish set, Phase 5.7 single-URL re-fetches, Phase 7 polling).
+16. **Main agent does NO source fetching during Phase 1** (anti-classifier-trip; after Phase 1 only bounded, extract-and-drop reads: Phase 2 spot-checks, the Phase 4 deep read of the will-publish set, Phase 5.7 confirm-before-reverse re-reads, Phase 7 polling).
 17. **Watchlist anti-overshoot + triage/classification truthfulness and completeness** (≤ ⅓ guideline; `org_triage` and the Admiralty `classification` derive only from cited facts; **every entry carries exactly one rating — never zero** — and every `threat`/`incident`/`vulnerability` entry carries a non-empty, evidence-bound `techniques[]`; ORG-PROFILE blocks never hand-edited).
 18. **Closed-source citation discipline** (referenced never linked; every claim traces to a drop file the verifier can `Read`). No TLP or public/private gate — everything under `intel/` is fair game to process; nothing is withheld on the basis of a TLP marking.
 19. **One entry per finding; every change is a dated changelog record.** A finding's entry is its single living record: developments, corrections and improvements are appended to it as `updates[]` records with matching `## <Type> — <at>` sections — never a second entry, never a silent edit (`check_run.py` FAILs an entry modified without a record for the modifying run). The entry id, `discovered_at` and `run_id` never change. The run record is the only per-run file that stays immutable after its fire, with its two same-fire exceptions (the same-minute retry, and the Phase 7 publish-status amendment — nothing else, and never a later fire).
