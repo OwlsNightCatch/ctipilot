@@ -1243,12 +1243,102 @@ def page_dates(html: str) -> dict:
     return out
 
 
+_TEXT_MONTHS = {
+    1: ("january", "jan", "januar", "janvier", "gennaio", "jänner"),
+    2: ("february", "feb", "februar", "février", "fevrier", "febbraio"),
+    3: ("march", "mar", "märz", "maerz", "mars", "marzo"),
+    4: ("april", "apr", "avril", "aprile"),
+    5: ("may", "mai", "maggio"),
+    6: ("june", "jun", "juni", "juin", "giugno"),
+    7: ("july", "jul", "juli", "juillet", "luglio"),
+    8: ("august", "aug", "août", "aout", "agosto"),
+    9: ("september", "sep", "sept", "septembre", "settembre"),
+    10: ("october", "oct", "okt", "oktober", "octobre", "ottobre"),
+    11: ("november", "nov", "novembre"),
+    12: ("december", "dec", "dez", "dezember", "décembre", "decembre", "dicembre"),
+}
+_TEXT_MONTH_NUM = {n: i for i, names in _TEXT_MONTHS.items() for n in names}
+_TEXT_MONTH_ALT = "|".join(sorted(_TEXT_MONTH_NUM, key=len, reverse=True))
+_TEXT_DATE_RE = re.compile(
+    r"(?<![\w-])(?:(?P<iy>20\d\d)-(?P<im>\d\d)-(?P<id>\d\d)"
+    r"|(?P<nd>\d{1,2})[./](?P<nm>\d{1,2})[./](?P<ny>20\d\d)"
+    rf"|(?P<dd>\d{{1,2}})(?:st|nd|rd|th|er)?\.?\s+(?P<dm>{_TEXT_MONTH_ALT})\.?,?\s+(?P<dy>20\d\d)"
+    rf"|(?P<mm>{_TEXT_MONTH_ALT})\.?\s+(?P<md>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<my>20\d\d))(?![\w-])",
+    re.I)
+
+
+_STAMP_LABEL_RE = re.compile(r"publish|posted|updated|last modified|revised|publi[ée]|mis à jour|"
+                             r"version|ver(?:ö|oe)ffentlicht|aktualisiert|pubblicat|aggiornat", re.I)
+
+
+def _visible_lines(html: str) -> list[str]:
+    """The page's visible text, one line per block, sidebars and tables kept."""
+    import html as _html
+    body = re.sub(r"(?is)<(script|style|noscript|svg|template|head)\b.*?</\1\s*>", "\n", html or "")
+    body = re.sub(r"(?s)<!--.*?-->", "", body)
+    body = _html.unescape(re.sub(r"<[^>]+>", "\n", body))
+    return [ln for ln in (" ".join(raw.split()) for raw in body.split("\n")) if ln]
+
+
+def text_dates(html: str, limit: int = 4) -> list[tuple[str, str]]:
+    """The first `limit` distinct full dates the page prints in its visible
+    text, in page order, each with its neighbouring lines as written, plus up
+    to two later ones labelled as a publication or update stamp (v4.46).
+    A date table ("Date de la première version") or a sidebar timeline sits
+    outside the main text trafilatura keeps and outside the metadata
+    `page_dates` reads: on 2026-12-02 two verifier findings claimed such pages
+    print no date. Which neighbour labels the date is for the reader to judge,
+    a timeline may put the label before or after it."""
+    import datetime as _dt
+    lines, out, seen = _visible_lines(html), [], set()
+    for i, ln in enumerate(lines):
+        for m in _TEXT_DATE_RE.finditer(ln):
+            g = m.groupdict()
+            try:
+                if g["iy"]:
+                    y, mo, d = int(g["iy"]), int(g["im"]), int(g["id"])
+                elif g["ny"]:
+                    y, mo, d = int(g["ny"]), int(g["nm"]), int(g["nd"])
+                elif g["dy"]:
+                    y, mo, d = int(g["dy"]), _TEXT_MONTH_NUM[g["dm"].lower()], int(g["dd"])
+                else:
+                    y, mo, d = int(g["my"]), _TEXT_MONTH_NUM[g["mm"].lower()], int(g["md"])
+                iso = _dt.date(y, mo, d).isoformat()
+            except (KeyError, ValueError):
+                continue
+            if iso in seen:
+                continue
+            if len(ln) > len(m.group(0)) + 12:  # the date sits in a sentence or a labelled cell
+                lo = max(0, m.start() - 50)
+                ctx = ("…" if lo else "") + ln[lo:m.end() + 30] + ("…" if m.end() + 30 < len(ln) else "")
+            else:  # a bare date cell: its label is a neighbouring line
+                ctx = " › ".join(x[:60] for x in (lines[i - 1] if i else "", ln,
+                                                   lines[i + 1] if i + 1 < len(lines) else "") if x)
+            label = ln[:m.start()] if m.start() else (lines[i - 1] if i else "")
+            if len(out) >= limit + 2 or (len(out) >= limit and not _STAMP_LABEL_RE.search(label)):
+                continue  # past the limit only a labelled stamp ("Last updated: …") is kept
+            seen.add(iso)
+            out.append((iso, ctx.replace('"', "'")))
+    return out
+
+
+def _text_date_lines(html: str) -> list[str]:
+    found = text_dates(html)
+    if not found:
+        return []
+    return (["dates_in_text:  # printed in the page's visible text (tables and sidebars the extract "
+             "may drop), page order: a source's date is the one its title or document table names"]
+            + [f'  - "{iso}: {ctx}"' for iso, ctx in found])
+
+
 def label_dates(markdown: str, html: str) -> str:
     """Replace trafilatura's `date:` / `filedate:` metadata with dates named
     by what they are: `date_published` and `date_modified` as the page marks
     them, `date_printed` (a `<time>` value, possibly only a month) when the
-    page marks no publication date, `date_guess` when the page states no date
-    at all (htmldate's inference, never a citation date), and `fetched`."""
+    page marks no publication date, `date_guess` when the metadata states no
+    date at all (htmldate's inference, never a citation date), `dates_in_text`
+    (the dates the visible page prints, whenever the metadata marks no
+    publication date) and `fetched`."""
     if not markdown.startswith("---\n"):
         return markdown
     end = markdown.find("\n---", 4)
@@ -1274,7 +1364,9 @@ def label_dates(markdown: str, html: str) -> str:
     if "published" not in found and "printed" in found:
         lines.append(f'date_printed: "{found["printed"][0]}"  # {found["printed"][1]}, as the page writes it')
     if not lines and guess:
-        lines.append(f'date_guess: "{guess}"  # inferred, the page states no date: never cite it as one')
+        lines.append(f'date_guess: "{guess}"  # inferred, the page\'s metadata states no date: never cite it as one')
+    if "published" not in found:
+        lines += _text_date_lines(html)
     if fetched:
         lines.append(f'fetched: "{fetched}"')
     return "---\n" + "\n".join(kept + lines) + rest
@@ -1400,6 +1492,8 @@ def stdlib_readable(html: str, url: str | None = None, *, focus_only: bool = Fal
     dates = [f'date_{k}: "{found[k][0]}"  # {found[k][1]}' for k in ("published", "modified") if k in found]
     if "published" not in found and "printed" in found:
         dates.append(f'date_printed: "{found["printed"][0]}"  # {found["printed"][1]}, as the page writes it')
+    if "published" not in found:
+        dates += _text_date_lines(html)
     head = (["---"] + ([f"title: {title}"] if title else []) + ([f"url: {url}"] if url else [])
             + dates + ["---"])
     return "\n".join(head) + "\n" + text
@@ -1716,7 +1810,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
         ) from None
 
 
-def smart_fetch(url: str) -> tuple[str, str]:
+def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
     """Fetch an HTML page's body with an automatic fallback ladder so every
     page has a backup transport. Tries, in order:
 
@@ -1740,7 +1834,10 @@ def smart_fetch(url: str) -> tuple[str, str]:
         if target and target != url:
             # A redirect stub: read the page it points to, so a citation of the
             # old address checks against the real text (2026-12-02 DIVD case).
-            text, method = extract_page(target, _hops + 1)
+            # The raw page, like every `url` read (until 2026-12-02 this branch
+            # called a name it never defined, and every direct read fell through
+            # to the metered reader).
+            text, method = smart_fetch(target, _hops + 1)
             return _note_redirect(text, url), method
         if code == 200 and len(body) > 500:
             text = body.decode("utf-8", errors="replace")
@@ -1887,6 +1984,123 @@ def enisa_euvd_recent(kind: str = "lastvulnerabilities") -> Any:
     if path is None:
         raise ValueError(f"unknown EUVD kind: {kind!r}")
     return fetch_json(f"{ENISA_EUVD_API_BASE}/api/{path}")
+
+
+def _euvd_time(value: Any) -> str:
+    """EUVD's "Dec 2, 2026, 6:57:59 PM" as "2026-12-02T18:57" (empty when unparsable)."""
+    try:
+        return datetime.strptime(str(value).strip(), "%b %d, %Y, %I:%M:%S %p").strftime("%Y-%m-%dT%H:%M")
+    except (TypeError, ValueError):
+        return ""
+
+
+def _euvd_row(it: dict) -> dict:
+    products, names = [], []
+    for prod in it.get("enisaIdProduct") or []:
+        pr = (prod or {}).get("product") or {}
+        vendor, pname = (pr.get("vendor") or {}).get("name") or "", pr.get("name") or ""
+        name = pname if vendor and pname.lower().startswith(vendor.lower()) else " ".join(
+            x for x in (vendor, pname) if x)
+        ver = re.sub(r"^0\s*(?=[<≤])", "", str((prod or {}).get("product_version") or "").strip())
+        if name:
+            names.append(name)
+            products.append(f"{name} {ver}".strip() if ver not in ("", "0") else name)
+    vendors = [((v or {}).get("vendor") or {}).get("name") for v in it.get("enisaIdVendor") or []]
+    return {
+        "id": it.get("id"),
+        "cves": re.findall(r"CVE-\d{4}-\d{4,}", str(it.get("aliases") or "")),
+        "score": it.get("baseScore"),
+        "vendor": next((v for v in vendors if v), ""),
+        "products": list(dict.fromkeys(products))[:3],
+        "product_names": list(dict.fromkeys(names)),
+        "published": _euvd_time(it.get("datePublished")),
+        "updated": _euvd_time(it.get("dateUpdated")),
+        "exploited_since": _euvd_time(it.get("exploitedSince"))[:10],
+        "summary": " ".join(str(it.get("description") or "").split())[:160],
+        "url": f"https://euvd.enisa.europa.eu/enisa/{it.get('id')}",
+    }
+
+
+def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
+                      max_pages: int = 5) -> dict:
+    """Every EUVD record published in [since, until] at `min_score` or above,
+    plus the exploited listing's records updated in that span (v4.46). The
+    `recent` listings return eight rows each: six fires from 2026-10-03 to
+    11-17 rediscovered the search API by hand, and on 2026-12-02 it surfaced
+    two uncovered pre-authentication flaws no feed listed. Rows are compact
+    (id, CVEs, score, vendor, products with versions, times, a summary, the
+    human URL), the record's own times as EUVD prints them."""
+    lo, hi = since.strftime("%Y-%m-%dT%H:%M"), until.strftime("%Y-%m-%dT%H:%M")
+    rows, total, page = [], None, 0
+    while page < max_pages:
+        q = urllib.parse.urlencode({"fromScore": min_score, "toScore": 10,
+                                    "fromDate": since.strftime("%Y-%m-%d"),
+                                    "toDate": until.strftime("%Y-%m-%d"), "page": page, "size": 100})
+        data = fetch_json(f"{ENISA_EUVD_API_BASE}/api/search?{q}") or {}
+        items = data.get("items") or [] if isinstance(data, dict) else []
+        total = data.get("total") if isinstance(data, dict) else None
+        rows += [_euvd_row(it) for it in items]
+        page += 1
+        if not items or total is None or page * 100 >= int(total):
+            break
+    critical = [r for r in rows if not r["published"] or lo <= r["published"] <= hi]
+    exploited = []
+    try:
+        listing = fetch_json(f"{ENISA_EUVD_API_BASE}/api/exploitedvulnerabilities") or []
+        exploited = [r for r in (_euvd_row(it) for it in listing if isinstance(it, dict))
+                     if r["updated"] >= lo or r["exploited_since"] >= lo[:10]]
+    except Exception as exc:  # noqa: BLE001 — the search rows still stand
+        exploited = [{"error": f"{type(exc).__name__}: {exc}"[:160]}]
+    return {"since": lo, "until": hi, "min_score": min_score, "total": total,
+            "truncated": bool(total and page * 100 < int(total)),
+            "critical": critical, "exploited": exploited}
+
+
+def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4) -> list[str]:
+    """One line per record, a vendor with `batch` or more records as one line,
+    and the records whose CVEs `seen` (cves_seen id → first_seen) already holds
+    as one closing line."""
+    seen = seen or {}
+
+    def line(r: dict) -> str:
+        prod = "; ".join(r["products"]) or r["vendor"] or "?"
+        return (f"  - {r['id']} {','.join(r['cves']) or '(no CVE)'} {r['score']} · {prod} · "
+                f"published {r['published'] or '?'}"
+                + (f" · exploited since {r['exploited_since']}" if r.get("exploited_since") else "")
+                + f" · {r['summary'][:120]}")
+
+    out, known = [], []
+    crit = [r for r in doc.get("critical") or [] if r.get("id")]
+    fresh = [r for r in crit if not any(c in seen for c in r["cves"])]
+    known += [r for r in crit if r not in fresh]
+    by_vendor: dict = {}
+    for r in fresh:
+        by_vendor.setdefault(r["vendor"] or "?", []).append(r)
+    out.append(f"critical ({doc.get('min_score')}+) published {doc.get('since')} to {doc.get('until')} UTC: "
+               f"{len(crit)} record(s), {len(fresh)} with no CVE in cves_seen"
+               + (" (TRUNCATED: page the search for the rest)" if doc.get("truncated") else ""))
+    for vendor, rs in sorted(by_vendor.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        if len(rs) >= batch:
+            cves = sorted({c for r in rs for c in r["cves"]})
+            prods = sorted({n for r in rs for n in r.get("product_names") or []})[:4]
+            out.append(f"  - {vendor}: {len(rs)} records, max {max(float(r['score'] or 0) for r in rs)}, "
+                       f"{'; '.join(prods) or 'products unnamed'} · {', '.join(cves[:12])}"
+                       + (f" … {len(cves) - 12} more" if len(cves) > 12 else "")
+                       + " (a vendor batch: read the vendor's own bulletin, not each record)")
+        else:
+            out += [line(r) for r in rs]
+    expl = [r for r in doc.get("exploited") or [] if r.get("id")]
+    errs = [r["error"] for r in doc.get("exploited") or [] if r.get("error")]
+    out.append(f"exploited listing, updated in the window: {len(expl)} record(s)"
+               + (f" (listing failed: {errs[0]})" if errs else ""))
+    for r in expl:
+        mark = [c for c in r["cves"] if c in seen]
+        out.append(line(r) + (f" · in cves_seen since {seen[mark[0]]}" if mark else ""))
+    if known:
+        out.append(f"already in cves_seen ({len(known)}): "
+                   + ", ".join(f"{r['cves'][0]} ({seen.get(r['cves'][0], '?')})" for r in known[:20])
+                   + (f" … {len(known) - 20} more" if len(known) > 20 else ""))
+    return out
 
 
 def enisa_euvd_advisory(advisory_id: str) -> Any:
@@ -4031,6 +4245,12 @@ def main(argv: list[str]) -> int:
     p_euvd_recent.add_argument("kind", choices=["lastvulnerabilities", "criticals", "exploited"], nargs="?", default="lastvulnerabilities")
     p_euvd_one = euvd_sub.add_parser("advisory", help="single EUVD advisory by id (e.g. EUVD-2025-12345)")
     p_euvd_one.add_argument("id")
+    p_euvd_win = euvd_sub.add_parser("window", help="every record published in the last N hours at a score "
+                                                    "of --min-score or above (the search API, paged), plus "
+                                                    "exploited-listing records updated in that span: compact rows")
+    p_euvd_win.add_argument("--hours", type=float, default=24)
+    p_euvd_win.add_argument("--min-score", type=float, default=9.0)
+    p_euvd_win.add_argument("--json", action="store_true", help="the structured rows instead of one line each")
 
     p_bsi = sub.add_parser("bsi-rss", help="BSI cert-bund WID-SEC RSS feed (XML)")
 
@@ -4256,6 +4476,13 @@ def main(argv: list[str]) -> int:
                 json.dump(enisa_euvd_recent(args.kind), sys.stdout, indent=2)
             elif args.euvd_cmd == "advisory":
                 json.dump(enisa_euvd_advisory(args.id), sys.stdout, indent=2)
+            elif args.euvd_cmd == "window":
+                now = datetime.now(timezone.utc).replace(tzinfo=None)
+                doc = enisa_euvd_window(now - timedelta(hours=args.hours), now, args.min_score)
+                if args.json:
+                    json.dump(doc, sys.stdout, indent=1, ensure_ascii=False)
+                else:
+                    sys.stdout.write("\n".join(euvd_lines(doc)))
             sys.stdout.write("\n")
             return 0
         if args.cmd == "bsi-rss":

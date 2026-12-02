@@ -285,11 +285,14 @@ def _cache_file(url: str, run_id: str, root: Path = ROOT) -> str | None:
     verifier greps (v4.42: printed in the scope so no pass looks it up)."""
     key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     base = root / "work" / run_id / "quote-bodies"
-    for mode in _CACHE_MODES:
-        path = base / f"{key}.{mode}.txt"
-        if path.is_file() and path.stat().st_size > 200:
-            return str(path.relative_to(root))
-    return None
+    found = [str(path.relative_to(root)) for mode in _CACHE_MODES
+             if (path := base / f"{key}.{mode}.txt").is_file() and path.stat().st_size > 200]
+    if not found:
+        return None
+    # v4.46: the raw page beside the extract. A date table, a sidebar timeline
+    # or a version table the extract dropped is only in the raw page: on
+    # 2026-12-02 two passes read the extract alone and called a dated page undated.
+    return found[0] + (f"  # also {', '.join(found[1:])}" if len(found) > 1 else "")
 
 
 def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
