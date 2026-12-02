@@ -81,6 +81,18 @@ def _fetch_kev(kev_file: Path | None) -> dict:
 
 RANSOMWARE_SINCE = "2026-01-01"  # older listings are background, not news
 
+# v4.26: an entry whose text says a CVE is not on KEV, while the catalog lists
+# it and nothing in the entry reports the addition. The 2026-11-28 fire
+# classed CISA's Drupal listing as bookkeeping; the entry's 2026-11-26 section
+# still said "not on the list" and only verifier iteration 7 caught it.
+_NOT_KEV_RE = re.compile(
+    r"\bnot (?:yet )?(?:on|in|listed (?:on|in)|added to) (?:CISA'?s? )?(?:the )?"
+    r"(?:KEV|Known Exploited|list\b|catalog)|\b(?:absent from|missing from) (?:CISA'?s? )?(?:the )?KEV"
+    r"|\bKEV (?:does not|doesn't) list|\bno KEV (?:listing|entry)", re.I)
+_KEV_ADDED_RE = re.compile(
+    r"\b(?:added|listed|lists|adds|addition)\b[^.]{0,60}\b(?:KEV|Known Exploited)"
+    r"|\bKEV\b[^.]{0,40}\b(?:added|lists|listed|since)\b", re.I)
+
 
 def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
     """({cve: {"entry": id, "exploited": bool}} for every CVE an entry's
@@ -108,6 +120,9 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                 except Exception:  # noqa: BLE001 — a parse error is not this tool's finding
                     continue
                 data = entry.data if hasattr(entry, "data") else entry
+                text_all = " ".join(str(data.get(k) or "") for k in ("summary", "body"))
+                says_not_kev = bool(_NOT_KEV_RE.search(text_all)) and not _KEV_ADDED_RE.search(
+                    _NOT_KEV_RE.sub(" ", text_all))
                 says_ransomware = ("ransomware" in (data.get("tags") or [])
                                    or "ransomware" in str(data.get("summary") or "").lower()
                                    or "ransomware" in str(data.get("body") or "").lower())
@@ -118,7 +133,9 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                     status = set((rec or {}).get("status") or [])
                     eid = data.get("id", str(path))
                     cur = covered.setdefault(cid, {"entry": eid, "stale": [], "entries": [],
-                                                   "ransomware": False})
+                                                   "ransomware": False, "says_not_kev": []})
+                    if says_not_kev:
+                        cur["says_not_kev"].append(eid)
                     cur["entry"] = eid  # newest carrying entry
                     cur["entries"].append(eid)
                     cur["ransomware"] = cur["ransomware"] or says_ransomware
@@ -172,6 +189,8 @@ def main() -> int:
     p.add_argument("--now", metavar="YYYY-MM-DDTHH:MM:SSZ",
                    help="the run's verified start (Phase 0 STARTED); default: derived "
                         "from --run-id, else the container clock")
+    p.add_argument("--force", action="store_true",
+                   help="replace an existing work/<run-id>/kev-window.txt")
     p.add_argument("--run-id", metavar="RUN_ID",
                    help="also persist this report to work/<RUN_ID>/kev-window.txt "
                         "(the forensic artefact the run record's KEV note refers to)")
@@ -234,12 +253,22 @@ def main() -> int:
                                     "entries": sorted(set(cov["entries"]))})
     ransomware_rows.sort(key=lambda r: (str(r["date_added"]), r["cve"]))
 
+    contradicted = []
+    for v in vulns:
+        cid = str(v.get("cveID") or "").upper()
+        cov = covered_map.get(cid)
+        if cov and cov.get("says_not_kev"):
+            contradicted.append({"cve": cid, "date_added": v.get("dateAdded"),
+                                 "entries": sorted(set(cov["says_not_kev"]))})
+    contradicted.sort(key=lambda r: (str(r["date_added"]), r["cve"]))
+
     if args.json:
         payload = json.dumps({"since": since.isoformat(), "total_in_window": len(rows),
                               "uncovered": len(uncovered), "rows": rows,
-                              "ransomware_unreflected": ransomware_rows}, indent=2)
+                              "ransomware_unreflected": ransomware_rows,
+                              "kev_contradicted": contradicted}, indent=2)
         print(payload)
-        _persist(args.run_id, payload)
+        _persist(args.run_id, payload, args.force)
         return 0
 
     out = [f"CISA KEV additions since {since.isoformat()}: {len(rows)} "
@@ -276,13 +305,22 @@ def main() -> int:
                     "the entry (the ransomware flag, cited to the KEV catalog, and what it changes for "
                     "the reader), or an explicit `borderline-drop:` line saying why it does not matter "
                     "(for example, the CVE is historical background in an actor entry)."]
+    if contradicted:
+        out += ["", f"KEV-CONTRADICTED: {len(contradicted)} KEV-listed CVE(s) carried by an entry whose "
+                    "text says the flaw is not on KEV and never reports the listing"]
+        for r in contradicted:
+            out.append(f"  KEV-CONTRADICTED {r['date_added']}  {r['cve']:18s} in {', '.join(r['entries'])}")
+        out += ["", "Each KEV-CONTRADICTED row is a stale statement a reader acts on: an `update` "
+                    "record on the entry citing the catalog listing (the stale sentence fixed where "
+                    "it stands, declared in the record), or a `borderline-drop:` line when the "
+                    "sentence is historically dated and already superseded in the entry."]
     report = "\n".join(out)
     print(report)
-    _persist(args.run_id, report)
+    _persist(args.run_id, report, args.force)
     return 0
 
 
-def _persist(run_id: str | None, report: str) -> None:
+def _persist(run_id: str | None, report: str, force: bool = False) -> None:
     """Write the report to work/<run-id>/kev-window.txt.
 
     The artefact requirement in `prompts/cti-run.md` Phase 0 step 6b was purely
@@ -295,6 +333,12 @@ def _persist(run_id: str | None, report: str) -> None:
     if not run_id:
         return
     dest = ROOT / "work" / run_id / "kev-window.txt"
+    if dest.is_file() and not force:
+        # v4.26: the main agent writes it in Phase 0; a research sub-agent that
+        # re-runs the tool (2026-12-02 S1) must not replace the run's artefact.
+        print(f"\n[kev-window] {dest.relative_to(ROOT)} exists — not overwritten "
+              "(the Phase 0 artefact; --force replaces it)", file=sys.stderr)
+        return
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(report + "\n", encoding="utf-8")

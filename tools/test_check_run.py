@@ -146,6 +146,39 @@ def test_cached_text_names_cve_when_the_next_cell_starts_with_a_digit():
             cr.WORK_DIR = old
 
 
+def test_cached_html_does_not_vouch_from_navigation_scripts_or_hidden_text():
+    """v4.26: only rendered content names an id — a related-advisories menu,
+    a script payload, an HTML comment or a hidden element does not."""
+    import hashlib
+    import tempfile
+    from pathlib import Path as P
+    url = "https://example.invalid/advisory/2/"
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    old = cr.WORK_DIR
+    with tempfile.TemporaryDirectory() as d:
+        cr.WORK_DIR = P(d)
+        try:
+            qb = P(d) / "rid" / "quote-bodies"
+            qb.mkdir(parents=True)
+            (qb / f"{key}.html.txt").write_text(
+                f"<!-- {url} -->\n<nav><a>CVE-2026-1111</a></nav><script>var c='CVE-2026-2222'</script>"
+                "<!-- CVE-2026-3333 --><div hidden>CVE-2026-4444</div>"
+                "<a data-id=\"CVE-2026-5555\">x</a><main><p>Fixes CVE-2026-6666.</p></main>",
+                encoding="utf-8")
+            for cve in ("CVE-2026-1111", "CVE-2026-2222", "CVE-2026-3333", "CVE-2026-4444",
+                        "CVE-2026-5555"):
+                assert not cr._cached_text_names_cve(url, "rid", cve), cve
+            assert cr._cached_text_names_cve(url, "rid", "CVE-2026-6666")
+        finally:
+            cr.WORK_DIR = old
+
+
+def test_ioc_scan_skips_versions_the_entry_declares():
+    text = "Central On-Premises 4.24.0.0 is exposed."
+    assert cr._scan_iocs(text), "an unexplained four-part number must still flag"
+    assert cr._scan_iocs(text, {"4.24.0.0"}) == []
+
+
 def test_entry_shape_flags_growth_of_an_updated_entry():
     saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
     warns = []

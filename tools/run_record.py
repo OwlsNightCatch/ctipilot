@@ -258,8 +258,9 @@ def backlog_open() -> list[dict]:
             continue
         item = re.sub(r"\*\*", "", cells[2])
         expiry = re.search(r"expiry (\d{4}-\d{2}-\d{2})", item)
+        short = item if len(item) <= 200 else item[:200].rsplit(" ", 1)[0] + "…"
         rows.append({"surfaced": cells[0], "by_run": cells[1],
-                     "item": item.split(".")[0][:160],
+                     "item": short,
                      "held_until": expiry.group(1) if expiry else None})
     return rows
 

@@ -1421,6 +1421,18 @@ def check_entry_run_binding(run: dict[str, Any], new_entries: list[dict],
             n_ts += 1
             if not (lo <= ts <= hi):
                 outside.append(f"{e['id']} updates[].at {rec.get('at')}")
+    # v4.26: a stamp later than the clock is invented, not skewed (the
+    # 2026-11-29 fire wrote discovered_at 04:44-04:47 at 04:37). FAIL.
+    now = datetime.now(timezone.utc) + timedelta(minutes=2)
+    future = [f"{e['id']} discovered_at {e.get('discovered_at')}" for e in new_entries
+              if (ts := cm.parse_ts(e.get("discovered_at"))) is not None and ts > now]
+    future += [f"{e['id']} updates[].at {rec.get('at')}" for e in updated_entries
+               for rec in _entry_update_records(e, run_id)
+               if (ts := cm.parse_ts(rec.get("at"))) is not None and ts > now]
+    if future:
+        fail("entry-future-timestamp",
+             f"{len(future)} timestamp(s) later than the clock: " + "; ".join(future[:5])
+             + " — stamp from `date -u` at the moment of writing, never an estimate")
     if outside:
         warn("entry-run-binding",
              f"{len(outside)} timestamp(s) outside "
@@ -1796,7 +1808,7 @@ def report_rolling_composition(run: dict[str, Any], all_entries: list[dict]) -> 
        f"entries with no action {empty_w:.0f}% (28d {empty_b:.0f}%) · n={n_w}/{n_b}")
 
 
-def _scan_iocs(text: str) -> list[str]:
+def _scan_iocs(text: str, known_versions: set[str] | None = None) -> list[str]:
     """Return IOC findings for one text blob.
 
     v2 origin: check_brief.py check_no_iocs (~lines 2245-2323), refactored
@@ -1856,6 +1868,8 @@ def _scan_iocs(text: str) -> list[str]:
         ip = m.group(0)
         if _is_doc_or_private(ip):
             continue
+        if known_versions and ip in known_versions:
+            continue  # a release the entry's own cves[] affected/fixed names (v4.26)
         # Skip longer dotted-integer identifiers (SNMP/MIB OIDs such as
         # 1.3.6.1.4.1.9.9.96.1.1, and multi-part version strings): a real
         # IPv4 address is exactly four groups, so a match that continues
@@ -1913,7 +1927,12 @@ def check_no_iocs(run_entries: list[dict]) -> None:
             parts += [str(ia.get("title") or ""), str(ia.get("action") or "")]
         parts += [str(r.get("summary") or "") for r in (e.get("updates") or []) if isinstance(r, dict)]
         blob = "\n".join(parts)
-        findings = _scan_iocs(blob)
+        versions = set()
+        for c in e.get("cves") or []:
+            if isinstance(c, dict):
+                for k in ("affected", "fixed"):
+                    versions.update(re.findall(r"\d+(?:\.\d+){3}", str(c.get(k) or "")))
+        findings = _scan_iocs(blob, versions)
         if findings:
             hit = True
             fail("ioc-scan", f"{e['id']}: " + "; ".join(findings)
@@ -2636,6 +2655,16 @@ def _cached_text_names_cve(url: str, run_id: str, cve: str) -> bool:
         except OSError:
             continue
         body = re.sub(r"\A<!-- [^\n]* -->\n", "", body)  # the cache header is not page text
+        if mode == "html":
+            # v4.26: only rendered content vouches for an id — not a script
+            # payload, a navigation menu, a related-articles footer, an HTML
+            # comment, a hidden element or a tag attribute.
+            body = re.sub(r"(?is)<!--.*?-->", " ", body)
+            body = re.sub(r"(?is)<(script|style|noscript|template|nav|header|footer|aside|svg)\b.*?</\1\s*>",
+                          " ", body)
+            body = re.sub(r"(?is)<(\w+)\b[^>]*(?:\bhidden\b|display\s*:\s*none|aria-hidden=\"true\")[^>]*>.*?</\1\s*>",
+                          " ", body)
+            body = re.sub(r"<[^>]+>", " ", body)
         if pat.search(body):
             return True
     return False

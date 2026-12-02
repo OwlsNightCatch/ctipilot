@@ -74,19 +74,17 @@ Legend: [x] done and committed, [~] written but not tested/committed, [ ] open.
       12-02 trial: post-fix 131/232 claims, 2 shards, cached bodies for most.
       Remediation file (both tools): work/<run-id>/remediation.iter<N>.txt,
       `<n> | applied|declined|partial | <class or -> | <text>`.
-- [ ] `tools/run_summary.py`: open backlog rows listed explicitly; phantom
-      source ids (not in sources.json) dropped from rotation/fetch-gap lists;
-      small-pool rotation (skip recent_attempts exclusion when it empties a
-      pool); `--compact` digest.
-- [ ] `check_run.py` small fixes: ioc-scan skips version tokens equal to the
-      entry's cves[].affected/fixed strings; WARN on fetch_failures ids absent
-      from sources.json; FAIL future discovered_at / record `at`; word count
-      excludes URLs (check `_main_words`); dedup entity-overlap acknowledgement
-      path (audit-reviewed, never self-acknowledged); review citation-cve raw
-      HTML (strip script/style/nav before matching).
-- [ ] `tools/kev_window_diff.py`: refuse to overwrite an existing
-      kev-window.txt without `--force`; KEV-status contradiction scan
-      ("not on KEV/the list" in a covered entry whose CVE is listed).
+- [x] `tools/run_summary.py`: `backlog_open`, `unregistered_failure_ids`
+      split from fetch gaps, `--brief PATH` compact markdown digest (~1 KB vs
+      190 KB JSON). Small-pool rotation is moot: plan_sweep does not exclude
+      recent attempts unless asked.
+- [x] `check_run.py` small fixes: ioc-scan exempts four-part versions the
+      entry's cves[] affected/fixed name; entry-future-timestamp FAIL;
+      citation-cve raw HTML strips nav/script/comments/hidden/attributes;
+      fetch-failure-ids WARN; `_main_words` already excludes URLs (no change).
+      Dedup overlap: the existing remedy is references[]; message now says so.
+- [x] `tools/kev_window_diff.py`: no overwrite without `--force`;
+      KEV-CONTRADICTED rows (+ tools/test_kev_window_diff.py).
 - [x] `tools/source_health.py --only <id>` and `--if-older-than HOURS`;
       state file one record per line, history compacted to counts + flagged
       ids (4.5 MB / 147k lines → 248 KB / 372 lines; ~20k-line churn per fire

@@ -25,8 +25,11 @@ Phase 0 needs into one small JSON:
         "count": 71,
         "last_run": {"run_id", "kind", "date", "started", "completed", "publish_status"},
         "last_intel_run": {...same keys...},   # the previous non-stood-down INTEL fire: the PD-7 gap anchor
-        "fetch_gaps_in_window": [{"id", "runs_failing", "last_status"}]
+        "fetch_gaps_in_window": [{"id", "runs_failing", "last_status"}],  # registered ids only
+        "unregistered_failure_ids": [...]       # fetch_failures ids naming no source record
       },
+      "backlog_open": [{"surfaced", "by_run", "item", "held_until"}],   # state/coverage_backlog.md
+
       "window24h": {                   # budget snapshot from entries/**
         "operational_total": 5,          # operational entries first published in the last 24 h
         "entries_by_kind": {"threat": 2, "vulnerability": 2, "research": 1},
@@ -327,6 +330,7 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
             rec = gap_counter.setdefault(f["id"], {"runs_failing": 0, "last_status": None})
             rec["runs_failing"] += 1
             rec["last_status"] = f.get("status_code", f.get("code", f.get("status")))
+    known_ids = {s.get("id") for s in srcs}
     out["runs"] = {
         "count": len(runs),
         "last_run": (
@@ -342,12 +346,27 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
         "fetch_gaps_in_window": [
             {"id": sid, **rec}
             for sid, rec in sorted(gap_counter.items())
-            if rec["runs_failing"] >= gap_runs
+            if rec["runs_failing"] >= gap_runs and sid in known_ids
         ],
+        # v4.26: fetch_failures ids that name no sources.json record
+        # (baselland-ch, f5-k-articles, juniper-support-portal circulated as
+        # rotation priorities for a week). Listed so they can be fixed, never
+        # allocated.
+        "unregistered_failure_ids": sorted(sid for sid in gap_counter if sid not in known_ids),
         "recent_attempts": _recent_attempts(runs, attempt_runs),
     }
     # Needs `runs`, so it is filled in after the run collection above.
     out["sources"]["rotation"] = _rotation(srcs, runs, now)
+
+    # --- Open coverage-backlog rows (v4.26) ----------------------------------
+    # Listed explicitly: the 2026-11-29 audit's Phase 0 grep missed the one
+    # open row and its report said the backlog had none.
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import run_record  # noqa: PLC0415
+        out["backlog_open"] = run_record.backlog_open()
+    except Exception as exc:  # noqa: BLE001
+        out["backlog_open"] = [{"error": str(exc)}]
 
     # --- 24 h budget snapshot (entries/**) ----------------------------------
     since = now - timedelta(hours=24)
@@ -385,6 +404,43 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
     return out
 
 
+def brief(summary: dict) -> str:
+    """The digest the main agent reads (v4.26): what Phase 0 decides on,
+    without the 1,700 CVE ids, the source-id lists and the rotation table
+    (tools read those from the full JSON; `coverage_lookup.py check` answers a
+    CVE question, `plan_sweep.py` builds the slices)."""
+    r, src, w = summary["runs"], summary["sources"], summary["window24h"]
+    lines = [f"# State digest {summary['now']}", ""]
+    li, lr = r.get("last_intel_run") or {}, r.get("last_run") or {}
+    lines.append(f"- last intel run: {li.get('run_id')} started {li.get('started')} "
+                 f"(publish_status {li.get('publish_status')})")
+    if lr.get("run_id") != li.get("run_id"):
+        lines.append(f"- last run of any kind: {lr.get('run_id')} ({lr.get('kind')}, "
+                     f"publish_status {lr.get('publish_status')})")
+    lines.append(f"- store: {summary['cves']['count']} CVEs in cves_seen "
+                 f"({len(summary['cves']['recent'])} seen in the last 14 days); sources "
+                 f"{src['active_count']} active, {len(src['candidate_ids'])} candidate, "
+                 f"{len(src['demoted_ids'])} demoted")
+    pd = src.get("promotion_due") or []
+    lines.append("- promotion due: " + (", ".join(f"{p['id']} ({p['contributing_runs']} runs)"
+                                                for p in pd) or "none"))
+    gaps = r.get("fetch_gaps_in_window") or []
+    lines.append("- fetch gaps (failing in ≥2 recent runs): " + (", ".join(
+        f"{g['id']} ×{g['runs_failing']} ({g['last_status']})" for g in gaps) or "none"))
+    if r.get("unregistered_failure_ids"):
+        lines.append("- fetch_failures ids naming no source record (fix, never allocate): "
+                     + ", ".join(r["unregistered_failure_ids"]))
+    lines.append(f"- last 24 h: {w['operational_total']} new entries {w['entries_by_kind']}, "
+                 f"{w['entries_updated']} updated, critical {w['critical_count']}, high "
+                 f"{w['high_count']}, deep dives today {w['deep_dives_today']}")
+    bl = summary.get("backlog_open") or []
+    lines.append(f"- open backlog rows: {len(bl)}")
+    for row in bl:
+        lines.append(f"  - {row.get('surfaced')} ({row.get('by_run')}): {row.get('item')} "
+                     f"— held until {row.get('held_until') or 'no expiry'}")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="write JSON here instead of stdout")
@@ -407,6 +463,9 @@ def main() -> int:
     ap.add_argument("--rotation-top", type=int, default=20,
                     help="how many rotation rows --rotation prints (default 20; 0 = all)")
     ap.add_argument("--now", help="override 'now' (UTC ISO 8601 Z) for testing")
+    ap.add_argument("--brief", metavar="PATH",
+                    help="also write the compact markdown digest the main agent reads "
+                         "(v4.26; the full JSON stays the tools' input)")
     args = ap.parse_args()
 
     # "now" is the Phase 0 network-verified start when the caller passes it
@@ -443,6 +502,11 @@ def main() -> int:
         for sid in ra['ids']:
             print(sid)
         return 0
+    if args.brief:
+        Path(args.brief).parent.mkdir(parents=True, exist_ok=True)
+        text = brief(summary)
+        Path(args.brief).write_text(text, encoding="utf-8")
+        print(f"run_summary: wrote {args.brief} ({len(text)} bytes)")
     payload = json.dumps(summary, indent=1, ensure_ascii=False) + "\n"
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
