@@ -1,0 +1,171 @@
+# run_id: 2026-12-02T1507Z-intel
+# claims: 26
+# by_kind: {"cited": 20, "derived": 1, "frontmatter": 5}
+# base: 8920b0bb9993fef1337212612fbc05e016d031a0
+claims:
+  - claim_id: 2459a5ee62
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "title"
+    kind: frontmatter
+    text: "Xen Orchestra Appliance: unauthenticated /api/updater WebSocket gives root RCE (VSA-2026-071), plus LDAP null-password sign-in (VSA-2026-074)"
+  - claim_id: 49cdf1a7ec
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "headline"
+    kind: frontmatter
+    text: "Xen Orchestra: unauthenticated updater route gives root RCE; LDAP sign-in bypass has a public PoC; update"
+    tags: [exploitation]
+  - claim_id: 58dd3533f7
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Vates is the first-hand publisher for its own product, and the project's own GitHub advisory for the LDAP flaw restates the mechanism from the same party, so the sourcing is one assessor. The three Vates pages carry no CVE id and show CVSS 4.0 as \"Not available yet\", and the GitHub advisory shows \"No known CVE\". None of the pages read states exploitation (each was searched for exploit, in the wild and actively on 2026-12-02); the GitHub advisory includes a proof-of-concept script."
+    tags: [date, cvss, count, scope, exploitation]
+  - claim_id: 19c10a5e46
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "summary"
+    kind: frontmatter
+    text: "Vates advisories VSA-2026-071 (Critical), -072 and -074 of 2026-11-30 say the Xen Orchestra Appliance updater WebSocket at /api/updater accepts callers without credentials and can be pointed at an attacker-chosen update source to install an npm package as root, and that session.signIn accepts a null password that becomes an LDAP unauthenticated bind, for which the project's GitHub advisory carries a proof-of-concept script. Vates names appliance 6.11.0 and Xen Orchestra 6.10.2 as the fixed releases; no source states exploitation, but the same product's earlier authentication bypass (VSA-2026-062) was exploited."
+    tags: [date, version, scope, exploitation, fix]
+  - claim_id: 4d9cc6e455
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Update every Xen Orchestra Appliance to 6.11.0 and Xen Orchestra to 6.10.2, the releases Vates names as fixed, and until then allow only trusted networks to reach /api/updater."
+    tags: [version, scope, fix]
+  - claim_id: 20b7d60411
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "Vates published advisory VSA-2026-071 on 2026-11-30, rated Critical, for the Xen Orchestra Appliance (XOA): xo-server proxies WebSocket upgrades for /api/updater to the xoa-updater service without checking the user's session, and the HTTP authentication middleware does not run for them, so the endpoint accepts callers without Xen Orchestra credentials ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+    tags: [date, fix]
+  - claim_id: 0beb51fb75
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "The update method lets the caller choose the update source, and the updater installs the npm package it fetches from there with npm i -g --unsafe-perm ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+  - claim_id: 1821f016f8
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "Per Vates, an adversary who can reach the /api/updater WebSocket and controls an HTTP server reachable by the appliance can obtain remote code execution as root ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+  - claim_id: 976097c052
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "VSA-2026-072 (Moderate) adds that the updater trusts a client-supplied X-Forwarded-For header to decide whether a caller is local, so X-Forwarded-For: 127.0.0.1 unlocks private updater methods without authentication ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-072"]
+    tags: [version]
+  - claim_id: 6ea9ec2a95
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "VSA-2026-074 (Important) covers session.signIn, whose null password the LDAP library turns into an empty one, making the bind an LDAP unauthenticated simple bind ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"]
+  - claim_id: 497d08319f
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "Vates says Active Directory accepts such a bind unless DenyUnauthenticatedBind is set, and that the web sign-in form is not affected ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"]
+  - claim_id: 01c7da6d43
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "The project's own GitHub advisory for this flaw, rated High with no CVE, includes a proof-of-concept script and a lab run against OpenLDAP set to accept unauthenticated binds in which a null-password sign-in as a directory user returns an admin session ("
+    urls: ["https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f"]
+    tags: [exploitation]
+  - claim_id: db42e3f248
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "VSA-2026-071 lists the appliance before 6.10.2 as affected and names appliance 6.11.0 and Xen Orchestra 6.10.2 as the releases that include the fix, with xoa-updater 0.53.0 as the fixing package ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+    tags: [version, fix]
+  - claim_id: e7b1c9e51c
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "VSA-2026-074 lists Xen Orchestra and the appliance before 6.10.2 and names xo-server-auth-ldap 0.10.14 as the fixing package ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"]
+    tags: [version, fix]
+  - claim_id: 7fd6c4e7b1
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "None of the three advisories states exploitation ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071", "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-072", "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"]
+    tags: [count, scope, exploitation]
+  - claim_id: 15329865e4
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** an appliance before 6.10.2 whose interface a hostile host can reach; Vates' mitigation is to keep it off untrusted networks and let only trusted ones reach /api/updater ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+    tags: [version, scope]
+  - claim_id: b77c0a1f35
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "The LDAP flaw needs network access to xo-server, a known login name and a directory that accepts unauthenticated binds ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"]
+  - claim_id: eb92056f5e
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "**Detection:** web or reverse-proxy access logs for WebSocket upgrades to /api/updater from anything but an administrator path, and, on the appliance, an npm global install by xoa-updater outside an update window and outbound HTTP to a host that is not its usual update source ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+    tags: [fix]
+  - claim_id: 4031e97e09
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "Requests carrying X-Forwarded-For: 127.0.0.1 on that path are the second signal ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-072"]
+    tags: [version]
+  - claim_id: a3b195c748
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "At the directory, LDAP simple binds that carry a DN and an empty password, matched against Xen Orchestra sign-ins ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"]
+  - claim_id: 38437fd0d7
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "**Triage:** a routine appliance update also runs xoa-updater and an npm global install; the discriminator is an administrator-started update from the expected source versus an unauthenticated client naming another host ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+  - claim_id: d7b941f27d
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** update to the fixed releases now: Vates says the updater flaw can lead to full compromise of its stack ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+    tags: [fix]
+  - claim_id: 86791a6e9f
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "), and the same product's earlier authentication bypass was exploited ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"]
+    tags: [exploitation]
+  - claim_id: a6a52b316c
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "Until then limit /api/updater to trusted networks ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"]
+  - claim_id: c571cd6288
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: cited
+    text: "), and where sign-in uses Active Directory or OpenLDAP, switch off unauthenticated binds on the directory ("
+    urls: ["https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"]
+  - claim_id: fa781de8f8
+    entry: 2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater
+    surface: "body"
+    kind: derived
+    text: "After patching, review the packages installed globally on the appliance, since the attack installs one as root."
+    tags: [scope, fix]
