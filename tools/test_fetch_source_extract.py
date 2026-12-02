@@ -145,6 +145,17 @@ def test_transport_error_is_one_line_not_a_traceback():
                                       "The read operation timed out"), err.getvalue()
 
 
+def test_akamai_refusal_names_the_remedy():
+    body = (b"<HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have "
+            b"permission to access this server.<P> Reference&#32;&#35;18&#46;2a7b <P>https&#58;&#47;&#47;errors"
+            b"&#46;edgesuite&#46;net</BODY></HTML>")
+    msg = fs._http_error(403, "https://www.admin.ch/de/newnsb", body, {"Server": "AkamaiGHost"})
+    assert "Akamai" in msg and "WebFetch" in msg, msg
+    assert "Akamai" in fs._http_error(403, "https://www.blick.ch/x", body, {}), "the body alone is enough"
+    assert fs._http_error(403, "https://x.example/", b"Forbidden", {}) == "upstream HTTP 403 for https://x.example/"
+    assert fs._http_error(404, "https://x.example/", body, {"Server": "AkamaiGHost"}).endswith("x.example/")
+
+
 def test_trafilatura_import_prints_no_socks_warning():
     """urllib3 warns about missing PySocks when trafilatura imports it: two
     stderr lines per fetch that an agent reading `2>&1` used to pay for."""

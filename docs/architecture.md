@@ -465,6 +465,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   writes the S1 to S4 source slices `work/<run-id>/slice.S*.md` and a
   mechanical feed probe `probe.json` (feeds with nothing new in the window
   are skipped, so workers spend their budget on sources that moved).
+- [`tools/wait_agents.py`](../tools/wait_agents.py) — the wait after every
+  spawn batch (v4.28): blocks inside one tool call until the named
+  sub-agents returned (their `.ended_at` marker) or stalled (60 minutes
+  with no write under their name), and exits 3 after nine minutes so the
+  main agent re-issues it instead of ending the turn.
 - [`tools/claim_ledger.py`](../tools/claim_ledger.py) — Phase 5.7 helper:
   writes the exact claim scope each verifier pass answers for
   (`first` and `confirmation`: every claim, fresh reads; `post-fix`:

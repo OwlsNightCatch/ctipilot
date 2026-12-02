@@ -501,10 +501,23 @@ def fetch(
         return e.code, err_body, dict(e.headers or {})
 
 
+def _http_error(code: int, url: str, body: bytes, headers: dict[str, str] | None = None) -> str:
+    """The error line for a non-200 answer, naming the edge when it is one the
+    container is known to be walled out of, so the reader switches at once."""
+    msg = f"upstream HTTP {code} for {url}"
+    head = body[:2000].decode("utf-8", errors="replace")
+    server = str((headers or {}).get("Server") or (headers or {}).get("server") or "")
+    if code == 403 and ("AkamaiGHost" in server or "errors.edgesuite.net" in head
+                        or ("Access Denied" in head and "Reference&#32;&#35;" in head)):
+        msg += (" (Akamai refuses this container's egress, as on cisa.gov: read the page or feed "
+                "with WebFetch, the reader outside the container)")
+    return msg
+
+
 def fetch_text(url: str, *, accept: str = "application/json, text/html;q=0.9, */*;q=0.5") -> str:
-    code, body, _ = fetch(url, accept=accept)
+    code, body, headers = fetch(url, accept=accept)
     if code != 200:
-        raise RuntimeError(f"upstream HTTP {code} for {url}")
+        raise RuntimeError(_http_error(code, url, body, headers))
     # Try utf-8 then fall back to latin-1 (the CSH API is utf-8; CISA HTML is utf-8).
     try:
         return body.decode("utf-8")
@@ -515,11 +528,11 @@ def fetch_text(url: str, *, accept: str = "application/json, text/html;q=0.9, */
 def fetch_json(url: str) -> Any:
     # JSON endpoints get a higher size cap because CISA KEV is legitimately
     # multi-MB. Re-implement the decode locally so we can pick the cap.
-    code, body, _ = fetch(
+    code, body, headers = fetch(
         url, accept="application/json, */*;q=0.5", max_bytes=MAX_BODY_BYTES_JSON
     )
     if code != 200:
-        raise RuntimeError(f"upstream HTTP {code} for {url}")
+        raise RuntimeError(_http_error(code, url, body, headers))
     try:
         text = body.decode("utf-8")
     except UnicodeDecodeError:
@@ -1376,7 +1389,7 @@ def extract_page(url: str) -> tuple[str, str]:
         else:
             direct_err = f"direct HTTP {code}, {len(body)} B"
     except Exception as e:  # noqa: BLE001
-        direct_err = str(e)[:140]
+        direct_err = str(e)[:300]
     html = _trafilatura_fetch(url)
     if html:
         extracted = extract_readable(html, url)
@@ -1442,7 +1455,7 @@ def smart_fetch(url: str) -> tuple[str, str]:
         else:
             direct_err = f"direct HTTP {code}, {len(body)} B"
     except Exception as e:  # noqa: BLE001 — fall through to the reader
-        direct_err = str(e)[:140]
+        direct_err = str(e)[:300]
     try:
         return _jina_fetch(url), "jina"
     except Exception as e:  # noqa: BLE001
@@ -2060,7 +2073,7 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
         )
         items = _parse_rss(body, limit=max(1, int(count)))
     except Exception as e:  # noqa: BLE001 — try the reader before giving up
-        direct_err = str(e)[:140]
+        direct_err = str(e)[:300]
     if not items:
         try:
             items = _jina_feed_items(feed_url, max(1, int(count)))
