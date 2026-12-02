@@ -6,7 +6,7 @@ headline: "nginx2root: five unauthenticated flaws reach worker RCE, Rapid7 PoC p
 summary: >
   F5 and the nginx project fixed five memory-corruption flaws in the nginx data plane on 2026-11-18, two in HTTP/2 and one each in HTTP/3, the resolver and the mail proxy, which CERT-EU says can lead to unauthenticated code execution with the privileges of the worker process; NCSC-NL scores all five CVSS 4.0 9.2, NCSC.ch and Wiz the two HTTP/2 flaws and Rapid7 CVE-2026-123007. The memory-corruption fixes are in nginx 1.31.9 and 1.30.7 and NGINX Plus 37.3.0.1 and 37.0.8.1, nginx 1.31.10, 1.30.8 and NGINX Plus 37.3.1.1 and 37.0.9.1 add a fix for one CPU-exhaustion flaw, and NGINX Plus R33 to R36 have no update. Rapid7 published a proof of concept for CVE-2026-123007, CERT-EU reports no exploitation, and NCSC.ch, CERT-EU, CERT.at and NCSC-NL issued warnings; Unit 42 reached pre-authentication code execution through CVE-2026-123633 as the worker user in a lab, on a non-default configuration and with a separate memory leak that F5 has not given a CVE. Palo Alto Networks lists PAN-OS and Panorama with HTTP/2 enabled as affected, Veeam lists its 13.1 Software and Infrastructure Appliances (fixed through Veeam Updater), Cisco lists Catalyst Center, Identity Services Engine 3.5, Nexus 3000 and 9000 in standalone NX-OS mode, UCS Director and about 20 other products with fixes dated November 2026 to March 2027 or still to be determined, Siemens and Synology list products with fixes pending or none, and Fortinet confirms FortiOS, FortiProxy, FortiMail, FortiManager, FortiAnalyzer, FortiADC, FortiWeb and FortiSIEM not impacted while 29 product names, FortiAuthenticator among them, remain under investigation.
 discovered_at: "2026-11-19T05:12:00Z"
-updated_at: "2026-12-02T05:17:38Z"
+updated_at: "2026-12-02T19:15:56Z"
 event_date: "2026-11-18"
 run_id: 2026-11-19T0355Z-intel
 priority: high
@@ -14,9 +14,9 @@ immediate_action: null
 tags: [vulnerabilities, rce, pre-auth, poc-public, patch-available]
 regions: [global]
 sectors: [technology]
-entities: ["product:f5-nginx-open-source", "product:f5-nginx-plus", "product:veeam-software-appliance", "product:palo-alto-networks-pan-os", "product:palo-alto-networks-panorama", "product:cisco-identity-services-engine", "product:cisco-nx-os-software", "product:siemens-industrial-edge", "product:cisco-ucs-director", "product:cisco-unified-contact-center-express", "product:cisco-finesse", "product:synology-diskstation-manager-dsm", "product:hpe-networking-central-on-premises", "product:hpe-networking-private-5g-management-dashboard", "product:hpe-aruba-networking-aos-cx", "product:hpe-aruba-networking-sd-wan-orchestrator"]
+entities: ["product:f5-nginx-open-source", "product:f5-nginx-plus", "product:veeam-software-appliance", "product:palo-alto-networks-pan-os", "product:palo-alto-networks-panorama", "product:cisco-identity-services-engine", "product:cisco-nx-os-software", "product:siemens-industrial-edge", "product:cisco-ucs-director", "product:cisco-unified-contact-center-express", "product:cisco-finesse", "product:synology-diskstation-manager-dsm", "product:hpe-networking-central-on-premises", "product:hpe-networking-private-5g-management-dashboard", "product:hpe-aruba-networking-aos-cx", "product:hpe-aruba-networking-sd-wan-orchestrator", "product:zimbra-collaboration"]
 techniques: [T1190, T1059.004, T1499.004, T1068, T1611]
-affected_products: ["NGINX Open Source", "NGINX Plus", "Palo Alto Networks PAN-OS", "Palo Alto Networks Panorama", "Cisco Identity Services Engine", "Cisco NX-OS Software", "Siemens Industrial Edge", "Cisco UCS Director", "Cisco Unified Contact Center Express", "Cisco Finesse", "Synology DiskStation Manager (DSM)", "Veeam Software Appliance", "Veeam Infrastructure Appliance", "HPE Networking Central On-Premises", "HPE Networking Private 5G Management Dashboard", "HPE Aruba Networking AOS-CX", "HPE Aruba Networking SD-WAN Orchestrator"]
+affected_products: ["NGINX Open Source", "NGINX Plus", "Palo Alto Networks PAN-OS", "Palo Alto Networks Panorama", "Cisco Identity Services Engine", "Cisco NX-OS Software", "Siemens Industrial Edge", "Cisco UCS Director", "Cisco Unified Contact Center Express", "Cisco Finesse", "Synology DiskStation Manager (DSM)", "Veeam Software Appliance", "Veeam Infrastructure Appliance", "HPE Networking Central On-Premises", "HPE Networking Private 5G Management Dashboard", "HPE Aruba Networking AOS-CX", "HPE Aruba Networking SD-WAN Orchestrator", "Zimbra Collaboration Suite"]
 cves:
   - id: CVE-2026-123007
     cvss: "9.2 (CVSS 4.0)"
@@ -210,6 +210,10 @@ sources:
     publisher: "HPE Networking Product Security Advisory HPESBNW05199"
     date: "2026-12-01"
     role: corroborating
+  - url: "https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22"
+    publisher: "Zimbra (ZCS 10.1.22 release notes)"
+    date: "2026-12-02"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "All five vulnerabilities can lead to unauthenticated code execution with the privileges of the NGINX worker process"
@@ -336,6 +340,15 @@ updates:
       determined) and SD-WAN Orchestrator (nginx package update) as embedding the vulnerable HTTP/2 stack,
       and knows of no exploit code against its products.
     fields: [affected_products, entities, sources]
+  - at: "2026-12-02T19:15:56Z"
+    run_id: 2026-12-02T1823Z-intel
+    type: update
+    summary: >
+      Zimbra's release notes for ZCS 10.1.22 of 2026-12-02 list patches it calls NGINX2Root for the
+      bundled NGINX proxy under five CVE ids: CVE-2026-97629 is one that nginx.org lists as a TLS session
+      ticket flaw fixed earlier in 1.30.6 and 1.31.7, and the row lists neither the HTTP/3 flaw nor the
+      resolver flaw of the five above.
+    fields: [affected_products, body, entities, sources]
 migrated_from: null
 ---
 
@@ -392,3 +405,7 @@ Fortinet's FG-IR-26-279 now lists FortiADC, FortiWeb and FortiSIEM as not impact
 ## Update — 2026-12-02T05:17:38Z
 
 HPE Networking's bulletin HPESBNW05199 of 2026-12-01 (status Investigating; CVE-2026-123007 and CVE-2026-123633, CVSS 3.1 8.1) lists which of its products embed the vulnerable NGINX HTTP/2 stack: Central On-Premises 2.5.8.13 and below and 3.0.4.4 and below, with the resolution still to be determined; the Private 5G Management Dashboard 1.25.2.2 and below, fixed in 1.25.2.3 and above; ArubaOS-CX 10.17 and 10.18 only where gNMI is enabled and port 9339 is reachable, which is not the default, with the resolution to be determined; and SD-WAN Orchestrator 9.7.0 and above, with 9.6.0 and above affected on IPv6 only, where HPE's remedy for on-premises Orchestrators is an update of the nginx package from its security repository followed by an nginx restart ([HPE Networking, 2026-12-01](https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05199.txt)). HPE lists ClearPass, AOS-8, AOS-10, Instant APs, AirWave and NetEdit among the products not affected and knows of no public discussion or exploit code that targets its products ([HPE Networking, 2026-12-01](https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05199.txt)).
+
+## Update — 2026-12-02T19:15:56Z
+
+Zimbra's release notes for ZCS 10.1.22, dated 2026-12-02, list one security fix: patches it calls NGINX2Root for the bundled NGINX proxy component, backported from upstream, under CVE-2026-123007, CVE-2026-123633, CVE-2026-113425, CVE-2026-118899 and CVE-2026-97629 ([Zimbra, 2026-12-02](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22)). The row files CVE-2026-97629 with the others, although nginx.org lists it as a TLS session ticket flaw fixed in 1.30.6 and 1.31.7, ahead of the 1.30.7 and 1.31.9 fixes above ([nginx.org, 2026-11-27](https://nginx.org/en/security_advisories.html)). The row lists neither the HTTP/3 flaw nor the resolver flaw above ([Zimbra, 2026-12-02](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22)).

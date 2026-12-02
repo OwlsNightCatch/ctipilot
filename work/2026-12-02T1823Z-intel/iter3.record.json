@@ -1,0 +1,89 @@
+{
+ "n": 3,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 1,
+ "started_at": "2026-12-02T19:31:30Z",
+ "ended_at": "2026-12-02T19:45:00Z",
+ "duration_seconds": 810,
+ "verdict": "NEEDS_FIXES",
+ "truth": 3,
+ "editorial": 2,
+ "advisory": 5,
+ "claims_in_scope": 75,
+ "claims_checked": 75,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "the cited per-CVE tracker page (https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-50054.md, read fresh via raw.githubusercontent.com) says 'affected_versions: ZCS 10.1.16 through 10.1.19; introduced release unknown'; the entry drops the hedge, so a reader on a release before 10.1.16 reads as unaffected. Add 'earliest affected release unknown' to the field.",
+   "entry": "2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws",
+   "remediation_applied": "Zimbra: CVE-2026-50054 affected now carries the tracker's 'earliest affected release unknown'"
+  },
+  {
+   "code": "F3",
+   "summary": "Rapid7's per-CVE tracker pages for CVE-2026-93627, -93628 and -93629 read 'affected_versions: ZCS 10.1.16 and 10.1.21 through 10.1.22; complete range and introduced release unknown'. The entry presents the listed builds as the affected set (a reader on 10.1.18 reads as unaffected) and drops the tracker's own statement that the range is incomplete. Carry the hedge in the three cves[].affected strings and in the Exposure line (claim ids 6fcb89d673 and 866760164c are the other two cves rows).",
+   "entry": "2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws",
+   "remediation_applied": "Zimbra: the three calendar-forgery cves rows and the Exposure line now carry the tracker's 'complete range unknown'"
+  },
+  {
+   "code": "F14",
+   "summary": "the vendor note the entry itself cites (https://forum.vbulletin.com/.../4513670-security-patch-released-for-self-hosted-vbulletin-6-2-4-6-2-3-and-6-2-2) also carries fix instructions: 'download the patch for your version from members.vbulletin.com/patches.php and upload the included files' and 'If you are using an older version of vBulletin, you should upgrade to vBulletin 6.2.4 Patch Level 1'. The next sentence of the note says as much. Drop 'the fix instructions' from the only-source list.",
+   "entry": "2026-12-02/vbulletin2shell-cve-2026-137330-unauthenticated-one-request",
+   "remediation_applied": "vBulletin sourcing note no longer lists the fix instructions among what the write-up alone supplies"
+  },
+  {
+   "code": "F5",
+   "summary": "section 2026-12-02T19:01:35Z closes with a status claim about Mitel's page that has no inline citation and no as-of date (the paragraph's only citation is CERT-FR, which says nothing about Mitel's revision). Mitel's page read this iteration does show 'Last Updated: 2026-11-24 / Revision: 2.0', so the fact holds. Cite the Mitel advisory and write 'as of 2026-12-02' (the record summary repeats the claim and needs the same date).",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "Mitel section: the revision statement is dated as of 2026-12-02 and cited to Mitel's advisory, the record summary carries the same date"
+  },
+  {
+   "code": "F8",
+   "summary": "Rapid7's comparison table gives the prior state each forgery needs: 'Existing UID, organizer and current sequence' (CVE-2026-93627) and 'Existing UID, organizer, attendee and current sequence' (CVE-2026-93628), and the post adds 'For an event shared with the attacker, the legitimate invitation already exposes the UID, organizer, sequence and attendee addresses needed by the first two attacks.' The entry drops that precondition from the paragraph, the cves rows and Exposure, which is the discriminator a Tier 2 responder needs to judge who can reach these two flaws. Add one clause.",
+   "entry": "2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws",
+   "remediation_applied": "Zimbra: the first two forgeries' precondition (an existing meeting's UID, organizer and sequence, exposed by an event shared with the attacker) is in the paragraph and the cves rows"
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) the entry's own five headline flaws are CVE-2026-123007, -123633, -121810 (HTTP/3) and -123634 (resolver) and -113425; Zimbra's row lists neither CVE-2026-121810 nor CVE-2026-123634 and Zimbra says only 'the applicable upstream security patches'. The update section notes the CVE-2026-97629 oddity but not that two of the five headline flaws are absent from the row, which a Zimbra operator needs to know when reading 'NGINX2Root patches'. Judgment call, hence low confidence.",
+   "entry": "2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws",
+   "remediation_applied": "Mitel: the clause now says Mitel directs customers without access to the article to an authorised partner, and the customer-portal phrase is dropped from that sentence"
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) the write-up's table gives their status: 'Unauthenticated disclosure of all private messages via Broken Access Control CVE-2026-137328 | 7.5 High | Patched 19 Nov', 'CVE-2026-137329 | 6.5 Medium | Patched 19 Nov', and four rows 'Redacted until fixed | Reported'. The entry says only 'six more'. Stating that two already carry CVE ids and shipped in the 2026-11-19 builds (which would also explain why the vendor note describes search and private messaging API issues) and that four remain unfixed would tell a SOC what to watch.",
+   "entry": "2026-12-02/vbulletin2shell-cve-2026-137330-unauthenticated-one-request",
+   "remediation_applied": "nginx2root section and record summary now say Zimbra's row lists neither CVE-2026-121810 nor CVE-2026-123634"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Mitel's page says 'If you do not have access to this link, please contact your Mitel Authorized Partner for support'; it does not say partners supply the patch or call the KB a customer portal. CERT-FR (not the cited page for this clause) says access to the KB is obtained by contacting the authorised partner. Reword to 'Mitel directs customers without access to the article to an authorised partner for support'.",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "vBulletin now names the two sibling disclosures (CVE-2026-137328, CVE-2026-137329, patched on 19 November) and the four redacted ones"
+  },
+  {
+   "code": "F11",
+   "summary": "the style rule is zero file-name indicators; Detection, the new section, the record summary and actions[0] now name two CERT-FR indicator-list files. They are generic artefact names rather than attacker-unique ones and the previous reading ('LSASS dump', 'registry hive') was an unsupported interpretation, so this is the editor's call: either keep the names or say 'two further files CERT-FR lists in the Windows temp directory'.",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "Declined: Mitel file names: lsass.dmp and sec.hiv stay, they are generic artefact names that CERT-FR lists and that carry the hunt value, not attacker-unique indicators (rebuttal: no hash, address, domain or rule code is in the entry)"
+  },
+  {
+   "code": "F11",
+   "summary": "'them' has no plural antecedent (the clause's subject is 'the advisory'); say 'through the five flaws'.",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "Mitel: 'through them' now reads 'through the five flaws'"
+  }
+ ],
+ "subagent_tokens": 250417,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 2,
+  "bridge_fetches": 2,
+  "urls_checked": 19,
+  "claims_in_scope": 75,
+  "claims_checked": 75
+ }
+}
