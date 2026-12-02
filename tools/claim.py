@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Claim a story before drilling it, so two research agents never drill the same one.
+
+    python3 tools/claim.py <run-id> <agent> "<key>" "<title>" [--force]
+    python3 tools/claim.py <run-id> <agent> --release "<key>" "<why>"
+
+The ledger is `work/<run-id>/claimed.tsv`, one `agent<TAB>key<TAB>title` row per
+claim (the shape agents appended by hand before v4.40). `key` is the story's CVE
+id, primary URL or entity key; the title says what the story is.
+
+Exit codes and what the agent does with them:
+
+  0  claimed (or the agent's own claim already): drill it.
+  3  held: another agent's live claim shares a CVE id, a URL or the key. Do not
+     drill. Add `claimed_by: <agent>` to the ledger row and hand any source URL
+     the holder may lack in coverage_gaps.
+  2  possible: no shared identifier, but another agent's live claim reads like
+     the same story (most of the shorter key's or key-and-title's words). Read that claim. The
+     same story: as for 3. A different one: claim it again with --force.
+
+Why a tool: on the 2026-12-02 15:07Z fire S2 and S4 both drilled the Czech
+citizen-portal defacement (about eight duplicate fetches, retro R1), because
+their free-text keys ("…defacement root cause", "…editorial system intrusion")
+never matched under `grep -F`. The check and the append happen under one file
+lock, so two agents claiming at the same moment cannot both win.
+"""
+from __future__ import annotations
+
+import argparse
+import fcntl
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
+URL_RE = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
+WORD_RE = re.compile(r"[0-9a-zà-ÿ]+", re.I)
+# Words that say what kind of story it is, not which one.
+STOP = set("""
+the and for with from into over under after before about against via its their this that these those
+new now still also more than not but has have had was were are been being who what when where which
+advisory advisories critical high severity vulnerability vulnerabilities flaw flaws bug bugs update
+updates patch patches patched fixed fix security attack attacks attacked cyberattack cyber incident
+breach report reports reported says said confirms confirmed exploit exploited exploitation active
+actively wild campaign campaigns threat threats actor actors group malware data access remote code
+execution rce authentication bypass unauthenticated root admin user users customers released
+release version versions affected product products vendor vendors server servers cloud public
+""".split())
+OVERLAP = 0.6
+MIN_SHARED = 3
+
+
+def ledger(run_id: str) -> Path:
+    return ROOT / "work" / run_id / "claimed.tsv"
+
+
+def _norm_url(u: str) -> str:
+    u = u.strip().rstrip(".,;:")
+    u = re.sub(r"^https?://(www\.)?", "", u, flags=re.I)
+    host, _, path = u.partition("/")
+    path = path.split("#", 1)[0].split("?", 1)[0].rstrip("/")
+    return f"{host.lower()}/{path}"
+
+
+def identifiers(key: str, title: str) -> dict:
+    text = f"{key} {title}"
+    urls = {_norm_url(u) for u in URL_RE.findall(text)}
+    plain = URL_RE.sub(" ", text)
+    words = {w.lower() for w in WORD_RE.findall(plain)}
+    return {
+        "cves": {c.upper() for c in CVE_RE.findall(text)},
+        "urls": urls,
+        "key": " ".join(key.lower().split()),
+        "words": _content_words(words),
+        "key_words": _content_words({w.lower() for w in WORD_RE.findall(URL_RE.sub(" ", key))}),
+    }
+
+
+def _content_words(words: set) -> set:
+    return {w for w in words if len(w) >= 3 and w not in STOP and not w.startswith("cve")
+            and not w.isdigit()}
+
+
+def _alike(a: set, b: set) -> set:
+    """The shared words when they make up most of the shorter set, else empty."""
+    common = a & b
+    small = min(len(a), len(b)) or 1
+    return common if len(common) >= MIN_SHARED and len(common) / small >= OVERLAP else set()
+
+
+def read_claims(path: Path) -> list[dict]:
+    """Live claims, oldest first. A RELEASED row by the same agent on the same
+    key ends that agent's claim."""
+    rows = []
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            parts = line.split("\t")
+            if len(parts) < 2 or not parts[0].strip():
+                continue
+            rows.append({"agent": parts[0].strip(), "key": parts[1].strip(),
+                         "title": (parts[2] if len(parts) > 2 else "").strip()})
+    live = []
+    for r in rows:
+        if r["title"].upper().startswith("RELEASED"):
+            norm = " ".join(r["key"].lower().split())
+            live = [c for c in live if not (c["agent"] == r["agent"]
+                                            and " ".join(c["key"].lower().split()) == norm)]
+        else:
+            live.append(r)
+    return live
+
+
+def match(agent: str, key: str, title: str, claims: list[dict]) -> tuple[str, list]:
+    """("held" | "possible" | "own" | "free", [(claim, reason), ...])."""
+    me = identifiers(key, title)
+    held, possible, own = [], [], False
+    for c in claims:
+        them = identifiers(c["key"], c["title"])
+        shared = (me["cves"] & them["cves"]) | (me["urls"] & them["urls"])
+        same_key = bool(me["key"]) and me["key"] == them["key"]
+        if c["agent"] == agent:
+            own = own or bool(shared) or same_key
+            continue
+        if shared or same_key:
+            held.append((c, "shares " + ", ".join(sorted(shared)) if shared else "same key"))
+            continue
+        common = _alike(me["key_words"], them["key_words"]) or _alike(me["words"], them["words"])
+        if common:
+            possible.append((c, "same words: " + ", ".join(sorted(common))))
+    if held:
+        return "held", held
+    if own:
+        return "own", []
+    if possible:
+        return "possible", possible
+    return "free", []
+
+
+def _line(c: dict) -> str:
+    return f"{c['agent']}: {c['key']} | {c['title']}"
+
+
+def claim(run_id: str, agent: str, key: str, title: str, *, force: bool = False,
+          release: bool = False) -> int:
+    path = ledger(run_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key = " ".join(key.split())
+    title = " ".join(title.split())
+    with open(path, "a+", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            if release:
+                fh.write(f"{agent}\t{key}\tRELEASED: {title}\n")
+                print(f"released: {key}")
+                return 0
+            state, hits = match(agent, key, title, read_claims(path))
+            if state == "held":
+                for c, why in hits:
+                    print(f"held by {c['agent']} ({why}): {_line(c)}")
+                print(f"Do not drill. Add `claimed_by: {hits[0][0]['agent']}` to your ledger row and hand any "
+                      "source URL the holder may lack in coverage_gaps.")
+                return 3
+            if state == "possible" and not force:
+                for c, why in hits:
+                    print(f"possibly the same story ({why}): {_line(c)}")
+                print("Read the claim. The same story: do not drill (as for a held claim). "
+                      "A different story: run this again with --force.")
+                return 2
+            if state == "own":
+                print(f"already yours: {key}")
+                return 0
+            fh.write(f"{agent}\t{key}\t{title}\n")
+            print(f"claimed: {key}")
+            return 0
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("run_id")
+    p.add_argument("agent", help="your domain name, e.g. S2")
+    p.add_argument("key", help="CVE id, primary URL or entity key")
+    p.add_argument("title", help="one line saying what the story is (with --release: why)")
+    p.add_argument("--force", action="store_true", help="claim despite a possible same story")
+    p.add_argument("--release", action="store_true", help="give up your claim on this key")
+    a = p.parse_args(argv)
+    return claim(a.run_id, a.agent, a.key, a.title, force=a.force, release=a.release)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

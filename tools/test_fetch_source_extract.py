@@ -129,6 +129,57 @@ def test_client_rendered_shell_is_never_dumped():
             raise AssertionError("a shell must fail with guidance, not return its markup")
 
 
+def test_a_missing_page_never_reaches_the_reader():
+    saved = (fs.fetch, fs._trafilatura_fetch, fs._jina_fetch)
+    page = b"<html><body><h1>Page not found</h1><p>" + b"Sorry, nothing lives here. " * 20 + b"</p></body></html>"
+    fs.fetch = lambda url, accept=None, **_k: (404, page, {})
+    fs._trafilatura_fetch = lambda url: (_ for _ in ()).throw(AssertionError("no second direct rung on a 404"))
+    fs._jina_fetch = lambda url, **_k: (_ for _ in ()).throw(AssertionError("must not spend reader credit"))
+    try:
+        for call in (fs.extract_page, fs.smart_fetch):
+            try:
+                call("https://vendor.example/security/bulletin/2026-12-01")
+            except fs.PageGone as exc:
+                assert "does not exist" in str(exc) and "404" in str(exc), exc
+            else:
+                raise AssertionError("a 404 must end the ladder")
+        # an app shell served with 404 is no verdict: the reader renders it
+        shell = b"<html><head>" + b"<script src='/app.js'></script>" * 800 + b"</head><body><div id=root></div></body></html>"
+        fs.fetch = lambda url, accept=None, **_k: (404, shell, {})
+        fs._jina_fetch = lambda url, **_k: "Title: Bulletin\n\nMarkdown Content:\n" + "Fixed in 4.2. " * 40
+        text, method = fs.smart_fetch("https://app.example/advisories/77")
+        assert method == "jina", method
+    finally:
+        fs.fetch, fs._trafilatura_fetch, fs._jina_fetch = saved
+
+
+def test_github_advisory_extract_carries_its_record():
+    rec = {"ghsa_id": "GHSA-639q-f4mp-w69f", "cve_id": None, "severity": "high",
+           "published_at": "2026-12-01T10:19:27Z", "updated_at": "2026-12-01T10:19:27Z",
+           "cvss_severities": {"cvss_v3": {"vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                                           "score": 8.1}, "cvss_v4": {"vector_string": None}},
+           "vulnerabilities": [{"package": {"ecosystem": "npm", "name": "xo-server-auth-ldap"},
+                                "vulnerable_version_range": "<= 0.10.12", "patched_versions": "0.10.14"}],
+           "cwes": [{"cwe_id": "CWE-287"}], "credits": [{"login": "hgrgr", "type": "reporter"}]}
+    md = ('---\ntitle: "LDAP bypass"\ndate_guess: "2026-12-01"  # inferred\nfetched: "2026-12-02"\n---\n'
+          "### Summary\n\nsession.signIn accepts password null.\n")
+    saved = fs.github_advisory_record
+    fs.github_advisory_record = lambda url: rec
+    try:
+        out = fs.enrich_github_advisory(
+            "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f", md)
+    finally:
+        fs.github_advisory_record = saved
+    assert "date_guess" not in out and 'date_published: "2026-12-01"' in out, out
+    for want in ("- CVE ID: No known CVE", "- Severity: High", "affected <= 0.10.12 · patched 0.10.14",
+                 "- Credits: hgrgr (reporter)", "CVSS v3 vector: CVSS:3.1/AV:N/AC:H"):
+        assert want in out, (want, out)
+    assert "8.1" not in out, "the page shows only the vector, so the score stays out"
+    assert out.index("## Advisory record") < out.index("### Summary")
+    assert fs._GHSA_RE.match("https://github.com/advisories/GHSA-wpwg-r92p-fjjh")
+    assert not fs._GHSA_RE.match("https://github.com/vatesfr/xen-orchestra/security/advisories")
+
+
 def test_transport_error_is_one_line_not_a_traceback():
     saved = (fs.fetch, sys.stderr)
     def timeout(url, **_k):

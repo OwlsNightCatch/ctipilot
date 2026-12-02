@@ -153,6 +153,17 @@ def test_facts_drift_is_reported_and_refresh_clears_it():
         assert errors == [] and drift == [], (errors, drift)
 
 
+def test_a_later_gate_run_is_no_drift():
+    with store() as root:
+        call("template", RUN)
+        fill(root)
+        log = root / "work" / RUN / "gate.log"
+        log.write_text(log.read_text(encoding="utf-8") + "=== check_run.py x (the final gate)\n",
+                       encoding="utf-8")
+        errors, drift = rt.check_file(rt.retro_path(RUN))
+        assert errors == [] and drift == [], (errors, drift)
+
+
 def test_dispose_latest_decision_wins_and_guards():
     with store() as root:
         call("template", RUN)

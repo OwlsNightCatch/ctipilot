@@ -1138,8 +1138,10 @@ is built entirely from `runs/**` frontmatter.
    fetching and run `coverage_lookup.py check` on anything close, skipping
    already-covered items unless they hold a material delta (returned as
    `novelty: update-of:<entry-id>`). Within one fire, agents claim a story
-   in `work/<run-id>/claimed.tsv` before drilling it, so two domains never
-   research the same item.
+   with `tools/claim.py` (ledger `work/<run-id>/claimed.tsv`) before
+   drilling it, so two domains never research the same item: a shared CVE
+   id, URL or key refuses the claim, and a claim whose words match another
+   agent's asks the agent to compare them (v4.40).
 5. **Mechanical gate.** `tools/check_run.py` FAILs a new entry whose CVE set
    intersects **any** existing entry (store-wide, any age) unless the new
    entry lists that entry in `references[]` — the explicit, reviewable

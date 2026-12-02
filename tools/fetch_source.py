@@ -1464,6 +1464,114 @@ def _data_script_chars(html: str) -> int:
     return sum(len(m.group(2)) for m in _SCRIPT_RE.finditer(html) if "json" in m.group(1).lower())
 
 
+def _page_gone(code: int, body: bytes, url: str) -> str | None:
+    """The error for a direct 404 or 410 that says the page does not exist, or
+    None. The reader is not tried then: it would fetch the same missing page on
+    metered credit (a guessed advisory URL fell through to it twice on the
+    2026-12-02 15:07Z fire, retro R3). An empty client-rendered shell served with
+    404 (a deep link an app routes in the browser) is not a verdict and keeps
+    the ladder."""
+    if code not in (404, 410):
+        return None
+    html = body.decode("utf-8", errors="replace")
+    if len(html) >= SHELL_MARKUP_MIN and _visible_alnum(html) < SHELL_TEXT_MIN:
+        return None
+    return (f"upstream HTTP {code} for {url}: the page does not exist at this address "
+            "(the reader was not tried). Take the right URL from the publisher's listing, "
+            "feed or sitemap, or WebSearch with site:")
+
+
+_GHSA_RE = re.compile(
+    r"^https://github\.com/(?:(?P<repo>[^/?#]+/[^/?#]+)/security/advisories|advisories)/"
+    r"(?P<id>GHSA(?:-[23456789cfghjmpqrvwx]{4}){3})/?(?:[?#].*)?$", re.I)
+
+
+def github_advisory_record(url: str) -> dict | None:
+    """GitHub's own record behind a security-advisory page (a repository
+    advisory or the global advisory database), from the public REST API. None
+    when the URL is no advisory page or the API does not answer (it allows 60
+    unauthenticated calls an hour)."""
+    m = _GHSA_RE.match(url.strip())
+    if not m:
+        return None
+    api = (f"https://api.github.com/repos/{m['repo']}/security-advisories/{m['id']}" if m["repo"]
+           else f"https://api.github.com/advisories/{m['id']}")
+    try:
+        code, body, _ = fetch(api, accept="application/vnd.github+json")
+        return json.loads(body) if code == 200 else None
+    except Exception:  # noqa: BLE001 — enrichment must never kill a fetch
+        return None
+
+
+def github_advisory_header(rec: dict) -> tuple[list[str], str]:
+    """Frontmatter lines and a body block for the fields a GitHub advisory page
+    renders in its sidebar and header, which trafilatura drops: publication
+    time, severity, CVSS vector, CVE id or "No known CVE", affected and patched
+    ranges, CWEs and credits (2026-12-02 15:07Z fire, retro R2: every verifier
+    pass re-read the raw page for them). The CVSS score is left out: the page
+    shows only the vector."""
+    def day(v):
+        return (v or "")[:10]
+    front = []
+    if rec.get("published_at"):
+        front.append(f'date_published: "{day(rec["published_at"])}"  # the advisory\'s published time')
+    if rec.get("updated_at") and day(rec["updated_at"]) != day(rec.get("published_at")):
+        front.append(f'date_modified: "{day(rec["updated_at"])}"  # the advisory\'s updated time')
+    rows = [f"- Advisory: {rec.get('ghsa_id')}" + (" (withdrawn " + day(rec["withdrawn_at"]) + ")"
+                                                  if rec.get("withdrawn_at") else "")]
+    if rec.get("published_at"):
+        rows.append(f"- Published: {rec['published_at']}"
+                    + (f" · updated {rec['updated_at']}" if rec.get("updated_at")
+                       and rec["updated_at"] != rec["published_at"] else ""))
+    if rec.get("severity"):
+        rows.append(f"- Severity: {str(rec['severity']).capitalize()}")
+    for key, label in (("cvss_v4", "CVSS v4 vector"), ("cvss_v3", "CVSS v3 vector")):
+        vec = ((rec.get("cvss_severities") or {}).get(key) or {}).get("vector_string")
+        if vec:
+            rows.append(f"- {label}: {vec}")
+    rows.append(f"- CVE ID: {rec.get('cve_id') or 'No known CVE'}")
+    for v in rec.get("vulnerabilities") or []:
+        pkg = v.get("package") or {}
+        patched = v.get("patched_versions") or (v.get("first_patched_version") or "")
+        if isinstance(patched, dict):
+            patched = patched.get("identifier") or ""
+        rows.append(f"- Package: {pkg.get('ecosystem') or '?'} {pkg.get('name') or '?'} · affected "
+                    f"{v.get('vulnerable_version_range') or 'not stated'} · patched {patched or 'none listed'}")
+    cwes = [c.get("cwe_id") for c in rec.get("cwes") or [] if c.get("cwe_id")]
+    if cwes:
+        rows.append(f"- Weaknesses: {', '.join(cwes)}")
+    credits = []
+    for c in rec.get("credits") or []:
+        login = c.get("login") or (c.get("user") or {}).get("login")
+        if login:
+            credits.append(f"{login} ({str(c.get('type') or 'credited').replace('_', ' ')})")
+    if credits:
+        rows.append(f"- Credits: {', '.join(credits)}")
+    body = ("## Advisory record (the page's sidebar and header, from GitHub's API)\n\n"
+            + "\n".join(rows) + "\n\n")
+    return front, body
+
+
+def enrich_github_advisory(url: str, markdown: str) -> str:
+    """Put a GitHub advisory's record into an extract: its dates replace the
+    `date_guess` line and its header fields open the body."""
+    rec = github_advisory_record(url)
+    if not rec or not markdown.startswith("---\n"):
+        return markdown
+    end = markdown.find("\n---", 4)
+    if end < 0:
+        return markdown
+    front, block = github_advisory_header(rec)
+    head = [ln for ln in markdown[4:end].split("\n")
+            if not (front and ln.split(":", 1)[0].strip() in ("date_guess", "date_published", "date_modified"))]
+    rest = markdown[end + 4:].lstrip("\n")
+    return "---\n" + "\n".join(head + front) + "\n---\n" + block + rest
+
+
+class PageGone(RuntimeError):
+    """A direct 404 or 410: the page does not exist, so no transport is tried."""
+
+
 def extract_page(url: str) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
@@ -1506,7 +1614,12 @@ def extract_page(url: str) -> tuple[str, str]:
             else:
                 direct_err = "direct hit returned an anti-bot/challenge body"
         else:
+            gone = _page_gone(code, body, url)
+            if gone:
+                raise PageGone(gone)
             direct_err = f"direct HTTP {code}, {len(body)} B"
+    except PageGone:
+        raise
     except Exception as e:  # noqa: BLE001
         direct_err = str(e)[:300]
     html = _trafilatura_fetch(url)
@@ -1572,7 +1685,12 @@ def smart_fetch(url: str) -> tuple[str, str]:
                 return text, "direct"
             direct_err = "direct hit returned an anti-bot/challenge body"
         else:
+            gone = _page_gone(code, body, url)
+            if gone:
+                raise PageGone(gone)
             direct_err = f"direct HTTP {code}, {len(body)} B"
+    except PageGone:
+        raise
     except Exception as e:  # noqa: BLE001 — fall through to the reader
         direct_err = str(e)[:300]
     try:
@@ -2262,6 +2380,12 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
         cache_put(feed_url, "html", body)  # full item bodies stay greppable (`cached <feed URL>`)
     except Exception as e:  # noqa: BLE001 — try the reader before giving up
         direct_err = str(e)[:300]
+        if re.match(r"upstream HTTP (404|410) ", direct_err):
+            # No feed at this address: the reader would fetch the same 404 on credit.
+            raise RuntimeError(
+                f"feed unreadable for {feed_url}: {direct_err.split(' for ', 1)[0]}, no feed at this "
+                "address (the reader was not tried). Look for the feed link on the site's homepage."
+            ) from None
     if not items:
         try:
             items = _jina_feed_items(feed_url, max(1, int(count)))
@@ -3879,6 +4003,8 @@ def main(argv: list[str]) -> int:
             text = cache_get(args.url, "extract")
             if text is None:
                 text, method = extract_page(args.url)
+                if _GHSA_RE.match(args.url.strip()):
+                    text = enrich_github_advisory(args.url, text)
                 print(f"# extract: served via {method}", file=sys.stderr)
                 cache_put(args.url, "extract", text)
             _emit(text, args.url, "extract", args.max_chars)

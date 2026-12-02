@@ -333,10 +333,17 @@ def check_file(path: Path, root: Path | None = None) -> tuple[list[str], list[st
     if RUN_ID_RE.match(run_id) and (root / "runs" / _date_of(run_id) / f"{run_id}.md").is_file():
         fresh = facts(run_id, root)
         have = fm.get("facts") or {}
-        moved = sorted(k for k in set(fresh) | set(have) if fresh.get(k) != have.get(k))
+        # gate_runs counts gate invocations, and the gate that checks the
+        # facts adds one itself, so it never matches after the final gate
+        # (every published fire re-checked later warned on it, 2026-12-02).
+        moved = sorted(k for k in set(fresh) | set(have)
+                       if k not in SELF_COUNTING and fresh.get(k) != have.get(k))
         if moved:
             drift.append(f"facts differ from disk on {', '.join(moved)}: `python3 tools/retro.py refresh {run_id}`")
     return errors, drift
+
+
+SELF_COUNTING = {"gate_runs"}
 
 
 def all_retros(root: Path | None = None, since: str | None = None) -> list[Path]:

@@ -359,7 +359,7 @@ Standing policy / regulatory watch for Swiss Government Entities (Switzerland, w
 - sanctions and law-enforcement actions affecting publicly-known threat-actor infrastructure
 <!-- ORG-PROFILE:END org-policy-watch -->
 
-**Claim ledger (`work/<run-id>/claimed.tsv`).** The same story often reaches two domains (a vendor flaw through S1's PSIRT sweep and S2's CERT advisory). Before drilling an item, an agent greps the ledger for its CVE ids, primary URL and entity key. When another agent has claimed it, it does not drill, and returns a one-line pointer (`claimed_by: <agent>`) plus any source URL the other agent may lack. Otherwise it appends `<agent>\t<CVE | URL | entity key>\t<one-line title>` and drills.
+**Claim ledger (`work/<run-id>/claimed.tsv`).** The same story often reaches two domains (a vendor flaw through S1's PSIRT sweep and S2's CERT advisory). Before drilling an item, an agent claims it with `tools/claim.py`, which checks and appends under one lock: a shared CVE id, URL or key refuses the claim, and a claim whose words match another agent's asks the agent to compare the two (free-text keys for one story never matched under `grep -F`). When another agent holds it, the agent does not drill, and returns a one-line pointer (`claimed_by: <agent>`) plus any source URL the other agent may lack.
 
 ### Conditional S5: closed-source intake
 
