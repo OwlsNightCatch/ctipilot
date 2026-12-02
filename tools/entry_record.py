@@ -130,6 +130,32 @@ def _record_spans(lines: list[str]) -> tuple[int, list[tuple[int, int]]]:
     return idx, spans
 
 
+_FM_KEY_RE = re.compile(r"^([a-z_]+):")
+
+
+def _migrate_legacy(lines: list[str]) -> list[str]:
+    """Bring a pre-changelog entry (about 500 written before v4.0 carry no
+    `updates:` or `updated_at:` key and keep the retired `update_of: null`)
+    to the current key set, in the canonical order: `updated_at` after
+    `discovered_at`, `updates` after the `actions` block. The 2026-12-02
+    20:49Z fire had to hand-edit the Veeam entry before `add` took it."""
+    lines = [ln for ln in lines if ln.strip() != "update_of: null"]
+    keys = [(i, m.group(1)) for i, ln in enumerate(lines) if (m := _FM_KEY_RE.match(ln))]
+    names = [k for _, k in keys]
+    if "updated_at" not in names and "discovered_at" in names:
+        i = next(i for i, k in keys if k == "discovered_at")
+        lines.insert(i + 1, "updated_at: null")
+        keys = [(i, m.group(1)) for i, ln in enumerate(lines) if (m := _FM_KEY_RE.match(ln))]
+    if "updates" not in names:
+        after = [i for i, k in keys if k == "actions"]
+        if after:
+            pos = next((j for j, _ in keys if j > after[0]), len(lines))
+        else:
+            pos = next((j for j, k in keys if k == "migrated_from"), len(lines))
+        lines.insert(pos, "updates: []")
+    return lines
+
+
 def _next_at(entry: dict, at: str | None) -> str:
     last = max([str(u.get("at")) for u in entry.get("updates") or []]
                + [str(entry.get("discovered_at"))])
@@ -165,6 +191,7 @@ def add(root: Path, entry_id: str, rtype: str, run_id: str, fields: list[str], s
                           "fire per entry, use `amend`")
     at = _next_at(entry, at)
     lines, body = _split(path.read_text(encoding="utf-8"))
+    lines = _migrate_legacy(lines)
     rec = [f'  - at: "{at}"', f"    run_id: {run_id}", f"    type: {rtype}"]
     if internal:
         rec.append("    internal: true")

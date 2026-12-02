@@ -264,6 +264,45 @@ def test_euvd_section_folds_batches_and_covered_cves():
     assert "do not fetch the listings again" in text
     failed = ps.render_euvd({"error": "URLError: refused"})
     assert "planner's read failed (URLError: refused)" in failed and "enisa-euvd window" in failed, failed
+    # v4.48: records an earlier fire's S1 triaged fold into one line, batches included
+    ps._seen_cves = lambda: {"CVE-2026-5000": "2026-11-20"}
+    try:
+        memo = {"EUVD-2026-1": "2026-12-02T1823Z-intel", "EUVD-2026-10": "2026-12-02T1823Z-intel"}
+        text = ps.render_euvd(doc, memo)
+    finally:
+        ps._seen_cves = saved
+    assert "6 record(s), 5 with no CVE in cves_seen, 2 of them already triaged by an earlier fire" in text, text
+    assert ("triaged and dropped by 2026-12-02T1823Z-intel (2, not covered since): CVE-2026-137330 "
+            "(vBulletin Box), CVE-2026-138700 (WatchGuard Box)") in text, text
+    assert "EUVD-2026-1 CVE-2026-137330" not in text and "WatchGuard: 4 records" not in text, text
+    assert "EUVD-2026-11 CVE-2026-138701" in text, "three WatchGuard records left: listed one by one"
+    assert "EUVD-2026-30" in text, "the exploited listing is never folded"
+
+
+def test_euvd_memory_needs_a_returned_s1_that_attempted_the_record():
+    import json as _json
+    import shutil as _sh
+    import tempfile as _tf
+    from datetime import datetime as _dt, timezone as _tz
+    root = Path(_tf.mkdtemp())
+    try:
+        now = _dt(2026, 12, 3, 4, 0, tzinfo=_tz.utc)
+        def fire(name, attempted, listed, findings=True):
+            d = root / name
+            d.mkdir(parents=True)
+            (d / "probe.json").write_text(_json.dumps({"euvd": {"listed": listed}}), encoding="utf-8")
+            if findings:
+                (d / "findings.S1.yaml").write_text(
+                    "items: []\nsource_ledger:\n  - { id: enisa-euvd, attempted: %s }\n"
+                    % ("true" if attempted else "false"), encoding="utf-8")
+        fire("2026-12-02T1823Z-intel", True, ["EUVD-1", "EUVD-2"])
+        fire("2026-12-02T2049Z-intel", False, ["EUVD-3"])
+        fire("2026-12-02T2200Z-intel", True, ["EUVD-4"], findings=False)
+        fire("2026-11-30T0400Z-intel", True, ["EUVD-5"])            # older than 48 h
+        got = ps.euvd_triaged("2026-12-03T0400Z-intel", now, work_root=root)
+        assert got == {"EUVD-1": "2026-12-02T1823Z-intel", "EUVD-2": "2026-12-02T1823Z-intel"}, got
+    finally:
+        _sh.rmtree(root)
 
 
 def main() -> int:

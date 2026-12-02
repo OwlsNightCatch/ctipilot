@@ -156,7 +156,10 @@ def test_an_intel_fire_sees_only_articles_no_fire_of_the_last_48h_listed():
         nxt = fs.news_search("Cyberangriff Gemeinde", langs="de", run_id="2026-12-02T0455Z-intel")
         assert nxt["count"] == 0 and nxt["hidden_seen"] == 2, nxt
         assert nxt["hidden_seen_in"] == ["2026-12-01T0455Z-intel"]
-        assert "left out" in fs.render_news(nxt)
+        assert "left out" in fs.render_news(nxt) and "an empty result" not in fs.render_news(nxt)
+        # a query Google answers with nothing says so, never reads as filtered (2026-12-02 S2)
+        empty = {"query": "x", "country": "CH", "days": 1, "count": 0, "items": []}
+        assert "an empty result, not a filtered one" in fs.render_news(empty)
         # the same fire re-running its query, --show-seen, an audit and a stale fire see everything
         assert fs.news_search("Cyberangriff Gemeinde", langs="de", run_id="2026-12-02T0455Z-intel")["count"] == 0
         assert fs.news_search("Cyberangriff Gemeinde", langs="de", run_id="2026-12-01T0455Z-intel")["count"] == 2

@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.49 — 2026-12-02 (the 20:49Z validation fire's retrospective: an updated entry is checked against its own primary first, a page's silence is not a statement, legacy entries take a record, EUVD records an earlier fire triaged fold to one line)
+
+### Why
+
+The 2026-12-02 20:49Z validation fire, the first on v4.48, cost $19.95 (78.8 M cache reads) against $24.03 and $31.46 for the two fires before it. Its sharded post-fix passes cost about half per claim what the unsharded first pass did. It published three updates after three verifier passes, and two of those passes went to one cause: the Veeam entry it updated was written in August, its own primary (KB4892) had since been revised from ten CVEs to eleven with version 12 builds, and only the verifier's whole-page read found it. The same entry had no `updates:` key, so `entry_record.py add` refused it and the main agent edited the frontmatter by hand (about 500 entries predate the changelog keys). An S1 item said a Veeam KB "states no exploitation" where the page says nothing on it. S1 also spent calls establishing that eight EUVD records in its slice had been dropped by earlier fires.
+
+### What changed
+
+- **`cti-run.md` § Updating an existing entry, step 1:** before writing an update, re-read the entry's first source as it reads today and compare the CVE list and count, the affected and fixed versions, the exploitation status and the source's date with the page. A difference is fixed in the same record and said in its section. Step 4 notes that `add` migrates a pre-changelog entry.
+- **`.claude/agents/cti-research.md` rule 3:** a page's silence is written as "does not mention", never as a statement the page makes, and a claim that a page states something needs its passage.
+- **Tools (no prompt text needed):**
+  - `entry_record.py add` inserts `updated_at` after `discovered_at` and `updates` after `actions`, and drops `update_of: null`, before appending the record.
+  - `plan_sweep.py` stores the EUVD ids each fire lists, and a later fire within 48 h folds the records an earlier S1 triaged (it returned and its ledger marks `enisa-euvd` attempted) into one line. The exploited listing is never folded.
+  - `fetch_source.py` reads year-first dates (`2026 November 18`, `2026-NOV-30`, Cisco's header and revision table) into `dates_in_text`, and an empty `news-search` result says it is empty, not filtered.
+  - `claim_ledger.py` scores a passage window by the distinct claim tokens it holds, each weighted down by how often the page repeats it, so a platform list no longer outranks the sentence that carries the claim. A summary, headline or record claim with no link of its own now points at the best window across the pages its entry cites, and those pages get a `bodies:` row. The ledger also warns when a brief exists for a shard layout the pass does not have.
+
+### What stays
+
+The verifier still reads every updated entry whole and the double-CLEAN gate and the cap are unchanged. R2 of the retro (a ledger row for every unchanged `cves[]` row of an updated entry) is declined in favour of the composer's check: it would grow every update's scope, while the check moves the same comparison to one page read before composition. R5 (one combined S2 and S4 agent on short gaps) is deferred: one quiet intraday window is not enough evidence to merge the incident sweep into another domain.
+
+---
+
 ## 4.48 — 2026-12-02 (verifier passes shard themselves by entry, and each post-fix shard brief carries its own deltas)
 
 ### Why

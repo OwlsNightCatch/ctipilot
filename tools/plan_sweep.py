@@ -207,6 +207,41 @@ def _ledger_rows(path: Path) -> list:
     return [r for r in rows or [] if isinstance(r, dict)]
 
 
+def euvd_triaged(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
+                 work_root: Path | None = None) -> dict:
+    """{EUVD id: run id} for every critical record an earlier intel fire of the
+    last `hours` listed in its S1 slice (probe.json `euvd.listed`) where that
+    fire's S1 returned and its ledger marks `enisa-euvd` attempted (v4.48).
+    Still uncovered means that fire dropped it: on 2026-12-02 the 20:49Z S1
+    spent calls establishing that eight such records were dropped before."""
+    base = work_root or (ROOT / "work")
+    out: dict = {}
+    if not base.is_dir():
+        return out
+    since = now - timedelta(hours=hours)
+    for d in sorted(base.iterdir()):
+        m = _RUN_DIR_RE.match(d.name)
+        if not m or d.name == run_id:
+            continue
+        when = datetime.strptime(f"{m.group(1)} {m.group(2)}{m.group(3)}", "%Y-%m-%d %H%M").replace(
+            tzinfo=timezone.utc)
+        if not since <= when < now:
+            continue
+        findings = d / "findings.S1.yaml"
+        if not findings.is_file():
+            continue
+        if not any(str(r.get("id")) == "enisa-euvd" and r.get("attempted") is True
+                   for r in _ledger_rows(findings)):
+            continue
+        try:
+            listed = (json.loads((d / "probe.json").read_text(encoding="utf-8")).get("euvd") or {}).get("listed")
+        except (OSError, ValueError):
+            continue
+        for eid in listed or []:
+            out.setdefault(str(eid), d.name)
+    return out
+
+
 def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
                   work_root: Path | None = None) -> dict:
     """{normalised link: run id} for every probe item an earlier intel fire of
@@ -433,6 +468,10 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             taken.append(s["id"])
         plan[d]["rotation"] = taken
 
+    euvd_memory = euvd_triaged(run_id, now) if euvd and not euvd.get("error") else {}
+    seen_cves = _seen_cves() if euvd and not euvd.get("error") else {}
+    euvd_listed = [r["id"] for r in euvd.get("critical") or []
+                   if r.get("id") and not any(c in seen_cves for c in r.get("cves") or [])]
     by_id = {s["id"]: s for s in pool}
     out_dir = ROOT / "work" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -449,7 +488,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             json.dumps(recs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         extra = revision_watch.render(watch) if d == "S1" and watch and not watch.get("error") else ""
         if d == "S1" and euvd:
-            extra = render_euvd(euvd) + ("\n" + extra if extra else "")
+            extra = render_euvd(euvd, euvd_memory) + ("\n" + extra if extra else "")
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
     doc = {"run_id": run_id, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -458,7 +497,9 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
            "euvd": ({"error": euvd["error"]} if euvd.get("error") else
                     {"critical": len(euvd.get("critical") or []),
                      "exploited": len([r for r in euvd.get("exploited") or [] if r.get("id")]),
-                     "truncated": euvd.get("truncated")} if euvd else None),
+                     "truncated": euvd.get("truncated"),
+                     "listed": euvd_listed,
+                     "earlier": len([i for i in euvd_listed if i in euvd_memory])} if euvd else None),
            "revisions": ({"error": watch["error"]} if watch.get("error") else
                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
                           "seeded": len(watch.get("seeded") or []),
@@ -486,7 +527,7 @@ def _seen_cves() -> dict:
     return {r["id"]: r.get("first_seen") or "?" for r in rows if isinstance(r, dict) and r.get("id")}
 
 
-def render_euvd(doc: dict) -> str:
+def render_euvd(doc: dict, triaged: dict | None = None) -> str:
     """The S1 slice's EUVD section (v4.46): every critical record the window
     published and the exploited listing's updates, one line each, a vendor
     batch as one line, CVEs already in cves_seen folded into a closing line."""
@@ -499,7 +540,7 @@ def render_euvd(doc: dict) -> str:
     if doc.get("error"):
         return "\n".join(head + [f"the planner's read failed ({doc['error']}): run "
                                  "`fetch_source.py enisa-euvd window --hours <window>` once yourself", ""])
-    return "\n".join(head + fs.euvd_lines(doc, _seen_cves()) + [""])
+    return "\n".join(head + fs.euvd_lines(doc, _seen_cves(), triaged=triaged) + [""])
 
 
 MISSIONS = ROOT / "prompts" / "research-missions.md"
@@ -615,7 +656,9 @@ def print_plan(doc: dict) -> None:
     if ev:
         print("  " + (f"EUVD window read failed: {ev['error']}" if ev.get("error") else
                       f"EUVD window: {ev['critical']} critical, {ev['exploited']} exploited-listing "
-                      "record(s) (in slice.S1.md)" + (", TRUNCATED" if ev.get("truncated") else "")))
+                      "record(s) (in slice.S1.md)"
+                      + (f", {ev['earlier']} triaged by an earlier fire and folded" if ev.get("earlier") else "")
+                      + (", TRUNCATED" if ev.get("truncated") else "")))
     print(f"  agent slices → work/{doc['run_id']}/slice.S*.md (JSON twins for tools) · "
           f"probe → work/{doc['run_id']}/probe.json")
 

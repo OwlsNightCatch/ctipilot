@@ -333,6 +333,11 @@ def test_dates_the_page_prints_outside_its_metadata_are_listed():
     marked = '<meta property="article:published_time" content="2026-11-25">' + certfr
     assert "dates_in_text" not in fs.label_dates(md, marked)
     assert fs.text_dates("<p>no dates, 31.02.2026 is not one</p>") == []
+    # Cisco prints year first in its header and its revision table (the
+    # 2026-12-02 20:49Z verifier needed a raw-HTML grep for both)
+    cisco = ("<div>First Published: 2026 November 18 16:00 GMT</div><div>Last Updated: 2026 December 2 "
+             "19:47 GMT</div><table><tr><td>1.5</td><td>Final</td><td>2026-NOV-30</td></tr></table>")
+    assert [d for d, _ in fs.text_dates(cisco)] == ["2026-11-18", "2026-12-02", "2026-11-30"]
 
 
 def test_sitemap_entries_list_posts_newest_first_under_the_prefix():

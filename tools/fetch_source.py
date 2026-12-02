@@ -1263,7 +1263,9 @@ _TEXT_DATE_RE = re.compile(
     r"(?<![\w-])(?:(?P<iy>20\d\d)-(?P<im>\d\d)-(?P<id>\d\d)"
     r"|(?P<nd>\d{1,2})[./](?P<nm>\d{1,2})[./](?P<ny>20\d\d)"
     rf"|(?P<dd>\d{{1,2}})(?:st|nd|rd|th|er)?\.?\s+(?P<dm>{_TEXT_MONTH_ALT})\.?,?\s+(?P<dy>20\d\d)"
-    rf"|(?P<mm>{_TEXT_MONTH_ALT})\.?\s+(?P<md>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<my>20\d\d))(?![\w-])",
+    rf"|(?P<mm>{_TEXT_MONTH_ALT})\.?\s+(?P<md>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<my>20\d\d)"
+    # Cisco's header and revision table: "2026 November 18", "2026-NOV-30"
+    rf"|(?P<yy>20\d\d)(?:\s+|-)(?P<ym>{_TEXT_MONTH_ALT})\.?(?:\s+|-)(?P<yd>\d{{1,2}}))(?![\w-])",
     re.I)
 
 
@@ -1301,6 +1303,8 @@ def text_dates(html: str, limit: int = 4) -> list[tuple[str, str]]:
                     y, mo, d = int(g["ny"]), int(g["nm"]), int(g["nd"])
                 elif g["dy"]:
                     y, mo, d = int(g["dy"]), _TEXT_MONTH_NUM[g["dm"].lower()], int(g["dd"])
+                elif g["yy"]:
+                    y, mo, d = int(g["yy"]), _TEXT_MONTH_NUM[g["ym"].lower()], int(g["yd"])
                 else:
                     y, mo, d = int(g["my"]), _TEXT_MONTH_NUM[g["mm"].lower()], int(g["md"])
                 iso = _dt.date(y, mo, d).isoformat()
@@ -2056,11 +2060,14 @@ def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
             "critical": critical, "exploited": exploited}
 
 
-def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4) -> list[str]:
+def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
+               triaged: dict | None = None) -> list[str]:
     """One line per record, a vendor with `batch` or more records as one line,
-    and the records whose CVEs `seen` (cves_seen id → first_seen) already holds
-    as one closing line."""
+    the records an earlier fire's S1 already triaged (`triaged`: EUVD id → run
+    id, v4.48) as one line, and the records whose CVEs `seen` (cves_seen id →
+    first_seen) already holds as one closing line."""
     seen = seen or {}
+    triaged = triaged or {}
 
     def line(r: dict) -> str:
         prod = "; ".join(r["products"]) or r["vendor"] or "?"
@@ -2073,11 +2080,14 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4) -> list[str]
     crit = [r for r in doc.get("critical") or [] if r.get("id")]
     fresh = [r for r in crit if not any(c in seen for c in r["cves"])]
     known += [r for r in crit if r not in fresh]
+    earlier = [r for r in fresh if r["id"] in triaged]
+    fresh = [r for r in fresh if r["id"] not in triaged]
     by_vendor: dict = {}
     for r in fresh:
         by_vendor.setdefault(r["vendor"] or "?", []).append(r)
     out.append(f"critical ({doc.get('min_score')}+) published {doc.get('since')} to {doc.get('until')} UTC: "
-               f"{len(crit)} record(s), {len(fresh)} with no CVE in cves_seen"
+               f"{len(crit)} record(s), {len(fresh) + len(earlier)} with no CVE in cves_seen"
+               + (f", {len(earlier)} of them already triaged by an earlier fire" if earlier else "")
                + (" (TRUNCATED: page the search for the rest)" if doc.get("truncated") else ""))
     for vendor, rs in sorted(by_vendor.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         if len(rs) >= batch:
@@ -2089,6 +2099,13 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4) -> list[str]
                        + " (a vendor batch: read the vendor's own bulletin, not each record)")
         else:
             out += [line(r) for r in rs]
+    if earlier:
+        runs = sorted({triaged[r["id"]] for r in earlier})
+        names = [f"{r['cves'][0] if r['cves'] else r['id']} ({(r.get('product_names') or [r['vendor'] or '?'])[0]})"
+                 for r in earlier]
+        out.append(f"  - triaged and dropped by {', '.join(runs)} ({len(earlier)}, not covered since): "
+                   + ", ".join(names[:24]) + (f" … {len(names) - 24} more" if len(names) > 24 else "")
+                   + ". Re-open one only on a new fact (exploitation, a vendor advisory, a PoC).")
     expl = [r for r in doc.get("exploited") or [] if r.get("id")]
     errs = [r["error"] for r in doc.get("exploited") or [] if r.get("error")]
     out.append(f"exploited listing, updated in the window: {len(expl)} record(s)"
@@ -3084,6 +3101,9 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
     lines = [head, "A line ending in → URL is the article on its publisher's site, matched in the "
                    "publisher's feed or news sitemap: read and cite that URL. Find the others on their site "
                    "(news-resolve, WebSearch \"<title>\" site:<host>, or the site's own search or feed)."]
+    if not out.get("items") and not out.get("hidden_seen") and not out.get("errors"):
+        lines.append(f'Google News returned no article for this query in the last {out.get("days")} d and '
+                     "none was left out as already listed: an empty result, not a filtered one.")
     if out.get("hidden_seen"):
         lines.append(f'{out["hidden_seen"]} article(s) an intel fire of the last 48 h already listed '
                      f'({", ".join(out.get("hidden_seen_in") or [])}) are left out: only new articles show '

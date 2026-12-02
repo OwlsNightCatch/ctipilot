@@ -194,6 +194,35 @@ def test_tags_and_passages():
     assert cl.passages("nothing in common here", "zzz " * 100) == []
 
 
+def test_passages_prefer_rare_tokens_and_cover_unlinked_claims():
+    # a platform list repeats the product and its versions, the sentence that
+    # carries the claim names the CVE once: the pointer goes to the sentence
+    page = ("Affected platforms: Arista EOS 4.31, Arista EOS 4.30, Arista EOS 4.29, Arista EOS 4.31.1 "
+            "exploited? no. " * 4 + "\n" + "x. " * 200 + "Arista confirms CVE-2026-50054 is exploited "
+            "in the wild. " + "y. " * 200)
+    top = cl.passages("Arista says CVE-2026-50054 is exploited on EOS 4.31", page)
+    assert top and "CVE-2026-50054 is exploited" in top[0], top
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        run = "2026-12-03T0355Z-intel"
+        work = root / "work" / run
+        (work / "quote-bodies").mkdir(parents=True)
+        url = "https://vendor.example/kb/1"
+        key = __import__("hashlib").sha1(url.encode()).hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "intro " * 80 + "Eleven CVEs are fixed in build 13.1.0.7034. " + "end " * 80,
+            encoding="utf-8")
+        claims = [_claim("a" * 10, "E1", "body", "Fixed in 13.1.0.7034.", [url]),
+                  _claim("b" * 10, "E1", "summary", "Eleven CVEs, fixed in build 13.1.0.7034.",
+                         kind="frontmatter")]
+        scope, info = cl.build_scope([dict(c) for c in claims], run_id=run, iteration=1, role="first",
+                                     work=work, root=root)
+        summ = next(c for c in scope if c["claim_id"] == "b" * 10)
+        assert summ.get("passages") and summ["passages"][0].startswith(url + " :: "), summ
+        assert "13.1.0.7034" in summ["passages"][0] and url in info["bodies"], info
+
+
 def test_post_fix_scope_and_shards():
     import json as _json
     import tempfile as _tf

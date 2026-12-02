@@ -322,42 +322,56 @@ def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
     return None
 
 
-def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
-    """Up to k windows of the cached page that share the most distinctive
-    tokens with the claim (numbers, versions, dates, CVE ids weigh triple). A
-    pointer for the verifier, never the boundary of what it reads."""
+def scored_passages(claim_text: str, page: str, k: int = 1) -> list[tuple[float, str]]:
+    """Up to k (score, window) pairs of the cached page that share the most
+    distinctive tokens with the claim. A window scores each distinct claim
+    token it holds once, weighted (numbers, versions, dates and CVE ids
+    triple) and divided by the root of how often the page repeats it, so a
+    list repeating a product and its versions loses to the sentence that
+    carries the claim (v4.48: the 2026-12-02 20:49Z verifiers found pointers
+    on a code listing and on an unaffected-platform list)."""
     toks = {t.lower() for t in _TOKEN_RE.findall(claim_text) if t.lower() not in _STOP}
     if not toks or not page:
         return []
     low = page.lower()
-    hits: dict[int, float] = {}
+    weight: dict[str, float] = {}
+    where: dict[int, set[str]] = {}
     for t in toks:
-        weight = 3.0 if re.match(r"^(?:cve-|\d)", t) else 1.0
-        start = 0
-        n = 0
-        while n < 40:
+        found, start = [], 0
+        while len(found) < 40:
             i = low.find(t, start)
             if i < 0:
                 break
-            bucket = i // 120
-            hits[bucket] = hits.get(bucket, 0.0) + weight
+            found.append(i // 120)
             start = i + len(t)
-            n += 1
-    if not hits:
+        if found:
+            weight[t] = (3.0 if re.match(r"^(?:cve-|\d)", t) else 1.0) / len(found) ** 0.5
+            for bucket in found:
+                where.setdefault(bucket, set()).add(t)
+    if not where:
         return []
-    # score a window of three buckets around each bucket
-    scored = sorted(((hits.get(b - 1, 0) + hits[b] + hits.get(b + 1, 0), b) for b in hits), reverse=True)
+    # a window of three buckets scores each distinct claim token it holds once:
+    # a list that repeats the product and its versions adds nothing per repeat
+    def window(b: int) -> float:
+        return sum(weight[t] for t in where.get(b - 1, set()) | where[b] | where.get(b + 1, set()))
+    scored = sorted(((window(b), b) for b in where), reverse=True)
     out, used = [], set()
     for score, b in scored:
-        if len(out) >= k or score < 2:
+        if len(out) >= k or score < 1.5:
             break
         if any(abs(b - u) < 3 for u in used):
             continue
         used.add(b)
         start = max(0, b * 120 - 120)
         frag = page[start:start + _PASSAGE_CHARS].strip()
-        out.append(("…" if start else "") + frag + "…")
+        out.append((round(score, 2), ("…" if start else "") + frag + "…"))
     return out
+
+
+def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
+    """The windows of `scored_passages`: a pointer for the verifier, never the
+    boundary of what it reads."""
+    return [text for _, text in scored_passages(claim_text, page, k)]
 
 
 CODE_CLASSES = {"F13": "attribution", "F14": "count", "F5": "uncited", "F18": "actions"}
@@ -506,6 +520,12 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         info["why"] = why
     page_cache: dict[str, str | None] = {}
     fresh_pages: set[str] = set()
+    # the pages each entry cites, for claims that carry no link of their own
+    entry_urls: dict[str, list[str]] = {}
+    for c in claims:
+        for u in c["urls"]:
+            if u not in entry_urls.setdefault(c["entry"], []):
+                entry_urls[c["entry"]].append(u)
     for c in scope:
         for u in c["urls"]:
             if u not in page_cache:
@@ -518,6 +538,15 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         found = []
         for u in c["urls"][:2]:
             found += [f"{u} :: {p}" for p in passages(c["text"], page_cache[u] or "")]
+        if not c["urls"]:
+            # a summary, headline or record sentence restates the body: point
+            # at the best window across the pages its entry cites (v4.48)
+            ranked = []
+            for u in entry_urls.get(c["entry"], [])[:12]:
+                if u not in page_cache:
+                    page_cache[u] = _cache_text(u, run_id, root)
+                ranked += [(sc, f"{u} :: {p}") for sc, p in scored_passages(c["text"], page_cache[u] or "")]
+            found = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
         if found:
             c["passages"] = found[:2]
     info["bodies"] = {u: f for u in sorted(page_cache) if page_cache[u]

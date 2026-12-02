@@ -134,6 +134,55 @@ def test_correction_on_fresh_entry():
         s.close()
 
 
+LEGACY = """---
+schema: 1
+kind: vulnerability
+title: "Example flaw"
+headline: "Example flaw"
+summary: >
+  An example.
+discovered_at: "2026-05-10T04:00:00Z"
+event_date: "2026-05-09"
+run_id: 2026-05-10T0400Z-intel
+priority: notable
+tags: [vulnerability]
+confidence: high
+update_of: null
+references: []
+actions:
+  - "Patch the appliance."
+migrated_from: null
+---
+
+The analysis ([Vendor, 2026-05-10](https://example.org/advisory)).
+"""
+
+
+def test_add_migrates_a_pre_changelog_entry():
+    s = Store(LEGACY)
+    try:
+        at = er.add(s.dir, s.id, "update", RUN, ["body"], "Now exploited.",
+                    "Exploited now ([CISA, 2026-05-12](https://example.org/kev)).", False)
+        e = s.entry()
+        text = s.text()
+        assert e["updated_at"] == at and len(e["updates"]) == 1, e.get("updates")
+        assert "update_of" not in text, text
+        keys = [ln.split(":")[0] for ln in text.split("---\n")[1].splitlines() if ln[:1].isalpha()]
+        assert keys.index("updated_at") == keys.index("discovered_at") + 1, keys
+        assert keys.index("updates") == keys.index("actions") + 1, keys
+        assert keys[-1] == "migrated_from", keys
+        assert '  - "Patch the appliance."' in text, "the actions block stays whole"
+        s2 = Store(LEGACY)
+        try:
+            er.add(s2.dir, s2.id, "correction", RUN, ["summary"], "Fixed.", None, True)
+            e2 = s2.entry()
+            assert e2["updated_at"] is None and e2["updates"][0]["internal"] is True
+        finally:
+            s2.close()
+    finally:
+        s.close()
+
+
 def test_update_moves_updated_at_and_preserves_bytes():
     s = Store(UPDATED)
     try:
