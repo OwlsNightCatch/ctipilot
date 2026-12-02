@@ -207,7 +207,49 @@ def test_session_guids_are_scrubbed_and_old_snapshots_diff_the_old_way():
     old["sha"] = rw.fingerprint_sha(a, 1)
     d = rw.diff(old, a)
     assert d["added"] == [] and d["removed"] == 0, d
+    # The first read after the upgrade, with fresh GUIDs, reports nothing
+    # either, while a real added line still shows.
+    d = rw.diff(old, b)
+    assert d["added"] == [] and d["removed"] == 0, d
+    d = rw.diff(old, b + "\nFixed in 5.4.2.")
+    assert d["added"] == ["Fixed in 5.4.2."] and d["removed"] == 0, d
     assert rw.fingerprint(a, "2026-12-02T04:00:00Z")["norm"] == rw.NORM
+
+
+def test_a_github_advisory_without_its_api_record_is_partial_not_revised():
+    root = _store()
+    gh = "https://github.com/acme/widget/security/advisories/GHSA-abcd-efgh-jkmp"
+    _entry(root, "2026-11-29", "widget-lib-bug", "2026-11-30T04:00:00Z", [gh])
+    record = "\n".join([rw.GH_RECORD, "", "- Severity: High", "- CVE ID: CVE-2026-1111",
+                        "- Package: npm widget · affected < 2.1.0 · patched 2.1.0"])
+    head, sep, rest = BASE.partition("---\n# ")
+    full = head + sep.replace("# ", "") + record + "\n\n# " + rest
+    when = lambda s: datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+    def run(run_id, gh_text, now):
+        return rw.check(run_id, when(now), days=14, workers=1,
+                        fetcher=lambda u: ((gh_text if u == gh else BASE), None))
+    # A page the API never answers for (a repository the session's GitHub
+    # proxy refuses) is seeded and compared prose with prose.
+    doc = run("2026-12-01T0400Z-intel", BASE, "2026-12-02T04:00:00Z")
+    assert gh in doc["seeded"] and not doc["partial"], doc
+    doc = run("2026-12-02T0400Z-intel", BASE + "\nExploitation has been observed.", "2026-12-02T05:00:00Z")
+    assert [c["url"] for c in doc["changed"]] == [gh], "a prose-only page still shows its revisions"
+    # Its first full read completes the snapshot silently, never "+10 lines".
+    doc = run("2026-12-03T0400Z-intel", full, "2026-12-03T05:00:00Z")
+    assert gh in doc["seeded"] and not doc["changed"], doc
+    # A later read without the record (the API's limit answer) is partial:
+    # not compared, the full snapshot stands, and the next full read is quiet.
+    doc = run("2026-12-04T0400Z-intel", BASE, "2026-12-04T05:00:00Z")
+    assert doc["partial"] == [gh] and not doc["changed"] and not doc["unreadable"], doc
+    assert "1 partial" in rw.render(doc) and "Nothing to open" in rw.render(doc)
+    doc = run("2026-12-05T0400Z-intel", full, "2026-12-05T05:00:00Z")
+    assert not doc["changed"] and gh not in doc["seeded"] and not doc["partial"], doc
+    # A real change in the record is still a revision.
+    doc = run("2026-12-06T0400Z-intel", full.replace("patched 2.1.0", "patched 2.1.1"), "2026-12-06T05:00:00Z")
+    assert [c["url"] for c in doc["changed"]] == [gh], doc
+    assert rw.partial(ADV, BASE, rw.fingerprint(full, "2026-12-01T00:00:00Z")) is None, \
+        "only GitHub advisories carry the API record"
 
 
 if __name__ == "__main__":

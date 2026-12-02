@@ -1609,11 +1609,28 @@ def github_advisory_record(url: str) -> dict | None:
         return None
     api = (f"https://api.github.com/repos/{m['repo']}/security-advisories/{m['id']}" if m["repo"]
            else f"https://api.github.com/advisories/{m['id']}")
-    try:
-        code, body, _ = fetch(api, accept="application/vnd.github+json")
-        return json.loads(body) if code == 200 else None
-    except Exception:  # noqa: BLE001 — enrichment must never kill a fetch
-        return None
+    # One retry on GitHub's limit answer (429, or 403 naming a rate limit):
+    # parallel reads, as the revision watch's eight workers, can trip the
+    # secondary limit. Any other 403 (a proxy refusing the repository for this
+    # session) is final.
+    for attempt in (0, 1):
+        try:
+            code, body, headers = fetch(api, accept="application/vnd.github+json")
+        except Exception:  # noqa: BLE001 — enrichment must never kill a fetch
+            return None
+        if code == 200:
+            try:
+                return json.loads(body)
+            except ValueError:
+                return None
+        limited = code == 429 or (code == 403 and (
+            b"rate limit" in (body or b"")[:2000].lower()
+            or str((headers or {}).get("x-ratelimit-remaining") or (headers or {}).get("X-RateLimit-Remaining")) == "0"))
+        if not limited or attempt:
+            return None
+        wait = str((headers or {}).get("retry-after") or (headers or {}).get("Retry-After") or "2")
+        time.sleep(min(int(wait) if wait.isdigit() else 2, 10))
+    return None
 
 
 def github_advisory_header(rec: dict) -> tuple[list[str], str]:

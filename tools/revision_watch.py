@@ -18,7 +18,9 @@ the pages that changed, with the lines that were added.
       Writes work/<run-id>/revisions.json (the leads) and snapshot rows for
       new and changed pages. A page without an earlier snapshot is seeded
       silently, an unreadable one (error, JS shell, under 600 characters) is
-      listed and keeps its old snapshot.
+      listed and keeps its old snapshot, and a GitHub advisory read without
+      the API record its snapshot carried is counted as partial and keeps
+      its old snapshot too.
   snapshot <run-id> [--days 14]
       Phase 6: snapshot rows from this run's cached `extract` bodies of every
       living page an active entry cites, the fire's own new entries included,
@@ -82,6 +84,17 @@ _TOKENS_V2 = _TOKENS + [
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
 ]
 NORM = 2
+# GitHub advisories (v4.53): `extract` opens the body with the advisory record
+# from GitHub's API (severity, CVSS vector, affected and patched ranges). The
+# API allows 60 unauthenticated calls an hour, and a read past the limit comes
+# back without the block (as does one the session's GitHub proxy refuses for
+# the repository), so the page flipped between "+10 lines" and "-10 lines"
+# from one fire to the next. A read that lost the record its last snapshot
+# carried is partial (the old snapshot stays), a snapshot without it is
+# completed silently by the next full read, and a page never read with it is
+# compared prose with prose.
+_GHSA_URL = re.compile(r"^https://github\.com/(?:[^/?#]+/[^/?#]+/security/advisories|advisories)/GHSA-", re.I)
+GH_RECORD = "## Advisory record (the page's sidebar and header, from GitHub's API)"
 _SHELL = re.compile(r"<portal-app|<app-root|enable javascript|you need to enable javascript|"
                     r"<noscript>|just a moment\.\.\.|checking your browser", re.I)
 # Words that make an added line worth an analyst's eye first. Ranking only:
@@ -178,6 +191,22 @@ def readable(text: str | None) -> str | None:
     return None
 
 
+def partial(url: str, text: str, prior: dict | None) -> str | None:
+    """Why a readable body lacks part of what the last snapshot was read with."""
+    if prior is not None and GH_RECORD not in text and has_record(url, prior):
+        return "GitHub advisory record missing (API limit or refusal), old snapshot kept"
+    return None
+
+
+def has_record(url: str, prior: dict) -> bool:
+    return bool(_GHSA_URL.match(url)) and line_hash(GH_RECORD) in (prior.get("lines") or "").split()
+
+
+def completes(url: str, text: str, prior: dict) -> bool:
+    """A full read of a GitHub advisory whose snapshot lacked the API record."""
+    return bool(_GHSA_URL.match(url)) and GH_RECORD in text and not has_record(url, prior)
+
+
 def diff(prior: dict, text: str) -> dict:
     """Added lines (not in the prior snapshot's hash set) and the removed
     count. A capped prior only vouches for its first MAX_LINES hashes."""
@@ -195,6 +224,16 @@ def diff(prior: dict, text: str) -> dict:
             added.append(line)
     removed = len(old - seen)
     common = len(old & seen)
+    if int(prior.get("norm") or 1) < 2:
+        # A pre-v4.52 snapshot hashed each line with its session GUID, so on
+        # the first comparison every such line reads as replaced (a Quest KB
+        # page: +315/-315). An added line that differs only by a GUID pairs
+        # with one removed line: neither is a revision.
+        guid = _TOKENS_V2[-1][0]
+        moved = [x for x in added if guid.search(x)]
+        if moved:
+            added = [x for x in added if not guid.search(x)]
+            removed = max(0, removed - len(moved))
     return {"added": added, "removed": removed,
             "overlap": common / (min(len(old), len(seen)) or 1)}
 
@@ -321,16 +360,19 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
         reads = list(ex.map(fetcher, urls))
     at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    changed, seeded, unreadable, rerendered, rows = [], [], [], [], {}
+    changed, seeded, unreadable, rerendered, partial_reads, rows = [], [], [], [], [], {}
     unchanged = 0
     for url, (text, err) in zip(urls, reads):
         why = err or readable(text)
         if why:
             unreadable.append({"url": url, "entries": pages[url], "why": why})
             continue
-        fp = fingerprint(text, at)
         old = prior.get(url)
-        if old is None:
+        if partial(url, text, old):
+            partial_reads.append(url)
+            continue
+        fp = fingerprint(text, at)
+        if old is None or completes(url, text, old):
             seeded.append(url)
             rows[url] = fp
             continue
@@ -357,7 +399,7 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
     changed.sort(key=lambda c: (not c["signal"], c["url"]))
     doc = {"run_id": run_id, "now": at, "days": days, "pages": len(urls),
            "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable,
-           "rerendered": rerendered}
+           "rerendered": rerendered, "partial": partial_reads}
     if not dry_run:
         out = ROOT / "work" / run_id
         out.mkdir(parents=True, exist_ok=True)
@@ -381,11 +423,11 @@ def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
                 text = path.read_text(encoding="utf-8", errors="replace")
                 at = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
                 break
-        if text is None or readable(text):
+        old = prior.get(url)
+        if text is None or readable(text) or partial(url, text, old):
             missing += 1
             continue
         fp = fingerprint(text, at.strftime("%Y-%m-%dT%H:%M:%SZ"))
-        old = prior.get(url)
         if old is not None and old.get("sha") == fp["sha"]:
             kept += 1
             continue
@@ -403,6 +445,7 @@ def render(doc: dict) -> str:
     ch = doc.get("changed") or []
     head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0)} "
             f"watched ({len(doc.get('seeded') or [])} seeded, {len(doc.get('unreadable') or [])} unreadable, "
+            + (f"{len(doc.get('partial') or [])} partial, " if doc.get("partial") else "") + 
             f"{doc.get('unchanged', 0)} unchanged)")
     out = [head, ""]
     bad = doc.get("unreadable") or []
@@ -416,6 +459,10 @@ def render(doc: dict) -> str:
                  f"compared; open one by hand only when its entry's fix or exploitation status rests on it): "
                  + "; ".join(f"{r['url']} ({', '.join(r['entries'])})" for r in rer[:10])
                  + (f"; … {len(rer) - 10} more" if len(rer) > 10 else ""), ""]
+    part = doc.get("partial") or []
+    if part:
+        tail += [f"{len(part)} GitHub advisories came back without the API record their snapshot carries: "
+                 f"not compared this fire, their last full snapshots stand. Nothing to open.", ""]
     if not ch:
         out.append("No cited advisory changed since an earlier fire read it. Nothing to triage here.")
         return "\n".join(out + [""] + tail).rstrip() + "\n"
@@ -461,7 +508,8 @@ def summary_line(doc: dict) -> str:
     sig = sum(1 for c in ch if c.get("signal"))
     return (f"revision watch: {doc.get('pages', 0)} cited advisories read, {len(ch)} changed "
             f"({sig} with signal words), {len(doc.get('seeded') or [])} seeded, "
-            f"{len(doc.get('unreadable') or [])} unreadable → work/{doc.get('run_id')}/{LEADS} "
+            f"{len(doc.get('unreadable') or [])} unreadable"
+            + (f", {len(doc['partial'])} partial" if doc.get("partial") else "") + f" → work/{doc.get('run_id')}/{LEADS} "
             "(listed in slice.S1.md)")
 
 

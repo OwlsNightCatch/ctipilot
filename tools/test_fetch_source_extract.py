@@ -180,6 +180,30 @@ def test_github_advisory_extract_carries_its_record():
     assert not fs._GHSA_RE.match("https://github.com/vatesfr/xen-orchestra/security/advisories")
 
 
+def test_a_github_api_limit_answer_is_retried_once():
+    calls = []
+
+    def fake_fetch(url, **kw):
+        calls.append(url)
+        return (429, b"", {"Retry-After": "0"}) if len(calls) == 1 else (200, b'{"ghsa_id": "x"}', {})
+    saved, saved_sleep = fs.fetch, fs.time.sleep
+    fs.fetch, fs.time.sleep = fake_fetch, lambda s: None
+    try:
+        rec = fs.github_advisory_record("https://github.com/acme/w/security/advisories/GHSA-639q-f4mp-w69f")
+        assert rec == {"ghsa_id": "x"} and len(calls) == 2, (rec, calls)
+        for code, body in ((404, b""), (403, b'{"message":"GitHub access to this repository is not enabled"}')):
+            calls.clear()
+            fs.fetch = lambda url, **kw: (calls.append(url) or (code, body, {}))
+            assert fs.github_advisory_record("https://github.com/advisories/GHSA-639q-f4mp-w69f") is None
+            assert len(calls) == 1, ("only a limit answer is retried, never a refusal", code)
+        calls.clear()
+        fs.fetch = lambda url, **kw: (calls.append(url) or (403, b"You have exceeded a secondary rate limit", {}))
+        fs.github_advisory_record("https://github.com/advisories/GHSA-639q-f4mp-w69f")
+        assert len(calls) == 2, "a 403 naming the rate limit is the limit answer"
+    finally:
+        fs.fetch, fs.time.sleep = saved, saved_sleep
+
+
 def test_a_feed_refusing_the_feed_accept_header_is_read_with_a_browsers():
     rss = ("<?xml version='1.0'?><rss version='2.0'><channel><title>Security Announcements</title>"
            "<item><title>[20261201] - Core - PHP object injection</title>"
