@@ -94,6 +94,9 @@ def _feed_url(s: dict) -> str | None:
     return None
 
 
+_DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 def _parse_date(value: str) -> datetime | None:
     v = (value or "").strip()
     if not v:
@@ -159,10 +162,24 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict) -
             {"title": (it.get("title") or "")[:200], "link": it.get("link")} for _, it in dated[:8]]}
     fresh = []
     for ts, it in dated:
-        if ts is None or ts < since or ts > now + timedelta(hours=12):
+        if ts is None:
             continue
+        if (_DATE_ONLY_RE.match(str(it.get("published") or "").strip())
+                or (ts.hour, ts.minute, ts.second) == (0, 0, 0)):
+            # A day with no time (the federal newsd feed) or a midnight stamp
+            # (Sophos stamps every post 00:00:00 GMT) is in the window when any
+            # part of that day is: read as midnight it fell before a window that
+            # starts later the same day, and a feed whose newest items all carry
+            # that date was swept as quiet.
+            if not since.date() <= ts.date() <= (now + timedelta(hours=12)).date():
+                continue
+            published = ts.strftime("%Y-%m-%d")
+        elif ts < since or ts > now + timedelta(hours=12):
+            continue
+        else:
+            published = ts.strftime("%Y-%m-%dT%H:%MZ")
         row = {"title": " ".join((it.get("title") or "").split())[:200],
-               "link": it.get("link"), "published": ts.strftime("%Y-%m-%dT%H:%MZ")}
+               "link": it.get("link"), "published": published}
         hit = cited.get(_norm_url(it.get("link") or ""))
         if hit:
             row["seen_in"] = hit

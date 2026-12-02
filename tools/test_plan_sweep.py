@@ -78,6 +78,21 @@ def test_far_future_item_is_not_new():
     assert r["state"] == "quiet", r
 
 
+def test_date_only_item_counts_for_the_whole_day():
+    # The window opens at 2026-12-01T04:00Z: a release dated only 2026-12-01
+    # is in it, one dated 2026-11-30 is not, and today's date is never "future".
+    r = ps.assess({}, 24, NOW, {}, _feed(("Federal release", "https://x.example/fr", "2026-12-01"),
+                                          ("Older release", "https://x.example/old", "2026-11-30"),
+                                          ("Today", "https://x.example/today", "2026-12-02")))
+    assert r["state"] == "new", r
+    got = {i["title"]: i["published"] for i in r["items"]}
+    assert got == {"Federal release": "2026-12-01", "Today": "2026-12-02"}, got
+    r = ps.assess({}, 24, NOW, {}, _feed(("Midnight stamp", "https://x.example/m", "Tue, 01 Dec 2026 00:00:00 GMT")))
+    assert r["state"] == "new" and r["items"][0]["published"] == "2026-12-01", r
+    r = ps.assess({}, 24, NOW, {}, _feed(("Timed", "https://x.example/t", "Tue, 01 Dec 2026 03:59:00 GMT")))
+    assert r["state"] == "quiet", "a real time before the window stays out"
+
+
 def test_stale_feed():
     r = ps.assess({}, 24, NOW, {}, _feed(("Ancient", "https://x.example/z", "2026-08-01T00:00:00Z")))
     assert r["state"] == "stale-feed" and r["newest"] == "2026-08-01", r
