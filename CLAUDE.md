@@ -16,6 +16,7 @@ For an end-to-end map of what reads / writes what, see [docs/architecture.md](do
 |---|---|
 | Phase 5.5 self-check on a run's output | `python3 tools/check_run.py <run-id>` (no arg = latest run). `--fast` inside fix loops (cache-only page checks, no tool suites), the full gate before each verifier spawn and before commit |
 | Validate the whole content store | `python3 tools/check_run.py --all` |
+| Every tool command in the prompts, agent definitions and this file parses with the real tool (part of the gate's `tool-tests`) | `python3 tools/test_prompt_commands.py [-v]` |
 | Build the static site (smoke test for any `site/` change) | `python3 site/build.py` |
 | Stdlib-only smoke tests for build helpers | `python3 site/test_build.py` |
 | Build the per-run dedup index, then read it through lookups (never whole) | `python3 tools/build_prior_coverage.py <run-id> 14` · `python3 tools/coverage_lookup.py brief <run-id>` (compact coverage brief) · `check <run-id> <CVE…> "<name>" <url>` / `--file F` (full matching records, store-wide CVE index included) · `entity "<name>"` (registry keys, aliases, tombstones); tests: `python3 tools/test_coverage_lookup.py` |
@@ -32,7 +33,7 @@ For an end-to-end map of what reads / writes what, see [docs/architecture.md](do
 | Fold duplicate entries of one finding into the survivor (after writing the fire's record on it) | `python3 tools/fold_entries.py --run <run-id> --into <survivor> <dup-id>… [--dry-run]` |
 | Legacy re-verification queue (v2-migrated entries no audit has checked) | `python3 tools/legacy_review.py {--next 20 \| --done <run-id> <ids> \| --stats}` |
 | The exact claim scope a verifier pass answers for / its coverage | `python3 tools/claim_ledger.py <run-id> --iteration N --role first\|post-fix\|confirmation [--shards K]` / `--coverage N` |
-| Run-record plumbing (never type counts, clocks or the verification block) | `python3 tools/run_record.py {facts \| fill \| restamp \| subagent \| publish \| verification ingest\|render} <run-id> …`; tests: `python3 tools/test_run_record.py` |
+| Run-record plumbing (never type counts, clocks or the verification block) | `python3 tools/run_record.py {facts \| fill \| restamp \| subagent \| publish \| verification {ingest \| render}} <run-id> …`; tests: `python3 tools/test_run_record.py` |
 | Edit `state/cves_seen.json` / `sources/sources.json` in their canonical shape | `python3 tools/state_edit.py {cve \| cve-remove \| source \| source-add \| check} …`; tests: `python3 tools/test_state_edit.py` |
 | Resolve a conflicted merge of the shared state files (cves_seen, sources, source_health, registry, backlog, legacy queue, the cleanup tracker's plan; STATUS.md is re-rendered) | `python3 tools/merge_state.py resolve` (`--selftest`) |
 | ATT&CK pin: freshness / update / invariants / id lookup | `python3 tools/attack_data.py {--check \| --update [--version X.Y] \| --selftest \| --info \| --lookup T…}` (contract: [attack/README.md](attack/README.md)) |

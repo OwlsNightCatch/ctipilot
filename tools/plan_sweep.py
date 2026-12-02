@@ -68,6 +68,8 @@ import run_summary  # noqa: E402
 DOMAINS = ("S1", "S2", "S3", "S4")
 STALE_FEED_DAYS = 60
 NOTES_TAIL = 600
+NOTES_SHOWN = 400        # notes tail in the agent slice, no working probe
+NOTES_READ_FEED = 200    # notes tail where the probe already read the feed
 
 
 def domain_of(categories) -> str:
@@ -297,7 +299,16 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:160]}"
                                                  if pr.get('error') or pr.get('newest') else ""))
         if r.get("notes_tail"):
-            out.append(f"notes …{' '.join(r['notes_tail'].split())[-400:]}")
+            # Recipe notes matter most where the agent must work out how to read a
+            # listing. Where the probe already read the feed, the agent only opens
+            # item links (header names the fetch method), and a quiet record with
+            # nothing unseen is not fetched at all.
+            state = (pr or {}).get("state")
+            unseen = [i for i in (pr or {}).get("items") or [] if "seen_in" not in i]
+            keep = (0 if state == "quiet" and not unseen
+                    else NOTES_READ_FEED if state in ("new", "undated", "quiet") else NOTES_SHOWN)
+            if keep:
+                out.append(f"notes …{' '.join(r['notes_tail'].split())[-keep:]}")
         out.append("")
     return "\n".join(out)
 

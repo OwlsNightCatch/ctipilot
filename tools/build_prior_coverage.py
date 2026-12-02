@@ -195,15 +195,15 @@ def main() -> int:
     }
     p_full = out_dir / "prior_coverage.json"
     p_keys = out_dir / "prior_coverage_keys.json"
-    # One record per line, no indentation: the reader pays tokens for text,
-    # not whitespace, and a line-oriented file can be read in offset chunks.
+    # One record per line, no indentation: compact on disk and greppable. Agents
+    # read it only through tools/coverage_lookup.py (v4.26), never whole.
     p_full.write_text(_dump_lines(full), encoding="utf-8")
     p_keys.write_text(_dump_lines(keys), encoding="utf-8")
     est = p_full.stat().st_size // 4
     print(f"prior_coverage: {len(records)} records "
           f"({p_full.stat().st_size} B full ≈ {est} tokens, {p_keys.stat().st_size} B keys) "
-          f"window={args.window_days}d today={today} — newest activity first; if one Read "
-          f"truncates, continue with offset until the last line")
+          f"window={args.window_days}d today={today}. This is the lookup tools' index: "
+          f"never Read it, read `coverage_lookup.py brief` and query with `check` / `entity`")
     return 0
 
 
