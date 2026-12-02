@@ -61,9 +61,9 @@ Legend: [x] done and committed, [~] written but not tested/committed, [ ] open.
 - [x] `check_run.py` run-facts WARN (pre-commit only), fetch-failure-ids
       WARN (v4.26+), dedup entity-overlap message names references[] as the
       reviewed path, gate.log not teed for --fast or committed records.
-- [ ] `tools/state_edit.py`: cves_seen add/bump, sources set-field, registry
-      add/alias, all in the original serialization (indent=1, ASCII, order).
-      Test round-trip is byte-identical.
+- [x] `tools/state_edit.py` (cve add/bump/remove, source --set/--note,
+      source-add, check) + tools/test_state_edit.py. Registry stays an Edit
+      append (text-level, merge_state handles it).
 - [ ] `tools/claim_ledger.py`: `--role first|post-fix|confirmation`,
       scope.iterN.yaml (+ shards), class tags, pre-located passages from
       quote-bodies, `refresh` flags for living advisories, changed claims incl.
@@ -83,8 +83,11 @@ Legend: [x] done and committed, [~] written but not tested/committed, [ ] open.
 - [ ] `tools/kev_window_diff.py`: refuse to overwrite an existing
       kev-window.txt without `--force`; KEV-status contradiction scan
       ("not on KEV/the list" in a covered entry whose CVE is listed).
-- [ ] `tools/source_health.py --only <id>`; check source_health.json churn
-      (write only changed records if the churn is serialization).
+- [x] `tools/source_health.py --only <id>` and `--if-older-than HOURS`;
+      state file one record per line, history compacted to counts + flagged
+      ids (4.5 MB / 147k lines → 248 KB / 372 lines; ~20k-line churn per fire
+      gone); merge_state uses the same serializer. Prompt must switch the
+      fire to `--if-older-than 20` plus `--only` for touched sources.
 - [ ] `fetch_source.py`: jina 402 short-circuit per process; `news-search`
       (Google News RSS gl=CH) recipe.
 - [ ] Spawn-prompt persistence: prompt rule (work/<run-id>/spawn.<name>.md).

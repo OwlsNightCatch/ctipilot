@@ -216,6 +216,32 @@ def test_large_interstitial_with_no_security_vocabulary_is_a_shell():
     assert sh._walled("ok", res["content_shell_markers"])
 
 
+def test_dump_state_one_record_per_line_round_trips():
+    import json as _json
+    state = {"schema_version": 4, "schema": "x", "last_updated": "2026-12-02T04:00:00Z",
+             "last_full_sweep": "2026-12-02T04:00:00Z", "history_cap": 12,
+             "runs": [{"fetched_at": "2026-12-02T04:00:00Z", "by_class": {"ok": 2},
+                       "flagged": ["b"]}],
+             "latest": {"a": {"id": "a", "action": "none", "content_terms": ["cve", "ü"]},
+                        "b": {"id": "b", "action": "needs-bridge"}}}
+    text = sh.dump_state(state)
+    assert _json.loads(text) == state, "round trip changed the data"
+    lines = text.splitlines()
+    assert sum(1 for ln in lines if ln.lstrip().startswith('"a": {')) == 1
+    assert sum(1 for ln in lines if ln.lstrip().startswith('"b": {')) == 1
+    assert len(lines) == 14, len(lines)
+
+
+def test_compact_run_keeps_counts_and_flagged_ids():
+    run = {"fetched_at": "t", "by_class": {"ok": 1}, "by_action": {"none": 1, "needs-bridge": 1},
+           "by_verdict": {"relevant": 2},
+           "results": [{"id": "a", "action": "none"}, {"id": "b", "action": "needs-bridge"}]}
+    c = sh._compact_run(run)
+    assert "results" not in c
+    assert c["flagged"] == ["b"] and c["by_action"]["needs-bridge"] == 1
+    assert sh._compact_run(c) == c, "compacting twice must be stable"
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

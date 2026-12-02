@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Edit state/cves_seen.json and sources/sources.json in their own format (v4.26).
+
+Both files are `json.dumps(indent=1, ensure_ascii=True)` plus a trailing
+newline, in insertion order. A fire that re-dumps either file any other way
+(indent 2, raw UTF-8, sorted keys) produces a 10-20k-line diff that hides its
+real change and costs every later reader; the 2026-11-28 and 2026-12-02 fires
+both did, and restored the minimal diff by hand. This tool is the one writer
+the prompts name: every command loads the file, changes only the records it
+names, and writes it back byte-identical everywhere else (the style is read
+from the file, never assumed).
+
+  cve <CVE-ID> --title T --source URL [--date YYYY-MM-DD]
+        add the record, or bump `last_seen` (and replace title/source only when
+        given and different). Prints `added` or `bumped`.
+  cve-remove <CVE-ID>            drop an id that turned out invalid
+  source <id> --set key=value [--set ...] [--note TEXT] [--date YYYY-MM-DD]
+        set fields on one record (values parse as JSON when they can:
+        numbers, null, lists; otherwise strings); --note appends
+        " | <date> <TEXT>" to the append-only `notes`.
+  source-add --file record.json  append a new (candidate) record; the id must
+        be new and the record carries publisher/url/category/status/tier.
+  check                          verify both files are in canonical form
+
+Stdlib only. `last_updated` moves to today on every write.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CVES = ROOT / "state" / "cves_seen.json"
+SOURCES = ROOT / "sources" / "sources.json"
+CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,7}$")
+
+
+def _today() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def _style(text: str) -> dict:
+    indent = 1
+    for ln in text.splitlines()[1:]:
+        stripped = ln.lstrip(" ")
+        if stripped:
+            indent = (len(ln) - len(stripped)) or None
+            break
+    return {"indent": indent, "ensure_ascii": not any(ord(c) > 127 for c in text),
+            "newline": text.endswith("\n")}
+
+
+def load(path: Path) -> tuple[dict, dict]:
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text), _style(text)
+
+
+def dump(path: Path, data: dict, style: dict) -> None:
+    out = json.dumps(data, indent=style["indent"], ensure_ascii=style["ensure_ascii"])
+    path.write_text(out + ("\n" if style["newline"] else ""), encoding="utf-8")
+
+
+def _parse_value(raw: str):
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return raw
+
+
+# ---------------------------------------------------------------------------
+
+def cmd_cve(args) -> int:
+    cid = args.cve_id.strip().upper()
+    if not CVE_RE.match(cid):
+        print(f"state_edit: {cid!r} is not a CVE id", file=sys.stderr)
+        return 2
+    data, style = load(CVES)
+    date = args.date or _today()
+    for rec in data["cves"]:
+        if rec.get("id") == cid:
+            changed = []
+            if rec.get("last_seen") != date and date > str(rec.get("last_seen") or ""):
+                rec["last_seen"] = date
+                changed.append("last_seen")
+            if args.title and args.title != rec.get("title"):
+                rec["title"] = args.title
+                changed.append("title")
+            if args.source and args.source != rec.get("primary_source_url"):
+                rec["primary_source_url"] = args.source
+                changed.append("primary_source_url")
+            if changed:
+                data["last_updated"] = _today()
+                dump(CVES, data, style)
+            print(f"bumped {cid}: {', '.join(changed) or 'no change'}")
+            return 0
+    if not (args.title and args.source):
+        print(f"state_edit: {cid} is new — --title and --source are required", file=sys.stderr)
+        return 2
+    # field order of the existing records (alphabetical today)
+    data["cves"].append({"first_seen": date, "id": cid, "last_seen": date,
+                         "primary_source_url": args.source, "title": args.title})
+    data["last_updated"] = _today()
+    dump(CVES, data, style)
+    print(f"added {cid}")
+    return 0
+
+
+def cmd_cve_remove(args) -> int:
+    data, style = load(CVES)
+    before = len(data["cves"])
+    data["cves"] = [r for r in data["cves"] if r.get("id") != args.cve_id.strip().upper()]
+    if len(data["cves"]) == before:
+        print(f"state_edit: {args.cve_id} not in cves_seen.json", file=sys.stderr)
+        return 1
+    data["last_updated"] = _today()
+    dump(CVES, data, style)
+    print(f"removed {args.cve_id}")
+    return 0
+
+
+def cmd_source(args) -> int:
+    data, style = load(SOURCES)
+    rec = next((s for s in data["sources"] if s.get("id") == args.source_id), None)
+    if rec is None:
+        print(f"state_edit: no sources.json record {args.source_id!r}", file=sys.stderr)
+        return 2
+    changed = []
+    for item in args.set or []:
+        if "=" not in item:
+            print(f"state_edit: --set wants key=value, got {item!r}", file=sys.stderr)
+            return 2
+        key, raw = item.split("=", 1)
+        key = key.strip()
+        if key in ("id", "notes"):
+            print(f"state_edit: {key} is not settable (ids are permanent; notes are append-only, "
+                  "use --note)", file=sys.stderr)
+            return 2
+        value = _parse_value(raw)
+        if rec.get(key) != value:
+            rec[key] = value
+            changed.append(key)
+    if args.note:
+        sep = " | " if rec.get("notes") else ""
+        rec["notes"] = f"{rec.get('notes') or ''}{sep}{args.date or _today()} {args.note.strip()}"
+        changed.append("notes")
+    if changed:
+        data["last_updated"] = _today()
+        dump(SOURCES, data, style)
+    print(f"{args.source_id}: {', '.join(changed) or 'no change'}")
+    return 0
+
+
+REQUIRED = ("id", "publisher", "url", "category", "status", "tier", "fetch_method", "reliability")
+
+
+def cmd_source_add(args) -> int:
+    data, style = load(SOURCES)
+    rec = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    missing = [k for k in REQUIRED if k not in rec]
+    if missing:
+        print(f"state_edit: new record lacks {missing}", file=sys.stderr)
+        return 2
+    if "name" in rec:
+        print("state_edit: the canonical field is `publisher`, never `name`", file=sys.stderr)
+        return 2
+    if not isinstance(rec.get("category"), list):
+        print("state_edit: `category` is always a list", file=sys.stderr)
+        return 2
+    if any(s.get("id") == rec["id"] for s in data["sources"]):
+        print(f"state_edit: id {rec['id']!r} exists — use `source {rec['id']} --set`", file=sys.stderr)
+        return 2
+    data["sources"].append(rec)
+    data["last_updated"] = _today()
+    dump(SOURCES, data, style)
+    print(f"added source {rec['id']} ({rec['status']})")
+    return 0
+
+
+def cmd_check(_args) -> int:
+    bad = 0
+    for path in (CVES, SOURCES):
+        text = path.read_text(encoding="utf-8")
+        data = json.loads(text)
+        canon = json.dumps(data, indent=1, ensure_ascii=True) + "\n"
+        if text != canon:
+            bad += 1
+            print(f"{path.relative_to(ROOT)}: NOT canonical (indent=1, ASCII escapes, trailing "
+                  "newline) — restore it with `git checkout` and redo the edit through this tool")
+        else:
+            print(f"{path.relative_to(ROOT)}: canonical")
+    return 1 if bad else 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("cve")
+    p.add_argument("cve_id")
+    p.add_argument("--title")
+    p.add_argument("--source")
+    p.add_argument("--date")
+    p = sub.add_parser("cve-remove")
+    p.add_argument("cve_id")
+    p = sub.add_parser("source")
+    p.add_argument("source_id")
+    p.add_argument("--set", action="append")
+    p.add_argument("--note")
+    p.add_argument("--date")
+    p = sub.add_parser("source-add")
+    p.add_argument("--file", required=True)
+    sub.add_parser("check")
+    args = ap.parse_args(argv)
+    return {"cve": cmd_cve, "cve-remove": cmd_cve_remove, "source": cmd_source,
+            "source-add": cmd_source_add, "check": cmd_check}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

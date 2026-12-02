@@ -321,7 +321,18 @@ def merge_source_health(base_text, ours_text, theirs_text) -> str:
             runs[snap["fetched_at"]] = snap
     cap = newer.get("history_cap") or older.get("history_cap") or 12
     merged["runs"] = [runs[k] for k in sorted(runs)][-int(cap):]
-    return _json_dump(merged, _json_style(ours_text))
+    # v4.26: the tool's own one-record-per-line form (history rows compacted
+    # to counts + flagged ids), so a merge never re-expands the file.
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import source_health  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        return _json_dump(merged, _json_style(ours_text))
+    merged["runs"] = [source_health._compact_run(r) for r in merged["runs"]]
+    if older.get("last_full_sweep") or newer.get("last_full_sweep"):
+        merged["last_full_sweep"] = max(str(older.get("last_full_sweep") or ""),
+                                        str(newer.get("last_full_sweep") or ""))
+    return source_health.dump_state(merged)
 
 
 # --- registry (block-level) --------------------------------------------------

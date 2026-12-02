@@ -994,6 +994,52 @@ def _action(status: str, fetch_method: str, cls: str, code: int | None,
     return "needs-demote", f"unexpected probe class {cls!r} — review"
 
 
+def _compact_run(run: dict[str, Any]) -> dict[str, Any]:
+    """One history row per full sweep: counts plus the flagged ids. The full
+    per-source results of every sweep (12 × 350 records) were never read by
+    anything and rotated ~20k lines through git on every fire."""
+    out = {k: run[k] for k in ("fetched_at", "by_class", "by_action", "by_verdict") if k in run}
+    if "flagged" in run:
+        out["flagged"] = run["flagged"]
+    else:
+        out["flagged"] = sorted(str(r.get("id")) for r in run.get("results") or []
+                                if isinstance(r, dict) and r.get("action", "none") != "none")
+    return out
+
+
+def dump_state(out: dict[str, Any]) -> str:
+    """Serialize the snapshot with one history row and one source record per
+    line, so a sweep's diff is the records that changed. Valid JSON; read by
+    json.load everywhere (site/build.py, merge_state.py)."""
+    def one(v: Any) -> str:
+        return json.dumps(v, ensure_ascii=False, separators=(", ", ": "))
+    lines = ["{"]
+    keys = list(out.keys())
+    for i, k in enumerate(keys):
+        comma = "," if i < len(keys) - 1 else ""
+        v = out[k]
+        if k == "runs" and isinstance(v, list):
+            if not v:
+                lines.append(f' "runs": []{comma}')
+                continue
+            lines.append(' "runs": [')
+            lines += [f"  {one(r)}{',' if j < len(v) - 1 else ''}" for j, r in enumerate(v)]
+            lines.append(f" ]{comma}")
+        elif k == "latest" and isinstance(v, dict):
+            if not v:
+                lines.append(f' "latest": {{}}{comma}')
+                continue
+            lines.append(' "latest": {')
+            items = list(v.items())
+            lines += [f"  {one(sid)}: {one(rec)}{',' if j < len(items) - 1 else ''}"
+                      for j, (sid, rec) in enumerate(items)]
+            lines.append(f" }}{comma}")
+        else:
+            lines.append(f" {one(k)}: {one(v)}{comma}")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--dry-run", action="store_true",
@@ -1010,7 +1056,41 @@ def main() -> int:
                         "timeouts, so the sweep always ends). With a budget, "
                         "un-probed sources carry the previous snapshot's result "
                         "forward and the snapshot still writes complete.")
+    p.add_argument("--only", action="append", default=[], metavar="ID[,ID]",
+                   help="probe only these source ids (repeatable or comma-separated) and "
+                        "merge their results into `latest`; the history and the full-sweep "
+                        "stamp are left alone. A one-source repair verifies in seconds.")
+    p.add_argument("--if-older-than", type=float, default=0.0, metavar="HOURS",
+                   help="skip the sweep when the last FULL sweep is younger than HOURS "
+                        "and print the standing UNSOLVED list from it instead (intel fires "
+                        "pass 20: one full sweep a day is enough, several fires a day "
+                        "re-probed 350 sources each)")
     args = p.parse_args()
+    only = {i.strip() for a in args.only for i in a.split(",") if i.strip()}
+
+    if args.if_older_than > 0 and not only and STATE_JSON.exists():
+        try:
+            prior = json.loads(STATE_JSON.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            prior = {}
+        last = str(prior.get("last_full_sweep") or prior.get("last_updated") or "")
+        try:
+            age_h = (datetime.now(timezone.utc) - datetime.strptime(
+                last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds() / 3600
+        except ValueError:
+            age_h = None
+        if age_h is not None and age_h < args.if_older_than:
+            flagged = [r for r in (prior.get("latest") or {}).values()
+                       if isinstance(r, dict) and r.get("action", "none") != "none"]
+            print(f"# source-health: last full sweep {last} ({age_h:.1f} h ago) is younger "
+                  f"than {args.if_older_than:g} h — sweep skipped; standing list from it:")
+            if flagged:
+                print("# UNSOLVED — needs a bridge, a recipe/URL fix, a staleness review, or demotion:")
+                for r in flagged:
+                    print(f"  - {r['id']:<28} [{r['action']}] {r.get('action_reason', '')}")
+            else:
+                print("# UNSOLVED: none")
+            return 0
 
     if not SOURCES_JSON.exists():
         print(f"FATAL: {SOURCES_JSON} not found", file=sys.stderr)
@@ -1212,6 +1292,17 @@ def main() -> int:
             rec["error"] = err
         return rec
 
+    probe_list = sources
+    if only:
+        known = {s.get("id") for s in sources}
+        unknown = sorted(only - known)
+        if unknown:
+            print(f"FATAL: --only names no sources.json record: {unknown}", file=sys.stderr)
+            return 2
+        probe_list = [s for s in sources if s.get("id") in only]
+        print(f"# --only: probing {len(probe_list)} source(s); every other record keeps its "
+              "last result")
+
     # Previous snapshot's `latest` — carried forward for sources the budget
     # doesn't reach, so the written snapshot always covers EVERY source.
     prev_latest: dict[str, Any] = {}
@@ -1235,7 +1326,7 @@ def main() -> int:
     budget_hit = False
     pool = ThreadPoolExecutor(max_workers=max(1, args.workers))
     try:
-        pending = {pool.submit(_probe, s): s.get("id", "") for s in sources}
+        pending = {pool.submit(_probe, s): s.get("id", "") for s in probe_list}
         while pending:
             budget_left = None if deadline is None else deadline - time.monotonic()
             if budget_left is not None and budget_left <= 0:
@@ -1275,6 +1366,9 @@ def main() -> int:
             results.append(results_by_id[sid])
             continue
         prev = prev_latest.get(sid)
+        if only and isinstance(prev, dict) and prev.get("id") == sid:
+            results.append(dict(prev))  # not in this partial probe: unchanged
+            continue
         if isinstance(prev, dict) and prev.get("id") == sid:
             rec = dict(prev)
             rec["carried_forward"] = True
@@ -1328,7 +1422,7 @@ def main() -> int:
         n = by_action.get(act, 0)
         if n:
             print(f"  {n:>3}× {act}")
-    flagged = [r for r in results if r["action"] != "none"]
+    flagged = [r for r in results if r["action"] != "none" and (not only or r["id"] in only)]
     if flagged:
         print("# UNSOLVED — needs a bridge, a recipe/URL fix, a staleness review, or demotion:")
         for r in flagged:
@@ -1349,27 +1443,35 @@ def main() -> int:
             existing = {}
     else:
         existing = {}
-    runs = list(existing.get("runs") or [])
-    runs.append({"fetched_at": fetched_at, "results": results,
-                 "by_class": by_class, "by_action": by_action, "by_verdict": by_verdict})
+    runs = [_compact_run(r) for r in (existing.get("runs") or []) if isinstance(r, dict)]
+    last_full = existing.get("last_full_sweep") or (existing.get("last_updated") if existing else None)
+    if not only:
+        runs.append(_compact_run({"fetched_at": fetched_at, "results": results,
+                                  "by_class": by_class, "by_action": by_action,
+                                  "by_verdict": by_verdict}))
+        last_full = fetched_at
     runs = runs[-args.history_cap :]
     out = {
-        "schema_version": 3,
+        "schema_version": 4,
         "schema": ("Periodic source health snapshot (every source, read through its own "
-                   "recipe). Each result carries reachability (`status`, `fetch_method`, "
-                   "`class`) and content (`content_verdict` relevant|webfetch-only|stale|irrelevant|"
-                   "shell|unreadable, with `content_alnum`, `content_terms`, `newest_item`, "
-                   "`newest_item_age_days`), and a derived `action` (none | needs-bridge | "
-                   "needs-demote | needs-content-fix | stale-content). The Ops dashboard "
+                   "recipe). `latest` holds each source's newest result: reachability "
+                   "(`status`, `fetch_method`, `class`) and content (`content_verdict` "
+                   "relevant|webfetch-only|stale|irrelevant|shell|unreadable, with "
+                   "`content_alnum`, `content_terms`, `newest_item`, `newest_item_age_days`), "
+                   "and a derived `action` (none | needs-bridge | needs-demote | "
+                   "needs-content-fix | stale-content). `runs` keeps one summary per full "
+                   "sweep (counts and the flagged ids). One record per line keeps a "
+                   "sweep's diff to the records that changed (v4.26). The Ops dashboard "
                    "floats only non-`none` actions."),
         "last_updated": fetched_at,
+        "last_full_sweep": last_full,
         "history_cap": args.history_cap,
         "runs": runs,
         "latest": {r["id"]: r for r in results},
     }
     STATE_JSON.parent.mkdir(parents=True, exist_ok=True)
     tmp = STATE_JSON.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.write_text(dump_state(out), encoding="utf-8")
     tmp.replace(STATE_JSON)
     print(f"\nwrote {STATE_JSON.relative_to(ROOT)} ({len(runs)} run(s) retained)")
     return 0
