@@ -24,4 +24,4 @@ metadata:
 
 **Why:** the operator reviewed the first Sonnet 5 fire (2026-08-28T0409Z) and found internals leakage, stale-entry re-floating, verbosity, and untranslated German/French quotes; goal is a briefing highly relevant to very technical IR teams with zero re-triage overhead.
 
-**How to apply:** follow prompts/cti-run.md v4.2 § Updating an existing entry, § Style rules, § Output discipline, and PD-11 — they encode all of this. When editing published entries for these defect classes, use `internal: true` improvement records. Related: [[entry-lifecycle-v4]], [[routine-model-assignment]], [[triage-ready-entries]].
+**How to apply:** follow prompts/cti-run.md v4.2 § Updating an existing entry, § Style and output discipline, and PD-11 — they encode all of this. When editing published entries for these defect classes, use `internal: true` improvement records. Related: [[entry-lifecycle-v4]], [[routine-model-assignment]], [[triage-ready-entries]].

@@ -964,6 +964,7 @@ sub_agents:                    # S1–S4 (+S5); audit fires: truth-pass and re-s
     items_returned: 2
     returned: true
     telemetry: {webfetch_calls: 8, websearch_calls: 0, bridge_fetches: 14}
+    subagent_tokens: 412000    # v4.26: from the completion notification (`run_record.py subagent`)
 fetch_failures: []             # rich v2 shape: {id, url_tried, fetch_method, status_code,
                                #  error_class, error_message, attempted_methods, mitigation_applied, covered_anyway}
 bridge_uses: []                # {id, method, outcome}
@@ -994,6 +995,8 @@ verification:
                                # the single `cti-verification` definition (generic `sonnet` pin); the
                                # two-different-models requirement of v3.23–v4.0 is retired
     - n: 1
+      role: first              # v4.26: first | post-fix | confirmation (the scope claim_ledger.py wrote)
+      shards: 1                # v4.26: parallel verifiers that together formed this iteration
       model: "…"
       model_id: "…"
       subagent_type: cti-verification   # the verifier definition spawned (single since v4.1)
@@ -1007,8 +1010,13 @@ verification:
       claims_in_scope: 214     # v4.17: the claim-ledger claims this pass had to answer for
       claims_checked: 214      # v4.17: rows in verification.iter<N>.claims.yaml (== in-scope
                                # for a complete pass; an incomplete pass's CLEAN never counts)
-      findings: []             # rich per-finding records, v2 shape
+      complete: true           # v4.26: every in-scope claim answered
+      subagent_tokens: 520000  # v4.26: summed over the iteration's shards
+      findings: []             # rich per-finding records, v2 shape; a `(low confidence)`
+                               # finding (and on audits a non-F4 `(pre-existing)` one) counts
+                               # as advisory
     - n: 2                     # the confirmation pass — an independent cold read, also CLEAN
+      role: confirmation
       model: "…"
       model_id: "…"
       subagent_type: cti-verification
@@ -1031,6 +1039,19 @@ out-of-window drops, stalled sub-agents, and the parseable lines —
 `Essential-coverage: …`.
 ```
 
+Since v4.26 every count, clock and id in the record is generated, never
+typed: `tools/run_record.py fill` writes the counters (`entries_published`,
+`entries_updated`, `updated_entry_ids`, `entities_added`), `restamp` the
+clock (`completed`, `duration_seconds` from `main.started_at`), `subagent`
+each `sub_agents` block from the agent's own header lines, `verification
+ingest` / `render` the iteration records and the `verification` block, and
+`publish` the Phase 7 amendment. `facts` prints a `- Facts (generated): …`
+line (records by type, internal count, updated ids, registry keys added,
+`cves_seen` adds and bumps, KEV-window dispositions, open backlog rows with
+hold dates, probe stats, and on audits the G-sweep and truth-pass counts)
+that the notes paste verbatim. `check_run.py` WARNs (`run-facts`) when the
+pasted line drifts from disk.
+
 The rendered window brief concatenates the run-record bodies of every run
 in the window as its § Verification Notes, newest first. The Ops dashboard
 is built entirely from `runs/**` frontmatter.
@@ -1042,23 +1063,31 @@ is built entirely from `runs/**` frontmatter.
    14 days **plus everything already published today** (multiple-runs-a-day
    is just more records in the same scan). Records carry: entry id, title,
    headline, `summary`, kind, CVE ids, entity keys, primary URL,
-   `discovered_at`. The `summary` makes the file a load of every in-window
-   brief, not just a key list.
-2. **Compose-time dedup (in-context, 14 days).** The main agent `Read`s the
-   full `prior_coverage.json` — every in-window brief loaded into context
-   (each record also carries `updated_at`, its record count and the last
-   record's summary) — and never writes a new entry for a candidate whose
-   CVE ids or entity keys match an in-window entry from **any** run in those
-   14 days: the candidate is either an `updates[]` record on that entry
-   (material delta) or nothing.
-3. **Metadata check (store-wide, older than 14 days).** Coverage older than
-   the 14-day in-context window is caught by the store-wide CVE index
-   (`state/cves_seen.json`, surfaced as `cves.ids` in the state summary),
-   not an in-context read — an old CVE re-surfacing is still recognised and
-   handled the same way (a record on the existing entry).
-4. **Fetch-time dedup.** Research sub-agents read `prior_coverage.json`
-   before fetching and skip already-covered items unless they hold a
-   material delta (returned as `novelty: update-of:<entry-id>`).
+   `discovered_at`, `updated_at`, the record count and the last record's
+   summary. The file is the tools' index, never read whole by an agent
+   (v4.26).
+2. **Compose-time dedup (14 days, by lookup).** `tools/coverage_lookup.py
+   brief` renders the index as a compact coverage brief, one line per entry
+   (id, last activity, headline, CVE ids, entity keys, latest development),
+   which the main agent and every research agent read once.
+   `coverage_lookup.py check <run-id> <CVE…> "<name>" <url>` (or `--file`
+   with the run's candidate list) prints the full record of every entry a
+   candidate matches. The main agent never writes a new entry for a
+   candidate whose CVE ids or entity keys match an in-window entry from
+   **any** run in those 14 days: the candidate is either an `updates[]`
+   record on that entry (material delta) or nothing.
+3. **Metadata check (store-wide, older than 14 days).** `coverage_lookup.py
+   check` also consults the store-wide CVE index (`state/cves_seen.json`),
+   so an old CVE re-surfacing is still recognised and handled the same way
+   (a record on the existing entry). Entity names resolve through
+   `coverage_lookup.py entity` against `entities/registry.yaml` (keys,
+   aliases, tombstones followed), never by reading the registry whole.
+4. **Fetch-time dedup.** Research sub-agents read the coverage brief before
+   fetching and run `coverage_lookup.py check` on anything close, skipping
+   already-covered items unless they hold a material delta (returned as
+   `novelty: update-of:<entry-id>`). Within one fire, agents claim a story
+   in `work/<run-id>/claimed.tsv` before drilling it, so two domains never
+   research the same item.
 5. **Mechanical gate.** `tools/check_run.py` FAILs a new entry whose CVE set
    intersects **any** existing entry (store-wide, any age) unless the new
    entry lists that entry in `references[]` — the explicit, reviewable
@@ -1195,5 +1224,19 @@ pipeline vocabulary across every reader-facing field; defanged indicators in
 the IOC scan; `cves_seen.json` duplicate records and duplicate registry keys
 FAIL; an exception inside any check is a `check-crashed` FAIL rather than a
 crashed script.
+
+v4.26 additions: `citation-tokens` (WARN when a date, version or CVSS score
+in a cited clause the run added or changed is absent from that clause's
+cited page, and when a "released / fixed / patched on <date>" clause finds
+the date only in the page's revision history; absence clauses are exempt);
+`run-facts` (WARN, pre-commit, when the record's pasted `- Facts
+(generated): …` line differs from what `run_record.py facts` computes from
+disk); `fetch-failure-ids` (WARN on a `fetch_failures[].id` that names no
+`sources.json` record and is not `unregistered`); `entry-future-timestamp`
+(FAIL on a new entry's `discovered_at` or this run's record `at` later than
+the clock at gate time); the IOC scan exempts four-part versions the entry's
+`cves[].affected` / `fixed` name. `--fast` reads page bodies only from the
+fire's cache and skips the site and tool test suites, for fix loops; the
+full gate still runs before every verifier spawn and before commit.
 
 

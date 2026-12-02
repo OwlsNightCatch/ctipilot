@@ -6,7 +6,7 @@ Defends the pipeline's published entries against hallucination, vendor hype, fak
 
 ## Two-source rule, with carve-outs
 
-**Default:** every claim must be corroborated by ≥2 independent reputable sources before an entry publishes (`verification: multi-source`). Reputable means a publisher present in `sources/sources.json` with `status: "active"` and a NATO Admiralty `reliability` of at least **C** (A/B/C — i.e. not D/E/F), or a previously unseen publisher with a clearly verifiable editorial track record (in which case the agent also proposes them as a `candidate` source). Independence is about first-hand observation, not count — six rewrites of one wire story are one source.
+**Default:** every claim must be corroborated by ≥2 independent reputable sources before an entry publishes (`verification: multi-source`). Reputable means a publisher present in `sources/sources.json` with `status: "active"` and a NATO Admiralty `reliability` of at least **C** (A/B/C, i.e. not D/E/F), or a previously unseen publisher with a clearly verifiable editorial track record (in which case the agent also proposes them as a `candidate` source). Independence is about first-hand observation, not count: six rewrites of one wire story are one source.
 
 **National-CERT carve-out** (`verification: single-source-national-cert`): when a high-reliability (Admiralty A / B) national CERT or government cybersecurity authority is the **primary disclosing party for its own jurisdiction or for an advisory it owns**, single-source is acceptable.
 
@@ -19,7 +19,7 @@ The reasoning: these organisations *are* the authoritative source for advisories
 
 **Victim-own-disclosure carve-out** (`verification: single-source-victim`): a victim's own regulatory filing (SEC 8-K, regulator notice) or public statement about its own incident is authoritative for what it discloses, even before independent press coverage exists.
 
-**Everything else single-source** is `verification: single-source` with a `sourcing_note` naming the situation — the renderer surfaces the badge so the reader sees the reduced confidence.
+**Everything else single-source** is `verification: single-source` with a `sourcing_note` naming the situation: the renderer surfaces the badge so the reader sees the reduced confidence.
 
 **Contradictions** (`verification: contradicted`) are surfaced in the run record's verification notes AND on the entry, never silently resolved by picking a side.
 
@@ -28,77 +28,86 @@ The reasoning: these organisations *are* the authoritative source for advisories
 ## Fake-news patterns to defend against
 
 ### Ransomware leak-site claims
-Frequently inflated; sometimes wholly fabricated. Some groups list victims they breached only superficially, list re-extorted victims twice, or list organisations they never touched as "marketing".
+Frequently inflated. Sometimes wholly fabricated. Some groups list victims they breached only superficially, list re-extorted victims twice, or list organisations they never touched as "marketing".
 
 **Rule:** never publish a leak-site claim as fact unless the named victim has confirmed (or pointedly declined to confirm), or a high-reliability (Admiralty A / B) journalist with original sourcing has corroborated. Mirror-data-only (ransomware.live / ransomlook.io) is an *observation that the group claimed X*, not that X is true. Phrase accordingly or drop.
 
 ### Hallucinated CVE numbers
 Sub-agents (and humans) sometimes invent CVE identifiers that look plausible but do not exist, or transpose digits.
 
-**Rule:** verify any CVE entering an entry's `cves[]` or body resolves on `https://nvd.nist.gov/vuln/detail/CVE-YYYY-NNNNN` or MITRE. If it does not resolve and no official equivalent exists, the CVE is dropped and the underlying claim re-checked or removed.
+**Rule:** every CVE id entering an entry's `cves[]` or body, its score and the flaw it names come from the record that owns them (the vendor advisory, the per-CVE CERT advisory, the discloser's per-vulnerability report), never from a roundup alone. An id no owner record carries is dropped and the claim it supported re-checked or removed. A `cves[].cvss` no cited page carries is cited to its owner or set to `null`.
 
 ### AI-generated security blogspam
 Sites with anonymous "authors", AI-generated stock images, and confidently stated wrong details. They aggregate other people's reporting, sometimes invert facts, and do not respond to corrections.
 
-**Rule:** no named author byline, no editorial-standards page, no corrections track record, LLM-pattern prose → discovery only; trace to primary. Never cite as primary or corroborating.
+**Rule:** no named author byline, no editorial-standards page, no corrections track record, LLM-pattern prose → discovery only. Trace to primary. Never cite as primary or corroborating.
 
 ### Vendor press releases dressed as research
-**Rule:** separate the technical claim from the product pitch. The campaign claim is includable if it stands on its own; the product-efficacy claim is not.
+**Rule:** separate the technical claim from the product pitch. The campaign claim is includable if it stands on its own. The product-efficacy claim is not.
 
 ### Months-old news as "new"
-**Rule:** check the **original** event date, not the article date — that is what the entry's `event_date` field records. First English coverage of a weeks-old foreign-press story is still timely; the third re-statement of three-week-old news is not.
+**Rule:** check the **original** event date, not the article date: that is what the entry's `event_date` field records. First English coverage of a weeks-old foreign-press story is still timely. The third re-statement of three-week-old news is not.
 
 ### Sweeping attribution claims
-**Rule:** only accept attribution from organisations with a track record and a stake in being right (frontline IR vendors, national authorities, peer-reviewed research). From anyone else, attribute the *claim*, not the actor: "ESET reports the campaign matches the TTPs of X" — never "X is behind it". Entity links (`entities:`) follow the same rule — link the actor the source *names*, with the claim attributed in the body.
+**Rule:** only accept attribution from organisations with a track record and a stake in being right (frontline IR vendors, national authorities, peer-reviewed research). From anyone else, attribute the *claim*, not the actor: "ESET reports the campaign matches the TTPs of X": never "X is behind it". Entity links (`entities:`) follow the same rule: link the actor the source *names*, with the claim attributed in the body.
 
 ### Telegram / X-only sourcing
-**Rule:** never publish a claim sourced only from a Telegram channel, X/Twitter post, Mastodon toot, or LinkedIn update. Discovery only; trace to a publication.
+**Rule:** never publish a claim sourced only from a Telegram channel, X/Twitter post, Mastodon toot, or LinkedIn update. Discovery only. Trace to a publication.
 
 ---
 
 ## Recency sanity check
 
-Every entry reflects events inside the run's gap-derived recency window (`window_hours` — see `prompts/cti-run.md` PD-7; developing stories up to `developing_window_hours`). Older material qualifies only as: a *material new development* on covered ground (→ an `update` changelog record on the existing entry, delta only); a vendor advisory freshly relevant (e.g. quietly KEV-listed today); a national-CERT publication today referencing prior activity; first coverage from a rotational source's own `lookback_hours` (PD-7 (d)); or an open row of `state/coverage_backlog.md`, which an earlier fire verified in-window. In every case `event_date` states the original date so the reader is never misled.
+Every entry reflects events inside the run's gap-derived recency window (`window_hours`, see `prompts/cti-run.md` PD-7, developing stories up to `developing_window_hours`). Older material qualifies only as one of these:
+
+- a *material new development* on covered ground (→ an `update` changelog record on the existing entry, delta only),
+- a vendor advisory freshly relevant (e.g. quietly KEV-listed today),
+- a national-CERT publication today referencing prior activity,
+- first coverage from a rotational source's own `lookback_hours` (PD-7 (d)),
+- late coverage of an exploited or imminently exploitable exposure touching the constituency that the store never covered (PD-7 (e)),
+- an open row of `state/coverage_backlog.md`, which an earlier fire verified in-window.
+
+In every case `event_date` states the original date so the reader is never misled.
 
 ---
 
 ## Quality-gate checklist (agent self-check before the mechanical gate)
 
-- [ ] Every claim has an inline link to a source fetched this run; every URL in `sources[]` was actually fetched and matches its claim.
+- [ ] Every claim has an inline link to a source fetched this run. Every URL in `sources[]` was actually fetched and matches its claim.
 - [ ] Zero IOCs anywhere (hashes, IPs, attacker domains/URLs, rule code).
 - [ ] Zero vanity metrics.
-- [ ] No duplication of covered ground (incl. earlier runs today, and the store-wide CVE index): repeats are changelog records on the existing entry with a material delta, or dropped; every non-internal record has its `## <Type> — <at>` section, an `internal: true` record has none, and no entry was edited without a record.
-- [ ] Every entry's `verification` value is correct: `multi-source` needs ≥2 independent sources; carve-outs named in `sourcing_note`.
-- [ ] Classification set on EVERY entry — never zero ratings: every non-triage-kind entry carries a valid Admiralty `classification` (reliability A–F tracking the cited source's own letter; credibility 1–6 tracking corroboration, assessed independently); triage-kind entries carry `org_triage` + `classification: null` when a triage scheme is configured, and the Admiralty block like every other kind when none is (`check_run.py` FAILs a missing rating from v3.18).
-- [ ] CVE identifiers verified against NVD/MITRE; `cves[]` records complete (type/vector/auth/status).
-- [ ] `evidence[]` present and verbatim on every critical-priority and exploited-status entry — each quote a **contiguous** substring of a fetched page (no ellipsis splices, no re-hedging; two passages = two records).
-- [ ] `techniques[]` carries every ATT&CK id the cited sources support (a short body maps a source-stated chain as completely as a long one) and nothing the sources do not support or the body contradicts — and is **never empty on a `threat`/`incident`/`vulnerability` entry** (the access/exploitation vector is always mappable; `check_run.py` FAILs it from v3.18); ids in prose only where essential (no bare ID lists); `affected_products[]` names only products the cited sources name; any `**Triage:**` discriminator follows from the cited mechanism (omitted, never invented, when the sources give no basis).
-- [ ] All entity references resolve in `entities/registry.yaml` (aliases checked); new entities registered with sourced definitions.
-- [ ] `priority` calibrated (critical ⇔ immediate_action bar; high ⇔ the `high` bar in `prompts/cti-run.md` Phase 4, i.e. plausible constituency exposure AND an action within 7 days beyond the regular cycle); every entry clears the strict relevance/actionability gate (no count target or ceiling).
+- [ ] No duplication of covered ground (incl. earlier runs today, and the store-wide CVE index): repeats are changelog records on the existing entry with a material delta, or dropped. Every non-internal record has its `## <Type> — <at>` section, an `internal: true` record has none, and no entry was edited without a record.
+- [ ] Every entry's `verification` value is correct: `multi-source` needs ≥2 independent sources. Carve-outs named in `sourcing_note`.
+- [ ] Classification set on EVERY entry: never zero ratings: every non-triage-kind entry carries a valid Admiralty `classification` (reliability A–F tracking the cited source's own letter, credibility 1–6 tracking corroboration, assessed independently). Triage-kind entries carry `org_triage` + `classification: null` when a triage scheme is configured, and the Admiralty block like every other kind when none is (`check_run.py` FAILs a missing rating from v3.18).
+- [ ] CVE identifiers and scores verified against their owning record and cited to it. `cves[]` records complete (type/vector/auth/status).
+- [ ] `evidence[]` present and verbatim on every critical-priority and exploited-status entry: each quote a **contiguous** substring of a fetched page (no ellipsis splices, no re-hedging, two passages = two records).
+- [ ] `techniques[]` carries every ATT&CK id the cited sources support (a short body maps a source-stated chain as completely as a long one) and nothing the sources do not support or the body contradicts: and is **never empty on a `threat`/`incident`/`vulnerability` entry** (the access/exploitation vector is always mappable, `check_run.py` FAILs it from v3.18). Ids in prose only where essential (no bare ID lists). `affected_products[]` names only products the cited sources name. Any `**Triage:**` discriminator follows from the cited mechanism (omitted, never invented, when the sources give no basis).
+- [ ] All entity references resolve in `entities/registry.yaml` (aliases checked). New entities registered with sourced definitions.
+- [ ] `priority` calibrated (critical ⇔ immediate_action bar, high ⇔ the `high` bar in `prompts/cti-run.md` Phase 4, i.e. plausible constituency exposure AND an action within 7 days beyond the regular cycle). Every entry clears the strict relevance/actionability gate (no count target or ceiling).
 - [ ] Every entry carries the labelled lines its sources support (`prompts/cti-run.md` Phase 4 § The actionability contract: Exposure, Detection, Triage where honest, Defender takeaway), and an updated entry's title, headline, summary, analysis, actions and `cves[]` no longer state anything its own newest section supersedes.
-- [ ] `actions[]` clears the do-now bar (`prompts/cti-run.md` Phase 4 § `actions[]`): only concrete, finding-derived, start-now tasks; no generic advice, no body restatement, no in-window duplicates; empty where nothing qualifies.
-- [ ] Deep-dive treatment reserved for an item that earns it; category rotation used as a tie-breaker only.
+- [ ] `actions[]` clears the do-now bar (`prompts/cti-run.md` Phase 4 § `actions[]`): only concrete, finding-derived, start-now tasks. No generic advice, no body restatement, no in-window duplicates. Empty where nothing qualifies.
+- [ ] Deep-dive treatment reserved for an item that earns it. Category rotation used as a tie-breaker only.
 - [ ] Run record complete: telemetry, verification counters, notes with drops / single-source / contradictions / parseable lines.
-- [ ] **`python3 tools/check_run.py "$RUN_ID" --pre-verify` exits 0 BEFORE the first verification sub-agent is spawned** (the plain invocation between fix iterations and before commit) — the verifier reads output whose schema / URLs / taxonomy / dedup are already mechanically clean.
-- [ ] **Phase 5.7 verification sub-agent ran ≥1 iteration (≥2 for a CLEAN publish)** covering both URL truth and editorial quality; confirmed CLEAN (two consecutive CLEAN verdicts, independent cold passes of the single verifier definition) within ≤8 iterations, or residuals / a `confirmation_waived` reason logged in the run record.
-- [ ] No `sources[]` URL on the hard-blocked pattern list (NVD/MITRE/cve.org per-CVE pages, homepages, category landings, advisory indexes — enforced by `tools/check_run.py`).
+- [ ] **The full gate (`python3 tools/check_run.py "$RUN_ID" --pre-verify`) exits 0 before the first verifier spawn**, after every fix round that changed an entry, and (without the flag) before commit. `--fast` is for the fix loops in between. The verifier reads output whose schema, URLs, taxonomy and dedup are already mechanically clean.
+- [ ] **Phase 5.7 ran at least 1 iteration (2 for a CLEAN publish)**, every pass complete over its claim scope, ending in a confirmed CLEAN (two consecutive CLEAN verdicts from independent cold passes) within 8 iterations, or with residuals or a `confirmation_waived` reason in the run record.
+- [ ] No `sources[]` URL on the hard-blocked pattern list (NVD/MITRE/cve.org per-CVE pages, homepages, category landings, advisory indexes, enforced by `tools/check_run.py`).
 - [ ] Every `sources[]` URL returns HTTP 200 on a live HEAD/GET at commit time (ledger-cached fetches trusted).
 
 ---
 
-## Phase 5.7 — Final verification sub-agent (URL truth + editorial quality)
+## Phase 5.7: Final verification sub-agent (URL truth + editorial quality)
 
-After entries and the run record are written, state is updated, and `tools/check_run.py` exits 0 (the cheap mechanical gate runs first), an independent verification sub-agent reads the run's output end to end — every new entry (frontmatter AND body), every entry the run appended a changelog record to (read whole; the new section and every changed field checked against the cited sources), plus the run record — as a hostile, technically-fluent SOC reader with no memory of how the run was assembled. **The gate to publish is a confirmed CLEAN — two consecutive iterations both returning verdict CLEAN**, the second an independent cold read by the single `sonnet`-pinned verifier definition (the 8-iteration cap and the low-residual early exit are the fail-open safety valves). A single CLEAN never publishes alone.
+After the entries and the run record are written, state is updated and the full gate exits 0, an independent verifier reads the run's output as a hostile, technically fluent SOC reader with no memory of how the run was assembled: every new entry (frontmatter and body), every entry the run appended a changelog record to (read whole, the new section and every changed field checked against the cited sources), and the run record. **The gate to publish is a confirmed CLEAN: two consecutive iterations both CLEAN**, the second an independent cold read by the same `sonnet`-pinned definition. The 8-iteration cap and the low-residual early exit are the fail-open safety valves. A single CLEAN never publishes alone.
 
-**Truth gate.** Every URL fetched; every claim cross-checked against its linked source; every named entity traced to a fetched source; every `evidence[]` quote confirmed verbatim; frontmatter ⇔ body agreement (a `summary` claiming more than the body's sources support is a hallucination with a notification blast radius).
+**Truth gate.** Every cited URL resolves. Every claim is checked against the page it cites (adjacency: a citation vouches only for its own clause). Every named entity, CVE id, score, version and date traces to a cited page. Every `evidence[]` quote is verbatim. Frontmatter agrees with the body (a `summary` claiming more than the body's sources support is a hallucination with a notification blast radius). Canonical phrasing holds for dates, revisions, version boundaries, scope words and exploitation status.
 
-**Editorial-quality gate.** Relevance to the profiled organization; primary-source strength (vendor PSIRT / research lab / regulator / victim first — NVD/CERT second-tier); priority calibration; action-item discipline (`actions[]` do-now bar); correct update-vs-new decisions; vendor-marketing tells; fake-news patterns; contradictions; clarity for a Tier 2 responder; missed angles.
+**Editorial gate.** Relevance to the profiled organization, primary-source strength (vendor PSIRT, research lab, regulator or victim first, NVD and CERTs second-tier), priority calibration, action-item discipline, update-versus-new decisions, vendor-marketing and fake-news tells, contradictions, clarity for a Tier 2 responder, missed angles.
 
-The verifier's finding categories (F1–F18), report format, and compact-summary contract live in [`.claude/agents/cti-verification.md`](../.claude/agents/cti-verification.md). **One verifier definition** (`cti-verification`, pinned to the generic `sonnet` alias) runs every iteration, fresh each time. An iteration that follows a NEEDS_FIXES receives the prior iteration's findings and the applied remediations, so it verifies the fixes before its own cold pass instead of flip-flopping; a confirmation pass after a CLEAN receives nothing but the fact of the previous CLEAN.
+**Every pass answers for an exact claim scope.** `tools/claim_ledger.py` lists every claim of the output and writes each pass's scope: the first pass and every confirmation pass cover every claim with fresh page reads, and a post-fix pass covers the changed claims, the rest of each remediated surface, every claim of a defect class earlier passes found, and a seeded quarter of the rest, from the shared body cache. A large scope is sharded by entry into parallel verifiers that together form one iteration. A pass that leaves in-scope claims unanswered is incomplete and its CLEAN never counts.
 
-### Iterative refinement loop (double-CLEAN to publish; cap 8 — fail-open safety valve, not goal)
+**What travels between passes.** A post-fix pass gets the previous findings with the remediation applied, to check the fixes first. Later passes, confirmation included, see only the defect *classes* found so far, never the findings: the classes widen the sweep where this run's composition proved weak, while the confirmation still anchors on the output rather than on a previous verdict. A finding labelled `(low confidence)` is advisory and never makes a pass NEEDS_FIXES on its own. Before applying any finding that reverses, removes or weakens a published claim, the main agent re-reads the cited passage itself and declines the finding, with the passage as the rebuttal, when the page does not bear it out.
 
-Remediation per finding type, re-run `tools/check_run.py`, fresh re-spawn — the full loop, decision rules (incl. the CLEAN-confirmation pass) and remediation table live in `prompts/cti-run.md` Phase 5.7. Up to 3 follow-up `cti-research` sub-agents per iteration for `Needs more research` / `Missed angles`. Iteration counters and per-iteration findings land in the run record's `verification` block — the Ops dashboard at `/ops/` and the per-run pages at `/runs/<run-id>/` surface cap-breaches and unconfirmed-CLEAN waivers.
+The finding categories (F1–F18), the scope contract, the report format and the compact return live in [`.claude/agents/cti-verification.md`](../.claude/agents/cti-verification.md). The loop, the decision rules and the remediation table live in `prompts/cti-run.md` Phase 5.7. Iteration records are written by `tools/run_record.py verification ingest` and rendered into the run record's `verification` block. The Ops dashboard at `/ops/` and the per-run pages at `/runs/<run-id>/` surface cap breaches and unconfirmed-CLEAN waivers.
 
 ---
 
@@ -106,7 +115,7 @@ Remediation per finding type, re-run `tools/check_run.py`, fresh re-spawn — th
 
 Periodically, a human operator reviews:
 
-- `git log -- sources/sources.json` for demotions and candidates; promote or revert as warranted.
+- `git log -- sources/sources.json` for demotions and candidates. Promote or revert as warranted.
 - Recent run records' verification-notes bodies for recurring single-source patterns or repeated drops (a missing source, or a quality issue with an existing one).
 - `entities/registry.yaml` growth for duplicate or drifting entity definitions.
 - The Ops dashboard's verification panel for cap-breach and residual trends.
