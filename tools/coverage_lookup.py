@@ -56,6 +56,7 @@ import content_model as cm  # noqa: E402
 WORK_DIR = ROOT / "work"
 CVES_SEEN = ROOT / "state" / "cves_seen.json"
 CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.I)
+CVE_ANY_RE = re.compile(r"\bCVE-\d{4}-\d{4,}\b", re.I)
 DROP_RE = re.compile(r"borderline-drop:\s*(.+)")
 
 
@@ -155,6 +156,36 @@ def recent_drops(today: str, days: int) -> list:
     return out
 
 
+def _drop_subject(text: str, limit: int = 160) -> str:
+    """The part of a `borderline-drop: <subject> — <reason>` line before the
+    reason, with any CVE id the reason names that the subject lacks."""
+    subject = text.split(" — ", 1)[0].strip()
+    cves = [c for c in dict.fromkeys(c.upper() for c in CVE_ANY_RE.findall(text))
+            if c not in subject.upper()]
+    if cves:
+        subject += " [" + ", ".join(cves[:4]) + (f" +{len(cves) - 4}" if len(cves) > 4 else "") + "]"
+    return _clip(subject, limit)
+
+
+def drop_matches(item: str, drops: list) -> list[str]:
+    """Recent borderline drops naming a candidate: by CVE id or URL, or for a
+    name by the whole name or every word of it (three letters or more)."""
+    low = item.lower()
+    words = [w for w in re.findall(r"[a-z0-9][a-z0-9.+-]{2,}", low)]
+    out = []
+    for rid, text in drops:
+        t = text.lower()
+        if CVE_RE.fullmatch(item.strip()):
+            hit = re.search(re.escape(low.strip()) + r"(?!\d)", t) is not None
+        elif re.match(r"^https?://", item, re.I):
+            hit = low.strip() in t
+        else:
+            hit = low in t or (len(words) > 0 and all(w in t for w in words))
+        if hit:
+            out.append(f"  DROPPED by {rid} (borderline-drop, reopen only when the reason no longer holds): {text}")
+    return out
+
+
 def cmd_brief(args) -> int:
     doc = load_coverage(args.run_id)
     recs = doc.get("records") or []
@@ -189,10 +220,14 @@ def cmd_brief(args) -> int:
         "",
     ] + [_research_line(r) for r in recs]
     rlines += ["", f"## Borderline drops of the last {args.drops_days} days' intel fires "
-               "(do not re-research unless the stated reason no longer holds)"]
-    # Whole lines: the reopen condition sits at the end, and a 300-character
-    # cut lost it on more than a tenth of them (v4.35, 2026-12-02 13:25Z fire).
-    rlines += [f"{rid}: {_clip(t, 900)}" for rid, t in drops] or ["none"]
+               "(subject only: `check <CVE|name>` prints the reason and the reopen condition. "
+               "Do not re-research unless the stated reason no longer holds)"]
+    # v4.52: the subject only. A 300-character cut lost the reopen condition on
+    # more than a tenth of the lines (v4.35), so the reason is never cut: `check`
+    # prints it whole on a match, and every candidate goes through `check`
+    # anyway. The main agent's brief keeps the full lines (Phase 0 step 2
+    # judges which thin-evidence drop to re-check).
+    rlines += [f"{rid}: {_drop_subject(t)}" for rid, t in drops] or ["none"]
     rtext = "\n".join(rlines) + "\n"
     rout = WORK_DIR / args.run_id / "prior_coverage_brief.research.md"
     rout.write_text(rtext, encoding="utf-8")
@@ -366,6 +401,7 @@ def _items(args) -> list:
 
 def cmd_check(args) -> int:
     idx = Index(args.run_id)
+    drops = recent_drops(args.run_id[:10], 7)
     for item in _items(args):
         if CVE_RE.match(item):
             lines = check_cve(idx, item)
@@ -373,7 +409,7 @@ def cmd_check(args) -> int:
             lines = check_url(idx, item)
         else:
             lines = check_name(idx, item)
-        print("\n".join(lines))
+        print("\n".join(lines + drop_matches(item, drops)))
     return 0
 
 

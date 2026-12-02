@@ -193,6 +193,23 @@ def test_the_dates_in_text_block_is_no_revision():
     assert rw.diff(prior, new)["added"] == [], rw.diff(prior, new)
 
 
+def test_session_guids_are_scrubbed_and_old_snapshots_diff_the_old_way():
+    nav = "* [Austria](javascript:Select('AT','/kb/1', '{g}');)"
+    a = BASE + "\n" + nav.format(g="cc9f059b-9419-4b68-ac64-22fc70c87aa3")
+    b = BASE + "\n" + nav.format(g="0d1e2f3a-4b5c-4d6e-8f70-112233445566")
+    assert rw.normalise(a) == rw.normalise(b), "a per-session GUID is no revision"
+    assert rw.normalise(a, 1) != rw.normalise(b, 1), "norm 1 keeps the pre-v4.52 scrubbing"
+    # A pre-v4.52 snapshot (no `norm`) of the same page: diffed with its own
+    # scrubbing, so the upgrade alone never reports the page as changed.
+    old = rw.fingerprint(a, "2026-12-01T04:00:00Z")
+    old.pop("norm")
+    old["lines"] = " ".join(rw.line_hash(x) for x in rw.normalise(a, 1))
+    old["sha"] = rw.fingerprint_sha(a, 1)
+    d = rw.diff(old, a)
+    assert d["added"] == [] and d["removed"] == 0, d
+    assert rw.fingerprint(a, "2026-12-02T04:00:00Z")["norm"] == rw.NORM
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

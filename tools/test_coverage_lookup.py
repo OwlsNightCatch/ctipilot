@@ -114,6 +114,20 @@ def test_brief_line_truncates_and_marks():
     assert "(1 rec)" in line, line
 
 
+def test_research_drops_keep_the_subject_and_check_prints_the_reason():
+    text = ("SimpleSAMLphp saml2 — the impact is forged logout messages for CVE-2026-142239. "
+            "Reopen on an assertion-forgery path.")
+    sub = cl._drop_subject(text)
+    assert sub == "SimpleSAMLphp saml2 [CVE-2026-142239]", sub
+    drops = [("2026-12-02T1823Z-intel", text),
+             ("2026-12-01T0356Z-intel", "RabbitMQ OAuth2 proxy (needs a client secret) — no exploitation")]
+    got = cl.drop_matches("CVE-2026-142239", drops)
+    assert len(got) == 1 and "Reopen on an assertion-forgery path." in got[0], got
+    assert cl.drop_matches("rabbitmq oauth2", drops)[0].startswith("  DROPPED by 2026-12-01T0356Z-intel")
+    assert cl.drop_matches("Keycloak", drops) == []
+    assert cl.drop_matches("CVE-2026-1422", drops) == [], "a CVE id is matched whole"
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

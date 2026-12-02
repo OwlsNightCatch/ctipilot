@@ -2163,6 +2163,35 @@ def bsi_rss() -> str:
     return fetch_text(BSI_RSS_URL, accept="application/rss+xml, application/xml, */*;q=0.5")
 
 
+def bsi_rss_lines(xml_text: str, hours: float | None = None, now: datetime | None = None) -> list[str]:
+    """One line per WID advisory, newest first: `<UTC time> | <WID-SEC id> |
+    <title>` (v4.52: the raw feed is 250 items of XML, which the 2026-12-02
+    20:49Z S1 parsed by hand twice). `hours` keeps the items of that span."""
+    import xml.etree.ElementTree as ET  # noqa: PLC0415
+    from email.utils import parsedate_to_datetime  # noqa: PLC0415
+    root = ET.fromstring(xml_text)
+    rows = []
+    for it in root.iter("item"):
+        title = " ".join((it.findtext("title") or "").split())
+        link = (it.findtext("link") or "").strip()
+        wid = re.search(r"WID-SEC-\d{4}-\d+", link + " " + title)
+        try:
+            when = parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            when = None
+        rows.append((when, wid.group(0) if wid else link, title))
+    rows.sort(key=lambda r: r[0] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+    total, oldest = len(rows), min((r[0] for r in rows if r[0]), default=None)
+    if hours is not None:
+        cut = (now or datetime.now(timezone.utc)) - timedelta(hours=hours)
+        rows = [r for r in rows if r[0] and r[0] >= cut]
+    head = (f"# bsi-rss: {len(rows)} of {total} item(s)"
+            + (f" in the last {hours:g} h" if hours is not None else "")
+            + (f", the feed reaches back to {oldest:%Y-%m-%dT%H:%MZ}" if oldest else "")
+            + ". `bsi-csaf <WID-SEC id>` reads one advisory.")
+    return [head] + [f"{w:%Y-%m-%dT%H:%MZ} | {i} | {t}" if w else f"? | {i} | {t}" for w, i, t in rows]
+
+
 def bsi_csaf(advisory_id: str) -> Any:
     """Fetch the CSAF v2.0 JSON document for one BSI WID-SEC advisory.
 
@@ -4321,7 +4350,9 @@ def main(argv: list[str]) -> int:
     p_euvd_win.add_argument("--min-score", type=float, default=9.0)
     p_euvd_win.add_argument("--json", action="store_true", help="the structured rows instead of one line each")
 
-    p_bsi = sub.add_parser("bsi-rss", help="BSI cert-bund WID-SEC RSS feed (XML)")
+    p_bsi = sub.add_parser("bsi-rss", help="BSI cert-bund WID-SEC advisories, one line each (time | id | title)")
+    p_bsi.add_argument("--hours", type=float, default=None, help="only the items of the last N hours")
+    p_bsi.add_argument("--xml", action="store_true", help="the raw RSS XML instead")
 
     p_bsi_csaf = sub.add_parser("bsi-csaf", help="BSI WID-SEC advisory CSAF JSON (full body)")
     p_bsi_csaf.add_argument("id", help="advisory id, e.g. WID-SEC-2026-1438")
@@ -4575,7 +4606,11 @@ def main(argv: list[str]) -> int:
             sys.stdout.write("\n")
             return 0
         if args.cmd == "bsi-rss":
-            sys.stdout.write(bsi_rss())
+            raw = bsi_rss()
+            if args.xml:
+                sys.stdout.write(raw)
+            else:
+                print("\n".join(bsi_rss_lines(raw, args.hours)))
             return 0
         if args.cmd == "bsi-csaf":
             json.dump(bsi_csaf(args.id), sys.stdout, indent=2)

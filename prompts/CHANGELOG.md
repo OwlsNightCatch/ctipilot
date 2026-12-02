@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.52 — 2026-12-02 (drop reasons come from `check`, session GUIDs stop faking revisions, `bsi-rss` prints one line per advisory)
+
+### Why
+
+Three more costs from the 20:49Z S1 transcript, all mechanical. The research coverage brief carried every recent borderline drop whole (20 K of its 37.5 K characters on a day of six fires), so the brief passed the 30 K Bash print limit and was read three times, and every researcher re-read those reasons on each later call. The revision watch reported a Quest KB page as +315/-315 lines on every read because each of its country links carries a per-session GUID, and S1 spent five calls probing `revisions.json` for the removed text that no snapshot stores. `bsi-rss` printed the raw 250-item RSS XML, which S1 parsed by hand twice.
+
+### What changed
+
+- **`tools/coverage_lookup.py`:** the research brief lists each borderline drop by its subject (the text before ` — `, plus any CVE id the reason names), and `check` prints every drop of the last seven days that names a candidate (by whole CVE id, URL, or the name or all of its words) with its full reason and reopen condition. The main agent's brief keeps the full lines, because Phase 0 step 2 judges which thin-evidence drop to re-check. On the 20:49Z data the research brief falls from 37.5 K to 28.0 K characters, under the print limit.
+- **`tools/revision_watch.py`:** snapshots written from now carry `norm: 2`, whose line scrubbing replaces GUIDs with a placeholder. A snapshot without `norm` is diffed with its own scrubbing, so the upgrade never reports a page as changed by itself. The slice section says removed lines are counted, never stored, and points at `--grep` on the cached page.
+- **`tools/fetch_source.py`:** `bsi-rss [--hours N]` prints `<UTC time> | <WID-SEC id> | <title>` per advisory, newest first, with a head line naming how far back the feed reaches. `--xml` keeps the raw feed.
+- **`.claude/agents/cti-research.md`:** the `bsi-rss` recipe line and the drop-subject note on the coverage brief.
+- **`cti-run.md`, `quality-audit.md`:** banners.
+
+### What stays
+
+No drop reason is ever cut (the v4.35 lesson): it moved from the research brief into `check`, which every candidate goes through. The revision watch still lists every changed page, and pages without GUIDs hash exactly as before.
+
+---
+
 ## 4.51 — 2026-12-02 (a page read and its passage search are one call, quiet probes are trusted, and a claimed story cannot vanish without a verdict)
 
 ### Why

@@ -74,6 +74,14 @@ _TOKENS = [
     (re.compile(r"(nonce=)\S+", re.I), r"\1"),
     (re.compile(r"([?&](?:v|ver|cb|_|t|ts|hash)=)[0-9a-z]{6,}", re.I), r"\1"),
 ]
+# v4.52 (`norm: 2` snapshots): a session GUID in every navigation link made
+# a Quest KB page report +315/-315 lines on each read. A snapshot without
+# `norm` was hashed without these, and is diffed the same way, so the
+# upgrade never reports a page as changed by itself.
+_TOKENS_V2 = _TOKENS + [
+    (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
+]
+NORM = 2
 _SHELL = re.compile(r"<portal-app|<app-root|enable javascript|you need to enable javascript|"
                     r"<noscript>|just a moment\.\.\.|checking your browser", re.I)
 # Words that make an added line worth an analyst's eye first. Ranking only:
@@ -120,14 +128,15 @@ def _canon(text: str) -> str:
     return text
 
 
-def normalise(text: str) -> list[str]:
+def normalise(text: str, norm: int = NORM) -> list[str]:
     """Distinct-content lines of a body: JSON pretty-printed, whitespace
     collapsed, blanks and volatile header lines dropped, the cache's url
-    comment too."""
+    comment too. `norm` 1 is the scrubbing of snapshots written before v4.52."""
     out = []
+    tokens = _TOKENS_V2 if norm >= 2 else _TOKENS
     for raw in _canon(text).splitlines():
         line = " ".join(raw.split())
-        for rx, repl in _TOKENS:
+        for rx, repl in tokens:
             line = rx.sub(repl, line)
         if not line or _VOLATILE.match(line) or (line.startswith("<!-- ") and line.endswith(" -->")):
             continue
@@ -150,7 +159,11 @@ def fingerprint(text: str, at: str) -> dict:
             hashes.append(h)
     return {"sha": hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16],
             "chars": sum(len(x) for x in lines), "lines": " ".join(hashes[:MAX_LINES]),
-            "capped": len(hashes) > MAX_LINES, "at": at}
+            "capped": len(hashes) > MAX_LINES, "at": at, "norm": NORM}
+
+
+def fingerprint_sha(text: str, norm: int) -> str:
+    return hashlib.sha256("\n".join(normalise(text, norm)).encode("utf-8")).hexdigest()[:16]
 
 
 def readable(text: str | None) -> str | None:
@@ -169,7 +182,7 @@ def diff(prior: dict, text: str) -> dict:
     """Added lines (not in the prior snapshot's hash set) and the removed
     count. A capped prior only vouches for its first MAX_LINES hashes."""
     old = set((prior.get("lines") or "").split())
-    lines = normalise(text)
+    lines = normalise(text, int(prior.get("norm") or 1))
     added, seen = [], set()
     for line in lines:
         h = line_hash(line)
@@ -321,7 +334,7 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
             seeded.append(url)
             rows[url] = fp
             continue
-        if old.get("sha") == fp["sha"]:
+        if old.get("sha") == fp["sha"] or (int(old.get("norm") or 1) < NORM and old.get("sha") == fingerprint_sha(text, int(old.get("norm") or 1))):
             unchanged += 1
             continue
         d = diff(old, text)
@@ -413,7 +426,10 @@ def render(doc: dict) -> str:
         "only when the change moves what a defender does (exploitation status or attribution, a fixed "
         "version added or replaced, newly affected products or versions, severity, a workaround withdrawn), "
         "after checking the entry does not already carry it, and name the revision as the page prints it. "
-        "Navigation, styling and re-dated boilerplate are dropped. Record the outcome in one source_ledger "
+        "Navigation, styling and re-dated boilerplate are dropped. Removed lines are counted, never "
+        "stored (a snapshot keeps line hashes only, so no file holds the old text): compare the added "
+        "lines with the entry's own wording, and `--grep` the cached page for the rest "
+        "(`fetch_source.py --run <run-id> --grep '<regex>' cached <URL>`). Record the outcome in one source_ledger "
         "row `{ id: revision-watch, attempted: true, in_horizon_items: <changed>, returned: <items>, "
         "note: \"<host>: <one-word reason>; …\" }`.")
     out.append("")

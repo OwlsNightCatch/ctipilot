@@ -484,6 +484,24 @@ def test_cached_grep_reads_a_pdf_body_as_text():
         shutil.rmtree(root)
 
 
+def test_bsi_rss_prints_one_line_per_advisory_newest_first():
+    from datetime import datetime as _dt, timezone as _tz
+    xml = ("<?xml version='1.0'?><rss><channel>"
+           "<item><title>[NEU] [hoch] Widget: RCE</title>"
+           "<link>https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4000</link>"
+           "<pubDate>Wed, 02 Dec 2026 10:00:00 GMT</pubDate></item>"
+           "<item><title>[UPDATE] [mittel] Gadget: DoS</title>"
+           "<link>https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-3999</link>"
+           "<pubDate>Wed, 02 Dec 2026 12:30:00 +0100</pubDate></item>"
+           "</channel></rss>")
+    out = fs.bsi_rss_lines(xml)
+    assert out[0].startswith("# bsi-rss: 2 of 2 item(s), the feed reaches back to 2026-12-02T10:00Z"), out
+    assert out[1] == "2026-12-02T11:30Z | WID-SEC-2026-3999 | [UPDATE] [mittel] Gadget: DoS", out
+    assert out[2] == "2026-12-02T10:00Z | WID-SEC-2026-4000 | [NEU] [hoch] Widget: RCE", out
+    recent = fs.bsi_rss_lines(xml, hours=1.5, now=_dt(2026, 12, 2, 12, 0, tzinfo=_tz.utc))
+    assert len(recent) == 2 and "1 of 2 item(s) in the last 1.5 h" in recent[0], recent
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
