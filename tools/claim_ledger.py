@@ -25,7 +25,9 @@ every claim has a row.
                                                            # v4.26: also write the pass's exact
                                                            # scope (first | post-fix |
                                                            # confirmation) with class tags,
-                                                           # fetch mode and cached passages
+                                                           # fetch mode and cached passages;
+                                                           # v4.45: and the pass's brief,
+                                                           # spawn.verify.iterN[.sK].md
     python3 tools/claim_ledger.py <run-id> --coverage N    # compare the verifier's
                                                            # verification.iterN.claims.yaml
                                                            # against the ledger
@@ -569,6 +571,120 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None) -> str:
     return "\n".join(lines) + "\n"
 
 
+# --- v4.45: the verifier brief --------------------------------------------
+
+PAGE_CHECKS = ("quote-literal", "citation-cve", "citation-tokens", "field-tokens", "source-date")
+ROLE_TEXT = {"first": "every claim in scope",
+             "post-fix": "the changed claims, the remediated entries, the earlier defect classes "
+                         "and a seeded sample (the scope file's `why` says which)",
+             "confirmation": "every claim in scope, read cold"}
+
+
+def run_entries(run_id: str, root: Path = ROOT) -> tuple[list[str], dict[str, list[dict]]]:
+    """(new entry ids, {updated entry id: this run's records}) of a run."""
+    new, updated = [], {}
+    for e in cm.collect_entries(root / "entries", root):
+        if str(e.get("run_id") or "") == run_id:
+            new.append(e["id"])
+            continue
+        recs = [r for r in (e.get("updates") or [])
+                if isinstance(r, dict) and str(r.get("run_id") or "") == run_id]
+        if recs:
+            updated[e["id"]] = recs
+    return sorted(new), dict(sorted(updated.items()))
+
+
+def gate_lines(work: Path) -> list[str]:
+    """The page-check lines and the summary of the last gate run gate.log kept."""
+    log = work / "gate.log"
+    if not log.is_file():
+        return []
+    text = log.read_text(encoding="utf-8", errors="replace")
+    head = text.rfind("\n=== check_run.py ")
+    if head >= 0:  # every logged run opens with this header
+        last = text[head + 1:].splitlines()
+        label = last[0].strip().strip("=").strip()
+    else:  # a log from before the header was written when stdout was the log itself
+        start = text.rfind("check_run.py — scope:")
+        if start < 0:
+            return []
+        last = text[start:].splitlines()
+        label = "check_run.py, last run in gate.log"
+    out = [label]
+    pat = re.compile(r"^\s+(?:PASS|WARN|FAIL) (?:" + "|".join(PAGE_CHECKS) + r"):")
+    checks: dict[str, str] = {}  # the last line per check
+    for ln in last:
+        if pat.match(ln):
+            checks[ln.split(":", 1)[0].split()[-1]] = ln.strip()
+    out += list(checks.values())
+    out += [ln.strip() for ln in last if ln.startswith("summary:")][-1:]
+    return out
+
+
+def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str] | None,
+               new: list[str], updated: dict[str, list[dict]], gate: list[str]) -> str:
+    """The verifier brief cti-run.md Phase 5.7 § Spawn asks for, from disk."""
+    name = f"verify.iter{n}{shard_tag}"
+    date = run_id[:10]
+    keep = (lambda i: True) if entries is None else (lambda i: i in entries)
+    lines = [f"# Brief {name}: cold-reader verification, iteration {n}, role {role}", "",
+             "Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a "
+             "post-fix pass and any note the gate cannot give, below.", "",
+             f"- Run id: {run_id}",
+             f"- Iteration: {n}, role: {role} ({ROLE_TEXT[role]}). Scope file: "
+             f"work/{run_id}/scope.iter{n}{shard_tag}.yaml. Write verification.iter{n}{shard_tag}.md, "
+             f"verification.iter{n}{shard_tag}.findings.yaml and verification.iter{n}{shard_tag}.claims.yaml "
+             f"under work/{run_id}/."]
+    mine_new = [i for i in new if keep(i)]
+    mine_upd = {i: r for i, r in updated.items() if keep(i)}
+    if mine_new:
+        lines.append("- New entries:")
+        lines += [f"  - entries/{i}.md" for i in mine_new]
+    if mine_upd:
+        lines.append("- Updated entries (read each whole, check this fire's section and every field its "
+                     "record names, and that the record summary states what the section states; "
+                     f"`python3 tools/entry_record.py review <id> --run-id {run_id}` shows the changes):")
+        for i, recs in mine_upd.items():
+            desc = "; ".join(f"{r.get('type')}" + (" internal" if r.get("internal") else "")
+                             + (f", fields {', '.join(str(f) for f in r.get('fields') or [])}"
+                                if r.get("fields") else "") for r in recs)
+            lines.append(f"  - entries/{i}.md ({desc})")
+    lines.append(f"- Run record: runs/{date}/{run_id}.md")
+    if gate:
+        lines.append(f"- Gate result ({gate[0]}):")
+        lines += [f"  - {g}" for g in gate[1:]]
+    else:
+        lines.append("- Gate result: no logged gate run (the main agent states it)")
+    lines.append(f"- Dedup context: `python3 tools/coverage_lookup.py check {run_id} <CVE|name|URL>`.")
+    if role == "post-fix":
+        lines.append(f"- Previous findings and the remediation applied: "
+                     f"work/{run_id}/verification.iter{n - 1}*.findings.yaml and "
+                     f"work/{run_id}/remediation.iter{n - 1}.txt (check each fix first).")
+        lines += ["", "## Deltas", "",
+                  "<one line per applied fix: code / entry / summary / remediation_applied / "
+                  "verify_in_this_iteration>"]
+    lines += ["", "## Notes from the main agent", "", "None."]
+    return "\n".join(lines) + "\n"
+
+
+def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[dict]] | None,
+                 root: Path = ROOT) -> list[str]:
+    """Write spawn.verify.iterN[.sK].md for each shard unless the main agent already did."""
+    new, updated = run_entries(run_id, root)
+    gate = gate_lines(work)
+    out = []
+    targets = [("", None)] if parts is None else [
+        (f".s{i}", {c["entry"] for c in part}) for i, part in enumerate(parts, 1)]
+    for tag, ents in targets:
+        path = work / f"spawn.verify.iter{n}{tag}.md"
+        if path.exists():
+            out.append(f"{path.name} kept")
+            continue
+        path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate), encoding="utf-8")
+        out.append(f"{path.name} written")
+    return out
+
+
 def _load_ids(path: Path) -> set[str]:
     if not path.is_file():
         return set()
@@ -604,6 +720,9 @@ def main(argv=None) -> int:
     ap.add_argument("--coverage", type=int, metavar="N",
                     help="report how many in-scope claims the iteration-N verifier rows answered "
                          "(scope.iterN[.sK].yaml when written, else the full ledger)")
+    ap.add_argument("--no-brief", action="store_true",
+                    help="with --role: do not write the spawn.verify.iterN[.sK].md brief (v4.45 writes "
+                         "it unless the file exists)")
     ap.add_argument("--base", metavar="REF",
                     help="on updated entries keep only claims changed since git REF "
                          "(default: work/<run-id>/base.sha, written in Phase 0)")
@@ -669,6 +788,7 @@ def main(argv=None) -> int:
                      "defect_classes": ",".join(info["defect_classes"]) or "none",
                      "cached_pages": f"{info['cached_pages']}/{info['cited_pages']}"}
             k = max(1, args.shards)
+            parts = None
             if k == 1:
                 (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"]),
                                                           encoding="utf-8")
@@ -685,6 +805,8 @@ def main(argv=None) -> int:
                         f"({', '.join(str(len(p)) for p in parts)}) -> scope.iter{n}.s1..s{k}.yaml")
             if info["defect_classes"]:
                 msg += f"; class sweep: {', '.join(info['defect_classes'])}"
+            if not args.no_brief:
+                msg += "; brief: " + ", ".join(write_briefs(args.run_id, n, args.role, work, parts))
         snap.write_text(_dump(claims, header), encoding="utf-8")
     print(msg)
     return 0
