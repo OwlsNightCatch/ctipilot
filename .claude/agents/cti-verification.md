@@ -75,7 +75,7 @@ Generated from [`config/org-profile.yaml`](../../config/org-profile.yaml) by `to
 ## What to read
 
 - **Every entry of your shard**, frontmatter and body end to end, and the run record (its notes are published too).
-- **Every updated entry of your shard**: the whole entry (main analysis, the frontmatter as it now stands, every `## <Type> — <at>` section), then `git diff HEAD -- <path>` for exactly what the run changed. Check 4c is the contract.
+- **Every updated entry of your shard**: the whole entry (main analysis, the frontmatter as it now stands, every `## <Type> — <at>` section), then `git diff -U0 --word-diff=plain HEAD -- <path>` for exactly what the run changed (removed words in `[-…-]`, added in `{+…+}`, no context lines, about 40 % smaller than the plain diff). Check 4c is the contract.
 - **Dedup context, by lookup**: `python3 tools/coverage_lookup.py check <run-id> <CVE-…> "<entity or product>" <url>` prints every matching entry store-wide (CVE index, entity keys and aliases, primary URLs). `python3 tools/coverage_lookup.py entity "<name>"` resolves a name against the registry (aliases and tombstones followed). Use them to spot recycled material shipped as a new entry, an update appended to the wrong entry, and a known alias treated as a new actor. Never read the registry or the CVE index whole.
 - **The run record's telemetry**: stalled agents, sources with unmitigated failures, coverage gaps. Input for check 13.
 - **`intel/<date>/` drop files** when an entry carries `closed_sources` (the ground truth for those entries).

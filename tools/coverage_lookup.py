@@ -11,7 +11,10 @@ cached-input tokens over a long run. This tool replaces both reads:
                             latest development) + the 30-day deep-dive history
                             + the recent fires' borderline drops. About a
                             quarter of the full file. Also written to
-                            work/<run-id>/prior_coverage_brief.md.
+                            work/<run-id>/prior_coverage_brief.md, beside
+                            prior_coverage_brief.research.md, the research
+                            agents' slim view (headline, CVEs, entity keys,
+                            borderline drops; about two thirds of the brief).
   check <run-id> ITEM...    batch dedup check. Each ITEM is classified:
                               CVE-YYYY-N   → in-window entries carrying it, every
                                              store entry carrying it, and the
@@ -110,6 +113,21 @@ def _brief_line(r: dict) -> str:
     return " | ".join(parts)
 
 
+def _research_line(r: dict) -> str:
+    """The research agents' view of one entry: enough to recognise a story on a
+    title (headline, CVEs, entity keys), none of what only composition needs
+    (actions, the latest development). `check` prints the full record."""
+    cves = r.get("cves") or []
+    ents = r.get("entities") or []
+    parts = [r.get("id") or "?", f"{r.get('kind') or '?'}/{r.get('priority') or '?'}",
+             _clip(r.get("headline") or r.get("title"), 110)]
+    if cves:
+        parts.append(",".join(cves[:3]) + (f" +{len(cves) - 3}" if len(cves) > 3 else ""))
+    if ents:
+        parts.append(",".join(ents[:2]) + (f" +{len(ents) - 2}" if len(ents) > 2 else ""))
+    return " | ".join(parts)
+
+
 def recent_drops(today: str, days: int) -> list:
     """`borderline-drop:` lines from intel run records of the last `days` days,
     newest first, as (run_id, text). Lets research agents skip an item an
@@ -160,8 +178,24 @@ def cmd_brief(args) -> int:
     text = "\n".join(lines) + "\n"
     out = WORK_DIR / args.run_id / "prior_coverage_brief.md"
     out.write_text(text, encoding="utf-8")
+    # v4.31: research agents carry their read through every later request, so
+    # they get the slim view (about 60 % of the full brief) and look matches up.
+    rlines = [
+        f"# Coverage for research — {args.run_id} — {len(recs)} entries active in the last "
+        f"{doc.get('window_days')} days. Format: id | kind/priority | headline | CVEs | entity keys.",
+        "# Anything close to a line here: `python3 tools/coverage_lookup.py check "
+        f"{args.run_id} <CVE|name|URL>` prints the full record. A match is an update-of or a drop.",
+        "",
+    ] + [_research_line(r) for r in recs]
+    rlines += ["", f"## Borderline drops of the last {args.drops_days} days' intel fires "
+               "(do not re-research unless the stated reason no longer holds)"]
+    rlines += [f"{rid}: {_clip(t, 300)}" for rid, t in drops] or ["none"]
+    rtext = "\n".join(rlines) + "\n"
+    rout = WORK_DIR / args.run_id / "prior_coverage_brief.research.md"
+    rout.write_text(rtext, encoding="utf-8")
     if args.quiet:
         print(f"brief: {len(recs)} records, {len(text)} chars ≈ {len(text) // 4} tokens → {out}")
+        print(f"brief: research view {len(rtext)} chars ≈ {len(rtext) // 4} tokens → {rout}")
     else:
         sys.stdout.write(text)
     return 0

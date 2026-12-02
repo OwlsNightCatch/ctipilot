@@ -23,6 +23,10 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     # the path of a NEW entry: slug cut at a word boundary, `-2` on a same-day clash
     python3 tools/entry_record.py path "<title>" --date <YYYY-MM-DD>
 
+    # the entry's map before an update: line-numbered paragraphs, word count and
+    # headroom against the main-analysis bound, lengths of title and headline
+    python3 tools/entry_record.py outline <entry-id>
+
 `--summary TEXT` may replace `--summary-file`. The record's `at` is the current
 UTC second, waiting out a clash with the previous record (`--at` overrides it,
 for tests and same-minute retries). `updated_at` moves only for a non-internal
@@ -299,6 +303,63 @@ def new_entry_path(root: Path, title: str, date: str) -> str:
     return f"entries/{date}/{slug}.md"
 
 
+MAIN_WORDS, DEEP_DIVE_WORDS, HEADLINE_MAX, TITLE_MAX = 550, 1100, 120, 160
+_LINK_TEXT_RE = re.compile(r"\[([^\]\n]*)\]\((?:https?://)[^)\s]*\)")
+
+
+def _words(text: str) -> int:
+    """Words as the gate counts them (link targets stripped), check_run.py `_main_words`."""
+    return len(re.sub(r"\s+", " ", _LINK_TEXT_RE.sub(r"\1", text)).split())
+
+
+def outline(root: Path, entry_id: str) -> str:
+    """A map of the entry for an update: read only the paragraph you change
+    (`Read` with offset and limit), write the delta against the headroom."""
+    path = entry_path(root, entry_id)
+    text = path.read_text(encoding="utf-8")
+    fm_text, body = cm.split_frontmatter(text)
+    fm = cm.parse_yaml_subset(fm_text)
+    lines = text.splitlines()
+    body_start = next(i for i, ln in enumerate(lines) if i > 0 and ln == "---") + 1
+    main, sections = cm.split_update_sections(body)
+    limit = DEEP_DIVE_WORDS if fm.get("deep_dive") else MAIN_WORDS
+    words = _words(main)
+    title, head = str(fm.get("title") or ""), str(fm.get("headline") or "")
+    ups = [u for u in fm.get("updates") or [] if isinstance(u, dict)]
+    out = [f"{path.relative_to(root).as_posix()}  {fm.get('kind')}/{fm.get('priority')}"
+           + ("  deep dive" if fm.get("deep_dive") else ""),
+           f"title {len(title)}/{TITLE_MAX} chars · headline {len(head)}/{HEADLINE_MAX} chars",
+           f"main analysis {words}/{limit} words, headroom {limit - words}"
+           + ("  OVER: an update supersedes sentences in place, it does not add to them" if words > limit else ""),
+           f"changelog: {len(ups)} record(s)" + (f", last {ups[-1].get('type')} {ups[-1].get('at')} "
+                                                 f"by {ups[-1].get('run_id')}" if ups else ""),
+           "frontmatter: " + ", ".join(k for k in fm if k != "updates"),
+           f"body from line {body_start + 1} (paragraph: first line, words, opening):"]
+    para_start, buf = None, []
+
+    def flush():
+        if buf:
+            joined = " ".join(buf)
+            out.append(f"  L{para_start:<4} {_words(joined):>4}w  {joined[:90]}")
+
+    for i in range(body_start, len(lines)):
+        ln = lines[i].strip()
+        if not ln:
+            flush()
+            buf, para_start = [], None
+            continue
+        if ln.startswith("#"):
+            flush()
+            buf, para_start = [], None
+            out.append(f"  L{i + 1:<4}        {ln[:100]}")
+            continue
+        if para_start is None:
+            para_start = i + 1
+        buf.append(ln)
+    flush()
+    return "\n".join(out)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
@@ -325,6 +386,8 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("entry")
     d.add_argument("--run-id", required=True)
     d.add_argument("--base", default="HEAD")
+    o = sub.add_parser("outline", help="line-numbered paragraph map with word headroom")
+    o.add_argument("entry")
     pth = sub.add_parser("path", help="the entries/<date>/<slug>.md path of a new entry")
     pth.add_argument("title")
     pth.add_argument("--date", required=True, help="discovered_at's UTC date, YYYY-MM-DD")
@@ -333,6 +396,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "path":
             print(new_entry_path(root, args.title, args.date))
+            return 0
+        if args.cmd == "outline":
+            print(outline(root, args.entry))
             return 0
         if args.cmd == "add":
             summary = read_summary(args)

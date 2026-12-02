@@ -1,6 +1,6 @@
 # CTI Quality Audit: Master Prompt
 
-> **Prompt version:** v4.30: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
+> **Prompt version:** v4.31: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, fired **on an operator-chosen cadence** (typically weekly, recommended after the day's intel fires, the prompt is schedule-agnostic and self-healing: the window is always the gap since the previous full audit). Same delegation model as the intel run: the main agent owns diffing, root-causing, fixing and publishing. Bulk source fetching runs in sub-agents.
 >
@@ -55,6 +55,7 @@ echo "$RUN_ID"  | tee "work/${RUN_ID}/run_id"
 python3 -c "import trafilatura" 2>/dev/null || bash .claude/hooks/setup-deps.sh   # extract's parser
 
 git fetch origin main
+case "$(git branch --show-current)" in claude/*) ;; *) git switch -c "claude/audit-${RUN_ID,,}" ;; esac   # never write on main
 git rev-parse HEAD | tee "work/${RUN_ID}/base.sha"   # the closing verifier loop's base (v4.21)
 # The window anchor: the most recent FULL audit, i.e. one whose record carries
 # coverage re-sweeps (a `G…` key under sub_agents, written bare: `G1:`, `G3a:`).

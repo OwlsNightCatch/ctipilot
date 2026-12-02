@@ -4,6 +4,30 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.31 — 2026-12-02 (acting on the first retrospective)
+
+### Why
+
+The first retrospective, `retros/2026-12-02/2026-12-02T1135Z-intel.md`, carries sixteen suggestions: nine from the fire's own account and the rest from its session trace. Each was checked against the fire's files before anything changed. Some held as stated, some only in part, and some were wrong. The gate's test suites take about 2 of its 17 seconds, not most of them. The prompt is about 31K tokens, not 90K. The verifier read its scope file once, split in two by the Read tool's size cap, not twice. The decisions are in `retros/dispositions/2026-12-02-platform-review.yaml`.
+
+### What changed
+
+- `tools/plan_sweep.py`: the probe remembers triage across fires. An item an intel fire of the last 48 hours showed its agent (in a slice, under a record the agent's source ledger marks attempted) and that no entry cites was dropped by that fire, so it is marked `triaged_in` and only counted in the slice. A record whose in-window items are all cited or triaged is quiet and goes to no agent. A fire after 2026-12-02 11:35Z inherits 459 such links. The research definition says when to reopen one: a new source, a KEV listing or a vendor revision pointing at it.
+- `tools/coverage_lookup.py brief` also writes `prior_coverage_brief.research.md`, a slim view (headline, CVEs, entity keys, borderline drops) that research agents read instead of the full brief: 30.3K instead of 46.5K characters on the current store. Every research request carries it, so the cut repeats on each one.
+- `tools/claim_ledger.py`: only findings that count widen the post-fix class sweep. F11, `(low confidence)` and non-F4 `(pre-existing)` findings and declined fixes add no class (eight classes became four on the fire's first pass).
+- `.claude/agents/cti-verification.md`: an updated entry's change is read with `git diff -U0 --word-diff=plain`, about 40 % smaller on the fire's three updated entries.
+- `tools/entry_record.py outline` (new): line-numbered paragraphs and the main analysis's word count against its bound. `prompts/cti-run.md` Phase 4 runs it before an update and states how the bound is counted and that it holds after every update.
+- `prompts/cti-run.md` Phase 4: the entry template is read by section, `sources[].role` is exactly `primary` or `corroborating`, a retitled new entry takes its path again, and `check_run.py --pre-verify --fast` is the lint to run as soon as the entries are on disk.
+- `tools/state_edit.py cve` keeps an existing title and source unless `--replace` is given (a bump overwrote a curated title on 2026-12-02). Phase 5 says so.
+- Phase 0 of both prompts switches to a `claude/` branch when the clone starts on `main`.
+
+### What stays
+
+- The 24-hour window floor (R2 deferred until the triage memory has been measured on intraday fires), the full prompt as the main agent's source (R8 deferred, measured at about 3 % of a fire), research effort (R9 deferred, an operator decision), and the gate's test suites (R5 rejected).
+- The double-CLEAN gate, the confirmation pass's full cold scope, and every hard invariant.
+
+---
+
 ## 4.30 — 2026-12-02 (run retrospectives)
 
 ### Why

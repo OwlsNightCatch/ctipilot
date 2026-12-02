@@ -464,7 +464,10 @@ every edit is recorded in the run record's `sources_changed[]`.
 - [`tools/plan_sweep.py`](../tools/plan_sweep.py) — Phase 0 helper (v4.26):
   writes the S1 to S4 source slices `work/<run-id>/slice.S*.md` and a
   mechanical feed probe `probe.json` (feeds with nothing new in the window
-  are skipped, so workers spend their budget on sources that moved).
+  are skipped, so workers spend their budget on sources that moved). Since
+  v4.31 it also remembers triage: an item a fire of the last 48 hours showed
+  its agent under an attempted record, and that no entry cites, is only
+  counted, so intraday fires do not triage the same titles again.
 - [`tools/wait_agents.py`](../tools/wait_agents.py) — the wait after every
   spawn batch (v4.28): blocks inside one tool call until the named
   sub-agents returned (their `.ended_at` marker) or stalled (60 minutes

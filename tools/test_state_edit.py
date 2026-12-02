@@ -58,6 +58,15 @@ def test_add_and_bump_keep_format():
         assert "\\u00fc" in text
 
 
+def test_existing_title_is_kept_without_replace():
+    with Sandbox() as sb:
+        before = json.loads(sb.cves.read_text(encoding="utf-8"))["cves"][0]["title"]
+        assert se.main(["cve", "CVE-2026-1000", "--title", "Other framing", "--date", "2026-12-03"]) == 0
+        assert json.loads(sb.cves.read_text(encoding="utf-8"))["cves"][0]["title"] == before
+        assert se.main(["cve", "CVE-2026-1000", "--title", "Better", "--replace", "--date", "2026-12-03"]) == 0
+        assert json.loads(sb.cves.read_text(encoding="utf-8"))["cves"][0]["title"] == "Better"
+
+
 def test_new_cve_needs_title_and_source():
     with Sandbox():
         assert se.main(["cve", "CVE-2026-3000"]) == 2

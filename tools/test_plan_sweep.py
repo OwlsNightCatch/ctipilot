@@ -93,6 +93,42 @@ def test_date_only_item_counts_for_the_whole_day():
     assert r["state"] == "quiet", "a real time before the window stays out"
 
 
+def test_items_an_earlier_fire_triaged_are_remembered():
+    import json as _json
+    import shutil as _sh
+    import tempfile as _tf
+    root = Path(_tf.mkdtemp())
+    try:
+        old = root / "2026-12-01T2000Z-intel"
+        old.mkdir()
+        recs = [{"id": "r1", "probe": {"state": "new", "items": [
+                    {"title": "A", "link": "https://x.example/a"},
+                    {"title": "C", "link": "https://x.example/c", "seen_in": "2026-12-01/c"}]}},
+                {"id": "r2", "probe": {"state": "new", "items": [{"title": "B", "link": "https://x.example/b"}]}}]
+        (old / "slice.S1.json").write_text(_json.dumps(recs), encoding="utf-8")
+        (old / "findings.S1.yaml").write_text(
+            "domain: S1\nsource_ledger:\n  - { id: r1, attempted: true }\n"
+            "  - { id: r2, attempted: false, note: stalled }\n", encoding="utf-8")
+        too_old = root / "2026-11-28T2000Z-intel"
+        too_old.mkdir()
+        (too_old / "slice.S1.json").write_text(_json.dumps(
+            [{"id": "r3", "probe": {"items": [{"title": "D", "link": "https://x.example/d"}]}}]), encoding="utf-8")
+        (too_old / "findings.S1.yaml").write_text("source_ledger:\n  - { id: r3, attempted: true }\n",
+                                                  encoding="utf-8")
+        tri = ps.triaged_links("2026-12-02T0400Z-intel", NOW, work_root=root)
+        assert tri == {"x.example/a": "2026-12-01T2000Z-intel"}, tri
+        r = ps.assess({}, 24, NOW, {}, _feed(("A", "https://www.x.example/a/", "2026-12-01T20:00:00Z")), tri)
+        assert r["state"] == "quiet" and r["items"][0]["triaged_in"] == "2026-12-01T2000Z-intel", r
+        r = ps.assess({}, 24, NOW, {}, _feed(("A", "https://x.example/a", "2026-12-01T20:00:00Z"),
+                                             ("B", "https://x.example/b", "2026-12-01T21:00:00Z")), tri)
+        assert r["state"] == "new", r
+        text = ps.render_slice("S1", [{"id": "r1", "probe": r}], 24)
+        assert "1 unseen in-window item(s), 1 triaged and dropped by an earlier fire" in text, text
+        assert "x.example/b" in text and "x.example/a>" not in text, text
+    finally:
+        _sh.rmtree(root)
+
+
 def test_stale_feed():
     r = ps.assess({}, 24, NOW, {}, _feed(("Ancient", "https://x.example/z", "2026-08-01T00:00:00Z")))
     assert r["state"] == "stale-feed" and r["newest"] == "2026-08-01", r

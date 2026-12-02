@@ -17,11 +17,15 @@ Two jobs that used to cost the main agent and the research agents many turns:
    a feed (`rss_url`, or `fetch_method: rss`) is read once, in parallel, with
    the bridge's `feed` reader. Items published inside that record's lookback
    are listed; an item whose link an entry already cites is marked
-   `seen_in`. The result decides what a research agent has to do:
-     new        in-window items not yet cited → in the agent's slice, with the
-                item list (the agent triages titles before drilling)
+   `seen_in`, and an item an earlier fire of the last two days already
+   triaged is marked `triaged_in` (v4.31: it sat in that fire's slice under
+   a record its agent attempted, and no entry cites it, so it was dropped).
+   The result decides what a research agent has to do:
+     new        in-window items neither cited nor triaged before → in the
+                agent's slice, with the item list (the agent triages titles
+                before drilling)
      quiet      feed read, nothing in-window (or every in-window item already
-                cited) → NOT handed to an agent; the probe's read is the
+                cited or triaged) → NOT handed to an agent; the probe's read is the
                 sweep and counts as attempted (run record `probe.quiet`)
      undated    feed read but its items carry no parseable date → slice
      failed     feed unreadable on both transports → rotation candidate
@@ -144,7 +148,69 @@ def probe_feed(feed_url: str, timeout: int = 45) -> dict:
         return {"error": "unparseable feed output"}
 
 
-def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict) -> dict:
+TRIAGE_MEMORY_HOURS = 48
+_RUN_DIR_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z-intel$")
+
+
+def _ledger_rows(path: Path) -> list:
+    text = path.read_text(encoding="utf-8")
+    try:
+        doc = cm.parse_yaml_subset(text)
+    except Exception:  # noqa: BLE001 — agents write full YAML at times
+        try:
+            import yaml  # noqa: PLC0415 — optional dependency
+            doc = yaml.safe_load(text)
+        except Exception:  # noqa: BLE001
+            return []
+    rows = doc.get("source_ledger") if isinstance(doc, dict) else None
+    return [r for r in rows or [] if isinstance(r, dict)]
+
+
+def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
+                  work_root: Path | None = None) -> dict:
+    """{normalised link: run id} for every probe item an earlier intel fire of
+    the last `hours` showed its agent (the first MAX_ITEMS unseen items of a
+    record in that fire's slice) under a record the agent's source ledger
+    marks attempted. Uncited today means that fire dropped it. A fire whose
+    agent left no findings file proves nothing and is skipped."""
+    base = work_root or (ROOT / "work")
+    out: dict = {}
+    if not base.is_dir():
+        return out
+    since = now - timedelta(hours=hours)
+    for d in sorted(base.iterdir()):
+        m = _RUN_DIR_RE.match(d.name)
+        if not m or d.name == run_id:
+            continue
+        when = datetime.strptime(f"{m.group(1)} {m.group(2)}{m.group(3)}", "%Y-%m-%d %H%M").replace(
+            tzinfo=timezone.utc)
+        if not since <= when < now:
+            continue
+        for sl in sorted(d.glob("slice.S*.json")):
+            dom = sl.name.split(".")[1]
+            findings = d / f"findings.{dom}.yaml"
+            if not findings.is_file():
+                continue
+            attempted = {str(r.get("id")) for r in _ledger_rows(findings) if r.get("attempted") is True}
+            try:
+                recs = json.loads(sl.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            if isinstance(recs, dict):  # older planners wrapped the list
+                recs = recs.get("records") or []
+            for rec in recs:
+                if not isinstance(rec, dict) or str(rec.get("id")) not in attempted:
+                    continue
+                items = [i for i in ((rec.get("probe") or {}).get("items") or [])
+                         if "seen_in" not in i and "triaged_in" not in i]
+                for i in items[:MAX_ITEMS]:
+                    if i.get("link"):
+                        out[_norm_url(i["link"])] = d.name
+    return out
+
+
+def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
+           triaged: dict | None = None) -> dict:
     if "error" in result:
         return {"state": "failed", "error": result["error"]}
     items = result.get("items") or []
@@ -180,16 +246,19 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict) -
             published = ts.strftime("%Y-%m-%dT%H:%MZ")
         row = {"title": " ".join((it.get("title") or "").split())[:200],
                "link": it.get("link"), "published": published}
-        hit = cited.get(_norm_url(it.get("link") or ""))
+        key = _norm_url(it.get("link") or "")
+        hit = cited.get(key)
         if hit:
             row["seen_in"] = hit
+        elif (triaged or {}).get(key):
+            row["triaged_in"] = triaged[key]
         fresh.append(row)
-    unseen = [r for r in fresh if "seen_in" not in r]
+    unseen = [r for r in fresh if "seen_in" not in r and "triaged_in" not in r]
     if unseen:
         return {"state": "new", "items": fresh, "via": result.get("method")}
     if (now - newest).days > STALE_FEED_DAYS and not fresh:
         return {"state": "stale-feed", "newest": newest.strftime("%Y-%m-%d")}
-    note = (f"{len(fresh)} in-window item(s), all already cited" if fresh
+    note = (f"{len(fresh)} in-window item(s), all already cited or triaged by an earlier fire" if fresh
             else f"newest item {newest.strftime('%Y-%m-%d')}")
     return {"state": "quiet", "note": note, "items": fresh} if fresh else {"state": "quiet", "note": note}
 
@@ -224,11 +293,12 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     probes: dict = {}
     if probe:
         cited = cited_urls()
+        triaged = triaged_links(run_id, now)
         targets = [(s, _feed_url(s)) for s in pool if _feed_url(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
             results = list(ex.map(lambda t: probe_feed(t[1]), targets))
         for (s, url), res in zip(targets, results):
-            probes[s["id"]] = {"feed": url, **assess(s, lookback[s["id"]], now, cited, res)}
+            probes[s["id"]] = {"feed": url, **assess(s, lookback[s["id"]], now, cited, res, triaged)}
 
     plan = {d: {"essential": [], "new": [], "rotation": [], "quiet": [], "excluded_recent": []}
             for d in DOMAINS}
@@ -289,7 +359,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
     About a third of the JSON, which stays on disk for the tools."""
     out = [f"# Slice {domain} — {len(recs)} records (window {window_hours} h). "
            "Every record needs a source_ledger row. `probe` lines are the feed items the "
-           "planner already read inside the record's lookback, unseen by any entry: triage "
+           "planner already read inside the record's lookback, cited by no entry and not "
+           "triaged by an earlier fire of the last two days: triage "
            "the titles first and drill only what can clear PD-11; a record whose items all "
            "fail the gate on their titles is attempted with zero items (say so in its row).", ""]
     for r in recs:
@@ -303,10 +374,13 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
         if pr:
             state = pr.get("state")
             if state in ("new", "undated", "quiet"):
-                items = [i for i in pr.get("items") or [] if "seen_in" not in i]
-                seen = len(pr.get("items") or []) - len(items)
+                all_items = pr.get("items") or []
+                items = [i for i in all_items if "seen_in" not in i and "triaged_in" not in i]
+                seen = sum(1 for i in all_items if "seen_in" in i)
+                tri = sum(1 for i in all_items if "triaged_in" in i)
                 out.append(f"probe: {state}, {len(items)} unseen in-window item(s)"
                            + (f", {seen} already cited" if seen else "")
+                           + (f", {tri} triaged and dropped by an earlier fire" if tri else "")
                            + (f" — {pr['note']}" if pr.get("note") else ""))
                 for i in items[:MAX_ITEMS]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
@@ -321,7 +395,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
             # item links (header names the fetch method), and a quiet record with
             # nothing unseen is not fetched at all.
             state = (pr or {}).get("state")
-            unseen = [i for i in (pr or {}).get("items") or [] if "seen_in" not in i]
+            unseen = [i for i in (pr or {}).get("items") or []
+                      if "seen_in" not in i and "triaged_in" not in i]
             keep = (0 if state == "quiet" and not unseen
                     else NOTES_READ_FEED if state in ("new", "undated", "quiet") else NOTES_SHOWN)
             if keep:

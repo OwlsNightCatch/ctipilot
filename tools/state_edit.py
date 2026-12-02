@@ -10,9 +10,11 @@ the prompts name: every command loads the file, changes only the records it
 names, and writes it back byte-identical everywhere else (the style is read
 from the file, never assumed).
 
-  cve <CVE-ID> --title T --source URL [--date YYYY-MM-DD]
-        add the record, or bump `last_seen` (and replace title/source only when
-        given and different). Prints `added` or `bumped`.
+  cve <CVE-ID> --title T --source URL [--date YYYY-MM-DD] [--replace]
+        add the record, or bump `last_seen`. An existing title or source is
+        kept unless --replace says the new one is better information (v4.31:
+        a bump that passed --title silently overwrote a curated title).
+        Prints `added` or `bumped`.
   cve-remove <CVE-ID>            drop an id that turned out invalid
   source <id> --set key=value [--set ...] [--note TEXT] [--date YYYY-MM-DD]
         set fields on one record (values parse as JSON when they can:
@@ -87,12 +89,17 @@ def cmd_cve(args) -> int:
             if rec.get("last_seen") != date and date > str(rec.get("last_seen") or ""):
                 rec["last_seen"] = date
                 changed.append("last_seen")
-            if args.title and args.title != rec.get("title"):
-                rec["title"] = args.title
-                changed.append("title")
-            if args.source and args.source != rec.get("primary_source_url"):
-                rec["primary_source_url"] = args.source
-                changed.append("primary_source_url")
+            kept = []
+            for key, new in (("title", args.title), ("primary_source_url", args.source)):
+                if not new or new == rec.get(key):
+                    continue
+                if rec.get(key) and not args.replace:
+                    kept.append(f"{key} {rec.get(key)!r}")
+                    continue
+                rec[key] = new
+                changed.append(key)
+            for k in kept:
+                print(f"kept {cid} {k} (pass --replace when the new value is better information)")
             if changed:
                 data["last_updated"] = _today()
                 dump(CVES, data, style)
@@ -204,6 +211,8 @@ def main(argv=None) -> int:
     p.add_argument("--title")
     p.add_argument("--source")
     p.add_argument("--date")
+    p.add_argument("--replace", action="store_true",
+                   help="replace an existing title/source with the given one")
     p = sub.add_parser("cve-remove")
     p.add_argument("cve_id")
     p = sub.add_parser("source")

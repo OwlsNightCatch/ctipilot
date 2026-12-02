@@ -341,30 +341,64 @@ CODE_CLASSES = {"F13": "attribution", "F14": "count", "F5": "uncited", "F18": "a
 CLASS_NAMES = tuple(TAG_RES) + ("uncited", "actions")
 
 
+def _finding_records(text: str) -> list[str]:
+    """The findings file's records as text blocks (one per top-level `- `)."""
+    blocks, cur = [], []
+    for line in text.splitlines():
+        if line.startswith("- ") and cur:
+            blocks.append("\n".join(cur))
+            cur = []
+        if line.strip():
+            cur.append(line)
+    if cur:
+        blocks.append("\n".join(cur))
+    return blocks
+
+
+def _advisory(block: str, code: str) -> bool:
+    """F11, `(low confidence)` and non-F4 `(pre-existing)` findings never make
+    a verdict NEEDS_FIXES, so they never widen the next pass either."""
+    m = re.search(r"^\s*summary:\s*[>|]?[-+]?\s*[\"']?\s*(.*)$", block, re.M)
+    summary = m.group(1) if m else ""
+    if m and not summary.strip():  # folded scalar: the text starts on the next line
+        rest = block[m.end():].lstrip("\n")
+        summary = rest.splitlines()[0].strip() if rest else ""
+    summary = summary.lstrip("\"' ")
+    return (code == "F11" or summary.startswith("(low confidence)")
+            or (summary.startswith("(pre-existing)") and code != "F4"))
+
+
 def _previous_defect_classes(work: Path, upto: int) -> list[str]:
     """Classes an earlier iteration of this run found defective, from two
     places: the finding codes that name a class (F13 attribution, F14 count,
     F5 uncited, F18 actions), and an explicit `class:` key the main agent
     adds to a finding when it remediates it (one of CLASS_NAMES). Classes
     only, never the findings: the next pass sweeps every claim of a class
-    cold."""
+    cold. v4.31: only findings that count. An advisory finding (F11,
+    `(low confidence)`, non-F4 `(pre-existing)`) and a remediation line the
+    main agent declined add no class: on 2026-12-02 they turned eight classes
+    into a sweep of 73 of 81 claims."""
     classes: set[str] = set()
     for n in range(1, upto):
         for path in sorted(work.glob(f"verification.iter{n}*.findings.yaml")):
             text = path.read_text(encoding="utf-8")
-            for code in re.findall(r"code:\s*[\"']?(F\d+)", text):
+            for block in _finding_records(text):
+                m = re.search(r"code:\s*[\"']?(F\d+)", block)
+                code = m.group(1) if m else ""
+                if not code or _advisory(block, code):
+                    continue
                 if code in CODE_CLASSES:
                     classes.add(CODE_CLASSES[code])
-            # a verifier may tag a finding with its claim class (`class: version`)
-            for cls in re.findall(r"\bclass:\s*[\"']?([a-z]+)", text):
-                if cls in CLASS_NAMES:
-                    classes.add(cls)
+                # a verifier may tag a finding with its claim class (`class: version`)
+                for cls in re.findall(r"\bclass:\s*[\"']?([a-z]+)", block):
+                    if cls in CLASS_NAMES:
+                        classes.add(cls)
         rem = work / f"remediation.iter{n}.txt"
         if rem.is_file():
             # `<finding no> | applied|declined|partial | <class> | <text>`
             for line in rem.read_text(encoding="utf-8").splitlines():
                 parts = [x.strip() for x in line.split("|")]
-                if len(parts) >= 4 and parts[2] in CLASS_NAMES:
+                if len(parts) >= 4 and parts[1] in ("applied", "partial") and parts[2] in CLASS_NAMES:
                     classes.add(parts[2])
     return sorted(classes)
 

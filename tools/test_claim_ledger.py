@@ -255,6 +255,24 @@ def test_finding_class_tag_feeds_sweep():
         assert cl._previous_defect_classes(work, 2) == ["version"]
 
 
+def test_advisory_findings_and_declined_fixes_add_no_class():
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        work = Path(d)
+        (work / "verification.iter1.findings.yaml").write_text(
+            "- code: F3\n  class: version\n  summary: \"the table says 7.4.2\"\n"
+            "- code: F3\n  class: date\n  summary: \"(low confidence) the page may say 2026-11-30\"\n"
+            "- code: F11\n  class: scope\n  summary: x\n"
+            "- code: F13\n  summary: >\n    (pre-existing) an overlap stated as attribution\n"
+            "- code: F4\n  class: count\n  summary: \"(pre-existing) no source gives 143\"\n",
+            encoding="utf-8")
+        (work / "remediation.iter1.txt").write_text(
+            "1 | applied | version | fixed\n2 | declined | fix | passage bears the claim out\n"
+            "3 | partial | revision | reworded\n", encoding="utf-8")
+        assert cl._previous_defect_classes(work, 2) == ["count", "revision", "version"], \
+            cl._previous_defect_classes(work, 2)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
