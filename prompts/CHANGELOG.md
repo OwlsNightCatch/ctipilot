@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.39 — 2026-12-02 (every verifier pass reads the fire's cached bodies)
+
+### Why
+
+The operator asked for verification that does not fetch every source again at the same or better quality. The first pass and every confirmation pass fetched each cited page fresh and printed up to 15,000 characters of it, although the fire's shared cache already holds the exact text the composer read and the scope rows already point at the passage. In the last four fires' first-pass scopes, 218 of 236 claims (92 %) and 31 of 39 cited pages (about 80 %) sat on pages publishers rarely revise (news reports, research posts), where a copy fetched an hour later is usually the same text. A cold reader's independence is its own empty context, not a new download.
+
+### What changed
+
+- **`claim_ledger.py`:** every role marks a claim `fetch: cache` unless it sits on a living advisory page (vendor, CERT, KB and other pages publishers revise, the existing `LIVING_RE`), a fix changed it, or its page is in nobody's cache. The scope info reports `fresh_pages` next to `cached_pages`.
+- **`cti-verification.md`:** a `fetch: cache` row is read from the cache in every pass, the confirmation included, by grepping the passage and reading around it as far as the claim needs. New rule: a cached copy never carries a finding on its own, so a body that lacks the passage, or is a banner, consent wall, shell or truncated table, is read fresh before any finding rests on it.
+- **`cti-run.md`:** the pass table and hard invariant 11 say each claim is read against its cited page in that pass (the fire's cached body, fetched fresh for living advisories, changed claims and uncached pages). `verification.md`, `CLAUDE.md` and `docs/architecture.md` say the same.
+
+### What stays
+
+Every pass still answers for its whole scope, the first and every confirmation over every claim, by a fresh cold verifier. The double-CLEAN gate, the 8-iteration cap, confirm-before-reverse and "every fact is confirmed against a page read in this iteration, never from memory" are unchanged. Living advisories, where an hour can change a fixed version or an exploitation status, are still fetched fresh in every pass, and the weekly audit's truth passes re-read published entries against fresh pages.
+
+---
+
 ## 4.38 — 2026-12-02 (news-search leads resolve to the publisher's own URL)
 
 ### Why

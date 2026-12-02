@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.38: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.39: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, **fired on an operator-chosen cadence**: several times a day, once a day, or anything else. The operator tunes the schedule at will and the prompt is cadence-agnostic and self-healing (the window is always derived from the gap to the last run, PD-7). The main agent composes entries and owns the publishing chain. Parallel research and cold-reader verification are delegated to sub-agents defined under [`.claude/agents/`](../.claude/agents/). Main agent and sub-agents may run on different models: every agent self-identifies (§ Self-identification).
 >
@@ -627,9 +627,9 @@ python3 tools/claim_ledger.py "$RUN_ID" --iteration <N> --role <first|post-fix|c
 
 | Role | When | Scope | Page reads |
 |---|---|---|---|
-| `first` | iteration 1 | every claim | fresh fetch |
+| `first` | iteration 1 | every claim | the fire's cached bodies (the text the composer read), fresh only for living advisory pages and pages nobody cached |
 | `post-fix` | after a NEEDS_FIXES | the claims the fix changed, the other claims on the same surface of every remediated entry plus its title, headline, summary and immediate action, every claim in a defect class earlier passes found (the class sweep), and a seeded 25% of the rest | the fetcher's cache, fresh only for changed claims and living advisory pages (vendor, CERT, KB pages that publishers revise) |
-| `confirmation` | after a CLEAN | every claim, cold | fresh fetch |
+| `confirmation` | after a CLEAN | every claim, cold | as `first`, plus fresh reads for the claims a fix changed |
 
 The scope file (`work/<run-id>/scope.iter<N>.yaml`, or `scope.iter<N>.s1.yaml … sK` when sharded) gives each claim its tags, why it is in scope, whether to read the cached body or fetch fresh, and up to two pre-located passages as pointers (a passage is where to look, never the verdict). **Shard** a pass whose scope exceeds about 150 claims into 2 shards (3 above about 300): shards split by entry, so every entry is read whole by one verifier, run in parallel (several `Agent` calls in one message), and together are one iteration. The verifier writes `verification.iter<N>[.sK].md`, `.findings.yaml` and `.claims.yaml` (one verdict row per claim in its scope). **A pass that left in-scope claims unanswered is incomplete and its CLEAN never counts**: re-spawn the same role on the missing claim ids (it counts as an iteration).
 
@@ -834,7 +834,7 @@ The agent has full authority to modify this prompt, the source list, documentati
 8. No workflow-internal language in published content.
 9. Publishing chain: feature-branch-only push → auto-merge promotes → Phase 7 verification. No direct pushes to main.
 10. Phase 5.5 mechanical gate (`python3 tools/check_run.py` exits 0) before Phase 5.7 and between fix iterations.
-11. Phase 5.7 verification loop (≤8 iterations, double-CLEAN publish gate: two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, each pass complete over its scope, iteration 1 and every confirmation over every claim with fresh reads, follow-up sub-agents scoped to the findings, the iteration cap is the fail-open termination guarantee, not the goal).
+11. Phase 5.7 verification loop (≤8 iterations, double-CLEAN publish gate: two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, each pass complete over its scope, iteration 1 and every confirmation over every claim, each claim read against its cited page in that pass (the fire's cached body, fetched fresh for living advisories, changed claims and uncached pages), follow-up sub-agents scoped to the findings, the iteration cap is the fail-open termination guarantee, not the goal).
 12. Entry frontmatter is the complete metadata contract (docs/pipeline.md). Taxonomy values from `site/taxonomy.yaml`. Entity keys from `entities/registry.yaml`.
 13. Strict CSP + vendored-library integrity in the site build.
 14. CISA + NCSC.ch every run through their working readers (`cisa-kev`, `cisa csaf-recent`, `ncsc-csh` on the bridge, `WebFetch` for the cisa.gov pages the container is walled out of, v4.18). Never let 403/429 go unmitigated.

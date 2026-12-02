@@ -485,9 +485,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   `dispose` (`retros/dispositions/<by>.yaml`).
 - [`tools/claim_ledger.py`](../tools/claim_ledger.py) — Phase 5.7 helper:
   writes the exact claim scope each verifier pass answers for
-  (`first` and `confirmation`: every claim, fresh reads; `post-fix`:
-  changed claims, remediated surfaces, earlier defect classes and a seeded
-  quarter, from cached bodies), shards it by entry when large, and
+  (`first` and `confirmation`: every claim; `post-fix`: changed claims,
+  remediated surfaces, earlier defect classes and a seeded quarter; since
+  v4.39 every pass reads the fire's cached bodies, fresh only for living
+  advisories, changed claims and uncached pages), shards it by entry when
+  large, and
   reports coverage so an incomplete pass's CLEAN never counts.
 - [`tools/run_record.py`](../tools/run_record.py) — run-record plumbing:
   `facts` / `fill` generate counts, clocks and the generated meta-claims,
@@ -772,9 +774,10 @@ entries.
  │ Phase 5.7 — verifier loop (≤8 iterations)           │
  │  every iter: cti-verification (sonnet), fresh;      │
  │    scope = claim_ledger.py file for the role:       │
- │    first/confirmation: every claim, fresh reads;    │
+ │    first/confirmation: every claim;                 │
  │    post-fix: changed claims + earlier defect        │
- │    classes + seeded quarter, from cached bodies     │
+ │    classes + seeded quarter; all from cached bodies │
+ │    (fresh: living advisories, changed, uncached)    │
  │  run: this run's new + updated entries + record     │
  │  NEEDS_FIXES → remediate (incl. dropping entries)   │
  │    → re-run check_run.py → fresh re-spawn           │

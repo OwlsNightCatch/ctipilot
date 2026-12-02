@@ -437,11 +437,13 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
                 work: Path, sample: float = 0.25, classes: list[str] | None = None,
                 root: Path = ROOT) -> tuple[list[dict], dict]:
     """The exact claim set a verifier pass answers for, with tags, a fetch
-    mode and pre-located passages. first / confirmation: every claim, fresh
-    fetch. post-fix: changed claims, the other claims of every entry a
-    changed claim sits in, every claim of a class an earlier pass found
-    defective, and a seeded random share of the rest; cached bodies, a
-    fresh fetch only for changed claims and living advisories."""
+    mode and pre-located passages. first / confirmation: every claim.
+    post-fix: changed claims, the other claims of every entry a changed
+    claim sits in, every claim of a class an earlier pass found defective,
+    and a seeded random share of the rest. Every role reads the fire's
+    cached bodies (the text the composer read) and fetches fresh only for a
+    living advisory, a claim a fix changed, or a page nobody cached (v4.39:
+    a cold reader's independence is its own context, not a new download)."""
     import random  # noqa: PLC0415
     for c in claims:
         c["tags"] = tags(c["text"])
@@ -480,19 +482,24 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             why[c["why"]] = why.get(c["why"], 0) + 1
         info["why"] = why
     page_cache: dict[str, str | None] = {}
+    fresh_pages: set[str] = set()
     for c in scope:
-        fresh = role in ("first", "confirmation") or iteration == 1 \
-            or c["claim_id"] in changed_ids or any(LIVING_RE.search(u) for u in c["urls"])
-        c["fetch"] = "fresh" if fresh else "cache"
-        found = []
-        for u in c["urls"][:2]:
+        for u in c["urls"]:
             if u not in page_cache:
                 page_cache[u] = _cache_text(u, run_id, root)
+        fresh = c["claim_id"] in changed_ids or any(
+            LIVING_RE.search(u) or not page_cache.get(u) for u in c["urls"])
+        c["fetch"] = "fresh" if fresh else "cache"
+        if fresh:
+            fresh_pages.update(c["urls"])
+        found = []
+        for u in c["urls"][:2]:
             found += [f"{u} :: {p}" for p in passages(c["text"], page_cache[u] or "")]
         if found:
             c["passages"] = found[:2]
     info["cached_pages"] = sum(1 for v in page_cache.values() if v)
     info["cited_pages"] = len(page_cache)
+    info["fresh_pages"] = len(fresh_pages)
     return scope, info
 
 

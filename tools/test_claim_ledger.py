@@ -233,9 +233,19 @@ def test_post_fix_scope_and_shards():
         again, _ = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                   role="post-fix", work=work, sample=0.25, root=root)
         assert [c["claim_id"] for c in again] == [c["claim_id"] for c in scope], "seed not stable"
-        full, _ = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
-                                 role="confirmation", work=work, root=root)
-        assert len(full) == len(new) and all(c["fetch"] == "fresh" for c in full)
+        full, finfo = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
+                                     role="confirmation", work=work, root=root)
+        assert len(full) == len(new)
+        # v4.39: a cold pass reads the cached body; fresh only for what changed,
+        # a living advisory, or a page nobody cached
+        mode = {c["claim_id"]: c["fetch"] for c in full}
+        assert mode["c" * 10] == "cache" and mode["e" * 10] == "fresh", mode
+        assert finfo["fresh_pages"] == 1 and finfo["cached_pages"] == 1, finfo
+        living = [_claim("f" * 10, "E5", "body", "Fixed in 9.1.", ["https://vendor.example/security/advisory/x"]),
+                  _claim("g" * 10, "E5", "body", "Seen in the wild.", ["https://news.example/uncached"])]
+        first, _ = cl.build_scope(living + [dict(new[2])], run_id=run, iteration=1, role="first",
+                                  work=work, root=root)
+        assert [c["fetch"] for c in first] == ["fresh", "fresh", "cache"], first
         parts = cl.shard(full, 2)
         assert sum(len(p) for p in parts) == len(full)
         for p in parts:
