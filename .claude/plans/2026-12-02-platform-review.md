@@ -112,10 +112,10 @@ Decided design:
 - Canonical phrasing for publisher revisions, dates, scope words; settled
   F5-vs-advisory rule for an uncited cves[].cvss.
 - Verifier writes no scratch outside work/<run-id>/.
-- [ ] `.claude/agents/cti-verification.md` rewrite (scope file input, shards,
+- [x] `.claude/agents/cti-verification.md` rewrite (scope file input, shards,
       passages, cache, refresh, class sweep, rubric additions, slimmer).
 - [ ] `prompts/cti-run.md` Phase 5.7 rewrite.
-- [ ] `prompts/verification.md` alignment (check what it is first).
+- [x] `prompts/verification.md` alignment (check what it is first).
 - [ ] `prompts/quality-audit.md` verifier references + confirm-before-reverse.
 
 ### W3 Prompt slimming and phase changes (v4.26, one versioned unit)
@@ -207,8 +207,8 @@ Decided design:
 - [x] Phase 6 / 7
 - [x] Quality gates / Output / META
 - [x] cti-research.md (48.8k chars from 97k; claims: rows, DR helpers, news-search, coverage_lookup entity)
-- [ ] cti-verification.md
-- [ ] verification.md
+- [x] cti-verification.md (36.6k from 44.6k; scope file, roles, shards, passages as pointers, canonical phrasing, F5 cvss, low confidence advisory, class tag)
+- [x] verification.md (CVE owner rule, gate checklist, Phase 5.7 summary, PD-7 (e))
 - [ ] quality-audit.md
   - quality-audit.md notes: line ~20 cites guard #12 (check new numbering), line ~116 dedup paths incl registry.yaml (now coverage_lookup), guard #9 at line 32 is now #8.
 - [ ] CHANGELOG + banners + compose --check

@@ -355,6 +355,10 @@ def _previous_defect_classes(work: Path, upto: int) -> list[str]:
             for code in re.findall(r"code:\s*[\"']?(F\d+)", text):
                 if code in CODE_CLASSES:
                     classes.add(CODE_CLASSES[code])
+            # a verifier may tag a finding with its claim class (`class: version`)
+            for cls in re.findall(r"\bclass:\s*[\"']?([a-z]+)", text):
+                if cls in CLASS_NAMES:
+                    classes.add(cls)
         rem = work / f"remediation.iter{n}.txt"
         if rem.is_file():
             # `<finding no> | applied|declined|partial | <class> | <text>`
