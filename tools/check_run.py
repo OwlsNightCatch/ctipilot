@@ -2335,7 +2335,10 @@ _JS_RENDERED_HOSTS = {"wid.cert-bund.de", "advisories.ncsc.nl", "msrc.microsoft.
                       "security-hub.ncsc.admin.ch", "psirt.global.sonicwall.com",
                       # EUVD is an Angular app; git.kernel.org and lore.kernel.org
                       # answer with an Anubis proof-of-work page (2026-09-29 triage).
-                      "euvd.enisa.europa.eu", "git.kernel.org", "lore.kernel.org"}
+                      "euvd.enisa.europa.eu", "git.kernel.org", "lore.kernel.org",
+                      # Salesforce support portals: 600 to 740 K of markup and no
+                      # text to every transport, WebFetch included (2026-12-02).
+                      "my.f5.com", "supportportal.juniper.net"}
 
 
 # Bot-challenge interstitials served in place of the cited page. They clear the
