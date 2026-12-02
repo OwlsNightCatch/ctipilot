@@ -485,7 +485,8 @@ def cmd_init(args) -> int:
           "window_hours": _num(args.window_hours), "gap_hours": _num(args.gap_hours),
           "entries_published": 0, "entries_updated": 0, "updated_entry_ids": [],
           "deep_dive": None, "sub_agents": {}, "fetch_failures": [], "bridge_uses": [],
-          "sources_changed": [], "entities_added": [], "entries_dropped_by_verification": 0}
+          "sources_changed": [], "entities_added": [], "entries_dropped_by_verification": 0,
+          "publish_status": "pending", "publish_checked_at": None, "publish_note": None}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("---\n" + cm.dump_yaml_subset(fm) + "---\n" + SKELETON_BODY, encoding="utf-8")
     stamp = WORK / args.run_id / "main.started_at"

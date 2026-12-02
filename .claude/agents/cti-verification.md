@@ -182,6 +182,7 @@ Quote the model line the harness injects into your own system prompt (`You are p
 
 - **First action**, before any read: `date -u +"%Y-%m-%dT%H:%M:%SZ" | tee work/<run-id>/verify.<tag>.started_at`.
 - **Order** so the most consequential checks finish first: every vulnerability entry's primary, every critical and high entry, every changelog section and deep-dive citation, then the rest.
+- **Batch the reads of independent claims (v4.45).** Every call re-reads your whole context: the 2026-12-02 16:11Z verifiers made 63 and 70 calls, nearly all with a single tool. Grep the passages of several claims in one `Bash` call (each `grep` bounded with `-m` or `-C`, a header line per claim), and put independent reads in one message. A claim whose verdict needs the previous read's result stays on its own.
 - **Write verdict rows as you go** to `work/<run-id>/verification.<tag>.claims.yaml` (they double as progress), and after each entry append `<UTC> <entry-id> <findings so far>` to `work/<run-id>/verify.<tag>.progress`. Sixty minutes with no write and no return is treated as a stall.
 - **No time limit, no sampling inside your scope.** A large scope simply takes longer. **Nobody answers questions mid-pass**: the brief is the whole brief. Finish, write the files, return.
 - **Last action** before the return: `date -u +"%Y-%m-%dT%H:%M:%SZ" | tee work/<run-id>/verify.<tag>.ended_at`.

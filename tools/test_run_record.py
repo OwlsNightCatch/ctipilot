@@ -292,6 +292,7 @@ def test_init_writes_a_skeleton_the_other_commands_fill():
         assert rec["window_hours"] == 24 and rec["gap_hours"] in (11.2, 11.3), rec
         assert rec["sub_agents"] in ({}, None) and rec["updated_entry_ids"] in ([], None), rec
         assert rec["started"] == "2026-12-04T03:55:10Z" and rec["model_id"] == "claude-sonnet-5-5"
+        assert rec["publish_status"] == "pending" and rec["publish_note"] is None, rec
         assert (sb.root / "work" / run / "main.started_at").read_text().strip() == "2026-12-04T03:55:10Z"
         assert rr.main(args) == 2, "an existing record is never overwritten"
         rr.set_subagent(run, "S1", {"model": "Sonnet 5.5"})

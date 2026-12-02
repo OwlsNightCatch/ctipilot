@@ -4,6 +4,27 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.45 — 2026-12-02 (fewer calls, smaller prompt reads, measured cost: tools write the run record skeleton and the verifier brief, sub-agents batch their reads, the audit reads cti-run.md in two parts, every fire measures its own token use)
+
+### Why
+
+Two measurements and one validation fire. The 2026-12-02 16:11Z fire's four researchers made 63 to 120 calls each, three in four with a single tool, and the two verifiers 63 and 70, nearly all single-tool: every call re-reads the agent's whole context, and their last calls re-read 230 K to 320 K tokens. The 2026-11-29 audit cost $175: its Opus main agent made 422 calls at 419 K tokens on average, and its whole-file read of `cti-run.md` (72 K tokens, most of it the intel-only Phases 0 to 3) was re-read about 350 times, 14 % of the main agent's tokens. The 18:23Z validation fire read the previous fire's run record and verifier brief to learn their shape, because the prompt describes both in prose, and moved a retitled entry to a `-2` path because the path helper counted the entry's own file as a clash. Finally, the retrospective told every fire its token use was invisible and asked for an estimate, while Claude Code keeps every agent's transcript, with each call's exact usage, in the container.
+
+### What changed
+
+- **`tools/run_record.py init` (new, with a test).** Writes the run-record skeleton with every frontmatter key in its place: `prompt_version` from the banner of the prompt the fire runs, the counters at zero, `sub_agents: {}`, `publish_status: pending` and the notes heading. It refuses to overwrite an existing record. `cti-run.md` Phase 1 calls it instead of describing the keys, Phase 5 lists only the keys the agent still writes by hand, `entry-template.md` names it, and the audit calls it before its `subagent` and `fill` steps.
+- **`tools/claim_ledger.py --role` writes the verifier brief.** `work/<run-id>/spawn.verify.iter<N>[.sK].md` with the run id, iteration and role, scope and output files, the shard's new and updated entries with their records' fields, the run record, the last logged gate's page-check lines and, for a post-fix pass, an empty `## Deltas` block. The main agent adds the deltas and any note the gate cannot give. An existing brief is never overwritten. Phase 5.7 § Spawn says so.
+- **`tools/session_usage.py` (new, with a test).** Reads the session's transcripts (main agent and every sub-agent) and reports per agent the API calls, single-tool share, prefix, peak context, cache reads and writes, output and an estimated cost. `publish_run.py close` writes `work/<run-id>/usage.json`, the retrospective's facts carry it as `facts.usage`, and `retro.py digest` prints one measured cost line per fire. The retrospective paragraph now points the cost sections at those numbers, and the audit's telemetry step reads the cost trend.
+- **`entry_record.py path --current <its path>`.** A retitled unpublished entry's own file is no clash, so an unchanged slug keeps its path. The Phase 4 gate-pitfall line uses it.
+- **`cti-research.md` rule 9 and a `cti-verification.md` working-rhythm rule.** Independent reads go together: several tool calls in one message, or up to four bounded reads or greps chained in one `Bash` call. A listing or a set of probe items is triaged in one pass and the ones that matter are drilled together. A read whose result decides the next step stays on its own.
+- **`quality-audit.md`: `cti-run.md` in two parts.** Before Phase 0 the top through `## Execution environment`, Phase 0 step 0 and Phases 4 and 5. At Phase 5.5 the rest. Phases 1 to 3 only where the audit points at them.
+
+### What stays
+
+Every claim is still checked against a page read in the fire, the research ledger still needs a row per record, and the verifier still answers for every claim in its scope: the brief changes who writes it, not what the pass checks. The batching rules change how many calls the same reads take, not which reads happen. The audit still reads every part of `cti-run.md` it builds on. The cost figure is an estimate from a fitted price table, and the operator's usage report (`retro.py usage`) stays authoritative where attached.
+
+---
+
 ## 4.44 — 2026-12-02 (the close-out in three calls: `tools/publish_run.py`)
 
 ### Why

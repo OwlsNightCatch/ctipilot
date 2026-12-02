@@ -304,7 +304,8 @@ record's `updated_entry_ids[]` and counts it in `entries_updated`.
 
 ## Run-record skeleton
 
-`runs/<YYYY-MM-DD>/<run-id>.md` — frontmatter telemetry per
+`runs/<YYYY-MM-DD>/<run-id>.md`, written by `run_record.py init` (the command is in `cti-run.md` Phase 1)
+(v4.45: every key in its place). Frontmatter telemetry per
 [`docs/pipeline.md`](../docs/pipeline.md) § Run records (schema, run_id,
 kind, timing, models, window/gap hours, entry counters — `entries_published`
 for new files, `entries_updated` + `updated_entry_ids[]` for the entries this

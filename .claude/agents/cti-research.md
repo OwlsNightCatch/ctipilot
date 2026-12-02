@@ -110,6 +110,7 @@ Rules that hold across hosts:
 6. **When traversal fails** (no links, teaser-only feed, no references), say so in your return: silent loss of the citation chain turns a finding into a dead end.
 7. **Cross-host redirects** come back from `WebFetch` as a notice: re-call it with the new URL, or use `url`, which follows redirects.
 8. **An output the harness saved as too large is grepped, never read whole.** A command that prints more than the console holds is saved to a file with a preview: `grep` that file or read the lines you need. Every line you print is re-read on each of your later calls, so pull passages, not pages.
+9. **Every call re-reads your whole context, so make each one count (v4.45).** On the 2026-12-02 16:11Z fire the four researchers made 63 to 120 calls each, three in four with a single tool, and their last calls re-read 230 K to 320 K tokens each. Reads that do not depend on each other go together: several tool calls in one message, or up to four `fetch_source.py` reads (each with `--max-chars`), greps or lookups chained in one `Bash` call. Triage a listing or the probe items in one pass and drill the ones that matter together, rather than one item per call. A read whose result decides the next step stays on its own.
 
 ### `WebFetch`: ALWAYS request outbound links
 
