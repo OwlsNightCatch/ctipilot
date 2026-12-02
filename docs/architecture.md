@@ -489,6 +489,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   Since v4.42 the watched pages include the distributions' per-CVE pages
   (Red Hat, Ubuntu, SUSE, the Debian tracker), and a page where almost no
   line survives (a new layout or reader) is re-seeded, not reported.
+  Since v4.53 a GitHub advisory read without GitHub's API record is kept
+  out of the comparison (partial), and since v4.54 cited NCSC.ch hub posts
+  are watched through their API record, with multi-line JSON fields
+  compared line by line.
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses
@@ -513,7 +517,21 @@ every edit is recorded in the run record's `sources_changed[]`.
   advisories, changed claims and uncached pages), shards it by entry (v4.48:
   one shard per about 40 claims, at most four), writes each shard's brief
   with its own post-fix deltas, and
-  reports coverage so an incomplete pass's CLEAN never counts.
+  reports coverage so an incomplete pass's CLEAN never counts. Since v4.53
+  the scope groups its claims by cited page (`pages:`), so a verifier reads
+  each page once.
+- [`tools/findings_close.py`](../tools/findings_close.py) — Phase 1 helper
+  (v4.55): a research agent closes its sweep with one call, which checks
+  every claim passage and evidence quote against the fire's cached bodies
+  (the gate's letters-and-digits comparison), the ledger against the slice
+  and the findings file's shape, then stamps `<name>.ended_at` and the
+  file's clock fields and prints the compact return. A gap writes nothing.
+- [`tools/verify_close.py`](../tools/verify_close.py) — Phase 5.7 helper
+  (v4.53): a verifier pass writes its per-claim verdicts, findings and notes
+  as YAML and closes with one call, which checks every claim in scope has a
+  verdict row and every failing verdict a finding, stamps `ended_at`, renders
+  `verification.<tag>.md` with ingest's counts and prints the return block.
+  A gap writes nothing.
 - [`tools/run_record.py`](../tools/run_record.py) — run-record plumbing:
   `facts` / `fill` generate counts, clocks and the generated meta-claims,
   `subagent` records each spawn, `verification ingest|render` turns the

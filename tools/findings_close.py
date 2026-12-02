@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Close a research agent's sweep in one call (v4.55).
+
+    python3 tools/findings_close.py <run-id> <name> [--check]
+
+<name> is the agent's domain id (S1, S2, G1, DR1, ...). The tool reads, under
+work/<run-id>/:
+
+  findings.<name>.yaml   the agent's findings (items, source_ledger, retro, ...)
+  slice.<name>.json      the slice records each needing a ledger row (if any)
+  <name>.started_at      the agent's first stamp
+  quote-bodies/          the fire's body cache
+
+It checks that the findings file parses and carries `items`, `source_ledger`
+and `retro`, that every slice record has a ledger row, and that every
+`claims:` passage and `evidence` quote is on the cached body of the page it
+names (the gate's letters-and-digits comparison, so whitespace, quotes and
+markup never matter, while a changed, dropped or spliced word does). A page
+with no cached body (a `WebFetch` read) is listed for a check by hand, never
+a gap. On a gap it prints each one and exits 1 without writing anything: fix
+the file and run it again. Otherwise it stamps <name>.ended_at, writes
+started_at, ended_at and duration_seconds into the findings file, appends the
+close to <name>.progress and prints the compact return, which the agent
+returns verbatim. `--check` prints the same result and writes nothing.
+
+The gate trusts every URL the fire's body cache holds, so url-liveness rows
+are needed only for pages read through `WebFetch`, which this tool lists.
+
+Why: on the 2026-12-02 20:49Z fire each research agent closed in 3 to 5 calls
+at 140K to 223K context (a hand-written quote-check script, liveness appends
+for cached pages, a YAML load, a typo fix, the ended_at stamp), 12 to 20 per
+cent of its cache reads.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+ROOT = TOOLS.parent
+sys.path.insert(0, str(TOOLS))
+
+_NAME_RE = re.compile(r"^(?:S\d|G\d|DR\d+)$")
+_MIN_SKELETON = 12
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _skeleton(text: str) -> str:
+    import check_run  # the gate's own comparison form
+    return check_run._quote_skeleton(text)
+
+
+_MODES = {"html": "html", "url": "html", "extract": "extract", "jina": "extract", "pdf": "pdf"}
+
+
+def _bodies(work: Path, url: str) -> list[str]:
+    """Skeletons of every cached body of a URL (any mode, its trailing-slash
+    twin included), each reduced to prose the way the gate's page checks
+    reduce it (raw HTML stripped, markdown link targets folded, a challenge
+    page or an image-only PDF dropped)."""
+    import check_run
+    import fetch_source
+    out = []
+    for u in dict.fromkeys([url, url.rstrip("/"), url.rstrip("/") + "/"]):
+        key = fetch_source.body_cache_path(u, "x", work.name).name[:-len(".x.txt")]
+        for path in sorted((work / "quote-bodies").glob(f"{key}.*.txt")):
+            mode = _MODES.get(path.name.split(".")[-2], "extract")
+            text = check_run._page_text(path.read_text(encoding="utf-8", errors="replace"), mode)
+            if text:
+                out.append(_skeleton(text))
+    return out
+
+
+def _on_page(skel: str, bodies: list[str], url: str) -> bool:
+    if any(skel in b for b in bodies):
+        return True
+    if url.lower().split("?")[0].endswith(".pdf"):  # digit glyphs some PDF fonts lose
+        nodigit = "".join(c for c in skel if not c.isdigit())
+        return any(nodigit in "".join(c for c in b if not c.isdigit()) for b in bodies)
+    return False
+
+
+def _quotes(items: list[dict]) -> list[tuple[str, str, str]]:
+    """(where, url, text) for every claims passage and evidence quote."""
+    out = []
+    for i, it in enumerate(items, 1):
+        title = str(it.get("title") or "")[:60]
+        for k, c in enumerate(it.get("claims") or [], 1):
+            if isinstance(c, dict) and c.get("passage"):
+                out.append((f"item {i} ({title}) claim {k}", str(c.get("source_url") or ""), str(c["passage"])))
+        for k, ev in enumerate(it.get("evidence") or [], 1):
+            if isinstance(ev, dict) and (ev.get("original") or ev.get("quote")):
+                out.append((f"item {i} ({title}) evidence {k}", str(ev.get("source_url") or ev.get("url") or ""),
+                            str(ev.get("original") or ev.get("quote"))))
+    return out
+
+
+def _slices(work: Path, name: str) -> list[Path]:
+    """The slice twins the agent answers for: its own (S1 to S4), else the
+    ones its brief names (an audit re-sweep: G2 takes slice.S2 and slice.S4)."""
+    own = work / f"slice.{name}.json"
+    if own.is_file():
+        return [own]
+    brief = work / f"spawn.{name}.md"
+    names = re.findall(r"slice\.(S\d)\.md", brief.read_text(encoding="utf-8")) if brief.is_file() else []
+    return [p for p in (work / f"slice.{n}.json" for n in dict.fromkeys(names)) if p.is_file()]
+
+
+def check(work: Path, name: str) -> tuple[list[str], dict]:
+    problems: list[str] = []
+    path = work / f"findings.{name}.yaml"
+    if not path.is_file():
+        return [f"{path.name}: missing (write it first, an empty items list when nothing was kept)"], {}
+    import yaml
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        return [f"{path.name}: does not parse as YAML ({' '.join(str(exc).split())[:240]})"], {}
+    if not isinstance(doc, dict):
+        return [f"{path.name}: the top level is not a mapping"], {}
+    items = doc.get("items")
+    if not isinstance(items, list):
+        problems.append("items: missing (a list, [] when nothing was kept)")
+        items = []
+    items = [it for it in items if isinstance(it, dict)]
+    ledger = [r for r in doc.get("source_ledger") or [] if isinstance(r, dict)]
+    if not isinstance(doc.get("retro"), dict):
+        problems.append("retro: missing (friction, cost, suggestion: one or two lines each)")
+    for i, it in enumerate(items, 1):
+        if not it.get("sources"):
+            problems.append(f"item {i} ({str(it.get('title') or '')[:60]}): no sources")
+    slice_ids: list[str] = []
+    for sj in _slices(work, name):
+        try:
+            slice_ids += [str(r.get("id")) for r in json.loads(sj.read_text(encoding="utf-8")) if isinstance(r, dict)]
+        except ValueError:
+            continue
+    slice_ids = list(dict.fromkeys(slice_ids))
+    have = {str(r.get("id")) for r in ledger}
+    for sid in [s for s in slice_ids if s not in have]:
+        problems.append(f"source_ledger: no row for slice record {sid}")
+    found, by_hand = 0, []
+    for where, url, text in _quotes(items):
+        skel = _skeleton(text)
+        if len(skel) < _MIN_SKELETON:
+            continue
+        if not url:
+            problems.append(f"{where}: no source_url")
+            continue
+        if url.startswith("http"):
+            bodies = _bodies(work, url)
+        else:  # a closed-source drop file (S5 intake): compared as plain text
+            local = (ROOT / url).resolve()
+            ok_path = local.is_file() and ROOT.resolve() in local.parents
+            bodies = [_skeleton(local.read_text(encoding="utf-8", errors="replace"))] if ok_path else []
+        if not bodies:
+            by_hand.append(url)
+            continue
+        if _on_page(skel, bodies, url):
+            found += 1
+        else:
+            short = " ".join(text.split())
+            problems.append(f"{where}: not on the cached page {url}: \"{short[:140]}\"")
+    return problems, {"doc": doc, "items": items, "ledger": ledger, "slice_ids": slice_ids,
+                      "found": found, "by_hand": sorted(set(by_hand))}
+
+
+def _stamp_yaml(path: Path, fields: dict[str, str]) -> None:
+    """Set top-level scalar lines in place (after run_id when absent),
+    keeping the rest of the file as the agent wrote it."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    heads = ("domain:", "run_id:", "started_at:", "ended_at:", "duration_seconds:")
+    for key, value in fields.items():
+        at = next((i for i, ln in enumerate(lines) if ln.startswith(f"{key}:")), None)
+        if at is not None:
+            lines[at] = f"{key}: {value}"
+        else:
+            after = max([i for i, ln in enumerate(lines) if ln.startswith(heads)] + [-1])
+            lines.insert(after + 1, f"{key}: {value}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _duration(start: str, end: str) -> str:
+    try:
+        a = datetime.strptime(start, "%Y-%m-%dT%H:%M:%SZ")
+        b = datetime.strptime(end, "%Y-%m-%dT%H:%M:%SZ")
+        return str(int((b - a).total_seconds()))
+    except ValueError:
+        return "unknown"
+
+
+def report(run_id: str, name: str, d: dict, started: str, ended: str) -> list[str]:
+    doc, items, ledger = d["doc"], d["items"], d["ledger"]
+    model, mid = str(doc.get("model") or "").strip(), str(doc.get("model_id") or "").strip()
+    model_line = f"**Model:** {model or 'unknown'}" + (f" (`{mid}`)" if mid else "")
+    tel = doc.get("self_telemetry") if isinstance(doc.get("self_telemetry"), dict) else {}
+    tel_line = " · ".join(f"{k}={tel.get(k, 'unknown')}" for k in ("webfetch_calls", "websearch_calls", "bridge_fetches"))
+    rows = [r for r in ledger if not d["slice_ids"] or str(r.get("id")) in d["slice_ids"]]
+    attempted = [r for r in rows if r.get("attempted") is True]
+    not_att = [str(r.get("id")) for r in rows if r.get("attempted") is not True]
+    total = len(d["slice_ids"]) or len(rows)
+    extra = len(ledger) - len(rows)
+    out = [model_line,
+           f"**Timestamps:** started_at={started} · ended_at={ended} · duration_seconds={_duration(started, ended)}",
+           f"**Self-telemetry:** {tel_line}",
+           f"**Findings:** {len(items)} items written to work/{run_id}/findings.{name}.yaml",
+           f"**Source ledger:** {len(attempted)} of {total} slice records attempted"
+           + (f" (not attempted: {', '.join(not_att)})" if not_att else "")
+           + (f", plus {extra} row(s) for records outside the slice" if extra else ""),
+           f"**Candidate sources:** {len(doc.get('candidate_sources') or []) or 'none'}",
+           f"**Coverage gaps:** {len(doc.get('coverage_gaps') or []) or 'none'}"]
+    ws = doc.get("watchlist_sweep")
+    if isinstance(ws, dict) and ws.get("duty") not in (None, "none"):
+        checked = ws.get("products_checked", 0) or 0
+        checked = (checked or 0) + (ws.get("suppliers_checked", 0) or 0)
+        out.append(f"**Watchlist sweep:** duty={ws.get('duty')} · checked={checked} · hits={ws.get('hits', 0)}")
+    out.append(f"**Quotes:** {d['found']} on cached pages"
+               + (f", {len(d['by_hand'])} page(s) with no cached body checked by hand: {', '.join(d['by_hand'][:6])}"
+                  + (" …" if len(d["by_hand"]) > 6 else "") if d["by_hand"] else ""))
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run_id")
+    ap.add_argument("name", help="the agent's domain id: S1, S2, G1, DR1, ...")
+    ap.add_argument("--check", action="store_true", help="check and print, write nothing")
+    args = ap.parse_args(argv)
+    if not _NAME_RE.match(args.name):
+        print(f"findings_close: name {args.name!r} is not S<n>, G<n> or DR<n>", file=sys.stderr)
+        return 2
+    work = ROOT / "work" / args.run_id
+    problems, d = check(work, args.name)
+    if problems:
+        print(f"findings_close {args.name}: {len(problems)} gap(s), nothing written. Fix them and run it again:")
+        for p in problems:
+            print(f"  - {p}")
+        return 1
+    sp = work / f"{args.name}.started_at"
+    started = sp.read_text(encoding="utf-8").strip() if sp.is_file() else str(d["doc"].get("started_at") or "unknown")
+    ended = _now()
+    if not args.check:
+        (work / f"{args.name}.ended_at").write_text(ended + "\n", encoding="utf-8")
+        _stamp_yaml(work / f"findings.{args.name}.yaml",
+                    {"started_at": started, "ended_at": ended, "duration_seconds": _duration(started, ended)})
+        with (work / f"{args.name}.progress").open("a", encoding="utf-8") as fh:
+            fh.write(f"{ended} close {len(d['items'])} items\n")
+    print("\n".join(report(args.run_id, args.name, d, started, ended)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

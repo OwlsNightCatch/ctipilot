@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Stdlib-only offline self-test for `tools/findings_close.py`.
+
+    python3 tools/test_findings_close.py
+
+The close decides whether a research agent's findings are ready for the main
+agent, so it pins: a gap writes nothing, a passage is matched on the cached
+body the way the gate matches it (markup and quote marks never matter, a
+changed word does), a page with no cached body goes to the by-hand list, the
+ledger covers the slice, and the stamps land in the findings file without
+disturbing the rest of it.
+"""
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(_HERE))
+spec = importlib.util.spec_from_file_location("findings_close_under_test", _HERE / "findings_close.py")
+fc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fc)
+import fetch_source  # noqa: E402
+
+RUN = "2026-12-03T0355Z-intel"
+PAGE = "https://vendor.example/advisory/sa-1"
+WF_PAGE = "https://www.cisa.gov/news-events/alerts/2026/12/03/example"
+BODY = ("<!-- %s -->\n<h1>Advisory SA-1</h1>\n\n<p>The vendor is aware of <b>limited, targeted</b> exploitation "
+        "of CVE-2026-1111.</p>\n<table><tr><td>Widget Server</td><td>5.4.2</td></tr></table>\n" + "<p>Filler prose. </p>" * 60) % PAGE
+
+FINDINGS = """domain: S2
+run_id: 2026-12-03T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-03T04:00:00Z
+self_telemetry: { webfetch_calls: 1, websearch_calls: 0, bridge_fetches: 3 }
+items:
+  - title: "Widget Server exploited"
+    sources:
+      - { url: "%s", publisher: "Vendor", date: "2026-12-03", role: primary }
+    claims:
+      - { text: "limited exploitation", kind: claim, owner: Vendor, source_url: "%s",
+          passage: "The vendor is aware of “limited, targeted” exploitation of CVE-2026-1111." }
+      - { text: "fixed in 5.4.2", kind: fact, owner: Vendor, source_url: "%s", passage: "Widget Server 5.4.2" }
+      - { text: "CISA alert", kind: fact, owner: CISA, source_url: "%s", passage: "CISA released one alert today" }
+    evidence:
+      - { quote: "%s", attribution: Vendor, source_url: "%s" }
+source_ledger:
+  - { id: cert-at, attempted: true, transport: probe, in_horizon_items: 0, returned: 0 }
+  - { id: heise, attempted: true, transport: probe, in_horizon_items: 0, returned: 0 }
+retro:
+  friction: none
+  cost: none
+  suggestion: none
+"""
+
+
+def _work(evidence: str, slice_ids=("cert-at", "heise"), findings: str | None = None) -> Path:
+    root = Path(tempfile.mkdtemp())
+    work = root / "work" / RUN
+    (work / "quote-bodies").mkdir(parents=True)
+    key = fetch_source.body_cache_path(PAGE, "html", RUN).name
+    (work / "quote-bodies" / key).write_text(BODY, encoding="utf-8")
+    text = findings or FINDINGS % (PAGE, PAGE, PAGE, WF_PAGE, evidence, PAGE)
+    (work / "findings.S2.yaml").write_text(text, encoding="utf-8")
+    (work / "slice.S2.json").write_text(json.dumps([{"id": i} for i in slice_ids]), encoding="utf-8")
+    (work / "S2.started_at").write_text("2026-12-03T04:00:05Z\n", encoding="utf-8")
+    fc.ROOT = root
+    return work
+
+
+def _run(*args: str) -> tuple[int, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = fc.main([RUN, "S2", *args])
+    return rc, buf.getvalue()
+
+
+def test_a_complete_sweep_is_stamped_and_returns_the_block():
+    work = _work("limited, targeted exploitation of CVE-2026-1111")
+    before = (work / "findings.S2.yaml").read_text(encoding="utf-8")
+    rc, out = _run()
+    assert rc == 0, out
+    lines = out.strip().splitlines()
+    assert lines[0] == "**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)", lines
+    assert lines[1].startswith("**Timestamps:** started_at=2026-12-03T04:00:05Z · ended_at="), lines
+    assert "**Findings:** 1 items written to work/2026-12-03T0355Z-intel/findings.S2.yaml" in lines, lines
+    assert "**Source ledger:** 2 of 2 slice records attempted" in lines, lines
+    assert lines[-1].startswith("**Quotes:** 3 on cached pages, 1 page(s) with no cached body") and WF_PAGE in lines[-1]
+    after = (work / "findings.S2.yaml").read_text(encoding="utf-8")
+    assert "started_at: 2026-12-03T04:00:05Z" in after and "\nended_at: " in after and "\nduration_seconds: " in after
+    assert after.count("started_at:") == 1
+    # the agent's own text is untouched apart from the three stamps
+    strip = lambda t: [ln for ln in t.splitlines() if not ln.startswith(("started_at:", "ended_at:", "duration_seconds:"))]
+    assert strip(after) == strip(before)
+    assert (work / "S2.ended_at").is_file() and " close 1 items" in (work / "S2.progress").read_text()
+
+
+def test_a_changed_word_or_a_missing_ledger_row_writes_nothing():
+    work = _work("limited, confirmed exploitation of CVE-2026-1111", slice_ids=("cert-at", "heise", "bacs"))
+    rc, out = _run()
+    assert rc == 1, out
+    assert "evidence 1: not on the cached page https://vendor.example/advisory/sa-1" in out, out
+    assert "source_ledger: no row for slice record bacs" in out, out
+    assert not (work / "S2.ended_at").exists() and "ended_at" not in (work / "findings.S2.yaml").read_text()
+
+
+def test_an_audit_resweep_answers_for_the_slices_its_brief_names():
+    work = _work("limited, targeted exploitation of CVE-2026-1111")
+    for n, ids in (("S2", ["cert-at"]), ("S4", ["heise", "ico-uk"])):
+        (work / f"slice.{n}.json").write_text(json.dumps([{"id": i} for i in ids]), encoding="utf-8")
+    (work / "findings.G2.yaml").write_text((work / "findings.S2.yaml").read_text().replace("domain: S2", "domain: G2"))
+    (work / "spawn.G2.md").write_text("G2 takes `work/x/slice.S2.md` and `work/x/slice.S4.md`.\n", encoding="utf-8")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = fc.main([RUN, "G2", "--check"])
+    assert rc == 1 and "no row for slice record ico-uk" in buf.getvalue(), buf.getvalue()
+
+
+def test_check_mode_writes_nothing():
+    work = _work("limited, targeted exploitation of CVE-2026-1111")
+    rc, out = _run("--check")
+    assert rc == 0 and "**Quotes:** 3 on cached pages" in out, out
+    assert not (work / "S2.ended_at").exists() and "ended_at" not in (work / "findings.S2.yaml").read_text()
+
+
+def test_broken_yaml_and_bad_names_are_reported():
+    _work("", findings="items: [\n  - title: x\n")
+    rc, out = _run()
+    assert rc == 1 and "does not parse as YAML" in out, out
+    assert fc.main([RUN, "main"]) == 2
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except AssertionError as exc:
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    sys.exit(1 if failed else 0)

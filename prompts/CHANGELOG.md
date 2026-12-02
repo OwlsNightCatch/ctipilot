@@ -4,6 +4,30 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.55 — 2026-12-02 (a research agent closes its sweep in one call, ransomware.live gets a line recipe, and entity lookups print entry paths)
+
+### Why
+
+A transcript analysis of the 20:49Z fire's S2, S3 and S4 (49, 46 and 54 calls) counted about 40 avoidable calls, the costly ones late in each run. Each agent closed by hand in 3 to 5 calls at 140K to 223K context: a quote-check script it wrote itself, url-liveness rows for pages the gate already trusts from the body cache, a YAML load, a typo fix and the ended_at stamp, together 12 to 20 per cent of its cache reads. S4 fetched ransomware.live's API to a scratch file and parsed it with ad hoc Python in 3 to 4 calls, twice, and the country view it used misses claims whose country field is empty (the Aurora claim on a Swiss consultancy, 2026-11-26). S2 spent three calls at 180K context on `ls`, `grep -r` and `sed` to find an entry file that `coverage_lookup.py entity` did not print. S2 and S4 chased the same Ionos story for 4 and 10 calls and neither claimed it. NSA's PDF was read three ways in a row (pdf, WebFetch, jina). Separately, the verifier's style rule flagged em dashes in text an updated entry carried from before the fire, which the gate deliberately leaves alone because the site strips them at render.
+
+### What changed
+
+- New `tools/findings_close.py <run-id> <name>`: one call checks that the findings file parses and carries items, a ledger and a retro, that every slice record has a ledger row, and that every claims passage and evidence quote is on the cached body of the page it names, compared the way the gate's quote-literal check compares (letters and digits, so markup, spacing and quote marks never matter, a changed word does). A page with no cached body (a WebFetch read) is listed for a check by hand. On a gap it writes nothing. Otherwise it stamps `<name>.ended_at` and the file's clock fields and prints the compact return. `--check` writes nothing.
+- The research agent ends with that call and returns its block. Rule 6 points at it, with `--grep` on the cached page for a doubtful passage while working. url-liveness rows are only for WebFetch reads.
+- The first call stamps the start and reads the brief, the slice and the coverage view together. The spawn message names all three.
+- The claim rule now covers news-search leads and says when to claim: before the first call that chases a story past its listing line.
+- Rule 9 names the three new habits to avoid: closing by hand, running a fallback ladder rung by rung on one page, and finding entry files by grep.
+- `fetch_source.py ransomware-live claims [--country CC | --group NAME] [--days D]`, `attacks [--country CC]` and `search <name>` print one line per claim or incident (posted, group, victim, country, sector, site, press flag, the tracker's record link, never an onion link). `--country` adds recent claims with no country whose domain or description points there. The source record carries the recipe.
+- `coverage_lookup.py entity` prints the entries that carry the key, newest first, with their paths.
+- The verifier's style rule checks em dashes only in text the fire wrote (a new entry or an updated entry's own new section), matching the gate.
+- The planner labels a listing probe by its recipe in probe.json, and docs/architecture.md describes verify_close and the v4.53 and v4.54 revision-watch changes.
+
+### What stays
+
+Every claims passage and evidence quote is still checked against its page, now by the tool instead of by hand, and the gate's quote-literal check and the verifier's claim walk are unchanged. Every slice record still needs a ledger row. Leak-site claims stay discovery leads that need a victim statement, a regulator filing or press before they are cited. The claim ledger, the dedup tools and the research domains are unchanged.
+
+---
+
 ## 4.54 — 2026-12-02 (Adobe and the NCSC.ch security hub get line recipes and probes, and cited hub posts are watched for revisions)
 
 ### Why

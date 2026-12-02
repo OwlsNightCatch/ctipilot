@@ -603,5 +603,42 @@ def main() -> int:
     return 1 if failed else 0
 
 
+def test_ransomware_live_claims_keep_country_less_swiss_rows_and_drop_onion_links():
+    from datetime import datetime, timezone
+    rows = [
+        {"victim": "AIM Consulting SA", "group": "aurora", "country": "", "activity": "Professional Services",
+         "discovered": "2026-11-26T15:54:52.1+00:00", "domain": "AIM Consulting SA", "press": None,
+         "description": "a Swiss managed IT-services provider based in Ticino",
+         "claim_url": "http://abc.onion/blog/aim", "url": "https://www.ransomware.live/id/QUlN"},
+        {"post_title": "The Dureco AG", "group_name": "Booba Project", "country": "CH", "activity": "Manufacturing",
+         "discovered": "2026-12-01T15:52:24+00:00", "website": "www.dureco.ch"},
+        {"victim": "Example GmbH", "group": "play", "country": "", "discovered": "2026-11-30T10:00:00+00:00",
+         "domain": "example.ch", "press": [{"link": "https://news.example/x"}]},
+        {"victim": "Hospital", "group": "Whitearmor", "country": "BR", "discovered": "2026-12-02T18:14:28+00:00"},
+        {"victim": "AIM Consulting SA", "group": "aurora", "country": "", "discovered": "2026-11-26T15:54:52+00:00",
+         "description": "Swiss"},
+    ]
+    ch = fs.rl_claims(rows, "CH")
+    assert [c["victim"] for c in ch] == ["The Dureco AG", "Example GmbH", "AIM Consulting SA"], ch
+    assert ch[1]["press"] is True and ch[2]["press"] is False
+    lines = fs.rl_claim_lines(ch, 10, 7, "countryvictims/CH", now=datetime(2026, 12, 2, 23, 0, tzinfo=timezone.utc))
+    assert lines[0].startswith("# ransomware-live countryvictims/CH: 3 of 3 claim(s) in the last 7 day(s)"), lines
+    assert lines[1] == ("2026-12-01 15:52 | Booba Project | The Dureco AG | CH | Manufacturing | www.dureco.ch | "
+                        "press: no | https://www.ransomware.live/id/VGhlIER1cmVjbyBBR0BCb29iYSBQcm9qZWN0"), lines
+    assert ".onion" not in "\n".join(lines) and lines[3].endswith("https://www.ransomware.live/id/QUlN"), lines
+    old = fs.rl_claim_lines(ch, 10, 3, "x", now=datetime(2026, 12, 2, 23, 0, tzinfo=timezone.utc))
+    assert len(old) == 3, old  # the 26 November claim is outside three days
+
+
+def test_ransomware_live_attacks_are_dated_lines_with_the_press_link():
+    rows = [{"date": "2026-11-15", "added": "2026-11-18", "victim": "Canton de Basel-Landschaft", "country": "CH",
+             "domain": "baselland.ch", "claim_gang": False, "url": "https://www.bazonline.ch/x"},
+            {"date": "2026-11-24", "added": "2026-11-26", "victim": "Planzer", "country": "CH",
+             "domain": "planzer.ch", "claim_gang": True, "url": "https://www.digitec.ch/y"}]
+    lines = fs.rl_attack_lines(rows, 5, None, "countrycyberattacks/CH")
+    assert lines[0].startswith("# ransomware-live countrycyberattacks/CH: 2 of 2 press-reported"), lines
+    assert lines[1] == "2026-11-24 | 2026-11-26 | Planzer | CH | planzer.ch | gang claimed: yes | https://www.digitec.ch/y"
+
+
 if __name__ == "__main__":
     sys.exit(main())

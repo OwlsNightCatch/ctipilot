@@ -104,6 +104,16 @@ def test_entity_mode_skips_the_window():
     assert "REGISTRY actor:canon-crew" in out and "IN-WINDOW" not in out, out
 
 
+def test_entity_mode_prints_the_entries_that_carry_the_key_with_their_paths():
+    idx = _index()
+    idx._entries = [dict(STORE[0], entities=["actor:canon-crew"], title="Acme Gateway pre-auth RCE",
+                         path="entries/2026-11-28/acme-gateway-rce.md", updated_at="2026-11-29T04:00:00Z"),
+                    dict(STORE[1], entities=[], title="Widget flaw", path="entries/2026-09-01/old-widget-flaw.md")]
+    out = "\n".join(cl.check_name(idx, "Old Alias Crew", with_window=False))
+    assert "  ENTRY entries/2026-11-28/acme-gateway-rce.md · 2026-11-29 · Acme Gateway pre-auth RCE" in out, out
+    assert "old-widget-flaw" not in out, out
+
+
 def test_brief_line_truncates_and_marks():
     rec = dict(WINDOW_REC, deep_dive=True, cves=[f"CVE-2026-{1000 + i}" for i in range(8)],
                actions=["a", "b"])

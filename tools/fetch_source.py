@@ -2288,6 +2288,105 @@ def adobe_feed(rows: list[dict], count: int) -> dict:
         for r in rows[:count]]}
 
 
+RL_API = "https://api.ransomware.live/v2/"
+# Country names a claim's description uses when its country field is empty
+# (the 2026-12-02 Aurora claim on a Swiss consultancy carried none, so the
+# country view missed it). Only for the deployment's own and neighbour
+# countries. Elsewhere the domain's country TLD is the signal.
+RL_COUNTRY_WORDS = {
+    "CH": r"switzerland|swiss|schweiz|suisse|svizzera|zürich|zurich|geneva|genève|basel|bern|lausanne|lugano",
+    "LI": r"liechtenstein|vaduz", "AT": r"austria|österreich|wien|vienna", "DE": r"germany|deutschland",
+    "FR": r"france|français", "IT": r"italy|italia",
+}
+
+
+def _rl_record(r: dict, victim: str) -> str:
+    """The claim's ransomware.live page: the API's own link, else the site's
+    id scheme (base64 of `<victim>@<group>`), which the country view omits."""
+    url = str(r.get("url") or "")
+    if url.startswith("https://www.ransomware.live/"):
+        return url
+    group = str(r.get("group") or r.get("group_name") or "").strip()
+    if not (victim and group):
+        return ""
+    import base64  # noqa: PLC0415
+    return "https://www.ransomware.live/id/" + base64.b64encode(f"{victim}@{group}".encode("utf-8")).decode("ascii")
+
+
+def rl_claims(rows: list[dict], country: str | None = None) -> list[dict]:
+    """Leak-site claims from any of the API's victim views, one shape:
+    {date, group, victim, country, sector, site, press, record}. The onion
+    claim URL is never kept (attacker infrastructure, never cited)."""
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        site = str(r.get("website") or r.get("domain") or "").strip()
+        victim = str(r.get("victim") or r.get("post_title") or site).strip()
+        press = r.get("press")
+        out.append({
+            "date": str(r.get("discovered") or r.get("published") or r.get("attackdate") or "")[:16].replace("T", " "),
+            "group": str(r.get("group") or r.get("group_name") or "").strip(),
+            "victim": " ".join(victim.split()), "country": str(r.get("country") or "").strip().upper(),
+            "sector": str(r.get("activity") or "").strip(), "site": site if site != victim else "",
+            "press": bool(press) and str(press) not in ("None", "null", "false"),
+            "record": _rl_record(r, victim),
+            "text": str(r.get("description") or ""),
+        })
+    if country:
+        cc = country.upper()
+        words = RL_COUNTRY_WORDS.get(cc)
+        tld = re.compile(rf"\.{cc.lower()}(?:/|$)", re.I)
+
+        def ours(c: dict) -> bool:
+            if c["country"]:
+                return c["country"] == cc
+            return bool(tld.search(c["site"]) or (words and re.search(words, c["text"] + " " + c["victim"], re.I)))
+        out = [c for c in out if ours(c)]
+    seen, uniq = set(), []
+    for c in sorted(out, key=lambda c: c["date"], reverse=True):
+        key = (c["group"].lower(), c["victim"].lower())
+        if key not in seen:
+            seen.add(key)
+            uniq.append(c)
+    return uniq
+
+
+def rl_claim_lines(claims: list[dict], count: int, days: int | None, what: str,
+                   now: datetime | None = None) -> list[str]:
+    now = now or datetime.now(timezone.utc)
+    cut = (now - timedelta(days=days)).strftime("%Y-%m-%d") if days else ""
+    keep = [c for c in claims if c["date"][:10] >= cut][:count]
+    out = [f"# ransomware-live {what}: {len(keep)} of {len(claims)} claim(s)"
+           + (f" in the last {days} day(s)" if days else "")
+           + ", newest first (posted UTC | group | victim | country | sector | site | press). A leak-site "
+           "claim is unverified: corroborate with the victim's statement, a regulator filing or press before "
+           "citing it, and never cite the leak site."]
+    for c in keep:
+        out.append(" | ".join([c["date"] or "?", c["group"] or "?", c["victim"] or "?", c["country"] or "-",
+                               c["sector"] or "-", c["site"] or "-", "press: yes" if c["press"] else "press: no"]
+                              + ([c["record"]] if c["record"] else [])))
+    return out
+
+
+def rl_attack_lines(rows: list[dict], count: int, days: int | None, what: str,
+                    now: datetime | None = None) -> list[str]:
+    """Press-reported incidents (`recentcyberattacks`, `countrycyberattacks`)."""
+    now = now or datetime.now(timezone.utc)
+    cut = (now - timedelta(days=days)).strftime("%Y-%m-%d") if days else ""
+    rows = sorted((r for r in rows if isinstance(r, dict)), key=lambda r: str(r.get("date") or ""), reverse=True)
+    keep = [r for r in rows if str(r.get("date") or "") >= cut][:count]
+    out = [f"# ransomware-live {what}: {len(keep)} of {len(rows)} press-reported incident(s)"
+           + (f" in the last {days} day(s)" if days else "")
+           + ", newest first (incident date | added | victim | country | domain | gang claimed | press article)."]
+    for r in keep:
+        out.append(" | ".join([str(r.get("date") or "?"), str(r.get("added") or "?"),
+                               " ".join(str(r.get("victim") or "?").split()), str(r.get("country") or "-"),
+                               str(r.get("domain") or "-"), "gang claimed: " + ("yes" if r.get("claim_gang") else "no"),
+                               str(r.get("url") or r.get("link") or "-")]))
+    return out
+
+
 def bsi_rss_lines(xml_text: str, hours: float | None = None, now: datetime | None = None) -> list[str]:
     """One line per WID advisory, newest first: `<UTC time> | <WID-SEC id> |
     <title>` (v4.52: the raw feed is 250 items of XML, which the 2026-12-02
@@ -4525,6 +4624,17 @@ def main(argv: list[str]) -> int:
     p_adobe.add_argument("count", nargs="?", type=int, default=20)
     p_adobe.add_argument("--days", type=int, default=None, help="only bulletins of the last N days")
     p_adobe.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
+    p_rl = sub.add_parser("ransomware-live", help="ransomware.live leak-site claims and press-reported incidents, "
+                          "one line each, newest first (v4.55)")
+    p_rl.add_argument("view", choices=["claims", "attacks", "search"],
+                      help="claims: leak-site posts (recent, --country or --group). attacks: press-reported "
+                           "incidents (recent or --country). search: claims naming a term")
+    p_rl.add_argument("term", nargs="?", help="search: the victim name to look for")
+    p_rl.add_argument("--country", help="ISO country code: the country view, plus recent claims with no "
+                      "country whose domain or text points there")
+    p_rl.add_argument("--group", help="claims: one group's posts (its name as ransomware.live spells it)")
+    p_rl.add_argument("--days", type=int, default=None, help="only the last N days")
+    p_rl.add_argument("--count", type=int, default=40)
     p_bsi = sub.add_parser("bsi-rss", help="BSI cert-bund WID-SEC advisories, one line each (time | id | title)")
     p_bsi.add_argument("--hours", type=float, default=None, help="only the items of the last N hours")
     p_bsi.add_argument("--xml", action="store_true", help="the raw RSS XML instead")
@@ -4800,6 +4910,40 @@ def main(argv: list[str]) -> int:
             else:
                 print("\n".join(adobe_lines(rows, args.count, args.days)))
             return 0
+        if args.cmd == "ransomware-live":
+            def rl_get(path: str):
+                code, body, _ = fetch(RL_API + path, accept="application/json", max_bytes=MAX_BODY_BYTES_HTML * 4)
+                if code == 404:
+                    return []
+                if code != 200:
+                    raise RuntimeError(_http_error(code, RL_API + path, body))
+                doc = json.loads(body)
+                return doc if isinstance(doc, list) else doc.get("victims") or doc.get("data") or []
+            try:
+                if args.view == "attacks":
+                    path = f"countrycyberattacks/{args.country.upper()}" if args.country else "recentcyberattacks"
+                    print("\n".join(rl_attack_lines(rl_get(path), args.count, args.days, path)))
+                    return 0
+                if args.view == "search":
+                    if not args.term:
+                        print("ransomware-live search needs a term", file=sys.stderr)
+                        return 2
+                    rows = rl_get("searchvictims/" + urllib.parse.quote(args.term))
+                    lines = rl_claim_lines(rl_claims(rows), args.count, args.days, f"search {args.term!r}")
+                    print("\n".join(lines if rows else lines[:1] + ["no claim names it (the API answers 404)"]))
+                    return 0
+                if args.group:
+                    path, rows = f"groupvictims/{args.group}", rl_get(f"groupvictims/{urllib.parse.quote(args.group)}")
+                elif args.country:
+                    path = f"countryvictims/{args.country.upper()} + recentvictims"
+                    rows = rl_get(f"countryvictims/{args.country.upper()}") + rl_get("recentvictims")
+                else:
+                    path, rows = "recentvictims", rl_get("recentvictims")
+                print("\n".join(rl_claim_lines(rl_claims(rows, args.country), args.count, args.days, path)))
+                return 0
+            except (RuntimeError, ValueError) as exc:
+                print(f"ransomware-live: {exc}", file=sys.stderr)
+                return 1
         if args.cmd == "bsi-rss":
             raw = bsi_rss()
             if args.xml:

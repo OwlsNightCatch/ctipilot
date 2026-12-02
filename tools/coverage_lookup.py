@@ -375,6 +375,17 @@ def check_name(idx: Index, name: str, with_window: bool = True) -> list:
                    + (f" (aliases: {aliases})" if aliases else "")
                    + (f" — {_clip(ent.get('summary'), 220)}" if ent.get("summary") else ""))
         canon.append(target)
+    if not with_window and canon:
+        # v4.55: the entries that carry the key, newest activity first, with
+        # their paths, so an agent never greps the store to find one (an S2
+        # spent three calls at 180K context on `ls` and `grep -r`, 2026-12-02).
+        hits = [e for e in idx.entries if any(k in (e.get("entities") or []) for k in canon)]
+        hits.sort(key=lambda e: str(e.get("updated_at") or e.get("discovered_at") or ""), reverse=True)
+        for e in hits[:5]:
+            out.append(f"  ENTRY {e.get('path')} · {str(e.get('updated_at') or e.get('discovered_at') or '')[:10]}"
+                       f" · {_clip(e.get('title'), 120)}")
+        if len(hits) > 5:
+            out.append(f"  … {len(hits) - 5} older entries carry it")
     if with_window:
         q = _norm(name)
         seen = set()

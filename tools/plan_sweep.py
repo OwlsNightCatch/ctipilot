@@ -436,7 +436,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
             results = list(ex.map(lambda t: probe_feed(t[1]), targets))
         for (s, argv), res in zip(targets, results):
-            row = {"feed": argv[1], **assess(s, lookback[s["id"]], now, cited, res, triaged)}
+            feed = argv[1] if argv[0] in ("feed", "sitemap") else " ".join(argv[:-1])
+            row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged)}
             if argv[0] == "sitemap":
                 row["via"] = "sitemap lastmod (slug titles)"
                 row = bulk_rewrite(row)
