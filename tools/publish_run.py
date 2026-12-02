@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Close, commit, publish and confirm one fire in three commands (v4.44).
+
+    python3 tools/publish_run.py <run-id> close   # Phase 6 step 0: counters, clock, facts, page trace,
+                                                 # revision snapshot, retrospective template
+    python3 tools/publish_run.py <run-id> push    # retro check + full gate, stage the fire's paths,
+                                                 # commit (message generated from disk), sync, push
+    python3 tools/publish_run.py <run-id> live    # Phase 7: poll main and the site, amend
+                                                 # publish_status, commit and push the amendment
+
+Why one tool: the close-out runs on the fire's largest context. On the
+2026-12-02 16:11Z fire every main-agent call after the gate re-read about
+440 K tokens, and the record, retro, commit, sync, push and publish steps
+took ten of them (docs/measurements/2026-12-02-context-anatomy.md). Each
+subcommand is one call and prints a few lines.
+
+`push` stages the paths every fire writes (`git add -u entries/`, the day's
+entries, runs and retros folders, the state files, `.claude/memory/`,
+`work/<run-id>/`), plus anything already staged: an audit stages its
+report, dispositions and code fixes first. It never stages with `-A`, never
+pushes to `main`, never forces, and keeps the local commit when a push
+fails. `--message-file F` replaces the generated commit message, and each
+`--trailer LINE` is appended after it (the attribution lines a harness asks
+for).
+
+The gate's warnings stop `push` too (exit 4, nothing committed): the
+zero-warning discipline has a fire fix every warning it caused before it
+commits. A warning the fire cannot fix (its own telemetry facts, which the
+audit settles) is accepted with `--accept-warnings`, after reading it.
+
+Exit codes: 0 done, 1 the gate or retro check failed (nothing committed:
+fix and re-run), 2 usage or repository state, 3 committed but not pushed
+(re-run `push`, which skips the commit when nothing is staged), 4 the gate
+passes with warnings (nothing committed: fix them, or re-run with
+`--accept-warnings`).
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PY = sys.executable
+FIXED_PATHS = ["entities/registry.yaml", "state/cves_seen.json", "state/source_health.json",
+               "state/coverage_backlog.md", "sources/sources.json", ".claude/memory"]
+
+
+def sh(cmd: list[str], root: Path, capture: bool = True, timeout: int | None = None):
+    return subprocess.run(cmd, cwd=root, capture_output=capture, text=True, timeout=timeout)
+
+
+def tool(root: Path, name: str, *args: str, timeout: int | None = None):
+    return sh([PY, str(root / "tools" / name), *args], root, timeout=timeout)
+
+
+def run_date(run_id: str) -> str:
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T\d{4}Z-[a-z]+$", run_id)
+    if not m:
+        raise SystemExit(f"publish_run: {run_id!r} is not a run id (YYYY-MM-DDTHHMMZ-kind)")
+    return m.group(1)
+
+
+def _tail(text: str, n: int = 12) -> str:
+    lines = [ln for ln in (text or "").splitlines() if ln.strip()]
+    return "\n".join(lines[-n:])
+
+
+# --------------------------------------------------------------------------- close
+
+def cmd_close(root: Path, run_id: str) -> int:
+    work = root / "work" / run_id
+    if not work.is_dir():
+        print(f"publish_run: no work/{run_id}/", file=sys.stderr)
+        return 2
+    steps = [("fill", ["run_record.py", "fill", run_id]),
+             ("restamp", ["run_record.py", "restamp", run_id])]
+    for label, args in steps:
+        p = tool(root, *args)
+        if p.returncode != 0:
+            print(f"close: {label} failed\n{_tail(p.stdout + p.stderr)}")
+            return 1
+    facts = tool(root, "run_record.py", "facts", run_id)
+    man = tool(root, "fetch_source.py", "--run", run_id, "manifest")
+    trace = work / "bodies.tsv"
+    kept = trace.is_file() and len(trace.read_text(encoding="utf-8").splitlines()) > len(man.stdout.splitlines())
+    if man.returncode == 0 and not kept:
+        # never replace a fuller trace (a re-run in a container without the body cache)
+        trace.write_text(man.stdout, encoding="utf-8")
+    snap = tool(root, "revision_watch.py", "snapshot", run_id)
+    retro = tool(root, "retro.py", "template", run_id)
+    print(_tail(facts.stdout, 40) if facts.returncode == 0 else f"close: facts failed\n{_tail(facts.stderr)}")
+    print(f"close: bodies.tsv {'kept (fuller than this container cache)' if kept else 'written' if man.returncode == 0 else 'NOT written: ' + _tail(man.stderr, 2)}"
+          f" · revision snapshot {'ok' if snap.returncode == 0 else 'failed: ' + _tail(snap.stderr, 2)}")
+    print(_tail(retro.stdout + retro.stderr, 4))
+    print("close: paste the facts line into the notes, answer the retrospective, then "
+          f"`python3 tools/publish_run.py {run_id} push`")
+    return 0 if facts.returncode == 0 else 1
+
+
+# --------------------------------------------------------------------------- push
+
+def _load_record(root: Path, run_id: str) -> dict:
+    sys.path.insert(0, str(root / "site"))
+    import content_model as cm  # noqa: PLC0415
+    path = root / "runs" / run_date(run_id) / f"{run_id}.md"
+    fm, _ = cm.split_frontmatter(path.read_text(encoding="utf-8"))
+    return cm.parse_yaml_subset(fm)
+
+
+def verification_summary(rec: dict) -> str:
+    ver = rec.get("verification") if isinstance(rec.get("verification"), dict) else {}
+    its = [i for i in (ver.get("iterations") or []) if isinstance(i, dict)]
+    n = len(its) or int(rec.get("verification_iterations") or 0)
+    verdicts = [str(i.get("verdict") or "").upper() for i in its]
+    if len(verdicts) >= 2 and verdicts[-1].startswith("CLEAN") and verdicts[-2].startswith("CLEAN"):
+        state = "confirmed CLEAN"
+    elif verdicts and verdicts[-1].startswith("CLEAN") and ver.get("confirmation_waived"):
+        state = "CLEAN, confirmation waived"
+    else:
+        state = f"residuals: {rec.get('verification_residual_count', '?')}"
+    return f"{n} iteration(s), {state}"
+
+
+def commit_message(run_id: str, facts: dict, rec: dict) -> str:
+    """The Phase 6 commit message, every count taken from disk."""
+    new = facts.get("new_entries") or []
+    kinds: dict = {}
+    for e in new:
+        kinds[e.get("kind") or "?"] = kinds.get(e.get("kind") or "?", 0) + 1
+    upd = facts.get("updated_entry_ids") or []
+    crit = sum(1 for e in new if e.get("priority") == "critical")
+    dd = rec.get("deep_dive") or "none"
+    by_kind = " · ".join(f"{k}: {v}" for k, v in sorted(kinds.items()))
+    src = facts.get("sources") or {}
+    src_bits = []
+    if src.get("added"):
+        src_bits.append("added " + ", ".join(src["added"]))
+    if src.get("status_changed"):
+        src_bits.append("status " + ", ".join(src["status_changed"]))
+    cves = facts.get("cves_seen") or {}
+    rec_types = (facts.get("records") or {}).get("by_type") or {}
+    lines = [
+        f"run: {run_id}",
+        "",
+        f"- entries: {len(new)} new" + (f" ({by_kind})" if by_kind else "")
+        + f" · updated: {len(upd)} ({', '.join(upd) if upd else 'none'})"
+        + f" · deep-dive: {dd} · critical: {crit}",
+    ]
+    if rec_types:
+        lines.append("- changelog records: " + ", ".join(f"{k} {v}" for k, v in sorted(rec_types.items()))
+                     + f" ({(facts.get('records') or {}).get('internal', 0)} internal)")
+    lines += [
+        f"- entities: {', '.join(facts.get('entities_added') or []) or 'none'}"
+        f" · sources: {' · '.join(src_bits) if src_bits else 'no record added or re-statused'}",
+        f"- cves: new {len(cves.get('added') or [])} · last_seen bumped {cves.get('last_seen_bumped', 0)}",
+        f"- verification: {verification_summary(rec)}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _branch(root: Path) -> str:
+    return sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], root).stdout.strip()
+
+
+def _stage(root: Path, run_id: str) -> list[str]:
+    date = run_date(run_id)
+    paths = [f"entries/{date}", f"runs/{date}", f"retros/{date}", f"work/{run_id}", *FIXED_PATHS]
+    present = [p for p in paths if (root / p).exists()]
+    sh(["git", "add", "-u", "entries/"], root)
+    p = sh(["git", "add", "--", *present], root)
+    if p.returncode != 0:
+        raise RuntimeError(f"git add failed: {_tail(p.stderr, 4)}")
+    return present
+
+
+def _staged(root: Path) -> list[str]:
+    return [ln for ln in sh(["git", "diff", "--cached", "--name-only"], root).stdout.splitlines() if ln]
+
+
+def sync(root: Path, branch: str) -> str:
+    """Merge origin/main; state-file conflicts go to merge_state.py; anything
+    it cannot prove sound aborts the merge (the branch is pushed as-is)."""
+    if sh(["git", "fetch", "--quiet", "origin", "main"], root).returncode != 0:
+        return "fetch failed: pushed without a sync"
+    msg = f"sync: merge origin/main into {branch} before publish"
+    if sh(["git", "merge", "--no-edit", "-m", msg, "origin/main"], root).returncode == 0:
+        return "merged"
+    if tool(root, "merge_state.py", "resolve").returncode == 0:
+        sh(["git", "commit", "-q", "-m",
+            "sync: merge origin/main (state files merged structurally by tools/merge_state.py)"], root)
+        return "merged (state files resolved by merge_state.py)"
+    sh(["git", "merge", "--abort"], root)
+    return "unresolved conflicts: merge aborted, pushing the branch as-is"
+
+
+def push(root: Path, branch: str, tries: int = 3, wait: int = 5) -> bool:
+    for attempt in range(1, tries + 1):
+        if sh(["git", "push", "-q", "-u", "origin", branch], root).returncode == 0:
+            return True
+        if attempt < tries:
+            time.sleep(wait * attempt)
+    return False
+
+
+def gate_warnings(out: str) -> list[str]:
+    """The WARNINGS block of the gate's summary, one line per warning."""
+    lines, on = [], False
+    for ln in out.splitlines():
+        if ln.startswith("WARNINGS"):
+            on = True
+            continue
+        if on:
+            if ln.startswith("  - "):
+                lines.append(ln[4:])
+            elif ln.strip() and not ln.startswith("    "):
+                break
+    return lines
+
+
+def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: bool = False,
+             trailers: list[str] | None = None, accept_warnings: bool = False) -> int:
+    branch = _branch(root)
+    if branch in ("main", "HEAD", ""):
+        print(f"push: on {branch or 'no branch'}: the routine commits on a claude/ feature branch only")
+        return 2
+    if not skip_checks:
+        rc = tool(root, "retro.py", "check", run_id)
+        if rc.returncode != 0:
+            print(f"push: retrospective check failed, nothing committed\n{_tail(rc.stdout + rc.stderr)}")
+            return 1
+        gate = tool(root, "check_run.py", run_id)
+        if gate.returncode != 0:
+            print(f"push: gate exit {gate.returncode}, nothing committed\n{_tail(gate.stdout, 25)}")
+            return 1
+        warns = gate_warnings(gate.stdout)
+        if warns and not accept_warnings:
+            print(f"push: the gate passes with {len(warns)} warning(s), nothing committed: fix what this "
+                  "fire caused and re-run, or re-run with --accept-warnings for one it cannot fix")
+            print("\n".join(f"  - {w}" for w in warns))
+            return 4
+        print("push: retrospective and full gate pass"
+              + (f" ({len(warns)} warning(s) accepted: name them in the notes)" if warns else ""))
+    try:
+        _stage(root, run_id)
+    except RuntimeError as exc:
+        print(f"push: {exc}")
+        return 2
+    staged = _staged(root)
+    if staged:
+        if message_file:
+            msg = Path(message_file).read_text(encoding="utf-8")
+        else:
+            sys.path.insert(0, str(root / "tools"))
+            import run_record  # noqa: PLC0415
+            msg = commit_message(run_id, run_record.facts(run_id), _load_record(root, run_id))
+        if trailers:
+            msg = msg.rstrip("\n") + "\n\n" + "\n".join(trailers) + "\n"
+        c = subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=root, input=msg,
+                           capture_output=True, text=True)
+        if c.returncode != 0:
+            print(f"push: commit failed\n{_tail(c.stdout + c.stderr)}")
+            return 2
+        print(f"push: committed {len(staged)} path(s): {msg.splitlines()[0]}")
+    else:
+        print("push: nothing new to commit")
+    state = sync(root, branch)
+    print(f"push: sync {state}")
+    if state.startswith("merged") and not skip_checks:
+        post = tool(root, "check_run.py", run_id, "--no-link-check")
+        summary = next((ln for ln in post.stdout.splitlines() if ln.startswith("summary:")), "")
+        print(f"push: post-sync gate exit {post.returncode} {summary}".rstrip()
+              + ("" if post.returncode == 0 else
+                 "\n" + _tail(post.stdout, 15) + "\npush: a concurrent fire changed what this one "
+                 "published (guard #9): fix, commit, re-run push"))
+    if push(root, branch):
+        print(f"push: pushed {branch} at {sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}")
+        return 0
+    print(f"push: failed after 3 attempts, local commit kept at "
+          f"{sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}: re-run push")
+    return 3
+
+
+# --------------------------------------------------------------------------- live
+
+def cmd_live(root: Path, run_id: str, deadline: int) -> int:
+    branch = _branch(root)
+    p = tool(root, "run_record.py", "publish", run_id, "--deadline-seconds", str(deadline),
+             timeout=deadline + 120)
+    print(_tail(p.stdout + p.stderr, 3))
+    rel = f"runs/{run_date(run_id)}/{run_id}.md"
+    sh(["git", "add", rel], root)
+    if _staged(root):
+        sh(["git", "commit", "-q", "-m", f"run: {run_id} publish-status"], root)
+        ok = push(root, branch, tries=2)
+        print("live: publish-status amendment " + ("pushed" if ok else
+              "push failed: the record stays 'pending' on main (operator signal)"))
+    return 0 if p.returncode == 0 else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("run_id")
+    ap.add_argument("step", choices=["close", "push", "live"])
+    ap.add_argument("--message-file", help="push: use this commit message instead of the generated one")
+    ap.add_argument("--trailer", action="append", default=[],
+                    help="push: a line appended after the message (the harness's attribution lines), repeatable")
+    ap.add_argument("--accept-warnings", action="store_true",
+                    help="push: commit although the gate warns (a warning this fire cannot fix)")
+    ap.add_argument("--deadline-seconds", type=int, default=480,
+                    help="live: the poll bound (default 480 s, inside one 10-minute Bash call)")
+    ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
+    ap.add_argument("--skip-checks", action="store_true", help=argparse.SUPPRESS)  # tests only
+    a = ap.parse_args(argv)
+    root = Path(a.root).resolve()
+    run_date(a.run_id)
+    if a.step == "close":
+        return cmd_close(root, a.run_id)
+    if a.step == "push":
+        return cmd_push(root, a.run_id, a.message_file, a.skip_checks, a.trailer, a.accept_warnings)
+    return cmd_live(root, a.run_id, a.deadline_seconds)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

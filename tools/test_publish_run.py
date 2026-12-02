@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Offline self-test for `tools/publish_run.py`.
+
+    python3 tools/test_publish_run.py
+
+Each git case builds a throwaway repository with a bare `origin` and stub
+tools (the gate, the retro check, merge_state) in a temp directory, so the
+real store, network and remote are never touched. The cases pin what the
+publishing chain must never get wrong: nothing is committed when the gate or
+the retro check fails, the commit holds the fire's paths and anything staged
+before, `main` is refused, a failed push keeps the local commit, and the
+generated commit message takes every count from disk.
+"""
+from __future__ import annotations
+
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("publish_run_under_test", _HERE / "publish_run.py")
+pr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pr)
+
+RUN = "2026-12-03T0355Z-intel"
+ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+
+
+def git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True,
+                          env=ENV).stdout
+
+
+def _stub(root: Path, name: str, code: int, out: str = "") -> None:
+    (root / "tools" / name).write_text(f"import sys\nprint({out!r})\nsys.exit({code})\n", encoding="utf-8")
+
+
+GATE_WARN = ("summary: 9 pass · 1 warn · 0 fail\n\nWARNINGS (not blocking, but the zero-warning discipline "
+             "applies):\n  - run-facts: pasted line differs from disk\n")
+
+
+class Repo:
+    def __init__(self, gate: int = 0, retro: int = 0, gate_out: str | None = None):
+        self.tmp = Path(tempfile.mkdtemp(prefix="publish-run-test-"))
+        self.remote = self.tmp / "origin.git"
+        self.root = self.tmp / "work-tree"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True, env=ENV)
+        self.root.mkdir()
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "remote", "add", "origin", str(self.remote))
+        (self.root / "tools").mkdir()
+        (self.root / "state").mkdir()
+        (self.root / "state" / "cves_seen.json").write_text('{"cves": []}\n', encoding="utf-8")
+        (self.root / "README").write_text("x\n", encoding="utf-8")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "base")
+        git(self.root, "push", "-q", "origin", "main")
+        git(self.root, "checkout", "-q", "-b", "claude/test-branch")
+        _stub(self.root, "check_run.py", gate,
+              gate_out or ("summary: 1 pass · 0 warn · 0 fail" if gate == 0 else "FAIL x"))
+        _stub(self.root, "retro.py", retro, "retro: ok" if retro == 0 else "retro: unanswered")
+        _stub(self.root, "merge_state.py", 1)
+        (self.root / "runs" / "2026-12-03").mkdir(parents=True)
+        (self.root / "runs" / "2026-12-03" / f"{RUN}.md").write_text("---\nrun_id: x\n---\n", encoding="utf-8")
+        (self.root / "work" / RUN).mkdir(parents=True)
+        (self.root / "work" / RUN / "gate.log").write_text("log\n", encoding="utf-8")
+        (self.root / "msg.txt").write_text(f"run: {RUN}\n\n- test\n", encoding="utf-8")
+
+    def push(self, *extra: str) -> int:
+        return pr.main([RUN, "push", "--root", str(self.root), "--message-file", str(self.root / "msg.txt"),
+                        *extra])
+
+    def close(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+def test_gate_failure_commits_nothing():
+    r = Repo(gate=1)
+    try:
+        assert r.push() == 1
+        assert git(r.root, "log", "--oneline").count("\n") == 1, "a commit was made"
+        assert git(r.root, "diff", "--cached", "--name-only") == ""
+    finally:
+        r.close()
+    r = Repo(retro=1)
+    try:
+        assert r.push() == 1
+        assert git(r.root, "log", "--oneline").count("\n") == 1
+    finally:
+        r.close()
+
+
+def test_warnings_stop_the_commit_until_accepted():
+    r = Repo(gate_out=GATE_WARN)
+    try:
+        assert r.push() == 4
+        assert git(r.root, "log", "--oneline").count("\n") == 1, "a commit was made"
+        assert pr.gate_warnings(GATE_WARN) == ["run-facts: pasted line differs from disk"]
+        assert r.push("--accept-warnings") == 0
+        assert f"run: {RUN}" in git(r.root, "log", "-1", "--format=%s")
+    finally:
+        r.close()
+
+
+def test_push_commits_the_fire_and_what_was_staged_before():
+    r = Repo()
+    try:
+        (r.root / "docs").mkdir()
+        (r.root / "docs" / "audit.md").write_text("report\n", encoding="utf-8")
+        (r.root / "unrelated.txt").write_text("not staged\n", encoding="utf-8")
+        git(r.root, "add", "docs/audit.md")
+        assert r.push("--trailer", "Co-Authored-By: Example <x@example.org>") == 0
+        assert git(r.root, "log", "-1", "--format=%B").rstrip().endswith("Co-Authored-By: Example <x@example.org>")
+        files = git(r.root, "show", "--name-only", "--format=", "HEAD").split()
+        assert f"runs/2026-12-03/{RUN}.md" in files and f"work/{RUN}/gate.log" in files, files
+        assert "docs/audit.md" in files and "unrelated.txt" not in files, files
+        assert git(r.root, "log", "-1", "--format=%s") .strip() == f"run: {RUN}"
+        remote = subprocess.run(["git", "--git-dir", str(r.remote), "log", "--oneline", "claude/test-branch"],
+                                capture_output=True, text=True).stdout
+        assert f"run: {RUN}" in remote, remote
+        # a second push with nothing new is a clean no-op push
+        assert r.push() == 0
+    finally:
+        r.close()
+
+
+def test_main_is_refused_and_a_failed_push_keeps_the_commit():
+    r = Repo()
+    try:
+        git(r.root, "checkout", "-q", "main")
+        assert r.push() == 2
+        git(r.root, "checkout", "-q", "claude/test-branch")
+        git(r.root, "remote", "set-url", "origin", str(r.tmp / "missing.git"))
+        pr.time.sleep = lambda s: None
+        assert r.push() == 3
+        assert f"run: {RUN}" in git(r.root, "log", "-1", "--format=%s")
+    finally:
+        r.close()
+
+
+def test_close_never_replaces_a_fuller_page_trace():
+    r = Repo()
+    try:
+        for name in ("run_record.py", "revision_watch.py", "retro.py"):
+            _stub(r.root, name, 0, "- Facts (generated): x" if name == "run_record.py" else "ok")
+        _stub(r.root, "fetch_source.py", 0, "url\ttransport")
+        trace = r.root / "work" / RUN / "bodies.tsv"
+        trace.write_text("url\ttransport\nhttps://a.example/1\tdirect\n", encoding="utf-8")
+        assert pr.main([RUN, "close", "--root", str(r.root)]) == 0
+        assert "https://a.example/1" in trace.read_text(encoding="utf-8")
+        trace.unlink()
+        assert pr.main([RUN, "close", "--root", str(r.root)]) == 0
+        assert trace.read_text(encoding="utf-8").strip() == "url\ttransport"
+    finally:
+        r.close()
+
+
+def test_commit_message_takes_counts_from_disk():
+    facts = {"new_entries": [{"id": "2026-12-03/a", "kind": "threat", "priority": "high"},
+                             {"id": "2026-12-03/b", "kind": "vulnerability", "priority": "critical"}],
+             "updated_entry_ids": ["2026-11-27/c"],
+             "records": {"total": 1, "by_type": {"update": 1}, "internal": 0},
+             "entities_added": ["actor:x"],
+             "cves_seen": {"added": ["CVE-2026-1", "CVE-2026-2"], "last_seen_bumped": 3},
+             "sources": {"added": ["src-a"], "status_changed": ["src-b candidate→active"]}}
+    rec = {"deep_dive": None, "verification_residual_count": 0,
+           "verification": {"iterations": [{"verdict": "NEEDS_FIXES"}, {"verdict": "CLEAN"},
+                                           {"verdict": "CLEAN"}]}}
+    msg = pr.commit_message(RUN, facts, rec)
+    assert msg.startswith(f"run: {RUN}\n\n- entries: 2 new (threat: 1 · vulnerability: 1)"), msg
+    assert "updated: 1 (2026-11-27/c) · deep-dive: none · critical: 1" in msg, msg
+    assert "- changelog records: update 1 (0 internal)" in msg, msg
+    assert "- entities: actor:x · sources: added src-a · status src-b candidate→active" in msg, msg
+    assert "- cves: new 2 · last_seen bumped 3" in msg, msg
+    assert "- verification: 3 iteration(s), confirmed CLEAN" in msg, msg
+    assert ";" not in msg, msg
+    rec2 = {"verification_residual_count": 2, "verification": {"iterations": [{"verdict": "CLEAN"},
+                                                                             {"verdict": "NEEDS_FIXES"}]}}
+    assert pr.verification_summary(rec2) == "2 iteration(s), residuals: 2"
+    rec3 = {"verification": {"confirmation_waived": "cap", "iterations": [{"verdict": "CLEAN"}]}}
+    assert pr.verification_summary(rec3) == "1 iteration(s), CLEAN, confirmation waived"
+
+
+def main() -> int:
+    if shutil.which("git") is None:
+        print("skip: no git")
+        return 0
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc!r}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

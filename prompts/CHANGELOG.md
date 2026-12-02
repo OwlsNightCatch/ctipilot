@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.44 — 2026-12-02 (the close-out in three calls: `tools/publish_run.py`)
+
+### Why
+
+The close-out runs on the fire's largest context. On the 2026-12-02 16:11Z fire every main-agent call after the gate re-read about 440 K tokens (`docs/measurements/2026-12-02-context-anatomy.md`), and Phases 6 and 7 took about ten of them: `fill`, `restamp`, `facts`, the manifest, the revision snapshot, the retro template and check, the gate, staging, the hand-typed commit message, the sync, the post-sync gate, the push loop, the publish poll and the amendment push. Each was a separate call, or a long shell block the agent retyped, and the commit message was typed from memory although every count in it is on disk.
+
+### What changed
+
+- **`tools/publish_run.py` (new, with tests).** `close` runs `fill`, `restamp`, `facts` (printed), the `bodies.tsv` manifest, `revision_watch.py snapshot` and `retro.py template` in one call. `push` runs `retro.py check` and the full gate (a FAIL stops it, exit 1, and a WARN too, exit 4, nothing committed: the zero-warning discipline, `--accept-warnings` for a warning the fire cannot fix), stages the paths every fire writes plus anything staged before (never `-A`), commits with a message generated from disk (new entries by kind, updated ids, deep dive, critical count, changelog records, entities, sources, CVE counts, verification state, or `--message-file`, plus `--trailer` lines), merges `origin/main` with the `merge_state.py` fallback, re-runs the gate after a merge, and pushes the feature branch with three tries (exit 3 keeps the commit). It refuses `main`. `live` runs the publish poll (8 minutes, inside one 10-minute call) and commits and pushes the amendment.
+- **`cti-run.md` Phases 6 and 7** use the three calls. The retrospective instructions, the updated-entry conflict rule and the `merge_state.py` NOTE stay as written, and a short manual fallback covers a broken tool.
+- **`quality-audit.md`.** The audit stages what only it writes (report, dispositions, fixed files), then `push --message-file` and `live`. The audit claim push names its command instead of the retired retry block.
+- **`cleanup-coordinator.md` steps 7 and 8** use `push` and `live` the same way.
+- **CLAUDE.md** lists the tool, and § Branching names it for fires.
+
+### What stays
+
+The gate still has to exit 0 before any commit, staging stays path by path, publishing still goes through a `claude/` branch and auto-merge, a failed push never rolls back the commit, and a run is published only when the poll says so. The commit message carries the same lines, now counted instead of typed.
+
+---
+
 ## 4.43 — 2026-12-02 (context per call: sub-agents without CLAUDE.md, a findings digest, review views of updated entries, batched close-out)
 
 ### Why

@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.43: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.44: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, **fired on an operator-chosen cadence**: several times a day, once a day, or anything else. The operator tunes the schedule at will and the prompt is cadence-agnostic and self-healing (the window is always derived from the gap to the last run, PD-7). The main agent composes entries and owns the publishing chain. Parallel research and cold-reader verification are delegated to sub-agents defined under [`.claude/agents/`](../.claude/agents/). Main agent and sub-agents may run on different models: every agent self-identifies (§ Self-identification).
 >
@@ -691,99 +691,38 @@ writes `verification_iterations`, `verification_residual_count` and the `verific
 
 ## Phase 6: Commit & sync & push (publishing chain)
 
-Output reaches `main` only through the auto-merge workflow. The routine never pushes to `main`.
+Output reaches `main` only through the auto-merge workflow. The routine never pushes to `main`. `tools/publish_run.py` runs each step of the close-out as one call (v4.44): the close-out runs on the fire's largest context, so every call saved here is the most expensive one of the fire (guard #11).
 
 **0. Close the record from disk (MANDATORY first step).** The fire ends here, so the clock, the counters and the facts are taken now, after the verifier loop:
 
 ```bash
-python3 tools/run_record.py fill "$RUN_ID"       # counters again: the loop may have dropped or reverted entries
-python3 tools/run_record.py restamp "$RUN_ID"    # completed = now, duration_seconds from main.started_at
-python3 tools/run_record.py facts "$RUN_ID"      # prints the "- Facts (generated): …" line
-python3 tools/fetch_source.py --run "$RUN_ID" manifest > "work/${RUN_ID}/bodies.tsv"   # url, transport, size, text hash, time: the committed trace of every page read (the bodies stay ignored)
-python3 tools/revision_watch.py snapshot "$RUN_ID"   # snapshots the advisories this fire read, its new entries' included, so the next fire sees their revisions
+python3 tools/publish_run.py "$RUN_ID" close
 ```
 
-Paste the printed facts line verbatim into the notes body (replace an earlier one), and state nothing about the fire's counts, ids or backlog that the line contradicts.
+It re-counts the run record (`run_record.py fill`: the loop may have dropped or reverted entries), stamps `completed` and `duration_seconds` (`restamp`), prints the `- Facts (generated): …` line (`facts`), writes `work/<run-id>/bodies.tsv` (url, transport, size, text hash and time of every page read: the committed trace, the bodies stay ignored), snapshots the advisories this fire read so the next fire sees their revisions (`revision_watch.py snapshot`), and writes the retrospective template (`retro.py template`: durations, per-agent tokens, gate runs, probe counts and the sub-agents' retro blocks). Paste the printed facts line verbatim into the notes body (replace an earlier one), and state nothing about the fire's counts, ids or backlog that the line contradicts.
 
-**Retrospective (MANDATORY, v4.30).** Every fire leaves its own account for the quality audit, which decides what to change:
+**Retrospective (MANDATORY, v4.30).** Every fire leaves its own account in `retros/<date>/<run-id>.md` for the quality audit, which decides what to change. Answer every section in a few plain lines from this fire's evidence ("None." is an answer): what went well, what needs improvement, what you would have liked to know from the start, what would make the setup better, what you are unsure about (a priority call, an inclusion, a drop, a fix the loop never re-verified: the audit re-judges each one), what cost the most tokens and resources, what took long, and how to run it cheaper at the same or better quality. Argue from the facts block and the files under `work/<run-id>/`, never from memory. Your own token use is not visible to you: estimate it from what you read (file sizes, repeated reads) and say it is an estimate. Turn each improvement you can support into one `suggestions:` record `{id: R<n>, area, target, problem, evidence, proposal, effect, confidence}`, with `area` one of research, sources, triage, composition, verification, gate, state, publish, tooling, prompt, cost, content, other, `effect` one or more of tokens, time, quality, recall, reliability, `evidence` a file, line or number from this fire, and `from: S2` when a sub-agent raised it. Fold the sub-agents' retro lines into your sections and suggestions where they hold. A fix this fire already shipped belongs in the run record's notes, not in a suggestion. The operator may later attach the session's usage report (`python3 tools/retro.py usage <run-id> --file <report>`).
+
+**1. Commit, sync and push: one call.**
 
 ```bash
-python3 tools/retro.py template "$RUN_ID"   # retros/<date>/<run-id>.md: generated facts (durations, per-agent tokens, gate runs, probe counts) plus the sub-agents' retro blocks
-python3 tools/retro.py check "$RUN_ID"
+python3 tools/publish_run.py "$RUN_ID" push [--trailer "<attribution line your harness asks for>"]
 ```
 
-Answer every section in a few plain lines from this fire's evidence ("None." is an answer): what went well, what needs improvement, what you would have liked to know from the start, what would make the setup better, what you are unsure about (a priority call, an inclusion, a drop, a fix the loop never re-verified: the audit re-judges each one), what cost the most tokens and resources, what took long, and how to run it cheaper at the same or better quality. Argue from the facts block and the files under `work/<run-id>/`, never from memory. Your own token use is not visible to you: estimate it from what you read (file sizes, repeated reads) and say it is an estimate. Turn each improvement you can support into one `suggestions:` record `{id: R<n>, area, target, problem, evidence, proposal, effect, confidence}`, with `area` one of research, sources, triage, composition, verification, gate, state, publish, tooling, prompt, cost, content, other, `effect` one or more of tokens, time, quality, recall, reliability, `evidence` a file, line or number from this fire, and `from: S2` when a sub-agent raised it. Fold the sub-agents' retro lines into your sections and suggestions where they hold. A fix this fire already shipped belongs in the run record's notes, not in a suggestion. The operator may later attach the session's usage report (`python3 tools/retro.py usage <run-id> --file <report>`).
+It runs `retro.py check` and the full gate first: a missing or unanswered retrospective, a `run-clock` FAIL (`completed` before an iteration or sub-agent `ended_at`) or any other FAIL stops it with nothing committed (exit 1: fix and re-run, and a corrected duration past 24 h is explained in the notes, never trimmed). So does a WARN (exit 4, the warnings printed): fix every one this fire caused (`run-facts` means the pasted facts line drifted from disk) and re-run. Only a warning the fire cannot fix, its own telemetry facts, goes through with `--accept-warnings`, named in the notes. Then it stages the fire's paths (`git add -u entries/` for every updated entry in its own date folder, the day's `entries/`, `runs/` and `retros/` folders, `entities/registry.yaml`, `state/cves_seen.json`, `state/source_health.json`, `state/coverage_backlog.md`, `sources/sources.json`, `.claude/memory/` and the whole `work/<run-id>/`, the operator's forensic surface) plus anything you staged before it, never `git add -A`. It commits with a message built from disk (new entries by kind, updated ids, deep dive, critical count, changelog records, entities, source changes, CVE counts, verification state, `--message-file F` to replace it), merges `origin/main` (a concurrent fire, the audit or an operator commit may have advanced it: state-file conflicts are resolved structurally by `tools/merge_state.py`, and anything it cannot prove sound aborts the merge so the branch is pushed as-is, the workflow then fails loud), re-runs the gate when the merge pulled new work (guard #9: a concurrent fire may have published the same finding), and pushes the feature branch with three tries. Exit 3 means committed but not pushed: re-run `push`. Never `git push origin HEAD:main`, never `--force`, never roll back the local commit on a push failure.
 
-Then run the full gate (`check_run.py "$RUN_ID"`): it FAILs a missing or unanswered retrospective, it FAILs `run-clock` when `completed` precedes any iteration or sub-agent `ended_at`, and WARNs `run-facts` when the pasted line differs from disk. A corrected duration past 24 h is explained in the notes, never trimmed.
+An **updated** entry can, when two fires appended to it in one window: keep BOTH records in `at` order with their sections, never drop one (re-read the entry from `origin/main` before appending when the sync pulled new records). `merge_state.py` prints a NOTE when one side's registry block had to win: check that entity.
 
-**1. Stage specifics and commit.** Never `git add -A`. Stage `.claude/memory/` whenever memory was touched, and the whole `work/<run-id>/` directory (the operator's forensic surface):
-
-```bash
-git add -u entries/            # every tracked entry this run updated, in its own date folder
-git add "entries/${RUN_DATE}/" "runs/${RUN_DATE}/" "retros/${RUN_DATE}/" entities/registry.yaml \
-        state/cves_seen.json state/source_health.json state/coverage_backlog.md \
-        sources/sources.json .claude/memory/ "work/${RUN_ID}/"
-git commit -m "run: ${RUN_ID}
-
-- entries: N new (threat: N · vuln: N · research: N) · updated: N (<ids or 'none'>) · deep-dive: <slug or 'none'> · critical: N
-- entities: <keys added or 'none'> · sources: <one-line summary>
-- cves: new N · updated N · removed N (<reason>)
-- verification: N iteration(s), <confirmed CLEAN | residuals: N>
-"
-```
-
-**2. Sync with `origin/main`.** A concurrent fire, the audit or an operator commit may have advanced it. Conflicts on the shared state files are resolved structurally by `tools/merge_state.py` (cves by id, sources per field with both sides' notes, the registry per key, backlog per row, source health newest snapshot). Anything it cannot prove sound aborts the merge and the branch is pushed as-is (the workflow runs the same tool and fails loud):
-
-```bash
-current_branch=$(git rev-parse --abbrev-ref HEAD)
-git fetch origin main
-SYNC_OK=false
-if git merge --no-edit -m "sync: merge origin/main into ${current_branch} before publish" origin/main; then
-    SYNC_OK=true
-elif python3 tools/merge_state.py resolve; then
-    git commit -m "sync: merge origin/main (state files merged structurally by tools/merge_state.py)"
-    SYNC_OK=true
-else
-    git merge --abort
-    echo "sync: unresolved conflicts listed above; pushing the feature branch as-is"
-fi
-# a concurrent fire may have published the same finding (guard #9)
-[ "$SYNC_OK" = "true" ] && python3 tools/check_run.py "$RUN_ID" --no-link-check || true
-```
-
-New entry and run-record paths are unique per run and never conflict. An **updated** entry can, when two fires appended to it in one window: keep BOTH records in `at` order with their sections, never drop one (re-read the entry from `origin/main` before appending when the sync pulled new records). `merge_state.py` prints a NOTE when one side's registry block had to win: check that entity.
-
-**3. Push the feature branch:**
-
-```bash
-PUSH_OK=false
-for attempt in 1 2 3; do
-    if git push origin "$current_branch"; then
-        PUSH_OK=true
-        break
-    fi
-    echo "push attempt ${attempt} failed; retrying in $((attempt * 5))s"
-    sleep $((attempt * 5))
-done
-if [ "$PUSH_OK" != "true" ]; then
-    echo "push: failed after 3 attempts; local commit preserved at $(git rev-parse --short HEAD)"
-fi
-```
-
-Never `git push origin HEAD:main`, never `--force`, never roll back the local commit on a push failure.
+If the tool itself breaks (a traceback, not a gate FAIL), run the same steps by hand: `check_run.py "$RUN_ID"`, the `git add` list above, `git commit`, `git fetch origin main && git merge --no-edit origin/main` (on a conflict `python3 tools/merge_state.py resolve && git commit`, else `git merge --abort`), then `git push origin "$(git rev-parse --abbrev-ref HEAD)"` up to three times.
 
 ---
 
 ## Phase 7: Publish verification (the run is not done until it is live)
 
-A pushed feature branch is not a published run. One blocking command polls `origin/main` for the record and then the site's `data/briefbook.json` for the run id (10 minutes in all, a bound, not a work limit) and amends `publish_status`, `publish_checked_at` and `publish_note` in place (the one sanctioned post-commit edit of a run record, META invariant #19):
+A pushed feature branch is not a published run. One blocking command polls `origin/main` for the record and then the site's `data/briefbook.json` for the run id (8 minutes in all, a bound that fits one 10-minute call, not a work limit), amends `publish_status`, `publish_checked_at` and `publish_note` in place (the one sanctioned post-commit edit of a run record, META invariant #19), and commits and pushes the amendment:
 
 ```bash
-python3 tools/run_record.py publish "$RUN_ID"     # prints publish: ok | main-only | pending (<reason>)
-git add "runs/${RUN_DATE}/${RUN_ID}.md"
-git commit -m "run: ${RUN_ID} publish-status"
-git push origin "$current_branch" || { sleep 5; git push origin "$current_branch"; } \
-    || echo "publish-status amendment push failed: the record stays 'pending' on main (operator signal)"
+python3 tools/publish_run.py "$RUN_ID" live     # prints publish: ok | main-only | pending (<reason>)
 ```
 
 `ok` means the record landed and the site rebuilt (or site polling is disabled), `main-only` that the rebuild never confirmed (the operator checks Actions), `pending` anything else. The amendment push is fire-and-forget: never re-enter the poll for it. The next fire's state brief shows a record still `pending` on main, which means this amendment never landed or the fire died before Phase 7.

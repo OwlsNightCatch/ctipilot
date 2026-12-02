@@ -139,8 +139,8 @@ The worker's duties:
    - the spawn total and token sum in the notes.
 5. Update the tracker rows to `done <RUN_ID>` or back to `open`, with reasons, and set the wave to `done <RUN_ID>: <one-line outcome>`. Mark `ready` each planned wave whose `after` waves are now all done, provided `--check-lanes` still passes. Re-render `docs/cleanup/STATUS.md`.
 6. Run `check_run.py "$RUN_ID"` and `--all`: 0 FAIL, and no warning but the run's own telemetry. Run `site/build.py` and `site/test_build.py`.
-7. Stage specific paths, then commit, sync `main` and push with the Phase 6 retry shape. A sync conflict on the tracker or the shared state files is resolved with `python3 tools/merge_state.py resolve` (other waves land on `main` while this one runs); re-run `check_run.py "$RUN_ID"` after it.
-8. Phase 7: poll until the record is on `main` and the run is in `https://ctipilot.ch/data/briefbook.json`, then ship the publish-status amendment.
+7. `git add` the wave's own paths (the tracker, `docs/cleanup/STATUS.md`, the files its fixes touched), then `python3 tools/publish_run.py "$RUN_ID" push --message-file <file>`: it adds the paths every fire writes, gates, commits, syncs `main` (a conflict on the tracker or the shared state files goes to `tools/merge_state.py resolve`: other waves land on `main` while this one runs), re-runs the gate after a merge and pushes.
+8. Phase 7: `python3 tools/publish_run.py "$RUN_ID" live` polls until the record is on `main` and the run is in `https://ctipilot.ch/data/briefbook.json`, then ships the publish-status amendment.
 
 ## C6 — Hand over
 
