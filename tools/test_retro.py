@@ -10,6 +10,7 @@ import importlib.util
 import io
 import shutil
 import sys
+import json
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,6 +52,9 @@ def store():
                                                              encoding="utf-8")
     (work / "gate.log").write_text("=== check_run.py x --pre-verify\nPASS\n=== check_run.py x\n",
                                    encoding="utf-8")
+    (work / "revisions.json").write_text(json.dumps(
+        {"pages": 87, "changed": [{"url": "u"}], "seeded": [], "unreadable": [{"url": "v"}]}),
+        encoding="utf-8")
     (work / "findings.S1.yaml").write_text(
         "domain: S1\nitems: []\nretro:\n  friction: the coverage brief is read whole\n"
         "  cost: 31 web searches on one backlog row\n", encoding="utf-8")
@@ -97,6 +101,7 @@ def test_template_generates_facts_and_folds_subagent_notes():
         assert f["duration_minutes"] == 57.0 and f["gate_runs"] == 2, f
         assert f["subagent_tokens_total"] == 346974 + 289478, f
         assert f["probe"] == {"probed": 157, "new": 86, "quiet": 2, "failed": 1}, f
+        assert f["revision_watch"] == {"pages": 87, "changed": 1, "seeded": 0, "unreadable": 1}, f
         assert {a["name"] for a in f["agents"]} == {"S1", "verify.iter1"}, f
         assert "coverage brief is read whole" in body and "scope file took two reads" in body, body
         rc, out = call("template", RUN)

@@ -33,6 +33,7 @@ Exit 0 ok, 1 check errors, 2 usage error.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from collections import defaultdict
@@ -161,6 +162,16 @@ def facts(run_id: str, root: Path | None = None) -> dict:
     if isinstance(probe, dict):
         out["probe"] = {k: (len(v) if isinstance(v, list) else v)
                         for k, v in probe.items() if k in ("probed", "new", "quiet", "failed")}
+    leads = work / "revisions.json"  # v4.40 revision watch (tools/revision_watch.py)
+    if leads.is_file():
+        try:
+            doc = json.loads(leads.read_text(encoding="utf-8"))
+            out["revision_watch"] = {"pages": doc.get("pages", 0),
+                                     "changed": len(doc.get("changed") or []),
+                                     "seeded": len(doc.get("seeded") or []),
+                                     "unreadable": len(doc.get("unreadable") or [])}
+        except ValueError:
+            pass
     return out
 
 
