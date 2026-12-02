@@ -414,6 +414,44 @@ def test_field_tokens_checks_fix_fields_against_the_entrys_pages():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_a_stale_entities_added_fails_before_the_commit():
+    import types
+    run_id = "2026-12-04T0355Z-intel"
+    fake = types.ModuleType("run_record")
+    fake.FACTS_PREFIX = "- Facts (generated):"
+    fake.facts = lambda rid: {"entities_added": ["product:new-a", "product:new-b"]}
+    fake.facts_line = lambda f: "- Facts (generated): x"
+    saved = (sys.modules.get("run_record"), cr._record_uncommitted, cr.cm.load_registry, cr.ROOT,
+             list(cr.FAILS))
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        (tmp / "runs" / "2026-12-04").mkdir(parents=True)
+        (tmp / "runs" / "2026-12-04" / f"{run_id}.md").write_text(
+            "---\nrun_id: x\n---\n\n- Facts (generated): x\n", encoding="utf-8")
+        sys.modules["run_record"] = fake
+        cr._record_uncommitted = lambda rel: True
+        cr.cm.load_registry = lambda *a, **k: {"product:new-a": {}, "product:new-b": {}, "actor:old": {}}
+        cr.ROOT = tmp
+        run = {"kind": "intel", "prompt_version": "v4.45",
+               "entities_added": ["product:new-a", "product:dropped-in-a-fix"]}
+        del cr.FAILS[:]
+        cr.check_run_facts(run, run_id)
+        msg = " ".join(cr.FAILS)
+        assert "product:dropped-in-a-fix" in msg and "product:new-b" in msg and "run_record.py fill" in msg, msg
+        del cr.FAILS[:]
+        run["entities_added"] = ["product:new-a", "product:new-b", "actor:old"]  # a merged key stays legal
+        cr.check_run_facts(run, run_id)
+        assert cr.FAILS == [], cr.FAILS
+    finally:
+        mod, cr._record_uncommitted, cr.cm.load_registry, cr.ROOT, fails = saved
+        if mod is None:
+            sys.modules.pop("run_record", None)
+        else:
+            sys.modules["run_record"] = mod
+        cr.FAILS[:] = fails
+        shutil.rmtree(tmp)
+
+
 def main() -> int:
     tests =[v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

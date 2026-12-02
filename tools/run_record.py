@@ -28,7 +28,9 @@ of those values is on disk. This tool computes them.
                             WARNs when the record's copy has drifted.
   fill <run-id>             writes entries_published, entries_updated,
                             updated_entry_ids, entities_added and the
-                            `probe:` block into the run record from disk.
+                            `probe:` block into the run record from disk,
+                            and refreshes the notes' facts line if pasted
+                            (v4.45: run it after every remediation).
   restamp <run-id> [--now]  completed = now, duration_seconds = completed −
                             started (Phase 6, and after any late edit).
   subagent <run-id> <name> --model-line L --timestamps-line T [--telemetry T]
@@ -442,8 +444,33 @@ def cmd_fill(args) -> int:
                            "failed": sorted(sid for sid, p in (doc.get("probes") or {}).items()
                                             if p.get("state") in ("failed", "stale-feed"))}
     set_keys(args.run_id, values, after="deep_dive")
-    print(f"fill: {', '.join(f'{k}={v if not isinstance(v, (list, dict)) else len(v)}' for k, v in values.items())}")
+    refreshed = refresh_facts_line(args.run_id)
+    print(f"fill: {', '.join(f'{k}={v if not isinstance(v, (list, dict)) else len(v)}' for k, v in values.items())}"
+          + ("; the notes' facts line refreshed" if refreshed else ""))
     return 0
+
+
+def refresh_facts_line(run_id: str) -> bool:
+    """Replace the notes' `- Facts (generated):` line with a fresh one (v4.45).
+
+    A remediation that adds, retypes or drops a record or a registry key left
+    the pasted line stale, and the next verifier pass reported it as a false
+    statement: 6 of the 19 normal-confidence F4 findings of iterations 2 and
+    later from 2026-11-20 to 12-02 were the run record's own notes or lists
+    gone stale after a fix. Only an existing line is replaced, never added."""
+    path = record_path(run_id)
+    text = path.read_text(encoding="utf-8")
+    lines = text.split("\n")
+    at = next((i for i, ln in enumerate(lines) if ln.strip().startswith(FACTS_PREFIX)), None)
+    if at is None:
+        return False
+    fresh = facts_line(facts(run_id))
+    if lines[at].strip() == fresh:
+        return False
+    indent = lines[at][:len(lines[at]) - len(lines[at].lstrip())]
+    lines[at] = indent + fresh
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return True
 
 
 def banner_version(kind: str) -> str:

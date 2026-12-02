@@ -279,6 +279,23 @@ def test_truth_pass_verdicts_and_6a_lead_outcomes_are_counted():
         assert "fixes after a last verifier pass 3 (held 2, new-defect 1)" in line, line
 
 
+def test_fill_refreshes_a_pasted_facts_line_and_never_adds_one():
+    with Sandbox() as sb:
+        saved = (rr.facts, rr.facts_line)
+        try:
+            rr.facts = lambda rid: {}
+            rr.facts_line = lambda f: "- Facts (generated): 1 new entry · records update 2"
+            assert rr.refresh_facts_line(RUN) is False, "no pasted line, nothing added"
+            sb.record.write_text(sb.record.read_text(encoding="utf-8")
+                                 + "\n- Facts (generated): 1 new entry · records update 1\n", encoding="utf-8")
+            assert rr.refresh_facts_line(RUN) is True
+            assert "records update 2" in sb.body() and "records update 1" not in sb.body(), sb.body()
+            assert "Body text: stays byte-identical" in sb.body()
+            assert rr.refresh_facts_line(RUN) is False, "already fresh"
+        finally:
+            rr.facts, rr.facts_line = saved
+
+
 def test_init_writes_a_skeleton_the_other_commands_fill():
     with Sandbox() as sb:
         (sb.root / "prompts").mkdir()

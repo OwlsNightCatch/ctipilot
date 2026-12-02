@@ -4114,6 +4114,26 @@ def check_run_facts(run: dict[str, Any], run_id: str) -> None:
     except Exception as exc:  # noqa: BLE001
         warn("run-facts", f"could not compute the facts line: {exc}")
         return
+    # v4.45: the record's entities_added against the registry. A remediation
+    # that drops or adds a key left the list stale (2026-11-28 and 2026-12-02
+    # verifier F4s). One-sided: `fill --merge-entities` may keep a key the
+    # base diff cannot see as new, so only a key the registry no longer has
+    # and a new key the list omits are defects.
+    try:
+        listed = {str(k) for k in (run.get("entities_added") or [])}
+        now_keys = set(cm.load_registry().keys())
+        new_keys = set(run_record.facts(run_id)["entities_added"])
+    except Exception as exc:  # noqa: BLE001
+        warn("run-counters", f"could not cross-check entities_added: {exc}")
+    else:
+        gone, missing = sorted(listed - now_keys), sorted(new_keys - listed)
+        if gone or missing:
+            fail("run-counters", f"{run_id}: entities_added is stale"
+                 + (f", names keys the registry does not have: {gone[:5]}" if gone else "")
+                 + (f", omits keys this run added: {missing[:5]}" if missing else "")
+                 + f". Run `python3 tools/run_record.py fill {run_id}` after every remediation")
+        else:
+            ok("run-counters", f"entities_added matches the registry ({len(listed)} key(s))")
     text = (ROOT / rel).read_text(encoding="utf-8")
     stated = next((ln.strip() for ln in text.splitlines()
                    if ln.strip().startswith(run_record.FACTS_PREFIX)), None)

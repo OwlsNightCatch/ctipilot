@@ -591,7 +591,7 @@ A source is healthy only when it works, not when it answers: each result carries
 ### Run-record telemetry
 
 ```bash
-python3 tools/run_record.py fill "$RUN_ID"      # entries_published, entries_updated, updated_entry_ids, entities_added, probe block
+python3 tools/run_record.py fill "$RUN_ID"      # entries_published, entries_updated, updated_entry_ids, entities_added, probe block, the notes' facts line
 python3 tools/run_record.py restamp "$RUN_ID"   # PROVISIONAL completed/duration: Phase 6 restamps after the verifier loop
 ```
 
@@ -671,7 +671,7 @@ Record every decision in `work/<run-id>/remediation.iter<N>.txt`, one line per f
 
 **Remediation by finding:** broken or generic URL: re-pivot to a specific URL or drop the entry. Claim not supported: narrow the claim or fix the citation. Hallucinated fact: drop it and whatever it props up. Missing citation: add or rewrite. Strengthen primary: re-pivot and reorder `sources[]`. Drop a NEW entry: `git rm` it, remove orphaned `cves_seen` records, log it. A bad update to an existing entry is never a deletion: `git checkout -- <path>` restores it, and it leaves `updated_entry_ids[]`. Needs more research: scoped `cti-research` follow-ups (typically up to three per iteration). Contradiction: `verification: contradicted` plus a run-record line. Missed angle: one targeted agent if it would clear the gates, else a `Coverage gaps:` line. F16 priority or triage drift: what the cited facts support. F13: soften to the source's claim or re-cite. F14: the source's number, "several", or omit. F15 name collision: disambiguate in the body, or fold into the existing entry as a record. F5 on an uncited `cves[].cvss`: cite the owner or set `null`. **A finding is one instance of its class:** before the re-spawn, check the same class on the run's other claims that cite the same page or the same kind of page, and fix those too (2026-12-02: two living pages' date labels were fixed and a third left, which cost the next pass a finding).
 
-After remediation run the gate (`check_run.py "$RUN_ID" --fast` while fixing, the full gate before the re-spawn), then `claim_ledger.py --iteration <N+1> --role post-fix`, then spawn. When the loop ends:
+After remediation run `python3 tools/run_record.py fill "$RUN_ID"`: a fix that adds, retypes or drops a record or a registry key moves the record's counters, `entities_added` and the notes' facts line, and `fill` rewrites all three (v4.45: 6 of the 19 F4 findings of later iterations from 2026-11-20 to 12-02 were the run record's own notes or lists gone stale after a fix, so the notes state no count the facts line does not give). Then the gate (`check_run.py "$RUN_ID" --fast` while fixing, the full gate before the re-spawn, which FAILs a stale `entities_added`), then `claim_ledger.py --iteration <N+1> --role post-fix`, then spawn. When the loop ends:
 
 ```bash
 python3 tools/run_record.py verification render "$RUN_ID" [--waived "<reason>"]
