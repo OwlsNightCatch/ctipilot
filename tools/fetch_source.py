@@ -3425,6 +3425,9 @@ def cache_put(url: str, mode: str, text: str) -> Path | None:
     return path
 
 
+DEFAULT_PRINT_CHARS = 20000
+
+
 def _emit(text: str, url: str, mode: str, max_chars: int | None) -> None:
     if max_chars and len(text) > max_chars:
         path = body_cache_path(url, mode)
@@ -3466,7 +3469,8 @@ def main(argv: list[str]) -> int:
     p.add_argument("--fresh", action="store_true",
                    help="ignore a cached body and refetch (the new body replaces it)")
     p.add_argument("--max-chars", type=int, default=None,
-                   help="print at most N chars of a page body (the full body stays in the cache)")
+                   help="print at most N chars of a page body (the full body stays in the cache); "
+                        "with --run the default is 20000, and 0 prints the whole body")
     sub = p.add_subparsers(dest="cmd", required=True)
     p_cached = sub.add_parser("cached", help="print the cache path(s) of a URL for --run (exit 1 if none)")
     p_cached.add_argument("url")
@@ -3630,6 +3634,13 @@ def main(argv: list[str]) -> int:
     args = p.parse_args(argv)
     global _CACHE_RUN, _CACHE_FRESH
     _CACHE_RUN, _CACHE_FRESH = args.run, args.fresh
+    if args.max_chars is None and args.run:
+        # v4.36: a page read without --max-chars printed its whole body until
+        # the harness cut it at 30K characters with no hint where the rest was
+        # (2026-12-02 fires: 25 to 32 reads a fire over 20K). With --run the
+        # full body is cached, so print the head and say where to grep.
+        # `--max-chars 0` still prints everything.
+        args.max_chars = DEFAULT_PRINT_CHARS
 
     try:
         if args.cmd == "cached":

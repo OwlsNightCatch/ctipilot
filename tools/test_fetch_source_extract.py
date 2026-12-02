@@ -248,6 +248,33 @@ def test_sitemap_entries_list_posts_newest_first_under_the_prefix():
     assert len(fs.sitemap_entries(body)) == 5
 
 
+def test_run_reads_print_a_bounded_head_with_the_grep_path():
+    import contextlib, io, shutil
+    run = "2026-01-01T0000Z-captest"
+    body = "word " * 10000  # 50,000 characters
+    saved = fs.extract_page
+    fs.extract_page = lambda url: (body, "stub")
+    try:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            fs.main(["--run", run, "extract", "https://x.example/long"])
+        text = out.getvalue()
+        assert len(text) < fs.DEFAULT_PRINT_CHARS + 300, len(text)
+        assert "truncated at 20000 of 50000 chars; cached at work/" in text, text[-200:]
+        full = io.StringIO()
+        with contextlib.redirect_stdout(full), contextlib.redirect_stderr(io.StringIO()):
+            fs.main(["--run", run, "--max-chars", "0", "extract", "https://x.example/long"])
+        assert len(full.getvalue()) >= 50000, len(full.getvalue())
+        bare = io.StringIO()  # without --run nothing is cached, so nothing is cut
+        with contextlib.redirect_stdout(bare), contextlib.redirect_stderr(io.StringIO()):
+            fs.main(["extract", "https://x.example/long"])
+        assert len(bare.getvalue()) >= 50000
+    finally:
+        fs.extract_page = saved
+        fs._CACHE_RUN = None
+        shutil.rmtree(Path(fs.__file__).resolve().parent.parent / "work" / run, ignore_errors=True)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

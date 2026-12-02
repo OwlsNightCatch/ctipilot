@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.37 — 2026-12-02 (a page read prints a bounded head and says where the rest is)
+
+### Why
+
+A page read without `--max-chars` printed its whole body. The body manifests of the two 2026-12-02 intraday fires list 25 and 32 `extract` or `url` reads over 20,000 characters (up to 1.5 million), and the harness cuts any command output at 30,000 characters without saying the full body sits in the run's cache. So the agent paid for 30,000 characters it mostly did not need, and lost the tail with no pointer to it. A 20,000-character head would have saved about 200,000 to 290,000 characters a fire, before each later turn re-sends them.
+
+### What changed
+
+- **`fetch_source.py`:** with `--run`, a page read (`url`, `extract`, `jina`, `pdf`) prints at most 20,000 characters unless `--max-chars` says otherwise, and the trailer names the cached file to `grep` for the rest. `--max-chars 0` prints everything. Without `--run` nothing is cached, so nothing is cut, and structured recipes (feeds, KEV, CSAF, EUVD) print whole as before.
+- **`cti-run.md` guard 5, `cti-research.md` and `CLAUDE.md`** state the default and the `0` escape.
+
+### What stays
+
+Explicit `--max-chars` values in the prompts and the verifier definition (12,000 for an article, 15,000 for a verifier's fresh read) are unchanged, the whole body is still cached for every agent of the fire, and the gate's page checks read the fetcher without `--run`, so they see full bodies.
+
+---
+
 ## 4.36 — 2026-12-02 (regional discovery goes through compact news-search first)
 
 ### Why
