@@ -873,6 +873,11 @@ def cmd_publish(args) -> int:
             status, note = "ok", "run record on origin/main and run id in the live briefbook.json"
         else:
             status, note = "main-only", "run record on origin/main; site rebuild not confirmed by the deadline"
+        if status != "ok" and args.provisional:
+            # v4.47: the merge queue alone took 8 minutes on 2026-12-02, so a
+            # first poll that misses is not yet a verdict. Nothing is written.
+            print(f"publish: not yet {status} ({note}): call again once, the next call is final")
+            return 3
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     set_keys(run_id, {"publish_status": status, "publish_checked_at": now, "publish_note": note})
     print(f"publish: {status} ({note})")
@@ -919,6 +924,8 @@ def main(argv=None) -> int:
     p.add_argument("--note")
     p.add_argument("--deadline-seconds", type=int, default=600)
     p.add_argument("--interval", type=int, default=20)
+    p.add_argument("--provisional", action="store_true",
+                   help="a first poll: exit 3 and write nothing unless the status is ok")
     v = sub.add_parser("verification")
     vs = v.add_subparsers(dest="vcmd", required=True)
     p = vs.add_parser("ingest")

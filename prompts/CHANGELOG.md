@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.47 — 2026-12-02 (one IOC definition for composer and verifier, a publish poll that waits out a slow merge queue)
+
+### Why
+
+Two disagreements in the 18:23Z fire cost passes and a false signal. The composer kept two dropped-file names (`lsass.dmp`, `sec.hiv`) in a Mitel update because `cti-run.md` PD-3 lists only hashes, IPs, domains, URL paths and rule code, while the verifier's check 18 also bans file-name and mutex indicators: the same F11 was raised and declined in three passes, and the fire's first wording ("an LSASS dump file and a registry-hive file") was the right one. And the fire recorded `publish: main-only` because its one 8-minute poll ended while GitHub's merge run, queued 8 minutes after the push, was still starting. The site carried the run a minute later.
+
+### What changed
+
+- **PD-3 names attacker-chosen names as indicators.** Dropped file and directory names, mutexes, named pipes, service and scheduled-task names, registry values and user-agent strings are written as behaviour. A legitimate system binary, standard path or event id the behaviour runs through stays (it is behaviour). The quality-gate checklist, the verifier's check 18 and `CLAUDE.md` carry the same definition.
+- **`publish_run.py live` makes the first poll provisional.** The bound per call is 9 minutes. When the record or the rebuild has not landed, the first call writes nothing and exits 3 (its marker sits in the git directory, so the tree stays clean), and the second call is final and amends the record. Phase 7 and the audit's publish step say to call it once more on exit 3. Test in `test_publish_run.py`.
+
+### What stays
+
+No IOCs remains a hard invariant, now with one definition on both sides. The publish status vocabulary (`ok`, `main-only`, `pending`) and the single sanctioned post-commit amendment are unchanged, and the amendment push is still fire-and-forget.
+
+---
+
 ## 4.46 — 2026-12-02 (the 18:23Z fire's retrospective: dated pages read as dated, direct `url` reads again, the EUVD window in the S1 slice, no fetch narration in entries, fix text swept before a re-spawn)
 
 ### Why

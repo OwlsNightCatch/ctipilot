@@ -143,6 +143,30 @@ def test_main_is_refused_and_a_failed_push_keeps_the_commit():
         r.close()
 
 
+def test_a_first_live_poll_that_misses_is_provisional():
+    r = Repo()
+    rec = r.root / "runs" / "2026-12-03" / f"{RUN}.md"
+    # the stub publish: provisional calls miss (exit 3, write nothing), the final one amends
+    (r.root / "tools" / "run_record.py").write_text(
+        "import sys, pathlib\n"
+        "if '--provisional' in sys.argv:\n"
+        "    print('publish: not yet main-only (x): call again once, the next call is final'); sys.exit(3)\n"
+        f"p = pathlib.Path({str(rec)!r}); p.write_text(p.read_text() + 'publish_status: ok\\n')\n"
+        "print('publish: ok (y)')\n", encoding="utf-8")
+    try:
+        git(r.root, "add", "runs")
+        git(r.root, "commit", "-qm", "record")
+        before = git(r.root, "status", "--porcelain")
+        assert pr.main([RUN, "live", "--root", str(r.root), "--deadline-seconds", "1"]) == 3
+        assert git(r.root, "status", "--porcelain") == before, git(r.root, "status", "--porcelain")
+        assert "publish_status" not in rec.read_text()
+        assert pr.main([RUN, "live", "--root", str(r.root), "--deadline-seconds", "1"]) == 0
+        assert "publish-status" in git(r.root, "log", "-1", "--format=%s")
+        assert git(r.root, "status", "--porcelain") == before, git(r.root, "status", "--porcelain")
+    finally:
+        r.close()
+
+
 def test_close_never_replaces_a_fuller_page_trace():
     r = Repo()
     try:

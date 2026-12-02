@@ -1,6 +1,6 @@
 # CTI Quality Audit: Master Prompt
 
-> **Prompt version:** v4.46: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
+> **Prompt version:** v4.47: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, fired **on an operator-chosen cadence** (typically weekly, recommended after the day's intel fires, the prompt is schedule-agnostic and self-healing: the window is always the gap since the previous full audit). Same delegation model as the intel run: the main agent owns diffing, root-causing, fixing and publishing. Bulk source fetching runs in sub-agents.
 >
@@ -201,7 +201,7 @@ Empty sections state "none found": the absence is a result. **Counts are generat
 - **Confirm before you reverse** applies to verifier findings exactly as to truth-pass findings (Phase 4).
 - **Budget.** Log every verifier spawn in `budget.tsv`. A spent budget ends the loop on the fail-open path (§ Session budget item 4).
 
-Close with `python3 tools/publish_run.py "$RUN_ID" close` (Phase 6 step 0) and answer the retrospective for the audit. Then `git add` what only the audit writes (`docs/audits/`, `retros/dispositions/`, the files its fixes touched under `prompts/`, `tools/`, `site/`, `docs/`, `.claude/`, `state/` and `attack/`, never `-A`) and run `python3 tools/publish_run.py "$RUN_ID" push --message-file <file>`: it adds the paths every fire writes (`work/<run-id>/`, the day's `runs/` and `retros/`, every updated entry, the state files, `.claude/memory/`) to what you staged, gates, commits, syncs and pushes. The message file carries the audit's commit body (report path, fixes shipped, dispositions). The audit takes no `--accept-warnings` on a warning it could fix: it publishes at 0 warn (Phase 3 item 8). Then `python3 tools/publish_run.py "$RUN_ID" live` and report `publish:` from its output.
+Close with `python3 tools/publish_run.py "$RUN_ID" close` (Phase 6 step 0) and answer the retrospective for the audit. Then `git add` what only the audit writes (`docs/audits/`, `retros/dispositions/`, the files its fixes touched under `prompts/`, `tools/`, `site/`, `docs/`, `.claude/`, `state/` and `attack/`, never `-A`) and run `python3 tools/publish_run.py "$RUN_ID" push --message-file <file>`: it adds the paths every fire writes (`work/<run-id>/`, the day's `runs/` and `retros/`, every updated entry, the state files, `.claude/memory/`) to what you staged, gates, commits, syncs and pushes. The message file carries the audit's commit body (report path, fixes shipped, dispositions). The audit takes no `--accept-warnings` on a warning it could fix: it publishes at 0 warn (Phase 3 item 8). Then `python3 tools/publish_run.py "$RUN_ID" live` (exit 3: not landed yet, call it once more, that call is final) and report `publish:` from its output.
 
 ## Secondary work (operator-directed partial audits only, v4.21)
 

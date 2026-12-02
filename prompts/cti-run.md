@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.46: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.47: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, **fired on an operator-chosen cadence**: several times a day, once a day, or anything else. The operator tunes the schedule at will and the prompt is cadence-agnostic and self-healing (the window is always derived from the gap to the last run, PD-7). The main agent composes entries and owns the publishing chain. Parallel research and cold-reader verification are delegated to sub-agents defined under [`.claude/agents/`](../.claude/agents/). Main agent and sub-agents may run on different models: every agent self-identifies (§ Self-identification).
 >
@@ -49,7 +49,7 @@ Anti-crash guards (priority order):
 
 2. **Inline links at point of claim, and the links are real.** Every claim in an entry body is followed by `([Publisher, YYYY-MM-DD](URL))`. No bibliography. Every URL was fetched in this run and resolved to content matching the claim. Never construct, infer or guess a slug. Never cite a homepage, news category, listing index, blog landing, dashboard or generic CERT/news section, only the specific article, advisory, PSIRT page, regulator filing or victim statement (`check_run.py` FAILs the known patterns, including NVD/MITRE per-CVE pages). A hallucinated or generic URL drops the entry. Frontmatter `sources[]` and the inline links agree.
 
-3. **No IOCs.** No hashes, IPs, attacker-controlled domains or URL paths, no YARA/Sigma/Suricata. Where a source leads with indicators, summarise the behaviour.
+3. **No IOCs.** No hashes, IPs, attacker-controlled domains or URL paths, no YARA/Sigma/Suricata. Attacker-chosen names are indicators too: the names of dropped files and directories, mutexes, named pipes, service and scheduled-task names, registry values, user-agent strings. Where a source leads with indicators, summarise the behaviour ("an LSASS memory dump and a saved registry hive written to the temp directory", not the two file names). A legitimate system binary, standard path or event id the behaviour runs through (`rundll32.exe` loading `comsvcs.dll`, `%TEMP%`, event 4688) is behaviour, not an indicator (v4.47: on 2026-12-02 composer and verifier disagreed over two dropped-file names for three passes).
 
 4. **No vanity metrics.** Skip dwell time, breakout time, YoY %, damage estimates, survey percentages. Operational scoring (CVSS, EPSS, KEV, vendor severity, exploitation status) is fine.
 
@@ -721,10 +721,10 @@ If the tool itself breaks (a traceback, not a gate FAIL), run the same steps by 
 
 ## Phase 7: Publish verification (the run is not done until it is live)
 
-A pushed feature branch is not a published run. One blocking command polls `origin/main` for the record and then the site's `data/briefbook.json` for the run id (8 minutes in all, a bound that fits one 10-minute call, not a work limit), amends `publish_status`, `publish_checked_at` and `publish_note` in place (the one sanctioned post-commit edit of a run record, META invariant #19), and commits and pushes the amendment:
+A pushed feature branch is not a published run. One blocking command polls `origin/main` for the record and then the site's `data/briefbook.json` for the run id (9 minutes, a bound that fits one 10-minute call, not a work limit), amends `publish_status`, `publish_checked_at` and `publish_note` in place (the one sanctioned post-commit edit of a run record, META invariant #19), and commits and pushes the amendment. When the record or the rebuild has not landed by then, the first call writes nothing and exits 3: call it once more, and that second call is final (v4.47: on 2026-12-02 the merge alone took 8 minutes, and a fire's single poll recorded `main-only` for a run the site carried a minute later).
 
 ```bash
-python3 tools/publish_run.py "$RUN_ID" live     # prints publish: ok | main-only | pending (<reason>)
+python3 tools/publish_run.py "$RUN_ID" live     # prints publish: ok | main-only | pending (<reason>), exit 3: call once more
 ```
 
 `ok` means the record landed and the site rebuilt (or site polling is disabled), `main-only` that the rebuild never confirmed (the operator checks Actions), `pending` anything else. The amendment push is fire-and-forget: never re-enter the poll for it. The next fire's state brief shows a record still `pending` on main, which means this amendment never landed or the fire died before Phase 7.
@@ -774,7 +774,7 @@ The agent has full authority to modify this prompt, the source list, documentati
 1. AI-generated-content transparency: every published surface identifies the producing models via the run record.
 2. Inline source links at the point of claim (no bibliography).
 3. Two-source verification with the national-CERT / victim-own-disclosure carve-outs.
-4. No IOCs (hashes, IPs, attacker-controlled domains/URLs, rule code).
+4. No IOCs (hashes, IPs, attacker-controlled domains/URLs, attacker-chosen file, mutex, pipe and service names, rule code).
 5. No vanity metrics.
 6. English output regardless of source language.
 7. **Always produce a run record. Never block on a single sub-agent.**

@@ -290,10 +290,23 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
 # --------------------------------------------------------------------------- live
 
 def cmd_live(root: Path, run_id: str, deadline: int) -> int:
+    """Poll main, then the site. The first call is provisional (v4.47): when
+    the record or the rebuild has not landed by its deadline it writes
+    nothing and exits 3, and the second call is final and amends the record.
+    On 2026-12-02 the merge alone took 8 minutes and a fire's one 8-minute
+    poll recorded `main-only` for a run the site carried a minute later."""
     branch = _branch(root)
+    # The marker sits in the git directory: never staged, never a dirty tree.
+    gp = sh(["git", "rev-parse", "--git-path", f"ctipilot-publish-{run_id}"], root).stdout.strip()
+    marker = (root / gp) if gp else root / ".git" / f"ctipilot-publish-{run_id}"
+    first = not marker.exists()
     p = tool(root, "run_record.py", "publish", run_id, "--deadline-seconds", str(deadline),
-             timeout=deadline + 120)
+             *(["--provisional"] if first else []), timeout=deadline + 120)
     print(_tail(p.stdout + p.stderr, 3))
+    if first and p.returncode == 3:
+        marker.write_text("first poll missed\n", encoding="utf-8")
+        print("live: not landed yet, call `publish_run.py <run-id> live` once more (that call is final)")
+        return 3
     rel = f"runs/{run_date(run_id)}/{run_id}.md"
     sh(["git", "add", rel], root)
     if _staged(root):
@@ -313,8 +326,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="push: a line appended after the message (the harness's attribution lines), repeatable")
     ap.add_argument("--accept-warnings", action="store_true",
                     help="push: commit although the gate warns (a warning this fire cannot fix)")
-    ap.add_argument("--deadline-seconds", type=int, default=480,
-                    help="live: the poll bound (default 480 s, inside one 10-minute Bash call)")
+    ap.add_argument("--deadline-seconds", type=int, default=540,
+                    help="live: the poll bound of one call (default 540 s, inside one 10-minute Bash call). "
+                         "A first call that misses exits 3: call once more, the second call is final")
     ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
     ap.add_argument("--skip-checks", action="store_true", help=argparse.SUPPRESS)  # tests only
     a = ap.parse_args(argv)
