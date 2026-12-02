@@ -68,6 +68,7 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(ROOT / "site"))
 import content_model as cm  # noqa: E402
 import run_summary  # noqa: E402
+import revision_watch  # noqa: E402
 
 DOMAINS = ("S1", "S2", "S3", "S4")
 STALE_FEED_DAYS = 60
@@ -98,17 +99,24 @@ def _feed_url(s: dict) -> str | None:
     return None
 
 
+# Items a probe asks a feed for. The read costs the same at any count; 25
+# left nine feeds short of their lookback on 2026-12-02 (BSI's 25 newest
+# reached back about three hours of a 26-hour window), so the probe reads
+# deeper and flags a feed that still falls short (`assess`, v4.40).
+PROBE_ITEMS = 60
+
+
 def _probe_argv(s: dict) -> list | None:
     """fetch_source.py argv that lists a record's dated items: its feed, else
     a `sitemap` health_cmd (a feedless blog's sitemap, v4.35). None when the
     record has neither and stays a rotation candidate."""
     url = _feed_url(s)
     if url:
-        return ["feed", url, "25"]
+        return ["feed", url, str(PROBE_ITEMS)]
     cmd = s.get("health_cmd")
     if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "sitemap":
         argv = [str(a) for a in cmd]
-        return argv[:2] + ["25"] + [a for a in argv[2:] if not a.isdigit()]
+        return argv[:2] + [str(PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
     return None
 
 
@@ -150,7 +158,7 @@ def cited_urls() -> dict:
 def probe_feed(feed_url: str | list, timeout: int = 45) -> dict:
     """Read a feed (a URL, or a `_probe_argv` list) through the bridge, the
     same transport as the agents."""
-    argv = list(feed_url) if isinstance(feed_url, list) else ["feed", feed_url, "25"]
+    argv = list(feed_url) if isinstance(feed_url, list) else ["feed", feed_url, str(PROBE_ITEMS)]
     try:
         proc = subprocess.run([sys.executable, str(TOOLS / "fetch_source.py"), *argv],
                               capture_output=True, text=True, timeout=timeout, cwd=ROOT)
@@ -242,6 +250,12 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
     if newest is None:
         return {"state": "undated", "items": [
             {"title": (it.get("title") or "")[:200], "link": it.get("link")} for _, it in dated[:8]]}
+    oldest = min((ts for ts, _ in dated if ts is not None), default=None)
+    # A feed whose oldest item is still inside the lookback cannot show what
+    # the source published before it: never quiet, and the agent is told
+    # where the feed stops (v4.40).
+    short = (oldest.strftime("%Y-%m-%dT%H:%MZ")
+             if oldest is not None and oldest > since and len(items) >= 2 else None)
     fresh = []
     for ts, it in dated:
         if ts is None:
@@ -271,7 +285,13 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
         fresh.append(row)
     unseen = [r for r in fresh if "seen_in" not in r and "triaged_in" not in r]
     if unseen:
-        return {"state": "new", "items": fresh, "via": result.get("method")}
+        out = {"state": "new", "items": fresh, "via": result.get("method")}
+        if short:
+            out["reaches_back_to"] = short
+        return out
+    if short:
+        return {"state": "partial", "items": fresh, "reaches_back_to": short,
+                "note": f"every item the feed holds is cited or triaged, but it reaches back only to {short}"}
     if (now - newest).days > STALE_FEED_DAYS and not fresh:
         return {"state": "stale-feed", "newest": newest.strftime("%Y-%m-%d")}
     note = (f"{len(fresh)} in-window item(s), all already cited or triaged by an earlier fire" if fresh
@@ -291,7 +311,7 @@ def slice_record(s: dict, lookback: int) -> dict:
 
 
 def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int,
-          probe: bool, exclude_recent: bool) -> dict:
+          probe: bool, exclude_recent: bool, revisions: bool = True) -> dict:
     srcs = (json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
             .get("sources") or [])
     runs = cm.collect_runs()
@@ -307,6 +327,13 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             lookback[s["id"]] = max(window_hours, int(rot.get("lookback_hours") or 168))
 
     probes: dict = {}
+    watch: dict = {}
+    watcher = None
+    if probe and revisions:
+        # v4.40: the cited advisories are re-read alongside the feed probes.
+        rex = ThreadPoolExecutor(max_workers=1)
+        watcher = rex.submit(revision_watch.check, run_id, now)
+        rex.shutdown(wait=False)
     if probe:
         cited = cited_urls()
         triaged = triaged_links(run_id, now)
@@ -318,6 +345,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             if argv[0] == "sitemap":
                 row["via"] = "sitemap lastmod (slug titles)"
             probes[s["id"]] = row
+    if watcher is not None:
+        try:
+            watch = watcher.result()
+        except Exception as exc:  # noqa: BLE001 — the sweep never fails on the watch
+            watch = {"run_id": run_id, "error": f"{type(exc).__name__}: {exc}"[:200]}
 
     plan = {d: {"essential": [], "new": [], "rotation": [], "quiet": [], "excluded_recent": []}
             for d in DOMAINS}
@@ -328,7 +360,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         state = pr["state"] if pr else "unprobed"
         if s.get("tier") == "essential":
             plan[d]["essential"].append(s["id"])
-        elif state in ("new", "undated"):
+        elif state in ("new", "undated", "partial"):
             plan[d]["new"].append(s["id"])
         elif state == "quiet":
             plan[d]["quiet"].append(s["id"])
@@ -361,10 +393,16 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                 recs.append(rec)
         (out_dir / f"slice.{d}.json").write_text(
             json.dumps(recs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        (out_dir / f"slice.{d}.md").write_text(render_slice(d, recs, window_hours), encoding="utf-8")
+        extra = revision_watch.render(watch) if d == "S1" and watch and not watch.get("error") else ""
+        (out_dir / f"slice.{d}.md").write_text(
+            render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
     doc = {"run_id": run_id, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "window_hours": window_hours, "probed": len(probes),
-           "plan": plan, "probes": probes}
+           "plan": plan, "probes": probes,
+           "revisions": ({"error": watch["error"]} if watch.get("error") else
+                         {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
+                          "seeded": len(watch.get("seeded") or []),
+                          "unreadable": len(watch.get("unreadable") or [])} if watch else None)}
     (out_dir / "probe.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
                                         encoding="utf-8")
     return doc
@@ -412,7 +450,7 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
         pr = r.get("probe")
         if pr:
             state = pr.get("state")
-            if state in ("new", "undated", "quiet"):
+            if state in ("new", "undated", "quiet", "partial"):
                 all_items = pr.get("items") or []
                 items = [i for i in all_items if "seen_in" not in i and "triaged_in" not in i]
                 seen = sum(1 for i in all_items if "seen_in" in i)
@@ -423,7 +461,10 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                            + (f" — {pr['note']}" if pr.get("note") else "")
                            + (" (read from the sitemap: titles are URL slugs and dates its lastmod, "
                               "so a re-saved old post can show as new; never cite that date)"
-                              if str(pr.get("via") or "").startswith("sitemap") else ""))
+                              if str(pr.get("via") or "").startswith("sitemap") else "")
+                           + (f" · the feed reaches back only to {pr['reaches_back_to']}: read the listing "
+                              f"for what the source published between the lookback start and then"
+                              if pr.get("reaches_back_to") else ""))
                 for i in items[:MAX_ITEMS]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
                 if len(items) > MAX_ITEMS:
@@ -440,7 +481,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
             unseen = [i for i in (pr or {}).get("items") or []
                       if "seen_in" not in i and "triaged_in" not in i]
             keep = (0 if state == "quiet" and not unseen
-                    else NOTES_READ_FEED if state in ("new", "undated", "quiet") else NOTES_SHOWN)
+                    else NOTES_SHOWN if pr and pr.get("reaches_back_to")
+                    else NOTES_READ_FEED if state in ("new", "undated", "quiet", "partial") else NOTES_SHOWN)
             if keep:
                 out.append(f"notes …{' '.join(r['notes_tail'].split())[-keep:]}")
         out.append("")
@@ -462,6 +504,12 @@ def print_plan(doc: dict) -> None:
               f"{len(p['rotation'])} rotation · {len(p['quiet'])} quiet (probe-swept)"
               + (f" · {len(p['excluded_recent'])} skipped as attempted by the last two fires"
                  if p["excluded_recent"] else ""))
+    rv = doc.get("revisions")
+    if rv:
+        print("  " + (f"revision watch failed: {rv['error']}" if rv.get("error") else
+                      f"revision watch: {rv['pages']} cited advisories read, {rv['changed']} changed "
+                      f"(listed at the end of slice.S1.md), {rv['seeded']} seeded, "
+                      f"{rv['unreadable']} unreadable"))
     print(f"  agent slices → work/{doc['run_id']}/slice.S*.md (JSON twins for tools) · "
           f"probe → work/{doc['run_id']}/probe.json")
 
@@ -504,6 +552,8 @@ def main(argv=None) -> int:
                     help="rotation records per domain on top of essential + probe-new (a guide)")
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--no-probe", action="store_true", help="allocation only, no feed reads")
+    ap.add_argument("--no-revisions", action="store_true",
+                    help="skip the revision watch (tools/revision_watch.py check) of cited advisories")
     ap.add_argument("--exclude-recent", action="store_true",
                     help="skip rotation records the last two fires attempted while the pool "
                          "still has enough others (belt-and-braces; the cursor already does this)")
@@ -524,7 +574,7 @@ def main(argv=None) -> int:
     else:
         now = datetime.now(timezone.utc)
     doc = build(args.run_id, args.window_hours, now, args.size, args.workers,
-                not args.no_probe, args.exclude_recent)
+                not args.no_probe, args.exclude_recent, not args.no_revisions)
     print_plan(doc)
     return 0
 

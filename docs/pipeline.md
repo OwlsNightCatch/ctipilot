@@ -1297,4 +1297,11 @@ marks and prints, while the page prints the cited date nowhere or only as an
 update stamp; a URL cited once per revision is exempt). `--page-checks-since`
 runs it with the other page checks.
 
+v4.40 addition: `field-tokens` (WARN when a version that `cves[].fixed`,
+`cves[].affected`, `actions[]` or `immediate_action` states appears on none
+of the entry's cited pages; a new entry's fields and an updated entry's
+changed fields, a version left unverifiable while one of the entry's cited
+pages is unreadable). These fields carry no inline citation, so
+`citation-tokens` never read them. `--page-checks-since` runs it too.
+
 

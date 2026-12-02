@@ -472,6 +472,16 @@ every edit is recorded in the run record's `sources_changed[]`.
   v4.34 each slice opens with its domain's mission from
   `prompts/research-missions.md`, so a research agent carries only its own
   (the S5 intake procedure lives there too and is read only by S5).
+  Since v4.40 it also runs the revision watch and closes `slice.S1.md`
+  with the cited advisories that changed since an earlier fire read them,
+  reads 60 items per feed, and never calls a feed quiet whose oldest item
+  is still inside the lookback (the slice says where such a feed stops).
+- [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
+  (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
+  the last 14 days cites, compares it with the newest earlier snapshot
+  (`work/*/advisory-watch.json`, line hashes only) and writes the changed
+  pages with their added lines to `work/<run-id>/revisions.json`;
+  `snapshot` (Phase 6) records the fire's own reads as the next baseline.
 - [`tools/wait_agents.py`](../tools/wait_agents.py) — the wait after every
   spawn batch (v4.28): blocks inside one tool call until the named
   sub-agents returned (their `.ended_at` marker) or stalled (60 minutes
@@ -713,6 +723,7 @@ entries.
  │  operator-   │              │ coverage_lookup.py brief → one line    │
  │  scheduled)  │              │   per entry (14 d incl. today's runs)  │
  │              │              │ plan_sweep.py → slices + feed probe    │
+ │              │              │   + revision watch of cited advisories │
  └──────────────┘              │ run_summary.py → state digest +        │
                                │   rolling-24 h budget snapshot         │
                                │ entity names via coverage_lookup entity│

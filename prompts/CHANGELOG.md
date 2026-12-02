@@ -4,6 +4,31 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.40 — 2026-12-02 (revision watch for cited advisories, fix fields checked against cited pages)
+
+### Why
+
+Publisher revisions of advisories the store already cites have been the audits' largest carried gap since 2026-11-01: 9 of 24 and then 10 of 24 non-clean entries in two audit windows were revisions (a new exploitation statement, a replaced hotfix, newly affected versions, fixes released for more branches), and one exploitation statement stood unrecorded for about a day. The S1 mission asked agents to notice revisions, but nothing told them which of about 90 cited advisories had changed, so in practice only the weekly truth pass caught them. The audit framed the fix as a prompt duty with a real token cost per fire. Measured here, it needs no agent at all: 29 of 30 cited advisory pages extract byte-identically on a second read, and a full read of the 87 pages behind entries active in the last 14 days takes about 17 seconds in parallel.
+
+The fix fields a defender patches from (`cves[].fixed`, `actions[]`) were also the one place no mechanical check reached, although fires add builds there after their last verifier pass (the 2026-11-26 fire did after the cap). Fires end on NEEDS_FIXES by design when one or two findings remain (Phase 5.7 rule 5), so the checks that run after those fixes carry that tail.
+
+### What changed
+
+- **`tools/revision_watch.py`** (new). `check` reads every living advisory (`claim_ledger.LIVING_RE`) an entry active in the last 14 days cites, fresh into the run's body cache, normalises it (volatile header lines, Cloudflare email tokens, nonces and cache busters dropped) and compares it with the newest earlier snapshot in `work/*/advisory-watch.json`. Changed pages land in `work/<run-id>/revisions.json` with their entry ids and the added lines, ranked by signal words (exploitation, revision, fix, affected, severity, in EN, DE, FR and IT). A first read seeds silently. An unreadable read keeps the old snapshot. BSI WID portal pages, a script shell, are read through their CSAF twin. `snapshot` (Phase 6) snapshots the fire's own cached reads, its new entries' advisories included, so a revision before the next fire shows on it. A snapshot row holds line hashes, never text, and only new or changed pages write one.
+- **`plan_sweep.py`** runs the check alongside the feed probe (`--no-revisions` skips it), closes `slice.S1.md` with the changed pages and their added lines, and prints one plan line for the watch.
+- **Short feeds (`plan_sweep.py`).** The probe asks each feed for 60 items instead of 25 (the read costs the same). A feed whose oldest item is still inside the record's lookback cannot show what the source published before it, so it is never quiet: with nothing unseen it is `partial` and goes to the agent like a `new` record, and either way its slice line says where the feed stops so the agent reads the listing for the rest. On 2026-12-02 nine feeds stopped short at 25 items (BSI's 25 newest covered about three hours of a 26-hour window, so its agent triaged three hours as if they were the day). At 60 items, seven still do, and their agents are now told. No feed was wrongly quiet that day, but a short feed whose items were all cited or triaged would have been.
+- **`cti-run.md`:** Phase 0 step 10 describes the watch. Phase 6 step 0 runs `revision_watch.py snapshot`.
+- **`research-missions.md` (S1) and `cti-research.md`:** the revision question is answered from the watch section. A listed change the entry does not yet carry and that moves what a defender does is an `update-of` item with the revision named as the page prints it. One `revision-watch` ledger row records the outcome.
+- **`quality-audit.md`** Phase 3 item 15: the audit counts the window's watch leads and the records they became, and treats every revision a truth pass finds on a watched page as a watch defect with a cause to fix (unreadable page, URL outside the living-page pattern, entry past the 14-day bound, a listed change dropped).
+- **`tools/test_revision_watch.py`** (8 tests): seeding, a quiet re-read, a revision ranked by signal, an unreadable read, the activity cutoff, per-request tokens, a capped snapshot, the CSAF twin and the Phase 6 snapshot.
+- **`check_run.py` `field-tokens`** (WARN, with a test). Every version that `cves[].fixed`, `cves[].affected`, `actions[]` or `immediate_action` states must appear on one of the entry's cited pages: a new entry's fields, an updated entry's changed fields, unverifiable while a cited page is unreadable. These are the fields a defender patches from, they carry no inline citation, so `citation-tokens` never read them, and fixes a fire makes after its last verifier pass often land there (released builds added to a fixed list after the cap on 2026-11-26). Measured on the 48 entries discovered 2026-11-22 to 12-02: 391 version tokens and no false miss. Over every entry active in that window it found one real gap, a vCenter action naming build 9.0.2.0300, which only an advisory that entry does not cite carries. `--page-checks-since` runs it, so the audit's step 5b hands such WARNs to the truth passes.
+
+### What stays
+
+S1 still decides every lead, and an `update-of` item still needs its cited delta and the composer's changelog record. `check_run.py --all` runs no page check, so `field-tokens` adds no store-wide warning. The weekly truth passes still re-read published entries against fresh pages. Pages behind older entries are not watched (the audit's truth passes cover them). No agent reads an unchanged page.
+
+---
+
 ## 4.39 — 2026-12-02 (every verifier pass reads the fire's cached bodies)
 
 ### Why

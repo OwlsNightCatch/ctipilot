@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Stdlib-only offline self-test for `tools/revision_watch.py`.
+
+    python3 tools/test_revision_watch.py
+
+The watch decides which revised advisories reach an agent, so a false
+"unchanged" is a blind spot on covered critical findings and a false
+"changed" spends an agent's tokens. Pins: seeding, a quiet re-read, a real
+revision ranked by signal words, an unreadable read keeping the old
+snapshot, the activity cutoff, per-request tokens, and the Phase 6 snapshot.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("revision_watch_under_test", _HERE / "revision_watch.py")
+rw = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rw)
+
+ADV = "https://vendor.example/security/advisory/SA-2026-01"
+NEWS = "https://news.example/story/vendor-bug"
+BASE = "\n".join(["---", "title: SA-2026-01", 'fetched: "2026-12-01"', "---",
+                  "# SA-2026-01 Remote code execution in Widget Server",
+                  "Affected: Widget Server 5.0 to 5.4.", "Fixed in 5.4.1.",
+                  "The vendor is not aware of exploitation."] + [f"Filler line {i} about the product." for i in range(30)])
+
+
+def _entry(root: Path, date: str, slug: str, updated: str, urls: list) -> None:
+    d = root / "entries" / date
+    d.mkdir(parents=True, exist_ok=True)
+    src = "".join(f"  - url: {u}\n    publisher: Example\n    role: primary\n" for u in urls)
+    (d / f"{slug}.md").write_text(
+        f"---\ntitle: Widget Server RCE\nkind: vulnerability\npriority: high\n"
+        f"discovered_at: {date}T04:00:00Z\nupdated_at: {updated}\nrun_id: {date}T0400Z-intel\n"
+        f"sources:\n{src}---\n\nBody.\n", encoding="utf-8")
+
+
+def _store():
+    tmp = Path(tempfile.mkdtemp())
+    (tmp / "work").mkdir()
+    _entry(tmp, "2026-11-28", "widget-server-rce", "2026-11-30T04:00:00Z", [ADV, NEWS])
+    _entry(tmp, "2026-10-01", "old-widget-bug", "2026-10-02T04:00:00Z",
+           ["https://vendor.example/security/advisory/SA-2025-99"])
+    rw.ROOT = tmp
+    return tmp
+
+
+def _check(run_id, text, now="2026-12-02T04:00:00Z"):
+    when = datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return rw.check(run_id, when, days=14, workers=1, fetcher=lambda u: (text, None))
+
+
+def test_only_living_pages_of_active_entries_are_watched():
+    _store()
+    pages = rw.active_pages(datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc), 14)
+    assert list(pages) == [ADV], pages
+    assert pages[ADV] == ["2026-11-28/widget-server-rce"]
+
+
+def test_first_read_seeds_and_a_quiet_reread_reports_nothing():
+    root = _store()
+    doc = _check("2026-12-01T0400Z-intel", BASE)
+    assert doc["seeded"] == [ADV] and not doc["changed"], doc
+    assert (root / "work" / "2026-12-01T0400Z-intel" / "advisory-watch.json").is_file()
+    doc = _check("2026-12-02T0400Z-intel", BASE.replace('"2026-12-01"', '"2026-12-02"'))
+    assert not doc["changed"] and doc["unchanged"] == 1, "a new fetched: date is not a revision"
+    snap = json.loads((root / "work" / "2026-12-02T0400Z-intel" / "advisory-watch.json").read_text())
+    assert snap["pages"] == {}, "an unchanged page writes no row"
+
+
+def test_a_revision_is_listed_with_its_added_lines_signal_first():
+    _store()
+    _check("2026-12-01T0400Z-intel", BASE)
+    revised = BASE.replace("The vendor is not aware of exploitation.",
+                           "Revision 2 (2026-12-02): the vendor is aware of exploitation in the wild.") \
+        + "\nAnother filler paragraph."
+    doc = _check("2026-12-02T0400Z-intel", revised)
+    assert len(doc["changed"]) == 1, doc
+    c = doc["changed"][0]
+    assert c["entries"] == ["2026-11-28/widget-server-rce"] and c["since"] == "2026-12-01T0400Z-intel"
+    assert c["signal"] and c["added"][0].startswith("Revision 2"), c["added"]
+    assert c["added_count"] == 2 and c["removed_count"] == 1
+    text = rw.render(doc)
+    assert "update-of:<entry-id>" in text and "+ Revision 2" in text and ADV in text
+    # the next fire compares with the revised read, not the seed
+    doc = _check("2026-12-03T0400Z-intel", revised)
+    assert not doc["changed"], "an accepted revision is not reported twice"
+
+
+def test_an_unreadable_read_keeps_the_old_snapshot():
+    _store()
+    _check("2026-12-01T0400Z-intel", BASE)
+    doc = _check("2026-12-02T0400Z-intel", "<html><portal-app></portal-app></html>")
+    assert doc["unreadable"] and not doc["changed"] and not doc["seeded"]
+    doc = _check("2026-12-03T0400Z-intel", BASE + "\nFixed in 5.3.9 as well.")
+    assert len(doc["changed"]) == 1 and doc["changed"][0]["since"] == "2026-12-01T0400Z-intel"
+
+
+def test_per_request_tokens_are_not_revisions():
+    a = "Contact [email](https://x.example/cdn-cgi/l/email-protection#a1b2c3d4)"
+    b = "Contact [email](https://x.example/cdn-cgi/l/email-protection#ffeedd00)"
+    assert rw.normalise(a) == rw.normalise(b)
+    assert rw.normalise('<script nonce="abc123">') == rw.normalise('<script nonce="zzz999">')
+
+
+def test_script_shell_portals_are_read_through_their_csaf_twin():
+    assert rw.read_url("https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4427") == \
+        "https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-4427.json"
+    assert rw.read_url(ADV) == ADV
+
+
+def test_a_capped_prior_never_claims_unhashed_lines_as_added():
+    lines = [f"line {i}" for i in range(rw.MAX_LINES + 50)]
+    prior = rw.fingerprint("\n".join(lines), "2026-12-01T04:00:00Z")
+    assert prior["capped"]
+    d = rw.diff(prior, "\n".join(lines))
+    assert d["added"] == [], d["added"][:3]
+
+
+def test_phase6_snapshot_reads_the_runs_cached_bodies():
+    root = _store()
+    _check("2026-12-01T0400Z-intel", BASE)
+    cache = root / "work" / "2026-12-02T0400Z-intel" / "quote-bodies"
+    cache.mkdir(parents=True)
+    body = cache / "x.extract.txt"
+    body.write_text(f"<!-- {ADV} -->\n" + BASE + "\nFixed in 5.4.2.", encoding="utf-8")
+
+    class FS:
+        @staticmethod
+        def body_cache_path(url, mode, run_id=None):
+            return body if (url, mode) == (ADV, "extract") else cache / "missing.txt"
+
+    sys.modules["fetch_source"] = FS
+    try:
+        res = rw.snapshot("2026-12-02T0400Z-intel", datetime(2026, 12, 2, 6, 0, tzinfo=timezone.utc))
+    finally:
+        del sys.modules["fetch_source"]
+    assert res["written"] == 1, res
+    doc = _check("2026-12-03T0400Z-intel", BASE + "\nFixed in 5.4.2.")
+    assert not doc["changed"], "the fire's own read is the baseline for the next fire"
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except AssertionError as exc:
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    sys.exit(1 if failed else 0)

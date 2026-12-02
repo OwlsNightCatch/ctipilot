@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Revision watch: which advisories behind recent entries changed since a fire last read them (v4.40).
+
+The audits carried one gap for a month: publisher revisions of advisories the
+store already cites (a new exploitation statement, a replaced fix, newly
+affected versions) reached the brief only when the weekly truth pass re-read
+the page. 9 of 24 and 10 of 24 non-clean entries in two audit windows were
+such revisions, one an exploitation statement that stood unrecorded for a
+day. An agent re-reading ~100 advisories every fire would cost a sweep's
+worth of tokens; this tool reads them mechanically and hands an agent only
+the pages that changed, with the lines that were added.
+
+  check <run-id> [--now STARTED] [--days 14] [--workers 8] [--dry-run]
+      Phase 0 (plan_sweep runs it): every living advisory page
+      (claim_ledger.LIVING_RE) an entry active in the last DAYS cites is read
+      fresh through the bridge into this run's body cache, normalised, and
+      compared with the newest earlier snapshot (work/*/advisory-watch.json).
+      Writes work/<run-id>/revisions.json (the leads) and snapshot rows for
+      new and changed pages. A page without an earlier snapshot is seeded
+      silently, an unreadable one (error, JS shell, under 600 characters) is
+      listed and keeps its old snapshot.
+  snapshot <run-id> [--days 14]
+      Phase 6: snapshot rows from this run's cached `extract` bodies of every
+      living page an active entry cites, the fire's own new entries included,
+      so a revision between this fire and the next shows on the next one.
+  render <run-id>
+      Print the slice section the leads produce (plan_sweep appends it to
+      slice.S1.md).
+
+A snapshot row stores the page's normalised text hash and one 8-hex hash per
+distinct line (at most MAX_LINES), never the text: the committed state stays
+small, and the added lines are printed from the fresh read. Only rows that
+differ from the newest earlier snapshot are written, so an unchanged page
+costs nothing in git.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+ROOT = TOOLS.parent
+sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(ROOT / "site"))
+
+from claim_ledger import LIVING_RE  # noqa: E402
+
+SNAPSHOT = "advisory-watch.json"
+LEADS = "revisions.json"
+MAX_LINES = 2000
+MIN_CHARS = 600
+SHOWN_LINES = 8
+LINE_CHARS = 220
+_RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{4}Z-[a-z0-9-]+$")
+# Header lines of `extract` output that move without the page moving.
+_VOLATILE = re.compile(r"^(?:fetched|fingerprint|image|date_guess|hostname|sitename):", re.I)
+# Per-request tokens inside otherwise stable lines: Cloudflare's email
+# obfuscation (a fresh XOR key per response), CSP nonces, cache busters.
+_TOKENS = [
+    (re.compile(r"(/cdn-cgi/l/email-protection)#[0-9a-f]+", re.I), r"\1"),
+    (re.compile(r"(nonce=)\S+", re.I), r"\1"),
+    (re.compile(r"([?&](?:v|ver|cb|_|t|ts|hash)=)[0-9a-z]{6,}", re.I), r"\1"),
+]
+_SHELL = re.compile(r"<portal-app|<app-root|enable javascript|you need to enable javascript|"
+                    r"<noscript>|just a moment\.\.\.|checking your browser", re.I)
+# Words that make an added line worth an analyst's eye first. Ranking only:
+# every changed page is listed.
+SIGNAL = re.compile(
+    r"exploit|in the wild|actively|attack|revis|version history|changelog|updated?\b|"
+    r"fixed|\bfix\b|patch|hotfix|workaround|mitigat|affected|vulnerable|severity|cvss|"
+    r"CVE-\d{4}-\d+|known exploited|\bkev\b|withdrawn|supersed|date_modified|last updated|"
+    r"ausgenutzt|angegriff|aktualisiert|exploité|corrig|sfruttat|aggiornat", re.I)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _dt(value) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    s = str(value).strip().replace("Z", "+00:00")
+    try:
+        d = datetime.fromisoformat(s)
+    except ValueError:
+        try:
+            d = datetime.strptime(s[:10], "%Y-%m-%d")
+        except ValueError:
+            return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def normalise(text: str) -> list[str]:
+    """Distinct-content lines of an `extract` body: whitespace collapsed,
+    blanks and volatile header lines dropped, the cache's url comment too."""
+    out = []
+    for raw in text.splitlines():
+        line = " ".join(raw.split())
+        for rx, repl in _TOKENS:
+            line = rx.sub(repl, line)
+        if not line or _VOLATILE.match(line) or (line.startswith("<!-- ") and line.endswith(" -->")):
+            continue
+        out.append(line)
+    return out
+
+
+def line_hash(line: str) -> str:
+    return hashlib.sha1(line.encode("utf-8")).hexdigest()[:8]
+
+
+def fingerprint(text: str, at: str) -> dict:
+    lines = normalise(text)
+    hashes: list[str] = []
+    seen = set()
+    for line in lines:
+        h = line_hash(line)
+        if h not in seen:
+            seen.add(h)
+            hashes.append(h)
+    return {"sha": hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16],
+            "chars": sum(len(x) for x in lines), "lines": " ".join(hashes[:MAX_LINES]),
+            "capped": len(hashes) > MAX_LINES, "at": at}
+
+
+def readable(text: str | None) -> str | None:
+    """None when the read is usable, else why it is not."""
+    if not text:
+        return "empty read"
+    body = "\n".join(normalise(text))
+    if len(body) < MIN_CHARS:
+        return f"{len(body)} characters"
+    if _SHELL.search(body[:3000]) and len(body) < 4000:
+        return "script shell"
+    return None
+
+
+def diff(prior: dict, text: str) -> dict:
+    """Added lines (not in the prior snapshot's hash set) and the removed
+    count. A capped prior only vouches for its first MAX_LINES hashes."""
+    old = set((prior.get("lines") or "").split())
+    lines = normalise(text)
+    added, seen = [], set()
+    for line in lines:
+        h = line_hash(line)
+        if h in seen:
+            continue
+        seen.add(h)
+        if prior.get("capped") and len(seen) > MAX_LINES:
+            continue  # beyond the prior's hashed head: unknown, never claimed as added
+        if h not in old:
+            added.append(line)
+    removed = len(old - seen)
+    return {"added": added, "removed": removed}
+
+
+def rank(added: list[str]) -> list[str]:
+    sig = [x for x in added if SIGNAL.search(x)]
+    rest = [x for x in added if not SIGNAL.search(x)]
+    return sig + rest
+
+
+# ── store side ─────────────────────────────────────────────────
+
+def active_pages(now: datetime, days: int) -> dict:
+    """{url: [entry ids]} for every living page cited by an entry whose
+    latest activity (updated_at, else discovered_at) is within DAYS."""
+    from content_model import load_entry  # site/content_model.py
+    cutoff = now - timedelta(days=days)
+    pages: dict = {}
+    for path in sorted((ROOT / "entries").glob("*/*.md")):
+        try:
+            fm = load_entry(path)
+        except Exception:  # noqa: BLE001 — a broken entry is the gate's business
+            continue
+        act = _dt(fm.get("updated_at") or fm.get("discovered_at"))
+        if act is None or act < cutoff or act > now + timedelta(hours=1):
+            continue
+        eid = fm.get("id") or path.stem
+        for s in fm.get("sources") or []:
+            url = s.get("url") if isinstance(s, dict) else s
+            if isinstance(url, str) and url.startswith("http") and LIVING_RE.search(url):
+                ids = pages.setdefault(url, [])
+                if eid not in ids:
+                    ids.append(eid)
+    return pages
+
+
+def prior_snapshots(run_id: str) -> dict:
+    """{url: row + run_id} from the newest earlier run's snapshot that has
+    the page. Runs sort by their timestamped directory name."""
+    rows: dict = {}
+    dirs = sorted((p for p in (ROOT / "work").iterdir()
+                   if p.is_dir() and _RUN_RE.match(p.name) and p.name < run_id),
+                  key=lambda p: p.name, reverse=True) if (ROOT / "work").is_dir() else []
+    for d in dirs:
+        f = d / SNAPSHOT
+        if not f.is_file():
+            continue
+        try:
+            pages = json.loads(f.read_text(encoding="utf-8")).get("pages") or {}
+        except ValueError:
+            continue
+        for url, row in pages.items():
+            if url not in rows and isinstance(row, dict):
+                rows[url] = {**row, "run_id": d.name}
+    return rows
+
+
+def _write_snapshot(run_id: str, rows: dict, replace: bool) -> Path:
+    path = ROOT / "work" / run_id / SNAPSHOT
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pages = {}
+    if not replace and path.is_file():
+        try:
+            pages = json.loads(path.read_text(encoding="utf-8")).get("pages") or {}
+        except ValueError:
+            pages = {}
+    pages.update(rows)
+    doc = {"run_id": run_id, "note": "revision watch snapshot (tools/revision_watch.py): rows for "
+           "pages new or changed since the newest earlier snapshot; line hashes, never text",
+           "pages": dict(sorted(pages.items()))}
+    path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
+
+
+# Cited pages that render only in a browser, read through their machine-readable twin.
+_TWINS = [
+    (re.compile(r"^https://wid\.cert-bund\.de/portal/wid/securityadvisory\?name=WID-SEC-(\d{4})-(\d+)$", re.I),
+     lambda m: f"https://wid.cert-bund.de/.well-known/csaf/white/{m[1]}/wid-sec-w-{m[1]}-{m[2]}.json"),
+]
+
+
+def read_url(url: str) -> str:
+    """The URL the watch reads for a cited page (its CSAF twin for a portal
+    that is a script shell), so the snapshot tracks the page's content."""
+    for rx, twin in _TWINS:
+        m = rx.match(url)
+        if m:
+            return twin(m)
+    return url
+
+
+def fetch(run_id: str, url: str, timeout: int = 75) -> tuple[str | None, str | None]:
+    """Fresh `extract` read through the bridge, cached under the run so the
+    agent that triages the lead reads it without another download."""
+    url = read_url(url)
+    mode = ["pdf", url] if url.lower().split("?")[0].endswith(".pdf") else ["extract", url]
+    try:
+        proc = subprocess.run([sys.executable, str(TOOLS / "fetch_source.py"), "--run", run_id,
+                               "--fresh", "--max-chars", "0", *mode],
+                              capture_output=True, text=True, timeout=timeout, cwd=ROOT)
+    except subprocess.TimeoutExpired:
+        return None, f"timeout after {timeout}s"
+    if proc.returncode != 0:
+        return None, ((proc.stderr or proc.stdout).strip().splitlines() or [f"exit {proc.returncode}"])[-1][:160]
+    return proc.stdout, None
+
+
+def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run: bool = False,
+          fetcher=None) -> dict:
+    pages = active_pages(now, days)
+    prior = prior_snapshots(run_id)
+    fetcher = fetcher or (lambda u: fetch(run_id, u))
+    urls = sorted(pages)
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        reads = list(ex.map(fetcher, urls))
+    at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    changed, seeded, unreadable, rows = [], [], [], {}
+    unchanged = 0
+    for url, (text, err) in zip(urls, reads):
+        why = err or readable(text)
+        if why:
+            unreadable.append({"url": url, "entries": pages[url], "why": why})
+            continue
+        fp = fingerprint(text, at)
+        old = prior.get(url)
+        if old is None:
+            seeded.append(url)
+            rows[url] = fp
+            continue
+        if old.get("sha") == fp["sha"]:
+            unchanged += 1
+            continue
+        d = diff(old, text)
+        rows[url] = fp
+        if not d["added"] and not d["removed"]:
+            unchanged += 1
+            continue
+        ranked = rank(d["added"])
+        changed.append({"url": url, "entries": pages[url], "since": old.get("run_id"),
+                        "since_at": old.get("at"), "added_count": len(d["added"]),
+                        "removed_count": d["removed"],
+                        "signal": any(SIGNAL.search(x) for x in d["added"]),
+                        "added": [x[:LINE_CHARS] for x in ranked[:SHOWN_LINES]]})
+    changed.sort(key=lambda c: (not c["signal"], c["url"]))
+    doc = {"run_id": run_id, "now": at, "days": days, "pages": len(urls),
+           "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable}
+    if not dry_run:
+        out = ROOT / "work" / run_id
+        out.mkdir(parents=True, exist_ok=True)
+        (out / LEADS).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        _write_snapshot(run_id, rows, replace=False)
+    return doc
+
+
+def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
+    """Rows from this run's cached extract/pdf bodies for active living pages
+    whose text differs from the newest earlier snapshot."""
+    import fetch_source  # noqa: E402 — the cache layout lives there
+    pages = active_pages(now, days)
+    prior = prior_snapshots(run_id)
+    rows, kept, missing = {}, 0, 0
+    for url in sorted(pages):
+        text = None
+        for mode in ("extract", "pdf"):
+            path = fetch_source.body_cache_path(read_url(url), mode, run_id)
+            if path is not None and path.is_file():
+                text = path.read_text(encoding="utf-8", errors="replace")
+                at = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+                break
+        if text is None or readable(text):
+            missing += 1
+            continue
+        fp = fingerprint(text, at.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        old = prior.get(url)
+        if old is not None and old.get("sha") == fp["sha"]:
+            kept += 1
+            continue
+        rows[url] = fp
+    if rows:
+        _write_snapshot(run_id, rows, replace=False)
+    return {"run_id": run_id, "written": len(rows), "unchanged": kept, "not_cached": missing,
+            "pages": len(pages)}
+
+
+def render(doc: dict) -> str:
+    """The slice section for S1 (and G1 in the audit)."""
+    if not doc:
+        return ""
+    ch = doc.get("changed") or []
+    head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0)} "
+            f"watched ({len(doc.get('seeded') or [])} seeded, {len(doc.get('unreadable') or [])} unreadable, "
+            f"{doc.get('unchanged', 0)} unchanged)")
+    out = [head, ""]
+    bad = doc.get("unreadable") or []
+    tail = ([f"Unreadable this fire (the snapshot keeps the last good read; open one by hand only when "
+             f"its entry's exploitation or fix status rests on it): "
+             + "; ".join(f"{u['url']} ({u['why']})" for u in bad[:10])
+             + (f"; … {len(bad) - 10} more" if len(bad) > 10 else ""), ""] if bad else [])
+    if not ch:
+        out.append("No cited advisory changed since an earlier fire read it. Nothing to triage here.")
+        return "\n".join(out + [""] + tail).rstrip() + "\n"
+    out.append(
+        "Each page below is cited by the named entry and changed since the fire named read it. "
+        "The fresh read is in this run's cache (`fetch_source.py --run <run-id> extract <URL>` serves it "
+        "without a download). Triage each on its added lines first: return an `update-of:<entry-id>` item "
+        "only when the change moves what a defender does (exploitation status or attribution, a fixed "
+        "version added or replaced, newly affected products or versions, severity, a workaround withdrawn), "
+        "after checking the entry does not already carry it, and name the revision as the page prints it. "
+        "Navigation, styling and re-dated boilerplate are dropped. Record the outcome in one source_ledger "
+        "row `{ id: revision-watch, attempted: true, in_horizon_items: <changed>, returned: <items>, "
+        "note: \"<host>: <one-word reason>; …\" }`.")
+    out.append("")
+    for c in ch:
+        since = str(c.get("since_at") or "")[:10]
+        out.append(f"## {c['url']}" + (f" (read as {read_url(c['url'])})" if read_url(c['url']) != c['url'] else ""))
+        out.append(f"entries {', '.join(c['entries'])} · +{c['added_count']}/−{c['removed_count']} lines "
+                   f"since {c.get('since')} ({since})" + ("" if c.get("signal") else " · no signal words"))
+        for line in c.get("added") or []:
+            out.append(f"  + {line}")
+        if c["added_count"] > len(c.get("added") or []):
+            out.append(f"  + … {c['added_count'] - len(c['added'])} more added lines (read the cached page)")
+        out.append("")
+    return "\n".join(out + tail).rstrip() + "\n"
+
+
+def load_leads(run_id: str) -> dict:
+    path = ROOT / "work" / run_id / LEADS
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def summary_line(doc: dict) -> str:
+    if not doc:
+        return "revision watch: not run"
+    ch = doc.get("changed") or []
+    sig = sum(1 for c in ch if c.get("signal"))
+    return (f"revision watch: {doc.get('pages', 0)} cited advisories read, {len(ch)} changed "
+            f"({sig} with signal words), {len(doc.get('seeded') or [])} seeded, "
+            f"{len(doc.get('unreadable') or [])} unreadable → work/{doc.get('run_id')}/{LEADS} "
+            "(listed in slice.S1.md)")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("check", help="Phase 0: read cited advisories fresh and list the changed ones")
+    c.add_argument("run_id")
+    c.add_argument("--now", help="the fire's verified start (UTC ISO 8601 Z)")
+    c.add_argument("--days", type=int, default=14)
+    c.add_argument("--workers", type=int, default=8)
+    c.add_argument("--dry-run", action="store_true", help="read and compare, write nothing")
+    s = sub.add_parser("snapshot", help="Phase 6: snapshot this run's cached reads of cited advisories")
+    s.add_argument("run_id")
+    s.add_argument("--now")
+    s.add_argument("--days", type=int, default=14)
+    r = sub.add_parser("render", help="print the slice section for a run's leads")
+    r.add_argument("run_id")
+    args = ap.parse_args(argv)
+    if not _RUN_RE.match(args.run_id):
+        ap.error(f"not a run id: {args.run_id}")
+    now = (datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+           if getattr(args, "now", None) else _now())
+    if args.cmd == "check":
+        doc = check(args.run_id, now, args.days, args.workers, args.dry_run)
+        print(summary_line(doc))
+        for cg in doc["changed"]:
+            print(f"  changed: {cg['url']} → {', '.join(cg['entries'])} "
+                  f"(+{cg['added_count']}/−{cg['removed_count']}{'' if cg['signal'] else ', no signal words'})")
+        return 0
+    if args.cmd == "snapshot":
+        res = snapshot(args.run_id, now, args.days)
+        print(f"revision watch snapshot {res['run_id']}: {res['written']} row(s) written, "
+              f"{res['unchanged']} unchanged, {res['not_cached']} of {res['pages']} active pages "
+              "not read by this fire (the next fire's check reads them)")
+        return 0
+    sys.stdout.write(render(load_leads(args.run_id)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

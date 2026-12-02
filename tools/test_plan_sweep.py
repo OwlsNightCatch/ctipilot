@@ -157,14 +157,34 @@ def test_lookback_widens_the_window():
 def test_feedless_record_is_probed_through_its_sitemap():
     rec = {"id": "x", "health_cmd": ["sitemap", "https://x.example/sitemap.xml", "--prefix",
                                      "https://x.example/blog/"]}
-    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/sitemap.xml", "25", "--prefix",
+    n = str(ps.PROBE_ITEMS)
+    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/sitemap.xml", n, "--prefix",
                                    "https://x.example/blog/"], ps._probe_argv(rec)
     assert ps._probe_argv({"id": "y", "rss_url": "https://y.example/feed"}) == \
-        ["feed", "https://y.example/feed", "25"]
+        ["feed", "https://y.example/feed", n]
     assert ps._probe_argv({"id": "z", "url": "https://z.example/blog"}) is None
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
     feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
     assert ps.assess(rec, 48, NOW, {}, feed)["state"] == "quiet"
+
+
+def test_a_feed_that_stops_inside_the_lookback_is_never_quiet():
+    # NOW is 2026-12-02T04:00Z: both items sit inside a 24 h lookback, so the
+    # feed cannot show what the source published before 2026-12-01T22:00Z.
+    feed = _feed(("A", "https://x.example/a", "2026-12-02T03:00:00Z"),
+                 ("B", "https://x.example/b", "2026-12-01T22:00:00Z"))
+    cited = {ps._norm_url("https://x.example/a"): "e1", ps._norm_url("https://x.example/b"): "e2"}
+    r = ps.assess({}, 24, NOW, cited, feed)
+    assert r["state"] == "partial" and r["reaches_back_to"] == "2026-12-01T22:00Z", r
+    r = ps.assess({}, 24, NOW, {}, feed)
+    assert r["state"] == "new" and r["reaches_back_to"] == "2026-12-01T22:00Z", r
+    text = ps.render_slice("S1", [{"id": "x", "probe": r, "slice_reason": "new"}], 24)
+    assert "reaches back only to 2026-12-01T22:00Z" in text, text
+    # a feed reaching past the lookback start is complete: quiet stays quiet
+    deep = _feed(("A", "https://x.example/a", "2026-12-02T03:00:00Z"),
+                 ("Old", "https://x.example/o", "2026-11-25T03:00:00Z"))
+    r = ps.assess({}, 24, NOW, {ps._norm_url("https://x.example/a"): "e1"}, deep)
+    assert r["state"] == "quiet" and "reaches_back_to" not in r, r
 
 
 def main() -> int:

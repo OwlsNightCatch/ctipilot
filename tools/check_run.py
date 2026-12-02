@@ -3002,6 +3002,108 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
            "(not machine-checkable; left to the verifier)")
 
 
+def _field_version_texts(entry: dict) -> list[tuple[str, str]]:
+    """[(field, text)] of the structured fields a defender patches from:
+    `cves[].fixed` and `cves[].affected`, `actions[]`, `immediate_action`."""
+    out: list[tuple[str, str]] = []
+    for i, c in enumerate(entry.get("cves") or []):
+        if not isinstance(c, dict):
+            continue
+        for k in ("fixed", "affected"):
+            v = c.get(k)
+            for t in (v if isinstance(v, list) else [v]):
+                if isinstance(t, str) and t.strip():
+                    out.append((f"cves[{i}].{k}", t))
+    for i, a in enumerate(entry.get("actions") or []):
+        t = a if isinstance(a, str) else (a.get("text") or a.get("action")) if isinstance(a, dict) else None
+        if isinstance(t, str) and t.strip():
+            out.append((f"actions[{i}]", t))
+    if isinstance(entry.get("immediate_action"), str) and entry["immediate_action"].strip():
+        out.append(("immediate_action", entry["immediate_action"]))
+    return out
+
+
+def _head_field_texts(entry: dict, content_root: Path) -> set[tuple[str, str]] | None:
+    rel = f"entries/{entry['id']}.md"
+    try:
+        proc = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True,
+                              text=True, cwd=content_root, timeout=15)
+        if proc.returncode != 0:
+            return None
+        fm_text, _body = cm.split_frontmatter(proc.stdout)
+        fm = cm.parse_yaml_subset(fm_text)
+    except Exception:
+        return None
+    return set(_field_version_texts(fm)) if isinstance(fm, dict) else None
+
+
+def check_field_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
+                       updated_ids: set[str] | None = None,
+                       content_root: Path = ROOT) -> None:
+    """Every version a fix field states is on one of the entry's cited pages
+    (v4.40). `cves[].fixed` and `.affected`, `actions[]` and
+    `immediate_action` are what a defender patches from, and they carry no
+    inline citation, so `citation-tokens` never saw them: the fixes a fire
+    makes after its last verifier pass (released builds added to a fixed
+    list, a branch moved) reached the brief unchecked. Scope: a new entry's
+    fields, an updated entry's fields that differ from HEAD. Pages come from
+    the shared cache like the other page checks. A version missing from the
+    readable pages of an entry with an unreadable cited page is left
+    unverifiable, since it may sit on that one. Measured 2026-12-02 on the
+    48 entries discovered 11-22 to 12-02: 391 version tokens and no false
+    miss. Over every entry active in that window it found one real gap, a
+    vCenter action naming build 9.0.2.0300, which only an advisory the entry
+    does not cite carries. WARN: state the version as a cited page gives it,
+    cite the page that does, or drop it."""
+    if skip:
+        return
+    todo: list[tuple[str, str, str, list, list[str]]] = []
+    for e in run_entries:
+        if e.get("migrated_from"):
+            continue
+        fields = _field_version_texts(e)
+        if updated_ids and e["id"] in updated_ids:
+            old = _head_field_texts(e, content_root)
+            if old is not None:
+                fields = [f for f in fields if f not in old]
+        urls = [src.get("url") for src in e.get("sources") or []
+                if isinstance(src, dict) and str(src.get("url") or "").startswith("https://")]
+        for field, text in fields:
+            toks = [t for t in _clause_tokens(text) if t[0] == "version"]
+            if toks and urls:
+                todo.append((e["id"], field, text, toks, urls))
+    if not todo:
+        ok("field-tokens", "no fix field of this run states a version")
+        return
+    urls = sorted({u for *_, us in todo for u in us})
+    if not _CACHE_ONLY:
+        print(f"  ... reading {len(urls)} cited page(s) for the field-token check ...")
+        _page_skeletons(urls, run_id)
+    page_texts = {u: _cached_page_texts(u, run_id) for u in urls}
+    missing, checked, unverifiable = [], 0, 0
+    for eid, field, text, toks, us in todo:
+        texts = [t for u in us for t in page_texts.get(u) or []]
+        blind = any(not page_texts.get(u) for u in us)
+        for kind, shown, payload in toks:
+            if _token_on_pages(kind, payload, texts):
+                checked += 1
+            elif blind:
+                unverifiable += 1
+            else:
+                checked += 1
+                missing.append((eid, field, shown, text))
+    for eid, field, shown, text in missing:
+        warn("field-tokens",
+             f"{eid}: {field} states version {shown!r}, which none of the entry's cited pages "
+             f"carries — {text[:140]!r}. State the version as a cited page gives it, cite the page "
+             "that does, or drop it")
+    if checked and not missing:
+        ok("field-tokens", f"{checked} version(s) in fix fields found on the entry's cited pages")
+    if unverifiable:
+        ok("field-tokens", f"{unverifiable} version(s) not on the readable pages of an entry with an "
+           "unreadable cited page (not machine-checkable; left to the verifier)")
+
+
 _FETCH_SOURCE_MOD = None
 
 
@@ -5619,6 +5721,11 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
                           updated_ids={e["id"] for e in updated_entries},
                           content_root=content_root)
 
+    print("\n== versions in fix fields (cves[], actions[]) are on a cited page ==")
+    check_field_tokens(run_entries, run_id, skip=skip_link_check,
+                       updated_ids={e["id"] for e in updated_entries},
+                       content_root=content_root)
+
     print("\n== source dates are the publication date their page marks ==")
     check_source_dates(run_entries, run_id, skip=skip_link_check,
                        updated_entries=updated_entries, content_root=content_root)
@@ -5651,6 +5758,8 @@ def run_page_checks(since: str, cache_id: str, content_root: Path) -> int:
     check_evidence_quotes_literal(scope, cache_id, skip=False)
     print("\n== clauses naming a CVE cite a page that carries it ==")
     check_citation_cves(scope, cache_id, skip=False)
+    print("\n== versions in fix fields (cves[], actions[]) are on a cited page ==")
+    check_field_tokens(scope, cache_id, skip=False)
     print("\n== source dates are the publication date their page marks ==")
     check_source_dates(scope, cache_id, skip=False)
     _summary()

@@ -383,6 +383,37 @@ def test_citation_tokens_end_to_end_with_absence_exemption():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_field_tokens_checks_fix_fields_against_the_entrys_pages():
+    tmp = Path(tempfile.mkdtemp())
+    saved = (cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY)
+    warns = []
+    try:
+        import hashlib
+        cr.WORK_DIR = tmp
+        cr._CACHE_ONLY = True
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = lambda *a, **k: None
+        (tmp / "r1" / "quote-bodies").mkdir(parents=True)
+        pages = {"https://vendor.example/sa-1": "Affected 4.1.0 to 4.1.6. Fixed in 4.1.7 and 3.9.12. " * 30,
+                 "https://news.example/story": "The vendor shipped a fix. " * 40}
+        for url, page in pages.items():
+            key = hashlib.sha1(url.encode()).hexdigest()[:16]
+            (tmp / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(f"<!-- {url} -->\n{page}")
+        srcs = [{"url": u} for u in pages]
+        e = {"id": "2026-11-21/x", "run_id": "r1", "body": "", "updates": [], "sources": srcs,
+             "cves": [{"id": "CVE-2026-1", "affected": "4.1.0 to 4.1.6", "fixed": "4.1.7, 3.9.12"}],
+             "actions": ["Upgrade to 4.1.8 on every exposed node."]}
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert len(warns) == 1 and "actions[0]" in warns[0][1] and "4.1.8" in warns[0][1], warns
+        warns.clear()
+        e["sources"] = srcs + [{"url": "https://unread.example/portal"}]
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert not warns, "an entry with an unreadable cited page is not machine-checkable"
+    finally:
+        cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main() -> int:
     tests =[v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
