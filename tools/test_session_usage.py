@@ -97,6 +97,45 @@ def test_a_session_that_began_long_before_the_fire_counts_from_its_stamp():
         assert late["agents"][0]["calls"] == 1 and [a["name"] for a in late["agents"]] == ["main"], late
 
 
+def test_heavy_results_are_weighted_by_later_calls_and_end_at_a_compaction():
+    def result(tid, chars, ts):
+        return {"type": "user", "timestamp": ts,
+                "message": {"content": [{"type": "tool_result", "tool_use_id": tid, "content": "x" * chars}]}}
+    def use(mid, ts, tid, what):
+        return {"type": "assistant", "timestamp": ts,
+                "message": {"id": mid, "model": "claude-sonnet-5-5", "usage": {"input_tokens": 1},
+                            "content": [{"type": "tool_use", "id": tid, "name": "Bash",
+                                         "input": {"command": "cat big", "description": what}}]}}
+    with tempfile.TemporaryDirectory() as t:
+        path = Path(t) / "a.jsonl"
+        _write(path, [use("m1", "2026-12-02T18:00:00Z", "t1", "Read the whole findings file"),
+                      result("t1", 9_000, "2026-12-02T18:00:01Z"),
+                      use("m2", "2026-12-02T18:01:00Z", "t2", "Grep one passage"),
+                      result("t2", 300, "2026-12-02T18:01:01Z"),
+                      use("m3", "2026-12-02T18:02:00Z", "t3", "Read before the compaction"),
+                      result("t3", 20_000, "2026-12-02T18:02:01Z"),
+                      use("m4", "2026-12-02T18:03:00Z", "t4", "x"),
+                      {"type": "system", "subtype": "compact_boundary", "timestamp": "2026-12-02T18:04:00Z"},
+                      *[use(f"n{i}", f"2026-12-02T18:1{i}:00Z", f"u{i}", "y") for i in range(6)]])
+        row = su.measure(path, None)
+    heavy = {h["what"].split(" (")[0]: h for h in row["heavy"]}
+    assert heavy["Bash: Read the whole findings file"]["later_calls"] == 3, heavy  # m2..m4, then compacted
+    assert heavy["Bash: Read before the compaction"]["later_calls"] == 1, heavy  # m4 only, then compacted
+    assert row["heavy"][0]["what"].startswith("Bash: Read the whole findings file"), row["heavy"]
+    assert row["heavy"][0]["token_reads_est"] == int(9_000 * 3 / su.CHARS_PER_TOKEN), row["heavy"][0]
+    tail = [use(f"p{i}", f"2026-12-02T18:3{i}:00Z", f"v{i}", "z") for i in range(4)]
+    with tempfile.TemporaryDirectory() as t:  # without a compaction a result is re-read to the end
+        path = Path(t) / "b.jsonl"
+        _write(path, [use("m1", "2026-12-02T18:00:00Z", "t1", "Read once"),
+                      result("t1", 1_000, "2026-12-02T18:00:01Z"), *tail])
+        assert su.measure(path, None)["heavy"][0]["later_calls"] == 4
+    assert "costliest context additions" in su.render({"run_id": "r", "scope_since": "s", "prices": "p",
+                                                       "totals": {**{k: 0 for k in ("calls", "tool_calls",
+                                                       "input", "cache_write", "cache_read", "output",
+                                                       "compactions")}, "cost_usd_est": None},
+                                                       "agents": [{"name": "main", **row}]})
+
+
 def test_write_saves_usage_json_and_no_transcript_is_not_an_error():
     with tempfile.TemporaryDirectory() as t:
         projects, root = _fixture(Path(t))

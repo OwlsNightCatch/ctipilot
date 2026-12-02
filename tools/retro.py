@@ -498,6 +498,8 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
             line += f", costliest sub-agent {top.get('name')} ${top.get('cost_usd_est')}"
         if u.get("compactions"):
             line += f", {u['compactions']} compaction(s)"
+        if main.get("heaviest"):
+            line += f", main's heaviest read: {main['heaviest'][:90]}"
         out.append(line)
     return out
 

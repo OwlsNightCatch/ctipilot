@@ -49,6 +49,11 @@ PROJECTS = Path.home() / ".claude" / "projects"
 
 # USD per million tokens: (uncached input, cache write, cache read, output).
 PRICES = {"opus": (8.0, 8.0, 0.20, 20.0), "sonnet": (2.5, 2.5, 0.10, 10.0)}
+# Characters per token of tool results, measured on the 2026-12-02 16:11Z fire
+# (docs/measurements/2026-12-02-context-anatomy.md): result chars against the
+# context they added. Only the ranking of the heavy additions depends on it.
+CHARS_PER_TOKEN = 2.27
+HEAVY_SHOWN = 5
 PRICES_NOTE = ("estimate: USD per M tokens opus 8 write / 0.20 read / 20 out, "
                "sonnet 2.50 / 0.10 / 10, fitted 2026-12-02")
 NAME_RE = re.compile(r"^[A-Za-z][\w.\-#]{0,40}$")
@@ -90,17 +95,41 @@ def _first_prompt_line(path: Path) -> str:
     return ""
 
 
+def _what(block: dict) -> str:
+    """A tool call in a few words: the tool and what it read or ran."""
+    inp = block.get("input") or {}
+    name = str(block.get("name") or "?")
+    detail = (inp.get("command") or inp.get("file_path") or inp.get("pattern") or inp.get("url")
+              or inp.get("description") or inp.get("prompt") or "") if isinstance(inp, dict) else ""
+    detail = " ".join(str(detail).split())
+    if name == "Bash" and isinstance(inp, dict) and inp.get("description"):
+        detail = f"{inp['description']} ({detail[:60]})"
+    return f"{name}: {detail[:110]}" if detail else name
+
+
 def measure(path: Path, since: datetime | None) -> dict:
     """One agent's calls from one transcript file."""
     calls: dict[str, dict] = {}
     order: list[str] = []
     compactions = 0
+    uses: dict[str, str] = {}          # tool_use id -> "Tool: what it read"
+    results: list[list] = []  # [tool_use id, chars, calls made before it arrived, calls when it left]
     for doc in _lines(path):
         when = _ts(doc.get("timestamp"))
         if since and when and when < since:
             continue
         if doc.get("type") == "system" and doc.get("subtype") == "compact_boundary":
             compactions += 1
+            for r in results:  # a compaction summarises what came before: it is re-read no more
+                r[3] = len(order) if r[3] is None else r[3]
+            continue
+        if doc.get("type") == "user":
+            for block in (doc.get("message") or {}).get("content") or []:
+                if isinstance(block, dict) and block.get("type") == "tool_result":
+                    body = block.get("content")
+                    size = len(body) if isinstance(body, str) else sum(
+                        len(str(b.get("text") or "")) for b in body or [] if isinstance(b, dict))
+                    results.append([str(block.get("tool_use_id") or ""), size, len(order), None])
             continue
         if doc.get("type") != "assistant":
             continue
@@ -115,6 +144,7 @@ def measure(path: Path, since: datetime | None) -> dict:
         for block in msg.get("content") or []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
                 calls[mid]["tools"].add(block.get("id") or len(calls[mid]["tools"]))
+                uses[str(block.get("id") or "")] = _what(block)
     row = {"calls": len(order), "tool_calls": 0, "single_tool_share": None, "input": 0,
            "cache_write": 0, "cache_read": 0, "output": 0, "prefix": None, "peak": 0,
            "compactions": compactions, "model": None, "cost_usd_est": 0.0}
@@ -148,6 +178,13 @@ def measure(path: Path, since: datetime | None) -> dict:
             row["cost_usd_est"] += (inp * price[0] + cw * price[1] + cr * price[2] + out * price[3]) / 1e6
     if tool_calls:
         row["single_tool_share"] = round(single / tool_calls, 2)
+    total = len(order)
+    spans = [(tid, size, (total if left is None else left) - before) for tid, size, before, left in results]
+    heavy = sorted(((size * later, size, later, uses.get(tid, "?"))
+                    for tid, size, later in spans if later > 0), reverse=True)[:HEAVY_SHOWN]
+    row["heavy"] = [{"what": what, "chars": size, "later_calls": later,
+                     "token_reads_est": int(weight / CHARS_PER_TOKEN)}
+                    for weight, size, later, what in heavy]
     row["cost_usd_est"] = None if unpriced and not row["cost_usd_est"] else round(row["cost_usd_est"], 2)
     return row
 
@@ -235,6 +272,12 @@ def render(doc: dict) -> str:
         lines.append(f"{a['name'][:18]:<18} {a['calls']:>5} {a['tool_calls']:>5} {share:>6} "
                      f"{_k(a.get('prefix')):>7} {_k(a.get('peak')):>6} {_k(a['cache_read']):>8} "
                      f"{_k(a['cache_write']):>8} {_k(a['output']):>6} {cost:>7}{comp}")
+    lines.append("costliest context additions (a tool result times the agent's calls after it, "
+                 f"est. tokens re-read at {CHARS_PER_TOKEN} chars/token):")
+    for a in doc["agents"]:
+        for h in (a.get("heavy") or [])[:3 if a["name"] != "main" else HEAVY_SHOWN]:
+            lines.append(f"  {a['name'][:18]:<18} {_k(h['token_reads_est']):>6}  {h['chars']:>7} chars x "
+                         f"{h['later_calls']:>3} calls  {h['what']}")
     return "\n".join(lines)
 
 
@@ -245,7 +288,8 @@ def facts_view(doc: dict) -> dict:
             "cache_read_tokens": t.get("cache_read"), "cache_write_tokens": t.get("cache_write"),
             "output_tokens": t.get("output"), "compactions": t.get("compactions"),
             "by_agent": [{"name": a["name"], "calls": a["calls"], "single_tool_share": a["single_tool_share"],
-                          "peak": a["peak"], "cache_read": a["cache_read"], "cost_usd_est": a["cost_usd_est"]}
+                          "peak": a["peak"], "cache_read": a["cache_read"], "cost_usd_est": a["cost_usd_est"],
+                          "heaviest": (a.get("heavy") or [{}])[0].get("what")}
                          for a in doc.get("agents") or []]}
 
 
