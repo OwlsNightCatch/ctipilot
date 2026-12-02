@@ -450,5 +450,23 @@ def test_source_date_flags_update_stamps_and_spares_printed_dates():
     assert cr.date_stamp_kind(2026, 11, 19, changelog) == "other"
 
 
+def test_quiet_console_shows_only_what_needs_action():
+    import io
+    out = io.StringIO()
+    q = cr._QuietConsole(out)
+    for line in ["check_run.py — scope: r1", "", "== store: registry ==", "  PASS registry: ok",
+                 "", "== entry schema ==", "  FAIL schema: e1: missing title", "  extra detail for e1",
+                 "", "== quotes ==", "  ... fetching 2 cited page(s) ...", "  PASS quote-literal: 3 found",
+                 "", "summary: 2 pass · 0 warn · 1 fail · 1 acknowledged", "", "FAILURES:",
+                 "  - schema: e1: missing title", "", "ACKNOWLEDGED (settled history):", "  - old: thing"]:
+        print(line, file=q)
+    q.flush()
+    text = out.getvalue()
+    assert "PASS" not in text and "registry" not in text and "fetching" not in text, text
+    assert "== entry schema ==\n  extra detail for e1" in text, text
+    assert "summary: 2 pass" in text and "  - schema: e1: missing title" in text, text
+    assert "old: thing" not in text and "== quotes ==" not in text, text
+
+
 if __name__ == "__main__":
     sys.exit(main())

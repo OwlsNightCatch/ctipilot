@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Triage view of a fire's research findings, then the full rows only where needed (v4.43).
+
+    python3 tools/findings_digest.py <run-id> [--domains S1,S3]
+    python3 tools/findings_digest.py <run-id> --items S1#1,S3#2
+
+The main agent used to Read every `work/<run-id>/findings.S*.yaml` whole: 152 K
+characters on the 2026-12-02 16:11Z fire, about 40 % of it the `claims:` rows,
+evidence and notes of items the triage then dropped, and a quarter of the rest
+the per-record `source_ledger`, which `run_record.py subagent` already reads.
+Every character stays in the context and is re-read on every later turn.
+
+The default view is what Phase 2 triages on: per domain the ledger's open
+records (the slice-completion check), the coverage gaps and candidate
+sources, and per item its title, novelty, verification and confidence, CVEs,
+entities, products, primary source, nexus, borderline reason and summary.
+`--items` prints the named items whole (claims, evidence, extended notes, all
+sources, the domain's `cve_table` rows for their CVEs): the claim table the
+composer builds from, for the items that will publish.
+
+Item ids are `<domain>#<n>`, 1-based in file order. Stdlib plus PyYAML.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+HEADER_KEYS = {"domain", "run_id", "model", "model_id", "started_at", "ended_at", "duration_seconds",
+               "self_telemetry", "items", "source_ledger", "retro", "cve_table", "coverage_gaps",
+               "candidate_sources", "fetch_failures", "watchlist_sweep"}
+WIDTH = 10 ** 6
+
+
+def _files(run_id: str, domains: set[str] | None) -> list[tuple[str, Path]]:
+    out = []
+    for path in sorted((ROOT / "work" / run_id).glob("findings.*.yaml")):
+        name = path.name[len("findings."):-len(".yaml")]
+        if domains and name not in domains:
+            continue
+        out.append((name, path))
+    return out
+
+
+def _load(path: Path) -> tuple[dict | None, str | None]:
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        return None, f"{type(exc).__name__}: {str(exc)[:200]}"
+    if not isinstance(doc, dict):
+        return None, "not a mapping"
+    return doc, None
+
+
+def _one(v) -> str:
+    if isinstance(v, (dict, list)):
+        return yaml.safe_dump(v, default_flow_style=True, allow_unicode=True, width=WIDTH).strip()
+    return " ".join(str(v).split())
+
+
+def _list(v) -> str:
+    if not v:
+        return ""
+    return ", ".join(str(x) for x in v) if isinstance(v, list) else str(v)
+
+
+def _primary(it: dict) -> str:
+    srcs = [s for s in it.get("sources") or [] if isinstance(s, dict)]
+    if not srcs:
+        return "no sources"
+    p = next((s for s in srcs if s.get("role") == "primary"), srcs[0])
+    more = f" · +{len(srcs) - 1} more" if len(srcs) > 1 else ""
+    return f"{p.get('publisher') or '?'}, {p.get('date') or '?'} <{p.get('url')}>{more}"
+
+
+def digest_item(ref: str, it: dict) -> list[str]:
+    flags = [str(it.get("novelty") or "new"),
+             "/".join(str(x) for x in (it.get("verification"), it.get("confidence")) if x)]
+    for k in ("borderline", "lookback", "late"):
+        if it.get(k):
+            flags.append(k)
+    if it.get("watchlist"):
+        flags.append("watchlist " + _list(it["watchlist"]))
+    out = [f"{ref} [{' | '.join(f for f in flags if f)}] {' '.join(str(it.get('title') or '').split())}"]
+    ids = " · ".join(f"{label} {_list(it.get(k))}" for k, label in
+                     (("cves", "CVEs"), ("entity_keys", "entities"), ("affected_products", "products"),
+                      ("techniques", "ATT&CK")) if it.get(k))
+    if it.get("new_entities"):
+        ids += (" · " if ids else "") + "new entities " + ", ".join(
+            str(e.get("key")) for e in it["new_entities"] if isinstance(e, dict))
+    if ids:
+        out.append(f"   {ids}")
+    out.append(f"   primary: {_primary(it)}")
+    nexus = " · ".join(f"{k}: {_one(it[k])}" for k in ("region_nexus", "primary_sector_nexus", "sector")
+                       if it.get(k))
+    if nexus:
+        out.append(f"   {nexus}")
+    if it.get("borderline_reason"):
+        out.append(f"   borderline: {_one(it['borderline_reason'])}")
+    if it.get("summary"):
+        out.append(f"   summary: {_one(it['summary'])}")
+    rows = len(it.get("claims") or [])
+    ev = len(it.get("evidence") or [])
+    out.append(f"   full record: {rows} claim row(s), {ev} evidence quote(s)"
+               + (", extended notes" if it.get("extended_notes") else "")
+               + f" (findings_digest.py <run-id> --items {ref})")
+    return out
+
+
+def digest(run_id: str, domains: set[str] | None = None) -> str:
+    out = [f"# Findings digest — {run_id} (triage view; `--items S1#1,…` prints an item whole)"]
+    for name, path in _files(run_id, domains):
+        doc, err = _load(path)
+        if doc is None:
+            out += ["", f"## {name}: {path.name} unreadable ({err}): Read it directly"]
+            continue
+        items = [i for i in doc.get("items") or [] if isinstance(i, dict)]
+        ledger = [r for r in doc.get("source_ledger") or [] if isinstance(r, dict)]
+        open_rows = [r for r in ledger if not r.get("attempted") and not str(r.get("note") or "").strip()]
+        skipped = [r for r in ledger if not r.get("attempted") and str(r.get("note") or "").strip()]
+        head = (f"## {name} · {len(items)} item(s) · ledger {sum(1 for r in ledger if r.get('attempted'))}"
+                f"/{len(ledger)} attempted")
+        if skipped:
+            head += f" · {len(skipped)} not attempted with a reason"
+        if open_rows:
+            head += " · OPEN (no reason): " + ", ".join(str(r.get("id")) for r in open_rows)
+        out += ["", head]
+        for i, it in enumerate(items, 1):
+            out += digest_item(f"{name}#{i}", it)
+        for r in skipped:
+            out.append(f"not attempted: {r.get('id')}: {_one(r.get('note'))}")
+        for key in ("coverage_gaps", "candidate_sources", "fetch_failures"):
+            for row in doc.get(key) or []:
+                out.append(f"{key}: {_one(row)}")
+        if doc.get("watchlist_sweep"):
+            out.append(f"watchlist_sweep: {_one(doc['watchlist_sweep'])}")
+        for key, val in doc.items():
+            if key in HEADER_KEYS or val in (None, [], {}, ""):
+                continue
+            # Domain-specific sections (dropped_leads, drops, backlog_checks, …)
+            # carry decisions the run record reports: shown one row a line.
+            rows = val if isinstance(val, list) else [val]
+            for row in rows:
+                out.append(f"{key}: {_one(row)}")
+    return "\n".join(out) + "\n"
+
+
+_REF_RE = re.compile(r"^([A-Za-z0-9]+)#(\d+)$")
+
+
+def full_items(run_id: str, refs: list[str]) -> str:
+    docs: dict[str, dict] = {}
+    out = []
+    for ref in refs:
+        m = _REF_RE.match(ref.strip())
+        if not m:
+            out.append(f"# {ref}: not an item id (use S1#2)")
+            continue
+        name, n = m.group(1), int(m.group(2))
+        if name not in docs:
+            path = ROOT / "work" / run_id / f"findings.{name}.yaml"
+            doc, err = _load(path) if path.is_file() else (None, "no such file")
+            docs[name] = doc or {"_error": err}
+        doc = docs[name]
+        items = [i for i in doc.get("items") or [] if isinstance(i, dict)]
+        if not 1 <= n <= len(items):
+            out.append(f"# {ref}: {doc.get('_error') or f'{name} has {len(items)} item(s)'}")
+            continue
+        it = items[n - 1]
+        out.append(f"# {ref}")
+        out.append(yaml.safe_dump(it, allow_unicode=True, sort_keys=False, width=110).rstrip())
+        cves = set(it.get("cves") or [])
+        rows = [r for r in doc.get("cve_table") or [] if isinstance(r, dict) and r.get("cve") in cves]
+        if rows:
+            out.append(f"# {ref} cve_table rows")
+            out.append(yaml.safe_dump(rows, allow_unicode=True, sort_keys=False, width=110).rstrip())
+        out.append("")
+    return "\n".join(out) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("run_id")
+    p.add_argument("--domains", default="", help="comma list, e.g. S1,S3 (default: every findings file)")
+    p.add_argument("--items", default="", help="comma list of item ids to print whole, e.g. S1#1,S3#2")
+    a = p.parse_args(argv)
+    if not (ROOT / "work" / a.run_id).is_dir():
+        print(f"findings_digest: no work/{a.run_id}/", file=sys.stderr)
+        return 2
+    if a.items:
+        sys.stdout.write(full_items(a.run_id, [x for x in a.items.split(",") if x.strip()]))
+    else:
+        doms = {x.strip() for x in a.domains.split(",") if x.strip()} or None
+        sys.stdout.write(digest(a.run_id, doms))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

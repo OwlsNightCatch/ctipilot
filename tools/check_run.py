@@ -5864,6 +5864,56 @@ class _Tee:
         return getattr(self.primary, name)
 
 
+class _QuietConsole:
+    """The console view of a run-scope gate (v4.42): what the caller must act
+    on, not the 60-odd PASS lines. Inline PASS, WARN, FAIL and ACK lines are
+    left out (the summary lists every FAIL and WARN in full), a section header
+    shows only above other output it carries, and the summary's ACKNOWLEDGED
+    list (settled history a fire cannot act on) shrinks to its count. The
+    main agent runs the gate several times a fire and every line it prints is
+    re-read on every later turn. `--verbose` prints everything, and
+    `work/<run-id>/gate.log` keeps everything either way."""
+
+    _INLINE = ("  PASS ", "  WARN ", "  FAIL ", "  ACK ")
+
+    def __init__(self, stream):
+        self.stream, self.buf, self.header, self.acked = stream, "", None, False
+
+    def write(self, s):
+        self.buf += s
+        while "\n" in self.buf:
+            line, self.buf = self.buf.split("\n", 1)
+            self._line(line)
+        return len(s)
+
+    def _line(self, line: str) -> None:
+        if self.acked:
+            return
+        if line.startswith("ACKNOWLEDGED ("):
+            self.acked = True
+            return
+        if line.startswith("== ") and line.endswith(" =="):
+            self.header = line
+            return
+        if not line.strip() or line.startswith(self._INLINE) or line.startswith("  ... "):
+            return
+        if line.startswith(("summary:", "run scope:")):
+            self.header = None
+        if self.header:
+            self.stream.write("\n" + self.header + "\n")
+            self.header = None
+        self.stream.write(line + "\n")
+
+    def flush(self):
+        if self.buf:
+            self._line(self.buf)
+            self.buf = ""
+        self.stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
 def _tee_gate_log(args, content_root: Path) -> None:
     """Keep every run-scope gate output on disk (`work/<run-id>/gate.log`,
     appended per invocation with a header). The 2026-10-25 audit found three
@@ -5918,6 +5968,10 @@ def main() -> int:
                    help="skip running site/test_build.py")
     p.add_argument("--no-link-check", action="store_true",
                    help="skip the live HEAD/GET check on every source URL (offline runs)")
+    p.add_argument("--verbose", action="store_true",
+                   help="run scope: print every PASS line and section too (the console "
+                        "otherwise shows only what needs action plus the summary; "
+                        "work/<run-id>/gate.log keeps everything)")
     p.add_argument("--fast", action="store_true",
                    help="the in-loop gate: no build/tool test suites, no live URL check, and the "
                         "page checks read only the per-run body cache (never fetch). Use between "
@@ -5950,6 +6004,8 @@ def main() -> int:
         global _CACHE_ONLY
         _CACHE_ONLY = True
         args.no_build_tests = True
+    if not args.all and not args.verbose and not args.page_checks_since:
+        sys.stdout = _QuietConsole(sys.stdout)
     _tee_gate_log(args, content_root)
     if args.page_checks_since:
         return run_page_checks(args.page_checks_since, args.run_id or "page-checks",
