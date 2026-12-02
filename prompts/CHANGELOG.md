@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.38 — 2026-12-02 (news-search leads resolve to the publisher's own URL)
+
+### Why
+
+A `news-search` lead carries only a Google redirect that never resolves, so the agent had to find the article again by `WebSearch` with `site:`, and leads died there (the 13:25Z fire's S2 lost the Le Soir report on the Flemish municipal supplier compromise that way, retro R3). Decoding the redirect needs Google's undocumented internal call, which this pipeline does not use. But news publishers commonly list their recent articles in a news sitemap (sitemaps.org protocol, declared in robots.txt), and most sites advertise an RSS or Atom feed on their homepage. Both pair each recent article's title with its URL.
+
+### What changed
+
+- **`fetch_source.py news-resolve "<title>" <site>`** reads the feeds the publisher's homepage advertises (at most two), then its news sitemaps: the declared ones that name news first, then the other declared ones and the usual paths, and a sitemap index followed to its news children or its two newest children (nau.ch keeps `news:title` in monthly sitemaps). It matches the lead by the share of its title words the candidate carries (kickers, soft hyphens and diacritics tolerated, 0.7 or more) and prints up to three matches with their scores, or the `WebSearch … site:` fallback.
+- **`news-search --resolve`** resolves every line, hosts in parallel and each read once, inside a 75-second budget, and ends each matched line in `→ <URL>`. Live 15-item sweeps resolved 3 to 5 leads (about 23 seconds in parallel), among them finews.ch on the Avaloq incident and Südkurier on the bodo transport attack. SRF, 20 Minuten, Tribune de Genève, watson and nau.ch all resolve.
+- **`cti-research.md`** tells the agent to add `--resolve`, read and cite the `→` URLs, and retry an unmatched kept line with `news-resolve` before `WebSearch`. `CLAUDE.md` names both.
+- **Retro R3** of the 13:25Z fire is now adopted with this route (the earlier rejection stays on the record as the first decision).
+
+### What stays
+
+A matched URL is a lead like any other: the agent reads the article before citing it and never cites a title match it has not read. Articles older than about two days have left most news sitemaps and feeds, and sites without either (heise declares only a sub-site's sitemaps, MarketScreener refuses the container), so `WebSearch` with `site:` remains the fallback. The Google pointer is still never cited.
+
+---
+
 ## 4.37 — 2026-12-02 (a page read prints a bounded head and says where the rest is)
 
 ### Why

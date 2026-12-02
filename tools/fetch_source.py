@@ -142,6 +142,7 @@ import hashlib
 import http.client
 import ipaddress
 import html
+import unicodedata
 import json
 import os
 import re
@@ -2309,7 +2310,7 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
 # `site:`), then reads and cites THAT URL. Never cite a news.google.com link.
 
 def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
-                count: int = 20, country: str = "CH") -> dict[str, Any]:
+                count: int = 20, country: str = "CH", resolve: bool = False) -> dict[str, Any]:
     results: list[dict[str, str]] = []
     errors: dict[str, str] = {}
     seen: set[str] = set()
@@ -2346,6 +2347,8 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
                             "published": (it.findtext("pubDate") or "").strip(), "lang": lang,
                             "pointer": (it.findtext("link") or "").strip()})
     results = _newest_first(results, max(1, int(count)))
+    if resolve:
+        resolve_items(results)
     out: dict[str, Any] = {
         "source": "news.google.com", "query": query, "country": country, "days": days,
         "count": len(results), "items": results,
@@ -2359,6 +2362,199 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
     return out
 
 
+# ── Publisher news sitemaps: a news-search lead to its article URL (v4.38) ──
+#
+# Google News pointers never resolve, but news publishers commonly keep a
+# news sitemap (sitemaps.org protocol, declared in robots.txt) pairing each
+# article of about the last two days with its title, and most advertise a
+# feed on their homepage. Matching the lead's title there gives the
+# publisher's own URL without touching Google. Older articles have left
+# both: WebSearch the title with `site:` instead.
+
+_NEWS_SITEMAP_GUESSES = ("/news-sitemap.xml", "/sitemap-news.xml", "/sitemap_news.xml",
+                         "/sitemaps/news.xml", "/news.xml", "/googlenews.xml")
+_NEWS_TITLE_RE = re.compile(r"<news:title>\s*(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?\s*</news:title>", re.S)
+
+
+def _fetch_xml(url: str) -> str:
+    code, body, headers = fetch(url, accept="application/xml, text/xml, */*;q=0.5")
+    if code != 200:
+        raise RuntimeError(_http_error(code, url, body, headers))
+    if body[:2] == b"\x1f\x8b":
+        import gzip  # noqa: PLC0415
+        body = gzip.decompress(body)
+    return body.decode("utf-8", errors="replace")
+
+
+def _title_tokens(title: str) -> set[str]:
+    norm = unicodedata.normalize("NFKD", html.unescape(title or "").replace("­", "")).lower()
+    norm = "".join(ch for ch in norm if not unicodedata.combining(ch))
+    return {w for w in re.findall(r"[a-z0-9]+", norm) if len(w) > 2}
+
+
+def _title_score(lead: str, candidate: str) -> float:
+    """Share of the lead title's words the candidate title carries: a news
+    sitemap title can add a kicker ("Anhörung in Sitten VS - ...") or a
+    Google headline can drop one, so containment, not equality."""
+    a, b = _title_tokens(lead), _title_tokens(candidate)
+    return len(a & b) / len(a) if a else 0.0
+
+
+def news_sitemaps(site: str) -> list[str]:
+    """The news sitemaps a publisher declares in robots.txt (those whose URL
+    names news), else the usual paths, which the caller tries in turn."""
+    base = site.rstrip("/")
+    base = "https://" + base.split("://", 1)[-1]
+    declared: list[str] = []
+    try:
+        robots = fetch_text(base + "/robots.txt", accept="text/plain, */*;q=0.5")
+        declared = [m.strip() for m in re.findall(r"(?im)^\s*sitemap:\s*(\S+)", robots)]
+    except Exception:  # noqa: BLE001 — a missing robots.txt just means guessing
+        pass
+    newsy = [u for u in declared if re.search(r"news|googlesitemap", u, re.I)]
+    rest = [u for u in declared if u not in newsy]
+    guesses = [base + g for g in _NEWS_SITEMAP_GUESSES if base + g not in declared]
+    return newsy + rest + guesses
+
+
+def news_sitemap_entries(body: str) -> list[tuple[str, str]]:
+    """(title, url) for every <url> of a news sitemap that carries a news:title."""
+    out = []
+    for block in _SITEMAP_URL_RE.findall(body):
+        loc = _SITEMAP_TAG_RE["loc"].search(block)
+        ttl = _NEWS_TITLE_RE.search(block)
+        if loc and ttl:
+            out.append((html.unescape(ttl.group(1).strip()), html.unescape(loc.group(1).strip())))
+    return out
+
+
+_FEED_LINK_RE = re.compile(r"<link\b[^>]*\btype=[\"']application/(?:rss|atom)\+xml[\"'][^>]*>", re.I)
+
+
+def publisher_feed_articles(base: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """(title, url) from the feeds a publisher's homepage advertises
+    (`<link rel="alternate" type="application/rss+xml">`), at most two."""
+    try:
+        page = fetch_text(base + "/", accept="text/html, */*;q=0.5")
+    except Exception:  # noqa: BLE001
+        return [], []
+    hrefs = []
+    for tag in _FEED_LINK_RE.findall(page[:200000]):
+        m = re.search(r"\bhref=[\"']([^\"']+)[\"']", tag)
+        if m:
+            hrefs.append(urllib.parse.urljoin(base + "/", html.unescape(m.group(1))))
+    out, read = [], []
+    for href in [h for h in dict.fromkeys(hrefs) if h.startswith("https://")][:2]:
+        try:
+            items = _parse_rss(fetch_text(href, accept="application/rss+xml, application/atom+xml, "
+                                          "application/xml, */*;q=0.5"), limit=200)
+        except Exception:  # noqa: BLE001
+            continue
+        read.append(href)
+        out += [(html.unescape(i.get("title") or ""), i.get("link") or "") for i in items
+                if i.get("title") and str(i.get("link") or "").startswith("http")]
+    return out, read
+
+
+def news_sitemap_articles(site: str, budget: int = 10) -> tuple[list[tuple[str, str]], list[str]]:
+    """(title, url) from a publisher's news sitemaps: the declared ones that
+    name news first, then the other declared ones and the usual paths, an
+    index followed to its news children or its two newest children."""
+    entries: list[tuple[str, str]] = []
+    tried: list[str] = []
+    queue = news_sitemaps(site)
+    seen: set[str] = set()
+    while queue and len(seen) < budget and len(entries) < 3000:
+        url = queue.pop(0)
+        if url in seen or not url.startswith("https://"):
+            continue
+        seen.add(url)
+        try:
+            body = _fetch_xml(url)
+        except Exception:  # noqa: BLE001 — try the next candidate
+            continue
+        tried.append(url)
+        if "<sitemapindex" in body[:3000]:
+            kids = []
+            for blk in re.findall(r"<sitemap>(.*?)</sitemap>", body, re.S):
+                loc = _SITEMAP_TAG_RE["loc"].search(blk)
+                mod = _SITEMAP_TAG_RE["lastmod"].search(blk)
+                if loc:
+                    kids.append((mod.group(1) if mod else "", html.unescape(loc.group(1).strip())))
+            news_kids = [u for _, u in kids if re.search(r"news", u, re.I)]
+            # no child names news: the most recently changed ones hold this
+            # week's articles (nau.ch's monthly sitemaps carry news:title)
+            newest = [u for _, u in sorted(kids, key=lambda k: k[0], reverse=True)[:2]]
+            queue = (news_kids[:3] or newest) + queue
+            continue
+        entries += news_sitemap_entries(body)
+    return entries, tried
+
+
+def _best(title: str, entries: list[tuple[str, str]], min_score: float) -> list[dict[str, Any]]:
+    scored = sorted(((round(_title_score(title, t), 2), t, u) for t, u in entries), reverse=True)
+    out, seen = [], set()
+    for s, t, u in scored:
+        if s < min_score or len(out) == 3:
+            break
+        if u not in seen:
+            seen.add(u)
+            out.append({"score": s, "title": t, "url": u})
+    return out
+
+
+def news_resolve(title: str, site: str, *, min_score: float = 0.7,
+                 _cache: dict | None = None) -> dict[str, Any]:
+    """Find a news-search lead on its publisher's site: the feeds its
+    homepage advertises first (small and fresh), then its news sitemaps
+    (about two days of titled articles). Each source is read once per host."""
+    cache = _cache if _cache is not None else {}
+    base = "https://" + site.rstrip("/").split("://", 1)[-1]
+    host = urllib.parse.urlsplit(base).netloc
+    rec = cache.setdefault(host, {})
+    if "feeds" not in rec:
+        rec["feeds"] = publisher_feed_articles(base)
+    best = _best(title, rec["feeds"][0], min_score)
+    if not best:
+        if "sitemaps" not in rec:
+            rec["sitemaps"] = news_sitemap_articles(base)
+        best = _best(title, rec["sitemaps"][0], min_score)
+    out: dict[str, Any] = {"title": title, "site": site, "matches": best,
+                           "read": rec["feeds"][1] + rec.get("sitemaps", ([], []))[1],
+                           "articles_seen": len(rec["feeds"][0]) + len(rec.get("sitemaps", ([], []))[0])}
+    if not best:
+        out["note"] = ("not in the publisher's feeds or news sitemaps (they hold its latest articles, "
+                       f'about two days): WebSearch "{title}" site:{host}')
+    return out
+
+
+def resolve_items(items: list[dict[str, Any]], budget_s: float = 75.0) -> None:
+    """Set `url` on each news-search item found on its publisher's site.
+    Hosts resolve in parallel, each read once. Best effort inside a time
+    budget: an item left without `url` is found by hand."""
+    from concurrent.futures import ThreadPoolExecutor, wait  # noqa: PLC0415
+    by_host: dict[str, list[dict[str, Any]]] = {}
+    for it in items:
+        site = str(it.get("publisher_site") or "")
+        if site:
+            by_host.setdefault(urllib.parse.urlsplit(site).netloc or site, []).append(it)
+
+    def work(group: list[dict[str, Any]]) -> None:
+        cache: dict = {}
+        for it in group:
+            try:
+                hit = news_resolve(it["title"], it["publisher_site"], _cache=cache)
+            except Exception:  # noqa: BLE001 — resolution is best effort
+                continue
+            if hit.get("matches"):
+                it["url"] = hit["matches"][0]["url"]
+
+    pool = ThreadPoolExecutor(max_workers=6)
+    futures = [pool.submit(work, g) for g in by_host.values()]
+    wait(futures, timeout=budget_s)
+    pool.shutdown(wait=False, cancel_futures=True)
+
+
 def render_news(out: dict[str, Any], langs: str = "") -> str:
     """news-search as one line per item (v4.36): date, publisher, host,
     language, title. The Google pointer is half of the JSON and can never be
@@ -2366,8 +2562,9 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
     head = (f'news-search "{out.get("query")}" · country {out.get("country")}'
             + (f" · {langs}" if langs else "") + f' · last {out.get("days")} d · '
             f'{out.get("count")} item(s), newest first')
-    lines = [head, "Find each article on its publisher's site (WebSearch \"<title>\" site:<host>, "
-                   "or the site's own search or feed), read it there and cite that URL."]
+    lines = [head, "A line ending in → URL is the article on its publisher's site, matched in the "
+                   "publisher's feed or news sitemap: read and cite that URL. Find the others on their site "
+                   "(news-resolve, WebSearch \"<title>\" site:<host>, or the site's own search or feed)."]
     for it in out.get("items") or []:
         when = str(it.get("published") or "")
         try:
@@ -2378,7 +2575,7 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
         host = urllib.parse.urlsplit(str(it.get("publisher_site") or "")).netloc
         host = host[4:] if host.startswith("www.") else host
         lines.append(f'{when} | {it.get("publisher") or "?"} | {host or "?"} | {it.get("lang")} | '
-                     f'{it.get("title")}')
+                     f'{it.get("title")}' + (f' → {it["url"]}' if it.get("url") else ""))
     if out.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in out["errors"].items()))
     return "\n".join(lines) + "\n"
@@ -3587,6 +3784,13 @@ def main(argv: list[str]) -> int:
                         help="the editions to search: CH (default), or a neighbour (DE, AT, FR, IT)")
     p_news.add_argument("--json", action="store_true",
                         help="the structured form, Google redirect pointers included")
+    p_news.add_argument("--resolve", action="store_true",
+                        help="match each title in its publisher's feeds or news sitemaps and print the article URL")
+
+    p_nres = sub.add_parser("news-resolve", help="find a news-search lead's article in its publisher's "
+                            "feeds or news sitemaps (about the last two days) and print its URL")
+    p_nres.add_argument("title")
+    p_nres.add_argument("site", help="the publisher site news-search printed, e.g. srf.ch")
 
     # Microsoft MSRC Update Guide (SPA-backed by public CVRF + SUG OData APIs)
     p_msrc = sub.add_parser("msrc", help="Microsoft MSRC Update Guide — SPA backed by anonymous CVRF + SUG OData APIs")
@@ -3780,12 +3984,17 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write("\n")
             return 0
         if args.cmd == "news-search":
-            res = news_search(args.query, args.langs, args.days, args.count, args.country)
+            res = news_search(args.query, args.langs, args.days, args.count, args.country,
+                              resolve=args.resolve)
             if args.json:
                 json.dump(res, sys.stdout, indent=2, ensure_ascii=False)
                 sys.stdout.write("\n")
             else:
                 sys.stdout.write(render_news(res, args.langs))
+            return 0
+        if args.cmd == "news-resolve":
+            json.dump(news_resolve(args.title, args.site), sys.stdout, indent=2, ensure_ascii=False)
+            sys.stdout.write("\n")
             return 0
         if args.cmd == "feed":
             json.dump(feed_recent(args.feed_url, args.count), sys.stdout, indent=2)

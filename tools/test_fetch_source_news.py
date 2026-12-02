@@ -78,6 +78,55 @@ def test_soft_hyphens_are_stripped_from_titles():
     assert out["items"][0]["title"] == "Gemeinde X meldet Cyberangriff", out["items"][0]
 
 
+def test_title_score_tolerates_kickers_and_diacritics():
+    lead = "Anhörung in Sitten VS: Bar-Besitzerin Jessica Moretti sagt erneut alleine aus"
+    assert fs._title_score(lead, "Anhörung in Sitten VS - Bar-Besitzerin Jessica Moretti sagt erneut "
+                                 "alleine aus") == 1.0
+    assert fs._title_score("Glarner Landrat spricht weniger Geld", "Kampf gegen Ebola-Epidemie") == 0.0
+    assert fs._title_score("Cy\u00adber\u00adan\u00adgriff auf Neuried", "Cyberangriff auf Neuried") == 1.0
+
+
+def test_resolver_reads_feeds_first_then_news_sitemaps():
+    home = ('<html><head><link rel="alternate" type="application/rss+xml" href="/feed/"></head></html>')
+    feed = ("<rss><channel><item><title>Blog post about Ionos</title>"
+            "<link>https://pub.example/ionos-post/</link></item></channel></rss>")
+    robots = "User-agent: *\nSitemap: https://pub.example/news-sitemap.xml\n"
+    news = ('<urlset xmlns:news="x"><url><loc>https://pub.example/a/cyberangriff-gemeinde-x</loc>'
+            "<news:news><news:title><![CDATA[Cyberangriff auf Gemeinde X: Verwaltung offline]]>"
+            "</news:title></news:news></url></urlset>")
+    pages = {"https://pub.example/": home, "https://pub.example/feed/": feed,
+             "https://pub.example/robots.txt": robots}
+    calls: list[str] = []
+
+    def fetch_text(url, **_kw):
+        calls.append(url)
+        if url in pages:
+            return pages[url]
+        raise RuntimeError("upstream HTTP 404")
+
+    def fetch_xml(url):
+        calls.append(url)
+        if url == "https://pub.example/news-sitemap.xml":
+            return news
+        raise RuntimeError("upstream HTTP 404")
+
+    saved = fs.fetch_text, fs._fetch_xml
+    fs.fetch_text, fs._fetch_xml = fetch_text, fetch_xml
+    try:
+        cache: dict = {}
+        hit = fs.news_resolve("Blog post about Ionos", "https://pub.example", _cache=cache)
+        assert hit["matches"][0]["url"] == "https://pub.example/ionos-post/", hit
+        assert "https://pub.example/news-sitemap.xml" not in calls  # the feed answered
+        hit = fs.news_resolve("Cyberangriff auf Gemeinde X", "pub.example", _cache=cache)
+        assert hit["matches"][0]["url"] == "https://pub.example/a/cyberangriff-gemeinde-x", hit
+        n = len(calls)
+        miss = fs.news_resolve("Völlig anderes Thema heute", "https://pub.example", _cache=cache)
+        assert not miss["matches"] and 'site:pub.example' in miss["note"], miss
+        assert len(calls) == n  # one host is read once per call chain
+    finally:
+        fs.fetch_text, fs._fetch_xml = saved
+
+
 def test_news_search_all_languages_failing_raises():
     saved, saved_sleep = fs.fetch_text, fs.time.sleep
     fs.fetch_text = lambda url, **kw: (_ for _ in ()).throw(RuntimeError("down"))
