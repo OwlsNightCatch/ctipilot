@@ -155,6 +155,23 @@ def cited_urls() -> dict:
     return out
 
 
+_CAUSE_RE = re.compile(r"unreadable|failed|HTTP \d{3}|timed out|reset by peer|refus|timeout", re.I)
+
+
+def _probe_error(text: str, argv: list) -> str:
+    """The line of a failed read that names the cause, without the URL the
+    slice already shows. The raw tail cut mid-line (the 2026-12-02 slices
+    read "probe: failed — l (not a failure; the fetch continues)")."""
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    line = next((ln for ln in reversed(lines) if _CAUSE_RE.search(ln)), lines[-1] if lines else "")
+    for a in argv:
+        if isinstance(a, str) and a.startswith("http"):
+            line = line.replace(f" for {a}: ", ": ").replace(f" for {a}", "")
+    line = re.sub(r"^fetch_source:\s*", "", line)
+    line = re.sub(r"<urlopen error \[Errno \d+\] ([^>]+)>", r"\1", line)
+    return line[:300]
+
+
 def probe_feed(feed_url: str | list, timeout: int = 45) -> dict:
     """Read a feed (a URL, or a `_probe_argv` list) through the bridge, the
     same transport as the agents."""
@@ -165,7 +182,7 @@ def probe_feed(feed_url: str | list, timeout: int = 45) -> dict:
     except subprocess.TimeoutExpired:
         return {"error": f"timeout after {timeout}s"}
     if proc.returncode != 0:
-        return {"error": (proc.stderr or proc.stdout).strip()[-200:] or f"exit {proc.returncode}"}
+        return {"error": _probe_error(proc.stderr or proc.stdout, argv) or f"exit {proc.returncode}"}
     try:
         return json.loads(proc.stdout)
     except ValueError:
@@ -502,8 +519,12 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                     out.append(f"  - … {len(items) - shown} more: `python3 tools/plan_sweep.py "
                                f"<run-id> --items {r['id']}`")
             else:
-                out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:160]}"
+                out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:240]}"
                                                  if pr.get('error') or pr.get('newest') else ""))
+                if state == "failed" and re.search(r"HTTP 403|reset by peer|refus", str(pr.get("error"))):
+                    out.append("  the host refuses this container: read the listing with `fetch_source.py "
+                               "extract <url>` once, and where that is refused too, with `WebFetch` "
+                               "(the reader outside the container, outbound-links template)")
         if r.get("notes_tail"):
             # Recipe notes matter most where the agent must work out how to read a
             # listing. Where the probe already read the feed, the agent only opens
