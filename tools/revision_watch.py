@@ -99,11 +99,27 @@ def _dt(value) -> datetime | None:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
+def _canon(text: str) -> str:
+    """A JSON body (a CSAF document, an API record) pretty-printed with sorted
+    keys, so one changed field is one changed line; anything else as is."""
+    body = text
+    if body.startswith("<!-- "):
+        body = body.partition("\n")[2]
+    stripped = body.strip()
+    if stripped[:1] in "{[":
+        try:
+            return json.dumps(json.loads(stripped), indent=1, sort_keys=True, ensure_ascii=False)
+        except ValueError:
+            pass
+    return text
+
+
 def normalise(text: str) -> list[str]:
-    """Distinct-content lines of an `extract` body: whitespace collapsed,
-    blanks and volatile header lines dropped, the cache's url comment too."""
+    """Distinct-content lines of a body: JSON pretty-printed, whitespace
+    collapsed, blanks and volatile header lines dropped, the cache's url
+    comment too."""
     out = []
-    for raw in text.splitlines():
+    for raw in _canon(text).splitlines():
         line = " ".join(raw.split())
         for rx, repl in _TOKENS:
             line = rx.sub(repl, line)
@@ -232,28 +248,38 @@ def _write_snapshot(run_id: str, rows: dict, replace: bool) -> Path:
     return path
 
 
-# Cited pages that render only in a browser, read through their machine-readable twin.
+# Cited pages that render only in a browser, read through their machine-readable
+# twin: (pattern, twin URL, fetch_source.py subcommand and flags).
 _TWINS = [
     (re.compile(r"^https://wid\.cert-bund\.de/portal/wid/securityadvisory\?name=WID-SEC-(\d{4})-(\d+)$", re.I),
-     lambda m: f"https://wid.cert-bund.de/.well-known/csaf/white/{m[1]}/wid-sec-w-{m[1]}-{m[2]}.json"),
+     lambda m: f"https://wid.cert-bund.de/.well-known/csaf/white/{m[1]}/wid-sec-w-{m[1]}-{m[2]}.json",
+     ["extract"]),
+    (re.compile(r"^https://msrc\.microsoft\.com/update-guide/(?:[a-z]{2}-[A-Z]{2}/)?(?:vulnerability|advisory)/"
+                r"(CVE-\d{4}-\d+)/?$", re.I),
+     lambda m: f"https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/{m[1].upper()}",
+     ["url", "--direct"]),
 ]
 
 
-def read_url(url: str) -> str:
-    """The URL the watch reads for a cited page (its CSAF twin for a portal
-    that is a script shell), so the snapshot tracks the page's content."""
-    for rx, twin in _TWINS:
+def _twin(url: str) -> tuple[str, list[str]]:
+    for rx, twin, mode in _TWINS:
         m = rx.match(url)
         if m:
-            return twin(m)
-    return url
+            return twin(m), mode
+    return url, (["pdf"] if url.lower().split("?")[0].endswith(".pdf") else ["extract"])
+
+
+def read_url(url: str) -> str:
+    """The URL the watch reads for a cited page (its machine-readable twin
+    for a portal that is a script shell), so the snapshot tracks content."""
+    return _twin(url)[0]
 
 
 def fetch(run_id: str, url: str, timeout: int = 75) -> tuple[str | None, str | None]:
     """Fresh `extract` read through the bridge, cached under the run so the
     agent that triages the lead reads it without another download."""
-    url = read_url(url)
-    mode = ["pdf", url] if url.lower().split("?")[0].endswith(".pdf") else ["extract", url]
+    url, mode = _twin(url)
+    mode = [*mode, url]
     try:
         proc = subprocess.run([sys.executable, str(TOOLS / "fetch_source.py"), "--run", run_id,
                                "--fresh", "--max-chars", "0", *mode],
@@ -321,7 +347,7 @@ def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
     rows, kept, missing = {}, 0, 0
     for url in sorted(pages):
         text = None
-        for mode in ("extract", "pdf"):
+        for mode in ("extract", "pdf", "url", "html"):
             path = fetch_source.body_cache_path(read_url(url), mode, run_id)
             if path is not None and path.is_file():
                 text = path.read_text(encoding="utf-8", errors="replace")

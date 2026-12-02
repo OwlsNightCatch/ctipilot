@@ -113,6 +113,19 @@ def test_script_shell_portals_are_read_through_their_csaf_twin():
     assert rw.read_url("https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4427") == \
         "https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-4427.json"
     assert rw.read_url(ADV) == ADV
+    assert rw._twin("https://msrc.microsoft.com/update-guide/en-US/vulnerability/CVE-2026-116928") == \
+        ("https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/CVE-2026-116928", ["url", "--direct"])
+
+
+def test_json_records_diff_field_by_field():
+    a = json.dumps({"cveNumber": "CVE-2026-1", "exploited": "Exploitation Less Likely",
+                    "notes": ["x" * 40] * 20, "revisions": [{"v": "1.0"}]})
+    b = json.dumps({"cveNumber": "CVE-2026-1", "exploited": "Exploitation Detected",
+                    "notes": ["x" * 40] * 20, "revisions": [{"v": "1.0"}, {"v": "1.1"}]})
+    prior = rw.fingerprint(a, "2026-12-01T04:00:00Z")
+    d = rw.diff(prior, b)
+    assert '"exploited": "Exploitation Detected",' in d["added"], d["added"]
+    assert len(d["added"]) <= 4, d["added"]
 
 
 def test_a_capped_prior_never_claims_unhashed_lines_as_added():
