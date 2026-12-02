@@ -1,0 +1,13 @@
+# Brief S2: S2, home region and sector (home-region CERTs and regulators, regional press in DE/FR/IT including fetch_source.py news-search for local coverage of incidents at public bodies, sector-targeting reports from any region, the standing policy watch). A window under 12 hours checks what moved since the previous fire (news-search --days 1); this window is 24 h, so sweep the full watch once.
+
+- Run id: 2026-12-02T1823Z-intel
+- Today: 2026-12-02, now about 18:27 UTC (the container clock was cross-checked against network Date headers)
+- window_hours: 24 (intraday fire: the previous intel fire started 2026-12-02T16:11Z, so only the signal published since then is new; zero new items is a normal, healthy outcome)
+- Ledgers: work/2026-12-02T1823Z-intel/url-liveness.tsv and work/2026-12-02T1823Z-intel/claimed.tsv. Body cache on through `fetch_source.py --run 2026-12-02T1823Z-intel`.
+- Dedup: read work/2026-12-02T1823Z-intel/prior_coverage_brief.research.md first (97 entries, the last 14 days). Candidates through `python3 tools/coverage_lookup.py check 2026-12-02T1823Z-intel <CVE|name|URL>`, entities through `coverage_lookup.py entity`.
+- Domain: S2, home region and sector (home-region CERTs and regulators, regional press in DE/FR/IT including fetch_source.py news-search for local coverage of incidents at public bodies, sector-targeting reports from any region, the standing policy watch). A window under 12 hours checks what moved since the previous fire (news-search --days 1); this window is 24 h, so sweep the full watch once.
+- Slice: work/2026-12-02T1823Z-intel/slice.S2.md (every record needs a source_ledger row)
+- Watchlist tasking: sector-lens (the watchlists are empty, so the sweep is a no-op; send the line anyway).
+- Extras for this fire:
+  - Findings file: work/2026-12-02T1823Z-intel/findings.S2.yaml.
+  - Reopen conditions from earlier drops: Basel-Stadt data-protection commissioner cloud VPN and proxy directive (upheld, overturned, or another canton or the federal administration takes a comparable position), Czech DIA citizen-portal defacement (a stated product or flaw, or a Swiss analogue), Smile credential intrusion (a Swiss or public-body client), peer-government AI-enabled intrusions at the European Commission, UK DWP and Canada NEXCOL (a named vector, tool or actor), Flemish eSignFlow supplier (a Swiss link), Quimper and QBO (a Swiss link), Turnitin (a Swiss institution or BACS confirmation), Greek Foreign and Justice Ministry breaches (a named vector, tool or a primary Greek source), BACS AI-cryptanalysis technology note (a deadline or a named weakness in a deployed algorithm).

@@ -1,0 +1,1313 @@
+domain: S1
+run_id: 2026-12-02T1823Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: '2026-12-02T18:25:32Z'
+ended_at: '2026-12-02T18:52:18Z'
+duration_seconds: 1606
+self_telemetry:
+  webfetch_calls: 6
+  websearch_calls: 2
+  bridge_fetches: about 75 fetch_source.py calls
+items:
+- title: 'vBulletin2Shell, CVE-2026-137330: one unauthenticated POST to /ajax/render/contententry_editor reaches unserialize() and OS command execution; fixed in 6.2.2, 6.2.3 and 6.2.4 Patch Level 1, researcher PoC public'
+  sources:
+  - url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    publisher: Duarte Santos (discoverer, vbulletin2shell write-up)
+    date: undated page; CVE record published 2026-12-02
+    role: primary
+  - url: https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell
+    publisher: VulnCheck (CNA advisory)
+    date: '2026-12-02'
+    role: corroborating
+  - url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141666
+    publisher: ENISA EUVD record EUVD-2026-141666
+    date: '2026-12-02'
+    role: corroborating
+  - url: https://vbulletin2shell.com
+    publisher: Duarte Santos (campaign site, same text as the write-up)
+    date: undated
+    role: corroborating
+  discovery_trace: 'first seen at: enisa-euvd, EUVD 9.0+ window sweep (url --direct ''https://euvdservices.enisa.europa.eu/api/search?fromScore=9&toScore=10&fromDate=2026-12-02&toDate=2026-12-02&page=0&size=100''), row EUVD-2026-141666 → primary: researcher write-up, URL https://duartecsantos.github.io/posts/vbulletin2shell/ → corroborating: VulnCheck CNA advisory, URL https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell and EUVD record, URL https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141666. The vendor patch note the write-up links (forum.vbulletin.com, announcement 4513670) returned HTTP 403 to extract, WebFetch and the reader, so it is unread.'
+  summary: 'Researcher Duarte Santos disclosed vBulletin2Shell, an unauthenticated remote code execution in self-hosted vBulletin, and VulnCheck, as CNA, published CVE-2026-137330 on 2026-12-02 (CVSS 4.0 9.3, AV:N/AC:L/AT:N/PR:N/UI:N). A guest POST to the contententry_editor AJAX render route lets the BBCode parser (bbcode::parseWysiwyg) read attacker-supplied attachment settings through an [ATTACH=CONFIG] tag and pass them to unserialize() with no class restriction (includes/vb5/template/bbcode.php); classes bundled with vBulletin (Guzzle FileCookieJar, PumpStream, HandlerStack::resolve) then call arbitrary PHP functions, so commands run as the web server user and the output returns base64-encoded inside an ''Undefined constant'' error in the JSON response. The write-up carries a complete one-request curl proof of concept. Fixes are Patch Level 1 for 6.2.2, 6.2.3 and 6.2.4, taken from the vendor''s members area; the patch makes unserialize() refuse all objects, and vBulletin Cloud was patched
+    by the vendor. Interim mitigation named by the researcher: a WAF block of POST requests to /ajax/render/contententry_editor, also when the route arrives as a routestring parameter. The same researcher lists CVE-2026-137328 (unauthenticated private-message disclosure, 7.5) and CVE-2026-137329 (6.5), patched on 19 November, plus four findings withheld until fixed. No exploitation report was found: the CVE is not in the KEV catalogue (version 2026.11.30) and the EUVD record carries no exploitedSince. It follows CVE-2026-61511 (July, unauthenticated RCE with a public exploit, already in the store).'
+  claims:
+  - text: A guest sends one POST and the server runs any PHP function or OS command as the web server user
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: A visitor who is not logged in sends one POST request, and the server runs any PHP function or operating system command they choose, as the web server user.
+  - text: 'Root cause is PHP object injection: a request value reaches unserialize() with no class restriction'
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: A value from the request reaches PHP's `unserialize()` with no class restriction
+  - text: Guests can render almost any template through the endpoint, the entry point of the chain
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: Guests can render almost any template
+  - text: 'CNA description: [ATTACH=CONFIG] tag with a serialized object chain reaches unserialize() and runs OS commands'
+    kind: claim
+    owner: VulnCheck
+    source_url: https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell
+    passage: tag with a serialized object chain passed to unserialize() to call arbitrary PHP functions and execute operating system commands
+  - text: CVSS 4.0 vector, network, no privileges, no user interaction
+    kind: fact
+    owner: VulnCheck
+    source_url: https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell
+    passage: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+  - text: Output of the command returns inside an error message in the JSON response
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: No constant has that name, so PHP throws an error that contains it.
+  - text: 'Fix: patch levels for 6.2.4, 6.2.3 and 6.2.2; older versions are told to upgrade to 6.2.4 Patch Level 1'
+    kind: claim
+    owner: Duarte Santos (quoting the vendor patch note)
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: On an older version, upgrade to 6.2.4 Patch Level 1.
+  - text: The patch makes unserialize() refuse all objects
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: The patch makes `unserialize()` refuse all objects, which breaks the attack.
+  - text: vBulletin Cloud is patched by the vendor
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: vBulletin Cloud is already safe.
+  - text: 'Interim mitigation: WAF block of the render route'
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: If you can't patch straight away, use a WAF to block
+  - text: Impact reaches the forum configuration file and through it the database
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: 'The web server user can read the forum''s configuration file, and through it the database: private messages, email addresses and password hashes.'
+  - text: Two sibling disclosures patched on 19 November, four more withheld
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: Unauthenticated disclosure of all private messages via Broken Access ControlCVE-2026-137328 | 7.5 High | Patched 19 Nov
+  - text: Six further vBulletin vulnerabilities reported privately
+    kind: claim
+    owner: Duarte Santos
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+    passage: Researching vBulletin2Shell turned up 6 more vulnerabilities in vBulletin.
+  - text: EUVD record publication date
+    kind: fact
+    owner: ENISA EUVD
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141666
+    passage: Dec 2, 2026, 4:29:40 PM
+  evidence:
+  - quote: A visitor who is not logged in sends one POST request, and the server runs any PHP function or operating system command they choose, as the web server user.
+    attribution: Duarte Santos, vBulletin2Shell write-up
+    source_url: https://duartecsantos.github.io/posts/vbulletin2shell/
+  - quote: tag with a serialized object chain passed to unserialize() to call arbitrary PHP functions and execute operating system commands
+    attribution: VulnCheck CNA advisory for CVE-2026-137330
+    source_url: https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell
+  region_nexus: global; no Swiss deployment is evidenced in the sources. vBulletin is self-hosted forum software (the write-up quotes the vendor at over 40,000 communities), so the exposure is any Swiss public body, school or association running a self-hosted forum.
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves:
+  - CVE-2026-137330
+  - CVE-2026-137328
+  - CVE-2026-137329
+  techniques:
+  - T1190
+  - T1059
+  - T1552.001
+  affected_products:
+  - vBulletin 6.2.2, 6.2.3 and 6.2.4 before their Patch Level 1
+  - older vBulletin versions (the write-up says to upgrade to 6.2.4 Patch Level 1; per-branch affected ranges below 6.2.2 are not stated)
+  entity_keys:
+  - product:vbulletin
+  new_entities:
+  - key: trend:vbulletin2shell-cve-2026-137330
+    type: trend
+    name: vBulletin2Shell
+    aliases:
+    - CVE-2026-137330
+    summary: Researcher name (Duarte Santos, 2026-12-02) for an unauthenticated PHP object injection to RCE in vBulletin 6.2.x via the contententry_editor render route, fixed in Patch Level 1 builds.
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: new
+  extended_notes: 'Exposure check the write-up gives: the page source of the forum home page shows a generator meta tag with the version but not the patch level, so a version read cannot prove the fix is installed; confirm the patch files on disk. Detection concepts from the mechanism the source states: web access logs for POST requests to /ajax/render/contententry_editor (or a routestring parameter carrying that route) from unauthenticated clients with a long URL-encoded body containing [ATTACH=CONFIG] and conversation[attachments]; JSON responses with an unexpected_error ''Undefined constant'' message holding a long base64 string; the web server or PHP-FPM worker spawning a shell or reading the vBulletin configuration file (database credentials); WAF logs for the same route. Benign lookalike: normal editor traffic uses the same route with ordinary post text and no serialized objects. Gap: the vendor''s patch note is walled (HTTP 403 on every transport), so the vendor''s own patch date,
+    affected-branch list below 6.2.2 and any statement on exploitation are unread.'
+- title: 'Zimbra: Rapid7 publishes PoCs for nine flaws (unauthenticated calendar forgery, four stored XSS rated CVSS 9.3, two mailbox-delegation bugs); ZCS 10.1.22 of 2026-12-02 fixes none of the open ones'
+  sources:
+  - url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    publisher: Rapid7 (Jonah Burgess), Zimbra research part 2
+    date: '2026-12-02'
+    role: primary
+  - url: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
+    publisher: Zimbra (ZCS 10.1.22 release notes)
+    date: '2026-12-02'
+    role: corroborating
+  - url: https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories
+    publisher: Zimbra security advisories wiki
+    date: undated table
+    role: corroborating
+  discovery_trace: 'first seen at: rapid7-research probe, URL https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2 (feed date 2026-12-02; the page''s JSON-LD datePublished reads 2026-11-30 and dateModified 2026-12-02, while its own disclosure timeline names 2026-12-02 as the disclosure date) → primary (no pivot needed) → vendor side: Zimbra release page, URL https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22 and Zimbra advisories wiki, URL https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories.'
+  summary: 'Rapid7 published part two of a four-part series on more than 80 Zimbra Collaboration Suite findings, with full technical analyses and PoCs in a public tracker. Nine flaws: three iCalendar identity forgeries (CVE-2026-93627 meeting cancel or modify, CVE-2026-93628 RSVP forgery, CVE-2026-93629 phantom meeting; CVSS 5.3) that an unauthenticated sender triggers during mail delivery without the recipient doing anything, four stored XSS flaws rated 9.3 that need one click in the web client (CVE-2026-93647 COUNTER sender address, CVE-2026-93648 organizer address in the Classic Scheduler, CVE-2026-93641 Classic and CVE-2026-93642 Modern forged share invitations), and two mailbox-delegation flaws (CVE-2026-50054 fixed in ZCS 10.1.20, CVE-2026-137843 a bypass of that fix with no confirmed fixed release). Rapid7 says ZCS 10.1.21 fixes CVE-2026-93641, -93642 and -93647, and that ZCS 10.1.22, released 2026-12-02, updates NGINX but leaves the remaining calendar, Scheduler and delegation flaws
+    unchanged; Zimbra''s own release page lists only NGINX fixes for 10.1.22. The XSS payloads can grant the attacker a persistent loginAs right stored in LDAP, which survives a password change and session revocation. Rapid7 does not report in-the-wild exploitation; parts three (code execution through Zimbra''s document services) and four (local root, with a chain from a malicious email to root) are scheduled for 9 and 16 December.'
+  claims:
+  - text: Calendar forgery and stored XSS need no Zimbra account
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: An attacker does not need a Zimbra account to alter another user's calendar or deliver stored XSS to the Classic and Modern web clients.
+  - text: Calendar changes happen during delivery without any recipient action
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: These changes happen during delivery without the recipient opening the email, approving the action or signing in.
+  - text: Phantom-meeting forgery relies on a default setting
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: Auto-add enabled (default); no existing meeting required
+  - text: CVE-2026-93648 needs a Classic user with Group Calendar who clicks Propose New Time
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: The target must be an online, non-external account using Classic with Group Calendar enabled.
+  - text: 'Fixed in ZCS 10.1.21: CVE-2026-93641, -93642, -93647'
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: ZCS 10.1.21 fixes CVE-2026-93641, CVE-2026-93642 and CVE-2026-93647.
+  - text: ZCS 10.1.22 leaves the remaining flaws unchanged
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: released on December 2, updates NGINX but leaves the remaining calendar, Scheduler and legacy delegation flaws unchanged
+  - text: Zimbra's release page lists only NGINX fixes for 10.1.22
+    kind: fact
+    owner: Zimbra
+    source_url: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
+    passage: Fixed multiple NGINX2Root vulnerabilities in the bundled NGINX proxy component by backporting the applicable upstream security patches.
+  - text: Zimbra lists the Modern share-invitation XSS as fixed in 10.1.21 and credits Rapid7
+    kind: fact
+    owner: Zimbra
+    source_url: https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories
+    passage: Addressed a stored cross-site scripting (XSS) vulnerability in the Modern Web Client that could be triggered through share invitations.
+  - text: Zimbra lists the COUNTER From-address XSS as fixed
+    kind: fact
+    owner: Zimbra
+    source_url: https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories
+    passage: Addressed a stored XSS vulnerability in the Classic Web Client related to the handling of From addresses in calendar counter-proposals.
+  - text: Delegation grant persists after password change or session revocation
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: Changing the victim's password or revoking their sessions does not remove the LDAP entry
+  - text: Legacy GrantPermission bypass has no confirmed fixed release
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: The separate [GrantPermissionRequest bypass]
+  - text: Hunt for stored loginAs grants as the zimbra user
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: /opt/zimbra/bin/zmprov -l sa '(zimbraACE=*loginAs)'
+  - text: Direct indicator for CVE-2026-93647
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: A markup-bearing quoted From on METHOD:COUNTER is a direct indicator for CVE-2026-93647
+  - text: Upgrading does not remove grants created before the update
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: Upgrading does not remove objects created before the update.
+  - text: Findings were tested on ZCS 10.1.16 Network Edition (iCalendar) and 10.1.20, 10.1.21 (XSS)
+    kind: fact
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: were assessed on ZCS 10.1.16 Network Edition on Ubuntu 22.04
+  - text: Parts 3 and 4 follow
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: Parts 3 and 4 will cover code execution through Zimbra's document services and local privilege escalation to root.
+  - text: Publication schedule of the series
+    kind: claim
+    owner: Rapid7
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+    passage: confirmed the December 2, 9 and 16 publication schedule
+  evidence:
+  - quote: released on December 2, updates NGINX but leaves the remaining calendar, Scheduler and legacy delegation flaws unchanged
+    attribution: Rapid7, Zimbra research part 2
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+  - quote: Changing the victim's password or revoking their sessions does not remove the LDAP entry
+    attribution: Rapid7, Zimbra research part 2
+    source_url: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+  region_nexus: global; no Swiss Zimbra deployment is evidenced in the sources. Relevant to any Swiss administration, school or hospital running self-hosted ZCS 10.x.
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves:
+  - CVE-2026-93627
+  - CVE-2026-93628
+  - CVE-2026-93629
+  - CVE-2026-93647
+  - CVE-2026-93648
+  - CVE-2026-93641
+  - CVE-2026-93642
+  - CVE-2026-50054
+  - CVE-2026-137843
+  techniques:
+  - T1566
+  - T1059.007
+  - T1098.002
+  - T1114.002
+  affected_products:
+  - Zimbra Collaboration Suite 10.1.x (Classic and Modern web clients, calendar and delegation handlers); tested on 10.1.16, 10.1.20 and 10.1.21, full affected ranges sit in Rapid7's tracker, which was not read
+  entity_keys:
+  - product:zimbra-collaboration
+  new_entities: []
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: new
+  extended_notes: 'Related store entry (outside the 14-day brief): 2026-07-22/zimbra-10-1-20-snmp-command-injection-rce-plus-stored-xss, which carries CVE-2026-50054; this post adds a bypass of that fix and new XSS. Detection concepts from Rapid7: compare RFC From, METHOD, UID, SEQUENCE, ORGANIZER and ATTENDEE on suspicious calendar changes and the submitting account when SMTP AUTH was used (an authenticated user of the same domain can send mail that passes SPF, DKIM and DMARC); decode stored xml/x-zimbra-share parts and compare grantor, grantee and link ids with real share grants; review Sieve forwarding rules and effective loginAs ACEs after any suspected browser compromise. ZCS 10.1.22 also backports the nginx2root fixes (CVE-2026-123007 and others, per Zimbra''s release page), a downstream row on the existing nginx2root entry. Zimbra''s advisories wiki table also lists the 10.1.21 fix for a pre-authentication predictable password-recovery code flaw (no CVE shown), not part of this post.'
+- title: 'CERT-FR alert ALE-018 on Mitel MiCollab: ANSSI knows of several compromises through the five AWV flaws and lists hunt artefacts including an LSASS dump file name and Windows temp-directory staging files'
+  sources:
+  - url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    publisher: CERT-FR (ANSSI), bulletin d'alerte CERTFR-2026-ALE-018
+    date: '2026-12-02'
+    role: primary
+  - url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/json/
+    publisher: CERT-FR JSON record (revision history)
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: anssi-fr probe, URL https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/ (listed 2026-12-02 as ''Multiples vulnérabilités dans Mitel MiCollab'') → primary (no pivot needed); version history read from the JSON record, URL https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/json/ (initial version, revision_date 2026-12-02).'
+  summary: 'On 2026-12-02 CERT-FR published alert CERTFR-2026-ALE-018 on the five Audio, Web and Video Conferencing flaws in MiCollab (CVE-2026-133275, -133303, -133311, -133323, -133324; MiCollab before 10.3.0.18) and states that it knows of several compromises in which they were exploited. This is a national-CERT statement of compromise in France that the covered entry does not carry (it rests on Accenture APEX Labs, CISA''s KEV listing and NCSC-NL). The alert lists compromise artefacts to hunt: an outbound connection target addressed by raw IP and an sslip.io name, a hidden file under /var/lib/.cache on the appliance, and a set of files in the Windows temp directory including batch scripts, an executable, an lsass.dmp and a file with a registry-hive extension, which reads as credential dumping on Windows hosts reached from the appliance (the file names suggest it; CERT-FR does not say so). CERT-FR repeats the vendor''s interim measure of limiting access to the AWV component and points
+    to Mitel KB000129195 for the fix, which is available only through a Mitel partner. It names no actor, victim or vector beyond the CVEs.'
+  claims:
+  - text: CERT-FR knows of several compromises using these flaws
+    kind: claim
+    owner: CERT-FR
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    passage: Le CERT-FR a connaissance de plusieurs compromissions dans lesquelles ces vulnérabilités ont été exploitées.
+  - text: CERT-FR publishes compromise indicators to search for
+    kind: fact
+    owner: CERT-FR
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    passage: Le CERT-FR recommande de rechercher ces indicateurs de compromission
+  - text: The indicator list includes an LSASS dump file name
+    kind: fact
+    owner: CERT-FR
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    passage: lsass.dmp
+  - text: 'Affected: MiCollab before 10.3.0.18'
+    kind: fact
+    owner: CERT-FR
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    passage: MiCollab versions antérieures à 10.3.0.18
+  - text: 'Vendor interim measure: limit access to the AWV component'
+    kind: fact
+    owner: CERT-FR (citing Mitel)
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    passage: L'éditeur recommande de limiter l'accès au composant
+  - text: Fix through Mitel KB000129195
+    kind: fact
+    owner: CERT-FR (citing Mitel)
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    passage: Se référer à la base de connaissance Mitel KB000129195 pour l'obtention des correctifs
+  - text: Initial version of the alert dated 2026-12-02
+    kind: fact
+    owner: CERT-FR
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/json/
+    passage: '2026-12-02T00:00:00.000000'
+  evidence:
+  - quote: Le CERT-FR a connaissance de plusieurs compromissions dans lesquelles ces vulnérabilités ont été exploitées.
+    attribution: 'CERT-FR, CERTFR-2026-ALE-018 (gloss: ''CERT-FR is aware of several compromises in which these vulnerabilities were exploited'')'
+    source_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+  region_nexus: France-reported compromises; MiCollab is deployed across Europe, and the covered entry already ties the flaws to KEV and to NCSC-NL's High/High alert
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves:
+  - CVE-2026-133323
+  - CVE-2026-133303
+  - CVE-2026-133275
+  - CVE-2026-133311
+  - CVE-2026-133324
+  techniques:
+  - T1190
+  - T1003.001
+  affected_products:
+  - Mitel MiCollab before 10.3.0.18 (AWV component)
+  entity_keys:
+  - product:mitel-micollab
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: HIGH
+  novelty: update-of:2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection
+  extended_notes: 'Hunt consequence: after patching or isolating MiCollab, search the Windows hosts the appliance could reach for credential-dump and staging behavior in the temp directory (process access to lsass.exe, creation of dump or hive files, batch files run by an unusual parent) and the appliance for hidden files under /var/lib/.cache; this extends the entry''s existing hunt past the appliance. Benign lookalike: administrators who dump LSASS or save hives for support work, distinguished by account, host and timing. The covered entry''s action text already says to hunt on patched servers; the new fact is the ANSSI statement of several compromises and the Windows-side artefact classes.'
+- title: 'WatchGuard Endpoint Security for Windows 8.00.26.00013: 29 advisories of 2026-12-02 cover kernel-driver parsers, including POP3 use-after-free and stack overflow with code execution (CVSS 4.0 9.5 and 9.0)'
+  sources:
+  - url: https://psirt.watchguard.com/CVE-2026-138715/
+    publisher: WatchGuard PSIRT (CVE-2026-138715)
+    date: 2026-12-02 (per EUVD; page undated)
+    role: primary
+  - url: https://psirt.watchguard.com/CVE-2026-138716/
+    publisher: WatchGuard PSIRT (CVE-2026-138716)
+    date: 2026-12-02 (per EUVD; page undated)
+    role: primary
+  - url: https://psirt.watchguard.com/CVE-2026-138697/
+    publisher: WatchGuard PSIRT (CVE-2026-138697)
+    date: 2026-12-02 (per EUVD; page undated)
+    role: primary
+  - url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141645
+    publisher: ENISA EUVD record EUVD-2026-141645
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: watchguard-psirt record, URL https://psirt.watchguard.com/ (listing read with extract; the listing carries no dates) → per-CVE pages, URLs https://psirt.watchguard.com/CVE-2026-138715/, https://psirt.watchguard.com/CVE-2026-138716/, https://psirt.watchguard.com/CVE-2026-138697/ → publication date from the EUVD records (EUVD 9.0+ window sweep of 2026-12-02, record https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141645).'
+  summary: 'WatchGuard''s PSIRT lists 29 new advisories (CVE-2026-137823, -138697, -138709 to -138727 without -138725, and -142033 to -142041) for Endpoint Security on Windows, all with affected ''>= 0, < 8.00.26.00013'' and fixed in 8.00.26.00013; WatchGuard is the CNA and EUVD dates the sampled records 2026-12-02 (time zone not stated). The top rows concern the network-inspection kernel driver and policy components: a use-after-free in the POP3 traffic parser (CVE-2026-138715, CVSS 4.0 9.5, reached by sending a POP3 command over a monitored connection and closing it), a stack buffer overflow from a crafted POP3 RETR command (CVE-2026-138716, 9.0, AV:N/AC:L/AT:N/PR:N), a use-after-free in the rules translator (CVE-2026-138721, 9.5), policy-translator state corruption (CVE-2026-138723, 9.3), a kernel pool overflow from a long UNC path (CVE-2026-138720, 8.5), a local SYSTEM escalation through the update component (CVE-2026-138724, 7.7) and an ELAM service missing authentication that lets
+    a network peer stop that service (CVE-2026-138697, 9.3; WatchGuard says real-time protection stays active). The vendor pages say only ''Update to a fixed release per the affected-version ranges above''; whether cloud-managed agents update automatically is not stated, no exploitation or proof of concept is mentioned, and EUVD maps the product to the vendor name Elastic, which is a labelling error for WatchGuard.'
+  claims:
+  - text: POP3 parser use-after-free can corrupt kernel memory and may give code execution
+    kind: claim
+    owner: WatchGuard
+    source_url: https://psirt.watchguard.com/CVE-2026-138715/
+    passage: A use-after-free vulnerability in WatchGuard Endpoint Security's POP3 traffic parser allows a remote, unauthenticated attacker to corrupt kernel memory and potentially execute arbitrary code by sending a POP3 command over a monitored connection and immediately closing it
+  - text: Affected and fixed versions for CVE-2026-138715
+    kind: fact
+    owner: WatchGuard
+    source_url: https://psirt.watchguard.com/CVE-2026-138715/
+    passage: '>= 0, \< 8.00.26.00013'
+  - text: Vendor remediation text
+    kind: fact
+    owner: WatchGuard
+    source_url: https://psirt.watchguard.com/CVE-2026-138715/
+    passage: Update to a fixed release per the affected-version ranges above.
+  - text: POP3 RETR stack overflow gives code execution or kernel crash
+    kind: claim
+    owner: WatchGuard
+    source_url: https://psirt.watchguard.com/CVE-2026-138716/
+    passage: allows a remote, unauthenticated attacker to execute arbitrary code or crash the kernel driver by sending a specially crafted POP3 RETR command
+  - text: ELAM service flaw only stops the service; core protection stays active
+    kind: claim
+    owner: WatchGuard
+    source_url: https://psirt.watchguard.com/CVE-2026-138697/
+    passage: The core endpoint protection service is not affected, and real-time protection stays active.
+  - text: EUVD CVSS 4.0 vector of CVE-2026-138715 (9.5)
+    kind: fact
+    owner: ENISA EUVD
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141645
+    passage: CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H
+  - text: EUVD publication time of the record
+    kind: fact
+    owner: ENISA EUVD
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141645
+    passage: Dec 2, 2026, 4:28:41 PM
+  - text: EUVD names the product vendor as Elastic
+    kind: fact
+    owner: ENISA EUVD
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141645
+    passage: '"vendor":{"name":"Elastic"}'
+  evidence:
+  - quote: A use-after-free vulnerability in WatchGuard Endpoint Security's POP3 traffic parser allows a remote, unauthenticated attacker to corrupt kernel memory and potentially execute arbitrary code by sending a POP3 command over a monitored connection and immediately closing it
+    attribution: WatchGuard PSIRT, CVE-2026-138715
+    source_url: https://psirt.watchguard.com/CVE-2026-138715/
+  region_nexus: global; no Swiss deployment of WatchGuard Endpoint Security is evidenced in the sources
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves:
+  - CVE-2026-138715
+  - CVE-2026-138716
+  - CVE-2026-138721
+  - CVE-2026-138723
+  - CVE-2026-138720
+  - CVE-2026-138724
+  - CVE-2026-138697
+  techniques:
+  - T1190
+  - T1068
+  affected_products:
+  - WatchGuard Endpoint Security for Windows before 8.00.26.00013
+  entity_keys: []
+  new_entities:
+  - key: product:watchguard-endpoint-security
+    type: product
+    name: WatchGuard Endpoint Security
+    aliases:
+    - WatchGuard Endpoint Protection
+    summary: WatchGuard's cloud-managed Windows endpoint protection agent (kernel drivers, ELAM service, network inspection); 29 advisories fixed in 8.00.26.00013 on 2026-12-02 (WatchGuard PSIRT).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: 29 vendor-confirmed kernel-driver advisories incl. network-reachable code execution at CVSS 4.0 9.0 and 9.5 in an EDR-class agent, but no exploitation, no PoC, high attack complexity on the top row, and no Swiss deployment evidenced
+  extended_notes: 'Detection and hardening concepts (mechanism-based, vendor pages give none): endpoint security agents with this driver parse POP3 on monitored connections, so cleartext POP3 (TCP 110) from endpoints to non-corporate servers is the reachable path; kernel crashes (bugcheck events) attributed to the WatchGuard driver and stops of the ELAM service in the System log are the behavioral signals; restrict POP3 egress to approved mail servers and move the agent to 8.00.26.00013. Other WatchGuard rows on the same PSIRT listing that the store does not carry: Dimension 2.3.2 (CVE-2026-86130 unauthenticated RCE in the log collection service 9.3, EUVD date 2026-11-19, with a dozen more) and AuthPoint Gateway 7.6.0 (CVE-2026-121637 to -121640, EUVD date 2026-11-04); both are outside the window and unexploited as far as read. The Fireware OS 2026.4 and 12.12.4 batch is already covered (2026-10-29 entry).'
+- title: 'Drupal contrib release of 2026-12-02: SAML Authentication, OpenID Connect, CAS, E-mail OTP Login, DiBa, ID4me and TFA modules get authentication-bypass advisories (E-mail OTP Login Critical with a proof of concept); none exploited'
+  sources:
+  - url: https://www.drupal.org/sa-contrib-2026-347
+    publisher: Drupal Security Team, SA-CONTRIB-2026-347 (SAML Authentication)
+    date: '2026-12-02'
+    role: primary
+  - url: https://www.drupal.org/sa-contrib-2026-346
+    publisher: Drupal Security Team, SA-CONTRIB-2026-346 (OpenID Connect / OAuth client)
+    date: '2026-12-02'
+    role: primary
+  - url: https://www.drupal.org/sa-contrib-2026-356
+    publisher: Drupal Security Team, SA-CONTRIB-2026-356 (CAS)
+    date: '2026-12-02'
+    role: primary
+  - url: https://www.drupal.org/sa-contrib-2026-340
+    publisher: Drupal Security Team, SA-CONTRIB-2026-340 (E-mail OTP Login)
+    date: '2026-12-02'
+    role: primary
+  - url: https://www.drupal.org/security/all/rss.xml
+    publisher: Drupal Security Team advisory feed (full text of the other advisories, items dated 17:13 to 18:23 UTC)
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: drupal-security probe (40 unseen items), feed https://www.drupal.org/security/all/rss.xml, SA-CONTRIB-2026-340 to -379 published 2026-12-02 17:13 to 18:23 UTC → advisory pages SA-347, -340, -356 and -346 read with WebFetch (extract returns a Client Challenge page for drupal.org SA URLs); the remaining advisories are read from the feed text, which carries each SA in full.'
+  summary: 'In its Wednesday contrib release (40 advisories in 70 minutes) the Drupal Security Team published a cluster against login and SSO modules; the Security Team rates every one ''Theoretical'' for exploit maturity except E-mail OTP Login, scored ''Proof''. Three patterns: (1) account linking by e-mail through a database lookup that treats accented addresses as equal under accent-insensitive collations, so an attacker with a provider account for a look-alike address can sign in as another user including an administrator (SAML Authentication below 3.16.0, CVE-2026-142401, Critical, account linking off by default; OpenID Connect / OAuth client below 1.7.0, CVE-2026-142400, Critical, ''Automatically connect existing users'' must be on, off by default; ID4me below 2.0.3, CVE-2026-142417); (2) password-reset or JSON user routes that let a user sign in without the external identity provider (CAS below 2.3.3, 3.0.2 and 3.1.2, CVE-2026-142410 Critical and two Moderately critical siblings;
+    OpenID Connect Client below 2.3.3; DiBa Integration below 1.4.1, CVE-2026-142414, SAML and VUS sub-modules; OpenID Connect / OAuth client CVE-2026-142399, which needs the target''s mailbox); (3) E-mail OTP Login below 1.0.8 (CVE-2026-142163, Critical, E:Proof): the module does not limit attempts at the e-mailed one-time code, so an anonymous visitor who knows a victim''s address can guess the code and become that user, administrators included. TFA below 5.5.3 (CVE-2026-142418) leaks the TOTP secret to someone who already knows the password. No exploitation is reported, and the advisories do not name affected installations.'
+  claims:
+  - text: 'CAS: JSON user routes allow login and password reset without checking the module settings'
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: allowing user login and password reset via JSON user routes
+  - text: 'SAML Authentication: account linking is off by default (mitigating factor)'
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: The account linking configuration option is off by default.
+  - text: 'OpenID Connect / OAuth client: the auto-connect setting must be enabled, off by default'
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: must be enabled. It is off by default.
+  - text: Collation mechanism of the e-mail account-linking flaws
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: Some database collations ignore accents, so two different addresses can possibly match.
+  - text: 'E-mail OTP Login: no limit on code attempts'
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: does not sufficiently restrict the number or rate of attempts to validate a one-time login code
+  - text: E-mail OTP Login exploit maturity scored Proof
+    kind: fact
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: E:Proof
+  - text: 'DiBa Integration: sign-in or recovery without the external identity provider'
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: users configured for external authentication may be able to authenticate or recover access without going through the configured external identity provider
+  - text: 'OpenID Connect Client: password reset link bypasses the provider'
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: users may be able to reset their passwords and log in without using the authentication provider
+  - text: 'TFA module: TOTP secret exposure bypasses the second factor'
+    kind: claim
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: bypass the second authentication factor
+  - text: TFA 5.4.x branch has no fix
+    kind: fact
+    owner: Drupal Security Team
+    source_url: https://www.drupal.org/security/all/rss.xml
+    passage: The 5.4.x branch is no longer supported.
+  evidence: []
+  region_nexus: global; Drupal is widely used for public-sector sites and the advisories are for popular SSO modules, but no source ties the modules to Swiss installations
+  primary_sector_nexus: indirect
+  sector: public-sector
+  cves:
+  - CVE-2026-142401
+  - CVE-2026-142400
+  - CVE-2026-142399
+  - CVE-2026-142410
+  - CVE-2026-142409
+  - CVE-2026-142408
+  - CVE-2026-142414
+  - CVE-2026-142417
+  - CVE-2026-142418
+  - CVE-2026-142163
+  techniques:
+  - T1190
+  - T1078
+  - T1110
+  affected_products:
+  - Drupal SAML Authentication (samlauth) < 3.16.0
+  - Drupal OpenID Connect / OAuth client < 1.7.0
+  - Drupal CAS < 2.3.3, 3.0.2, 3.1.2
+  - Drupal E-mail OTP Login < 1.0.8
+  - Drupal DiBa Integration < 1.4.1
+  - Drupal ID4me < 2.0.3
+  - Drupal TFA < 5.5.3
+  - Drupal OpenID Connect Client < 2.3.3
+  entity_keys: []
+  new_entities:
+  - key: product:drupal-samlauth
+    type: product
+    name: Drupal SAML Authentication (samlauth)
+    aliases:
+    - samlauth
+    summary: Drupal contrib module for SAML sign-in; SA-CONTRIB-2026-347 (2026-12-02) fixes an accent-collation account-linking takeover in 3.16.0.
+  - key: product:drupal-cas
+    type: product
+    name: Drupal CAS module
+    aliases:
+    - cas
+    summary: Drupal contrib module for CAS single sign-on; three advisories on 2026-12-02 (SA-CONTRIB-2026-354 to -356), fixed in 2.3.3, 3.0.2 and 3.1.2.
+  - key: product:drupal-openid-connect
+    type: product
+    name: Drupal OpenID Connect / OAuth client
+    aliases:
+    - openid_connect
+    summary: Drupal contrib module for OpenID Connect sign-in; SA-CONTRIB-2026-345 and -346 (2026-12-02), fixed in 8.x-1.7.
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: HIGH
+  novelty: new
+  borderline: true
+  borderline_reason: vendor-confirmed authentication bypasses in common Drupal SSO modules, but every one is config-conditional or needs a victim's mailbox or password, none is exploited, and no Swiss installation is evidenced; the one unconditional pre-auth row (E-mail OTP Login) is a niche module
+  extended_notes: 'The Drupal Security Team is the single authority for its own advisories (first-party, Admiralty A). Exposure check: list enabled modules and versions (drush pm:list or composer show) for samlauth, openid_connect, cas, email_otp_login, diba, id4me and tfa; for the collation flaws the database collation of the users table and the account-linking setting decide exposure. Detection concepts from the stated mechanisms: web access logs for requests to Drupal''s JSON user login and password-reset routes on sites that use CAS, sessions that start from a one-time password-reset link for accounts that normally sign in through the identity provider, bursts of one-time-code validation requests from one client against E-mail OTP Login, and a successful SSO sign-in whose e-mail differs only by accents from an existing account''s address. Hardening: update, set the SSO modules'' auto-link options off, and block the JSON user routes at the web tier when unused. Other same-day advisories
+    read from the feed and dropped: Access Filter 2.1.1 (regex access bypass, Critical), Webhook Receiver 2.0.1 (timing attack on the token), Stripe API 4.0.3 (forged webhooks when no signing secret is set), Mail Safety (three Critical, config-conditional), Database Export UI 1.0.6 (dump file access), Skribble Digital Signatur Integration 1.0.4 (a Swiss e-signature provider''s module, Moderately critical, needs a valid protected download link).'
+- title: 'SimpleSAMLphp saml2 library: HTTP-Redirect binding verifies signatures against a published test key, so anyone can forge signed LogoutRequests and AuthnRequests (CVE-2026-142239, CVSS 4.0 9.1)'
+  sources:
+  - url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    publisher: SimpleSAMLphp project, GitHub security advisory GHSA-h8fv-vm7c-r6fh
+    date: '2026-11-24'
+    role: primary
+  - url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141591
+    publisher: ENISA EUVD record EUVD-2026-141591 (CNA VulnCheck, CVE id assigned)
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: enisa-euvd, EUVD 9.0+ window sweep (url --direct ''https://euvdservices.enisa.europa.eu/api/search?fromScore=9&toScore=10&fromDate=2026-12-02&toDate=2026-12-02&page=0&size=100''), row EUVD-2026-141591 → primary: project advisory, URL https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh (published 2026-11-24, ''No known CVE'' on the page) and EUVD record, URL https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141591 (CVE-2026-142239 published 2026-12-02).'
+  summary: SimpleSAMLphp's saml2 library checks the query-string signature of HTTP-Redirect messages against the test key pair that ships in simplesamlphp/xml-security as a runtime dependency, instead of the peer's metadata key (src/Binding/HTTPRedirect.php, a TODO in the code). Anyone can therefore sign a SAMLRequest or SAMLResponse query string with the published private key and have receive() return it as verified, while a genuine peer's signature fails. The maintainers' advisory (published 2026-11-24, CVSS 4.0 9.1 with AT:P) says an IdP built on the library gets forged signed LogoutRequests (log out any subject) and forged signed AuthnRequests attributed to a trusted SP, and an SP gets forged LogoutRequest and LogoutResponse; a consumer that verifies signatures itself is unaffected, and a message with no Signature parameter is returned unverified by design. The fix is in 7.0.0-rc6, 6.3.5, 6.2.9, 5.0.14 and, per the advisory, 6.1.10, while the CNA record names 6.1.11 for that branch (a
+    discrepancy to resolve against the release tags). VulnCheck assigned CVE-2026-142239 on 2026-12-02. No exploitation is reported.
+  claims:
+  - text: Advisory publication time and CVE status on the project page
+    kind: fact
+    owner: SimpleSAMLphp project
+    source_url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    passage: 'Published: 2026-11-24T22:41:19Z'
+  - text: Patched versions per the project advisory
+    kind: fact
+    owner: SimpleSAMLphp project
+    source_url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    passage: patched v7.0.0-rc6, v6.3.5, v6.2.9, v6.1.10, v5.0.14
+  - text: The project page lists no CVE id
+    kind: fact
+    owner: SimpleSAMLphp project
+    source_url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    passage: 'CVE ID: No known CVE'
+  - text: Signature is checked against the bundled test key, not the peer's metadata key
+    kind: claim
+    owner: SimpleSAMLphp project
+    source_url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    passage: instead of the peer's metadata key
+  - text: Both halves of the test key pair are public
+    kind: claim
+    owner: SimpleSAMLphp project
+    source_url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    passage: so both halves of that keypair are public
+  - text: 'IdP-side consequence: forged signed LogoutRequests'
+    kind: claim
+    owner: SimpleSAMLphp project
+    source_url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    passage: For an IdP built on this library the immediate consequence is forged signed `LogoutRequest`s (log
+  - text: Consumers that verify signatures themselves are unaffected
+    kind: claim
+    owner: SimpleSAMLphp project
+    source_url: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+    passage: A consumer that verifies signatures itself is unaffected
+  - text: CNA record names 6.1.11 for the 6.1 branch
+    kind: fact
+    owner: ENISA EUVD (CNA VulnCheck)
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141591
+    passage: before 5.0.14, 6.1.11, 6.2.9, 6.3.5, and 7.0.0-rc6
+  - text: CNA wording of the attack
+    kind: claim
+    owner: ENISA EUVD (CNA VulnCheck)
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141591
+    passage: Remote unauthenticated attackers can sign SAMLRequest or SAMLResponse query strings with the publicly distributed private key
+  - text: EUVD record date
+    kind: fact
+    owner: ENISA EUVD
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141591
+    passage: Dec 2, 2026, 4:50:03 PM
+  evidence: []
+  region_nexus: global; SimpleSAMLphp and its saml2 library underpin SAML IdPs and SPs in education and administration federations, no Swiss deployment is named in the sources
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves:
+  - CVE-2026-142239
+  techniques:
+  - T1606.002
+  - T1190
+  affected_products:
+  - simplesamlphp/saml2 (composer) <= 7.0.0-rc5, before 6.3.5, 6.2.9, 6.1.10 or 6.1.11 (sources differ), 5.0.14
+  entity_keys: []
+  new_entities:
+  - key: product:simplesamlphp-saml2
+    type: product
+    name: SimpleSAMLphp saml2 library
+    aliases:
+    - simplesamlphp/saml2
+    summary: PHP SAML 2.0 library under SimpleSAMLphp; HTTP-Redirect signature bypass fixed in 5.0.14, 6.2.9, 6.3.5 and 7.0.0-rc6 (project advisory 2026-11-24, CVE-2026-142239 on 2026-12-02).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: identity-protocol flaw with a trivially forgeable signature, but the project advisory is eight days old (the CVE id is the only in-window change), impact is forged logout and request messages rather than assertions, and it depends on how the consumer uses the binding
+  extended_notes: 'Exposure check: composer show simplesamlphp/saml2 (and the SimpleSAMLphp release''s bundled vendor tree) and compare with the fixed list; an IdP or SP that accepts redirect-binding SingleLogoutService or SSO requests is the reachable surface. Behavioral hints from the advisory: on unpatched code genuine signed redirect messages fail verification, so unexplained redirect-binding signature failures between a known peer and the IdP are a symptom; unexpected mass logouts or AuthnRequests attributed to a trusted SP from clients that are not that SP are the attack signal. The earlier advisory GHSA-r7hw-jx6r-756g is named by this advisory as the ''patched'' state in 6.2.4 that this flaw outlives. Verify the 6.1.x fixed version (6.1.10 or 6.1.11) against the release tags.'
+- title: 'GPGME CVE-2026-129975: a crafted OpenPGP key with a very long user ID causes a double free in Gpg4win, GnuPG Desktop and most mail clients; GnuPG says RCE cannot be ruled out; Ubuntu ships fixes on 2026-12-02'
+  sources:
+  - url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    publisher: GnuPG project (Werner Koch), security advisory for GPGME
+    date: '2026-11-20'
+    role: primary
+  - url: https://ubuntu.com/security/notices/USN-9415-1
+    publisher: Canonical, USN-9415-1
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: ubuntu-usn probe, URL https://ubuntu.com/security/notices/USN-9415-1 (USN-9415-1, listed 2026-12-02 14:44 UTC) → primary: gnupg-announce record, URL https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/date.html → message, URL https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html.'
+  summary: 'GnuPG announced GPGME 2.3.1 on 2026-11-20 as a fix for what it calls a critical security bug found in all prior versions: an OpenPGP key with a crafted very long user ID triggers a double free in the code that reads status lines and key listings from gpg (a reallocated buffer pointer is not written back to the context on an early return, so the stale pointer is freed twice). GnuPG says the double free can be used to exfiltrate data from applications, for example when signed data is sent, and that remote code execution cannot be ruled out. Software it names: Gpg4win, GnuPG Desktop and VS-Desktop, most mail clients, many XMPP clients, Samba and Flatpak. GitLab informed the project on 2026-11-12, and the disclosure moved up from 2026-11-25. Canonical''s USN-9415-1 of 2026-12-02 ships patched libgpgme in Ubuntu 22.04, 24.04, 26.04 and 26.10 and ESM releases. The advisory''s affected-version wording is inconsistent (''prior to 2.3.0'' and an update to 2.3.1). No exploitation is reported
+    and the CVE is not in the KEV catalogue (version 2026.11.30); the store has no entry on it.'
+  claims:
+  - text: A crafted OpenPGP key with a very long user id triggers a double free
+    kind: claim
+    owner: GnuPG project
+    source_url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    passage: possible to trigger a double free.
+  - text: RCE cannot be ruled out
+    kind: claim
+    owner: GnuPG project
+    source_url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    passage: be ruled out.
+  - text: The bug is in all prior versions; fix in GPGME 2.3.1
+    kind: claim
+    owner: GnuPG project
+    source_url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    passage: all prior versions.
+  - text: Update instruction names 2.3.1
+    kind: fact
+    owner: GnuPG project
+    source_url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    passage: Please update your GPGME shared library to version 2.3.1.
+  - text: The impact text says prior to 2.3.0
+    kind: fact
+    owner: GnuPG project
+    source_url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    passage: All software using a GPGME version prior to 2.3.0
+  - text: Reported to the project by GitLab on 2026-11-12
+    kind: fact
+    owner: GnuPG project
+    source_url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    passage: by GitLab on 2026-11-12.
+  - text: Most mail clients use GPGME
+    kind: claim
+    owner: GnuPG project
+    source_url: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+    passage: Most mail clients
+  - text: Ubuntu describes the memory reallocation bug in GPGME
+    kind: fact
+    owner: Canonical
+    source_url: https://ubuntu.com/security/notices/USN-9415-1
+    passage: GPGME incorrectly handled memory
+  - text: Ubuntu 24.04 fixed package
+    kind: fact
+    owner: Canonical
+    source_url: https://ubuntu.com/security/notices/USN-9415-1
+    passage: 1.18.0-4.1ubuntu4.1
+  - text: Ubuntu 22.04 fixed package
+    kind: fact
+    owner: Canonical
+    source_url: https://ubuntu.com/security/notices/USN-9415-1
+    passage: 1.16.0-1.2ubuntu4.3
+  - text: Ubuntu 26.04 fixed package
+    kind: fact
+    owner: Canonical
+    source_url: https://ubuntu.com/security/notices/USN-9415-1
+    passage: 2.0.1-2ubuntu0.1
+  evidence: []
+  region_nexus: global; GPGME is embedded in Gpg4win and Linux mail clients used in administrations, no Swiss victim or deployment is named
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves:
+  - CVE-2026-129975
+  techniques:
+  - T1203
+  - T1566
+  affected_products:
+  - GPGME before 2.3.1 (the advisory also says 'prior to 2.3.0'), shared library, DLL or statically linked
+  - Gpg4win, GnuPG Desktop, GnuPG VS-Desktop
+  - applications linking GPGME, e.g. mail and XMPP clients, Samba, Flatpak
+  entity_keys: []
+  new_entities:
+  - key: product:gpgme
+    type: product
+    name: GPGME (GnuPG Made Easy)
+    aliases:
+    - gpgme
+    - libgpgme
+    summary: C library used by GnuPG front ends and mail clients; CVE-2026-129975 double free fixed in 2.3.1 (GnuPG advisory 2026-11-20).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: A-grade first-party advisory of a widely embedded crypto library flaw the store never covered, with a fresh distro fix today, but the disclosure is 12 days old, there is no exploitation report and the trigger needs a crafted key reaching the application
+  extended_notes: 'Exposure check: applications that import or list keys through GPGME (mail clients with OpenPGP, Gpg4win/GpgOL/Kleopatra, KMail, Evolution, XMPP clients); statically linked builds need a rebuild against 2.3.1, per the advisory. Detection concept: crashes of mail or key-management processes while importing, listing or verifying a key with an unusually long user ID. GnuPG says it disclosed on 2026-11-20 instead of the planned 2026-11-25 because GitLab had to update early for what it calls the new Ruby2Shell bug; no relationship between that bug and the GPGME flaw is stated.'
+cve_table:
+- cve: CVE-2026-137330
+  product: vBulletin
+  cvss: 9.3 (CVSS 4.0, VulnCheck CNA)
+  epss: 0.0
+  kev: false
+  exploited: no report found
+  affected: before 6.2.2 Patch Level 1, 6.2.3 before Patch Level 1, 6.2.4 before Patch Level 1 (VulnCheck)
+  fixed: 6.2.2 Patch Level 1, 6.2.3 Patch Level 1, 6.2.4 Patch Level 1 (researcher quoting the vendor note; vendor page unreadable)
+  type: CWE-502 deserialization of untrusted data
+  vector: network
+  auth: none
+  source: https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell
+- cve: CVE-2026-93641
+  product: Zimbra Collaboration Classic web client
+  cvss: 9.3 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: 10.1.x before 10.1.21 (tested on 10.1.20)
+  fixed: ZCS 10.1.21
+  type: stored XSS via forged share invitation
+  vector: network, user interaction
+  auth: none
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-93642
+  product: Zimbra Collaboration Modern web client
+  cvss: 9.3 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: 10.1.x before 10.1.21 (tested on 10.1.20)
+  fixed: ZCS 10.1.21
+  type: stored XSS via forged share invitation
+  vector: network, user interaction
+  auth: none
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-93647
+  product: Zimbra Collaboration Classic web client
+  cvss: 9.3 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: 10.1.x before 10.1.21 (tested on 10.1.20)
+  fixed: ZCS 10.1.21
+  type: stored XSS via COUNTER sender address
+  vector: network, user interaction
+  auth: none
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-93648
+  product: Zimbra Collaboration Classic Scheduler
+  cvss: 9.3 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: tested on 10.1.20 and 10.1.21
+  fixed: No public fix listed (Rapid7); ZCS 10.1.22 leaves it unchanged
+  type: stored XSS via organizer address
+  vector: network, user interaction
+  auth: none
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-93627
+  product: Zimbra Collaboration
+  cvss: 5.3 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: tested on 10.1.16
+  fixed: No public fix listed (Rapid7)
+  type: iCalendar meeting cancel or modify forgery
+  vector: network
+  auth: none
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-93628
+  product: Zimbra Collaboration
+  cvss: 5.3 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: tested on 10.1.16
+  fixed: No public fix listed (Rapid7)
+  type: iCalendar RSVP forgery
+  vector: network
+  auth: none
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-93629
+  product: Zimbra Collaboration
+  cvss: 5.3 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: tested on 10.1.16, auto-add enabled (default)
+  fixed: No public fix listed (Rapid7)
+  type: iCalendar phantom meeting injection
+  vector: network
+  auth: none
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-50054
+  product: Zimbra Collaboration
+  cvss: 8.1 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: before 10.1.20 (GrantRightsRequest path)
+  fixed: ZCS 10.1.20
+  type: persistent mailbox delegation (loginAs ACE)
+  vector: network
+  auth: low privilege
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-137843
+  product: Zimbra Collaboration
+  cvss: 8.1 (Rapid7 table)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: tested on 10.1.20
+  fixed: No public fix listed (Rapid7)
+  type: legacy GrantPermission bypass of the CVE-2026-50054 fix
+  vector: network
+  auth: low privilege
+  source: https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2
+- cve: CVE-2026-138715
+  product: WatchGuard Endpoint Security (Windows)
+  cvss: 9.5 (CVSS 4.0, WatchGuard)
+  epss: 0.0
+  kev: false
+  exploited: no report found
+  affected: '>= 0, < 8.00.26.00013'
+  fixed: 8.00.26.00013
+  type: CWE-416 use-after-free in POP3 parser (kernel)
+  vector: network, AC:H, AT:P
+  auth: none
+  source: https://psirt.watchguard.com/CVE-2026-138715/
+- cve: CVE-2026-138716
+  product: WatchGuard Endpoint Security (Windows)
+  cvss: 9.0 (CVSS 4.0, EUVD)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: '>= 0, < 8.00.26.00013'
+  fixed: 8.00.26.00013
+  type: stack buffer overflow in POP3 parser (kernel driver)
+  vector: network
+  auth: none
+  source: https://psirt.watchguard.com/CVE-2026-138716/
+- cve: CVE-2026-138697
+  product: WatchGuard Endpoint Security (Windows)
+  cvss: 9.3 (CVSS 4.0, EUVD)
+  epss: 0.0
+  kev: false
+  exploited: no report found
+  affected: '>= 0, < 8.00.26.00013'
+  fixed: 8.00.26.00013
+  type: missing authentication in ELAM service (service termination)
+  vector: network
+  auth: none
+  source: https://psirt.watchguard.com/CVE-2026-138697/
+- cve: CVE-2026-142401
+  product: Drupal SAML Authentication (samlauth)
+  cvss: Critical 15/25 (Drupal scale)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: < 3.16.0
+  fixed: 8.x-3.16 (8.x-3.17 also includes the fix)
+  type: account-linking takeover via accent-insensitive collation
+  vector: network
+  auth: none
+  source: https://www.drupal.org/sa-contrib-2026-347
+- cve: CVE-2026-142400
+  product: Drupal OpenID Connect / OAuth client
+  cvss: Critical 15/25 (Drupal scale)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: < 1.7.0
+  fixed: 8.x-1.7
+  type: account-linking takeover via accent-insensitive collation
+  vector: network
+  auth: provider account with matching e-mail
+  source: https://www.drupal.org/sa-contrib-2026-346
+- cve: CVE-2026-142410
+  product: Drupal CAS
+  cvss: Critical 16/25 (Drupal scale)
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: < 2.3.3, 3.0.0 to < 3.0.2, 3.1.0 to < 3.1.2
+  fixed: 2.3.3, 3.0.2, 3.1.2
+  type: access bypass through JSON user routes
+  vector: network
+  auth: none
+  source: https://www.drupal.org/sa-contrib-2026-356
+- cve: CVE-2026-142163
+  product: Drupal E-mail OTP Login
+  cvss: Critical 19/25 (Drupal scale), E:Proof
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: < 1.0.8
+  fixed: 1.0.8
+  type: no attempt limit on one-time login code
+  vector: network
+  auth: none (victim e-mail address must be known)
+  source: https://www.drupal.org/sa-contrib-2026-340
+- cve: CVE-2026-142239
+  product: SimpleSAMLphp saml2 library
+  cvss: 9.1 (CVSS 4.0)
+  epss: 0.0
+  kev: false
+  exploited: no report found
+  affected: <= 7.0.0-rc5; before 5.0.14, 6.2.9, 6.3.5
+  fixed: 7.0.0-rc6, 6.3.5, 6.2.9, 5.0.14, 6.1.10 per project (6.1.11 per CNA)
+  type: signature verified against bundled test key
+  vector: network, AT:P
+  auth: none
+  source: https://github.com/simplesamlphp/saml2/security/advisories/GHSA-h8fv-vm7c-r6fh
+- cve: CVE-2026-129975
+  product: GPGME
+  cvss: not stated by GnuPG
+  epss: null
+  kev: false
+  exploited: no report found
+  affected: all versions before 2.3.1 (advisory also says 'prior to 2.3.0')
+  fixed: 2.3.1; Ubuntu 24.04 1.18.0-4.1ubuntu4.1, 22.04 1.16.0-1.2ubuntu4.3, 26.04 2.0.1-2ubuntu0.1
+  type: double free from a crafted OpenPGP user id
+  vector: crafted key reaching the application
+  auth: none
+  source: https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000517.html
+watchlist_sweep:
+  duty: products
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: watchlists are empty, the sweep is a no-op
+candidate_sources:
+- id: vulncheck-advisories
+  publisher: VulnCheck advisories database (CNA, vulncheck.com/advisories)
+  url: https://www.vulncheck.com/advisories
+  category: vulnerability-database
+  why: CNA records for several uncovered 9.0+ flaws of 2026-12-02 (vBulletin2Shell CVE-2026-137330, SimpleSAMLphp saml2 CVE-2026-142239, LimeSurvey CVE-2026-142254); per-advisory pages read cleanly with extract, the index page was not tested
+coverage_gaps:
+- source_id: drupal-security
+  reason: 'extract of drupal.org/sa-* URLs returns a Client Challenge page; working recipes: `feed https://www.drupal.org/security/all/rss.xml 60` carries every SA in full text (project, risk, versions, CVE, description, solution), WebFetch reads one SA page'
+- source_id: unregistered
+  reason: forum.vbulletin.com vendor patch note for 6.2.2 to 6.2.4 (announcement 4513670) returns HTTP 403 to extract, WebFetch and the reader; vBulletin's own patch date, branch list below 6.2.2 and exploitation statement are unread
+- source_id: bsi-de
+  reason: feed built 18:24Z holds no item newer than 12:58Z, so the afternoon's WID-SEC output is unseen; per-advisory csaf reads still work
+- source_id: watchguard-psirt
+  reason: listing and per-CVE pages print no publication dates; the EUVD record (`enisa-euvd advisory <EUVD-id>`) carries the date, with time zone unstated (a dataProcessed stamp reads later than the container clock)
+- source_id: enisa-euvd
+  reason: 'recipe worth adding to the S1 slice: `url --direct ''https://euvdservices.enisa.europa.eu/api/search?fromScore=9&toScore=10&fromDate=<today>&toDate=<today>&page=0&size=100''` surfaced two uncovered pre-authentication items (vBulletin, SimpleSAMLphp) that no feed or probe listed'
+- source_id: enisa-euvd
+  reason: 'near-miss items not returned (freshest source outside the 24 h window): ZITADEL 4.0.0 to 4.20.2 Login V2 zero-factor session, unauthenticated token or SAML response for a victim whose login name is known, fixed 4.20.3 (Swiss IAM vendor; project advisory GHSA-3gwf-ph53-v73c read at https://github.com/zitadel/zitadel/security/advisories/GHSA-3gwf-ph53-v73c, published 2026-11-13, CVE-2026-140412 and CVE-2026-140409 records dated 2026-12-01 by EUVD, not in the store, reporter credited from InfoGuard Labs); Google Gemini CLI CVE-2026-85259 (10.0, code injection in an automated triage workflow); HHVM CVE-2026-139938; OmniOS illumos NFS server CVE-2026-113880 (9.5); phpMyFAQ CVE-2026-140385; Ghost CVE-2026-140406. The main agent can promote ZITADEL as a late borderline item'
+- source_id: unregistered
+  reason: 'Android: the monthly bulletin URL pattern is gone for December 2026; BSI WID-SEC-2026-4926 links https://source.android.com/docs/security/bulletin/android-17-qpr2 (Android 17 QPR2 Security Release Notes, published 2026-12-01), which states no reports of active exploitation'
+fetch_failures:
+- id: unregistered
+  url_tried: https://forum.vbulletin.com/forum/vbulletin-announcements/vbulletin-announcements_aa/4513670-security-patch-released-for-self-hosted-vbulletin-6-2-4-6-2-3-and-6-2-2
+  fetch_method: extract
+  status_code: 403
+  error_class: transport-403
+  error_message: 'all transports failed: direct=(direct HTTP 403, 6532 B); trafilatura=(no readable body); jina=(reader proxy relayed an upstream block/challenge)'
+  attempted_methods:
+  - extract
+  - webfetch
+  - jina
+  mitigation_applied: researcher write-up and VulnCheck CNA advisory used for the fix and versions
+  covered_anyway: true
+source_ledger:
+- id: advisories-ncsc-nl
+  tier: essential
+  attempted: true
+  transport: probe+ncsc-nl recent 12
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 1 in-window item, Joomla NCSC-2026-0529 triaged by the 11:35Z fire; the Mitel MiCollab advisory revision (1.01, 2026-12-01) is already in the entry
+- id: anssi-fr
+  tier: essential
+  attempted: true
+  transport: probe+extract+json
+  horizon_hours: 24
+  in_horizon_items: 8
+  returned: 1
+  note: 'ALE-018 Mitel MiCollab returned as update-of; AVI-1652 Atlassian (its CVE-2026-114938 bulletin is on the Java4Shell entry already), AVI-1653 Chrome Extended Stable (no in-the-wild text), AVI-1654 OpenOffice, AVI-1656 OpenSSL (dropped 13:25Z), AVI-1657 Mattermost (routine), AVI-1658 Laravel (no exploitation), AVI-1659 Elastic: dropped as routine'
+- id: bsi-de
+  tier: essential
+  attempted: true
+  transport: rss+bsi-csaf
+  horizon_hours: 24
+  in_horizon_items: 12
+  returned: 0
+  note: 'feed newest item 12:58Z though built 18:24Z; the 12 unseen rows are Linux kernel, libc and MIT Kerberos updates (churn) and IBM AIX/VIOS (medium); dormakaba Access Manager WID-SEC-2026-4934 (SEC Consult, physical access, 5.6 and 6.8) dropped; Android Patchday read through its linked bulletin: ''We have had no reports of active customer exploitation or abuse'' (reopen condition resolved: not exploited)'
+- id: cert-eu
+  tier: essential
+  attempted: true
+  transport: cert-eu recent 10
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest advisory 2026-022 of 2026-11-18, nothing new
+- id: cert-pl
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: quiet, newest item 2026-12-01
+- id: cisa-advisories
+  tier: essential
+  attempted: true
+  transport: feed+cisa csaf-recent 10+csaf
+  horizon_hours: 24
+  in_horizon_items: 4
+  returned: 0
+  note: '2026-12-02: Defense Critical Infrastructure Community Coordination Guide (guidance, dropped on title); 2026-12-01 ICS items WAGO OS (PFC100/200 8.8 and 8.1 authenticated), OFFIS DCMTK (CVE-2026-125130 unauthenticated delete in DICOM storage 9.1, no exploitation), Mirth Connect (dropped 2026-12-02T0355Z): all older than 24 h, no exploitation'
+- id: cisa-kev
+  tier: essential
+  attempted: true
+  transport: bridge:cisa-kev
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: catalogue version 2026.11.30 (1810 entries), newest dateAdded 2026-11-30; none of the CVEs of this return nor the reopen-condition CVEs are listed
+- id: enisa-euvd
+  tier: essential
+  attempted: true
+  transport: bridge:enisa-euvd recent exploited + search 9.0+ window
+  horizon_hours: 24
+  in_horizon_items: 35
+  returned: 3
+  note: 'exploited list: 8 rows, all in the store (TYPO3, FreeSWITCH, Rejetto, Juniper, Drupal, GeoServer x2, Mitel); 9.0+ window sweeps of 2026-12-02 (35 rows) and 2026-12-01 (52 rows, HPE COP, Joomla, Mirth, Android, Movable Type, OpenShift and TYPO3 rows already seen) surfaced vBulletin2Shell, WatchGuard Endpoint Security and SimpleSAMLphp saml2, others dropped (Django, Spring, CodeIgniter4 upload and SQL injection, LimeSurvey CVE-2026-142254 needs an old reset key, Docker MCP Gateway, WordPress plugins, MCP servers); reopen-condition CVEs checked (Movable Type, EDocman, Exim, USB2SHELL, OpenSSL, Spring Boot, OpenShift): none carries exploitedSince; JetBooking CVE-2026-3496 still carries only the known EUVD flag (exploitedSince 2026-11-25), no exploitation source, not on KEV'
+- id: ncsc-ch-security-hub
+  tier: essential
+  attempted: true
+  transport: bridge:ncsc-csh recent 25
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 13279 WP Rocket of 2026-12-01 (in the store); no edited posts of the window
+- id: ncsc-uk
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 0
+  note: both items triaged by earlier fires (post-quantum migration, Cyber Essentials blog)
+- id: watchtowr
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: quiet, newest item 2026-11-05
+- id: fortinet-psirt
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: quiet, newest item 2026-11-20
+- id: msrc-update-guide
+  tier: essential
+  attempted: true
+  transport: bridge:msrc recent + OData revised-CVE sweep
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 'only revised CVE since 2026-12-01 12:00Z: CVE-2026-112732 Visio RCE 9.8 revision 1.2 (FAQ text only, not exploited, not disclosed, ''Exploitation Less Likely''); 2026-Dec release rows are Linux kernel CVEs; December Patch Tuesday is 2026-12-08'
+- id: paloalto-psirt
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: CVE-2026-114938 portfolio status already on the Java4Shell entry
+- id: chrome-releases
+  tier: standard
+  attempted: true
+  transport: probe+feed+extract
+  horizon_hours: 24
+  in_horizon_items: 6
+  returned: 0
+  note: Stable 158.0.8127.107 and Extended Stable 156.0.8078.129 of 2026-12-01 carry 229 fixes and no in-the-wild statement (triaged 11:35Z), Beta iOS dropped
+- id: infoguard-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 'AI Ate My Autoruns: Velociraptor token-optimisation tooling post, no vulnerability or threat content'
+- id: pwn-ai
+  tier: standard
+  attempted: true
+  transport: probe (sitemap)
+  horizon_hours: 24
+  in_horizon_items: 10
+  returned: 0
+  note: all ten items cited or triaged by the 16:11Z fire
+- id: rapid7-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 44
+  in_horizon_items: 2
+  returned: 1
+  note: Zimbra part 2 returned; Gartner Magic Quadrant post dropped as marketing
+- id: vulncheck
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 40
+  in_horizon_items: 1
+  returned: 0
+  note: 'Anthropic post-quantum post dropped: states the ML-KEM weakness cannot finish ''before the heat death of the universe''; reopen conditions of the 2026-12-02T1611Z BACS drop unchanged; the advisory pages of this CNA served the vBulletin and LimeSurvey CVE text'
+- id: cccs-alerts
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 4
+  returned: 0
+  note: HPE AV26-1220 is Central On-Premises (in the store), Advantech WISE-6610 AV26-1221 (below v1.2.6, industrial gateway, no exploitation), Django and Struts triaged earlier
+- id: drupal-security
+  tier: standard
+  attempted: true
+  transport: probe+feed+WebFetch
+  horizon_hours: 160
+  in_horizon_items: 40
+  returned: 1
+  note: 40 contrib advisories of 17:13 to 18:23 UTC; SSO and login-module cluster returned as one borderline item; extract of SA pages returns a Client Challenge, feed carries full text
+- id: nextjs-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 0
+  note: 'Next.js 16.5 is a feature release (experimental image safe mode), Native Languages post: no security fix'
+- id: ubuntu-usn
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 3
+  returned: 1
+  note: USN-9415-1 GPGME returned (borderline); USN-8495-2 nghttp2 is a regression fix of a smuggling bug, USN-9414-1 FreeRDP client-side routine, dropped
+- id: karimi-honeypot-data
+  tier: standard
+  attempted: true
+  transport: url --direct commits API
+  horizon_hours: 64
+  in_horizon_items: 0
+  returned: 0
+  note: newest commit 2026-10-26, nothing new
+- id: zdi
+  tier: standard
+  attempted: true
+  transport: WebFetch listing
+  horizon_hours: 64
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-11-18 (Docker Model Runner), nothing in the window
+- id: arista-security-advisories
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 40
+  in_horizon_items: 1
+  returned: 0
+  note: 'Security Advisory 0230 (2026-12-01) is an advance notice of the 2026-12-08 bulk release for DANZ Monitoring Fabric, CloudVision Portal on-premises, VeloCloud Edge and NG Firewall: informational, no CVE yet; forward watch for 2026-12-08'
+- id: gnupg-announce
+  tier: candidate
+  attempted: true
+  transport: url+extract
+  horizon_hours: 40
+  in_horizon_items: 1
+  returned: 1
+  note: only message of 2026q4 is the GPGME advisory of 2026-11-20 (returned with the Ubuntu fix as a borderline item)
+- id: igel-kb-security
+  tier: candidate
+  attempted: true
+  transport: extract
+  horizon_hours: 40
+  in_horizon_items: 3
+  returned: 0
+  note: 'ISN 2026-52 (WebKit sandbox escape CVE-2026-113897, CVSS 10.0, pre-notification, IGEL OS 12 fix 12.11.0 PR 1 not yet out; upstream WSA-2026-0007 is from 2026-11-18, no exploitation) dropped: churn on a two-week-old upstream advisory with no fix to act on, reopen on a released fix or exploitation; ISN 2026-53 USB2Shell is the covered reopen-condition item (no exploitation); ISN 2026-51 Java4Shell already covered'
+- id: openjdk-vulnerability-advisories
+  tier: candidate
+  attempted: true
+  transport: url
+  horizon_hours: 40
+  in_horizon_items: 0
+  returned: 0
+  note: newest advisory 2026-11-17, nothing newer
+- id: tp-link-omada-psirt
+  tier: candidate
+  attempted: true
+  transport: url
+  horizon_hours: 40
+  in_horizon_items: 0
+  returned: 0
+  note: newest bulletin dated 11-18-2026
+- id: watchguard-psirt
+  tier: standard
+  attempted: true
+  transport: extract+EUVD
+  horizon_hours: 40
+  in_horizon_items: 29
+  returned: 1
+  note: Endpoint Security 8.00.26.00013 batch of 29 advisories (EUVD 2026-12-02) returned as borderline; Dimension 2.3.2, AuthPoint Gateway 7.6.0 and Fireware rows are older (EUVD 2026-11-19, 2026-11-04, earlier) and Fireware 2026.4 is in the store
+- id: zimbra-security-advisories
+  tier: candidate
+  attempted: true
+  transport: extract
+  horizon_hours: 40
+  in_horizon_items: 1
+  returned: 0
+  note: wiki table undated; 10.1.22 (2026-12-02) release page lists only nginx2root fixes; read as corroboration of the Rapid7 Zimbra item
+- id: adobe-psirt
+  tier: standard
+  attempted: true
+  transport: url --direct chimera API
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: 138 cards, newest cardDate 2026-11-27 (APSB26-223); three older bulletins show a bulk modifiedDate of 2026-12-02 10:23Z (metadata rewrite, not a revision); December release is 2026-12-08
+- id: revision-watch
+  attempted: true
+  in_horizon_items: 1
+  returned: 0
+  note: 'support.quest.com: page chrome only (the added lines are the country picker, KB page states ''Last Update on: 11/2/2026'', fixed builds KACE SMA 15.0 CU5 and 15.1 CU2, SDA 9.3.313 unchanged); baselland.ch FAQ unreadable, entry does not rest on it'
+retro:
+  friction: drupal.org SA pages serve a Client Challenge to extract (the feed has the text); I guessed an Android December bulletin URL, got a 404 and burned reader credit, the right link was in the BSI CSAF references; the BSI feed stopped at 12:58Z.
+  cost: the EUVD 9.0+ window sweep (3 calls) found the two items no probe listed (vBulletin2Shell, SimpleSAMLphp) and the WatchGuard batch; the Drupal batch and Zimbra part 2 came from probe lines and were the next best spend; the mass of CERT-FR, BSI and Ubuntu titles produced nothing.
+  suggestion: 'make the EUVD 9.0+ same-day search a standing S1 recipe (evidence: it returned 35 rows, three of them uncovered critical pre-auth items on a fire whose KEV window was empty), and give plan_sweep a probe of VulnCheck CNA advisories, since most of those rows are VulnCheck-assigned.'
