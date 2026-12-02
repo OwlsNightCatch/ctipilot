@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.28 — 2026-12-02 (waiting on sub-agents inside a tool call)
+
+### Why
+
+Guard #10 told the main agent that a foreground `Agent` call blocks until the agent returns. The live validation fire of 2026-12-02 (11:35Z) showed otherwise: it spawned S1 to S4 with `run_in_background: false` (session telemetry `requested.foreground: 4`), and about two minutes later the harness listed all four as background tasks and the `Agent` calls returned. Claude Code documents this move (`CLAUDE_AUTO_BACKGROUND_TASKS`: "a subagent moves to the background after running for approximately two minutes"). The prompt had no instruction for that case, so the fire wrote its own background wait loop and ended the turn, which fired the harness stop hook ("stop hook problem") and left every later phase to completion notices. Each idle end of turn costs a full-context stop-hook turn, and guard #2's stall rule ("no write under `work/<run-id>/` for 60 minutes") was judged by hand from a directory every agent writes to.
+
+### What changed
+
+- New `tools/wait_agents.py <run-id> <name>…`: blocks inside one foreground Bash call (`timeout: 600000`) until every named agent has returned (its `.ended_at` newer than its last spawn brief, so a continuation counts as a new spawn) or stalled (no write to a file carrying its own name for 60 minutes), then prints one line per agent and exits 0. After nine minutes with agents still running it prints each one's newest progress line and exits 3: call again. A return without the output file (`findings.<name>.yaml`, `verification.<tag>.md`, `truth-T<x>.yaml`) is flagged as a return in error. Tests: `tools/test_wait_agents.py`.
+- `prompts/cti-run.md` guard #10 says the harness moves foreground agents to the background and that the wait is `wait_agents.py`, never an end of turn. Guard #2 lets the tool call the stall. Phase 1 (S1 to S4), the deep-read helpers (DR1…) and every Phase 5.7 pass (`verify.iter<N>[.sK]`) name their wait.
+- `prompts/quality-audit.md` Phase 1 waits on the truth passes and the G1 to G3 re-sweeps the same way.
+- `CLAUDE.md` (command table and guardrail) and `docs/architecture.md` list the tool.
+
+### What stays
+
+- Spawning in the foreground, several agents in one message, and every termination bound: one continuation per domain, the 8-iteration verifier cap, the 60-minute inactivity rule.
+- The tool only reads marker files. It never kills, re-spawns or edits anything.
+
+---
+
 ## 4.27 — 2026-12-02 (one-line titles, headlines on the live brief)
 
 ### Why
