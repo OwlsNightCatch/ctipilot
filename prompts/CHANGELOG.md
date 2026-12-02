@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.27 — 2026-12-02 (one-line titles, headlines on the live brief)
+
+### Why
+
+The titles of the 82 entries published 2026-11-15 to 12-02 had a median of 308 characters (90th percentile 394, longest 502), against a template that asks for one line. Fires had been packing fixed versions, exploitation status and later developments into the title, which every later development then had to keep current. The live brief used the title as each card's heading, so a phone screen showed one or two findings, and lists, feeds and graph labels carried the same text. The nginx2root title still named the superseded fixed versions its headline had already corrected.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 frontmatter rule: `title` is at most 160 characters, one line (the CVE or name, vendor and product, the flaw or event, CVSS for a vulnerability). Fixed versions, status, counts and developments live in `summary`, `headline` and the body, so the title rarely needs rewriting as the finding moves. `prompts/entry-template.md` carries the limit.
+- `tools/check_run.py` `entry-shape`: WARN on a new entry's title over 160 characters and on a title this fire's record lengthened past 160, mirroring the headline check (an already-long title an update leaves alone does not warn). Title-only records now reach the updated-entry checks.
+- Site: the live brief's card heading is the `headline` (≤120 characters, the field written for scanning), with the full title as the link's tooltip, in `site/build.py` `render_timeline_item` and its `brief.js` mirror. The renderer's own docstring already said "a linked headline".
+- `docs/pipeline.md` defines `title` in § Field semantics and lists the new gate check.
+
+### What stays
+
+- Existing long titles are not rewritten in bulk: a fire or audit that touches an entry may shorten its title through its changelog record. The gate never WARNs store-wide on them.
+- Every other field rule, the headline limit and every invariant.
+
+---
+
 ## 4.26 — 2026-12-02 (cost and quality: lookups instead of whole-file reads, exact verifier scopes, generated facts)
 
 ### Why

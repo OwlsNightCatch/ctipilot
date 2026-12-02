@@ -252,6 +252,7 @@ English only.
 
 ### Field semantics and hard rules
 
+- **`title`**: one line, ≤ 160 chars (the gate WARNs above 160 on a new entry or a title this fire lengthened, v4.27): the CVE or name, vendor and product, the flaw or event, CVSS for a vulnerability. Versions, exploitation status and counts live in `summary`, `headline` and the body. Lists, feeds, graph labels and the entry page heading show it, the live brief's cards show `headline`.
 - **`headline`** — bold-lead TL;DR headline, ≤ 120 chars (the gate WARNs above 120 on a new entry; 160 is the parser's hard limit), no trailing period.
 - **`summary`** — the load-bearing standalone digest. Never empty.
 - **`discovered_at`** — the moment *this pipeline* first published the
@@ -1214,7 +1215,7 @@ source URL plus an entity or most of its title, FAIL unless declared in
 editorial finding); `entry-shape` (a new body with no inline citation FAILs;
 headline over 120 characters, main analysis over 550 words or 1,100 for a
 deep dive (on an existing entry: when this fire's record grew the analysis
-past the bound or lengthened the headline past 120, v4.24), an uncited `sources[]` URL, an inline citation date differing from
+past the bound or lengthened the headline past 120, v4.24), a title over 160 characters on a new entry or lengthened by this fire (v4.27), an uncited `sources[]` URL, an inline citation date differing from
 its `sources[]` record, an inline citation whose URL has no `sources[]`
 record (v4.19), `no-patch` beside a fixed version, a critical
 `immediate_action` naming no fixed version — WARN); `exploitation-consistency`

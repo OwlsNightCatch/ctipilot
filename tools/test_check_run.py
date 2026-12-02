@@ -179,6 +179,39 @@ def test_ioc_scan_skips_versions_the_entry_declares():
     assert cr._scan_iocs(text, {"4.24.0.0"}) == []
 
 
+def test_entry_shape_title_limit():
+    saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
+    warns = []
+    run = "2026-12-03T0355Z-intel"
+    long_title = "CVE-2026-1, Acme Gateway: pre-auth RCE " + "x" * 150
+    try:
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = cr.fail = lambda label, detail="": None
+        new = {"id": "2026-12-03/acme", "run_id": run, "title": long_title, "headline": "Short",
+               "body": "Acme fixed it ([Acme, 2026-12-03](https://acme.example/as-1)).",
+               "sources": [{"url": "https://acme.example/as-1", "date": "2026-12-03"}]}
+        cr._committed_entry = lambda eid: None
+        cr.check_entry_shape_v417([new], [], run, enforce=True)
+        assert any("title is" in d and "within 160" in d for _, d in warns), warns
+        warns.clear()
+        short = dict(new, title="CVE-2026-1, Acme Gateway: pre-auth RCE (CVSS 9.8)")
+        cr.check_entry_shape_v417([short], [], run, enforce=True)
+        assert not [d for _, d in warns if "title is" in d], warns
+        # An update that lengthens a title past the limit warns; an already-long
+        # title the fire did not lengthen does not.
+        upd = {"id": "2026-11-01/acme", "run_id": "2026-11-01T0355Z-intel", "title": long_title,
+               "headline": "Short", "body": "x", "updates": [{"run_id": run, "fields": ["title"]}]}
+        cr._committed_entry = lambda eid: ({"headline": "Short", "title": "Short title"}, "x")
+        cr.check_entry_shape_v417([], [upd], run, enforce=True)
+        assert any("lengthened the title" in d for _, d in warns), warns
+        warns.clear()
+        cr._committed_entry = lambda eid: ({"headline": "Short", "title": long_title}, "x")
+        cr.check_entry_shape_v417([], [upd], run, enforce=True)
+        assert not [d for _, d in warns if "title" in d], warns
+    finally:
+        cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
+
+
 def test_entry_shape_flags_growth_of_an_updated_entry():
     saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
     warns = []

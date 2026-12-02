@@ -59,7 +59,7 @@ omitted entirely when the sources give no honest basis for one.
 ---
 schema: 1
 kind: vulnerability
-title: "CVE-YYYY-NNNNN, {Vendor} {Product}: {one-line description} (CVSS N.N)"   # no em dash anywhere a reader sees
+title: "CVE-YYYY-NNNNN, {Vendor} {Product}: {one-line description} (CVSS N.N)"   # ≤160 chars, no em dash anywhere a reader sees
 headline: "{Vendor} patches {an actively-exploited pre-auth RCE} in {Product}"
 summary: >
   1–3 self-contained sentences naming the product, versions, exploitation

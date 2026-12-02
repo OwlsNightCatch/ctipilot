@@ -4864,8 +4864,12 @@ def _committed_entry(entry_id: str) -> tuple[dict, str] | None:
         return None
 
 
+TITLE_MAX = 160  # v4.27: the one-line title every list, feed and graph label shows
+TITLE_LIMIT_FROM = (4, 27)  # runs composed before the rule are never re-judged by it
+
+
 def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run_id: str,
-                           enforce: bool) -> None:
+                           enforce: bool, title_limit: bool = True) -> None:
     """Composition-shape checks the 2026-09-29 entry audit found missing
     (v4.17). New entries: the body carries at least one inline citation
     (FAIL); the headline stays within 120 characters, the main analysis within
@@ -4878,7 +4882,10 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
     (WARN). An existing entry this fire rewrote: a main analysis the fire grew
     past the limit, a headline it lengthened past 120 characters (WARN; the
     2026-10-25 audit found 18 of 37 window entries over the limit, every one
-    grown through changelog records the new-entry check never saw)."""
+    grown through changelog records the new-entry check never saw). A title
+    over 160 characters, on a new entry or lengthened by this fire (WARN,
+    v4.27: titles of the entries published 2026-11-15 to 12-02 had a median
+    of 308 characters, and every list, feed and graph label shows them)."""
     if not enforce:
         return
     fails: list[str] = []
@@ -4890,7 +4897,7 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
         own = [r for r in (e.get("updates") or [])
                if isinstance(r, dict) and str(r.get("run_id") or "") == str(run_id)]
         fields = {f for r in own for f in (r.get("fields") or [])}
-        if not own or not fields & {"body", "headline"}:
+        if not own or not fields & {"body", "headline", "title"}:
             continue
         before = _committed_entry(e["id"])
         if before is None:
@@ -4907,6 +4914,11 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
         if len(head) > 120 and len(head) > len(head_before):
             warns.append(f"{e['id']}: this fire's record lengthened the headline to {len(head)} "
                          "characters — keep it within 120")
+        title, title_before = str(e.get("title") or ""), str(fm_before.get("title") or "")
+        if title_limit and len(title) > TITLE_MAX and len(title) > len(title_before):
+            warns.append(f"{e['id']}: this fire's record lengthened the title to {len(title)} "
+                         f"characters — keep it within {TITLE_MAX}: identifier, vendor and product, "
+                         "the flaw or event; versions and status belong in the summary")
     # A sources[] record an update appends must be cited somewhere too. The new-entry
     # check below never saw these: the 2026-11-15 audit found an EUVD API record the
     # 2026-11-13 fire added to the SCKit entry with no citation in any section.
@@ -4949,6 +4961,10 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
         if len(str(e.get("headline") or "")) > 120:
             warns.append(f"{e['id']}: headline is {len(str(e.get('headline')))} characters — "
                          "keep it within 120")
+        if title_limit and len(str(e.get("title") or "")) > TITLE_MAX:
+            warns.append(f"{e['id']}: title is {len(str(e.get('title')))} characters — keep it "
+                         f"within {TITLE_MAX}: identifier, vendor and product, the flaw or event; "
+                         "versions and status belong in the summary")
         words = len(re.sub(r"\s+", " ", _MD_LINK_TEXT_RE.sub(r"\1", main)).split())
         limit = 1100 if e.get("deep_dive") else 550
         if words > limit:
@@ -5236,7 +5252,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     check_exploitation_consistency(run_entries, enforce=_setup_review_enforced(run))
 
     print("\n== entry shape: citations, dates, length, patch status ==")
-    check_entry_shape_v417(new_entries, run_entries, run_id, enforce=_setup_review_enforced(run))
+    pv = _prompt_version_tuple((run or {}).get("prompt_version"))
+    check_entry_shape_v417(new_entries, run_entries, run_id, enforce=_setup_review_enforced(run),
+                           title_limit=pv is not None and pv >= TITLE_LIMIT_FROM)
 
     print("\n== v4 shape (retired weekly fields / run kind) ==")
     check_legacy_shape(run, new_entries)

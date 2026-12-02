@@ -3470,7 +3470,8 @@ def render_timeline_item(entry: dict[str, Any], *, prefix: str = "", is_new: boo
         f'<span class="flag{flag_cls}">{_escape(flag)}</span></div>'
         '<div class="tl-body">'
         f"{render_badges(entry, prefix=prefix)}"
-        f'<h3 class="tl-title"><a href="{_escape(url)}">{_escape(entry.get("title") or entry["id"])}</a></h3>'
+        f'<h3 class="tl-title"><a href="{_escape(url)}" title="{_escape(entry.get("title") or "")}">'
+        f'{_escape(_strip_md_emphasis(str(entry.get("headline") or entry.get("title") or entry["id"])))}</a></h3>'
         f"{line}"
         f'<div class="prov tl-meta">{"".join(meta)}</div>'
         f"{render_source_line(entry, prefix=prefix)}"

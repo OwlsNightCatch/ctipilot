@@ -51,6 +51,13 @@
       .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   }
+  // Mirrors _strip_md_emphasis in site/build.py: paired markers first.
+  function stripEmphasis(s) {
+    s = String(s == null ? '' : s)
+      .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2');
+    return s.replaceAll('**', '').trim().replace(/^\*+|\*+$/g, '').trim();
+  }
 
   function init() {
     var cfgEl = document.getElementById('brief-config');
@@ -223,7 +230,8 @@
         + '<span class="time">' + railStamp(d) + '</span><span class="flag' + flagCls + '">' + esc(flag) + '</span></div>'
         + '<div class="tl-body">'
         + badgesHtml(e)
-        + '<h3 class="tl-title"><a href="' + url + '">' + esc(e.title || e.id) + '</a></h3>'
+        + '<h3 class="tl-title"><a href="' + url + '" title="' + esc(e.title || '') + '">'
+        + esc(stripEmphasis(e.headline || e.title || e.id)) + '</a></h3>'
         + line
         + meta.join('')
         + sourceLine(e)
