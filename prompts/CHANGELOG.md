@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.41 — 2026-12-02 (news-search remembers what the last 48 h of fires listed)
+
+### Why
+
+`news-search` defaults to the last seven days, so a daily fire's S2 and S4 re-read about six days of article lines the previous fire's agents already triaged, and `--resolve` looked each one up again on the publisher's feeds and sitemaps (90 to 120 s a query on some languages). At 2026-12-02 15:07Z both agents spent 22 minutes on ground an hour old and returned nothing new. Feed items have had this memory since v4.35 (`plan_sweep.py` leaves out what a fire of the last 48 h showed its agent), news-search lines had none.
+
+### What changed
+
+- **`fetch_source.py news-search`** with `--run <intel run id>` records every article line it shows in `work/<run-id>/news-seen.tsv` (publisher host and title words, published time, resolved URL), committed with the run. A line an intel fire of the last 48 h already showed is left out before the count cap and before `--resolve`, and the head line says how many and from which fires. `--show-seen` lists everything. A fire re-running its own query, an audit and a call without `--run` see everything.
+- **`cti-research.md`:** the news-search line says what is left out and how to see it.
+- **`tools/test_fetch_source_news.py`:** one test for the memory: the record, the next day's fire, the same fire, `--show-seen`, an audit and a fire past the 48 h.
+
+### What stays
+
+A new article on a story an earlier fire dropped has its own title and shows, so a development still reaches the agent. The query, the languages and the `--days` window are the agent's as before.
+
+---
+
 ## 4.40 — 2026-12-02 (revision watch for cited advisories, fix fields checked against cited pages, the 15:07Z retro)
 
 ### Why

@@ -1936,7 +1936,7 @@ def ncsc_nl_csaf(advisory_id: str) -> Any:
 # `defusedxml`-style guards on the parser.
 
 import xml.etree.ElementTree as _ET  # noqa: E402  (after _check_url above)
-from datetime import datetime, timezone  # noqa: E402
+from datetime import datetime, timedelta, timezone  # noqa: E402
 from email.utils import parsedate_to_datetime  # noqa: E402
 
 
@@ -2434,7 +2434,8 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
 # `site:`), then reads and cites THAT URL. Never cite a news.google.com link.
 
 def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
-                count: int = 20, country: str = "CH", resolve: bool = False) -> dict[str, Any]:
+                count: int = 20, country: str = "CH", resolve: bool = False,
+                run_id: str | None = None, show_seen: bool = False) -> dict[str, Any]:
     results: list[dict[str, str]] = []
     errors: dict[str, str] = {}
     seen: set[str] = set()
@@ -2470,15 +2471,32 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
             results.append({"title": title, "publisher": publisher, "publisher_site": site,
                             "published": (it.findtext("pubDate") or "").strip(), "lang": lang,
                             "pointer": (it.findtext("link") or "").strip()})
+    hidden: dict = {}
+    if run_id and not show_seen:
+        seen_keys = news_seen(run_id)
+        if seen_keys:
+            kept = []
+            for it in results:
+                by = seen_keys.get(_news_key(it["title"], it["publisher_site"]))
+                if by:
+                    hidden[by] = hidden.get(by, 0) + 1
+                else:
+                    kept.append(it)
+            results = kept
     results = _newest_first(results, max(1, int(count)))
     if resolve:
         resolve_items(results)
+    if run_id:
+        news_remember(run_id, results)
     out: dict[str, Any] = {
         "source": "news.google.com", "query": query, "country": country, "days": days,
         "count": len(results), "items": results,
         "note": "pointer links are Google redirects: find the article on publisher_site "
                 "and cite that URL, never the pointer",
     }
+    if hidden:
+        out["hidden_seen"] = sum(hidden.values())
+        out["hidden_seen_in"] = sorted(hidden)
     if errors:
         out["errors"] = errors
     if not results and errors and len(errors) == len([x for x in langs.split(",") if x.strip()]):
@@ -2679,6 +2697,79 @@ def resolve_items(items: list[dict[str, Any]], budget_s: float = 75.0) -> None:
     pool.shutdown(wait=False, cancel_futures=True)
 
 
+# ── news-search triage memory (v4.41) ─────────────────────────
+#
+# A daily fire's `news-search --days 7` lists about six days of articles the
+# previous fire's agent already triaged, and `--resolve` looks each of them
+# up again (90 to 120 s a query on some languages; S2 and S4 took 22 minutes
+# on ground an hour old at 2026-12-02 15:07Z). With `--run <intel run id>`,
+# every article line shown is recorded in `work/<run-id>/news-seen.tsv`
+# (committed with the run), and a line an intel fire of the last 48 h already
+# showed is left out, as plan_sweep does for feed items. A new article on the
+# same story has its own title, so it still shows. Audits and runs without
+# `--run` see everything.
+
+NEWS_MEMORY_HOURS = 48
+NEWS_SEEN = "news-seen.tsv"
+_INTEL_RUN_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z-intel$")
+
+
+def _work_root() -> Path:
+    return Path(__file__).resolve().parent.parent / "work"
+
+
+def _news_key(title: str, site: str) -> str:
+    host = (urllib.parse.urlsplit(site or "").netloc or site or "").lower()
+    host = host[4:] if host.startswith("www.") else host
+    return host + "|" + " ".join(sorted(_title_tokens(title)))
+
+
+def _run_time(run_id: str) -> datetime | None:
+    m = _INTEL_RUN_RE.match(run_id or "")
+    if not m:
+        return None
+    return datetime.strptime(f"{m.group(1)} {m.group(2)}{m.group(3)}", "%Y-%m-%d %H%M").replace(
+        tzinfo=timezone.utc)
+
+
+def news_seen(run_id: str, hours: int = NEWS_MEMORY_HOURS, work_root: Path | None = None) -> dict:
+    """{article key: run id} for every line an earlier intel fire of the last
+    `hours` showed its agents. Empty for anything but an intel run."""
+    now = _run_time(run_id)
+    base = work_root or _work_root()
+    if now is None or not base.is_dir():
+        return {}
+    since = now - timedelta(hours=hours)
+    out: dict = {}
+    for d in sorted(base.iterdir()):
+        when = _run_time(d.name)
+        if when is None or d.name == run_id or not since <= when < now:
+            continue
+        f = d / NEWS_SEEN
+        if not f.is_file():
+            continue
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            key = line.split("\t", 1)[0]
+            if "|" in key:
+                out[key] = d.name
+    return out
+
+
+def news_remember(run_id: str, items: list, work_root: Path | None = None) -> None:
+    """Append the shown lines to the run's news-seen.tsv (`key<TAB>published<TAB>url`)."""
+    if _run_time(run_id) is None or not items:
+        return
+    d = (work_root or _work_root()) / run_id
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        with open(d / NEWS_SEEN, "a", encoding="utf-8") as fh:
+            for it in items:
+                key = _news_key(it.get("title") or "", it.get("publisher_site") or "")
+                fh.write(f"{key}\t{it.get('published') or ''}\t{it.get('url') or ''}\n")
+    except OSError:
+        pass
+
+
 def render_news(out: dict[str, Any], langs: str = "") -> str:
     """news-search as one line per item (v4.36): date, publisher, host,
     language, title. The Google pointer is half of the JSON and can never be
@@ -2689,6 +2780,10 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
     lines = [head, "A line ending in → URL is the article on its publisher's site, matched in the "
                    "publisher's feed or news sitemap: read and cite that URL. Find the others on their site "
                    "(news-resolve, WebSearch \"<title>\" site:<host>, or the site's own search or feed)."]
+    if out.get("hidden_seen"):
+        lines.append(f'{out["hidden_seen"]} article(s) an intel fire of the last 48 h already listed '
+                     f'({", ".join(out.get("hidden_seen_in") or [])}) are left out: only new articles show '
+                     "(`--show-seen` lists them all).")
     for it in out.get("items") or []:
         when = str(it.get("published") or "")
         try:
@@ -3910,6 +4005,8 @@ def main(argv: list[str]) -> int:
                         help="the structured form, Google redirect pointers included")
     p_news.add_argument("--resolve", action="store_true",
                         help="match each title in its publisher's feeds or news sitemaps and print the article URL")
+    p_news.add_argument("--show-seen", action="store_true",
+                        help="also list articles an intel fire of the last 48 h already listed (with --run)")
 
     p_nres = sub.add_parser("news-resolve", help="find a news-search lead's article in its publisher's "
                             "feeds or news sitemaps (about the last two days) and print its URL")
@@ -4111,7 +4208,7 @@ def main(argv: list[str]) -> int:
             return 0
         if args.cmd == "news-search":
             res = news_search(args.query, args.langs, args.days, args.count, args.country,
-                              resolve=args.resolve)
+                              resolve=args.resolve, run_id=args.run, show_seen=args.show_seen)
             if args.json:
                 json.dump(res, sys.stdout, indent=2, ensure_ascii=False)
                 sys.stdout.write("\n")
