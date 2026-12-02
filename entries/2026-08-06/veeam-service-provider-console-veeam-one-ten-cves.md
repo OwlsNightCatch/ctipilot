@@ -1,19 +1,18 @@
 ---
 schema: 1
 kind: vulnerability
-title: "Veeam Service Provider Console and Veeam ONE — ten CVEs, headed by an unauthenticated CVSS 10.0 remote code execution on the Veeam ONE agent host"
-headline: "Veeam patches ten flaws across the console that manages backups and the platform that monitors them"
+title: "Veeam Service Provider Console and Veeam ONE: eleven CVEs, headed by an unauthenticated CVSS 10.0 remote code execution on the Veeam ONE agent host"
+headline: "Veeam fixes eleven flaws in the backup console and its monitoring platform, CCCS says two console flaws are exploited"
 summary: >
-  Veeam's 2026-08-04 security release fixes ten vulnerabilities across two co-deployed products, carried to European
-  constituencies by CERT-FR on 2026-08-05; NCSC-NL's advisory of the same date covers only the four Service Provider
-  Console flaws. In Veeam ONE the standout is CVE-2026-64633, an
-  unauthenticated remote code execution on the agent host rated CVSS v4.0 10.0; in Veeam Service Provider Console,
-  CVE-2026-58073 (9.5) lets an unauthenticated attacker impersonate a managed agent and obtain its credentials and
-  CVE-2026-58072 (9.0) gives arbitrary file write on the management server leading to code execution. All ten are
-  fixed in Veeam ONE 13.1.0.7034 and Service Provider Console 9.3.0.35057. No party reports exploitation, but these
-  are the management and monitoring planes sitting over backup infrastructure, which is the estate ransomware
-  operators attack before they encrypt.
+  Veeam's security bulletins of 2026-08-04 list eleven vulnerabilities in Veeam ONE and Service Provider Console,
+  headed by CVE-2026-64633, an unauthenticated remote code execution on the Veeam ONE agent host (CVSS v4.0 10.0),
+  while in the console CVE-2026-58073 (9.5) lets an unauthenticated attacker impersonate a managed agent and
+  CVE-2026-58072 (9.0) gives arbitrary file write leading to code execution. Fixed builds are Veeam ONE 13.1.0.7034,
+  13.0.2.7159 and, on version 12, 12.3.0.7165, and Service Provider Console 9.3.0.35057. As of 2026-12-02 the Canadian
+  Centre for Cyber Security says open-source reporting indicates the two console flaws are exploited in the wild and
+  names no source.
 discovered_at: "2026-08-06T04:11:48Z"
+updated_at: "2026-12-02T21:12:25Z"
 event_date: "2026-08-04"
 run_id: 2026-08-06T0411Z-intel
 priority: notable
@@ -33,7 +32,7 @@ cves:
     auth: pre-auth
     status: [patch-available]
     affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds"
-    fixed: "13.1.0.7034"
+    fixed: "13.1.0.7034 and 13.0.2.7159"
   - id: CVE-2026-58073
     cvss: "9.5"
     epss: null
@@ -60,7 +59,7 @@ cves:
     auth: pre-auth
     status: [patch-available]
     affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds"
-    fixed: "13.1.0.7034"
+    fixed: "13.1.0.7034 and 13.0.2.7159"
   - id: CVE-2026-58067
     cvss: "8.7"
     epss: null
@@ -77,8 +76,8 @@ cves:
     vector: zero-click
     auth: admin-required
     status: [patch-available]
-    affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds"
-    fixed: "13.1.0.7034"
+    affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds and Veeam ONE 12.3.0.4670 and all earlier version 12 builds"
+    fixed: "13.1.0.7034, 13.0.2.7159 and 12.3.0.7165"
   - id: CVE-2026-64631
     cvss: "8.6"
     epss: null
@@ -86,8 +85,17 @@ cves:
     vector: zero-click
     auth: post-auth
     status: [patch-available]
-    affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds"
-    fixed: "13.1.0.7034"
+    affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds and Veeam ONE 12.3.0.4670 and all earlier version 12 builds"
+    fixed: "13.1.0.7034, 13.0.2.7159 and 12.3.0.7165"
+  - id: CVE-2026-64632
+    cvss: "8.5"
+    epss: null
+    type: info-disclosure
+    vector: zero-click
+    auth: post-auth
+    status: [patch-available]
+    affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds and Veeam ONE 12.3.0.4670 and all earlier version 12 builds"
+    fixed: "13.1.0.7034, 13.0.2.7159 and 12.3.0.7165"
   - id: CVE-2026-64634
     cvss: "8.4"
     epss: null
@@ -96,7 +104,7 @@ cves:
     auth: admin-required
     status: [patch-available]
     affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds"
-    fixed: "13.1.0.7034"
+    fixed: "13.1.0.7034 and 13.0.2.7159"
   - id: CVE-2026-58071
     cvss: "8.2"
     epss: null
@@ -114,7 +122,7 @@ cves:
     auth: post-auth
     status: [patch-available]
     affected: "Veeam ONE 13.0.2.6723 and all earlier version 13 builds"
-    fixed: "13.1.0.7034"
+    fixed: "13.1.0.7034 and 13.0.2.7159"
 sources:
   - url: "https://www.veeam.com/kb4892"
     publisher: "Veeam (KB4892)"
@@ -132,21 +140,31 @@ sources:
     publisher: "NCSC-NL"
     date: "2026-08-05"
     role: corroborating
+  - url: "https://cyber.gc.ca/en/alerts-advisories/veeam-security-advisory-av26-777"
+    publisher: "Canadian Centre for Cyber Security (AV26-777)"
+    date: "2026-08-04"
+    role: corroborating
+  - url: "https://bishopfox.com/blog/a-guid-is-not-a-credential-unauthenticated-rce-in-veeam-service-provider-console"
+    publisher: "Bishop Fox"
+    date: "2026-08-26"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "A vulnerability allowing remote unauthenticated code execution on the agent host."
     publisher: "Veeam (KB4892)"
   - quote: "impersonate a managed agent and obtain that agent's credentials"
     publisher: "Veeam (KB4893)"
+  - quote: "Open-source reporting indicates that CVE-2026-58072 and CVE-2026-58073 are being exploited in the wild."
+    publisher: "Canadian Centre for Cyber Security (AV26-777)"
+    source_url: "https://cyber.gc.ca/en/alerts-advisories/veeam-security-advisory-av26-777"
 verification: multi-source
 sourcing_note: >
-  Veeam is the CNA and sole assessor here; the CERT-FR and NCSC-NL advisories restate its bulletins for their own
-  constituencies rather than assessing the flaws independently, so the credibility rating reflects one assessor with
-  several publishers. Their coverage is not equivalent: CERT-FR carries both products and all ten CVEs, while
-  NCSC-2026-0276 is scoped to Service Provider Console and its four CVEs only. Every CVSS v4.0 score, affected build and fixed build in this entry is transcribed from
-  the per-CVE rows of Veeam's own two KB articles rather than from any roundup.
+  Veeam's two KB articles carry the CVSS v4.0 scores and the affected and fixed builds, and the CERT-FR and NCSC-NL
+  advisories restate them for their own constituencies rather than assessing the flaws independently. The Canadian
+  Centre's exploitation statement is a single national authority's claim that cites unnamed open-source reporting and
+  is not carried as an exploited status on the CVE records. Its Veeam ONE range ends at the build Veeam lists as fixed
+  and CERT-FR dates that bulletin 29 July 2026 where Veeam's page prints 2026-08-04, so Veeam's page is followed.
 confidence: high
-update_of: null
 references: []
 deep_dive: false
 deep_dive_category: null
@@ -156,14 +174,37 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Upgrade Veeam ONE to 13.1.0.7034 and Veeam Service Provider Console to 9.3.0.35057 — partial patching does not help here, because both products' full CVE sets are fixed only in those single builds and the 10.0 agent-host flaw needs no credentials."
+  - "Upgrade Veeam ONE to 13.1.0.7034, 13.0.2.7159 or, on version 12, 12.3.0.7165, and Veeam Service Provider Console to 9.3.0.35057 (no 9.2.x backport), then search the console's agent-communication logs for a certificate validation failure followed within seconds by a channel replacement for the same agent and a certificate issuance, and open a Veeam support case on a hit."
+updates:
+  - at: "2026-12-02T21:12:25Z"
+    run_id: 2026-12-02T2049Z-intel
+    type: update
+    summary: >
+      The Canadian Centre for Cyber Security says open-source reporting indicates exploitation of
+      CVE-2026-58072 and CVE-2026-58073 in Veeam Service Provider Console and names no source. Bishop Fox
+      shows that the two console flaws chain into unauthenticated code execution and that the fix has no
+      9.2.x backport, and Veeam's Veeam ONE bulletin lists seven CVEs including CVE-2026-64632 and fixed
+      builds for versions 13.0.2 and 12.3.
+    fields: [body, evidence, sources, sourcing_note, summary, title, headline, cves, actions]
 migrated_from: null
 ---
 
-Veeam published two security bulletins on 2026-08-04 covering ten vulnerabilities. CERT-FR carried both products and the full set the following day ([CERT-FR, 2026-08-05](https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-0968/)); NCSC-NL's advisory of the same date covers only Service Provider Console and its four CVEs, and does not mention Veeam ONE or the 10.0 agent-host flaw at all ([NCSC-NL, 2026-08-05](https://advisories.ncsc.nl/advisory?id=NCSC-2026-0276)) — worth knowing if your patch intake is driven by a single national feed. In Veeam ONE, CVE-2026-64633 is described by the vendor as allowing remote unauthenticated code execution on the agent host and is scored CVSS v4.0 10.0 with no privileges and no user interaction required ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)). Its siblings in the same product are CVE-2026-58075 (8.7), an unauthenticated arbitrary file read from the host that the vendor says can be leveraged to escalate privileges locally; CVE-2026-58074 (8.6), arbitrary code execution on the server by a high-privileged user; CVE-2026-64631 (8.6), SQL injection by a low-privileged user extracting database contents; CVE-2026-64634 (8.4), local privilege escalation into the Reporter service context; and CVE-2026-64630 (5.3), retrieval of report data outside a shared link's scope ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)). All affect Veeam ONE 13.0.2.6723 and all earlier version 13 builds, and all are resolved in 13.1.0.7034 ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)).
+Veeam's two security bulletins of 2026-08-04 list eleven vulnerabilities as of 2026-08-25, the Veeam ONE page's last modification: seven in Veeam ONE and four in Service Provider Console ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)) ([Veeam, 2026-08-04](https://www.veeam.com/kb4893)). CERT-FR carried both products ([CERT-FR, 2026-08-05](https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-0968/)), NCSC-NL only Service Provider Console ([NCSC-NL, 2026-08-05](https://advisories.ncsc.nl/advisory?id=NCSC-2026-0276)). In Veeam ONE, CVE-2026-64633 allows remote unauthenticated code execution on the agent host and is scored CVSS v4.0 10.0 ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)). Its six siblings score 8.7 to 5.3: an unauthenticated arbitrary file read (CVE-2026-58075), SQL injection (CVE-2026-64631) and capture of the Reporter service account's NTLM credentials (CVE-2026-64632) by a low-privileged user, code execution by a high-privileged user (CVE-2026-58074), local privilege escalation (CVE-2026-64634) and report data retrieved outside a shared link's scope (CVE-2026-64630) ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)). All affect Veeam ONE 13.0.2.6723 and all earlier version 13 builds, with first fixed builds 13.1.0.7034 and 13.0.2.7159, and CVE-2026-58074, CVE-2026-64631 and CVE-2026-64632 also affect 12.3.0.4670 and all earlier version 12 builds, fixed in 12.3.0.7165 ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)).
 
-In Veeam Service Provider Console, CVE-2026-58073 (CVSS v4.0 9.5) allows an unauthenticated attacker to impersonate a managed agent and obtain that agent's credentials — though the vendor's own vector records high attack complexity, which is the one meaningful brake on the four ([Veeam, 2026-08-04](https://www.veeam.com/kb4893)). CVE-2026-58072 (9.0) permits arbitrary file write on the management server leading to remote code execution; CVE-2026-58067 (8.7) lets an unauthenticated attacker exhaust host memory for denial of service; and CVE-2026-58071 (8.2) allows an unauthenticated attacker to reach the proxied appliance API as Portal Administrator during a short window after an administrator session begins ([Veeam, 2026-08-04](https://www.veeam.com/kb4893)). These affect Service Provider Console 9.2.1.33875 and all earlier version 9 builds, resolved in 9.3.0.35057 ([Veeam, 2026-08-04](https://www.veeam.com/kb4893)).
+In Veeam Service Provider Console, CVE-2026-58073 (CVSS v4.0 9.5) allows an unauthenticated attacker to impersonate a managed agent and obtain that agent's credentials, though the vendor's own vector records high attack complexity ([Veeam, 2026-08-04](https://www.veeam.com/kb4893)). CVE-2026-58072 (9.0) permits arbitrary file write on the management server leading to remote code execution; CVE-2026-58067 (8.7) is an unauthenticated memory-exhaustion denial of service; and CVE-2026-58071 (8.2) gives unauthenticated access to the proxied appliance API as Portal Administrator in a short window after an administrator session begins ([Veeam, 2026-08-04](https://www.veeam.com/kb4893)). These affect Service Provider Console 9.2.1.33875 and all earlier version 9 builds, resolved in 9.3.0.35057 ([Veeam, 2026-08-04](https://www.veeam.com/kb4893)).
 
-No party — vendor or CERT — reports exploitation of any of the ten. The reason this still warrants attention ahead of the ordinary patch cycle is what the two products are: Service Provider Console is the multi-tenant management plane through which service providers administer customer backup estates, and Veeam ONE is the monitoring platform over that same estate. An agent-credential impersonation flaw on the former and an unauthenticated code-execution flaw on the latter both land on infrastructure that holds broad, standing access into the systems an organisation would rely on to recover — and backup infrastructure is a recognised pre-encryption target rather than a bystander.
+The Canadian Centre for Cyber Security revised its advisory AV26-777 on 2026-12-02 to say that open-source reporting indicates CVE-2026-58072 and CVE-2026-58073, both in Service Provider Console, are being exploited in the wild, and names no source or victim ([CCCS, 2026-08-04](https://cyber.gc.ca/en/alerts-advisories/veeam-security-advisory-av26-777)). Service Provider Console is the multi-tenant console that managed service providers use to run backups across all of their customers ([Bishop Fox, 2026-08-26](https://bishopfox.com/blog/a-guid-is-not-a-credential-unauthenticated-rce-in-veeam-service-provider-console)).
 
-**Defender takeaway:** the exposure question is narrower than the CVE count suggests. Establish which Veeam ONE agent hosts and Service Provider Console instances are reachable from outside the management segment at all, since the two flaws that need no credentials (CVE-2026-64633 and CVE-2026-58073) are the ones whose reachability decides your risk; the post-authentication and administrator-context flaws in the same release matter chiefly as escalation once someone is already inside. In telemetry, the behaviour worth watching on these hosts is the monitoring or console service process spawning command interpreters or writing to paths outside its own application directories, and management-plane authentication events for agent identities arriving from addresses that are not the corresponding managed host.
+**Exposure:** the agent channel is TCP/9999, usually internal, while the agents of a provider's customers reach the console through a Veeam Cloud Connect gateway on TCP/6180, internet-facing by design, and the impersonation also needs a currently logged-in agent whose GUID the attacker knows ([Bishop Fox, 2026-08-26](https://bishopfox.com/blog/a-guid-is-not-a-credential-unauthenticated-rce-in-veeam-service-provider-console)).
+
+**Detection:** on an unpatched console the impersonation leaves a certificate validation failure in the console's logs, then a channel replacement for the same agent and a certificate issuance, all inside a second or two, and a 9.3.0 console logs write guards at error level, one of which Bishop Fox treats as the signature of an attempted CVE-2026-58072 exploit ([Bishop Fox, 2026-08-26](https://bishopfox.com/blog/a-guid-is-not-a-credential-unauthenticated-rce-in-veeam-service-provider-console)). Patching does not revoke an agent certificate the console already issued, which Bishop Fox read from the code without reproducing it in the lab, so a hit is a case for Veeam support ([Bishop Fox, 2026-08-26](https://bishopfox.com/blog/a-guid-is-not-a-credential-unauthenticated-rce-in-veeam-service-provider-console)).
+
+**Defender takeaway:** the exposure question is narrower than the CVE count suggests. Establish which Veeam ONE agent hosts and Service Provider Console instances are reachable from outside the management segment at all, since the unauthenticated flaws decide your risk. Above all these are CVE-2026-64633 on the Veeam ONE agent host ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)) and CVE-2026-58073, which chains with CVE-2026-58072 into unauthenticated code execution on the console ([Bishop Fox, 2026-08-26](https://bishopfox.com/blog/a-guid-is-not-a-credential-unauthenticated-rce-in-veeam-service-provider-console)). The remaining post-authentication flaws matter chiefly as escalation once someone is inside. After upgrading, run the log check above.
+
+## Update — 2026-12-02T21:12:25Z
+
+The Canadian Centre for Cyber Security revised its advisory AV26-777 on 2026-12-02 (Update 1) to say that open-source reporting indicates CVE-2026-58072 and CVE-2026-58073 are being exploited in the wild, and names no source, victim or date ([CCCS, 2026-08-04](https://cyber.gc.ca/en/alerts-advisories/veeam-security-advisory-av26-777)).
+
+Bishop Fox shows that the two console flaws chain into unauthenticated remote code execution on the console, proved end to end against Veeam's own binaries, and that the fix ships only in 9.3.0.35057 with no 9.2.x backport ([Bishop Fox, 2026-08-26](https://bishopfox.com/blog/a-guid-is-not-a-credential-unauthenticated-rce-in-veeam-service-provider-console)).
+
+Veeam's Veeam ONE bulletin, last modified 2026-08-25, lists seven CVEs, among them CVE-2026-64632 (CVSS v4.0 8.5), the capture of the Reporter service account's NTLM credentials by a low-privileged user, and the fixed builds 13.0.2.7159 and, for three of the seven, 12.3.0.7165 besides 13.1.0.7034 ([Veeam, 2026-08-04](https://www.veeam.com/kb4892)).

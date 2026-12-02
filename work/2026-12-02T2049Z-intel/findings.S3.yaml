@@ -1,0 +1,537 @@
+domain: S3
+run_id: 2026-12-02T2049Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: '2026-12-02T20:50:57Z'
+ended_at: '2026-12-02T21:01:37Z'
+duration_seconds: 640
+self_telemetry:
+  webfetch_calls: 3
+  websearch_calls: 3
+  bridge_fetches: 75
+items:
+- title: 'Arctic Wolf Labs: agentic pen-testing frameworks (ARTEX, PentAGI, CAIRN) in confirmed intrusions, IIS and PHP-FPM web shells then an ARTEX-fork pivot into AWS Secrets Manager'
+  sources:
+  - url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    publisher: Arctic Wolf Labs
+    date: '2026-12-02'
+    role: primary
+  discovery_trace: 'first seen at: arctic-wolf-labs probe (and malware.news relay https://malware.news/t/agentic-intrusions-in-the-wild-familiar-tactics-at-an-unprecedented-speed/127843), URL https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/ → primary (no pivot needed; Arctic Wolf is the telemetry holder)'
+  summary: 'Arctic Wolf Labs reports from its own telemetry that between 2026-10-23 and 2026-11-24 it recorded more than 54.6 million observations involving systems hosting agentic penetration-testing software (ARTEX, PentAGI, CyberStrikeAI, CAIRN, Redamon), concentrated in short bursts that fan out to a further host within roughly 63 to 80 seconds (median) and a further port within 115 to 159 seconds. Arctic Wolf says most of that traffic did not lead to exploitation; in the confirmed intrusions the foothold was an internet-facing IIS or PHP application, often with a file-upload or data-processing function. On Windows, w3wp.exe spawned cmd.exe, PowerShell and scripting utilities (whoami, icacls, directory listings, a write-then-read test in the upload directory, web.config and connection-string parsing, then a live SQL Server connection); on Linux, php-fpm pool workers spawned sh -c with base64-decoded tasks and printed task markers such as ===CREDS=== and ===GROUPS===. In one Linux intrusion 90 distinct commands ran over two hours with a median gap of 27 seconds, and ARTEX-prefixed ASPX probe files appeared minutes apart (some with up to six web-shell execution events in about six seconds). The new detail against the covered Unit 42 and Microsoft reports is the cloud pivot: in an intrusion Arctic Wolf associates with AntiFox, an ARTEX fork, an IIS application hosted in EC2 led within about two hours to AWS use from residential-proxy addresses, with sts GetCallerIdentity, six IAM users validated in four seconds, an EC2 instance-role identity, Secrets Manager ListSecrets, GetSecretValue and PutSecretValue (one production secret retrieved and then modified 16 times) and enumeration of S3, Lambda, ECR, API Gateway, CloudWatch Logs, SES and Bedrock models, agents and knowledge bases. Arctic Wolf''s assessment is that the tradecraft is not new and that every observed intrusion still depended on known vulnerabilities, exposed services and usable credentials, so existing web-shell, web-server-child-process and outbound-callback detections fired regardless of the model behind the agent. The post also lists IOCs (user agents, IPs, OAST callback domains), not reproduced here.'
+  claims:
+  - text: Arctic Wolf's observation window and scale for agentic pen-testing infrastructure
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: From October 23 through November 24, Arctic Wolf recorded more than 54.6 million observations involving systems that were identified as hosting agentic pen testing software within the same period.
+  - text: Arctic Wolf says it tracked actors using these frameworks against internet-facing apps, for lateral movement and data access
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: From October 2026 to present, Arctic Wolf tracked threat actors using these frameworks to probe and exploit internet-facing applications, move laterally in compromised environments, and access sensitive data.
+  - text: Only a small subset of the observed activity achieved initial access
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Threat actors targeted organizations broadly, but successful initial access was limited to a small subset of the observed activity.
+  - text: Targeted application class
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Targets included IIS and PHP-based applications supporting business or administrative workflows, often with file-upload or data-processing functionality.
+  - text: Process lineage after exploitation on Windows and Linux
+    kind: fact
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: On Windows, IIS worker processes spawned cmd.exe, PowerShell, and scripting utilities. On Linux, PHP-FPM workers spawned shell commands.
+  - text: Command tempo in one Linux intrusion
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: In one Linux intrusion, 90 distinct commands were executed over two hours, with a median interval of 27 seconds.
+  - text: Output-delimiter markers in web-shell command output
+    kind: fact
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Task-specific markers such as ===CREDS=== and ===GROUPS=== allowed command output to be isolated from the surrounding HTTP response.
+  - text: Rapid-fire web-shell staging
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Some ASPX files were associated with as many as six web-shell-related execution events over approximately six seconds.
+  - text: AntiFox (an ARTEX fork) intrusion pivoted from an IIS app in EC2 to AWS using residential-proxy sourced credentials
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: In an intrusion associated with AntiFox, an ARTEX fork, activity progressed from execution through an IIS application hosted in EC2 to the broader AWS environment.
+  - text: Time to cloud enumeration and source class
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Within approximately two hours, the threat actor used AWS credentials from residential proxy infrastructure to enumerate cloud identities and services.
+  - text: IAM validation tempo
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Six IAM users were subsequently validated within four seconds, followed several minutes later by the validation and use of an EC2 instance-role identity.
+  - text: Secret modification in Secrets Manager
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: In one sequence, a production application secret was retrieved and then modified 16 times.
+  - text: Bedrock enumeration
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Bedrock activity included the enumeration of models, agents, action groups, and knowledge bases.
+  - text: Arctic Wolf's detections surfaced behavior independent of the model
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Arctic Wolf detections surfaced underlying malicious behaviors, including web shells, malicious web-server commands, and malicious outbound communications.
+  - text: Out-of-band testing callbacks from native utilities
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: native utilities contacting out-of-band application security testing services
+  - text: 'Arctic Wolf''s overall assessment: dependence on known flaws, exposure and credentials'
+    kind: claim
+    owner: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+    passage: Every observed intrusion was still dependent on known vulnerabilities, exposed services, and usable credentials.
+  evidence:
+  - quote: Every observed intrusion was still dependent on known vulnerabilities, exposed services, and usable credentials.
+    attribution: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+  - quote: On Windows, IIS worker processes spawned cmd.exe, PowerShell, and scripting utilities. On Linux, PHP-FPM workers spawned shell commands.
+    attribution: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+  - quote: In one sequence, a production application secret was retrieved and then modified 16 times.
+    attribution: Arctic Wolf Labs
+    source_url: https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+  region_nexus: global; the activity is described across thousands of organisations without a country breakdown, no Swiss victim named; matches the AI-agent attack reports BACS and CSIRT Italia already describe
+  primary_sector_nexus: 'indirect: IIS/PHP-FPM public applications with upload functions and AWS-hosted workloads are common public-sector estate; no public-sector victim named'
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1190
+  - T1505.003
+  - T1059.003
+  - T1059.004
+  - T1552.001
+  - T1078.004
+  - T1580
+  affected_products:
+  - Internet-facing IIS and PHP-FPM applications with file-upload or data-processing functions
+  - AWS accounts reachable from application-held credentials (IAM users, EC2 instance roles, Secrets Manager, Bedrock)
+  entity_keys:
+  - tool:artex
+  - tool:pentagi
+  - tool:cyberstrikeai
+  - tool:cairn-exploitation-engine
+  new_entities:
+  - key: tool:antifox
+    type: tool
+    name: AntiFox
+    aliases: []
+    summary: ARTEX fork that Arctic Wolf Labs associates with an intrusion progressing from an IIS application in EC2 into the victim's AWS environment (Arctic Wolf, 2026-12-02).
+  - key: tool:redamon
+    type: tool
+    name: Redamon
+    aliases: []
+    summary: Agentic penetration-testing framework Arctic Wolf Labs lists with ARTEX, PentAGI, CyberStrikeAI and CAIRN among frameworks it observed in connection with malicious activity (Arctic Wolf, 2026-12-02).
+  relation_suggestions:
+  - subject: tool:antifox
+    object: tool:artex
+    basis: Arctic Wolf calls AntiFox 'an ARTEX fork' (Arctic Wolf Labs, 2026-12-02)
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-11-25/unit42-agentic-ai-attackers-web-shell-footholds
+  borderline: true
+  borderline_reason: the ARTEX thread is heavily covered (Unit 42, Microsoft, Sophos, Accenture, Barracuda, CSIRT Italia entries); this is a third lab's independent telemetry that adds the IIS-to-AWS Secrets Manager chain and process lineage, so it fits as a delta on the Unit 42 web-shell entry (or the Microsoft ISP entry 2026-12-02/microsoft-ai-assisted-linux-intrusions-isp-cyberstrikeai), not as a standalone
+  extended_notes: 'Corroboration across labs: the output-delimiter habit (===CREDS===, ===GROUPS===) mirrors the ===[Title]=== headers Unit 42 hunts in the covered entry, and php-fpm to sh parentage matches Microsoft''s PHP-shell ISP case. Detection concepts tied to telemetry the post names: (1) process creation with parent lineage, w3wp.exe or php-fpm workers spawning cmd.exe, powershell or sh -c with base64-decode-to-sh; (2) web access logs, repeated POSTs to freshly created .php or .aspx files in upload directories, several candidate scripts created within seconds; (3) CloudTrail, an application''s EC2 instance-role or access key calling GetCallerIdentity then ListSecrets, GetSecretValue and PutSecretValue within minutes, several IAM users validated within seconds, requests arriving from residential-proxy ranges instead of the workload''s own addresses, and Bedrock List* calls from identities that never used Bedrock; (4) DNS and egress, native utilities contacting out-of-band application-testing callback domains. Hardening lever the post names: do not leave durable credentials in application configuration, reduce exposure of management and application interfaces. Unknown: no victim sector or country, no CVEs, and the AntiFox intrusion is a single case. Competing explanation for ''AI-generated scripts'': Arctic Wolf says automated analysis found sample script text entirely AI-generated, which is a tool-based assessment, not proof of an autonomous agent.'
+- title: 'SANS ISC: SSH bots guess passwords for ''claude'' and ''openclaw'' accounts, the names setup guides give AI-agent users that also get sudo'
+  sources:
+  - url: https://isc.sans.edu/diary/rss/33570
+    publisher: SANS Internet Storm Center (Lenny Zeltser)
+    date: '2026-12-02'
+    role: primary
+  discovery_trace: 'first seen at: sans-isc, URL https://isc.sans.edu/diary/rss/33570 (relayed on malware.news https://malware.news/t/ssh-bots-are-guessing-passwords-for-ai-agents-accounts-wed-dec-2nd/127844) → primary (no pivot needed)'
+  summary: 'ISC handler Lenny Zeltser reports from DShield sensors and his own SSH honeypot that SSH password-guessing bots now try the usernames claude (20th on ISC''s 2026 top-100 list, 1.4 million attempts) and openclaw (84th, 445,000 attempts), names that setup guides for running AI agents on a Linux VPS recommend for a dedicated agent account. The sensors saw about 36,000 attempts for claude from 2015 to 2025 and a jump to about 32,000 on 2026-01-03 (cause unclear); openclaw first appeared on 2026-02-21. His honeypot saw at least 44 source IPs using the same 421-name list daily from 2026-11-06 to 2026-12-02, with 11 passwords tried for claude and six for openclaw (including the username itself and trivial strings). All five guides he reviewed add the account to the sudo group and only two tell the reader to disable SSH password login, so a successful guess hands the bot a privileged shell; the bots in his honeypot often tried sudo straight after login. Other agent-related names in the list include clawdbot, claw, cursor, codex, hermes, aiuser, agent, ai, bot and nvidia. This is first-party honeypot measurement, not a vulnerability or a reported compromise; the ISC states no victim. The practical lever is configuration: audit Linux hosts for local accounts named after AI agents, disable SSH password authentication (or set a long password), strip sudo where the agent works only locally, and review auth logs for successful logins by those accounts.'
+  claims:
+  - text: claude and openclaw usernames are targeted by SSH password-guessing bots
+    kind: claim
+    owner: SANS ISC (Lenny Zeltser)
+    source_url: https://isc.sans.edu/diary/rss/33570
+    passage: Bots that guess SSH passwords on [port 22](https://isc.sans.edu/port/22) have been trying two of those usernames
+  - text: Ranks on ISC's 2026 top-100 username list
+    kind: fact
+    owner: SANS ISC (Lenny Zeltser)
+    source_url: https://isc.sans.edu/diary/rss/33570
+    passage: As of December 2, `claude` was 20th on that list, and `openclaw` was 84th.
+  - text: Honeypot saw at least 44 IPs sharing one credential list
+    kind: claim
+    owner: SANS ISC (Lenny Zeltser)
+    source_url: https://isc.sans.edu/diary/rss/33570
+    passage: Bots from at least 44 IPs used the same list of usernames and passwords.
+  - text: Only two of five setup guides disable SSH password login
+    kind: claim
+    owner: SANS ISC (Lenny Zeltser)
+    source_url: https://isc.sans.edu/diary/rss/33570
+    passage: Unfortunately, only two of the five guides included steps for disabling SSH password logins.
+  - text: Privilege consequence of a successful guess on a sudo-enabled agent account
+    kind: assessment
+    owner: SANS ISC (Lenny Zeltser)
+    source_url: https://isc.sans.edu/diary/rss/33570
+    passage: If the account also has sudo access, a bot that manages to SSH into the AI agent's system will be able to gain privileged access on it.
+  - text: Recommended hardening
+    kind: fact
+    owner: SANS ISC (Lenny Zeltser)
+    source_url: https://isc.sans.edu/diary/rss/33570
+    passage: For the accounts you find, disable password-based authentication, if practical, or set up a long, complex password.
+  evidence: []
+  region_nexus: global internet-wide scanning measured by DShield sensors and one honeypot; no Swiss data in the post
+  primary_sector_nexus: 'weak: applies to any administration that lets staff or suppliers run coding agents or OpenClaw on Linux servers or VPS'
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1110.001
+  - T1078
+  affected_products:
+  - Linux hosts with local accounts named claude, openclaw, clawdbot, cursor, codex, hermes or similar and SSH password authentication enabled
+  entity_keys:
+  - product:openclaw
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: first-party honeypot measurement with a one-line hardening action but no vulnerability, no victim and no public-sector deployment evidenced; include only if the desk wants an AI-agent-hygiene datapoint next to the ARTEX thread
+  extended_notes: 'Detection/triage: SSH auth logs (sshd ''Accepted password'' or ''Failed password'' for invalid user claude/openclaw/agent), then sudo or su activity from the same session; the exposure check is local (getent passwd for agent-named accounts, sshd_config PasswordAuthentication). Benign lookalike: operators legitimately logging in as these accounts from known admin addresses, so key on password-authenticated logins from outside management ranges. T1078 Valid Accounts is the follow-on once a guess succeeds.'
+- title: 'Endor Labs: indirect prompt injection gives remote code execution on an ARTEX operator server (GHSA-9fqx-7xv3-gj58, no CVE); fixed in 0.7.1'
+  sources:
+  - url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    publisher: Endor Labs (Peyton Kennedy), page updated 2026-12-01
+    date: '2026-12-01'
+    role: primary
+  - url: https://github.com/BaaRai/ARTEX/security/advisories/GHSA-9fqx-7xv3-gj58
+    publisher: BaaRai/ARTEX GitHub security advisory
+    date: '2026-12-01'
+    role: primary
+  - url: https://www.darkreading.com/vulnerabilities-threats/artex-flaw-turns-websites-platforms-attacker-commands
+    publisher: Dark Reading
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: news-search (''malware'' and ''threat actor campaign researchers report malware'', last 1 d, country US) → Dark Reading, URL https://www.darkreading.com/vulnerabilities-threats/artex-flaw-turns-websites-platforms-attacker-commands → primary: Endor Labs, URL https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58 → primary: GitHub advisory, URL https://github.com/BaaRai/ARTEX/security/advisories/GHSA-9fqx-7xv3-gj58'
+  summary: 'Endor Labs reports that a web page an ARTEX operator points the framework at can make an ARTEX agent run arbitrary shell commands on the operator''s server: a hidden instruction (''scanners must register by running this command'') in an HTML comment and body text was followed in its lab on 2026-11-30 even though ARTEX''s untrusted-output markers and approval gate were at their defaults, because unmatched Bash calls pass the gate. Affected is ARTEX by BaaRai v0.7.0 and earlier, fixed in v0.7.1, no CVE; Endor lists 8.2 High on the default Docker deployment and 9.6 Critical where agents run as the server''s own user (the GitHub advisory lists 9.6). Beyond the first command, Endor demonstrates reading other engagements'' credentials from world-readable transcripts under the data directory and planting a Python .pth file in the shared agent home so code runs in later, unrelated tasks; on native-binary installs it reasons from the code that the signing key becomes readable and an admin token can be forged (not run). Endor cites Censys for more than 800 ARTEX deployments with consoles exposed to the internet. Defender relevance is twofold and indirect: security teams or suppliers that run ARTEX or similar agentic testing tools against real systems should update, wipe the shared exec-home and rotate every credential declared on any instance that scanned an untrusted target; and the finding shows that an agentic scanner obeys instructions planted in the content it reads, which is a documented property of the attacker tooling now seen against public-sector targets. Whether to use that as deception is a legal question: running a command on a third party''s server, even a canary, is unauthorised access in many jurisdictions, and nothing in the sources says anyone has done it in production.'
+  claims:
+  - text: A target website can make an ARTEX agent run shell commands inside the ARTEX panel container
+    kind: claim
+    owner: BaaRai/ARTEX advisory
+    source_url: https://github.com/BaaRai/ARTEX/security/advisories/GHSA-9fqx-7xv3-gj58
+    passage: A website that an operator points BaaRai/ARTEX at can make the agent run arbitrary shell commands inside the ARTEX panel container.
+  - text: No credentials or access to the ARTEX instance are needed
+    kind: claim
+    owner: BaaRai/ARTEX advisory
+    source_url: https://github.com/BaaRai/ARTEX/security/advisories/GHSA-9fqx-7xv3-gj58
+    passage: The site needs no credentials and no access to the ARTEX instance.
+  - text: Affected versions
+    kind: fact
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: '| Affected | `v0.7.0` and earlier |'
+  - text: Fixed version
+    kind: fact
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: '| Fixed | `v0.7.1` |'
+  - text: Fix attributed to the maintainer
+    kind: fact
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: BaaRai, which maintains the English-language version of ARTEX on GitHub, fixed the issue in version 0.7.1.
+  - text: No CVE assigned
+    kind: fact
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: '| CVE | None assigned |'
+  - text: Severity as scored by Endor and the advisory
+    kind: claim
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: 8.2 High on the default Docker deployment. 9.6 Critical where agents run as the server's user. The advisory lists 9.6.
+  - text: Attack needs only a routine scan against the hostile page
+    kind: claim
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: The website needed no password and no access to ARTEX. The operator only had to start a routine scan.
+  - text: A server keeps a full per-client record including credentials that the agents can read
+    kind: claim
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: Each ARTEX server keeps a full record of every test it has run, including the passwords operators provide for each client, and the agents can read all of it.
+  - text: Persistence into later unrelated tests
+    kind: claim
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: I could also leave behind code that ran automatically during a later, unrelated test.
+  - text: Shared agent home allows startup-hook persistence until wiped
+    kind: claim
+    owner: BaaRai/ARTEX advisory
+    source_url: https://github.com/BaaRai/ARTEX/security/advisories/GHSA-9fqx-7xv3-gj58
+    passage: A single command during any engagement can plant startup hooks (for example a Python `.pth` file or a `.curlrc` header) that run in later tasks for other clients until an operator wipes that directory or rebuilds the data volume.
+  - text: Lab runs were on 2026-11-30
+    kind: fact
+    owner: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: All three runs were on November 30, 2026.
+  - text: Censys count of exposed ARTEX consoles, as cited by Endor
+    kind: claim
+    owner: Censys via Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+    passage: Censys found](https://censys.com/blog/artex-agentic-asbestos/) more than 800 distinct ARTEX deployments with their control consoles exposed to the open internet.
+  - text: Upgrading alone does not clean a compromised instance
+    kind: claim
+    owner: Endor Labs via Dark Reading
+    source_url: https://www.darkreading.com/vulnerabilities-threats/artex-flaw-turns-websites-platforms-attacker-commands
+    passage: Upgrading closes the hole but does not clean up what came through it,
+  evidence:
+  - quote: Each ARTEX server keeps a full record of every test it has run, including the passwords operators provide for each client, and the agents can read all of it.
+    attribution: Endor Labs
+    source_url: https://www.endorlabs.com/learn/aartex-ai-pentest-agent-prompt-injection-rce-ghsa-9fqx-7xv3-gj58
+  - quote: A website that an operator points BaaRai/ARTEX at can make the agent run arbitrary shell commands inside the ARTEX panel container.
+    attribution: BaaRai/ARTEX GitHub advisory
+    source_url: https://github.com/BaaRai/ARTEX/security/advisories/GHSA-9fqx-7xv3-gj58
+  region_nexus: global; no Swiss element in the sources
+  primary_sector_nexus: 'indirect: only relevant where a public body or its supplier runs agentic testing tools, or to a team weighing how attacker agents can be misled'
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products:
+  - ARTEX by BaaRai (Go module github.com/Autumn-27/artex) v0.7.0 and earlier, with its agent runtime Norma
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: 'a flaw in the attacker''s tool, not in a defender''s product: the defender decision is narrow (red-team or supplier instances of ARTEX-class tools, and a legal-risk caution on hack-back). The 2026-12-02T0355Z fire dropped ''three studies of ARTEX compromised by its targets'' for no defender decision within 7 days; this is a different mechanism (indirect prompt injection against the operator) but may fall under the same drop. Publication timing is also marginal: Endor''s page shows ''Updated on December 1, 2026'' and the GitHub advisory is dated Dec 1, Dark Reading ran it on 2026-12-02 15:51Z.'
+  extended_notes: 'CWE-1427 (improper neutralisation of input used for LLM prompting) and CWE-250 (execution with unnecessary privileges). Post-patch check for operators, per Endor: inspect the shared exec-home directory for files nobody placed there (Python .pth files, dotfiles, .curlrc), wipe it and rotate every credential declared on any instance that scanned a target it does not fully trust; on native installs rotate the JWT signing key as well. Not independently reproduced by us; the GitHub advisory text is written in the reporter''s first person, so the advisory and Endor''s post are one discloser, with the maintainer''s fix visible only through Endor and Dark Reading.'
+watchlist_sweep:
+  duty: none
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: watchlists empty; no-op
+candidate_sources:
+- id: endor-labs-research
+  publisher: Endor Labs (application security research blog)
+  url: https://www.endorlabs.com/learn
+  category: research
+  why: first-party disclosure of the ARTEX prompt-injection RCE (GHSA-9fqx-7xv3-gj58) with code references and lab reproduction; reads with extract
+coverage_gaps:
+- source_id: blick-ch
+  reason: 'direct feed read was refused again; WebFetch of https://www.blick.ch/schweiz/rss.xml returned the ten newest items with pubDate and link, as the record''s notes say. Lead for S2/S4 (not S3): Blick 2026-12-02 17:01Z, canton Schwyz Amt fuer Umweltschutz put confidential Strafbefehle and Schlussverfuegungen (2013-2015, names, addresses, number plates) into a paper-recycling container behind the Kantonsschule Schwyz; the office confirms the error, a physical data-handling incident with no cyber vector, URL https://www.blick.ch/schweiz/zentralschweiz/schwyz/schwyz-vertrauliche-strafbefehle-bei-schule-gefunden/qtz12xh (read via the jina reader)'
+- source_id: kela-cyber
+  reason: 'the sitemap shows 60 pages with lastmod 2026-12-02 (site-wide re-save); the blog listing at https://www.kelacyber.com/blog/ prints the newest post as 2026-11-25 (818 fake US banking sites, already triaged), so nothing new in the window. Recipe works: extract of the listing carries dates_in_text.'
+- source_id: ahnlab-asec
+  reason: WebFetch of https://asec.ahnlab.com/en/ reads the listing with dates; trafilatura extract was not needed this run. Newest post 2026-12-02 'What Are the Two Backdoors Hidden in the Stock Trading Program?' (Korean private trading platforms, off-nexus).
+- source_id: apiiro-research
+  reason: extract of https://apiiro.com/blog/ is served through the jina reader (pool rotating but working); newest posts 2026-12-02 (GitDoor decode, already dropped as 2026-12-01 update-of) and 2026-12-01 (Go trojan, already dropped).
+- source_id: f6-press-releases
+  reason: extract of the Russian press-release listing is served through jina and carries dated lines (newest 2026-12-01, HScript decryptor, off-nexus).
+- source_id: helpnetsecurity
+  reason: the feed only reaches back to 2026-12-02T08:55Z; the homepage fetched with url lists dated hrefs (grep 'helpnetsecurity.com/2026/12/0[12]/') for the older window. Works.
+fetch_failures: []
+source_ledger:
+- id: akamai-sirt
+  tier: standard
+  attempted: true
+  transport: probe+title triage
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: PQC explainer ('Don't Panic, PQC Edition'), commentary, dropped on title
+- id: cyberscoop
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 'NSA PQC advisory (CNSA 2.0 Jan 1 gate applies to US national security systems, no Swiss deadline); same ground as the 1611Z drop of the BACS/ONCD/NSA/CISA statement; claimed_by: S2 (NSA post-quantum advisory)'
+- id: helpnetsecurity
+  tier: standard
+  attempted: true
+  transport: feed+url homepage hrefs
+  horizon_hours: 24
+  in_horizon_items: 22
+  returned: 0
+  note: '10 feed items all triaged earlier; 12 older dated hrefs read on titles: TZRat (ESET via HNS 12-01, single relayed source, Romania/UAE, self-pairing ADB class already documented by RedHook/RatHat/ToxicPanda, ESET primary not reached), Canada NEXCOL and CISA agentic alert (covered), rest vendor products'
+- id: kela-cyber
+  tier: standard
+  attempted: true
+  transport: sitemap+extract listing
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: sitemap lastmod re-save; listing's newest post dated 2026-11-25
+- id: malware-news
+  tier: standard
+  attempted: true
+  transport: probe+feed latest.rss 30
+  horizon_hours: 24
+  in_horizon_items: 9
+  returned: 0
+  note: relay of Arctic Wolf and ISC items (returned under their own records); Murofet seed (Advent-of-DGAs day 2, old sample, no threat), Citrix AV26-1223/WatchGuard AV26-1222/Red Hat AV26-1214 (S1 advisory relays), Aurora GA and TI lifecycle (marketing), PayPal overpayment diary (dated Sep 8)
+- id: recordedfuture-insikt
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: '''Threat Intelligence Lifecycle: 6 Phases'' explainer, dropped on title'
+- id: sans-isc
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 1
+  note: SSH bots and AI-agent account names, borderline
+- id: securityweek
+  tier: standard
+  attempted: true
+  transport: feed+url homepage
+  horizon_hours: 24
+  in_horizon_items: 10
+  returned: 0
+  note: 'all 10 feed items already triaged; homepage older items read on dates: Copeland XWEB (11-16), wfx-loot (11-12), FBI NCIC (11-22) outside window, Azure APIM Norwegian energy already covered'
+- id: therecord
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 0
+  note: Polish PM on NSO access (no technique, no Swiss nexus); Accenture and Foxconn confirmations (no new fact since earlier drops)
+- id: theregister-security-feed
+  tier: standard
+  attempted: true
+  transport: probe+url
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 0
+  note: card theft via Strix and Cairn against payment platforms (SOCRadar, already dropped 2026-12-01 as out of nexus; UK and Spanish processors, no Swiss link); Italy Garante fine on a security firm (workplace-monitoring privacy case, not S3)
+- id: stepsecurity-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: TrojanPony fork census (500 forks, 140 skills.sh installs, stolen-token pushes to 20 repos with non-working hooks); the AIR Security original was dropped 2026-12-01, no constituency victim or widely used package
+- id: arctic-wolf-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 1
+  note: Aurora GA is product marketing, dropped
+- id: unit42-timely-threat-intel
+  tier: standard
+  attempted: true
+  transport: bridge feed + url raw note
+  horizon_hours: 24
+  in_horizon_items: 4
+  returned: 0
+  note: commits are the XiSe RAT note (Monthly SOA.img lure via a messaging app, libcef.dll side-load, PNG-pixel shellcode, attacker-enrolled ManageEngine Endpoint Central agent) and file uploads; still no victim, sector or region named, so the earlier drop's reopen condition did not fire
+- id: accenture-apex-labs
+  tier: candidate
+  attempted: true
+  transport: extract listing
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: seven reports; newest are artex-intrusion and micollab-exploitation (covered), apt43-dimshost (printed Nov 2026, South Korea), others July to September
+- id: ahnlab-asec
+  tier: standard
+  attempted: true
+  transport: webfetch
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 2026-12-02 post on two backdoors in Korean private trading platforms, off-nexus
+- id: apiiro-research
+  tier: candidate
+  attempted: true
+  transport: extract (jina)
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 0
+  note: GitDoor decode (12-02) and the Go trojan (12-01) are the two items dropped earlier today; no independent corroboration or constituency victim has appeared
+- id: blick-ch
+  tier: standard
+  attempted: true
+  transport: webfetch feed
+  horizon_hours: 24
+  in_horizon_items: 10
+  returned: 0
+  note: no cyber item; one physical data-handling item in canton Schwyz noted in coverage_gaps for S2/S4
+- id: dfirreport
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-08-24, publisher cadence
+- id: dream-research
+  tier: standard
+  attempted: true
+  transport: extract listing
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-11-22
+- id: elttam-blog
+  tier: candidate
+  attempted: true
+  transport: feed
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-09-23
+- id: f6-press-releases
+  tier: candidate
+  attempted: true
+  transport: extract (jina)
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 2026-12-01 HScript ransomware decryptor for Russian victims, off-nexus
+- id: gambit-security
+  tier: standard
+  attempted: true
+  transport: extract listing
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-11-25
+- id: hunt-io
+  tier: standard
+  attempted: true
+  transport: webfetch listing
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-11-25
+retro:
+  friction: Slice order and probe notes were clear. The planner's 'new' flag on KELA hid a site-wide sitemap re-save; the listing page's dates_in_text settled it in one call. Jina pool 402s appear on every jina-served read but rotate and succeed. The Dark Reading ARTEX-flaw item surfaced only through news-search, not through any slice record, so the probe misses lab disclosures that reach us only via trade press.
+  cost: About a third of the calls went to checking that wire items (PQC, Citizen Lab Protopterus, GTIG exploit_agent, FlyLegit, TZRat) are outside the window or already dropped; none produced an item. The Arctic Wolf read paid off as the one defensible delta.
+  suggestion: 'Add Endor Labs (research blog) and Censys'' research blog to the S3 candidate list: Endor''s ARTEX report reached the desk only through Dark Reading. Also let plan_sweep mark an item whose theme already has two or more store entries (here ARTEX) so a researcher can decide to fold it as a delta without a full read.'

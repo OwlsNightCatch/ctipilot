@@ -1,0 +1,107 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-02T21:27:49Z",
+ "ended_at": "2026-12-02T21:34:17Z",
+ "duration_seconds": 388,
+ "verdict": "NEEDS_FIXES",
+ "truth": 2,
+ "editorial": 1,
+ "advisory": 10,
+ "claims_in_scope": 52,
+ "claims_checked": 52,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F14",
+   "summary": "Five flaws need no credentials, not two: kb4892 describes CVE-2026-58075 as 'allowing an unauthenticated attacker to read arbitrary files from the host' (vector PR:N), kb4893 describes CVE-2026-58067 ('an unauthenticated attacker to exhaust host memory') and CVE-2026-58071 ('an unauthenticated attacker to access the proxied appliance API as Portal Administrator'), and the entry's own cves[] marks 58075, 58067 and 58071 auth: pre-auth and its first paragraph calls 58075 'an unauthenticated arbitrary file read'. The next sentence ('The other post-authentication and administrator-context flaws ...') leaves the three unauthenticated ones unaddressed. Reword to the two unauthenticated flaws with code-execution or credential-theft impact, and say where the other three sit.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "takeaway now says the unauthenticated flaws decide the risk, above all CVE-2026-64633 and CVE-2026-58073, instead of 'the two flaws that need no credentials'"
+  },
+  {
+   "code": "F14",
+   "summary": "kb4893 puts AC:H on CVE-2026-58073 only, and the same four vectors carry other limiters: CVE-2026-58072 is AT:P/PR:L and CVE-2026-58071 is AT:P. Bishop Fox, which the entry cites elsewhere, has a Preconditions section ('A vulnerable version is necessary but not sufficient, and some of these cut against the worst case') with three conditions: a TCP path to the agent port 9999, 'An agent must be currently logged in', and 'The attacker must know a connected agent's GUID' (analysis, not exercised by Bishop Fox). 'The one meaningful brake on the four' is therefore not carried by the cited page. Say that 58073's vector records high attack complexity and drop 'the one meaningful brake', or cite the preconditions.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "'the one meaningful brake on the four' dropped, the sentence says only that the vendor's vector records high attack complexity for CVE-2026-58073"
+  },
+  {
+   "code": "F8",
+   "summary": "The entry carries no `**Exposure:**` or `**Detection:**` line, although Bishop Fox now clearly supports both: exposure (agent channel TCP/9999 usually internal, Cloud Connect gateway TCP/6180 internet-facing by design, the three preconditions, the safe patch-state probe) and detection (the AgentAuthorization.log and Agent_Communication.log sequence on unpatched consoles, the 'Saving file' path hunt, the two 9.3.0 guard lines, and the post-patch check because patching does not revoke an issued certificate). That material sits unlabelled in the changelog section, and the main-analysis takeaway still carries a generic telemetry sentence no cited page states and omits the post-patch compromise check. Move the exposure and detection findings into labelled lines in the main analysis (store convention: 258 of 275 recent entries carry **Detection:**) and let the takeaway name the certificate-persistence decision.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "Exposure and Detection lines added to the Veeam entry from Bishop Fox (ports, preconditions, log sequence, 9.3.0 write guards, certificate persistence), the generic telemetry sentence cut, the section keeps only the delta; paragraphs trimmed to stay under the 550-word bound"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) Repeat of an iteration 1 finding the main agent declined with a reason; advisory only. The entry now reports a national authority's in-the-wild exploitation claim for two flaws that Bishop Fox chains into unauthenticated RCE on the console (proved end to end, public detection tool, no 9.2.x backport), which is a decision beyond the regular patch cycle for any Swiss MSP or public-sector supplier running Service Provider Console; the Phase 4 `high` test asks for plausible exposure, not evidenced Swiss deployment. Keep notable if the single unsourced CCCS claim is judged doubt, but the 'no Swiss deployment is evidenced' ground does not apply to a plausible-exposure test.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "Declined: priority stays notable: the exploitation claim is one authority's statement with no first-hand source, and doubt on a below-critical item resolves to notable (the ground 'no Swiss deployment evidenced' was dropped from the reasoning, the plausible exposure is acknowledged)"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The record moves headline, summary and evidence to 'CCCS says exploited in the wild' but the two CVE records keep status [patch-available], so a reader filtering on status sees no exploitation. CCCS's own wording is 'are being exploited in the wild'; either add `exploited` to both records (attributed to CCCS in the prose, already the case) or keep it off deliberately because the claim is single-source and say so. A deliberate omission is defensible, this is a consistency check.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "Declined: the two CVE records keep status patch-available deliberately because the CCCS claim is single-source and unsourced, the sourcing_note now says so"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) CERT-FR's Documentation list reads 'Bulletin de securite Veeam kb4892 du 29 juillet 2026' while kb4892 prints 'Published: 2026-08-04' (Last Modified 2026-08-25). The entry follows Veeam's own page and does not note CERT-FR's different date for the Veeam ONE bulletin; at most one clause in the sourcing_note.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "sourcing_note names CERT-FR's 29 July 2026 date for the Veeam ONE bulletin against Veeam's page date"
+  },
+  {
+   "code": "F5",
+   "summary": "(low confidence) None of the six cited pages (kb4892, kb4893, CERT-FR, NCSC-NL, CCCS, Bishop Fox) states that Veeam is the CVE Numbering Authority for these ids, and the cve.org partner page did not render in this pass. Pre-existing wording; either drop 'the CNA' (keep 'sole assessor') or cite the CNA listing.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "'the CNA' dropped from the sourcing_note"
+  },
+  {
+   "code": "F11",
+   "summary": "Three small wording items. (1) 'now list' is a relative-time word; 'as of 2026-08-25 (kb4892's last modification)' is absolute. (2) Update section: 'It puts the agent channel on TCP/9999' has no clear antecedent after 'Bishop Fox shows that ... no 9.2.x backport'; 'The console puts ...' or 'The agent channel runs on TCP/9999' reads cleanly. (3) sourcing_note: 'so the entry follows Veeam for versions' is a self-reference to the entry; 'Veeam's builds are used for versions' keeps the provenance without it.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "'list ... as of 2026-08-25' replaces 'now list', the antecedent sentence moved into the Exposure line, 'the entry follows Veeam' reworded"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The newest section's Arista paragraph carries a doubled full stop after the third citation. 'Arista knows of no malicious exploitation' also drops the page's 'not currently aware' and carries no 'as of 2026-12-02' although the status can change. Fix the punctuation and write 'as of 2026-12-02, Arista says it is not aware of any malicious exploitation'.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "doubled full stop fixed, the Arista statement now reads 'As of 2026-12-02 Arista says it is not aware of any malicious exploitation'"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The section's main Arista point is that no fixed release exists as of 2026-12-02 and the script is a mitigation (page Resolution: 'This section will be updated once fixed releases are available'). The record summary omits it, so 'a vendor script procedure for the appliances' reads as the remedy. Add 'and no fixed release yet' so the summary states what the section states.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "record summary of the Java4Shell entry now says no fixed release yet and the script is a mitigation"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Arctic Wolf's page says 'Arctic Wolf detections surfaced underlying malicious behaviors, including web shells, malicious web-server commands, and malicious outbound communications. These behaviors were surfaced in an LLM-agnostic manner.' The claim is about the model behind the intrusion, while 'the agent' can read as the framework (ARTEX, CyberStrikeAI, PentAGI), which the same page says its detections also tied to ARTEX-linked files. Say 'regardless of the model behind them'.",
+   "entry": "2026-11-25/unit42-agentic-ai-attackers-web-shell-footholds",
+   "remediation_applied": "'regardless of the model behind them'"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) Arctic Wolf's page names ARTEX, PentAGI, CyberStrikeAI, CAIRN and Redamon as frameworks it observed, so the keys are supportable, but neither the main analysis nor the new section names PentAGI or CAIRN (a grep of the entry finds neither name). An entity page for them would list an entry that never mentions them. Add one clause naming the frameworks Arctic Wolf observed or drop the two keys.",
+   "entry": "2026-11-25/unit42-agentic-ai-attackers-web-shell-footholds",
+   "remediation_applied": "the section names ARTEX, PentAGI, CyberStrikeAI, CAIRN and Redamon as the frameworks Arctic Wolf observed"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) Unit 42's 1.4 s median is the entry's hunting hook (headline, title, Triage line 'the command cadence'), while Arctic Wolf's own telemetry gives a 27 s median in one intrusion and says intervals were 'frequently measured in seconds'. The section reports both figures without saying the cadence is not a fixed threshold, so a responder who hunts only 1.4 s gaps would miss it. One sentence on that (or a hedge in the Detection line) resolves it.",
+   "entry": "2026-11-25/unit42-agentic-ai-attackers-web-shell-footholds",
+   "remediation_applied": "one sentence added: Arctic Wolf's intervals are frequently measured in seconds and its 27-second median is far slower than Unit 42's 1.4 seconds, so cadence is a lead rather than a fixed threshold"
+  }
+ ],
+ "subagent_tokens": 303132,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 1,
+  "bridge_fetches": 14,
+  "urls_checked": 13,
+  "claims_in_scope": 52,
+  "claims_checked": 52
+ }
+}
