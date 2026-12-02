@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.46 — 2026-12-02 (the 18:23Z fire's retrospective: dated pages read as dated, direct `url` reads again, the EUVD window in the S1 slice, no fetch narration in entries, fix text swept before a re-spawn)
+
+### Why
+
+The 2026-12-02 18:23Z validation fire published two entries and two records after five verifier passes and wrote eight suggestions. Iteration 4's two F4 findings were sourcing-note sentences saying a page "prints no date" about a CERT-FR alert dated in its document table and a researcher write-up dated in its sidebar timeline: `extract` keeps neither, and its header told the agent "the page states no date". Another sentence called a vendor note walled on every transport, and it read cleanly an hour later. Each post-fix pass found a defect in text the previous fix had added (a citation at the end of a chained sentence, a range carried from a tracker root page, a source named but not listed). `fetch_source.py url` raised NameError on every direct 200 since v4.42, so every `url` read fell through to the metered reader. The gate WARNed on six source URLs its own bare request could not open although the fire had read every one. And the S1 agent found two uncovered pre-authentication flaws through a hand-typed EUVD search that six fires since 2026-10-03 had each rediscovered, while the `recent` listings return eight rows.
+
+### What changed
+
+- **`extract` lists the dates a page prints (R1).** When the metadata marks no publication date, the header carries `dates_in_text:`, the first four distinct full dates of the visible page (tables and sidebars included) in page order, each with its neighbouring text, plus up to two later ones labelled as a publication or update stamp. Formats: ISO, `dd.mm.yyyy`, `dd/mm/yyyy`, "2 December 2026", "December 2, 2026" in English, French, German and Italian. `date_guess` now says the metadata states no date. Test in `test_fetch_source_extract.py`.
+- **`url` reads directly again (R6).** The meta-refresh branch called `extract_page` with a hop counter `smart_fetch` never defined. It now follows the stub through `smart_fetch` and returns the raw page. Regression test included.
+- **`plan_sweep.py` reads the EUVD window (R5).** New `fetch_source.py enisa-euvd window --hours N [--min-score S] [--json]`: every record at 9.0+ published in the span (the search API, paged) plus the exploited listing's records updated in it, one compact line each (id, CVEs, score, products with versions, published time, summary). The planner runs it beside the feed probes and closes `slice.S1.md` with it: a vendor with four or more records is one line, CVEs already in `cves_seen` fold into a closing line. The `enisa-euvd` source record and its `health_cmd` name the new recipe, and `cti-research.md` lists it.
+- **The verifier scope names the raw page (R3, in part).** Each `bodies:` line adds `# also <key>.html.txt` where the fire cached the raw page, and `cti-verification.md` says to grep it before a finding that says a page lacks something. Check 3 reads `dates_in_text` before calling a page undated. Caching a tracker's per-item pages is not done: the composer rule below moves the claim to the per-item page instead.
+- **`source-urls` trusts the pages the fire read (R7).** A source URL with a body of more than 300 characters in the fire's cache (`quote-bodies/`, else `bodies.tsv`) is live for the check, like a `url-liveness.tsv` row. Test in `test_check_run.py`.
+- **`cti-run.md` Phase 2, negative claims (R2).** A fetch result is never a claim about a source: transport narration never enters `sourcing_note`, the body or a section, and an absence claim about a cited page is checked against the raw page and `dates_in_text`, with one retry through another rung, before it is written. The Dates bullet names `dates_in_text`, and the spawn-notes example asks for the date the raw page shows.
+- **`cti-run.md` Phase 5.7, fixes (R4).** A fix is the smallest clause that answers the finding. Before the gate, every sentence a fix touched is swept for the three classes the 18:23Z passes kept finding: a citation placed only at the end of a chained sentence, a range or hedge taken from a tracker page instead of the per-item page, a source named in prose but missing from `sources[]` (or added but uncited).
+
+### What stays
+
+The verifier still answers for every claim in its scope, and every reversal is still confirmed against the passage first. `dates_in_text` is a pointer: the citation date rule is unchanged (publication date, never a revision or a guess). The EUVD lines are triage leads like probe items, every candidate still pivots to the vendor advisory. `source-urls` still checks every URL no agent read, and a 404 still FAILs. R8 (an S2 event-calendar line, low confidence) is left to the audit.
+
+---
+
 ## 4.45 — 2026-12-02 (fewer calls, smaller prompt reads, measured cost: tools write the run record skeleton and the verifier brief, sub-agents batch their reads, the audit reads cti-run.md in two parts, every fire measures its own token use)
 
 ### Why

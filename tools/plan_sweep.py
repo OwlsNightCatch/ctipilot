@@ -370,7 +370,13 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
 
     probes: dict = {}
     watch: dict = {}
-    watcher = None
+    watcher = euvd_job = None
+    euvd: dict = {}
+    if probe:
+        # v4.46: the window's critical EUVD records, read once for S1.
+        eex = ThreadPoolExecutor(max_workers=1)
+        euvd_job = eex.submit(euvd_window, now, window_hours)
+        eex.shutdown(wait=False)
     if probe and revisions:
         # v4.40: the cited advisories are re-read alongside the feed probes.
         rex = ThreadPoolExecutor(max_workers=1)
@@ -388,6 +394,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                 row["via"] = "sitemap lastmod (slug titles)"
                 row = bulk_rewrite(row)
             probes[s["id"]] = row
+    if euvd_job is not None:
+        try:
+            euvd = euvd_job.result()
+        except Exception as exc:  # noqa: BLE001 — the sweep never fails on EUVD
+            euvd = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if watcher is not None:
         try:
             watch = watcher.result()
@@ -437,11 +448,17 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         (out_dir / f"slice.{d}.json").write_text(
             json.dumps(recs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         extra = revision_watch.render(watch) if d == "S1" and watch and not watch.get("error") else ""
+        if d == "S1" and euvd:
+            extra = render_euvd(euvd) + ("\n" + extra if extra else "")
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
     doc = {"run_id": run_id, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "window_hours": window_hours, "probed": len(probes),
            "plan": plan, "probes": probes,
+           "euvd": ({"error": euvd["error"]} if euvd.get("error") else
+                    {"critical": len(euvd.get("critical") or []),
+                     "exploited": len([r for r in euvd.get("exploited") or [] if r.get("id")]),
+                     "truncated": euvd.get("truncated")} if euvd else None),
            "revisions": ({"error": watch["error"]} if watch.get("error") else
                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
                           "seeded": len(watch.get("seeded") or []),
@@ -452,6 +469,37 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
 
 
 MAX_ITEMS = 12
+EUVD_MARGIN_H = 1  # EUVD prints its times without a zone; an hour of overlap with the last fire
+
+
+def euvd_window(now: datetime, window_hours: int) -> dict:
+    import fetch_source as fs
+    naive = now.astimezone(timezone.utc).replace(tzinfo=None)
+    return fs.enisa_euvd_window(naive - timedelta(hours=window_hours + EUVD_MARGIN_H), naive)
+
+
+def _seen_cves() -> dict:
+    try:
+        rows = json.loads((ROOT / "state" / "cves_seen.json").read_text(encoding="utf-8")).get("cves") or []
+    except (OSError, ValueError):
+        return {}
+    return {r["id"]: r.get("first_seen") or "?" for r in rows if isinstance(r, dict) and r.get("id")}
+
+
+def render_euvd(doc: dict) -> str:
+    """The S1 slice's EUVD section (v4.46): every critical record the window
+    published and the exploited listing's updates, one line each, a vendor
+    batch as one line, CVEs already in cves_seen folded into a closing line."""
+    import fetch_source as fs
+    head = ["## enisa-euvd window (read by the planner: do not fetch the listings again)",
+            "Triage these lines like probe items: drill a record only when its product and mechanics "
+            "can clear PD-11 (pre-auth, internet-facing class, exploited, a constituency product), "
+            "through the vendor advisory its record references. A CVE already in cves_seen is covered "
+            "ground: `coverage_lookup.py check` before treating it as new."]
+    if doc.get("error"):
+        return "\n".join(head + [f"the planner's read failed ({doc['error']}): run "
+                                 "`fetch_source.py enisa-euvd window --hours <window>` once yourself", ""])
+    return "\n".join(head + fs.euvd_lines(doc, _seen_cves()) + [""])
 
 
 MISSIONS = ROOT / "prompts" / "research-missions.md"
@@ -563,6 +611,11 @@ def print_plan(doc: dict) -> None:
                       f"revision watch: {rv['pages']} cited advisories read, {rv['changed']} changed "
                       f"(listed at the end of slice.S1.md), {rv['seeded']} seeded, "
                       f"{rv['unreadable']} unreadable"))
+    ev = doc.get("euvd")
+    if ev:
+        print("  " + (f"EUVD window read failed: {ev['error']}" if ev.get("error") else
+                      f"EUVD window: {ev['critical']} critical, {ev['exploited']} exploited-listing "
+                      "record(s) (in slice.S1.md)" + (", TRUNCATED" if ev.get("truncated") else "")))
     print(f"  agent slices → work/{doc['run_id']}/slice.S*.md (JSON twins for tools) · "
           f"probe → work/{doc['run_id']}/probe.json")
 

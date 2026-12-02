@@ -207,6 +207,8 @@ def test_post_fix_scope_and_shards():
         (work / "quote-bodies" / f"{key}.extract.txt").write_text(
             f"<!-- {url} -->\n" + "filler " * 50 + "the flaw affects 4.2.1 and was fixed in 4.2.2 " + "tail " * 50,
             encoding="utf-8")
+        (work / "quote-bodies" / f"{key}.html.txt").write_text(
+            f"<!-- {url} -->\n<html>" + "<p>raw</p>" * 40 + "</html>", encoding="utf-8")
         old = [_claim("a" * 10, "E1", "body", "The flaw affects 4.2.1.", [url]),
                _claim("b" * 10, "E1", "summary", "Summary of E1.", kind="frontmatter"),
                _claim("c" * 10, "E2", "body", "E2 was seen on 2026-11-30.", [url]),
@@ -242,9 +244,10 @@ def test_post_fix_scope_and_shards():
         assert mode["c" * 10] == "cache" and mode["e" * 10] == "fresh", mode
         assert finfo["fresh_pages"] == 1 and finfo["cached_pages"] == 1, finfo
         # v4.42: the scope names each cited page's cached body file
-        assert finfo["bodies"] == {url: f"work/{run}/quote-bodies/{key}.extract.txt"}, finfo["bodies"]
+        both = (f"work/{run}/quote-bodies/{key}.extract.txt  # also work/{run}/quote-bodies/{key}.html.txt")
+        assert finfo["bodies"] == {url: both}, finfo["bodies"]
         dumped = cl._dump(full, {"run_id": run}, finfo["bodies"])
-        assert dumped.rstrip().endswith(f'"{url}": work/{run}/quote-bodies/{key}.extract.txt'), dumped[-300:]
+        assert dumped.rstrip().endswith(f'"{url}": {both}'), dumped[-300:]
         assert "bodies:" not in cl._dump([new[1]], {"run_id": run}, finfo["bodies"])
         living = [_claim("f" * 10, "E5", "body", "Fixed in 9.1.", ["https://vendor.example/security/advisory/x"]),
                   _claim("g" * 10, "E5", "body", "Seen in the wild.", ["https://news.example/uncached"])]

@@ -488,6 +488,23 @@ def test_source_date_flags_update_stamps_and_spares_printed_dates():
     assert cr.date_stamp_kind(2026, 11, 19, changelog) == "other"
 
 
+def test_source_urls_trusts_pages_the_fire_read():
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        cache = tmp / "work" / "R1" / "quote-bodies"
+        cache.mkdir(parents=True)
+        (cache / "a.extract.txt").write_text("<!-- https://github.com/x/tracker/ -->\n" + "text " * 100)
+        (cache / "b.html.txt").write_text("<!-- https://short.example/p -->\nchallenge")
+        (tmp / "work" / "R1" / "bodies.tsv").write_text(
+            "url\tmode\tchars\tsha256\tfetched_at\nhttps://forum.example/note\thtml\t4000\tab\t2026-12-02T18:00:00Z\n")
+        got = cr._run_read_urls("R1", tmp)
+        assert "https://github.com/x/tracker/" in got and "https://github.com/x/tracker" in got, got
+        assert "https://forum.example/note" in got and "https://short.example/p" not in got, got
+        assert cr._run_read_urls(None, tmp) == set() and cr._run_read_urls("R9", tmp) == set()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_quiet_console_shows_only_what_needs_action():
     import io
     out = io.StringIO()

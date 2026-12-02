@@ -307,6 +307,34 @@ def test_page_dates_and_labels_name_what_each_date_is():
     assert fs.label_dates("no front matter", html) == "no front matter"
 
 
+def test_dates_the_page_prints_outside_its_metadata_are_listed():
+    # CERT-FR prints its dates in a document table, a researcher blog in a
+    # sidebar timeline: neither has a publication date in its metadata, and
+    # on 2026-12-02 a verifier read both as "the page prints no date".
+    certfr = ("<html><head><title>x</title><script>var d='2020-01-01';</script></head><body>"
+              "<table><tr><td>Date de la première version</td><td>02 décembre 2026</td></tr>"
+              "<tr><td>Date de la dernière version</td><td>02 décembre 2026</td></tr></table>"
+              "<p>Le 16 novembre 2026, Mitel a publié un avis de sécurité.</p></body></html>")
+    found = fs.text_dates(certfr)
+    assert [d for d, _ in found] == ["2026-12-02", "2026-11-16"], found
+    assert found[0][1].startswith("Date de la première version › 02 décembre 2026"), found
+    md = "---\ntitle: \"X\"\ndate: \"2024-04-08\"\nfiledate: \"2026-12-02\"\n---\nbody"
+    out = fs.label_dates(md, certfr)
+    assert 'date_guess: "2024-04-08"' in out and "metadata states no date" in out, out
+    assert 'dates_in_text:' in out and '  - "2026-12-02: Date de la première version' in out, out
+    assert out.index("dates_in_text") < out.index("fetched:") and out.endswith("---\nbody"), out
+    blog = ("<aside><h4>Timeline</h4><ul><li>13 Nov 2026</li><li>Reported privately</li>"
+            "<li>19 Nov 2026</li><li>Patch released</li><li>24.11.2026</li><li>CVE</li>"
+            "<li>2026-11-26</li><li>Disclosed</li><li>November 27, 2026</li></ul></aside>"
+            "<footer>Last updated: 1 December 2026</footer>")
+    days = [d for d, _ in fs.text_dates(blog)]
+    assert days == ["2026-11-13", "2026-11-19", "2026-11-24", "2026-11-26", "2026-12-01"], days
+    # a page whose metadata marks its publication date gets no list
+    marked = '<meta property="article:published_time" content="2026-11-25">' + certfr
+    assert "dates_in_text" not in fs.label_dates(md, marked)
+    assert fs.text_dates("<p>no dates, 31.02.2026 is not one</p>") == []
+
+
 def test_sitemap_entries_list_posts_newest_first_under_the_prefix():
     body = ("<urlset><url><loc>https://x.example/blog</loc><lastmod>2026-12-01</lastmod></url>"
             "<url><loc>https://x.example/blog/old-post/</loc><lastmod>2026-10-01T08:00:00Z</lastmod></url>"
@@ -393,6 +421,20 @@ def test_a_meta_refresh_stub_is_followed_to_the_page():
     assert method == "trafilatura-direct" and text.startswith(
         "---\nredirected_from: https://csirt.divd.nl/DIVD-2026-00015"), text[:200]
     assert "url: https://csirt.divd.nl/cases/DIVD-2026-00015/" in text, text[:300]
+    # `url` (smart_fetch) reads a plain page directly and follows a stub to the raw page,
+    # never through the reader: on 2026-12-02 its stub check raised NameError on every
+    # direct 200 and each read fell through to the metered reader
+    saved = (fs.fetch, fs._jina_fetch)
+    fs.fetch = lambda url, accept=None, **_k: (200, pages[url].encode(), {})
+    fs._jina_fetch = lambda url, **_k: (_ for _ in ()).throw(AssertionError("reader called"))
+    try:
+        plain, how = fs.smart_fetch("https://csirt.divd.nl/cases/DIVD-2026-00015/")
+        hop, hop_how = fs.smart_fetch("https://csirt.divd.nl/DIVD-2026-00015")
+    finally:
+        fs.fetch, fs._jina_fetch = saved
+    assert how == "direct" and plain == RELEASE, how
+    assert hop_how == "direct" and hop.startswith("redirected_from: https://csirt.divd.nl/DIVD-2026-00015"), hop[:120]
+    assert "Flaw number" in hop, hop[:300]
 
 
 def main() -> int:

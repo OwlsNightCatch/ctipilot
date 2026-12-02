@@ -238,6 +238,34 @@ def test_items_view_lists_what_the_slice_leaves_out():
         _sh.rmtree(root)
 
 
+def test_euvd_section_folds_batches_and_covered_cves():
+    def rec(i, vendor, cve, score=9.3):
+        return {"id": f"EUVD-2026-{i}", "cves": [cve], "score": score, "vendor": vendor,
+                "products": [f"{vendor} Box <2.{i}"], "product_names": [f"{vendor} Box"],
+                "published": "2026-12-02T18:31", "updated": "", "exploited_since": "",
+                "summary": "pre-auth RCE", "url": ""}
+    doc = {"since": "2026-12-01T20:00", "until": "2026-12-02T20:00", "min_score": 9.0, "total": 7,
+           "truncated": False,
+           "critical": [rec(1, "vBulletin", "CVE-2026-137330")]
+                       + [rec(10 + i, "WatchGuard", f"CVE-2026-1387{i:02d}", 9.0 + i / 10) for i in range(4)]
+                       + [rec(20, "Mitel", "CVE-2026-5000")],
+           "exploited": [dict(rec(30, "TYPO3", "CVE-2026-125160", 6.3), exploited_since="2026-11-30")]}
+    saved = ps._seen_cves
+    ps._seen_cves = lambda: {"CVE-2026-5000": "2026-11-20", "CVE-2026-125160": "2026-11-30"}
+    try:
+        text = ps.render_euvd(doc)
+    finally:
+        ps._seen_cves = saved
+    assert "6 record(s), 5 with no CVE in cves_seen" in text, text
+    assert "WatchGuard: 4 records, max 9.3" in text and "vendor batch" in text, text
+    assert "EUVD-2026-1 CVE-2026-137330 9.3 · vBulletin Box <2.1" in text, text
+    assert "exploited since 2026-11-30 · pre-auth RCE · in cves_seen since 2026-11-30" in text, text
+    assert "already in cves_seen (1): CVE-2026-5000 (2026-11-20)" in text, text
+    assert "do not fetch the listings again" in text
+    failed = ps.render_euvd({"error": "URLError: refused"})
+    assert "planner's read failed (URLError: refused)" in failed and "enisa-euvd window" in failed, failed
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

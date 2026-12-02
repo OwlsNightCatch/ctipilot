@@ -2029,6 +2029,37 @@ def _load_url_liveness_ledger() -> dict[str, str]:
     return {u: st for u, (st, _) in cached.items() if st.startswith("2")}
 
 
+def _run_read_urls(run_id: str | None, content_root: Path, min_chars: int = 300) -> set[str]:
+    """URLs this fire read through `fetch_source.py --run` (v4.46): its body
+    cache `work/<run-id>/quote-bodies/`, else the committed `bodies.tsv`, rows
+    of at least `min_chars` characters (a 404 never reaches the cache, a
+    refused read leaves no body). A page the fire read is live for this check:
+    on 2026-12-02 six such pages (github.com tracker pages, a vendor forum) 403'd
+    the gate's own bare request and left a WARN no fire could clear."""
+    out: set[str] = set()
+    if not run_id:
+        return out
+    work = content_root / "work" / run_id
+    cache = work / "quote-bodies"
+    if cache.is_dir():
+        for path in cache.glob("*.txt"):
+            try:
+                with path.open(encoding="utf-8", errors="replace") as fh:
+                    first = fh.readline().strip()
+                    rest = fh.read(min_chars + 1)
+            except OSError:
+                continue
+            if first.startswith("<!-- ") and first.endswith(" -->") and len(rest) > min_chars:
+                out.add(first[5:-4].strip())
+    tsv = work / "bodies.tsv"
+    if tsv.is_file():
+        for raw in tsv.read_text(encoding="utf-8", errors="replace").splitlines()[1:]:
+            parts = raw.split("\t")
+            if len(parts) >= 3 and parts[2].isdigit() and int(parts[2]) > min_chars:
+                out.add(parts[0].strip())
+    return {u for u in out if u} | {u.rstrip("/") for u in out if u}
+
+
 def _committed_source_urls(entry: dict, content_root: Path) -> set[str] | None:
     """Source URLs of the entry as committed at HEAD (None when HEAD has no
     such file or git is unavailable — the caller then treats every source as
@@ -2054,7 +2085,7 @@ def _committed_source_urls(entry: dict, content_root: Path) -> set[str] | None:
 def check_source_urls_resolve(run_entries: list[dict], *, skip: bool,
                               timeout: float = 10.0,
                               updated_entries: list[dict] | None = None,
-                              content_root: Path = ROOT) -> None:
+                              content_root: Path = ROOT, run_id: str | None = None) -> None:
     """Live HEAD/GET every source URL of THIS RUN's entries; FAIL on 404.
     Catches fabricated-URL drift the verifier was designed to find —
     duplicating it here so the operator gets a green/red answer locally
@@ -2174,14 +2205,16 @@ def check_source_urls_resolve(run_entries: list[dict], *, skip: bool,
     # outcomes do NOT short-circuit, and uncached URLs still go through the
     # full live check).
     cached_2xx = _load_url_liveness_ledger()
-    cache_hits = [u for u in urls.keys() if u in cached_2xx]
+    read_in_run = _run_read_urls(run_id, content_root)
+    cache_hits = [u for u in urls.keys() if u in cached_2xx or u in read_in_run
+                  or u.rstrip("/") in read_in_run]
     if cache_hits:
         for u in cache_hits:
             urls.pop(u, None)
         ok(
             "source-urls-cache",
-            f"trusted {len(cache_hits)} URL(s) from sub-agent in-run url-liveness ledger "
-            f"(work/<run-id>/url-liveness.tsv); live re-fetch skipped for those URLs",
+            f"trusted {len(cache_hits)} URL(s) this fire read (its body cache or "
+            f"work/<run-id>/url-liveness.tsv); live re-fetch skipped for those URLs",
         )
 
     if not urls:
@@ -5726,7 +5759,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         ok("source-urls", "skipped in --fast mode (the full gate before commit runs it)")
     else:
         check_source_urls_resolve(new_entries, skip=skip_link_check,
-                                  updated_entries=updated_entries, content_root=content_root)
+                                  updated_entries=updated_entries, content_root=content_root,
+                                  run_id=run_id)
 
     print("\n== evidence quotes are verbatim on their cited page ==")
     check_evidence_quotes_literal(run_entries, run_id, skip=skip_link_check,
