@@ -1,0 +1,584 @@
+domain: S1
+run_id: 2026-12-02T1325Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: '2026-12-02T13:26:41Z'
+ended_at: '2026-12-02T13:44:02Z'
+duration_seconds: 1041
+self_telemetry:
+  webfetch_calls: 1
+  websearch_calls: 8
+  bridge_fetches: about 75
+items:
+- title: 'SAP NetWeaver Enterprise Portal CVE-2025-42884: Onapsis publishes the unauthenticated JNDI-to-RCE path and its first sightings of exploitation attempts (update to the KEV listing)'
+  sources:
+  - url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    publisher: Onapsis Research Labs
+    date: '2026-11-25'
+    role: primary
+  - url: https://onapsis.com/security-advisories/sap-netweaver-java-unauthenticated-jndi-injection-in-sap-netweaver-enterprise-portal
+    publisher: Onapsis Research Labs (advisory ONAPSIS-2026-0100)
+    date: '2026-11-20'
+    role: corroborating
+  - url: https://www.cisa.gov/news-events/alerts/2026/11/20/cisa-adds-four-known-exploited-vulnerabilities-catalog
+    publisher: CISA
+    date: '2026-11-20'
+    role: corroborating
+  discovery_trace: 'first seen at: onapsis (slice record, rotation, lookback 168 h), listing URL https://onapsis.com/blog/ (extract; article href read from the raw listing) -> primary: Onapsis Research Labs deep dive, URL https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/ -> corroborating: Onapsis advisory ONAPSIS-2026-0100, URL https://onapsis.com/security-advisories/sap-netweaver-java-unauthenticated-jndi-injection-in-sap-netweaver-enterprise-portal; CISA KEV alert of 2026-11-20 (the store''s covered entry cites the same alert), URL https://www.cisa.gov/news-events/alerts/2026/11/20/cisa-adds-four-known-exploited-vulnerabilities-catalog; KEV row read through fetch_source.py cisa-kev (dateAdded 2026-11-20)'
+  summary: 'The store''s entry on CVE-2025-42884 rests on CISA''s KEV listing alone and says no source names how the flaw is chained or who uses it. Onapsis Research Labs, which reported the flaw to SAP in August 2025, now publishes the mechanism and its own sightings. The flaw sits in the EP-RUNTIME component of SAP NetWeaver AS Java: the Portal Content Model admin web service PcmSi (development component com.sap.portal.pcm.admin.ws.adminWSEar, endpoint path /DefaultService_PcmSi/) takes an env parameter of id/value pairs on its lookup, search and list operations and copies every pair into the JNDI InitialContext without restricting keys or requiring authentication. An unauthenticated caller can therefore replace the portal''s context factory with the JDK RMI registry factory and point the provider URL at an attacker host; the server then makes a JRMP registry call and deserializes the exception object the rogue listener returns, and Onapsis reports that a gadget chain built from SAP''s
+    own SDO libraries (a reconstruction of the chain seen in attacks on CVE-2025-31324) turns this into code execution as the SAP system user in one HTTP request. Onapsis rated the full chain CVSS 10.0, SAP rated the note 6.5. Onapsis states its Threat Intel Network recorded the first exploitation attempts in calendar week 45 of 2026, that most requests were malformed and only one well-formed request (the list operation) reached the vulnerable code, with the property names and factory class HTML-encoded; Onapsis reads the pattern as trial and error rather than a ready-made exploit (its assessment). CISA''s KEV row of 2026-11-20 is the independent exploitation signal. Onapsis names two SAP notes: 3660969 (the fix, November 2025 Patch Day) and 3660659 (a jdk.serialFilter-based deserialization blocklist on AS Java, generic hardening). Onapsis lists the affected versions only as ''see SAP Security Note 3660969'', so support-package levels remain behind SAP''s login.'
+  claims:
+  - text: Onapsis (the reporter) states the unauthenticated JNDI injection sits in a SOAP web service of the SAP Enterprise Portal and lets any remote client choose the JNDI provider and the host it connects to
+    kind: claim
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: It sits in a SOAP web service of the SAP Enterprise Portal and lets any remote client decide which JNDI service provider the server uses and which host it connects to.
+  - text: Onapsis assesses that the injection chains to remote code execution through a JRMP exceptional return and an SAP-library gadget chain, as a single unauthenticated HTTP request
+    kind: assessment
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: A single unauthenticated request leads to deserialization of an attacker-supplied object, which a gadget chain built from SAP’s own libraries turns into remote code execution as the SAP system user.
+  - text: Onapsis rated the full chain CVSS 10.0 and SAP rated the note CVSS 6.5
+    kind: fact
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: SAP fixed the vulnerability with Security Note 3660969 on the November 11, 2025 Patch Day and rated it CVSS 6.5
+  - text: Onapsis reported the flaw to SAP in August 2025 with a CVSS score of 10.0
+    kind: fact
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: Onapsis Research Labs reported the vulnerability to SAP in August 2025, providing a CVSS score of 10.0
+  - text: Onapsis states its Threat Intel Network recorded the first exploitation attempts against the PcmSi endpoint in CW45/2026
+    kind: claim
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: In CW45/2026, about a year after SAP released the patch for CVE-2025-42884, the Onapsis Threat Intel Network recorded the first exploitation attempts against the DefaultService
+  - text: Only one of the recorded requests was well-formed and reached the vulnerable code path
+    kind: claim
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: Only one request was well-formed and reached the vulnerable code path.
+  - text: Onapsis reads the failed requests as the actor building a working request by trial and error
+    kind: assessment
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: This pattern suggests that the attackers were building a working request by trial and error rather than reusing a ready-made exploit.
+  - text: CISA added CVE-2025-42884 to its KEV catalog on 2026-11-20 (Onapsis restates it)
+    kind: fact
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/20/cisa-adds-four-known-exploited-vulnerabilities-catalog
+    passage: SAP NetWeaver Improper Neutralization of Special Elements in Data Query Logic Vulnerability
+  - text: SAP Security Note 3660659 adds a jdk.serialFilter-based blocklist on AS Java and is recommended in addition to the fix note 3660969
+    kind: fact
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: apply SAP Security Note 3660659. It introduces a jdk.serialFilter-based blocklist on AS Java
+  - text: Patching does not remove web shells, implants or credentials already taken, so systems reachable and unpatched during CW45 need a compromise assessment
+    kind: claim
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: Patching closes the vulnerability but does not remove webshells, implants or credentials an attacker may already have taken.
+  - text: 'Onapsis detection guidance: POST requests to the PcmSi path whose SOAP body carries EnvironmentElement with the JNDI factory or provider-URL properties, allowing for encoded values'
+    kind: claim
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: whose SOAP body contains EnvironmentElement together with java.naming.factory.initial or java.naming.provider.url
+  - text: Onapsis states the actor HTML-encoded the property names and the RMI factory class name
+    kind: claim
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: The actor tried to hide the payload.
+  - text: Onapsis states the gadget chain is not specific to this bug and was first seen in attacks on CVE-2025-31324
+    kind: claim
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: 'The gadget chain is also not specific to this bug: it was first seen in attacks on CVE-2025-31324'
+  - text: The Onapsis article's own timeline dates its public release 2026-11-25 (the page's metadata date is 2026-12-01)
+    kind: fact
+    owner: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+    passage: Release of this article to the general public
+  evidence:
+  - quote: In CW45/2026, about a year after SAP released the patch for CVE-2025-42884, the Onapsis Threat Intel Network recorded the first exploitation attempts against the DefaultService
+    attribution: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+  - quote: Only one request was well-formed and reached the vulnerable code path.
+    attribution: Onapsis Research Labs
+    source_url: https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/
+  region_nexus: global; SAP Enterprise Portal and NetWeaver AS Java are the portal tier of SAP estates, which federal, cantonal and municipal administrations run; no Swiss victim or Swiss telemetry is named
+  primary_sector_nexus: 'indirect: public-sector SAP estates (portal and PI/PO on AS Java) where the portal is reachable from outside'
+  sector: public-sector
+  cves:
+  - CVE-2025-42884
+  techniques:
+  - T1190
+  affected_products:
+  - SAP NetWeaver Enterprise Portal
+  - SAP NetWeaver Application Server Java
+  entity_keys:
+  - product:sap-netweaver-enterprise-portal
+  new_entities: []
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: update-of:2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev
+  lookback: true
+  extended_notes: 'What changes for the covered entry: (1) the entry says no source describes how the flaw is chained; Onapsis does, down to the component, the web-service path and the env parameter. (2) Exposure test: Onapsis tells defenders to block /DefaultService_PcmSi/ at the SAP Web Dispatcher or reverse proxy where the portal''s content-administration web services are not needed, and to restrict outbound traffic from AS Java hosts. (3) Detection (Onapsis): inbound web access logs for POSTs to the PcmSi path with EnvironmentElement and java.naming.* properties (HTML numeric character references seen in the wild sample); outbound TCP from AS Java server processes to Internet hosts shortly after such a request, RMI/JRMP or unusual high ports; unexpected child processes of the AS Java node (shells, curl/wget, interpreters) running as the <sid>adm user; new files under web-accessible application directories. (4) The 6.5 vs 10.0 scoring gap is the reason the flaw was easy to deprioritise:
+    Onapsis says it reflects which gadgets are assumed present, and note 3660659''s blocklist covers only known gadgets, so impact stays tied to the classes on the system. (5) Absences: Onapsis names no actor, victim or success; it says most observed requests failed; Onapsis gives affected versions only as a pointer to note 3660969 (SAP login). Date caveat: the page metadata says 2026-12-01 while the article''s timeline row and the blog listing order say 2026-11-25; it is returned as a lookback item for the 168 h rotation record. The earlier fire cited only the CISA alert, SAP''s bulletin and ENISA; the Onapsis advisory ONAPSIS-2026-0100 of 2026-11-20 is a second Onapsis document by the same authors, not an independent source.'
+- title: 'CISA alert on agentic offensive frameworks: incidents across federal, SLTT and critical-infrastructure victims, five frameworks named, no new TTPs (update to the ARTEX thread)'
+  sources:
+  - url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    publisher: CISA (with the Canadian Centre for Cyber Security)
+    date: '2026-11-30'
+    role: primary
+  - url: https://www.securityweek.com/federal-agencies-targeted-in-ai-assisted-attacks-as-cisa-fbi-release-guidance/
+    publisher: SecurityWeek
+    date: '2026-12-02'
+    role: corroborating
+  discovery_trace: 'first seen at: probe lead securityweek, URL https://www.securityweek.com/federal-agencies-targeted-in-ai-assisted-attacks-as-cisa-fbi-release-guidance/ (Federal Agencies Targeted in AI-Assisted Attacks as CISA, FBI Release Guidance, 2026-12-02) -> primary: CISA alert, URL https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks (read through fetch_source.py extract; WebFetch gave the same text)'
+  summary: CISA states it has observed and responded to numerous incidents involving agentic offensive frameworks in the United States across federal civilian agencies, state, local, tribal and territorial governments and critical-infrastructure organisations as of November 2026, and names ARTEX, Cairn, PentAGI, HexStrike and Cyber Strike AI as frameworks it has seen threat actors use. CISA's own assessment is that the frameworks do not change the tactics, techniques and procedures actors use or the vulnerabilities they target, and instead raise speed and scale, which widens the number of organisations targeted and the attack paths pursued. The alert's detection advice is to monitor for high-volume bursts of activity and disabled security tools, and to examine outgoing traffic that deviates from a system's normal behaviour because the frameworks may connect to external services while exploiting or exfiltrating; its response advice names public-facing exploitation, identity compromise, API
+    authorisation abuse and exposed secrets as the playbook scenarios, plus pre-approved containment owners and rehearsed forensic collection. It names no actor, victim, CVE or indicator, and the Canadian Cyber Centre contributed. The FBI flash and the Google report it links are already cited on the store's ARTEX entry and the NCSC-UK blog was triaged out on 2026-11-30 as a restatement; the new element is a US federal statement that state and local governments are among the observed victims, the closest analogue to the cantonal and communal tier.
+  claims:
+  - text: CISA states it has observed and responded to numerous incidents involving agentic offensive frameworks in the US across FCEB agencies, SLTT governments and critical infrastructure
+    kind: claim
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    passage: As of November 2026, CISA has observed and responded to numerous incidents involving AOFs in the United States across Federal Civilian Executive Branch (FCEB) agencies; state, local, tribal, and territorial (SLTT) governments; and critical infrastructure organizations.
+  - text: CISA names ARTEX, Cairn, PentAGI, HexStrike and Cyber Strike AI as frameworks threat actors use
+    kind: claim
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    passage: such as ARTEX, Cairn, PentAGI, HexStrike, and Cyber Strike AI
+  - text: CISA assesses the frameworks add speed and scale and change neither TTPs nor targeted vulnerabilities
+    kind: assessment
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    passage: AOFs do not change the tactics, techniques, and procedures (TTPs) cyber threat actors use or the vulnerabilities they target.
+  - text: 'CISA''s detection advice: monitor for high-volume bursts and disabled security tools, and examine outgoing traffic that deviates from normal'
+    kind: claim
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    passage: Monitor for high-volume bursts of activity and disabled security tools consistent with AOF-enabled compromise.
+  - text: CISA says the frameworks may connect to external services while exploiting vulnerabilities or exfiltrating data
+    kind: claim
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    passage: AOFs may connect to external services while exploiting vulnerabilities or exfiltrating data.
+  - text: CISA's playbook scenarios are public-facing exploitation, identity compromise, API authorization abuse and exposure of secrets or credentials
+    kind: claim
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    passage: including public-facing exploitation, identity compromise, API authorization abuse, and exposure of secrets or credentials
+  - text: The Canadian Cyber Centre contributed to the alert
+    kind: fact
+    owner: CISA
+    source_url: https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    passage: The Canadian Centre for Cyber Security (Cyber Centre) contributed to this Alert.
+  - text: SecurityWeek reports the FBI launched its Countershift campaign the same week, its first shift being automated tools that accelerate intrusions
+    kind: claim
+    owner: SecurityWeek
+    source_url: https://www.securityweek.com/federal-agencies-targeted-in-ai-assisted-attacks-as-cisa-fbi-release-guidance/
+    passage: the first shift the FBI discusses is the use of automated tools to accelerate network intrusions
+  evidence: []
+  region_nexus: US federal statement; the SLTT victim class is the analogue of Swiss cantonal and communal administrations; no Swiss data in the alert (BACS counts for Switzerland are covered separately)
+  primary_sector_nexus: 'indirect: government networks, SLTT tier named as victims'
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1190
+  - T1078
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  - tool:cairn-exploitation-engine
+  - tool:pentagi
+  - tool:cyberstrikeai
+  new_entities:
+  - key: tool:hexstrike-ai
+    type: tool
+    name: HexStrike AI
+    aliases:
+    - HexStrike
+    summary: LLM-driven offensive framework that CISA lists, with ARTEX, Cairn, PentAGI and Cyber Strike AI, among agentic offensive frameworks it has seen threat actors use (CISA alert of 2026-11-30; SecurityWeek writes it as HexStrike AI).
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: HIGH
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  borderline: true
+  borderline_reason: restates what the FBI flash, the Google report and the NCSC-UK blog already carried on the store's ARTEX thread, with no new TTP, actor, victim or indicator; the delta is CISA's confirmation of SLTT victims and its five-framework list, published 2026-11-30 and picked up by press on 2026-12-02
+  extended_notes: 'T1078 is carried only for the alert''s identity-compromise playbook scenario, not as an observed technique; drop it if the composer wants evidence-bound mapping only. The store''s covered entries do not cite this CISA alert (coverage lookup on the URL found nothing). Recipe note: fetch_source.py extract read this cisa.gov alert directly in this container on 2026-12-02 (served via trafilatura-direct), so the WebFetch-only rule for cisa.gov alert pages is not binding today.'
+- title: 'USB2SHELL (CVE-2026-98232): a crafted USB device gets root on Linux 6.5 and later through scsi_cdl_enable() during the automatic device scan; fixed in 6.6.158, 6.12.112, 6.18.54, 7.2.8 and 7.3'
+  sources:
+  - url: https://usb2shell.com/
+    publisher: Drivesec (usb2shell.com)
+    date: '2026-11-30'
+    role: primary
+  - url: https://www.heise.de/news/USB2SHELL-Manipulierter-USB-Stick-fuehrt-zu-Root-Rechten-in-Linux-11545801.html
+    publisher: heise online
+    date: '2026-12-02'
+    role: corroborating
+  - url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-93160
+    publisher: ENISA EUVD (EUVD-2026-93160, Linux CNA text)
+    date: '2026-10-06'
+    role: corroborating
+  discovery_trace: 'first seen at: probe lead heise-sec, URL https://www.heise.de/news/USB2SHELL-Manipulierter-USB-Stick-fuehrt-zu-Root-Rechten-in-Linux-11545801.html (2026-12-02 12:10) -> primary: Drivesec research site, URL https://usb2shell.com/ -> corroborating: ENISA EUVD record of the Linux CNA CVE text, URL https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-93160'
+  summary: 'Drivesec''s research team (found 2026-08-26, reported to the SCSI maintainers 2026-09-02, fix committed 2026-09-09, CVE published by the Linux CNA 2026-10-06, branded publication 2026-11-30) describes CVE-2026-98232, a missing length check in scsi_cdl_enable(). When the kernel scans a new SCSI device that claims to be an ATA device with Command Duration Limits support, it reads a mode page into a 64-byte stack buffer and writes it back, using length fields from the device''s MODE SENSE reply without validating them; an unsigned subtraction can wrap and the computed pointer can land beyond the buffer. The device can thereby read up to 64 bytes of kernel stack and clear one stack byte at an offset it picks, all during the automatic scan before userspace sees a disk. Drivesec says its proof of concept runs on a Cynthion USB device against a stock Debian 6.12.22+bpo-amd64 kernel, breaks KASLR with the leak and, when the device is unplugged, makes the kernel run a device-supplied
+    command as root; the exploit is probabilistic and a failed attempt triggers no crash. Exposure per Drivesec: Linux 6.5 or later without the fix, usb-storage or uas built in or auto-loaded, and someone able to plug a device into a port; on Android kernels 6.6 and later the bug is a stack leak only, because compiler bounds checks keep the write inside the buffer. Fixed kernel releases are 6.6.158, 6.12.112, 6.18.54, 7.2.8 and 7.3; distributions backport without changing the version, so the vendor''s advisory for the CVE is the test. Mitigations Drivesec lists: do not build or auto-load usb-storage and uas where mass storage is not needed, and USB allow-listing (USBGuard, authorized_default=0). Neither source reports exploitation in the wild, and the sources do not say the exploit code is published.'
+  claims:
+  - text: Drivesec names CVE-2026-98232 and the affected scope Linux 6.5 or later without the fix, with USB mass storage support and physical port access
+    kind: claim
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: it runs Linux 6.5 or later without the fix;
+  - text: No user interaction or mount is needed; the bug fires during the automatic device scan
+    kind: claim
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: No user interaction or mount is needed, the bug fires during the automatic device scan.
+  - text: Fixed in 6.6.158, 6.12.112, 6.18.54, 7.2.8 and mainline 7.3
+    kind: fact
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: '| 6.12.y | 6.12.112 |'
+  - text: heise lists the same fixed versions 6.6.158, 6.12.112, 6.18.54, 7.2.8 and 7.3 and the kernel baseline 6.5
+    kind: fact
+    owner: heise online
+    source_url: https://www.heise.de/news/USB2SHELL-Manipulierter-USB-Stick-fuehrt-zu-Root-Rechten-in-Linux-11545801.html
+    passage: Die Versionen 6.6.158, 6.12.112, 6.18.54, 7.2.8 und 7.3 haben bereits Fehlerkorrekturen erhalten.
+  - text: Drivesec's proof of concept runs on a Cynthion USB device against a stock Debian 6.12.22+bpo-amd64 kernel
+    kind: claim
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: The PoC we built runs on a Cynthion USB device plugged into a PC with a stock Debian
+  - text: On Android with kernel 6.6 and later the bug is a leak only because compiler bounds checks keep the write inside the buffer
+    kind: claim
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: On Android the bug is a leak only.
+  - text: The device can make the kernel send up to 64 bytes of kernel stack and clear one stack byte at an offset it picks
+    kind: claim
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: So a device can make the kernel send it up to 64 bytes of kernel stack, and clear one stack byte at an offset it picks.
+  - text: 'Mitigations: do not build or auto-load usb-storage and uas where not needed; USB allow-listing (USBGuard, authorized_default=0)'
+    kind: claim
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: USB allow-listing (USBGuard, `authorized_default=0`)
+  - text: The Linux CNA CVE text for CVE-2026-98232 describes the scsi_cdl_enable() MODE SENSE length wrap and was published 2026-10-06
+    kind: fact
+    owner: Linux CNA via ENISA EUVD
+    source_url: https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-93160
+    passage: 'scsi: core: Validate MODE SENSE lengths in scsi_cdl_enable()'
+  - text: 'Timeline: CVE published by the Linux CNA 2026-10-06, public branded release 2026-11-30'
+    kind: fact
+    owner: Drivesec
+    source_url: https://usb2shell.com/
+    passage: '| 2026-11-30 | Publication | '
+  - text: heise reports that distributions are already shipping updated kernels
+    kind: claim
+    owner: heise online
+    source_url: https://www.heise.de/news/USB2SHELL-Manipulierter-USB-Stick-fuehrt-zu-Root-Rechten-in-Linux-11545801.html
+    passage: Aktualisierte Kernel werden bereits verteilt.
+  evidence: []
+  region_nexus: global; relevant to Linux endpoints, kiosks, point-of-sale, vehicle and HMI systems with reachable USB ports; no Swiss deployment or incident named
+  primary_sector_nexus: 'indirect: unattended or shared Linux systems in administration, police vehicles, border and counter kiosks'
+  sector: public-sector
+  cves:
+  - CVE-2026-98232
+  techniques:
+  - T1200
+  - T1068
+  affected_products:
+  - Linux kernel
+  entity_keys:
+  - product:linux-kernel
+  new_entities:
+  - key: trend:usb2shell-linux-scsi-cdl-cve-2026-98232
+    type: trend
+    name: USB2SHELL
+    aliases:
+    - CVE-2026-98232
+    summary: Drivesec's name for CVE-2026-98232, a Linux kernel scsi_cdl_enable() missing length check that lets a crafted USB device read kernel stack and reach root during the automatic device scan (Drivesec, 2026-11-30; heise, 2026-12-02).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: physical access to a USB port is the prerequisite, no exploitation and no published exploit code are stated, the fix and CVE have been public since early October; the draw is the branded write-up, the root-from-USB proof of concept and the kiosk and vehicle-system exposure class
+  extended_notes: 'Detection concept (mechanism-derived, not from a source): kernel log and udev events for a new SCSI or USB mass-storage device on hosts that should never see one (kiosks, vehicle and HMI systems), followed by a process running as root that is not a child of an expected service shortly after the device is removed; no source publishes a signature. Benign lookalike: ordinary USB drives and ATA bridges produce the same device-add events, so the discriminator is the host class (a locked-down system that has no mass-storage use) and an unexplained root command at unplug time. Absences: no CVSS from the CNA (EUVD shows 0.0, EPSS 0.21), no statement on exploit publication, no Debian, Red Hat or Ubuntu advisory read here, so per-distribution fixed packages are unconfirmed. heise''s Android sentence matches Drivesec''s: a leak only on kernels 6.6 and later.'
+cve_table:
+- cve: CVE-2025-42884
+  product: SAP NetWeaver Enterprise Portal (EP-RUNTIME, EP-BASIS) on AS Java
+  cvss: 6.5 (SAP, CVSS 3.1 AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N); 10.0 (Onapsis full-chain rating, AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H)
+  epss: null
+  kev: true
+  exploited: true
+  affected: EP-RUNTIME and EP-BASIS without SAP Security Note 3660969 (support-package levels login-walled)
+  fixed: 'SAP Security Note 3660969, Patch Day 2025-11-11 (hardening: Note 3660659)'
+  type: JNDI injection to deserialization RCE
+  vector: network, one HTTP SOAP request
+  auth: none
+  source: Onapsis Research Labs deep dive; CISA KEV 2026-11-20
+- cve: CVE-2026-98232
+  product: Linux kernel SCSI core scsi_cdl_enable() (USB2SHELL)
+  cvss: none from the CNA (EUVD baseScore 0.0)
+  epss: 0.21
+  kev: false
+  exploited: false
+  affected: Linux 6.5 and later without the fix, with usb-storage or uas; Android 6.6+ leak only
+  fixed: 6.6.158, 6.12.112, 6.18.54, 7.2.8, 7.3 (vendors backport; 6.5 to 6.6.157, 6.7 to 6.12.111 and 6.13 to 6.18.53 branches without a listed fixed release are not stated as fixed)
+  type: missing bounds check, stack leak and one-byte write
+  vector: physical (crafted USB device)
+  auth: none
+  source: Drivesec usb2shell.com; ENISA EUVD EUVD-2026-93160
+watchlist_sweep:
+  duty: products
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: product watchlist is empty, sweep is a no-op
+candidate_sources:
+- id: rapid7-etr
+  publisher: Rapid7 Emergent Threat Response feed
+  url: https://www.rapid7.com/blog/tag/emergent-threat-response/rss/
+  category: research
+  why: dated RSS of per-CVE exploitation and PoC write-ups (vCenter, nginx, Confluence, N-central, Java4Shell); newest item 2026-11-25; useful as a cheap S1 lead check, though most items arrive through CERTs first
+coverage_gaps:
+- source_id: cisa-advisories
+  reason: 'recipe change: `fetch_source.py extract <cisa.gov alert URL>` read a cisa.gov alert page directly today (2026-12-02, trafilatura-direct, full body with links); /news-events/alerts/ items are absent from the all.xml advisories feed the probe reads, so alert-type CISA guidance (the 2026-11-30 AOF alert) never showed in the probe: add `feed` of the alerts RSS or an alerts listing to the record if one exists'
+- source_id: android-security-bulletin
+  reason: 'no registered source: source.android.com/docs/security/bulletin/asb-overview lists bulletins only to 2026-11-01 in this container and the December bulletin page was not reachable; EUVD rows of 2026-12-01 are the only trace, so the Android monthly bulletin and its exploited-in-the-wild statement are unchecked'
+- source_id: ncsc-nl-php2shell-tracker
+  reason: the tracker's newest row is 2026-11-18, two weeks stale; either maintainers paused or the list stopped being maintained
+- source_id: onapsis
+  reason: listing has no feed; article hrefs only appear in the raw listing (`url --direct https://onapsis.com/blog/` then grep href), extract of the listing returns text without links
+- source_id: shadowserver
+  reason: listing hrefs absent in extract and raw body (JS-rendered cards); WebSearch found nothing; the AI attack-framework scanning post could not be drilled
+fetch_failures: []
+dropped_leads:
+- lead: Wren:AM CVE-2026-142005 (EUVD-2026-141153, 2026-12-02 10:03)
+  reason: legacy JATO jato.clientSession deserialization in an OpenAM fork, fixed in 15.3.1, 9.8 unauthenticated; single EUVD record (vendor GHSA unreachable, not yet in OSV), no exploitation, EPSS 0.0, no Swiss or public-sector deployment evidence; reopen on exploitation or ForgeRock/Ping AM overlap
+- lead: JetBooking CVE-2026-3496 (EUVD exploited flag since 2026-11-25)
+  reason: EUVD flag only, no exploitation source named, not on KEV, 7.5 unauthenticated SQL injection with data read, niche commercial WordPress plugin, disclosed in March
+- lead: Spring Boot CVE-2026-59414 (spring.io initial report 2026-11-19; EUVD row 2026-12-02)
+  reason: 'EndpointRequest/PathRequest trailing-slash matcher gap, config-conditional, no exploitation, 13 days old; note for the composer: fixes 3.5.18, 3.4.19 and 2.7.36 are Enterprise Support Only, OSS fixes are 4.0.10 and 4.1.3'
+- lead: Red Hat OpenShift CVE-2026-140094 (TemplateInstance forged groups, 9.9)
+  reason: authenticated (default self-provisioner), Red Hat page dated 2026-11-30, scores preliminary, no errata listed, no exploitation
+- lead: Android December 2026 bulletin (EUVD rows of 2026-12-01, several 9.8)
+  reason: no exploited flag in EUVD and no KEV addition; the bulletin page itself was not reachable (index shows up to 2026-11-01; a constructed 2026-12-01 URL returned 404)
+- lead: Mirth Connect / Open Integration Engine / BridgeLink CVE-2026-128050 via CISA ICSMA-26-335-01 (2026-12-01)
+  reason: new-install default-admin-password precondition with exposed API, CISA's SSVC field reads E:N (no exploitation); earlier fire's drop reason still holds
+- lead: Cisco cisco-sa-nginx-nov-2026 v1.8 (2026-12-01) and cisco-sa-phpaftershell-nov-2026 v1.2 final (2026-12-01)
+  reason: fix-schedule and affected-row deltas only, no exploitation (Cisco knows of a public PoC for nginx, no malicious use); the nginx entry already tracks the Cisco table through its NX-OS, Catalyst Center and Finesse rows; the phpAfterShell advisory lists Expressway (fixed X15.5.23, December 2026), URWB and Unified Industrial Wireless (26.2.1b, 27.1.1) and Duo Access Gateway (3.3.0) but PHP rates CVE-2026-126714 as an unlikely risk
+- lead: Microsoft Visio CVE-2026-112732 (MSRC, 2026-11-24, 9.8)
+  reason: informational publication of a CVE addressed by the November updates and omitted from the release notes; Exploitation Less Likely, not exploited, not disclosed, preview pane not a vector, out of window
+- lead: WhatsApp/Telegram iOS update demands (SecurityWeek 2026-12-02)
+  reason: already in the DeadTag entry's 2026-12-02 development
+- lead: Veeam KB pages of 2026-12-01 (Backup for Microsoft 365 8.7.2.7, KubeVirt Proxy 2.0.0, Proxmox, oVirt, Scale, Morpheus, Xen, KubeVirt plug-ins)
+  reason: third-party dependency bumps only, no Veeam-code CVE
+source_ledger:
+- id: advisories-ncsc-nl
+  tier: essential
+  attempted: true
+  transport: probe + ncsc-nl recent 10
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: probe quiet; feed shows NCSC-2026-0529 Joomla (dropped, reopen condition unmet) and NCSC-2026-0514 Mitel [1.01], already in the 2026-11-18 Mitel entry
+- id: anssi-fr
+  tier: essential
+  attempted: true
+  transport: cert-fr avis-recent 30 + alerte feed + extract of AVI-1643/1644/1647/1650/1651
+  horizon_hours: 24
+  in_horizon_items: 5
+  returned: 0
+  note: Foxit, OpenOffice, Samba, XenServer routine; Shibboleth covered; Cisco 1644 is the 23-Nov nginx/PHP bundle; no new ALE since 2026-11-18
+- id: bsi-de
+  tier: essential
+  attempted: true
+  transport: probe (25 items) + bsi-csaf WID-SEC-2026-3892
+  horizon_hours: 24
+  in_horizon_items: 25
+  returned: 0
+  note: all 25 are distro, library or database updates; the Windows [kritisch] update tracks MSRC revisions, whose OData sweep shows no non-Mariner revision after 2026-11-24
+- id: cert-eu
+  tier: essential
+  attempted: true
+  transport: bridge:cert-eu recent 12
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest advisory 2026-022 of 2026-11-18 (nginx), covered
+- id: cert-pl
+  tier: essential
+  attempted: true
+  transport: probe + feed
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: MikroTik RouterOS SSH host key verification CVE-2026-67280, minor
+- id: cisa-advisories
+  tier: essential
+  attempted: true
+  transport: probe + bridge:cisa csaf-recent 8 + csaf of icsma-26-335-01/02 and icsa-26-335-01 + extract of the 2026-11-30 AOF alert
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 1
+  note: 'ICS rows: Mirth (dropped), DCMTK, WAGO; returned the 11-30 CISA alert as an update-of item (borderline) after a SecurityWeek lead'
+- id: cisa-kev
+  tier: essential
+  attempted: true
+  transport: bridge:cisa-kev
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: catalogue 2026.11.30 (1810 rows), newest dateAdded 2026-11-30; no addition since the 11:35Z fire
+- id: enisa-euvd
+  tier: essential
+  attempted: true
+  transport: bridge:enisa-euvd recent exploited + url --direct 9.0+ window 2026-12-01..02 (61 rows)
+  horizon_hours: 24
+  in_horizon_items: 61
+  returned: 1
+  note: 'exploited list has 8 rows, 7 covered (TYPO3, FreeSWITCH, Rejetto, Juniper, GeoServer x2, Drupal), JetBrains JetBooking dropped; 9.0+ rows triaged on titles: HPE COP covered, Wren:AM, Spring, OpenShift, ZITADEL, Gemini CLI dropped (see dropped_leads); USB2SHELL came from heise, EUVD used as corroboration'
+- id: ncsc-ch-security-hub
+  tier: essential
+  attempted: true
+  transport: bridge:ncsc-csh recent 25
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 13279 WP Rocket (2026-12-01, covered by the 2026-11-29 entry); no lastModified edits in window
+- id: ncsc-uk
+  tier: essential
+  attempted: true
+  transport: probe + feed
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 2026-12-01 PQC statement and AI offensive blog are S3 matter; nothing vulnerability-class
+- id: watchtowr
+  tier: essential
+  attempted: true
+  transport: probe (quiet)
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest item 2026-11-05
+- id: fortinet-psirt
+  tier: essential
+  attempted: true
+  transport: feed ir.xml 5
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest 2026-11-20 (nginx)
+- id: msrc-update-guide
+  tier: essential
+  attempted: true
+  transport: bridge:msrc recent/releases + OData revised sweep isMariner eq false since 2026-11-24
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: one non-Mariner revision (Visio CVE-2026-112732, informational, 2026-11-24); no Patch Tuesday in window (next 2026-12-08)
+- id: paloalto-psirt
+  tier: essential
+  attempted: true
+  transport: probe + feed
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: Java portfolio status of 2026-12-01 already cited
+- id: veeam-kb-security
+  tier: standard
+  attempted: true
+  transport: probe + extract kb4962, kb4880, kb4920
+  horizon_hours: 24
+  in_horizon_items: 8
+  returned: 0
+  note: all eight probe items are dependency-upgrade lists or release notes
+- id: onapsis
+  tier: standard
+  attempted: true
+  transport: extract listing + raw listing href + extract of two Onapsis pages
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 1
+  note: returned the CVE-2025-42884 deep dive as update-of; the 12-01 'Defending SAP' post is marketing
+- id: belden-psirt
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: newest PSIRT-9 of 2026-10-28
+- id: ncsc-nl-php2shell-tracker
+  tier: standard
+  attempted: true
+  transport: url raw changelog_software_list.md
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: newest row 2026-11-18
+- id: oracle-cpu
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: no Oracle alert since the November CSPU; next CPU 2027-01-19
+- id: seppmail-gateway-revision-history
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: newest is 15.1.2 of 2026-11-24, covered by the 2026-11-26 entry
+- id: shadowserver
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: AI attack-framework scanning post predates the lookback and backs the covered ARTEX entries
+- id: splunk-advisories
+  tier: standard
+  attempted: true
+  transport: extract (archive table)
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: newest SVD-2026-1113 (2026-11-20), nginx SVD-2026-1112 modified 2026-11-30 (third-party status)
+- id: synacktiv
+  tier: standard
+  attempted: true
+  transport: extract listing
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: undated listing of French research posts, no disclosure with a CVE in window
+- id: watchtowr-intelligence
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 155
+  in_horizon_items: 0
+  returned: 0
+  note: 'listing unchanged: 4HTTP2ROOT, NFS2ROOT, GeoServer, Idunno.AntiCsrf, Ruby2Shell, NGINX2root all covered'
+- id: apache-httpd-security
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 131
+  in_horizon_items: 0
+  returned: 0
+  note: newest release 2.4.71 of 2026-11-11, covered
+retro:
+  friction: WebSearch is near useless for dated December-2026 queries (it returns older material and says so), so discovery beyond the slice rested on the EUVD 9.0+ window query and the probe titles of non-slice records; I constructed two URLs from patterns (a cert.pl post and the Android December bulletin) and both 404ed, one burning reader credit, which the brief's no-guess rule should have stopped
+  cost: about 70 bridge fetches; the EUVD 9.0+ window pull (61 rows) and the Onapsis listing-to-article drill paid off (one strong update-of), the CERT-FR avis and Cisco advisory reads produced only drops
+  suggestion: add the CISA alerts listing (not only the advisories feed) to the cisa-advisories record or probe, because the 2026-11-30 AOF alert was invisible to the probe yet extract reads cisa.gov alert pages now; and add a rotation record for the Onapsis blog with an href-capable recipe, since its deep dives carry detection detail SAP's walled notes do not

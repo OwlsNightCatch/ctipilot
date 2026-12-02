@@ -1,0 +1,94 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 1,
+ "started_at": "2026-12-02T13:52:21Z",
+ "ended_at": "2026-12-02T14:00:24Z",
+ "duration_seconds": 483,
+ "verdict": "NEEDS_FIXES",
+ "truth": 5,
+ "editorial": 3,
+ "advisory": 5,
+ "claims_in_scope": 36,
+ "claims_checked": 36,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The Onapsis page's own JSON-LD says datePublished 2026-11-25T17:35:32+00:00 (dateModified and article:modified_time 2026-12-01T17:38:22+00:00) and its Timeline table reads '2026-11-25 | Release of this article to the general public'. 2026-12-01 is the modification stamp the extractor reported, 6 days after publication. Every '[Onapsis, 2026-12-01]' citation (body, Exposure, Detection, Defender takeaway, Update section) and sources[3].date carry the wrong date; use 2026-11-25. Rows affected: 3cc3c8c72b, f480310745, 9c4cecd435, 1b5dacdb25, 41d9635fb6, 259cd20c76, 627aedc7de, 668128cd64, 2ee09a7808, 352f927aac, f75702dd26. The run record note 'page dated 2026-12-01' misstates this too (2026-12-01 is the revision date).",
+   "entry": "2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev"
+  },
+  {
+   "code": "F3",
+   "summary": "Onapsis's key points say the flaw 'can be escalated to remote code execution (RCE) under specific circumstances', and its scoring section says the 10.0 vs 6.5 gap 'mainly reflects which gadgets are assumed to be available at runtime. That depends on the libraries present on the system and on any deserialization filtering' (Note 3660659 'blocks ... the RCE sink used in the proof of concept'). Its exploitation section reports attempts only ('Only one request was well-formed and reached the vulnerable code path'), no successful code execution. Title and headline state RCE unconditionally beside 'exploited', which reads as RCE exploited in the wild. Restore the bound (Onapsis demonstrated RCE, conditional on gadget availability and deserialization filtering) and say attempts observed.",
+   "entry": "2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Onapsis's compromise-assessment step reads 'check systems that were reachable and unpatched during CW45', and the entry's own Detection line says 'during calendar week 45'. 'Since early November' (read as continuously unpatched) would exclude portals exposed in CW45 (2026-11-02 to 11-08) and patched afterwards. Use the page's population wording.",
+   "entry": "2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The page prints only 'Published December 2026' (<time datetime=\"2026-12\">); 2026-12-02 is the extractor's file date, not a dateline. The GitHub repo history shows artex-intrusion/index.html added in commit 2026-12-01T21:15:32Z (merged 21:16:51Z), so 2026-12-01 is the likelier publication day. One day off, so advisory; consider citing the month-level date the page gives or 2026-12-01.",
+   "entry": "2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial"
+  },
+  {
+   "code": "F4",
+   "summary": "The cited page has an 'Indicators and detection content' section with a network-indicator table (IP addresses and a domain), plain bulk-import lists, user agents and file artifacts, besides the detection logic; its own text says sequence and velocity detections are 'likely to be more effective than relying on static indicators'. The entry's sourcing_note also says 'The report also publishes network indicators and detection rules', so the summary contradicts the body. Reword to 'favors sequence and velocity detections over static indicators'.",
+   "entry": "2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial"
+  },
+  {
+   "code": "F4",
+   "summary": "The report names Azure storage ('request a SAS token ... to Azure storage'; the entry's own body says 'SAS tokens for Azure storage'), Azure Monitor tables (StorageBlobLogs, ApiManagementGatewayLogs) and, in the indicator table, 'Scanning, Auth0 testing, Nuclei'. It names no vulnerable product or CVE. Reword to 'names no vulnerable product or CVE' and drop 'no identity or cloud product is named'; consider affected_products for the abused Azure services. Also contradicts the body in the same entry (check 6).",
+   "entry": "2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial"
+  },
+  {
+   "code": "F8",
+   "summary": "The Onapsis Detection list has a third telemetry class the entry drops: 'Also look for new files in web-accessible directories, for example under .../j2ee/cluster/apps/...' (server file-system check). The entry tells readers to check for web shells but omits the file-system telemetry that finds them. Add it to the Detection line.",
+   "entry": "2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev"
+  },
+  {
+   "code": "F8",
+   "summary": "The page's detection list has six classes; the entry carries three and drops two that map to behavior the body describes: converter and document-service probing ('Alert on file://, UNC, and internal addresses in URL parameters, and on server-side converters that make outbound requests') and volume and egress ('Alert on anomalous download volume per identity and key', for the 8.6 GB exfiltration). Add them to the Detection line.",
+   "entry": "2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary says more than the Update section: the section carries no detection pointers and nothing about priority, and 'The entry now carries ... and moves to high' is record-keeping narration in a reader-facing field (check 10d and 18). State only what the section states (mechanism, CVSS 10.0 vs 6.5, first exploitation attempts in CW45, Notes 3660969 and 3660659, compromise check).",
+   "entry": "2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) Ids are supported by described behavior (Nuclei scan, path guessing, password-grant sweep, new accounts via self-registration, administrator sign-in, bulk storage egress). The attacker-enrolled TOTP factor is ATT&CK's T1098.005 Device Registration ('register a device to an adversary-controlled account ... in a multifactor authentication system'), which is missing, and T1556.006 ('disable or modify MFA mechanisms') is the looser fit. The page's 'Stored documents were modified, 13 of them within 19 seconds' is T1565.001 Stored Data Manipulation, also unmapped.",
+   "entry": "2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial"
+  },
+  {
+   "code": "F11",
+   "summary": "A US financial-sector single-source incident with no Swiss nexus should say which ground earns its place (check 12); the entry never does. The run record gives it (store already shows ARTEX-class agentic tooling against Swiss cantonal authorities, entries/2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland.md; and new observables). One clause pointing at the transferable reset-to-MFA-enrolment chain would do; the entry should also consider listing that BACS entry in references[].",
+   "entry": "2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial"
+  },
+  {
+   "code": "F13",
+   "summary": "No cited page states independence. The CISA alert says only 'based on evidence of active exploitation' and does not name its basis; the Onapsis page says 'Subsequently, other reports of active exploitation have surfaced' before 'CISA added CVE-2025-42884 ... on November 20, 2026' and does not say whether CISA relied on Onapsis. ENISA's record only carries exploitedSince 2026-11-20. Drop 'independent' (say CISA lists it as exploited without describing the case, and Onapsis reports its own sensor sightings).",
+   "entry": "2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev"
+  },
+  {
+   "code": "F18",
+   "summary": "Restates the body's Detection line almost clause for clause (POSTs to the path with the JNDI properties, outbound connections from the AS Java server, child shells or curl/wget as <sid>adm). Check 17(b). Keep actions[0] (patch both notes, block the path), drop actions[1], or fold the compromise-check scope into one line.",
+   "entry": "2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev"
+  }
+ ],
+ "subagent_tokens": 168479,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 2,
+  "bridge_fetches": 11,
+  "urls_checked": 5,
+  "claims_in_scope": 36,
+  "claims_checked": 36
+ }
+}

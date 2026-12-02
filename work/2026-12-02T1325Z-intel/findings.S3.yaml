@@ -1,0 +1,197 @@
+domain: S3
+run_id: 2026-12-02T1325Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-02T13:26:42Z
+ended_at: 2026-12-02T13:40:25Z
+duration_seconds: 823
+self_telemetry: { webfetch_calls: 2, websearch_calls: 9, bridge_fetches: 45 }
+items:
+  - title: "Accenture APEX Labs: ARTEX-style intrusion at a US financial organisation chained password-reset takeover, own TOTP enrolment and an APIM-key-to-SAS storage path at machine speed"
+    sources:
+      - { url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/", publisher: "Accenture APEX Labs", date: "2026-12-02", role: "primary" }
+    discovery_trace: "first seen at: accenture-apex-labs, URL https://accenture.github.io/cyber-intelligence/ (listing, no dates) → primary (no pivot needed): Accenture APEX Labs report, URL https://accenture.github.io/cyber-intelligence/artex-intrusion/ (extract returns date 2026-12-02). Corroboration search WebSearch (\"Accenture APEX Labs ARTEX-style financial sector intrusion\") found no second source."
+    summary: |
+      Accenture APEX Labs published on 2026-12-02 a first-party incident-response report on an intrusion at a US-based financial-sector organisation. APEX dates the first malicious activity to 30 July 2026, four days after ARTEX was publicly released and before the earliest publicly documented malicious use, and found the case in October 2026 when an alert led to suspicious files, one of them shell-named, in cloud storage holding sensitive documents. APEX assesses with moderate confidence that ARTEX-derived or comparable agentic tooling supported portions of the intrusion, on the basis of the automated, iterative, high-velocity pattern and of the principal source IP later hosting a ScopeWeaver console, which APEX calls a multilingual standalone derivative of ARTEX; it did not see ARTEX-specific markers and could not establish when the operator began using the framework or for which stages.
+      Observed behaviour, in order: enumeration of the organisation's applications including user-acceptance-test services by path guessing and a Nuclei scan; a password-grant sweep against staff usernames that failed with thousands of failed logins; a switch to account-recovery abuse, where the first takeover set a password about five minutes after a reset ticket and a later administrator sequence about 0.9 seconds after the reset; thousands of requests enumerating MFA factors, enrolment of an attacker-controlled TOTP factor and sign-in as an administrator; accounts created through an open self-registration endpoint; traversal, SSRF-style and UNC-path probing of APIs and a document system, including repeated requests to a server-side HTML-to-PDF converter after a WAF blocked a local-file request; then an API Management subscription key used to request a SAS token and reach Azure storage, with small test writes, 13 documents modified within 19 seconds, .aspx and .html files with suspicious names uploaded, and about 8.6 GB across about 8,000 files leaving the environment. APEX states the evidence confirms the writes but does not establish that the uploaded files were executed as web shells.
+      APEX's detection concepts favour sequence and velocity over indicators: alert on reset request, password change within minutes, new MFA factor enrolment and a login from a source new to that user in that order; on one source requesting resets for several users or failing logins for many; on curl and other non-browser user agents at login, reset and MFA endpoints; on blob writes of active-content file types through SAS, anonymous or account-key access and bulk overwrites within seconds; on a single APIM subscription key with high call volume or many source IPs; and on converters that fetch file://, UNC or internal addresses. Its hardening list: single-use short-lived reset tokens bound to the requester and no MFA-factor enrolment on the strength of a reset alone, no public self-sign-up on internal and admin applications, rotating APIM keys with JWT validation and per-key rate limits, user-delegation SAS limited to one blob read-only with minutes-long validity, Shared Key authorisation disallowed, converters sandboxed with the metadata address blocked, and blob versioning, soft delete and immutability for critical documents. Single vendor source, a US victim and no Swiss or European victim named; the chain rests on ordinary identity and cloud weaknesses and is transferable to any tenant with self-service recovery, open registration or long-lived API keys.
+    claims:
+      - { text: "Accenture APEX Labs investigated an intrusion at a US-based financial-sector organisation whose behaviour matched published ARTEX tradecraft", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "Accenture APEX Labs investigated an intrusion at a US-based financial sector organization, where the threat actor’s behavior matched published ARTEX tradecraft." }
+      - { text: "APEX dates the first malicious activity to 30 July 2026, four days after ARTEX was publicly released", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "we observed malicious activity beginning on 30 July 2026" }
+      - { text: "The activity began four days after ARTEX was publicly released, before the earliest publicly documented malicious use in August", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "The activity began four days after ARTEX was publicly released" }
+      - { text: "APEX assesses ARTEX-derived or comparable agentic tooling supported portions of the intrusion", kind: assessment, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "APEX Labs assesses ARTEX-derived or comparable agentic tooling supported portions of the intrusion." }
+      - { text: "Moderate confidence rests on the automated, iterative, high-velocity pattern and the same source IP hosting a ScopeWeaver console", kind: assessment, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "We have moderate confidence in this judgment based on the automated, iterative, and high-velocity execution pattern of the campaign and the same principal source IP hosting a ScopeWeaver console." }
+      - { text: "APEX saw no ARTEX-specific markers such as the artex-enrich user agent or ArtexProbe naming", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "However, we did not observe ARTEX-specific markers" }
+      - { text: "First account takeover set a password about five minutes after the reset ticket; a later sequence took about 0.9 seconds", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "The first successful takeover took approximately five minutes from reset ticket to password establishment; a later sequence completed in approximately 0.9 seconds." }
+      - { text: "Attacker enumerated MFA factors, enrolled its own TOTP factor and signed in as an administrator", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "The attacker then enumerated MFA factors with thousands of requests and enrolled an attacker-controlled time-based one-time password (TOTP) factor, before signing in as an administrator." }
+      - { text: "Accounts were created through an open self-registration endpoint", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "Accounts created through a self-registration endpoint" }
+      - { text: "Access path ran from an APIM subscription key to a SAS token to Azure storage", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "The access path ran from an API Management (APIM) subscription key, which the attacker used to request a SAS token, to Azure storage." }
+      - { text: "13 stored documents were modified within 19 seconds", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "Stored documents were modified, 13 of them within 19 seconds" }
+      - { text: "About 8.6 GB across about 8,000 files left the environment", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "Approximately 8.6 GB of data across approximately 8,000 files then left the environment" }
+      - { text: "Evidence confirms the writes of shell-named files but does not establish they were executed as web shells", kind: fact, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "The available evidence confirms successful writes but does not, by itself, establish that those files were executed as web shells." }
+      - { text: "Detection concept: alert on the ordered reset, password change, new MFA factor and login from a new source", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "Alert when a password reset request, a password change within minutes, a new MFA factor enrollment, and a successful login from a source new to that user occur in order." }
+      - { text: "Detection concept: alert on active-content blob writes through SAS, anonymous or account-key access", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "Alert on blob writes of .aspx, .html, and similar file types through SAS, anonymous, or account-key access" }
+      - { text: "Detection concept: one APIM subscription key with high call volume or many source IPs", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "In API Management, alert when a single subscription key shows high call volume or many source IP addresses in a short window." }
+      - { text: "Hardening: do not let a password reset enable enrolment of a new MFA factor", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "do not let a password reset enable enrollment of a new MFA factor" }
+      - { text: "Hardening: issue only single-blob read-only user-delegation SAS with minutes-long validity", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "issue only user delegation SAS tokens limited to one blob, read-only, with minutes-long validity" }
+      - { text: "ARTEX adds no new techniques; it chains known ones in bursts of 2-25 seconds", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "ARTEX adds no new techniques; rather, it chains known ones in bursts of 2–25 seconds" }
+      - { text: "An exposed ARTEX or ScopeWeaver console is a watchlist lead, not proof of compromise", kind: claim, owner: "Accenture APEX Labs",
+          source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/",
+          passage: "An exposed ARTEX or ScopeWeaver console is a lead for a watchlist, not proof of compromise" }
+    evidence:
+      - { quote: "The first successful takeover took approximately five minutes from reset ticket to password establishment; a later sequence completed in approximately 0.9 seconds.",
+          attribution: "Accenture APEX Labs", source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/" }
+      - { quote: "However, we did not observe ARTEX-specific markers",
+          attribution: "Accenture APEX Labs", source_url: "https://accenture.github.io/cyber-intelligence/artex-intrusion/" }
+    region_nexus: "United States (victim); no Swiss or European victim named. Transferable to Swiss public-sector Azure and identity deployments, and adjacent to the covered BACS count of AI-agent attacks on Swiss institutions."
+    primary_sector_nexus: "indirect"
+    sector: "financial-services (victim); transferable to public-sector"
+    cves: []
+    techniques: [T1110.003, T1078.004, T1098.005, T1530, T1595.002, T1090]
+    affected_products: ["Azure API Management", "Azure Storage (SAS tokens)", "customer identity and account-recovery workflow (product not named)"]
+    entity_keys: ["tool:artex", "product:azure-api-management", "product:microsoft-azure"]
+    new_entities:
+      - { key: "tool:scopeweaver", type: tool, name: "ScopeWeaver", aliases: [],
+          summary: "Multilingual standalone derivative of the ARTEX agentic penetration-testing and C2 platform; Accenture APEX Labs found a ScopeWeaver login console with the username ARTEX prefilled on the principal source IP of a financial-sector intrusion (Accenture APEX Labs, 2026-12-02)." }
+      - { key: "incident:us-financial-organisation-artex-style-intrusion-2026-07", type: incident, name: "US financial-sector ARTEX-style intrusion (Accenture APEX Labs case)", aliases: [],
+          summary: "Intrusion at an unnamed US financial-sector organisation, first activity 2026-07-30, investigated by Accenture APEX Labs in October 2026: account-recovery abuse, attacker TOTP enrolment, APIM key to SAS token to Azure storage, about 8.6 GB exfiltrated; APEX assesses ARTEX-derived or comparable tooling with moderate confidence." }
+    relation_suggestions:
+      - { subject: "tool:scopeweaver", object: "tool:artex", basis: "ScopeWeaver console is described as a multilingual, standalone derivative of ARTEX (Accenture APEX Labs, 2026-12-02)" }
+      - { subject: "incident:us-financial-organisation-artex-style-intrusion-2026-07", object: "tool:artex", basis: "APEX assesses with moderate confidence that ARTEX-derived or comparable agentic tooling supported portions of the intrusion, without ARTEX-specific markers (Accenture APEX Labs, 2026-12-02)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "First-party IR report by a telemetry-holding vendor with sequence-based detections, but single source, a US victim with no Swiss nexus, and the attribution is hedged (moderate confidence, no ARTEX markers). It earns a place only as a transferable identity-and-cloud chain on the standing ARTEX/AI-agent theme the constituency tracks (BACS counts ten attacks on Swiss institutions, six on cantonal authorities)."
+    extended_notes: |
+      Placement: the store carries ARTEX in the 2026-10-22 ARTEX entry (10 records), a distinct-incident precedent in the Kudelski insurer entry (2026-11-28) and the Barracuda entry (2026-11-18). This case has its own victim and mechanics (reset-to-TOTP chain, APIM key to SAS), so a separate incident entry with references to the ARTEX entry follows that precedent; the fallback is an `update` on the ARTEX entry citing the 30 July start date (before the earliest public malicious use) and the ScopeWeaver derivative.
+      Overlaps with covered content: the Okta/Okta Verify self-registration action and Wiz's numeric intent-ID pivot already sit on the ARTEX entry; the APEX report adds the account-recovery-to-MFA-enrolment sequence with timings and the APIM-to-SAS path, and publishes sequence detections rather than ARTEX markers. The report's own IOC and Suricata/KQL sections are not carried here (no IOCs, no rule code).
+      Benign lookalikes the source supports: curl-class user agents and bulk blob writes occur in legitimate automation, which is why APEX says the scripted-client signal is weak alone and strong only in combination with the reset-to-enrolment ordering and a source new to the user.
+      No post-patch angle applies (no CVE). Post-compromise re-baseline per APEX: reset credentials, remove unknown factors, revoke sessions and refresh tokens for every affected account, review accounts created through self-registration since the first activity.
+
+  - title: "iPhone exploit-kit warnings: Telegram and WhatsApp name no iOS threshold; Apple's current builds and its DarkSword fix statement give the patch baseline"
+    sources:
+      - { url: "https://support.apple.com/en-us/100100", publisher: "Apple Support (security releases)", date: "2026-12-02", role: "primary" }
+      - { url: "https://support.apple.com/en-us/126793", publisher: "Apple Support (iOS 18.7.7 security content)", date: "2026-04-01", role: "primary" }
+      - { url: "https://www.malwarebytes.com/blog/mobile/2026/12/whatsapp-will-block-vulnerable-iphones-unless-you-update-ios", publisher: "Malwarebytes Labs", date: "2026-12-02", role: "corroborating" }
+      - { url: "https://www.securityweek.com/telegram-whatsapp-urge-users-to-immediately-update-older-iphones/", publisher: "SecurityWeek", date: "2026-12-02", role: "corroborating" }
+    discovery_trace: "first seen at: securityweek, URL https://www.securityweek.com/telegram-whatsapp-urge-users-to-immediately-update-older-iphones/ and malwarebytes, URL https://www.malwarebytes.com/blog/mobile/2026/12/whatsapp-will-block-vulnerable-iphones-unless-you-update-ios (both probe items) → pivot: SecurityWeek link to the Apple iOS 18.7.7 advisory → primary: Apple Support, URL https://support.apple.com/en-us/126793 and the security-releases index, URL https://support.apple.com/en-us/100100. The WhatsApp notice itself is already cited by the covered DeadTag entry (2026-12-02T0355Z fire)."
+    summary: |
+      Delta on the covered DeadTag entry (2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits), which already carries WhatsApp's help-centre notice. SecurityWeek and Malwarebytes (both 2026-12-02) add that neither Telegram nor WhatsApp has shared details of the observed malicious activity and that WhatsApp has published no version cutoff, so the threshold for a vulnerable iOS version is undefined by the two platforms; Malwarebytes dates Telegram's earlier warning to 27 November. The fix baseline comes from Apple, not the platforms: Apple's security-releases index lists iOS 27.2.1 as the latest release for iPhone 11 and later and iOS 18.7.12 for iPhone XS, XS Max and XR, both dated 9 November 2026, and its iOS 18.7.7 note states that the fixes associated with the DarkSword exploit first shipped in 2025. SecurityWeek says patches for the DarkSword flaws were included in iOS 26.3.1 and 18.7.6, which does not match Apple's wording on 18.7.7 and was not confirmed on an Apple page this run; Coruna's fixed builds were not checked. Open question for the entry: devices that are not on Apple's current-release lists have no current build to update to, and WhatsApp says it may eventually lock out devices that cannot update.
+    claims:
+      - { text: "Apple lists iOS 27.2.1 as the latest iOS and iPadOS release", kind: fact, owner: "Apple Support",
+          source_url: "https://support.apple.com/en-us/100100",
+          passage: "The latest version of iOS and iPadOS is 27.2.1." }
+      - { text: "Apple's 9 November 2026 release row for iOS 18.7.12 covers iPhone XS, XS Max, XR and iPad 7th generation", kind: fact, owner: "Apple Support",
+          source_url: "https://support.apple.com/en-us/100100",
+          passage: "iPhone XS, iPhone XS Max, iPhone XR, iPad 7th generation | 09 Nov 2026" }
+      - { text: "Apple's 9 November 2026 release row for iOS 27.2.1 covers iPhone 11 and later", kind: fact, owner: "Apple Support",
+          source_url: "https://support.apple.com/en-us/100100",
+          passage: "iPhone 11 and later, iPad Pro 12.9-inch 4th generation and later, iPad Pro 11-inch 2nd generation and later, iPad Air 4th generation and later, iPad 9th generation and later, and iPad mini 6th generation and later | 09 Nov 2026" }
+      - { text: "Apple says the fixes associated with the DarkSword exploit first shipped in 2025", kind: fact, owner: "Apple Support",
+          source_url: "https://support.apple.com/en-us/126793",
+          passage: "The fixes associated with the DarkSword exploit first shipped in 2025." }
+      - { text: "WhatsApp has listed no specific iOS version cutoffs", kind: fact, owner: "Malwarebytes Labs",
+          source_url: "https://www.malwarebytes.com/blog/mobile/2026/12/whatsapp-will-block-vulnerable-iphones-unless-you-update-ios",
+          passage: "WhatsApp hasn’t listed specific version cutoffs in its announcement." }
+      - { text: "WhatsApp will require every user on a vulnerable iOS version to update, even without signs of an attack", kind: claim, owner: "Malwarebytes Labs",
+          source_url: "https://www.malwarebytes.com/blog/mobile/2026/12/whatsapp-will-block-vulnerable-iphones-unless-you-update-ios",
+          passage: "Over the coming weeks, everyone on a vulnerable iOS version will have to update to keep using WhatsApp, even if the company has found no signs of an attack." }
+      - { text: "Neither Telegram nor WhatsApp has shared details of the observed malicious activity", kind: fact, owner: "SecurityWeek",
+          source_url: "https://www.securityweek.com/telegram-whatsapp-urge-users-to-immediately-update-older-iphones/",
+          passage: "Neither Telegram nor WhatsApp has shared details on the observed malicious activity" }
+      - { text: "SecurityWeek says DarkSword patches shipped in iOS 26.3.1 and 18.7.6", kind: claim, owner: "SecurityWeek",
+          source_url: "https://www.securityweek.com/telegram-whatsapp-urge-users-to-immediately-update-older-iphones/",
+          passage: "for the DarkSword flaws were included in iOS versions 26.3.1 and 18.7.6" }
+    evidence: []
+    region_nexus: "global; iPhones are widely used in Swiss federal, cantonal and communal administrations, and DeadTag and OptimJack reporting already names Swiss exposure (University of Basel widget)."
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1189, T1203]
+    affected_products: ["Apple iOS", "WhatsApp", "Telegram"]
+    entity_keys: ["campaign:deadtag", "tool:coruna", "tool:darksword", "product:apple-ios", "product:whatsapp"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits"
+    borderline: true
+    borderline_reason: "The covered entry already carries WhatsApp's notice; the new facts are Apple's patch baseline and the platforms' lack of any stated threshold, a small but patch-relevant delta for iPhone fleets. A conflict between SecurityWeek (18.7.6) and Apple's 18.7.7 wording is unresolved, so the entry should state Apple's wording only."
+    extended_notes: |
+      Not checked this run: which iOS builds fix the Coruna chain (iOS 13 to 17.2.1 range per Report URI) and whether the DeadTag-served modified DarkSword variant targets the same six flaws Apple fixed in 2025; both need Apple's own security notes or Report URI's follow-up. Telegram CEO's 27 November statement exists only as an X post relayed by SecurityWeek and Malwarebytes, so it is not used as a claim.
+
+watchlist_sweep: { duty: none }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: accenture-apex-labs, reason: "Listing at https://accenture.github.io/cyber-intelligence/ is server-rendered with titles but no dates and not date-sorted; the dated recipe is `extract <report URL>` per report (artex-intrusion 2026-12-02, apt43-dimshost 2026-11-02, ai-agents-stolen-source-code 2026-09-02). First item from this source since promotion as candidate: it now counts toward the three-run promotion rule once published." }
+  - { source_id: blackpoint-cyber, reason: "recipe change: `extract https://blackpointcyber.com/blog/` now returns only the navigation menu (no post list); `url --direct https://blackpointcyber.com/blog/` returns the cards with post hrefs but no dates, newest first (CompassOne feature card, then ROMULUS CNCMachineRMS 2026-11-18, adversary-in-the-middle, Java4Shell, CVE SITREP October, Threat Pulse 72); read the date from `extract <post URL>`." }
+  - { source_id: cyderes-howler-cell, reason: "recipe change: `extract https://www.cyderes.com/howler-cell` returns only the page chrome and leadership bios; `url --direct https://www.cyderes.com/howler-cell` carries a card grid (`<div class=\"card\"` with `post-heading` anchor and `date_conta` date, newest first: Java4Shell on Windows 2026-11-20, tcherber 2026-11-17, SignDrop 2026-11-12)." }
+  - { source_id: binarly-blog, reason: "extract printed `served via jina` this fire (reader credit rotated on 402s); the free route that works is `url --direct https://www.binarly.io/blog` (632 kB Next.js HTML, newest publishDate 2026-11-03). Newest post is the Zyxel GS1900 zero-day of 2026-11-02, nothing since." }
+  - { source_id: trellix, reason: "extract of https://www.trellix.com/blogs/ was served via jina and `url --direct` timed out; the listing is stale (newest card 2026-10-15) while the monthly CyberThreat Report November 2026 is dated 2026-11-04 at /advanced-research-center/threat-reports/november-2026/ (Published Time 2026-11-04), so the listing cannot show new reports; check the threat-reports path for the December edition." }
+  - { source_id: air-security, reason: "`url https://www.air.security/blog` raw HTML shows a date only for the hero card (TrojanPony, November 26, 2026); the other post cards carry no date in the listing HTML, so per-post `extract` is needed for dates." }
+  - { source_id: push-security, reason: "WebFetch of the blog reads dated titles (newest research post 2026-11-24, tech-support-scam detections; 2026-12-01 posts are a thought piece and a product guide); the listing is not date-sorted (a 2026-09-29 post sits above two 2026-12-01 posts) and the 100k-character window cuts the page." }
+  - { source_id: securityweek, reason: "claimed_by S2 for the Canada thread (cyber.gc.ca statement). URL the other agent may lack: https://www.securityweek.com/canada-confirms-government-data-stolen-in-cyberattack-as-carney-warns-of-ai-threat/ (AP, 2026-12-02: about 125,000 documents taken from the foreign ministry's online export-permit system, discovered 2026-11-25, about 4,600 people and organisations notified, attackers unidentified, the minister cites similar incidents in Europe and the US). No technique, vector or tool is named." }
+fetch_failures: []
+source_ledger:
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 24, in_horizon_items: 2, returned: 0, note: "CyberStrikeAI ISP item is the Microsoft 2026-12-01 report already covered by 2026-12-02/microsoft-ai-assisted-linux-intrusions-isp-cyberstrikeai (duplicate, read in full: no delta); Android Advanced Protection features dropped on title (product feature news)" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 24, in_horizon_items: 13, returned: 0, note: "7 ransomware leak-site reposts (Costco, Zhangjiagang, Sicoma OMG, Canadian Music Centre, Master Chemical, ANGLER, J. V*) dropped, leak-site claims with no victim confirmation and no Swiss nexus; The DGA of NeksMiner read (bin.re Advent of DGAs day 1, cryptominer DGA, no constituency or detection hook beyond reversing); Comet/Perplexity privacy, SOCRadar, CrowdStrike and Arctic Wolf marketing dropped on title" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 24, in_horizon_items: 2, returned: 1, note: "WhatsApp iOS block post read; folded into the DeadTag update-of item with Apple primaries; Comet/Perplexity privacy dropped on title" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 24, in_horizon_items: 1, returned: 0, note: "TZRat read: a rewrite of the ESET Android report (Romania and UAE, distribution unknown, self-ADB over loopback via Accessibility); the 2026-12-02T1135Z fire already dropped the Infosecurity TZRat item, no Swiss or public-sector nexus, no new source for reopening" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 24, in_horizon_items: 3, returned: 1, note: "Telegram/WhatsApp iPhone item used as a source of the DeadTag update-of; Canada government data theft read in full, claimed_by: S2, no technique (see coverage_gaps), EC and UK DWP already handled in the store; Proliance Surgeons and Omni Insurance breaches dropped on title (US healthcare and insurance)" }
+  - { id: push-security, tier: standard, attempted: true, transport: "webfetch", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "newest research posts 2026-11-24 (tech-support scams) and 2026-11-23 (GoodGuys AiTM) are before the 168 h lookback; 2026-12-01 posts are an opinion piece and a product guide" }
+  - { id: air-security, tier: candidate, attempted: true, transport: "url (raw HTML)", horizon_hours: 155, in_horizon_items: 1, returned: 0, note: "newest post TrojanPony 2026-11-26, already dropped by earlier fires; a WebSearch for new TrojanPony reporting or a constituency deployment found nothing, so the reopen condition did not trigger" }
+  - { id: binarly-blog, tier: candidate, attempted: true, transport: "extract + url --direct", horizon_hours: 155, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-02 (Zyxel GS1900 zero-day)" }
+  - { id: blackpoint-cyber, tier: standard, attempted: true, transport: "url --direct + extract per post", horizon_hours: 155, in_horizon_items: 0, returned: 0, note: "newest research post is ROMULUS CNCMachineRMS dated 2026-11-18, before the lookback" }
+  - { id: blick-ch, tier: standard, attempted: true, transport: "webfetch (feed)", horizon_hours: 155, in_horizon_items: 20, returned: 0, note: "WebFetch of the RSS read 20 items from 2026-12-01 16:00 to 2026-12-02 12:17 UTC, none on cyber, IT or data incidents (crime, accidents, the Neuhausen counter-terror raid)" }
+  - { id: cyderes-howler-cell, tier: candidate, attempted: true, transport: "url --direct", horizon_hours: 155, in_horizon_items: 0, returned: 0, note: "newest card Java4Shell on Windows 2026-11-20" }
+  - { id: dream-research, tier: standard, attempted: true, transport: "extract", horizon_hours: 155, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-22 (AI-powered attacks require AI-powered defense, product positioning); newest research 2026-11-16 (Mustang Panda, Philippines)" }
+  - { id: swarmcha-se, tier: candidate, attempted: true, transport: "url --direct", horizon_hours: 155, in_horizon_items: 0, returned: 0, note: "newest post 2026-10-14" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract (jina fallback)", horizon_hours: 155, in_horizon_items: 0, returned: 0, note: "listing stale (newest 2026-10-15); November CyberThreat Report 2026-11-04 is outside the lookback, no December edition yet" }
+  - { id: accenture-apex-labs, tier: candidate, attempted: true, transport: "extract", horizon_hours: 135, in_horizon_items: 1, returned: 1, note: "artex-intrusion report dated 2026-12-02 returned; the MiCollab report (2026-11-26) is already cited by the Mitel entry, APT43 DimsHost 2026-11-02 and AI agents/stolen source code 2026-09-02 are outside the lookback" }
+discovery_notes:
+  reopen_checks: "Volant Manticore (WebSearch): no result for the name, no European public-sector victim found. Group-IB MadApe: only the 2026-10-29 Group-IB listing found (Microsoft device-code phishing kit, mobile-focused), no new trigger; no Swiss or constituency tie in a source. TrojanPony: no new reporting, no constituency deployment. INCEPTION/Okta, SentinelLABS BLA and Zscaler IoT/OT: no new in-window source surfaced in the S3 feeds."
+  annual_reports: "No annual or periodic report landed in the window: Google Cloud Cybersecurity Forecast 2027 (2026-11-12) and Fortinet Predictions 2027 (2026-11-18) are forecasts outside the window, the Trellix November CyberThreat Report is 2026-11-04, and ESET's H2 2026 Threat Report is not out yet (H1 was 2026-07-08, per a search snippet). No `ANNUAL REPORT` flag."
+  empty_questions: "Attribution shifts from telemetry-holding labs: none in window beyond the hedged ARTEX assessment above. New clusters: none. Malware analyses with detection-relevant behaviour: TZRat (ESET, Romania and UAE, via Security Affairs) judged below the bar by the earlier fire and again here."
+retro:
+  friction: "Rotation records without a feed (blackpoint, cyderes, binarly, trellix, air, accenture) each needed a different trick for dated listings: extract often returns only navigation or a stale cache, raw HTML via `url --direct` has the cards but dates only sometimes; six records for one real item. The planner's probe covers feeds only, so these six cost about 25 fetches."
+  cost: "Most calls went to confirming that rotation listings were quiet (zero items from 10 of 15 records); the one real item (Accenture ARTEX report) came from the least-promising record, a candidate whose listing carries no dates."
+  suggestion: "Give the planner a dated-listing probe for the six feedless rotation records (a per-source href-plus-date regex or sitemap lastmod, as already used for swarmcha) so quiet ones are skipped like feed records; evidence: this fire spent about 25 fetches on listings that all returned nothing inside the lookback except one."
