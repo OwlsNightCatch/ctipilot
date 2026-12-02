@@ -939,10 +939,16 @@ def _jina_fetch(target_url: str, *, fmt: str | None = None,
         if k not in _JINA_DEAD_KEYS and _jina_dead_key_id(k) not in _dead_ids
     ]
     if not creds:
-        # Every configured key is inside its dead-key TTL. Re-probe the full
-        # pool rather than dropping straight to the anonymous tier: a topped-up
-        # key must never be locked out by a stale cache entry.
-        creds = list(_jina_keys())
+        # Every configured key is inside its dead-key TTL. Keys that already
+        # answered 401/402 IN THIS PROCESS are not re-probed again (a feed or
+        # listing sweep used to re-burn one request per dead key per page,
+        # v4.26). Keys known dead only from the on-disk cache get ONE re-probe
+        # per invocation, rotating through the pool by clock, so a topped-up
+        # key is found again within a few invocations instead of being locked
+        # out for the TTL.
+        pool = [k for k in _jina_keys() if k not in _JINA_DEAD_KEYS]
+        if pool:
+            creds = [pool[int(time.time() // 60) % len(pool)]]
     creds.append(None)
     failures: list[str] = []
     for key in creds:
@@ -1915,6 +1921,68 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
            "count": len(items), "items": items}
     if direct_err:
         out["direct_error"] = direct_err
+    return out
+
+
+# ── Google News search (local / regional press, v4.26) ───────
+#
+# Swiss cantonal and communal incidents surface first in local press (nau.ch,
+# regional dailies, RTS / RSI) that no CTI feed carries. Google News exposes a
+# keyword search as RSS: `gl=CH` + `ceid=CH:<lang>` scopes it to Swiss
+# editions and `when:Nd` to the window. Item links are news.google.com
+# redirects (the newer `AU_yq...` ids cannot be decoded offline), so they are
+# discovery pointers only: the result carries the publisher name and site, and
+# the agent finds the article on the publisher (WebSearch of the title with
+# `site:`), then reads and cites THAT URL. Never cite a news.google.com link.
+
+def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
+                count: int = 20, country: str = "CH") -> dict[str, Any]:
+    results: list[dict[str, str]] = []
+    errors: dict[str, str] = {}
+    seen: set[str] = set()
+    for lang in [x.strip() for x in langs.split(",") if x.strip()]:
+        q = f"{query} when:{int(days)}d"
+        # `:` stays literal: the endpoint answers 503 to an escaped `when%3A`
+        url = ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
+            {"q": q, "hl": lang, "gl": country, "ceid": f"{country}:{lang}"}, safe=":"))
+        root = None
+        for attempt in (1, 2):
+            try:
+                body = fetch_text(url, accept="application/rss+xml, application/xml, */*;q=0.5")
+                root = _ET.fromstring(body)
+                break
+            except Exception as e:  # noqa: BLE001 — one language failing is not fatal
+                errors[lang] = str(e)[:140]
+                if attempt == 1:
+                    time.sleep(2)
+        if root is None:
+            continue
+        errors.pop(lang, None)
+        for it in root.iter("item"):
+            src = it.find("source")
+            publisher = (src.text or "").strip() if src is not None else ""
+            site = (src.get("url") or "").strip() if src is not None else ""
+            title = (it.findtext("title") or "").strip()
+            if publisher and title.endswith(" - " + publisher):
+                title = title[: -len(" - " + publisher)].strip()
+            key = (title.lower(), site)
+            if key in seen:
+                continue
+            seen.add(key)
+            results.append({"title": title, "publisher": publisher, "publisher_site": site,
+                            "published": (it.findtext("pubDate") or "").strip(), "lang": lang,
+                            "pointer": (it.findtext("link") or "").strip()})
+    results = _newest_first(results, max(1, int(count)))
+    out: dict[str, Any] = {
+        "source": "news.google.com", "query": query, "country": country, "days": days,
+        "count": len(results), "items": results,
+        "note": "pointer links are Google redirects: find the article on publisher_site "
+                "and cite that URL, never the pointer",
+    }
+    if errors:
+        out["errors"] = errors
+    if not results and errors and len(errors) == len([x for x in langs.split(",") if x.strip()]):
+        raise RuntimeError(f"news-search unreadable for every language: {errors}")
     return out
 
 
@@ -3099,6 +3167,15 @@ def main(argv: list[str]) -> int:
     p_feed.add_argument("feed_url", help="full feed URL, e.g. https://thedfirreport.com/feed/")
     p_feed.add_argument("count", type=int, nargs="?", default=20)
 
+    p_news = sub.add_parser("news-search", help="Google News keyword search scoped to one country's "
+                            "editions (default CH, de/fr/it) — discovery pointers for local press; "
+                            "cite the publisher's article, never the pointer")
+    p_news.add_argument("query", help='e.g. "Cyberangriff Gemeinde" or "cyberattaque commune"')
+    p_news.add_argument("--langs", default="de,fr,it")
+    p_news.add_argument("--days", type=int, default=7)
+    p_news.add_argument("--count", type=int, default=20)
+    p_news.add_argument("--country", default="CH")
+
     # Microsoft MSRC Update Guide (SPA-backed by public CVRF + SUG OData APIs)
     p_msrc = sub.add_parser("msrc", help="Microsoft MSRC Update Guide — SPA backed by anonymous CVRF + SUG OData APIs")
     msrc_sub = p_msrc.add_subparsers(dest="msrc_cmd", required=True)
@@ -3282,6 +3359,11 @@ def main(argv: list[str]) -> int:
                 json.dump(sec_edgar_8k(args.start, args.end, args.item),
                           sys.stdout, indent=2)
                 sys.stdout.write("\n")
+            return 0
+        if args.cmd == "news-search":
+            json.dump(news_search(args.query, args.langs, args.days, args.count, args.country),
+                      sys.stdout, indent=2, ensure_ascii=False)
+            sys.stdout.write("\n")
             return 0
         if args.cmd == "feed":
             json.dump(feed_recent(args.feed_url, args.count), sys.stdout, indent=2)

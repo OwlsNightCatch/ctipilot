@@ -90,8 +90,10 @@ Legend: [x] done and committed, [~] written but not tested/committed, [ ] open.
       ids (4.5 MB / 147k lines → 248 KB / 372 lines; ~20k-line churn per fire
       gone); merge_state uses the same serializer. Prompt must switch the
       fire to `--if-older-than 20` plus `--only` for touched sources.
-- [ ] `fetch_source.py`: jina 402 short-circuit per process; `news-search`
-      (Google News RSS gl=CH) recipe.
+- [x] `fetch_source.py`: keys dead in this process are never re-probed (only
+      disk-cached dead keys get one rotating re-probe per invocation);
+      `news-search QUERY [--langs de,fr,it --days N]` Google News recipe
+      (pointers only, cite the publisher article) + test_fetch_source_news.py.
 - [ ] Spawn-prompt persistence: prompt rule (work/<run-id>/spawn.<name>.md).
 
 ### W2 Verifier loop redesign (prompt + agent + tools)
