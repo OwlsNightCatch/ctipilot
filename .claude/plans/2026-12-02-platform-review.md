@@ -201,9 +201,9 @@ Decided design:
 - [x] Phase 2
 - [x] Phase 3
 - [x] Phase 4
-- [ ] Phase 5
-- [ ] Phase 5.5
-- [ ] Phase 5.7
+- [x] Phase 5
+- [x] Phase 5.5
+- [x] Phase 5.7
 - [ ] Phase 6 / 7
 - [ ] Quality gates / Output / META
 - [ ] cti-research.md

@@ -1,4 +1,4 @@
-<!-- Coverage backlog — the queue of verified-but-unpublished items (contract: prompts/cti-run.md Phase 0 step 5b).
+<!-- Coverage backlog — the queue of verified-but-unpublished items (contract: prompts/cti-run.md Phase 0 step 6).
      Any fire that researched and verified an in-scope item but could not publish it (watchdog cut, overtaken-run
      stand-down, abandoned sub-agent, wall-clock cut of an audit) appends ONE row under ## Open: surfaced date · run id ·
      item · why it clears the gate · primary source · event date. Rows are exempt from the recency gate; every later fire

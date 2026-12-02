@@ -375,7 +375,7 @@ history. These remain:
   luck.
 - [`state/coverage_backlog.md`](../state/coverage_backlog.md): the queue of
   verified-but-unpublished items (an overtaken fire's findings, a held
-  leak-site claim) that every fire re-gates in Phase 0 step 5b; rows are
+  leak-site claim) that every fire re-gates in Phase 0 step 6; rows are
   published, struck with a reason, or held on a named, dated condition.
 - [`state/legacy_review.json`](../state/legacy_review.json): the legacy
   re-verification queue `tools/legacy_review.py` keeps for the v2-migrated

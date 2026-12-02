@@ -323,7 +323,7 @@ def main() -> int:
 def _persist(run_id: str | None, report: str, force: bool = False) -> None:
     """Write the report to work/<run-id>/kev-window.txt.
 
-    The artefact requirement in `prompts/cti-run.md` Phase 0 step 6b was purely
+    The artefact requirement in `prompts/cti-run.md` Phase 0 step 8 (step 6b before v4.26) was purely
     attentional through v4.9 — it asked the fire to `tee` the output — and two
     consecutive audit windows (2026-08-30 → 09-06 and 09-06 → 09-13) found that
     not one fire of fourteen ever wrote the file, even while most discharged the

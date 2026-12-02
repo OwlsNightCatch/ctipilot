@@ -44,7 +44,7 @@ every update section. The content store on disk and each entry's raw
 mono-separator style; the operator wants it gone from the product, not just
 from the chrome. Rewriting 1200+ stored entries is impossible under the
 one-entry-per-finding lifecycle, so the fix is at render, with
-`prompts/cti-run.md` § Style rules keeping new entries clean at the source.
+`prompts/cti-run.md` § Style and output discipline keeping new entries clean at the source.
 
 **How to apply:** never type one into `site/build.py`, `config/branding.yaml`,
 the CSS or the JS — the build will fail. Related: [[design-system]],
