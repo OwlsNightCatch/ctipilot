@@ -1,0 +1,65 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 1,
+ "started_at": "2026-12-02T12:22:39Z",
+ "ended_at": "2026-12-02T12:31:41Z",
+ "duration_seconds": 542,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 0,
+ "advisory": 5,
+ "claims_in_scope": 73,
+ "claims_checked": 73,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "actions[0] drops NCSC-NL's hedge. The CSAF record (https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json) says \"signalen dat kwaadwillenden er mogelijk in geslaagd zijn om ook systemen die reeds upgedate zijn te compromitteren\" (signals that attackers may have succeeded in also compromising already-updated systems), and that it is not yet known whether the same or other unfixed flaws are involved. The headline, summary, body and section all keep the \"may\"; the action states it as signals that updated systems were compromised. Fix: \"reports signals that updated systems may also have been compromised\".",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "Mitel: the action says NCSC-NL reports signals that updated systems may also have been compromised, as the CSAF record words it."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The same wording sits in the main-analysis USI sentence (claim 63900bfffc) and the 2026-12-02 section (claim d0b3998ac2). SRF (https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme) quotes: \"Wir konnten anhand der Systemprotokolle überprüfen, wie der Zugriff auf alle Dateien gleichzeitig und sehr schnell erfolgte. Der Hacker hat zudem sehr deutliche Spuren in unseren Systemen hinterlassen, indem er Formulare verändert hat.\" The logs are the source for the fast, simultaneous access; the altered forms are separate traces in the systems, not stated as log content. In the Detection line this decides which telemetry a responder reads for which sign. Fix: say the logs showed the access and that altered forms were a further trace.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS: the Lugano sentence now says the system logs showed simultaneous, very fast access to all files and that the attacker also left clear traces by altering forms, in the body, the Detection line and the 2026-12-02 section."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) Uncited premise that forged messages need no IdP authentication. The advisory says only that the attacker is unauthenticated and that forged messages can \"appear to come from any trusted Identity Provider\". The FAQ (https://shibboleth.atlassian.net/wiki/x/JgDHXgE) points the other way: \"while you can prevent the 'new' issuance of material needed for the attack to work, that doesn't mean there aren't older messages in the hands of attackers already\", so the attack may rest on material an IdP once issued, and a forged session could then match an older IdP event. No cited page states the premise or that the signal reliably appears. Drop the sentence or word it as the entry's untested inference without 'follows from the mechanism'.",
+   "entry": "2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the",
+   "remediation_applied": "Shibboleth: the sentence about sessions with no matching authentication event at the Identity Provider is removed from Detection."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) Cited to the FAQ, which gives the endpoint paths but no such hunt. For the SOAP paths the discriminator does not follow: the FAQ's own IdP section lists SOAP among the bindings an IdP uses to send logout messages to SPs (shibboleth.OutgoingSAML2SLOBindings: POST, Artifact, SOAP), so legitimate IdP back-channel traffic reaches /SLO/SOAP and similar paths from clients that are not ECP clients. The ECP-only filter fits the Triage line; the SOAP clause would flag normal logout traffic. Restrict the hunt to the ECP path or name the IdP caveat.",
+   "entry": "2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the",
+   "remediation_applied": "Shibboleth: the hunt now names only the ECP endpoint path, since SOAP endpoints also carry normal Identity Provider logout traffic."
+  },
+  {
+   "code": "F11",
+   "summary": "Routine incident with no vector, actor or behaviour beyond the impact: the floor is two narrative sentences, the constituency ground and a short takeaway. The takeaway runs three sentences and relays consumer account-reset instructions in its last sentence. The sourcing_note also describes pCloud's statement that the copy 'cannot be read with currently available decryption capabilities', which the body no longer carries (heise has it). Advisory: trim the takeaway to the decision and align the sourcing_note with the body.",
+   "entry": "2026-12-02/pcloud-pass-intrusion-attackers-gained-access-to-an-encrypte",
+   "remediation_applied": "pCloud: the takeaway is shortened to the two decisions its sources support, and the sourcing note drops the sentence about a pCloud statement the body no longer carries."
+  },
+  {
+   "code": "F11",
+   "summary": "The summary was corrected to attribute the counts to SRF relaying BACS, but the title and headline lead with BACS and give the ten, the six and 'three successful' with no source named. The sourcing_note says BACS's page carries no count and that 'three successful' is Netzwoche's sum of SRF's per-sector figures (SRF itself prints no total). Advisory: add 'per SRF' to the title and headline so a reader does not take them for BACS's own published count.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS: title and headline now say per SRF for the ten-institution counts."
+  }
+ ],
+ "subagent_tokens": 281504,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 2,
+  "bridge_fetches": 14,
+  "urls_checked": 24,
+  "claims_in_scope": 73,
+  "claims_checked": 73
+ }
+}

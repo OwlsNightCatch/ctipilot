@@ -1,0 +1,1055 @@
+domain: S1
+run_id: 2026-12-02T1135Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: '2026-12-02T11:37:39Z'
+ended_at: '2026-12-02T11:56:52Z'
+duration_seconds: 1153
+self_telemetry:
+  webfetch_calls: 2
+  websearch_calls: 11
+  bridge_fetches: 100
+items:
+- title: 'Shibboleth Service Provider: critical OpenSAML flaw lets an unauthenticated attacker forge SAML sessions through the default ECP endpoint (OpenSAML-C 3.3.2, SP 3.6.1)'
+  sources:
+  - url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+    publisher: Shibboleth Consortium (Service Provider Security Advisory)
+    date: '2026-11-30'
+    role: primary
+  - url: https://shibboleth.atlassian.net/wiki/x/JgDHXgE
+    publisher: Shibboleth Consortium wiki (advisory FAQ and mitigations)
+    date: '2026-11-30'
+    role: primary
+  - url: https://shibboleth.net/community/advisories/secadv_20261130a.txt
+    publisher: Shibboleth Consortium (second advisory, ODBC SQL injection)
+    date: '2026-11-30'
+    role: corroborating
+  - url: https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1648/
+    publisher: CERT-FR (CERTFR-2026-AVI-1648)
+    date: '2026-12-01'
+    role: corroborating
+  - url: https://help.switch.ch/aai/guides/sp/
+    publisher: SWITCH (AAI Shibboleth SP deployment guide)
+    date: '2026-11-30'
+    role: context
+  discovery_trace: 'first seen at: anssi-fr, URL https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1648/ (cert-fr avis-recent 25) -> primary: Shibboleth Consortium advisory, URL https://shibboleth.net/community/advisories/secadv_20261130.txt -> vendor FAQ, URL https://shibboleth.atlassian.net/wiki/x/JgDHXgE ; second advisory URL https://shibboleth.net/community/advisories/secadv_20261130a.txt ; nexus context: SWITCH AAI guide URL https://help.switch.ch/aai/guides/sp/'
+  summary: 'The Shibboleth Consortium published a Service Provider advisory dated 30 November 2026 that it rates critical: a combination of OpenSAML C++ message processing and Service Provider security features leaves the SP open to forged SAML assertions that it accepts to establish a session, and under the right conditions the forged messages can appear to come from any trusted Identity Provider and carry any data the attacker wants, which defeats the access control in front of every resource the SP protects. The vendor says the vector is the SAML 2 Enhanced Client/Proxy (ECP) endpoint, which is enabled by default; a similar bug in the SOAP endpoints is of much less value (forged logout requests, typically). The fix is OpenSAML-C 3.3.2, shipped in Service Provider 3.6.1 on Windows; on RPM systems the libsaml13 package is the one that carries the fix, and updating the shibboleth package alone does not fix it (vendor FAQ). Without patching, the vendor''s mitigation is to disable the ECP/PAOS
+    binding (and the SOAP bindings) in protocols.xml, or the explicit endpoint elements in older shibboleth2.xml files, and to check that /Shibboleth.sso/SAML2/ECP now returns an error. The vendor does not state exploitation and has no CVE id in the advisory or in CERT-FR''s relay; it says evidence of abuse can usually be seen in web access logs and that it is holding back the detail for a short time. Rotating an IdP''s signing key is the vendor''s only defence against forged material attackers may already hold, and the vendor calls that impractical at scale. A second same-day advisory fixes further SQL injection in the ODBC StorageService plugin (shipped mainly in Windows builds) in SP 3.6.1, moderate to high only for deployments that use that plugin. Swiss relevance is indirect and not source-stated for any body: SWITCH''s AAI guide describes the Shibboleth SP as the component that protects web services operated in the AAI. RPM-based end-of-life platforms (Red Hat 6 and 7) get no updated
+    package, so the mitigation is the only route there.'
+  claims:
+  - text: Shibboleth rates the OpenSAML/SP flaw critical; an unauthenticated attacker can forge sessions with any content
+    kind: claim
+    owner: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+    passage: unauthenticated attacker to forge sessions containing any
+  - text: The vector is the SAML 2 ECP endpoint, enabled by default
+    kind: fact
+    owner: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+    passage: (ECP) endpoint, which is enabled by default. There is a similar
+  - text: Forged messages can appear to come from any trusted IdP
+    kind: claim
+    owner: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+    passage: Under the right conditions, the forged messages can appear to come
+  - text: Fixed by OpenSAML library 3.3.2, in SP 3.6.1 on Windows
+    kind: fact
+    owner: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+    passage: Update to V3.3.2 (or later) of the OpenSAML library, which is now
+  - text: The SP 3.6.1 release is the Windows packaging of the fix
+    kind: fact
+    owner: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+    passage: release of the Service Provider software on Windows.
+  - text: Vendor mitigation is to disable or block inbound ECP
+    kind: fact
+    owner: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+    passage: may be mitigated primarily by disabling/blocking inbound support
+  - text: Updating only the shibboleth RPM does not fix it; libsaml13 must be updated
+    kind: fact
+    owner: Shibboleth Consortium wiki
+    source_url: https://shibboleth.atlassian.net/wiki/x/JgDHXgE
+    passage: Updating “shibboleth” alone is not going to fix the issue, and the log output will reflect that.
+  - text: Vendor says the ECP/PAOS endpoint is the one to disable and most deployments do not use it
+    kind: claim
+    owner: Shibboleth Consortium wiki
+    source_url: https://shibboleth.atlassian.net/wiki/x/JgDHXgE
+    passage: The ECP/PAOS endpoint is the important one to disable, and most do not use that feature.
+  - text: Vendor holds back exploitation-evidence detail, which it says shows in web access logs
+    kind: claim
+    owner: Shibboleth Consortium wiki
+    source_url: https://shibboleth.atlassian.net/wiki/x/JgDHXgE
+    passage: We believe there is evidence that can usually be seen in web access logs but are holding off on publishiing that detail until a short bit of time has passed to allow for people to protect their systems.
+  - text: Changing the IdP signing key is the only defence against older attack material already held
+    kind: claim
+    owner: Shibboleth Consortium wiki
+    source_url: https://shibboleth.atlassian.net/wiki/x/JgDHXgE
+    passage: Changing an IdP’s signing key is the only real defense against that, and that is not a practical step in most cases at scale.
+  - text: Patched state shows as OpenSAML-C 3.3.2 in the shibd startup log
+    kind: fact
+    owner: Shibboleth Consortium wiki
+    source_url: https://shibboleth.atlassian.net/wiki/x/JgDHXgE
+    passage: OpenSAML-C 3.3.2, Shibboleth 3.6.1
+  - text: 'Second advisory: further SQL injection in the ODBC StorageService, fixed in SP 3.6.1'
+    kind: fact
+    owner: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130a.txt
+    passage: Update to V3.6.1 (or later) of the Shibboleth Service Provider,
+  - text: CERT-FR lists Shibboleth SP versions before 3.6.1 as affected
+    kind: fact
+    owner: CERT-FR
+    source_url: https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1648/
+    passage: Shibboleth Service Provider versions antérieures à 3.6.1
+  - text: SWITCH documents the Shibboleth SP as protecting web services operated in the AAI
+    kind: fact
+    owner: SWITCH
+    source_url: https://help.switch.ch/aai/guides/sp/
+    passage: to protect web services operated in the AAI.
+  evidence:
+  - quote: This is a *critical* vulnerability and MUST be patched or mitigated
+    attribution: Shibboleth Consortium
+    source_url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+  - quote: The ECP/PAOS endpoint is the important one to disable, and most do not use that feature.
+    attribution: Shibboleth Consortium wiki
+    source_url: https://shibboleth.atlassian.net/wiki/x/JgDHXgE
+  region_nexus: 'indirect: SWITCH''s AAI guide documents the Shibboleth SP as the SP for AAI-protected web services; no Swiss victim, no Swiss body named'
+  primary_sector_nexus: indirect (federated SSO in front of public-sector and higher-education web applications)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1190
+  - T1606.002
+  affected_products:
+  - Shibboleth Service Provider
+  - OpenSAML C++ library
+  entity_keys: []
+  new_entities:
+  - key: product:shibboleth-service-provider
+    type: product
+    name: Shibboleth Service Provider
+    aliases:
+    - Shibboleth SP
+    - shibd
+    - OpenSAML-C
+    summary: SAML service provider daemon and web-server module of the Shibboleth Consortium, built on the OpenSAML C++ library (Shibboleth Consortium advisories, 2026-11-30).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: new
+  late: true
+  extended_notes: 'Timing: the vendor advisory is dated 2026-11-30 and CERT-FR''s avis is listed under 2026-12-01, so the primary sits just outside a strict 24 h horizon (no publication time is stated in the advisory); no store entry or earlier S1 record names Shibboleth or OpenSAML (coverage_lookup entity and URL checks returned NO MATCH), so it is flagged late. No CVE id appears in the vendor advisory or CERT-FR''s avis. The vendor says exploitation evidence exists in web access logs but withholds the pattern for now, so a follow-up with that detail is likely within days (reopen condition). Exposure check for defenders: shibd''s startup log line lists the OpenSAML-C version; an SP showing OpenSAML-C older than 3.3.2 is exposed unless the ECP binding was removed from protocols.xml. Detection concept (inferred from the mechanism and the vendor''s pointer to web logs, not a vendor-published pattern): web access log requests to the SP''s ECP and SOAP endpoint paths (/Shibboleth.sso/SAML2/ECP,
+    /SLO/SOAP, /NIM/SOAP, /Artifact/SOAP) from clients that are not the expected ECP clients or IdP, and application sessions that have no matching authentication event at the IdP. Benign lookalike: genuine ECP use by non-browser clients that an organisation configured on purpose (the vendor says most deployments do not use ECP). Post-patch compromise check: patching does not revoke sessions or material already forged; review sessions created through the ECP path before the patch and consider the IdP signing-key rotation the vendor describes where an SP could not be patched promptly. Earlier, separate OpenSAML-C advisory of March 2025 (HTTP-POST-SimpleSign, CVE-2025-31335) is a different flaw; it was seen only in a search snippet and is not used as a source.'
+- title: 'Mitel MiCollab MISA-2026-0012: NCSC-NL raises its advisory to High/High, says updated systems may also be compromised, cause unknown'
+  sources:
+  - url: https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json
+    publisher: NCSC-NL (advisory NCSC-2026-0514, CSAF record, version 1.0.1)
+    date: '2026-12-01'
+    role: primary
+  - url: https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012
+    publisher: Mitel PSIRT (MISA-2026-0012, revision 2.0 of 2026-11-24, re-read 2026-12-02)
+    date: '2026-11-24'
+    role: corroborating
+  discovery_trace: 'first seen at: advisories-ncsc-nl, URL https://advisories.ncsc.nl/rss/advisories (ncsc-nl recent 20, item NCSC-2026-0514 revised 2026-12-01) -> primary: NCSC-NL CSAF record, URL https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json -> vendor advisory re-read for any newer revision, URL https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012'
+  summary: 'NCSC-NL revised its MiCollab advisory NCSC-2026-0514 on 2026-12-01 (version 1.0.1) and raised it to High likelihood and High damage; the revision note says active exploitation of CVE-2026-133323 has been observed and that the offered security updates may not be sufficient. In its text NCSC-NL says it is receiving signals that attackers may also have compromised systems that were already updated, and that it is not yet known whether this happens through the same flaws or through other zero-day flaws that remain unfixed. This is a separate claim from the covered entry''s statement that patching does not evict an intruder who got in before the patch: NCSC-NL points at possible compromise of patched systems. NCSC-NL names no actor, victim count or technique, so the claim is an assessment from signals, not a confirmed second vulnerability. Mitel''s advisory is unchanged at revision 2.0 of 2026-11-24 and says nothing about patched systems; restricting external access to the AWV component
+    remains its documented mitigation for those who cannot patch in time. The covered entry''s last update (2026-11-27) carries Accenture APEX Labs'' pre-advisory exploitation and the CISA listing but not this NCSC-NL escalation.'
+  claims:
+  - text: NCSC-NL escalated the advisory to High/High on 2026-12-01 citing observed exploitation of CVE-2026-133323 and possibly insufficient updates
+    kind: claim
+    owner: NCSC-NL
+    source_url: https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json
+    passage: 'Opgeschaald naar High/High: Actief misbruik CVE-2026-133323 waargenomen, geboden security updates mogelijk niet voldoende.'
+  - text: NCSC-NL states active exploitation of at least CVE-2026-133323 is known
+    kind: claim
+    owner: NCSC-NL
+    source_url: https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json
+    passage: Inmiddels is er actief misbruik bekend van in elk geval CVE-2026-133323
+  - text: NCSC-NL receives signals that already-updated systems may have been compromised
+    kind: claim
+    owner: NCSC-NL
+    source_url: https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json
+    passage: signalen dat kwaadwillenden er mogelijk in geslaagd zijn om ook systemen die reeds upgedate zijn te compromitteren
+  - text: NCSC-NL says it is not known whether the same or other unpatched zero-day flaws are used
+    kind: assessment
+    owner: NCSC-NL
+    source_url: https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json
+    passage: Momenteel is nog onbekend of dit plaatsvindt middels misbruik van dezelfde of andere zero-day kwetsbaarheden die nog niet verholpen zijn
+  - text: Mitel's advisory is at revision 2.0, last updated 2026-11-24
+    kind: fact
+    owner: Mitel PSIRT
+    source_url: https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012
+    passage: 'Last Updated: 2026-11-24'
+  - text: Mitel's documented mitigation is restricting external access to the AWV component
+    kind: fact
+    owner: Mitel PSIRT
+    source_url: https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012
+    passage: the risk may be mitigated by restricting external access to the AWV component.
+  evidence:
+  - quote: signalen dat kwaadwillenden er mogelijk in geslaagd zijn om ook systemen die reeds upgedate zijn te compromitteren
+    attribution: NCSC-NL
+    source_url: https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json
+  - quote: 'Opgeschaald naar High/High: Actief misbruik CVE-2026-133323 waargenomen, geboden security updates mogelijk niet voldoende.'
+    attribution: NCSC-NL
+    source_url: https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json
+  region_nexus: NCSC-NL (Netherlands) is the issuing authority; Mitel MiCollab is the product of the covered entry; no Swiss deployment stated
+  primary_sector_nexus: indirect (unified-communications platform used by public administrations; covered entry has the exposure detail)
+  sector: public-sector
+  cves:
+  - CVE-2026-133323
+  techniques:
+  - T1190
+  affected_products:
+  - Mitel MiCollab
+  entity_keys:
+  - product:mitel-micollab
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: MEDIUM
+  novelty: update-of:2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection
+  extended_notes: 'The 2026-12-02T0355Z fire listed ''NCSC-NL''s Mitel MiCollab escalation (corroboration only)'' among its drops; reading the CSAF record, the escalation carries a claim the covered entry does not hold: possible compromise of already-updated systems and an open question whether other unpatched flaws are involved. Treat it as a claim and an assessment by NCSC-NL on signals it does not detail, single source (national CERT carve-out). Reopen on a Mitel revision, a CISA or other CERT statement naming a further flaw, or details from NCSC-NL. For defenders the practical consequence is hunting on patched MiCollab servers too (web shells and new accounts reachable from the AWV component, outbound connections from the server) rather than treating the patch as closure; this extends, and does not replace, the covered entry''s forensic-image-first guidance.'
+- title: Movable Type mt-wizard.cgi OS command injection (CVE-2026-125615) exploited per Six Apart; 9.3.2, 9.0.12, 8.8.8 fix it, EOL versions need the file deleted
+  sources:
+  - url: https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html
+    publisher: Six Apart Ltd. (Japanese release notice, vendor)
+    date: '2026-12-01'
+    role: primary
+  - url: https://movabletype.org/news/2026/12/mt-932-released.html
+    publisher: Six Apart Ltd. (movabletype.org release notice)
+    date: '2026-12-01'
+    role: primary
+  - url: https://www.jpcert.or.jp/english/at/2026/at260036.html
+    publisher: JPCERT/CC (JPCERT-AT-2026-0036)
+    date: '2026-12-01'
+    role: corroborating
+  - url: https://jvn.jp/en/jp/JVN73624238/
+    publisher: JVN (JVN#73624238, CNA-linked record)
+    date: '2026-12-01'
+    role: corroborating
+  discovery_trace: 'first seen at: jpcert, URL https://www.jpcert.or.jp/english/rss/jpcert-en.rdf (feed 6) -> JPCERT/CC alert, URL https://www.jpcert.or.jp/english/at/2026/at260036.html -> primary: Six Apart notice, URL https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html and https://movabletype.org/news/2026/12/mt-932-released.html -> JVN record, URL https://jvn.jp/en/jp/JVN73624238/'
+  summary: 'Six Apart released Movable Type 9.3.2, 9.0.12 and 8.8.8 (and Premium 9.3.2, 9.0.12, 2.20) on 2026-12-01 to fix an OS command injection in the installation wizard script mt-wizard.cgi, reachable by a crafted request; the Japanese notice says the company has already observed attacks, and JPCERT/CC and JVN repeat that statement. JVN gives CVSS 4.0 9.3 and CVSS 3.0 9.8 with network vector and no privileges required. Affected are Movable Type 9.3.1 and earlier, 9.0.11 and earlier, 8.8.7 and earlier and Premium 9.3.1, 9.0.11 and 2.19 and earlier; the vendor says every unpatched version from 3.3 onward is affected, including end-of-life lines that get no fix. Six Apart''s workaround for versions that cannot be upgraded is deleting mt-wizard.cgi, which is needed only during first installation; the cloud edition was fixed on 2026-12-01 and Six Apart re-released a cloud build that day after rolling back a configuration change that broke some functions. No exploitation detail, victim or
+    actor is published and the CVE is not on CISA KEV as of the catalogue released 2026-11-30. Swiss deployment is unknown: Movable Type is a Japanese-origin CMS and no source ties it to Swiss public bodies.'
+  claims:
+  - text: Six Apart says it has already observed attacks exploiting CVE-2026-125615
+    kind: claim
+    owner: Six Apart Ltd.
+    source_url: https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html
+    passage: 今回修正を行なった脆弱性（CVE-2026-125615）は深刻な脆弱性であり、当社ではすでに攻撃を観測しています。
+  - text: JPCERT/CC relays that Six Apart reports observed attacks
+    kind: claim
+    owner: JPCERT/CC
+    source_url: https://www.jpcert.or.jp/english/at/2026/at260036.html
+    passage: According to Six Apart Ltd., attacks exploiting this vulnerability have been observed.
+  - text: JVN records the same developer statement
+    kind: claim
+    owner: JVN
+    source_url: https://jvn.jp/en/jp/JVN73624238/
+    passage: The developer states that attacks exploiting this vulnerability have been observed.
+  - text: The flaw is an OS command injection in the installation wizard mt-wizard.cgi via a malicious or malformed request
+    kind: fact
+    owner: Six Apart Ltd.
+    source_url: https://movabletype.org/news/2026/12/mt-932-released.html
+    passage: A vulnerability was found in the installation wizard (mt-wizard.cgi) that could allow arbitrary OS commands to be executed by sending a malicious or malformed request (MTC-31923 / CVE-2026-125615).
+  - text: CVSS 4.0 9.3 and CVSS 3.0 9.8, network vector, no privileges
+    kind: fact
+    owner: JVN
+    source_url: https://jvn.jp/en/jp/JVN73624238/
+    passage: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N Base Score 9.3
+  - text: 'Workaround for versions that cannot upgrade: remove mt-wizard.cgi'
+    kind: fact
+    owner: Six Apart Ltd.
+    source_url: https://movabletype.org/news/2026/12/mt-932-released.html
+    passage: Remove mt-wizard.cgi from your server.
+  - text: Fixed releases are 9.3.2, 9.0.12 and 8.8.8
+    kind: fact
+    owner: Six Apart Ltd.
+    source_url: https://movabletype.org/news/2026/12/mt-932-released.html
+    passage: Movable Type 8.8.8
+  - text: Affected versions are 9.3.1, 9.0.11, 8.8.7 and earlier
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://www.jpcert.or.jp/english/at/2026/at260036.html
+    passage: Movable Type 9.0.11 and earlier (9.0.x series, including Advanced)
+  - text: All unpatched versions from 3.3 onward, including unsupported ones, are affected
+    kind: claim
+    owner: JPCERT/CC
+    source_url: https://www.jpcert.or.jp/english/at/2026/at260036.html
+    passage: all unpatched versions of Movable Type from version 3.3 onward,including versions that are no longer supported, are affected by this vulnerability.
+  evidence:
+  - quote: 今回修正を行なった脆弱性（CVE-2026-125615）は深刻な脆弱性であり、当社ではすでに攻撃を観測しています。
+    attribution: Six Apart Ltd. (Japanese release notice)
+    source_url: https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html
+  - quote: According to Six Apart Ltd., attacks exploiting this vulnerability have been observed.
+    attribution: JPCERT/CC
+    source_url: https://www.jpcert.or.jp/english/at/2026/at260036.html
+  region_nexus: global; Japanese vendor, JPCERT/CC alert; no Swiss deployment or victim stated
+  primary_sector_nexus: unknown (public-facing CMS; no sector statement)
+  sector: cross-sector
+  cves:
+  - CVE-2026-125615
+  techniques:
+  - T1190
+  - T1059
+  affected_products:
+  - Movable Type
+  - Movable Type Advanced
+  - Movable Type Premium
+  entity_keys: []
+  new_entities:
+  - key: product:six-apart-movable-type
+    type: product
+    name: Movable Type
+    aliases:
+    - Movable Type Advanced
+    - Movable Type Premium
+    - Six Apart Movable Type
+    summary: Six Apart's Perl-based content management system, with Software, Advanced, Premium and Cloud editions (Six Apart, 2026-12-01).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: vendor-confirmed exploitation of a pre-auth-class RCE (CVSS 9.3/9.8) with a one-line workaround, but no source ties Movable Type to a Swiss or European public body and no exploitation detail is published; include only if the main agent judges an exploited internet-facing CMS RCE enough on its own, as it did for the Joomla Events Booking entry
+  extended_notes: 'Exposure check: a Movable Type install is exposed when mt-wizard.cgi still exists under the CMS directory and is web-reachable; the file is only needed for first installation. Detection concept: web access log requests to mt-wizard.cgi on an installation that is long past setup (legitimate hits occur only during first installation), followed by shell children of the web-server or CGI process. No post-patch compromise guidance from the vendor; assume a pre-patch window on any internet-facing install since the vendor says attacks were seen before release.'
+- title: 'EDocman 4.3 (Joomla): guest document overwrite exploited before the fix, plus three unauthenticated SQL injections; every version below 4.3 affected'
+  sources:
+  - url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    publisher: mySites.guru (Phil E Taylor, discloser of 16 of the 17 CVEs)
+    date: '2026-12-01'
+    role: primary
+  - url: https://joomdonation.com/forum/edocman/83181-edocman-4-3-released---important-security-update.html
+    publisher: JoomDonation (EDocman vendor forum announcement)
+    date: '2026-12-01'
+    role: corroborating
+  - url: https://mysites.guru/vulnerabilities/CVE-2026-133349/
+    publisher: mySites.guru vulnerability record for CVE-2026-133349 (relays Joomla CNA record)
+    date: '2026-12-01'
+    role: corroborating
+  discovery_trace: 'first seen at: mysites-guru, URL https://mysites.guru/rss.xml (probe item 2026-12-01 EDocman 4.3) -> primary: mySites.guru disclosure, URL https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/ -> vendor announcement, URL https://joomdonation.com/forum/edocman/83181-edocman-4-3-released---important-security-update.html -> CVE record page, URL https://mysites.guru/vulnerabilities/CVE-2026-133349/'
+  summary: 'JoomDonation released EDocman 4.3, the Joomla document and download manager (com_edocman), on 2026-12-01 as an important security update; the vendor says older versions are affected, and mySites.guru, which found and reported most of the issues, says every version below 4.3 should be treated as affected. The Joomla CNA published 17 CVE records the same day. The one with an in-the-wild signal is CVE-2026-133349, a front-end save task with no login, token or permission check that lets a guest create documents and overwrite the file behind an existing one (CVSS 4.0 8.7 with the attacked exploit-maturity flag); mySites.guru says Tim Davis of Cybersalt, who found it, saw it used in the logs of two different servers before any fix existed, and that EDocman accepts only an allowlist of upload types, so it is not a direct way to run code. Three SQL injections need no login: in the mass-download task (CVE-2026-133348), in a documents list view''s sort order (CVE-2026-136336) and in the
+    Title Slider module when published (CVE-2026-136337), each giving read access to the site database including user accounts and password hashes. Other fixes include protected files served without the password or licence check, a backend SQL import that let an Administrator become Super User, an open mail relay in the share-document feature, an AI-service API key written to a log file under the web root (upgrading does not delete the old log), and stored script injection through a document''s details. The exploitation claim comes from one researcher''s log observation relayed by mySites.guru and the CNA flag, not from the vendor, whose announcement does not mention exploitation. No Swiss deployment is stated.'
+  claims:
+  - text: 'mySites.guru: the guest overwrite was seen in use on two servers before any fix existed'
+    kind: claim
+    owner: mySites.guru (Tim Davis of Cybersalt)
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    passage: Tim Davis saw it used in the logs of two different servers before any fix existed.
+  - text: EDocman 4.3 is the fixed version; every version below 4.3 should be treated as affected
+    kind: fact
+    owner: mySites.guru
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    passage: Every EDocman version below 4.3 should be treated as affected.
+  - text: The Joomla CNA published 17 CVE records, eight scored High at 8.2 to 8.7
+    kind: fact
+    owner: mySites.guru
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    passage: The Joomla CNA has published 17 CVE records for these issues, eight of them scored High at 8.2 to 8.7
+  - text: A guest could create documents and overwrite existing ones, seen in use before a fix existed
+    kind: claim
+    owner: mySites.guru
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    passage: A guest could create documents and overwrite existing ones. This was seen in use on two servers before a fix existed
+  - text: 'Two unauthenticated SQL injections need no login: mass download and a user documents list view'
+    kind: claim
+    owner: mySites.guru
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    passage: Two SQL injections needed no login, one in mass download and one in a user documents list view.
+  - text: The vendor says the release addresses security issues in older EDocman versions
+    kind: fact
+    owner: JoomDonation
+    source_url: https://joomdonation.com/forum/edocman/83181-edocman-4-3-released---important-security-update.html
+    passage: This release addresses multiple reported security issues affecting older Edocman versions
+  - text: The CVE record page says the overwrite was seen exploited in the wild before the fix
+    kind: claim
+    owner: mySites.guru
+    source_url: https://mysites.guru/vulnerabilities/CVE-2026-133349/
+    passage: a guest document create and overwrite (found by Tim Davis of Cybersalt and seen exploited in the wild before the fix)
+  - text: Unauthenticated SQL injection in mass download reads the whole site database including password hashes
+    kind: claim
+    owner: mySites.guru
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    passage: No login is needed. An attacker can read the whole site database, including Joomla user accounts and password hashes.
+  - text: Upgrading does not delete an old log file holding the AI service key
+    kind: fact
+    owner: mySites.guru
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+    passage: Upgrading does not delete an old log file, so see the steps further down.
+  evidence:
+  - quote: Tim Davis saw it used in the logs of two different servers before any fix existed.
+    attribution: mySites.guru
+    source_url: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+  region_nexus: global Joomla extension; no Swiss deployment stated
+  primary_sector_nexus: unknown (document-download extension on Joomla sites; Joomla is used by public bodies)
+  sector: cross-sector
+  cves:
+  - CVE-2026-133349
+  - CVE-2026-133348
+  - CVE-2026-136336
+  - CVE-2026-136337
+  techniques:
+  - T1190
+  - T1565.001
+  affected_products:
+  - EDocman (Joomla extension, com_edocman)
+  entity_keys: []
+  new_entities:
+  - key: product:joomdonation-edocman
+    type: product
+    name: EDocman
+    aliases:
+    - com_edocman
+    - Edocman
+    summary: JoomDonation (Ossolution) document and download manager extension for Joomla (JoomDonation, 2026-12-01).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: exploited-before-fix and unauthenticated database read on a niche Joomla extension, same class as the published Joomla Events Booking entry (2026-11-29); exploitation rests on one researcher's logs via mySites.guru plus the CNA flag, the vendor says nothing about it, and no constituency deployment is known. The 2026-11-30 fire dropped ChronoForms 8 on the ground of no exploitation, which EDocman does not share
+  extended_notes: 'Exposure check: Joomla sites with com_edocman installed below 4.3 (Extensions, Manage). Post-update checks named by the disclosure: look through documents for any you did not create or whose file changed, review the Super Users group, delete components/com_edocman/log.txt and rotate the Gemini API key if the AI summariser was used. Detection concept: web access log requests to the front-end save and mass-download tasks of com_edocman from unauthenticated clients, and documents whose stored file hash or timestamp changed without an editor session. The disclosure publishes no request details and no proof of concept while sites update.'
+- title: 'Apache Struts 7.5.0 and 6.13.0: ten bulletins S2-079 to S2-088, headed by an Important path-based access-control bypass (S2-086) and a Bean Validation expression flaw; fixes only on 6.13.0 and 7.5.0'
+  sources:
+  - url: https://struts.apache.org/announce-2026
+    publisher: Apache Struts project (Announcements 2026)
+    date: '2026-11-30'
+    role: primary
+  - url: https://cwiki.apache.org/confluence/display/WW/S2-086
+    publisher: Apache Struts project (security bulletin S2-086)
+    date: '2026-11-30'
+    role: primary
+  - url: https://cwiki.apache.org/confluence/display/WW/S2-081
+    publisher: Apache Struts project (security bulletin S2-081)
+    date: '2026-11-30'
+    role: primary
+  - url: https://cyber.gc.ca/en/alerts-advisories/apache-struts-security-advisory-av26-1218
+    publisher: Canadian Centre for Cyber Security (AV26-1218)
+    date: '2026-12-01'
+    role: corroborating
+  discovery_trace: 'first seen at: cccs-alerts, URL https://cyber.gc.ca/en/alerts-advisories/apache-struts-security-advisory-av26-1218 (probe item 2026-12-01) -> primary: Struts announcements, URL https://struts.apache.org/announce-2026 -> bulletins, URL https://cwiki.apache.org/confluence/display/WW/S2-086 and https://cwiki.apache.org/confluence/display/WW/S2-081'
+  summary: 'The Apache Struts project published ten security bulletins on 2026-11-30 (S2-079 to S2-088, CVE-2026-133636 to CVE-2026-133644 and CVE-2026-133649) fixed in Struts 7.5.0 and 6.13.0; the Canadian Cyber Centre lists Struts up to 2.5.33, 6.12.0 and 7.4.0 as affected. The highest rating is Important, for S2-086 (CVE-2026-133642): Struts derived the request path as received instead of from the path the servlet container had decoded and normalised, so a request authorised by a security-constraint, a URL-pattern filter or a reverse-proxy rule under one path can run as a different action; applications that enforce authorisation inside Struts with an interceptor on the action are not affected by the bypass. S2-081 (CVE-2026-133637, Moderate, possible remote code execution) is a validation message carrying a submitted value being evaluated as an expression by the Bean Validation plugin: Struts 6.0.0 to 6.12.0 and 2.5.0 to 2.5.33 (end of life) are affected, Struts 7 only when the OGNL allowlist
+    is disabled (it is enabled by default). The other bulletins are lower: two further decimal-expansion denial-of-service bypasses of earlier fixes, a missing HTTP method restriction (S2-088 notes a public report with a reproduction exists), cross-site and Javatemplates escaping flaws, a Fetch Metadata Interceptor gap and a Token Interceptor issue. No exploitation is reported for any of them. Struts 2.5.x is end of life and gets no fix, so those applications must move to 6.13.0 or 7.5.0 or rely on authorisation inside the application.'
+  claims:
+  - text: 'S2-086: Struts can map a request to an action from a path that differs from the one the servlet container authorized'
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-086
+    passage: Struts can map a request to an action from a path that differs from the one the servlet container authorized
+  - text: S2-086 is rated Important with impact bypass of path-based access control
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-086
+    passage: '| Impact of vulnerability | Bypass of path-based access control | '
+  - text: S2-086 Maximum security rating Important
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-086
+    passage: '| Maximum security rating | Important |'
+  - text: 'S2-086 fix: Struts 7.5.0, or 6.13.0 on the 6.x line'
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-086
+    passage: '| Recommendation | Upgrade to Struts 7.5.0 at least, or to Struts 6.13.0 at least on the 6.x maintenance line | '
+  - text: S2-081 maximum rating Moderate
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-081
+    passage: '| Maximum security rating | Moderate |'
+  - text: 'S2-081 affected versions: 2.5.0-2.5.33 (EOL), 6.0.0-6.12.0, 7.0.0-7.4.0 only with OGNL allowlist disabled'
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-081
+    passage: Struts 7.0.0 through Struts 7.4.0, only when the OGNL allowlist is disabled
+  - text: Struts 7 is not affected by S2-081 in its default configuration
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-081
+    passage: Struts 7 is not affected in its default configuration, where the OGNL allowlist is enabled.
+  - text: 'S2-088: a public report with a reproduction exists'
+    kind: claim
+    owner: Apache Struts project
+    source_url: https://cwiki.apache.org/confluence/display/WW/S2-088
+    passage: A public report with a reproduction exists.
+  - text: Announcement of CVE-2026-133642 (S2-086) dated 30 November 2026
+    kind: fact
+    owner: Apache Struts project
+    source_url: https://struts.apache.org/announce-2026
+    passage: '#### 30 November 2026 - CVE-2026-133642: Action mapped from a path that differs from the one the servlet container authorized'
+  - text: CCCS lists Struts up to and including 7.4.0 as affected
+    kind: fact
+    owner: Canadian Centre for Cyber Security
+    source_url: https://cyber.gc.ca/en/alerts-advisories/apache-struts-security-advisory-av26-1218
+    passage: Prior to or equal to 7.4.0
+  evidence: []
+  region_nexus: global; Struts is a widespread Java web framework, no Swiss deployment named
+  primary_sector_nexus: indirect (Java web applications in public administrations)
+  sector: cross-sector
+  cves:
+  - CVE-2026-133642
+  - CVE-2026-133637
+  - CVE-2026-133644
+  - CVE-2026-133649
+  - CVE-2026-133636
+  - CVE-2026-133638
+  - CVE-2026-133639
+  - CVE-2026-133640
+  - CVE-2026-133641
+  - CVE-2026-133643
+  techniques:
+  - T1190
+  affected_products:
+  - Apache Struts
+  entity_keys:
+  - product:apache-struts
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: HIGH
+  novelty: new
+  borderline: true
+  borderline_reason: no exploitation and no public exploit for the headline bulletins; maximum rating Important/Moderate; kept in view only because Struts sits behind URL-pattern restrictions in many Java e-government applications and the end-of-life 2.5.x line is named as affected with no fix. The Apache project is the first-party source, CCCS only restates the version list
+  extended_notes: 'Exposure check for S2-086: Struts applications whose access control is enforced only in front of Struts (security-constraint, URL-pattern filter, reverse-proxy path rule), not by an interceptor on the action. Detection concept: web access logs showing requests to protected action paths in non-canonical form (encoded or path-parameter variants) that returned a 200 from the application while the front-end rule would have denied them; no vendor-published pattern. The October 2026 Struts batch (CVE-2026-104711 OGNL injection in the legacy RESTful action mapper, fixed in 6.12.0 and 7.4.0) is not covered by any entry in the 14-day brief; it was seen only on the announcements page and is context, not part of this record.'
+cve_table:
+- cve: CVE-2026-125615
+  product: Movable Type / Advanced / Premium
+  cvss: 9.3 (CVSS 4.0), 9.8 (CVSS 3.0) per JVN
+  epss: 2.13 (EUVD)
+  kev: false
+  exploited: yes, vendor-observed (Six Apart)
+  affected: 9.3.1 and earlier, 9.0.11 and earlier, 8.8.7 and earlier; Premium 9.3.1, 9.0.11, 2.19 and earlier; all unpatched versions from 3.3 onward including EOL
+  fixed: '9.3.2, 9.0.12, 8.8.8; Premium 9.3.2, 9.0.12, 2.20; cloud fixed 2026-12-01; EOL lines unfixed (workaround: delete mt-wizard.cgi)'
+  type: OS command injection (CWE-78), installation wizard mt-wizard.cgi
+  vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+  auth: none (PR:N)
+  source: https://jvn.jp/en/jp/JVN73624238/
+- cve: CVE-2026-133349
+  product: EDocman (Joomla com_edocman)
+  cvss: 8.7 (CVSS 4.0, Joomla CNA)
+  epss: null
+  kev: false
+  exploited: yes, seen in logs of two servers before the fix (via mySites.guru); CNA E:A
+  affected: every version below 4.3
+  fixed: '4.3'
+  type: missing authorization on front-end save task, guest document create and overwrite
+  vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N/E:A
+  auth: none
+  source: https://mysites.guru/vulnerabilities/CVE-2026-133349/
+- cve: CVE-2026-133348
+  product: EDocman (Joomla com_edocman)
+  cvss: High (CNA)
+  epss: null
+  kev: false
+  exploited: no exploitation stated
+  affected: every version below 4.3
+  fixed: '4.3'
+  type: unauthenticated SQL injection in mass download
+  vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+  auth: none
+  source: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+- cve: CVE-2026-136336
+  product: EDocman (Joomla com_edocman)
+  cvss: High (CNA)
+  epss: null
+  kev: false
+  exploited: no exploitation stated
+  affected: every version below 4.3
+  fixed: '4.3'
+  type: unauthenticated SQL injection through a documents list sort order
+  vector: null
+  auth: none
+  source: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+- cve: CVE-2026-136337
+  product: EDocman Title Slider module (mod_edocman_title_slider)
+  cvss: High (CNA)
+  epss: null
+  kev: false
+  exploited: no exploitation stated
+  affected: every version below 4.3, only where the module is published
+  fixed: '4.3'
+  type: unauthenticated SQL injection
+  vector: null
+  auth: none
+  source: https://mysites.guru/blog/edocman-unauthenticated-vulnerabilities-disclosure/
+- cve: CVE-2026-133323
+  product: Mitel MiCollab (AWV component)
+  cvss: 10.0 (CVSS 3.1, Mitel)
+  epss: null
+  kev: true
+  exploited: yes (CISA KEV; NCSC-NL 2026-12-01 observed exploitation)
+  affected: MiCollab 10.3 (10.3.0.18) and earlier
+  fixed: patch for release 10.3 (10.3.0.18), KB000129195, or a later release (Mitel; NCSC-NL says updates may be insufficient)
+  type: unauthenticated blind command injection
+  vector: AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:H
+  auth: none
+  source: https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012
+- cve: CVE-2026-133642
+  product: Apache Struts
+  cvss: null
+  epss: null
+  kev: false
+  exploited: no exploitation reported
+  affected: Struts up to 6.12.0 and up to 7.4.0 (and EOL 2.5.x up to 2.5.33)
+  fixed: 7.5.0; 6.13.0 on the 6.x line; no 2.5.x fix named (EOL)
+  type: path-based access control bypass, S2-086, rating Important
+  vector: null
+  auth: none (bypasses front-end restrictions)
+  source: https://cwiki.apache.org/confluence/display/WW/S2-086
+- cve: CVE-2026-133637
+  product: Apache Struts Bean Validation plugin
+  cvss: null
+  epss: null
+  kev: false
+  exploited: no exploitation reported
+  affected: 2.5.0-2.5.33 (EOL), 6.0.0-6.12.0, 7.0.0-7.4.0 only with OGNL allowlist disabled
+  fixed: 7.5.0; 6.13.0
+  type: validation message evaluated as expression, possible RCE, S2-081, rating Moderate
+  vector: null
+  auth: none
+  source: https://cwiki.apache.org/confluence/display/WW/S2-081
+watchlist_sweep:
+  duty: products
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: product watchlist is empty, sweep is a no-op; the batched advisory surfaces (KEV, EUVD, PSIRT feeds) were read for the domain anyway
+candidate_sources:
+- id: shibboleth-sp-advisories
+  publisher: Shibboleth Consortium security advisories (shibboleth.net/community/advisories)
+  url: https://shibboleth.net/community/advisories/secadv_20261130.txt
+  category: vendor-psirt
+  why: first-party SAML SP/IdP advisories, plain-text PGP-signed files; primary for this fire's critical SP finding, missed by every feed in the slice (found through CERT-FR); fits the identity-protocol focus and Swiss federated login (SWITCH AAI)
+- id: apache-struts-announce
+  publisher: Apache Struts announcements (struts.apache.org/announce-2026)
+  url: https://struts.apache.org/announce-2026
+  category: vendor-psirt
+  why: primary for Struts S2 bulletins (ten on 2026-11-30, four on 2026-10-05); not in the slice, surfaced only through the Canadian Cyber Centre
+- id: spring-security-advisories
+  publisher: Spring security advisories (spring.io/security)
+  url: https://spring.io/security/cve-2026-59414
+  category: vendor-psirt
+  why: 'first-party for Spring Boot, Security and AI CVEs (authorization bypass CVE-2026-59414: OSS fixes only on 4.x, 3.5.x/3.4.x/2.7.x fixes are enterprise-support-only); the listing extract shows only the first 25 rows, per-CVE pages read cleanly'
+coverage_gaps:
+- source_id: chrome-releases
+  reason: 'probe links are http:// and `fetch_source.py extract` refuses them (''only https:// is allowed''); working recipe: `python3 tools/fetch_source.py --run <run-id> url https://chromereleases.googleblog.com/2026/12/stable-channel-update-for-desktop.html` (https form), then strip tags from the cached body'
+- source_id: advisories-ncsc-nl
+  reason: '`ncsc-nl csaf <id>` prints the JSON but does not cache a body, so quote verification fails; working recipe for a cached body: `url --direct https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-NNNN.json` (the human advisory page stays an SPA redirect)'
+- source_id: anssi-fr
+  reason: '`extract` of a CERT-FR avis returns a template `date` (2024-04-08 on several pages) and for AVI-1648 the date 2026-11-30; use the avis listing date from `cert-fr avis-recent` as the publication date'
+- source_id: unregistered:source.android.com
+  reason: Android Security Bulletin for December 2026 is not out (https://source.android.com/docs/security/bulletin/2026/2026-12-01 returns 404) while EUVD already lists the AOSP CVE rows (9.8 'remote escalation of privilege' set published 2026-12-01 20:13 UTC); re-check next fire, bulletin URL pattern is /docs/security/bulletin/2026/2026-12-01
+- source_id: unregistered:spring.io
+  reason: 'recipe missing: `extract https://spring.io/security` shows only the first 25 advisories (all 2026-11-19); the Spring Boot rows (CVE-2026-59414, -59411) read through `extract https://spring.io/security/cve-<id>`. Spring page timelines say the advisories were published 2026-11-19, CNA records 2026-12-02'
+- source_id: censys-advisories
+  reason: record URL is a single advisory page and https://censys.com/advisory/ returned 502 at 11:50Z; needs a verified listing URL
+- source_id: ncsc-uk
+  reason: 'lead for S3/S2, not S1: NCSC UK blog 2026-12-01 ''A major step change in AI''s offensive cyber capability demands a response'' (AISI evaluation of GPT Astra models on a hardened-network cyber range, NCSC says the latest models could plausibly compromise a share of enterprise networks); no new technique or victim'
+fetch_failures: []
+source_ledger:
+- id: advisories-ncsc-nl
+  tier: essential
+  attempted: true
+  transport: probe+bridge:ncsc-nl recent 20+csaf
+  horizon_hours: 24
+  in_horizon_items: 3
+  returned: 1
+  note: NCSC-2026-0514 revision 1.0.1 (2026-12-01) returned as update-of Mitel MiCollab entry; NCSC-2026-0529 Joomla core = covered borderline drop (PR:H, no exploitation); 0528 Mendix OIDC (needs production access), 0527 SEPPmail, 0526 GeoServer, 0525 Linux kernel, 0524 Drupal, 0523 vCenter all covered
+- id: anssi-fr
+  tier: essential
+  attempted: true
+  transport: bridge:cert-fr avis-recent 25 + feed alerts
+  horizon_hours: 24
+  in_horizon_items: 14
+  returned: 1
+  note: CERTFR-2026-AVI-1648 Shibboleth SP returned; AVI-1644 Cisco = nginx2root downstream table (covered); GLPI 1646 XSS/privesc, Samba 1650 integrity, XenServer 1651 guest-to-host (no exploitation, routine), Foxit/OpenOffice dropped on title; alerts feed newest CERTFR-2026-ALE-017 of 2026-11-18
+- id: bsi-de
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 25
+  returned: 0
+  note: all 25 probe items are [UPDATE] revisions of older distribution advisories (libc, Linux kernel, FreeType, MIT Kerberos WID-SEC-2026-4435 = MITKRB5-SA-2026-001 of 2026-11-09); no new advisory in window
+- id: cert-eu
+  tier: essential
+  attempted: true
+  transport: bridge:cert-eu recent 15
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest advisory 2026-022 of 2026-11-18 (nginx, covered); none in window
+- id: cert-pl
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: 'MikroTik RouterOS CVE-2026-67280 (outbound SSH client skips host-key verification, needs an on-path attacker, fixed 7.25): dropped, low severity'
+- id: cisa-advisories
+  tier: essential
+  attempted: true
+  transport: bridge:cisa csaf-recent 12 + csaf
+  horizon_hours: 24
+  in_horizon_items: 3
+  returned: 0
+  note: 'ICSMA-26-335-01 Mirth Connect (CISA: no known public exploitation, reopen condition for CVE-2026-128050 unmet), ICSMA-26-335-02 DCMTK (no exploitation, niche), ICSA-26-335-01 WAGO OS (low-privileged)'
+- id: cisa-kev
+  tier: essential
+  attempted: true
+  transport: bridge:cisa-kev
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: catalogue 2026.11.30 released 2026-11-30T19:44Z, 1810 entries, newest dateAdded 2026-11-30 (TYPO3 CVE-2026-125160, Rejetto HFS CVE-2026-61500, both covered); no addition after the window start
+- id: enisa-euvd
+  tier: essential
+  attempted: true
+  transport: bridge:enisa-euvd recent exploited + url --direct search 9.0-10.0 2026-12-01..02
+  horizon_hours: 24
+  in_horizon_items: 67
+  returned: 0
+  note: 'exploited list (8 rows) all covered or old (TYPO3, FreeSWITCH, Rejetto, Juniper, GeoServer, Drupal, JetBooking CVE-2026-3496 April record); 59 rows at 9.0+ checked: Movable Type CVE-2026-125615 and EDocman returned via other records, HPE COP covered, Wren:AM CVE-2026-142005 (niche, no exploitation), Spring Boot batch (spring.io published it 2026-11-19, CVE records 2026-12-02, no exploitation), AOSP December CVEs (bulletin not published yet, 404)'
+- id: ncsc-ch-security-hub
+  tier: essential
+  attempted: true
+  transport: bridge:ncsc-csh recent 25
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: only post 13279 WP Rocket CVE-2026-125812 (2026-12-01), covered by an entry; no edits to earlier posts after 2026-11-23
+- id: ncsc-uk
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 3
+  returned: 0
+  note: 'PQC statement (NCSC: ML-KEM and ML-DSA not threatened, advice unchanged), AI offensive-capability blog (strategy, AISI evaluation; S3/S2 lead, no S1 content) and a Cyber Essentials blog: dropped'
+- id: watchtowr
+  tier: essential
+  attempted: true
+  transport: probe+feed
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-11-05, feed re-read
+- id: fortinet-psirt
+  tier: essential
+  attempted: true
+  transport: probe+feed
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: newest advisory 2026-11-20 (NGINX), feed re-read; Fortinet monthly release expected 2026-12-08
+- id: msrc-update-guide
+  tier: essential
+  attempted: true
+  transport: bridge:msrc recent 10 + OData revised-CVE sweep isMariner eq false
+  horizon_hours: 24
+  in_horizon_items: 0
+  returned: 0
+  note: no non-Mariner revision after 2026-11-24, none exploited; recent rows are Azure Linux kernel CVEs; December Patch Tuesday is 2026-12-08
+- id: paloalto-psirt
+  tier: essential
+  attempted: true
+  transport: probe+feed
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: only the Java4Shell portfolio-status row of 2026-12-01 22:30Z (covered by the Java4Shell entry)
+- id: chrome-releases
+  tier: standard
+  attempted: true
+  transport: probe+url
+  horizon_hours: 24
+  in_horizon_items: 4
+  returned: 0
+  note: stable 158.0.8127.107/.108 (229 fixes) and extended stable 156.0.8078.129 (151 fixes) of 2026-12-01 carry no in-the-wild statement; Android and ChromeOS beta posts off-scope
+- id: cisco-psirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 2
+  returned: 0
+  note: 'nginx advisory (covered by the nginx2root entry''s Cisco status tail) and phpAfterShell advisory CVE-2026-126714 (Expressway X15.5.23 December, URWB, Duo Access Gateway; downstream row on a covered PHP flaw): dropped'
+- id: jpcert
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 1
+  note: AT-2026-0036 Movable Type CVE-2026-125615 returned (borderline)
+- id: mysites-guru
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 57
+  in_horizon_items: 10
+  returned: 1
+  note: EDocman 4.3 returned (borderline); Joomla 6.2.2/5.4.12 CVE-2026-133347 unchanged (CVSS 4.0 9.4 per CVE record but PR:H, Joomla Moderate/Moderate, 'Joomla has not reported exploitation'), JCE 3.0.7 pasted-content script flaw, EasyStore, Solidshop and product posts dropped on titles
+- id: snyk-research
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 153
+  in_horizon_items: 2
+  returned: 0
+  note: 'product launch and analyst-ranking posts: marketing, dropped on titles'
+- id: socket-dev-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 153
+  in_horizon_items: 2
+  returned: 0
+  note: 'product announcements: dropped on titles'
+- id: sonatype
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 81
+  in_horizon_items: 2
+  returned: 0
+  note: 'policy and checklist posts: dropped on titles'
+- id: tenable-research
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 33
+  in_horizon_items: 2
+  returned: 0
+  note: 'lattice-cryptography FAQ (NCSC UK says ML-KEM/ML-DSA unaffected, advice unchanged) and a remediation-agent post: dropped'
+- id: trail-of-bits
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'lattice-cryptography Q&A: no defender action, dropped (see ncsc-uk)'
+- id: trendmicro-research
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 57
+  in_horizon_items: 1
+  returned: 0
+  note: 'product blog: dropped on title'
+- id: truesec
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 153
+  in_horizon_items: 1
+  returned: 0
+  note: 'ARTEX weekend-attacks post of 2026-11-27: restates heavily covered ARTEX thread, dropped on title'
+- id: siemens-productcert
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 24
+  in_horizon_items: 1
+  returned: 0
+  note: SSA-579716 V1.1 Mendix Runtime insufficient session expiration (already cited by an entry, revision only)
+- id: joomla-security-centre
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 33
+  in_horizon_items: 1
+  returned: 0
+  note: 'advisory 20261201 CVE-2026-133347 read: Impact Critical, Severity Moderate, Probability Moderate, fixed 5.4.12/6.2.2, workaround non-File cache handler; reopen condition (exploitation) unmet'
+- id: citrix-netscaler-security-bulletins
+  tier: standard
+  attempted: true
+  transport: probe+url --direct
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'probe item is an Ansible how-to post; XenServer CTX697381 (CVE-2026-119781, -119782 guest-to-host, -137709 Secure Boot bypass by a host admin) read via url --direct: no exploitation, routine hypervisor fix'
+- id: bishopfox-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'ICS scanner tool post of 2026-11-25: dropped on title'
+- id: patchstack
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 85
+  in_horizon_items: 1
+  returned: 0
+  note: 'product launch post: dropped on title'
+- id: cccs-alerts
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 15
+  returned: 1
+  note: AV26-1218 Struts returned (borderline); AV26-1217 Zyxel GS1200v3 (post-authentication LAN-only), Codesys covered, ABB/Dell/Hitachi control-system and vendor rows dropped, Mitel and Drupal/GeoServer updates covered
+- id: sonicwall-psirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 153
+  in_horizon_items: 2
+  returned: 0
+  note: 'SNWLID-2026-0020 is the Linux kernel TCP use-after-free CVE-2026-98432 (covered entry 2026-10-31; SonicWall: Gen7/Gen8 not affected, MySonicWall and NSM SaaS fixed, Analytics/NSM On-Premise under investigation); SNWLID-2026-0022 nginx2root impact table: downstream product rows, dropped'
+- id: nextjs-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 129
+  in_horizon_items: 1
+  returned: 0
+  note: 'pre-announcement: Next.js security release on 2026-12-15 will fix eight high, one medium, one low (plus one medium in Vercel''s integration); Next.js 16.5.0 due 2026-12-02; reopen on release'
+- id: nodejs-security-releases
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 129
+  in_horizon_items: 1
+  returned: 0
+  note: 'pre-announcement: 26.x, 24.x and 22.x security releases on or after 2026-12-09, highest severity HIGH; reopen on release'
+- id: dotnet-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 105
+  in_horizon_items: 1
+  returned: 0
+  note: 'agent-framework post: not a servicing post, dropped'
+- id: jfrog-security-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 0
+  note: 'Redis cluster-bus use-after-free to RCE (fixed in Redis 8.12.0 on 2026-11-22, no CVE yet; needs cluster mode and a reachable cluster bus port, a duplicate of a March 2026 report, no exploitation): dropped; Hugging Face game-cheat malware lures: S4/S3 lead, out of S1 scope'
+- id: veeam-kb-security
+  tier: standard
+  attempted: true
+  transport: probe+feed 40
+  horizon_hours: 129
+  in_horizon_items: 20
+  returned: 0
+  note: 20 probe items are release-information and how-to KBs plus dependency-bump 'List of Security Fixes' pages (kb4962 and six plug-in lists); no vulnerability bulletin or CVE in window
+- id: safedep
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 153
+  in_horizon_items: 3
+  returned: 0
+  note: 'npm-malware-window and CI policy posts: S3 content, dropped on titles'
+- id: aws-security-bulletins
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 105
+  in_horizon_items: 3
+  returned: 0
+  note: 'Language Servers for AWS MCP issues, postgresql-logfdw path traversal (AWS-managed), Strands Agents Tools redirect: AWS-side or developer-tool scope, no exploitation, dropped on titles'
+- id: typo3-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 129
+  in_horizon_items: 10
+  returned: 0
+  note: 'ten third-party extension advisories TYPO3-EXT-SA-2026-039 to -048 (Form log, Media Upload, Auth0, Firewall, Address Listing, Import & Export, TCA API, OAuth2, Documentation Hub, GSB Core); niche extensions, no exploitation: dropped on titles'
+- id: ubuntu-usn
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 57
+  in_horizon_items: 10
+  returned: 0
+  note: 'ten USNs for niche packages (zvbi, USBGuard, Sleuth Kit, rubyzip, Nokogiri, qBittorrent and similar): dropped on titles'
+- id: zyxel-psirt
+  tier: candidate
+  attempted: true
+  transport: bridge:extract listing + advisory
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'GS1200v3 switches CVE-2026-109099 to -109104 (2026-12-01): post-authentication, LAN-based administrator attacker; the other recent advisories are CPE and switch rows from 2026-11-17 and earlier'
+- id: horizon3-ai
+  tier: rotation
+  attempted: true
+  transport: WebFetch listing
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest attack-research post 2026-10-22; nothing in window
+- id: ssd-disclosure
+  tier: rotation
+  attempted: true
+  transport: url --direct wp-json
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-10-29; nothing in window
+- id: advisory-splunk
+  tier: rotation
+  attempted: true
+  transport: url (advisory table)
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest SVD-2026-1113 (PHP, Informational) of 2026-11-20; nothing in window
+- id: censys-advisories
+  tier: rotation
+  attempted: true
+  transport: extract https://censys.com/advisory/
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: listing URL answered 502 (Cloudflare, transient); the record URL is a single N-central page, not a listing; nothing else known in window (HFS, Check Point and WP Rocket are covered by other sources)
+- id: ellio-threat-research
+  tier: rotation
+  attempted: true
+  transport: extract listing
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest listed posts are 2026-10 (Node2Shell, PHP2Shell); nothing in window
+- id: infoguard-labs
+  tier: rotation
+  attempted: true
+  transport: probe
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: stale feed, newest post 2026-09-28 (known low cadence, max_staleness_days 110)
+- id: mikrotik-routeros-changelog
+  tier: candidate
+  attempted: true
+  transport: url --direct NEWESTa7.stable
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: stable channel 7.25.2; CERT-PL's CVE-2026-67280 notice says fixed in 7.25 (see cert-pl)
+- id: mitel-security-advisories
+  tier: rotation
+  attempted: true
+  transport: extract listing
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: listing dated 2026-11-25, no new MISA in window; MISA-2026-0012 re-read (revision 2.0, 2026-11-24) for the NCSC-NL update item
+- id: mozilla-mfsa
+  tier: rotation
+  attempted: true
+  transport: WebFetch index
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest MFSA 2026-131 to -135 of 2026-11-24 (Firefox 161, ESR 153.8, Thunderbird); nothing in window

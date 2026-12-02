@@ -1,0 +1,89 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 1,
+ "started_at": "2026-12-02T12:10:35Z",
+ "ended_at": "2026-12-02T12:19:45Z",
+ "duration_seconds": 550,
+ "verdict": "NEEDS_FIXES",
+ "truth": 3,
+ "editorial": 2,
+ "advisory": 5,
+ "claims_in_scope": 87,
+ "claims_checked": 87,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The FAQ never says patching leaves created sessions alive. Its key-rotation sentence sits under 'Can this be fixed by an organization's IdP?' and limits an IdP-side workaround: 'while you can prevent the \"new\" issuance of material needed for the attack to work, that doesn't mean there aren't older messages in the hands of attackers already. Changing an IdP's signing key is the only real defense against that'. It is not a post-patch statement about the Service Provider fix. Reword to the vendor's actual claim (an IdP-side fix cannot invalidate older messages) or drop the post-patch framing.",
+   "entry": "2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the",
+   "remediation_applied": "Shibboleth: the sentence on sessions surviving a patch and on rotating an Identity Provider's signing key is removed; the FAQ's key-rotation line concerns an IdP-side workaround, so it supports nothing about a patched Service Provider."
+  },
+  {
+   "code": "F4",
+   "summary": "SOCRadar's first report, cited by the entry and its owner of the operation, states the same link: 'the server belonged to a service provider that keeps visitor data for Flemish recycling centers, and the stolen data covers about 1.2 million people across 82 Flemish municipalities' (joint analysis with Secutec), and VRT (cited) writes that BabidiGhost reached 'een centrale server van een dienstverlener die gegevens van Vlaamse recyclageparken bewaart'. The link is SOCRadar's and Secutec's joint analysis, not Secutec alone. Fix both the section sentence and the sourcing_note: say the link rests on SOCRadar's and Secutec's joint analysis and that neither the CCB nor the VVSG confirms it.",
+   "entry": "2026-11-24/babidighost-jailbroken-ai-agent-belgium-france-switzerland",
+   "remediation_applied": "BabidiGhost: confirmed by grepping SOCRadar's first report (\"a central server run by a service provider for the region's recycling centers\") and VRT; the text no longer says Secutec is the only link and now names SOCRadar, Secutec and VRT as placing the 82-municipality theft on a recycling-centre provider's server, with no CCB or VVSG confirmation."
+  },
+  {
+   "code": "F3",
+   "summary": "In SRF's 2026-11-26 piece only 'Wir haben aktuell fünf bestätigte Fälle' is the director's quote; 'In vier von fünf Fällen seien Systeme erfolgreich gehackt worden' is SRF's indirect speech with no named speaker, as the entry's own sourcing_note and 2026-11-28 section say. The summary assigns the four-of-five count to BACS and its director. Reword: the director gave five confirmed cases and SRF reports four of five compromised.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS: the summary now says the director told SRF of five confirmed cases and SRF reported four of five compromised, matching the sourcing note."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cited Safeonweb page says the list 'reflects the information available as of today (30/11/2026, 15:00)' (a data cut-off) and its metadata publication time is Tue, 01 Dec 2026 14:25:52 GMT, which is why the entry itself dates the source 2026-12-01. The 30 November publication date is carried by the VVSG ('Op 30 november publiceerden het CCB en het VCDV een officiële lijst'), not by the clause's own citation, and 15:00 is not stated as a publication time. Cite the VVSG for the date and write 'compiled as of 2026-11-30 15:00'.",
+   "entry": "2026-11-24/babidighost-jailbroken-ai-agent-belgium-france-switzerland",
+   "remediation_applied": "BabidiGhost: the section says the list is current as of 2026-11-30 at 15:00 (the page's data cut-off) and no longer dates its publication to that day."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) heise writes the attackers were able to 'gain access to an encrypted copy of pCloud Pass data' and Clubic writes 'pu accéder ... à une copie intégralement chiffrée', then hedges the offline-attack scenario twice: 'Mais s'ils en ont récupéré des copies' and 'une éventuelle copie récupérée par les pirates'. Neither page states that a copy was exfiltrated, so 'copied' and 'a copy already taken' drop the sources' modality. Use 'gained access to an encrypted copy' and keep Clubic's conditional for the offline-guessing risk.",
+   "entry": "2026-12-02/pcloud-pass-intrusion-attackers-copied-encrypted-vault-data",
+   "remediation_applied": "pCloud: title, headline, summary and body say attackers gained access to an encrypted copy (heise and Clubic wording), the takeaway hedges a copy the attackers may hold; entry renamed to the new title's slug."
+  },
+  {
+   "code": "F5",
+   "summary": "The sentence states a dated CCB statement with no inline citation, and this update removed the main-analysis sentence that carried it (the diff drops 'Belgium's CCB says it cannot confirm the figures but that they would be of that order ([VRT NWS, 2026-11-25])'), so 'The earlier statement' now has no antecedent in the reader-facing body. VRT does carry it ('De Bruyckere kan de cijfers niet bevestigen, maar het zou wel om die grootorde gaan', article dated 2026-11-25). State the CCB's remark in full here and cite https://www.vrt.be/vrtnws/nl/2026/11/25/gegevens-van-1-2-miljoen-vlamingen-gestolen-door-hackersgroep-gh/.",
+   "entry": "2026-11-24/babidighost-jailbroken-ai-agent-belgium-france-switzerland",
+   "remediation_applied": "BabidiGhost: the CCB's 2026-11-25 remark is now cited to VRT in the section."
+  },
+  {
+   "code": "F7",
+   "summary": "No source gives an access vector (the flaw is unnamed), an actor or any behaviour beyond the impact (e-mail addresses seen, an encrypted vault copy reached), which the incident floor in the master prompt makes 'routine and at most two sentences plus its transfer ground'. The entry runs to roughly 400 words of body with three labelled paragraphs and no one-clause relevance ground. Cut to two sentences plus a one-clause constituency ground (Swiss provider, password manager staff may use) and a short Defender takeaway, or drop.",
+   "entry": "2026-12-02/pcloud-pass-intrusion-attackers-copied-encrypted-vault-data",
+   "remediation_applied": "pCloud: cut to a two-sentence incident floor entry with its relevance ground and a Defender takeaway; the Exposure and Detection paragraphs are removed."
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) APEX makes the credential resets conditional: 'Treat a suspected compromise as a directory compromise. Reset the LDAP connector account and any Kerberoastable service accounts ... rotate administrator, SIP trunk, and file-share credentials'. The action orders them on every reachable MiCollab, patched ones now included, which NCSC-NL's unspecified signals do not justify. Split into imaging and patching on every reachable server, and the resets on any server with a suspected compromise.",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "Mitel: the action now orders a log comparison and makes the credential resets conditional on any sign of compromise."
+  },
+  {
+   "code": "F11",
+   "summary": "The one case with a named entry point is an education institution (Università della Svizzera italiana), not a cantonal or communal authority, and SRF names no entry point for the six cantonal cases or any communal one; 'document-intake' is not in SRF. The advice generalises one case to constituency estates. Say 'the one case SRF details, an education institution, entered through form-building software' and drop the cantonal and communal steer, or mark it as the composer's inference.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS: the clause steering cantonal and communal estates to form and document-intake applications is removed, extrapolated from one case."
+  },
+  {
+   "code": "F11",
+   "summary": "Both deletions fall under the record's 'body' field but neither is mentioned in its summary, and the first is a live exposure caveat (Mitel's page: 'Product statements are related only to supported product versions. Products that have reached End of Support status are not considered.'). Restore the Exposure caveat or note why it was dropped. The BabidiGhost update likewise deletes the whole staging-server and persistence paragraph without a word in its summary.",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "Partial: Mitel: the supported-versions caveat in Exposure is restored; the BSI attacker description and the ENISA CVE-record clause stay trimmed under the body field, the CVE-record facts remain in the 2026-11-20 improvement section. The BabidiGhost paragraph on the staging server's API key is covered by the 2026-11-29 section, so it stays out of the main analysis."
+  }
+ ],
+ "subagent_tokens": 289478,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 0,
+  "bridge_fetches": 34,
+  "urls_checked": 31,
+  "claims_in_scope": 87,
+  "claims_checked": 87
+ }
+}
