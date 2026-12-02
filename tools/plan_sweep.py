@@ -98,6 +98,20 @@ def _feed_url(s: dict) -> str | None:
     return None
 
 
+def _probe_argv(s: dict) -> list | None:
+    """fetch_source.py argv that lists a record's dated items: its feed, else
+    a `sitemap` health_cmd (a feedless blog's sitemap, v4.35). None when the
+    record has neither and stays a rotation candidate."""
+    url = _feed_url(s)
+    if url:
+        return ["feed", url, "25"]
+    cmd = s.get("health_cmd")
+    if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "sitemap":
+        argv = [str(a) for a in cmd]
+        return argv[:2] + ["25"] + [a for a in argv[2:] if not a.isdigit()]
+    return None
+
+
 _DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -133,10 +147,12 @@ def cited_urls() -> dict:
     return out
 
 
-def probe_feed(feed_url: str, timeout: int = 45) -> dict:
-    """Read a feed through the bridge (same transport as the agents)."""
+def probe_feed(feed_url: str | list, timeout: int = 45) -> dict:
+    """Read a feed (a URL, or a `_probe_argv` list) through the bridge, the
+    same transport as the agents."""
+    argv = list(feed_url) if isinstance(feed_url, list) else ["feed", feed_url, "25"]
     try:
-        proc = subprocess.run([sys.executable, str(TOOLS / "fetch_source.py"), "feed", feed_url, "25"],
+        proc = subprocess.run([sys.executable, str(TOOLS / "fetch_source.py"), *argv],
                               capture_output=True, text=True, timeout=timeout, cwd=ROOT)
     except subprocess.TimeoutExpired:
         return {"error": f"timeout after {timeout}s"}
@@ -294,11 +310,14 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     if probe:
         cited = cited_urls()
         triaged = triaged_links(run_id, now)
-        targets = [(s, _feed_url(s)) for s in pool if _feed_url(s)]
+        targets = [(s, _probe_argv(s)) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
             results = list(ex.map(lambda t: probe_feed(t[1]), targets))
-        for (s, url), res in zip(targets, results):
-            probes[s["id"]] = {"feed": url, **assess(s, lookback[s["id"]], now, cited, res, triaged)}
+        for (s, argv), res in zip(targets, results):
+            row = {"feed": argv[1], **assess(s, lookback[s["id"]], now, cited, res, triaged)}
+            if argv[0] == "sitemap":
+                row["via"] = "sitemap lastmod (slug titles)"
+            probes[s["id"]] = row
 
     plan = {d: {"essential": [], "new": [], "rotation": [], "quiet": [], "excluded_recent": []}
             for d in DOMAINS}
@@ -401,7 +420,10 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 out.append(f"probe: {state}, {len(items)} unseen in-window item(s)"
                            + (f", {seen} already cited" if seen else "")
                            + (f", {tri} triaged and dropped by an earlier fire" if tri else "")
-                           + (f" — {pr['note']}" if pr.get("note") else ""))
+                           + (f" — {pr['note']}" if pr.get("note") else "")
+                           + (" (read from the sitemap: titles are URL slugs and dates its lastmod, "
+                              "so a re-saved old post can show as new; never cite that date)"
+                              if str(pr.get("via") or "").startswith("sitemap") else ""))
                 for i in items[:MAX_ITEMS]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
                 if len(items) > MAX_ITEMS:

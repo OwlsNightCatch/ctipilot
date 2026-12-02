@@ -1291,4 +1291,10 @@ the clock at gate time); the IOC scan exempts four-part versions the entry's
 fire's cache and skips the site and tool test suites, for fix loops; the
 full gate still runs before every verifier spawn and before commit.
 
+v4.35 addition: `source-date` (WARN when a `sources[].date` a run wrote is the
+page's update stamp or two or more days from the publication date the page
+marks and prints, while the page prints the cited date nowhere or only as an
+update stamp; a URL cited once per revision is exempt). `--page-checks-since`
+runs it with the other page checks.
+
 

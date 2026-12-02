@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.35 — 2026-12-02 (a source's date is its publication date, and feedless blogs are probed)
+
+### Why
+
+The 2026-12-02 13:25Z fire's retrospective (the first one written under v4.34) named five suggestions. Two of them cost the fire real work. `extract` printed trafilatura's `date`, which is a page's modification stamp when the page carries one (Onapsis: modified 2026-12-01, published 2026-11-25) and the fetch day when it carries none (Accenture). The composer cited both as source dates, and the first verifier pass spent its findings on them while all three passes re-read raw HTML for the JSON-LD date. Separately, six rotation records without a feed (Blackpoint, Cyderes, Binarly, Trellix, Air, Accenture) cost about 25 fetches for one item, because the sweep planner probes feeds only.
+
+### What changed
+
+- **`extract` names every date it prints.** Its front matter now carries `date_published` (JSON-LD `datePublished` or `dateCreated`, `article:published_time` and the other publication meta tags, `<time itemprop="datePublished">` or `pubdate`), `date_modified`, `date_printed` (the first `<time datetime>` when nothing states a publication date) and `fetched`, each with the field it came from. trafilatura's own guess survives only as `date_guess` with the comment "inferred, the page states no date: never cite it as one", and only when the page states nothing. The stdlib fallback prints the same lines.
+- **Date rule in the composer and research prompts.** `cti-run.md` Dates bullet: a source's date is its publication date, `extract`'s `date_published` else the date the page prints beside its title, never `date_modified`, `date_guess` or `fetched`. `cti-research.md` extract rung: the same rule, and a modified date is cited as "revised on <date>" when that is what the claim rests on.
+- **Gate check `source-date` (WARN, page checks).** For new entries and for sources an update adds, `check_run.py` compares each `sources[].date` with the cited page's own dates. It warns when the cited date equals the page's modification date, or sits two or more days from its publication date, but only when the page prints its publication date and the cited date is not printed elsewhere on the page in a non-revision context. A URL cited more than once (a living advisory cited per revision) is skipped. Phase 4 step 4 and the Phase 5.5 list in `cti-run.md` name it, and audit step 5b routes its WARNs like `quote-literal` and `citation-cve`. Precision over recall: a page that prints the cited date anywhere outside an "Updated" label passes.
+- **Sitemap probe for feedless blogs.** New subcommand `fetch_source.py sitemap <URL> [N] [--prefix P]` lists a urlset sitemap's URLs under a prefix as feed-shaped items (slug titles, lastmod dates, newest first, and a note that lastmod is never a citation date). `plan_sweep.py` probes a record whose `health_cmd` is `sitemap …` like a feed, and the slice line says the titles are slugs and the dates lastmod. Records: Blackpoint (`bp_resources-sitemap.xml`, prefix `/blog/`) and Air (`sitemap.xml`, prefix `/blog-posts/`) got sitemap probes, Cyderes Howler Cell and Binarly got the RSS feeds they publish. A dry run swept all four as quiet. Trellix (sitemap times out) and Accenture (one GitHub Pages report, no sitemap) stay rotation candidates.
+- **Borderline-drop lines kept whole.** The coverage brief clipped each drop line at 300 characters, cutting the reopen condition, so an intraday sweep could not tell whether a lead was already triaged and re-read its pages. The clip is now 900.
+
+Not adopted, with the reason in the retro dispositions: resolving Google News pointers to publisher URLs (R3) needs Google's undocumented internal decoding call, which this pipeline does not use, so a pointer stays a discovery lead and an unresolved one is a coverage gap. Adding the CISA alerts listing to the probe (R4): the advisories feed already lists alerts, the agentic-framework alert among them, and the 2026-12-01 fire found that alert and dropped it as a restatement of entries already published.
+
+### What stays
+
+The verifier still checks every citation date against its page, and the date rule changes nothing in what a correct entry looks like. `source-date` is a WARN and never blocks on its own. A sitemap probe never adds an item an agent must cite: it only decides whether a record is quiet. Rotation, lookback and triage memory work as before.
+
+---
+
 ## 4.34 — 2026-12-02 (each research agent carries only its own mission)
 
 ### Why

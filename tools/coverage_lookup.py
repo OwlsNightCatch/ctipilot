@@ -189,7 +189,9 @@ def cmd_brief(args) -> int:
     ] + [_research_line(r) for r in recs]
     rlines += ["", f"## Borderline drops of the last {args.drops_days} days' intel fires "
                "(do not re-research unless the stated reason no longer holds)"]
-    rlines += [f"{rid}: {_clip(t, 300)}" for rid, t in drops] or ["none"]
+    # Whole lines: the reopen condition sits at the end, and a 300-character
+    # cut lost it on more than a tenth of them (v4.35, 2026-12-02 13:25Z fire).
+    rlines += [f"{rid}: {_clip(t, 900)}" for rid, t in drops] or ["none"]
     rtext = "\n".join(rlines) + "\n"
     rout = WORK_DIR / args.run_id / "prior_coverage_brief.research.md"
     rout.write_text(rtext, encoding="utf-8")

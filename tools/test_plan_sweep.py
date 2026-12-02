@@ -154,6 +154,19 @@ def test_lookback_widens_the_window():
     assert ps.assess({}, 72, NOW, {}, feed)["state"] == "new"
 
 
+def test_feedless_record_is_probed_through_its_sitemap():
+    rec = {"id": "x", "health_cmd": ["sitemap", "https://x.example/sitemap.xml", "--prefix",
+                                     "https://x.example/blog/"]}
+    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/sitemap.xml", "25", "--prefix",
+                                   "https://x.example/blog/"], ps._probe_argv(rec)
+    assert ps._probe_argv({"id": "y", "rss_url": "https://y.example/feed"}) == \
+        ["feed", "https://y.example/feed", "25"]
+    assert ps._probe_argv({"id": "z", "url": "https://z.example/blog"}) is None
+    # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
+    feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
+    assert ps.assess(rec, 48, NOW, {}, feed)["state"] == "quiet"
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

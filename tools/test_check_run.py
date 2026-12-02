@@ -397,5 +397,27 @@ def main() -> int:
     return 1 if failed else 0
 
 
+def test_source_date_flags_update_stamps_and_spares_printed_dates():
+    pub = {"published": ("2026-11-25", "JSON-LD datePublished"),
+           "modified": ("2026-12-01", "JSON-LD dateModified")}
+    assert cr.source_date_problem("2026-11-25", pub) is None
+    assert "modification date" in cr.source_date_problem("2026-12-01", pub)
+    assert cr.source_date_problem("2026-11-26", pub) is None          # a day apart: a timezone
+    assert "3 days" in cr.source_date_problem("2026-11-28", pub)
+    assert cr.source_date_problem("2026-12-01", {"printed": ("2026-12", "time")}) is None
+    onapsis = cr._visible_page_text(
+        "<html><head><meta property='article:modified_time' content='2026-12-01'>"
+        "<script type='application/ld+json'>{\"datePublished\":\"2026-11-25\"}</script></head>"
+        "<body><p>Published: November 25, 2026 | Updated: December 1, 2026</p></body></html>", None)
+    assert "2026-11-25" not in onapsis and "datepublished" not in onapsis, onapsis
+    assert cr.date_stamp_kind(2026, 12, 1, onapsis) == "revision-only"
+    assert cr.date_stamp_kind(2026, 11, 25, onapsis) == "other"
+    assert cr.date_stamp_kind(2026, 11, 3, onapsis) == "absent"
+    german = "christof kerkmann 27.11.2026 - 15:46 uhr aktualisiert"
+    assert cr.date_stamp_kind(2026, 11, 27, german) == "revision-only"
+    changelog = "version 3.20.2 (2026-11-19) fixed an unauthenticated file write"
+    assert cr.date_stamp_kind(2026, 11, 19, changelog) == "other"
+
+
 if __name__ == "__main__":
     sys.exit(main())

@@ -96,6 +96,7 @@ Usage:
     python3 tools/fetch_source.py sec-edgar 8k [start] [end] [item]  # SEC EDGAR 8-K full-text search (default Item 1.05, last 14 days)
     # Generic RSS/Atom feed fetcher (works on any HTTPS feed URL)
     python3 tools/fetch_source.py feed <URL> [N]                     # parse any RSS/Atom feed and return last N items as JSON
+    python3 tools/fetch_source.py sitemap <URL> [N] [--prefix P]     # a feedless blog's sitemap as feed-shaped items (slug titles, lastmod dates)
     # Microsoft MSRC Update Guide (Angular SPA at msrc.microsoft.com/update-guide/ backed by anonymous CVRF + SUG OData)
     python3 tools/fetch_source.py msrc cvrf <YYYY-Mon>               # full monthly CVRF JSON (e.g. 2026-May) — ~2–3 MB
     python3 tools/fetch_source.py msrc cve <CVE-ID>                  # per-CVE detail JSON (e.g. CVE-2026-41089) — ~2–3 KB
@@ -1181,21 +1182,124 @@ def _trafilatura_config():
     return cfg
 
 
+_LDJSON_RE = re.compile(r"<script\b[^>]*application/ld\+json[^>]*>(.*?)</script>", re.I | re.S)
+_META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I)
+_TIME_TAG_RE = re.compile(r"<time\b[^>]*>", re.I)
+_ISO_DAY_RE = re.compile(r"^(\d{4}-\d{2}(?:-\d{2})?)")
+_PUBLISHED_META = {"article:published_time", "og:published_time", "datepublished", "date",
+                   "pubdate", "publishdate", "publish-date", "publish_date", "dc.date",
+                   "dc.date.issued", "dcterms.issued", "dcterms.created", "citation_publication_date",
+                   "citation_date", "parsely-pub-date", "sailthru.date"}
+_MODIFIED_META = {"article:modified_time", "og:updated_time", "datemodified", "dcterms.modified",
+                  "dc.date.modified", "last-modified"}
+
+
+def _tag_attr(tag: str, name: str) -> str:
+    m = re.search(rf"\b{name}\s*=\s*([\"'])(.*?)\1", tag, re.I | re.S)
+    return m.group(2).strip() if m else ""
+
+
+def page_dates(html: str) -> dict:
+    """The dates a page states about itself, from its markup (v4.35):
+    `published` and `modified` from JSON-LD, `<meta>` and `itemprop` markers,
+    and `printed`, the first `<time datetime>` value as written (it may be a
+    month, "2026-12"). Each value is (date, where it came from), the date cut
+    to the day or month the page gives. trafilatura's own `date` is htmldate's
+    inference: on 2026-12-02 it reported Onapsis's modification stamp
+    (2026-12-01, datePublished 2026-11-25) and the fetch day for a page that
+    prints only "December 2026", and both reached citations."""
+    out: dict = {}
+
+    def put(key: str, value: str, src: str) -> None:
+        m = _ISO_DAY_RE.match((value or "").strip())
+        if m and key not in out:
+            out[key] = (m.group(1), src)
+
+    for blob in _LDJSON_RE.findall(html or ""):
+        for field, key in (("datePublished", "published"), ("dateCreated", "published"),
+                           ("dateModified", "modified")):
+            m = re.search(rf'"{field}"\s*:\s*"([^"]+)"', blob)
+            if m:
+                put(key, m.group(1), f"JSON-LD {field}")
+    for tag in _META_TAG_RE.findall(html or ""):
+        name = (_tag_attr(tag, "property") or _tag_attr(tag, "name")
+                or _tag_attr(tag, "itemprop")).lower()
+        if name in _PUBLISHED_META:
+            put("published", _tag_attr(tag, "content"), f"meta {name}")
+        elif name in _MODIFIED_META:
+            put("modified", _tag_attr(tag, "content"), f"meta {name}")
+    for tag in _TIME_TAG_RE.findall(html or ""):
+        prop = _tag_attr(tag, "itemprop").lower()
+        value = _tag_attr(tag, "datetime") or _tag_attr(tag, "content")
+        if prop == "datepublished":
+            put("published", value, "time itemprop=datePublished")
+        elif prop == "datemodified":
+            put("modified", value, "time itemprop=dateModified")
+        elif re.search(r"\bpubdate\b", tag, re.I):
+            put("published", value, "time pubdate")
+        else:
+            put("printed", value, "time datetime")
+    return out
+
+
+def label_dates(markdown: str, html: str) -> str:
+    """Replace trafilatura's `date:` / `filedate:` metadata with dates named
+    by what they are: `date_published` and `date_modified` as the page marks
+    them, `date_printed` (a `<time>` value, possibly only a month) when the
+    page marks no publication date, `date_guess` when the page states no date
+    at all (htmldate's inference, never a citation date), and `fetched`."""
+    if not markdown.startswith("---\n"):
+        return markdown
+    end = markdown.find("\n---", 4)
+    if end < 0:
+        return markdown
+    head, rest = markdown[4:end].split("\n"), markdown[end:]
+    guess = fetched = ""
+    kept = []
+    for line in head:
+        key = line.split(":", 1)[0].strip()
+        val = line.split(":", 1)[1].strip().strip('"') if ":" in line else ""
+        if key == "date":
+            guess = val
+        elif key == "filedate":
+            fetched = val
+        else:
+            kept.append(line)
+    found = page_dates(html)
+    lines = []
+    for key in ("published", "modified"):
+        if key in found:
+            lines.append(f'date_{key}: "{found[key][0]}"  # {found[key][1]}')
+    if "published" not in found and "printed" in found:
+        lines.append(f'date_printed: "{found["printed"][0]}"  # {found["printed"][1]}, as the page writes it')
+    if not lines and guess:
+        lines.append(f'date_guess: "{guess}"  # inferred, the page states no date: never cite it as one')
+    if fetched:
+        lines.append(f'fetched: "{fetched}"')
+    return "---\n" + "\n".join(kept + lines) + rest
+
+
 def extract_readable(html: str, url: str | None = None) -> str | None:
-    """Clean, boilerplate-free markdown (title/date metadata included) from a
-    raw HTML body via trafilatura. None when trafilatura is unavailable or the
-    page has no extractable main content (a JS shell, a bare listing)."""
+    """Clean, boilerplate-free markdown (title and labelled dates included)
+    from a raw HTML body via trafilatura. None when trafilatura is unavailable
+    or the page has no extractable main content (a JS shell, a bare listing)."""
     t = _trafilatura()
     if t is None:
         return None
     try:
-        return t.extract(
+        md = t.extract(
             html, url=url, output_format="markdown",
             include_links=True, include_tables=True,
             with_metadata=True, favor_recall=True,
         )
     except Exception:  # noqa: BLE001 — extraction must never kill a fetch
         return None
+    if not md:
+        return md
+    try:
+        return label_dates(md, html)
+    except Exception:  # noqa: BLE001 — labelling must never kill a fetch
+        return md
 
 
 _STDLIB_SKIP = {"script", "style", "noscript", "svg", "template", "nav", "header", "footer",
@@ -1276,7 +1380,12 @@ def stdlib_readable(html: str, url: str | None = None) -> str | None:
     if not text:
         return None
     title = " ".join("".join(p.title).split())
-    head = ["---"] + ([f"title: {title}"] if title else []) + ([f"url: {url}"] if url else []) + ["---"]
+    found = page_dates(html)
+    dates = [f'date_{k}: "{found[k][0]}"  # {found[k][1]}' for k in ("published", "modified") if k in found]
+    if "published" not in found and "printed" in found:
+        dates.append(f'date_printed: "{found["printed"][0]}"  # {found["printed"][1]}, as the page writes it')
+    head = (["---"] + ([f"title: {title}"] if title else []) + ([f"url: {url}"] if url else [])
+            + dates + ["---"])
     return "\n".join(head) + "\n" + text
 
 
@@ -1916,6 +2025,57 @@ def ico_uk_enforcement(count: int = 20) -> dict[str, Any]:
         })
     return {"source": "ico-uk-enforcement", "sitemap": ICO_SITEMAP_URL,
             "count": len(items), "total_in_sitemap": len(matches), "items": items}
+
+
+# ── Any sitemap as a dated listing (v4.35) ──────────────────────────────
+#
+# A blog without a feed (Blackpoint, Air) often still publishes a sitemap
+# whose <lastmod> says which posts changed. Read as feed-shaped items it lets
+# the sweep planner skip a quiet listing the way it skips a quiet feed. Titles
+# are URL slugs and dates are lastmod: a probe signal, never a citation date.
+
+_SITEMAP_URL_RE = re.compile(r"<url>(.*?)</url>", re.S)
+_SITEMAP_TAG_RE = {t: re.compile(rf"<{t}>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*</{t}>")
+                   for t in ("loc", "lastmod")}
+
+
+def sitemap_entries(body: str, prefix: str = "") -> list[dict[str, str]]:
+    """[{loc, lastmod}] for every <url> of a urlset under `prefix` (the
+    prefix page itself excluded), newest lastmod first, undated last."""
+    rows = []
+    norm_prefix = prefix.rstrip("/")
+    for block in _SITEMAP_URL_RE.findall(body):
+        loc = _SITEMAP_TAG_RE["loc"].search(block)
+        if not loc:
+            continue
+        url = html.unescape(loc.group(1).strip())
+        if prefix and (not url.startswith(prefix) or url.rstrip("/") == norm_prefix):
+            continue
+        mod = _SITEMAP_TAG_RE["lastmod"].search(block)
+        rows.append({"loc": url, "lastmod": mod.group(1).strip() if mod else ""})
+    rows.sort(key=lambda r: r["lastmod"] or "", reverse=True)
+    return rows
+
+
+def _slug_title(url: str) -> str:
+    slug = urllib.parse.urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    slug = re.sub(r"\.(html?|php|aspx?)$", "", slug)
+    return re.sub(r"[-_]+", " ", urllib.parse.unquote(slug)).strip()
+
+
+def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[str, Any]:
+    body = fetch_text(sitemap_url, accept="application/xml, text/xml, */*;q=0.5")
+    if "<sitemapindex" in body[:2000]:
+        children = [html.unescape(c) for c in re.findall(r"<sitemap>\s*<loc>\s*([^<]+?)\s*</loc>", body)]
+        raise RuntimeError(f"{sitemap_url} is a sitemap index: point at the child that holds the "
+                           f"posts, one of {children[:12]}")
+    rows = sitemap_entries(body, prefix)
+    items = [{"title": _slug_title(r["loc"]), "link": r["loc"], "published": r["lastmod"]}
+             for r in rows[:max(1, int(count))]]
+    return {"source": "sitemap", "feed": sitemap_url, "method": "direct", "prefix": prefix,
+            "count": len(items), "total_in_sitemap": len(rows), "items": items,
+            "note": "titles are URL slugs and `published` is lastmod (a page's last change, "
+                    "not its publication date): a listing signal, never a citation date"}
 
 
 # ── SEC EDGAR full-text search for 8-K Item 1.05 (cyber-incident) ─────
@@ -3380,6 +3540,13 @@ def main(argv: list[str]) -> int:
     p_feed.add_argument("feed_url", help="full feed URL, e.g. https://thedfirreport.com/feed/")
     p_feed.add_argument("count", type=int, nargs="?", default=20)
 
+    p_sitemap = sub.add_parser("sitemap", help="a feedless blog's sitemap as feed-shaped items: "
+                               "slug titles, lastmod dates (a listing signal, never a citation date)")
+    p_sitemap.add_argument("sitemap_url", help="a urlset sitemap, e.g. https://www.air.security/sitemap.xml")
+    p_sitemap.add_argument("count", type=int, nargs="?", default=20)
+    p_sitemap.add_argument("--prefix", default="", help="keep only URLs under this prefix, "
+                           "e.g. https://www.air.security/blog-posts/")
+
     p_news = sub.add_parser("news-search", help="Google News keyword search scoped to one country's "
                             "editions (default CH, de/fr/it) — discovery pointers for local press; "
                             "cite the publisher's article, never the pointer")
@@ -3580,6 +3747,10 @@ def main(argv: list[str]) -> int:
             return 0
         if args.cmd == "feed":
             json.dump(feed_recent(args.feed_url, args.count), sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            return 0
+        if args.cmd == "sitemap":
+            json.dump(sitemap_recent(args.sitemap_url, args.count, args.prefix), sys.stdout, indent=2)
             sys.stdout.write("\n")
             return 0
         if args.cmd == "msrc":

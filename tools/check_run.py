@@ -3002,6 +3002,178 @@ def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
            "(not machine-checkable; left to the verifier)")
 
 
+_FETCH_SOURCE_MOD = None
+
+
+def _fetch_source_tool():
+    global _FETCH_SOURCE_MOD
+    if _FETCH_SOURCE_MOD is None:
+        spec = importlib.util.spec_from_file_location("ctipilot_fetch_source",
+                                                      ROOT / "tools" / "fetch_source.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _FETCH_SOURCE_MOD = mod
+    return _FETCH_SOURCE_MOD
+
+
+def _visible_page_text(raw_html: str, extract: str | None) -> str:
+    """What a reader of the page sees: the raw HTML without scripts, styles,
+    `<meta>` tags and markup, plus the trafilatura text without its metadata
+    block. Metadata dates (JSON-LD, `<meta>`, the extract's date lines) are
+    deliberately absent: `source-date` asks whether a cited date is one the
+    page prints, or one only its metadata carries."""
+    import html as _html
+    body = re.sub(r"\A<!-- [^\n]* -->\n", "", raw_html or "")
+    body = re.sub(r"(?is)<(script|style|noscript|template)\b.*?</\1\s*>", " ", body)
+    body = re.sub(r"(?is)<meta\b[^>]*>", " ", body)
+    body = _html.unescape(re.sub(r"<[^>]+>", " ", body))
+    ext = re.sub(r"\A<!-- [^\n]* -->\n", "", extract or "")
+    if ext.startswith("---\n"):
+        end = ext.find("\n---", 4)
+        ext = ext[end + 4:] if end >= 0 else ext
+    return " ".join((body + " " + ext).split()).lower()
+
+
+_STAMP_REV_BEFORE = re.compile(r"(?:last\s+)?(?:updated|modified|revised|revision|aktualisiert|"
+                               r"ge(?:ä|ae)ndert|mis\s+(?:à|a)\s+jour|aggiornato)\W*(?:on|am|le|il)?\W*$", re.I)
+_STAMP_REL_BEFORE = re.compile(r"(?:published|posted|released|publi(?:é|e)|ver(?:ö|oe)ffentlicht|"
+                               r"pubblicato|erstellt|date)\W*(?:on|am|le|il)?\W*$", re.I)
+_STAMP_REV_AFTER = re.compile(r"^\W{0,3}(?:\d{1,2}[:.]\d{2}\W*(?:uhr|h)?\W*)?(?:aktualisiert|ge(?:ä|ae)ndert)", re.I)
+
+
+def date_stamp_kind(y: int, mo: int, d: int, visible: str) -> str:
+    """How a page prints one date: "absent" (only its metadata carries it),
+    "revision-only" (every occurrence is labelled as an update stamp:
+    "Updated: December 1, 2026", "last modified 20 November 2026",
+    "27.11.2026 - 15:46 Uhr aktualisiert"), or "other" (a publication label,
+    a changelog row, a date in the prose)."""
+    kinds = set()
+    for r in _date_renderings(str(y), mo, d):
+        for mm in re.finditer(re.escape(r), visible):
+            before = visible[mm.start() - 1] if mm.start() else " "
+            after = visible[mm.end()] if mm.end() < len(visible) else " "
+            if before.isdigit() or after.isdigit():
+                continue
+            pre, post = visible[max(0, mm.start() - 40):mm.start()], visible[mm.end():mm.end() + 30]
+            if _STAMP_REV_BEFORE.search(pre) or _STAMP_REV_AFTER.search(post):
+                kinds.add("revision")
+            else:
+                kinds.add("other")
+    if not kinds:
+        return "absent"
+    return "revision-only" if kinds == {"revision"} else "other"
+
+
+def source_date_problem(cited: str, dates: dict) -> str | None:
+    """Why a `sources[].date` disagrees with the dates its page marks about
+    itself (`fetch_source.page_dates`), or None. Only a page that marks a
+    publication day is judged. One day apart is a timezone, not a defect
+    (40 sources of 2026-11-24 to 12-02: two such pairs, both correct). A
+    cited date that is the page's modification stamp, or two or more days
+    from its publication date, is the defect: Onapsis cited 2026-12-01
+    (modified) for a page published 2026-11-25, Equinor 2026-11-20 for 11-17."""
+    from datetime import date as _date
+    pub = dates.get("published")
+    if not pub or len(pub[0]) != 10 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cited or ""):
+        return None
+    if cited == pub[0]:
+        return None
+    mod = dates.get("modified")
+    if mod and mod[0] == cited:
+        return (f"{cited} is the page's modification date ({mod[1]}); it was published "
+                f"{pub[0]} ({pub[1]})")
+    try:
+        gap = abs((_date.fromisoformat(cited) - _date.fromisoformat(pub[0])).days)
+    except ValueError:
+        return None
+    if gap >= 2:
+        return f"the page marks its publication as {pub[0]} ({pub[1]}), {gap} days from {cited}"
+    return None
+
+
+def check_source_dates(run_entries: list[dict], run_id: str, *, skip: bool,
+                       updated_entries: list[dict] | None = None,
+                       content_root: Path = ROOT) -> None:
+    """Every `sources[].date` this run wrote is the publication date its page
+    marks (v4.35). A new entry's sources and the sources an update added are
+    read from the shared body cache (raw HTML, where JSON-LD and `<meta>`
+    dates live). Inline citation dates must match `sources[].date` already
+    (`entry-shape`), so one check covers both. WARN: cite the publication
+    date, and write a revision as "revised on <date>" in the prose."""
+    if skip:
+        return
+    import hashlib
+    updated_ids = {e["id"] for e in (updated_entries or [])}
+    todo: list[tuple[str, str, str]] = []
+    for e in run_entries:
+        if e.get("migrated_from"):
+            continue
+        old = _committed_source_urls(e, content_root) if e["id"] in updated_ids else None
+        counts: dict[str, int] = {}
+        for sr in e.get("sources") or []:
+            if isinstance(sr, dict):
+                counts[str(sr.get("url") or "")] = counts.get(str(sr.get("url") or ""), 0) + 1
+        for sr in e.get("sources") or []:
+            if not isinstance(sr, dict):
+                continue
+            url, cited = str(sr.get("url") or ""), str(sr.get("date") or "")
+            if not url.startswith("https://") or not cited or urlsplit(url).path.lower().endswith(".pdf"):
+                continue
+            if (old is not None and url in old) or counts.get(url, 0) > 1:
+                continue  # an entry citing one living page per revision dates each revision
+            todo.append((e["id"], url, cited))
+    if not todo:
+        ok("source-date", "no source of this run carries a date to check")
+        return
+    urls = sorted({u for _, u, _ in todo})
+    if not _CACHE_ONLY:
+        _page_skeletons(urls, run_id)
+    fs = _fetch_source_tool()
+    found: dict[str, tuple[dict, list[str]] | None] = {}
+    for u in urls:
+        key = hashlib.sha1(u.encode("utf-8")).hexdigest()[:16]
+        base = WORK_DIR / run_id / "quote-bodies"
+        try:
+            raw = (base / f"{key}.html.txt").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            found[u] = None
+            continue
+        try:
+            ext = (base / f"{key}.extract.txt").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            ext = None
+        found[u] = (fs.page_dates(raw), [_visible_page_text(raw, ext)])
+    bad, judged, unread = 0, 0, 0
+    for eid, url, cited in todo:
+        got = found.get(url)
+        if got is None:
+            unread += 1
+            continue
+        dates, visible = got
+        if dates.get("published"):
+            judged += 1
+        why = source_date_problem(cited, dates)
+        if why:
+            y, mo, d = (int(x) for x in cited.split("-"))
+            kind = date_stamp_kind(y, mo, d, visible[0])
+            if kind == "other":
+                continue  # the page prints the cited date itself (a changelog row, a dated statement)
+            py, pm, pd = (int(x) for x in dates["published"][0].split("-"))
+            if date_stamp_kind(py, pm, pd, visible[0]) == "absent":
+                continue  # a publication date only the metadata carries is weaker than what the page prints
+            why += ("; the page prints it only as an update stamp" if kind == "revision-only"
+                    else "; the page prints it nowhere, only its metadata or nothing carries it")
+        if why:
+            bad += 1
+            warn("source-date", f"{eid}: sources[] dates {url} {cited}, but {why}. Cite the "
+                 "publication date in sources[] and every inline citation, and write a later "
+                 "revision as \"revised on <date>\" in the prose")
+    if not bad:
+        ok("source-date", f"{judged} source date(s) match the publication date their page marks"
+           + (f"; {len(todo) - judged - unread} page(s) mark none" if len(todo) - judged - unread else "")
+           + (f"; {unread} not in the cache" if unread else ""))
+
+
 def check_evidence_binding(run_entries: list[dict]) -> None:
     """Every evidence[] quote's `publisher` should bind back to one of the
     entry's sources[].publisher or closed_sources[].provider (case-
@@ -5447,6 +5619,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
                           updated_ids={e["id"] for e in updated_entries},
                           content_root=content_root)
 
+    print("\n== source dates are the publication date their page marks ==")
+    check_source_dates(run_entries, run_id, skip=skip_link_check,
+                       updated_entries=updated_entries, content_root=content_root)
+
     print("\n== build-side smoke tests ==")
     check_test_build(skip_build_tests)
     check_tool_tests(skip_build_tests)
@@ -5475,6 +5651,8 @@ def run_page_checks(since: str, cache_id: str, content_root: Path) -> int:
     check_evidence_quotes_literal(scope, cache_id, skip=False)
     print("\n== clauses naming a CVE cite a page that carries it ==")
     check_citation_cves(scope, cache_id, skip=False)
+    print("\n== source dates are the publication date their page marks ==")
+    check_source_dates(scope, cache_id, skip=False)
     _summary()
     return 0
 

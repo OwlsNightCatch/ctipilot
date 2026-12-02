@@ -214,6 +214,40 @@ def test_trafilatura_import_prints_no_socks_warning():
     assert "SOCKS" not in r.stderr, r.stderr[-400:]
 
 
+def test_page_dates_and_labels_name_what_each_date_is():
+    html = ("<html><head><meta property='article:modified_time' content='2026-12-01T17:38:22+00:00' />"
+            "<script type='application/ld+json'>{\"datePublished\":\"2026-11-25T17:35:32+00:00\","
+            "\"dateModified\":\"2026-12-01T17:38:22+00:00\"}</script></head><body></body></html>")
+    d = fs.page_dates(html)
+    assert d["published"] == ("2026-11-25", "JSON-LD datePublished"), d
+    assert d["modified"][0] == "2026-12-01", d
+    md = "---\ntitle: \"X\"\ndate: \"2026-12-01\"\nfiledate: \"2026-12-02\"\n---\nbody"
+    out = fs.label_dates(md, html)
+    assert 'date_published: "2026-11-25"' in out and 'date_modified: "2026-12-01"' in out, out
+    assert "\ndate:" not in out and 'fetched: "2026-12-02"' in out and out.endswith("---\nbody"), out
+    month = fs.label_dates(md, '<time datetime="2026-12">December 2026</time>')
+    assert 'date_printed: "2026-12"' in month and "date_published" not in month, month
+    bare = fs.label_dates(md, "<html><body>no dates</body></html>")
+    assert 'date_guess: "2026-12-01"' in bare and "never cite" in bare, bare
+    assert fs.page_dates('<time itemprop="datePublished" datetime="2026-11-03">x</time>')["published"][0] \
+        == "2026-11-03"
+    assert fs.label_dates("no front matter", html) == "no front matter"
+
+
+def test_sitemap_entries_list_posts_newest_first_under_the_prefix():
+    body = ("<urlset><url><loc>https://x.example/blog</loc><lastmod>2026-12-01</lastmod></url>"
+            "<url><loc>https://x.example/blog/old-post/</loc><lastmod>2026-10-01T08:00:00Z</lastmod></url>"
+            "<url><loc>https://x.example/blog/new_post.html</loc><lastmod>2026-11-30T05:28:59.521Z</lastmod></url>"
+            "<url><loc>https://x.example/blog/undated</loc></url>"
+            "<url><loc>https://x.example/about</loc><lastmod>2026-12-02</lastmod></url></urlset>")
+    rows = fs.sitemap_entries(body, "https://x.example/blog/")
+    assert [r["loc"].rsplit("/", 2)[-2:] for r in rows][0] == ["blog", "new_post.html"], rows
+    assert [r["lastmod"][:10] for r in rows] == ["2026-11-30", "2026-10-01", ""], rows
+    assert fs._slug_title(rows[0]["loc"]) == "new post"
+    assert fs._slug_title("https://x.example/blog/old-post/") == "old post"
+    assert len(fs.sitemap_entries(body)) == 5
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
