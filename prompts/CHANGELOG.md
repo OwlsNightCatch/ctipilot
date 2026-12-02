@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.50 — 2026-12-02 (the tools print what the next step needs, so the main agent stops spending its costliest calls reading back their files)
+
+### Why
+
+The main agent of the 20:49Z validation fire made 101 calls, 93 % of them with a single tool, and carried 25.2 M of the fire's 75 M cache-read tokens. A read of its transcript found 30 calls that could have been merged with a neighbour, 61 % of their weight after the gate, where each call re-reads 300 K to 426 K tokens. Guard #11 already asked for merged calls, so the rule alone does not hold: most of the extra calls read back a file a tool had just written, or looked up a format. Each post-fix iteration read its verifier brief back only to append the notes (2 calls), listed the verifier's files and read its findings (2 calls), the close-out re-printed the facts line and regex-pasted it, read the retrospective template in two calls and an earlier retro for the suggestion shape, looked up `--trailer` in `--help`, and ran `git log` after `live` for the output block. The prompt itself was read in four calls, one of them refused by the Read tool's 25,000-token cap.
+
+### What changed
+
+- **`tools/claim_ledger.py`:** `--notes-file F` puts the main agent's notes under `## Notes from the main agent` in every brief of the pass (a kept brief says the notes were not added). `--findings N` prints each shard's verdict and `**Model:**` lines, the claim coverage and every finding whole, numbered as `ingest` and `remediation.iterN.txt` number them.
+- **`tools/run_record.py`:** `fill` writes the `- Facts (generated): …` line under the notes heading when it is missing and refreshes it otherwise, so no fire or audit pastes it. The gate's `run-facts` warnings point at `fill`.
+- **`tools/publish_run.py`:** `close` prints the retrospective template whole with a filled suggestion example. `live` prints the run commit and the tree state for the § Output block.
+- **`cti-run.md`:** a reading hint under the banner (three parallel 300-line Reads), guard #11 names the tools that print what the next step needs, the Phase 1 briefs are written in one call from the six points, Phase 2 names every drilled item in one `--items` call, Phase 5.7 writes the notes with the gate and the ledger and waits and reads with `wait_agents.py … && claim_ledger.py --findings N`, Phase 6 runs `close` unpiped and shows the push line with one `--trailer` per attribution line, and the run record section says `fill` owns the facts line.
+- **`quality-audit.md`:** banner, and the run record's facts line comes from `fill` (the report header still carries the pasted lines).
+
+Expected effect, from the 20:49Z call list: about 15 fewer main-agent calls per fire, ten of them after the gate, roughly 4 to 5 M fewer cache-read tokens, plus the output tokens of the paste scripts. The next production fire's `facts.usage` measures it.
+
+### What stays
+
+Every check, the verifier loop, its scope and the double-CLEAN gate are unchanged. The notes, the remediation decisions and the retrospective answers are still the main agent's own words, only their plumbing moved into the tools. `refresh_facts_line` still never touches a record without the notes heading (records older than `init`).
+
+---
+
 ## 4.49 — 2026-12-02 (the 20:49Z validation fire's retrospective: an updated entry is checked against its own primary first, a page's silence is not a statement, legacy entries take a record, EUVD records an earlier fire triaged fold to one line)
 
 ### Why

@@ -21,7 +21,7 @@ every claim has a row.
     python3 tools/claim_ledger.py <run-id>                 # write work/<run-id>/claims.yaml
     python3 tools/claim_ledger.py <run-id> --iteration N   # also snapshot claims.iterN.yaml
                                                            # and list what changed since N-1
-    python3 tools/claim_ledger.py <run-id> --iteration N --role R [--shards K|auto]
+    python3 tools/claim_ledger.py <run-id> --iteration N --role R [--shards K|auto] [--notes-file F]
                                                            # v4.48: shards default to auto
                                                            # v4.26: also write the pass's exact
                                                            # scope (first | post-fix |
@@ -32,6 +32,9 @@ every claim has a row.
     python3 tools/claim_ledger.py <run-id> --coverage N    # compare the verifier's
                                                            # verification.iterN.claims.yaml
                                                            # against the ledger
+    python3 tools/claim_ledger.py <run-id> --findings N    # v4.50: the pass's verdict and
+                                                           # model lines, coverage and every
+                                                           # finding, numbered for ingest
 
 Scope: the run's NEW entries (whole entry) and, on entries the run UPDATED,
 the sections this run wrote plus every frontmatter field its records declare.
@@ -732,8 +735,10 @@ def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[st
 
 def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str] | None,
                new: list[str], updated: dict[str, list[dict]], gate: list[str],
-               deltas: list[str] | None = None) -> str:
-    """The verifier brief cti-run.md Phase 5.7 § Spawn asks for, from disk."""
+               deltas: list[str] | None = None, notes: str | None = None) -> str:
+    """The verifier brief cti-run.md Phase 5.7 § Spawn asks for, from disk.
+    `notes` (v4.50, `--notes-file`) fills `## Notes from the main agent`, so
+    the main agent never reads the brief back to append them."""
     name = f"verify.iter{n}{shard_tag}"
     date = run_id[:10]
     keep = (lambda i: True) if entries is None else (lambda i: i in entries)
@@ -779,12 +784,12 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
         else:
             lines.append("<one line per applied fix: code / entry / summary / remediation_applied / "
                          "verify_in_this_iteration>")
-    lines += ["", "## Notes from the main agent", "", "None."]
+    lines += ["", "## Notes from the main agent", "", (notes or "").strip() or "None."]
     return "\n".join(lines) + "\n"
 
 
 def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[dict]] | None,
-                 root: Path = ROOT) -> list[str]:
+                 root: Path = ROOT, notes: str | None = None) -> list[str]:
     """Write spawn.verify.iterN[.sK].md for each shard unless the main agent already did."""
     new, updated = run_entries(run_id, root)
     gate = gate_lines(work)
@@ -796,10 +801,10 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
     for tag, ents in targets:
         path = work / f"spawn.verify.iter{n}{tag}.md"
         if path.exists():
-            out.append(f"{path.name} kept")
+            out.append(f"{path.name} kept" + (" (the notes were NOT added: edit it)" if notes else ""))
             continue
         path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate,
-                                   delta_lines(prior, ents, universe)), encoding="utf-8")
+                                   delta_lines(prior, ents, universe), notes), encoding="utf-8")
         out.append(f"{path.name} written")
     # A brief written for another layout names a scope file this pass does not
     # have (the 18:23Z main agent wrote its own single brief, v4.48 shards).
@@ -813,6 +818,39 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
             out.append(f"WARNING {', '.join(stale)} exist but this pass is one verifier: "
                        f"spawn {single.name} only")
     return out
+
+
+def report_lines(path: Path) -> list[str]:
+    """A verifier report's **Model:** line and its verdict line, which
+    `run_record.py verification ingest` needs, without reading the report."""
+    if not path.is_file():
+        return [f"{path.name}: no report"]
+    text = path.read_text(encoding="utf-8", errors="replace")
+    model = re.search(r"^\*\*Model:\*\*.*$", text, re.M)
+    verdict = (re.search(r"^\*\*Verdict:\*\*\s*(.+)$", text, re.M)
+               or re.search(r"^#+\s*Verdict\s*\n\s*\n?(.+)$", text, re.M))
+    return [f"{path.name}: " + (_clip(verdict.group(1), 240) if verdict else "no verdict line"),
+            "  " + (model.group(0).strip() if model else "no **Model:** line")]
+
+
+def findings_text(work: Path, n: int) -> str:
+    """Iteration N's verdicts, claim coverage and every finding, numbered as
+    `ingest` and remediation.iterN.txt number them (v4.50: one call after the
+    wait instead of listing the files and reading each)."""
+    reports = sorted(work.glob(f"verification.iter{n}.s*.md")) or [work / f"verification.iter{n}.md"]
+    lines = [f"# Verifier iteration {n}"]
+    for r in reports:
+        lines += report_lines(r)
+    found = prior_findings(work, n)
+    lines.append(f"{len(found)} finding(s), numbered for remediation.iter{n}.txt:")
+    for f in found:
+        head = " ".join(str(f.get(k)) for k in ("code", "class") if f.get(k))
+        lines.append(f"{f['_n']}. {head} {f.get('entry') or f.get('item') or '(no entry)'}")
+        for k, v in f.items():
+            if k in ("code", "class", "entry", "_n", "_decision") or v in (None, "", [], {}):
+                continue
+            lines.append(f"   {k}: {' '.join(str(v).split())}")
+    return "\n".join(lines)
 
 
 def _load_ids(path: Path) -> set[str]:
@@ -855,6 +893,11 @@ def main(argv=None) -> int:
     ap.add_argument("--no-brief", action="store_true",
                     help="with --role: do not write the spawn.verify.iterN[.sK].md brief (v4.45 writes "
                          "it unless the file exists)")
+    ap.add_argument("--notes-file", metavar="F",
+                    help="put F under `## Notes from the main agent` in every brief of the pass (v4.50)")
+    ap.add_argument("--findings", type=int, metavar="N",
+                    help="print iteration N's verdict and model lines, claim coverage and every finding "
+                         "(numbered as ingest numbers them), then exit (v4.50)")
     ap.add_argument("--base", metavar="REF",
                     help="on updated entries keep only claims changed since git REF "
                          "(default: work/<run-id>/base.sha, written in Phase 0)")
@@ -865,6 +908,9 @@ def main(argv=None) -> int:
     if base is None and (work / "base.sha").is_file():
         base = (work / "base.sha").read_text(encoding="utf-8").strip() or None
 
+    if args.findings:
+        print(findings_text(work, args.findings))
+        args.coverage = args.findings
     if args.coverage:
         n = args.coverage
         scope_files = _scope_files(work, n)
@@ -942,7 +988,11 @@ def main(argv=None) -> int:
             if info["defect_classes"]:
                 msg += f"; class sweep: {', '.join(info['defect_classes'])}"
             if not args.no_brief:
-                msg += "; brief: " + ", ".join(write_briefs(args.run_id, n, args.role, work, parts))
+                notes = None
+                if args.notes_file:
+                    notes = Path(args.notes_file).read_text(encoding="utf-8")
+                msg += "; brief: " + ", ".join(write_briefs(args.run_id, n, args.role, work, parts,
+                                                            notes=notes))
         snap.write_text(_dump(claims, header), encoding="utf-8")
     print(msg)
     return 0

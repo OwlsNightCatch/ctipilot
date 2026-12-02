@@ -457,13 +457,24 @@ def refresh_facts_line(run_id: str) -> bool:
     the pasted line stale, and the next verifier pass reported it as a false
     statement: 6 of the 19 normal-confidence F4 findings of iterations 2 and
     later from 2026-11-20 to 12-02 were the run record's own notes or lists
-    gone stale after a fix. Only an existing line is replaced, never added."""
+    gone stale after a fix. v4.50: a record without the line gets it as the
+    first line under the notes heading `init` writes, so the agent never
+    pastes it (the 20:49Z fire spent two of its costliest calls re-printing
+    and regex-pasting it). A record without that heading is left alone."""
     path = record_path(run_id)
     text = path.read_text(encoding="utf-8")
     lines = text.split("\n")
     at = next((i for i, ln in enumerate(lines) if ln.strip().startswith(FACTS_PREFIX)), None)
     if at is None:
-        return False
+        head = next((i for i, ln in enumerate(lines) if ln.strip() == NOTES_HEADING), None)
+        if head is None:
+            return False
+        add = ["", facts_line(facts(run_id))]
+        if head + 1 < len(lines) and lines[head + 1].strip():
+            add.append("")
+        lines[head + 1:head + 1] = add
+        path.write_text("\n".join(lines), encoding="utf-8")
+        return True
     fresh = facts_line(facts(run_id))
     if lines[at].strip() == fresh:
         return False
@@ -487,8 +498,9 @@ def _num(x: float):
     return int(x) if float(x).is_integer() else round(float(x), 1)
 
 
-SKELETON_BODY = """
-## Verification & coverage notes
+NOTES_HEADING = "## Verification & coverage notes"
+SKELETON_BODY = f"""
+{NOTES_HEADING}
 
 """
 

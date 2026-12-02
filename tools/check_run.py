@@ -4172,16 +4172,16 @@ def check_run_facts(run: dict[str, Any], run_id: str) -> None:
                    if ln.strip().startswith(run_record.FACTS_PREFIX)), None)
     if stated is None:
         warn("run-facts", f"{run_id}: the notes carry no `{run_record.FACTS_PREFIX}` line — "
-             f"paste the line `python3 tools/run_record.py facts {run_id}` prints, and state "
-             "counts in the notes only as that line gives them")
+             f"run `python3 tools/run_record.py fill {run_id}`, which writes it under the notes "
+             "heading (v4.50), and state counts in the notes only as that line gives them")
     elif stated != expect:
         a, b = stated.split(" · "), expect.split(" · ")
         diff = [f"stated {x!r} / disk {y!r}" for x, y in zip(a, b) if x != y][:3]
         if len(a) != len(b):
             diff.append(f"{len(a)} vs {len(b)} parts")
         warn("run-facts", f"{run_id}: the facts line differs from disk — " + "; ".join(diff)
-             + f". Re-run `python3 tools/run_record.py facts {run_id}` after the last edit and "
-             "replace the line (and any count in the notes that repeats it)")
+             + f". Run `python3 tools/run_record.py fill {run_id}` after the last edit, which "
+             "replaces the line, and fix any count in the notes that repeats it")
     else:
         ok("run-facts", "generated facts line matches disk")
 

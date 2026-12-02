@@ -99,9 +99,35 @@ def cmd_close(root: Path, run_id: str) -> int:
           f" · revision snapshot {'ok' if snap.returncode == 0 else 'failed: ' + _tail(snap.stderr, 2)}")
     print(_tail(usage.stdout, 14) if usage.returncode == 0 else f"close: usage not measured: {_tail(usage.stderr, 2)}")
     print(_tail(retro.stdout + retro.stderr, 4))
-    print("close: paste the facts line into the notes, answer the retrospective, then "
+    if retro.returncode == 0:
+        # v4.50: the template whole, so answering it needs no read-back call
+        # (the 20:49Z fire read it in two calls and an earlier retro in a third,
+        # each re-reading 413 K tokens of context).
+        path = root / "retros" / run_id[:10] / f"{run_id}.md"
+        if path.is_file():
+            print(f"\n===== {path.relative_to(root)} (answer every section in place) =====")
+            print(path.read_text(encoding="utf-8").rstrip())
+            print("===== end of template =====")
+            print(SUGGESTION_EXAMPLE)
+    print("close: the notes' facts line is current (fill keeps it so). Answer the retrospective, then "
           f"`python3 tools/publish_run.py {run_id} push`")
     return 0 if facts.returncode == 0 else 1
+
+
+SUGGESTION_EXAMPLE = """Replace `suggestions: []` with one record per improvement this fire's evidence supports:
+suggestions:
+  - id: R1
+    area: cost   # research sources triage composition verification gate state publish tooling prompt cost content other
+    target: "tools/claim_ledger.py"
+    problem: >
+      What went wrong or cost too much, in this fire.
+    evidence: >
+      A file, line or number from this fire (work/<run-id>/..., facts.usage).
+    proposal: >
+      The change, concrete enough to ship.
+    effect: "tokens, time"   # any of: tokens time quality recall reliability
+    confidence: high         # high medium low
+    from: S2                 # only when a sub-agent raised it"""
 
 
 # --------------------------------------------------------------------------- push
@@ -314,6 +340,10 @@ def cmd_live(root: Path, run_id: str, deadline: int) -> int:
         ok = push(root, branch, tries=2)
         print("live: publish-status amendment " + ("pushed" if ok else
               "push failed: the record stays 'pending' on main (operator signal)"))
+    # v4.50: what the § Output block needs, so the fire runs no `git log` after
+    added = sh(["git", "log", "--diff-filter=A", "--format=%h", "-1", "--", rel], root).stdout.strip()
+    dirty = bool(sh(["git", "status", "--porcelain"], root).stdout.strip())
+    print(f"live: run commit {added or 'not found'} · working tree {'dirty' if dirty else 'clean'}")
     return 0 if p.returncode == 0 else 1
 
 

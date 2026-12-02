@@ -184,6 +184,28 @@ def test_close_never_replaces_a_fuller_page_trace():
         r.close()
 
 
+def test_close_prints_the_retro_template_whole():
+    import contextlib
+    import io
+    r = Repo()
+    try:
+        for name in ("run_record.py", "revision_watch.py", "retro.py", "fetch_source.py"):
+            _stub(r.root, name, 0, "- Facts (generated): x" if name == "run_record.py" else "ok")
+        retro = r.root / "retros" / RUN[:10] / f"{RUN}.md"
+        retro.parent.mkdir(parents=True, exist_ok=True)
+        retro.write_text("---\nretro_of: x\nsuggestions: []\n---\n\n## What went well\n\n_TODO_\n",
+                         encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert pr.main([RUN, "close", "--root", str(r.root)]) == 0
+        out = buf.getvalue()
+        assert "## What went well" in out and "suggestions: []" in out, out
+        assert "  - id: R1" in out and "confidence: high" in out, out
+        assert "paste the facts line" not in out, out
+    finally:
+        r.close()
+
+
 def test_commit_message_takes_counts_from_disk():
     facts = {"new_entries": [{"id": "2026-12-03/a", "kind": "threat", "priority": "high"},
                              {"id": "2026-12-03/b", "kind": "vulnerability", "priority": "critical"}],

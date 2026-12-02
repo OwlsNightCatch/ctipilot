@@ -415,6 +415,39 @@ def test_post_fix_shard_briefs_carry_their_own_deltas():
         assert any("spawn.verify.iter2.s1.md, spawn.verify.iter2.s2.md exist" in g for g in got), got
 
 
+def test_notes_file_fills_every_brief_and_findings_print_numbered():
+    import tempfile as _tf
+    run = "2026-12-03T0355Z-intel"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries").mkdir()
+        work = root / "work" / run
+        work.mkdir(parents=True)
+        parts = [[_claim("a" * 10, "2026-12-03/a", "body", "x")],
+                 [_claim("b" * 10, "2026-12-03/b", "body", "y")]]
+        cl.write_briefs(run, 1, "first", work, parts, root, notes="- Arista prints Date: November 19.\n")
+        for k in (1, 2):
+            text = (work / f"spawn.verify.iter1.s{k}.md").read_text(encoding="utf-8")
+            assert text.rstrip().endswith("## Notes from the main agent\n\n- Arista prints Date: November 19."), text
+        got = cl.write_briefs(run, 1, "first", work, parts, root, notes="late")
+        assert all("NOT added" in g for g in got), got
+        cl.write_briefs(run, 2, "first", work, None, root)
+        assert (work / "spawn.verify.iter2.md").read_text(encoding="utf-8").rstrip().endswith("None.")
+        (work / "verification.iter1.s1.md").write_text(
+            "**Model:** Sonnet (`x`)\n\n### Verdict\n\nNEEDS_FIXES (truth: 1, editorial: 0)\n", encoding="utf-8")
+        (work / "verification.iter1.s2.md").write_text(
+            "**Model:** Sonnet (`x`)\n**Verdict:** CLEAN\n", encoding="utf-8")
+        (work / "verification.iter1.s1.findings.yaml").write_text(
+            "- code: F8\n  class: version\n  entry: 2026-12-03/a\n  summary: range wrong on a\n"
+            "  url_or_quote: \"1.2 to 1.4\"\n", encoding="utf-8")
+        (work / "verification.iter1.s2.findings.yaml").write_text("[]\n", encoding="utf-8")
+        out = cl.findings_text(work, 1)
+        assert "verification.iter1.s1.md: NEEDS_FIXES (truth: 1, editorial: 0)" in out, out
+        assert "verification.iter1.s2.md: CLEAN" in out and "**Model:** Sonnet" in out, out
+        assert "1. F8 version 2026-12-03/a" in out and "   summary: range wrong on a" in out, out
+        assert "   url_or_quote: 1.2 to 1.4" in out, out
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -1100,9 +1100,10 @@ ingest` / `render` the iteration records and the `verification` block, and
 `publish` the Phase 7 amendment. `facts` prints a `- Facts (generated): …`
 line (records by type, internal count, updated ids, registry keys added,
 `cves_seen` adds and bumps, KEV-window dispositions, open backlog rows with
-hold dates, probe stats, and on audits the G-sweep and truth-pass counts)
-that the notes paste verbatim. `check_run.py` WARNs (`run-facts`) when the
-pasted line drifts from disk.
+hold dates, probe stats, and on audits the G-sweep and truth-pass counts),
+and `fill` writes that line under the notes heading and refreshes it on
+every run (v4.50: never pasted). `check_run.py` WARNs (`run-facts`) when the
+line drifts from disk.
 
 The rendered window brief concatenates the run-record bodies of every run
 in the window as its § Verification Notes, newest first. The Ops dashboard
