@@ -182,6 +182,17 @@ def test_phase6_snapshot_reads_the_runs_cached_bodies():
     assert not doc["changed"], "the fire's own read is the baseline for the next fire"
 
 
+def test_the_dates_in_text_block_is_no_revision():
+    old = '---\ntitle: "Advisory"\ndate_guess: "2024-04-08"  # inferred\nfetched: "2026-12-01"\n---\n' + "Fixed in 4.2.2. " * 40
+    new = ('---\ntitle: "Advisory"\ndate_guess: "2024-04-08"  # inferred, the metadata states no date\n'
+           'dates_in_text:  # printed in the page\'s visible text\n'
+           '  - "2026-12-02: Date de la première version › 02 décembre 2026"\n'
+           'fetched: "2026-12-03"\n---\n' + "Fixed in 4.2.2. " * 40)
+    prior = rw.fingerprint(old, "2026-12-01T00:00Z")
+    assert rw.fingerprint(new, "2026-12-03T00:00Z")["sha"] == prior["sha"]
+    assert rw.diff(prior, new)["added"] == [], rw.diff(prior, new)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

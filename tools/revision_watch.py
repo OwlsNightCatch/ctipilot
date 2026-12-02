@@ -62,7 +62,11 @@ SHOWN_LINES = 8
 LINE_CHARS = 220
 _RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{4}Z-[a-z0-9-]+$")
 # Header lines of `extract` output that move without the page moving.
-_VOLATILE = re.compile(r"^(?:fetched|fingerprint|image|date_guess|hostname|sitename):", re.I)
+# `dates_in_text` (v4.46) lists dates from the whole visible page, sidebars
+# included: a "recent posts" list moves with every post, and the block's first
+# appearance would mark every undated advisory as revised.
+_VOLATILE = re.compile(r"^(?:(?:fetched|fingerprint|image|date_guess|hostname|sitename|dates_in_text):"
+                       r"|- \"\d{4}-\d{2}-\d{2}: )", re.I)
 # Per-request tokens inside otherwise stable lines: Cloudflare's email
 # obfuscation (a fresh XOR key per response), CSP nonces, cache busters.
 _TOKENS = [
