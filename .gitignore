@@ -80,6 +80,16 @@ work/**/*.bak
 # and the *.started_at / *.ended_at checkpoints. Keep new forensic artefacts in
 # one of those extensions so they are not silently swept up by these rules.
 work/**/*.txt
+# The shared per-run body cache (tools/fetch_source.py --run, check_run's page
+# checks) and the deep-read body folders hold raw page captures, whatever their
+# extension (extract writes markdown). v4.26: ignored like every other raw
+# body; the committed forensic record of what was read is
+# work/<run-id>/bodies.tsv (url, transport, size, text hash, fetched time),
+# written by `fetch_source.py --run <run-id> manifest`, which lets a later audit
+# tell whether a cited page changed since publication. Before v4.26 roughly
+# 15 MB of .md bodies per week were committed under work/*/bodies/.
+work/**/quote-bodies/
+work/**/bodies/
 # kev-window.txt (tools/kev_window_diff.py --run-id) is the KEV-sweep forensic
 # artefact PD-13/Phase 0 step 6b relies on to prove the duty ran, not a raw
 # fetched body — re-include it despite the wildcard above (2026-09-14).

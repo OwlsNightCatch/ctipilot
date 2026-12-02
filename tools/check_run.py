@@ -67,6 +67,9 @@ TAXONOMY = SITE_DIR / "taxonomy.yaml"
 TEST_BUILD = SITE_DIR / "test_build.py"
 CHANGELOG = ROOT / "prompts" / "CHANGELOG.md"
 WORK_DIR = ROOT / "work"
+# --fast: the page checks read only bodies already in the per-run cache and
+# never fetch (between fix iterations; the full gate runs once before commit).
+_CACHE_ONLY = False
 INTEL_DIR = ROOT / "intel"
 
 # --- Shared content model (the single parser/validator) --------------------
@@ -2415,6 +2418,8 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
             text = ""
             if path is not None and path.is_file():
                 text = path.read_text(encoding="utf-8", errors="replace")
+            elif _CACHE_ONLY:
+                text = ""
             else:
                 try:
                     proc = subprocess.run([sys.executable, str(fetcher), *args],
@@ -2701,6 +2706,263 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
     if unreadable:
         ok("citation-cve", f"{unreadable} CVE mention(s) not machine-checkable (no direct "
            "transport read the cited page, or it is an image-only PDF), left to the verifier")
+
+
+# --- citation-token check (v4.26) -------------------------------------------
+# Dates were the largest defect class of the 2026-11-29 audit's verifier loop
+# (about 9 of 28 findings: a page's update-post date written as a release
+# date, an advisory revision date written as a fix date, a date no cited page
+# states, a date carried over by arithmetic), and every one of them is
+# checkable against the page body the gate already caches. Versions and CVSS
+# scores are the same shape. Checking them here, before the first verifier
+# spawn, turns a ~20-minute verifier iteration into a WARN line.
+
+_MONTH_NAMES = {
+    1: ("january", "jan", "januar", "janvier", "gennaio", "januari", "enero", "jänner"),
+    2: ("february", "feb", "februar", "février", "fevrier", "febbraio", "februari", "febrero"),
+    3: ("march", "mar", "märz", "maerz", "mars", "marzo", "maart"),
+    4: ("april", "apr", "avril", "aprile", "abril"),
+    5: ("may", "mai", "maggio", "mei", "mayo"),
+    6: ("june", "jun", "juni", "juin", "giugno", "junio"),
+    7: ("july", "jul", "juli", "juillet", "luglio", "julio"),
+    8: ("august", "aug", "août", "aout", "agosto", "augustus"),
+    9: ("september", "sep", "sept", "septembre", "settembre", "septiembre"),
+    10: ("october", "oct", "oktober", "octobre", "ottobre", "octubre", "okt"),
+    11: ("november", "nov", "novembre", "noviembre"),
+    12: ("december", "dec", "dezember", "décembre", "decembre", "dicembre", "diciembre", "dez"),
+}
+_EN_MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
+_EN_MONTHS_ABBR = "jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec"
+_MONTH_NUM = {n: i for i, names in _MONTH_NAMES.items() for n in names[:2]} | {"sept": 9}
+_TOK_DATE_ISO_RE = re.compile(r"(?<![\d-])(20\d{2})-(\d{2})-(\d{2})(?![\d])")
+_TOK_DATE_MDY_RE = re.compile(
+    rf"\b({_EN_MONTHS}|(?:{_EN_MONTHS_ABBR})\.?)\s+(\d{{1,2}})(?:st|nd|rd|th)?\b(?:,?\s+(20\d{{2}}))?", re.I)
+_TOK_DATE_DMY_RE = re.compile(
+    rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({_EN_MONTHS}|(?:{_EN_MONTHS_ABBR})\.?)\b(?:,?\s+(20\d{{2}}))?", re.I)
+_TOK_VERSION_RE = re.compile(r"(?<![\w.])(\d+\.\d+\.\d+(?:\.\d+)?)(?![\w.]*\d)")
+_TOK_CVSS_RE = re.compile(r"\bCVSS(?:\s*v?\d(?:\.\d)?)?(?:\s+(?:base\s+)?score)?(?:\s+of)?[\s:]+(\d{1,2}\.\d)\b",
+                          re.I)
+# A date the entry states about its own reading ("as of 2026-12-02", "checked
+# on …") is the run's observation, not a claim the cited page makes.
+_TOK_OWN_READ_RE = re.compile(r"(?:as of|checked(?: on)?|read on|retrieved(?: on)?|"
+                              r"at the time of (?:writing|reading)|by)\s*$", re.I)
+# A clause that says a value is ABSENT from the page ("9.2.29 appears in
+# neither list", "the bulletin names no fix date") legitimately states a value
+# the page does not carry.
+_TOK_ABSENCE_RE = re.compile(r"\b(?:neither|nor|not (?:listed|named|mentioned|on|in|stated|given)|"
+                             r"absent|missing|omits?|omitted|does not (?:list|name|mention|say|state|give)|"
+                             r"do not (?:appear|list)|no (?:date|version|fix date))\b", re.I)
+_RELEASE_VERB_RE = re.compile(r"\b(?:released|shipped|fixed|patched|published|issued|"
+                              r"made available|rolled out|disclosed)\b", re.I)
+_REVISION_CTX_RE = re.compile(r"revision|revised|last updated|updated on|update history|"
+                              r"modified|change ?log|version history|\bupdated?\b", re.I)
+_RELEASE_CTX_RE = re.compile(r"initial|first published|original(?:ly)? (?:published|release)|"
+                             r"release date|published|publication date|date released", re.I)
+
+
+def _date_renderings(y: str | None, m: int, d: int) -> list[str]:
+    """Lower-case renderings of one calendar date a page may use."""
+    out = []
+    for name in _MONTH_NAMES.get(m, ()):
+        out += [f"{name} {d}", f"{name}. {d}", f"{d} {name}", f"{d}. {name}", f"{d}er {name}",
+                f"{name} {d:02d}", f"{d:02d} {name}", f"{d:02d}. {name}"]
+    if y:
+        for name in _MONTH_NAMES.get(m, ())[:2]:
+            out += [f"{y}-{name}-{d}", f"{y}-{name}-{d:02d}", f"{d}-{name}-{y}", f"{d:02d}-{name}-{y}"]
+        out += [f"{y}-{m:02d}-{d:02d}", f"{d}.{m}.{y}", f"{d:02d}.{m:02d}.{y}",
+                f"{m}/{d}/{y}", f"{m:02d}/{d:02d}/{y}", f"{y}/{m:02d}/{d:02d}",
+                f"{d:02d}/{m:02d}/{y}", f"{y}{m:02d}{d:02d}", f"{y}-{m}-{d}"]
+    return out
+
+
+def _clause_tokens(clause: str) -> list[tuple[str, str, object]]:
+    """[(kind, display, payload)] for the dates, versions and CVSS scores a
+    clause states. Dates carry (y, m, d)."""
+    toks: list[tuple[str, str, object]] = []
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", clause)  # link labels only
+    text = re.sub(r"https?://\S+", " ", text)
+    for mm in _TOK_DATE_ISO_RE.finditer(text):
+        if _TOK_OWN_READ_RE.search(text[:mm.start()][-30:]):
+            continue
+        y, mo, d = mm.group(1), int(mm.group(2)), int(mm.group(3))
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            toks.append(("date", mm.group(0), (y, mo, d, mm.start())))
+    for rx, order in ((_TOK_DATE_MDY_RE, "md"), (_TOK_DATE_DMY_RE, "dm")):
+        for mm in rx.finditer(text):
+            if _TOK_OWN_READ_RE.search(text[:mm.start()][-30:]):
+                continue
+            mon_s, day_s = (mm.group(1), mm.group(2)) if order == "md" else (mm.group(2), mm.group(1))
+            mo = _MONTH_NUM.get(mon_s.lower().rstrip("."))
+            d = int(day_s)
+            if not mo or not 1 <= d <= 31:
+                continue
+            # "May 5" is a date; "may 5 percent" is not — require a capital month.
+            if mon_s.lower() == "may" and not mon_s[0].isupper():
+                continue
+            toks.append(("date", mm.group(0), (mm.group(3), mo, d, mm.start())))
+    for mm in _TOK_VERSION_RE.finditer(text):
+        toks.append(("version", mm.group(1), mm.group(1)))
+    for mm in _TOK_CVSS_RE.finditer(text):
+        toks.append(("cvss", f"CVSS {mm.group(1)}", mm.group(1)))
+    return toks
+
+
+def _cached_page_texts(url: str, run_id: str) -> list[str]:
+    """Lower-cased texts of the cached bodies of `url` (raw page with tags,
+    the tag-stripped page, the extract): raw keeps <time datetime=…> and
+    JSON-LD dates that the stripped text loses."""
+    import hashlib
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    out = []
+    for mode in ("html", "extract", "pdf"):
+        path = WORK_DIR / run_id / "quote-bodies" / f"{key}.{mode}.txt"
+        try:
+            raw = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        txt = _page_text(raw, mode)
+        if not txt:
+            continue
+        if mode == "html":
+            out.append(re.sub(r"\A<!-- [^\n]* -->\n", "", raw).lower())
+        out.append(" ".join(txt.split()).lower())
+    return out
+
+
+def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:
+    if kind == "date":
+        y, mo, d, _ = payload
+        rends = _date_renderings(y, mo, d)
+        for t in texts:
+            for r in rends:
+                for mm in re.finditer(re.escape(r), t):
+                    before = t[mm.start() - 1] if mm.start() else " "
+                    after = t[mm.end()] if mm.end() < len(t) else " "
+                    if not before.isdigit() and not after.isdigit():
+                        return True
+        return False
+    if kind in ("version", "cvss"):
+        pat = re.compile(r"(?<![\d.])" + re.escape(str(payload)) + r"(?![\d])")
+        return any(pat.search(t) for t in texts)
+    return True
+
+
+def _date_only_in_revision_context(payload, texts: list[str]) -> bool:
+    """True when every occurrence of the date on the pages sits in a
+    revision / update context and none in a release / publication context."""
+    y, mo, d, _ = payload
+    rends = _date_renderings(y, mo, d)
+    seen = rev = 0
+    for t in texts:
+        for r in rends:
+            for mm in re.finditer(re.escape(r), t):
+                before = t[mm.start() - 1] if mm.start() else " "
+                after = t[mm.end()] if mm.end() < len(t) else " "
+                if before.isdigit() or after.isdigit():
+                    continue
+                ctx = t[max(0, mm.start() - 160):mm.start()]
+                seen += 1
+                if _RELEASE_CTX_RE.search(ctx[-60:]):
+                    return False
+                if _REVISION_CTX_RE.search(ctx[-80:]):
+                    rev += 1
+    return seen > 0 and rev == seen
+
+
+def _changed_main_paragraphs(entry: dict, content_root: Path) -> list[str] | None:
+    """Main-analysis paragraphs of an updated entry that its committed (HEAD)
+    copy does not carry verbatim; None when HEAD has no copy."""
+    rel = f"entries/{entry['id']}.md"
+    try:
+        proc = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True,
+                              text=True, cwd=content_root, timeout=15)
+    except Exception:
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        _fm, body = cm.split_frontmatter(proc.stdout)
+    except Exception:
+        return None
+    old_main, _ = cm.split_update_sections(body)
+    old = {" ".join(p.split()) for p in re.split(r"\n\s*\n", old_main)}
+    new_main, _ = cm.split_update_sections(entry.get("body") or "")
+    return [p for p in re.split(r"\n\s*\n", new_main) if " ".join(p.split()) not in old]
+
+
+def check_citation_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
+                          updated_ids: set[str] | None = None,
+                          content_root: Path = ROOT) -> None:
+    """Every date, version and CVSS score a cited clause of this run's text
+    states appears on a page that clause cites (v4.26), and a release-verb
+    clause does not date a release by a revision-history date.
+
+    Scope: a new entry's whole body; on an updated entry the sections this run
+    wrote plus the main-analysis paragraphs it changed against HEAD. Pages come
+    from the shared body cache (`work/<run-id>/quote-bodies/`, written by the
+    bridge with `--run` and by the other page checks); a clause whose pages are
+    not all cached is skipped as unverifiable. Dates the text states about its
+    own reading ("as of 2026-12-02") are exempt. WARN: fix the date to what the
+    page states, cite the page that states it, or say what the page shows
+    ("the advisory, revised on <date>, lists …")."""
+    if skip:
+        return
+    todo: list[tuple[str, str, list[str]]] = []
+    for e in run_entries:
+        if e.get("migrated_from"):
+            continue
+        main, sections = cm.split_update_sections(e.get("body") or "")
+        if updated_ids and e["id"] in updated_ids:
+            own_ats = {str(r.get("at")) for r in (e.get("updates") or [])
+                       if str(r.get("run_id") or "") == str(run_id)}
+            texts = [sec.get("body") or "" for sec in sections if str(sec.get("at")) in own_ats]
+            texts += _changed_main_paragraphs(e, content_root) or []
+        else:
+            texts = [main] + [sec.get("body") or "" for sec in sections]
+        for text in texts:
+            for clause, urls in _citation_clauses(text):
+                https = [u for u in urls if u.startswith("https://")]
+                if https and _clause_tokens(clause):
+                    todo.append((e["id"], clause.strip(), https))
+    if not todo:
+        ok("citation-tokens", "no cited clause of this run states a date, version or CVSS score")
+        return
+    urls = sorted({u for _, _, us in todo for u in us})
+    if not _CACHE_ONLY:
+        print(f"  ... reading {len(urls)} cited page(s) for the citation-token check ...")
+        _page_skeletons(urls, run_id)  # fills the cache; the check reads the cached text
+    page_texts = {u: _cached_page_texts(u, run_id) for u in urls}
+    missing, revision, checked, unreadable = [], [], 0, 0
+    for eid, clause, us in todo:
+        if any(not page_texts.get(u) for u in us):
+            unreadable += 1
+            continue
+        texts = [t for u in us for t in page_texts[u]]
+        if _TOK_ABSENCE_RE.search(clause):
+            continue
+        for kind, shown, payload in _clause_tokens(clause):
+            checked += 1
+            if not _token_on_pages(kind, payload, texts):
+                missing.append((eid, kind, shown, us, clause))
+            elif kind == "date" and _RELEASE_VERB_RE.search(clause) and \
+                    _date_only_in_revision_context(payload, texts):
+                revision.append((eid, shown, us, clause))
+    for eid, kind, shown, us, clause in missing:
+        warn("citation-tokens",
+             f"{eid}: the {kind} {shown!r} is not on the page its clause cites "
+             f"({', '.join(us)}) — {clause[-140:]!r}. State what the cited page says, cite the "
+             "page that states it, or drop the value (a date derived by arithmetic is not a "
+             "date a source states)")
+    for eid, shown, us, clause in revision:
+        warn("citation-tokens",
+             f"{eid}: {shown!r} dates a release/fix, but on {', '.join(us)} it appears only as a "
+             f"revision or update date — {clause[-140:]!r}. Write \"the advisory, revised on "
+             f"{shown}, lists …\" unless a page dates the release itself")
+    if checked and not missing and not revision:
+        ok("citation-tokens", f"{checked} date/version/CVSS token(s) found on the page their clause cites")
+    if unreadable:
+        ok("citation-tokens", f"{unreadable} clause(s) cite a page the cache does not hold "
+           "(not machine-checkable; left to the verifier)")
 
 
 def check_evidence_binding(run_entries: list[dict]) -> None:
@@ -4923,8 +5185,11 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         check_fetch_failures(run)
 
     print("\n== source URL liveness (new entries: every source; updated entries: sources added) ==")
-    check_source_urls_resolve(new_entries, skip=skip_link_check,
-                              updated_entries=updated_entries, content_root=content_root)
+    if _CACHE_ONLY and not skip_link_check:
+        ok("source-urls", "skipped in --fast mode (the full gate before commit runs it)")
+    else:
+        check_source_urls_resolve(new_entries, skip=skip_link_check,
+                                  updated_entries=updated_entries, content_root=content_root)
 
     print("\n== evidence quotes are verbatim on their cited page ==")
     check_evidence_quotes_literal(run_entries, run_id, skip=skip_link_check,
@@ -4934,6 +5199,11 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== clauses naming a CVE cite a page that carries it ==")
     check_citation_cves(run_entries, run_id, skip=skip_link_check,
                         updated_ids={e["id"] for e in updated_entries})
+
+    print("\n== dates, versions and CVSS scores are on the page their clause cites ==")
+    check_citation_tokens(run_entries, run_id, skip=skip_link_check,
+                          updated_ids={e["id"] for e in updated_entries},
+                          content_root=content_root)
 
     print("\n== build-side smoke tests ==")
     check_test_build(skip_build_tests)
@@ -5099,6 +5369,10 @@ def main() -> int:
                    help="skip running site/test_build.py")
     p.add_argument("--no-link-check", action="store_true",
                    help="skip the live HEAD/GET check on every source URL (offline runs)")
+    p.add_argument("--fast", action="store_true",
+                   help="the in-loop gate: no build/tool test suites, no live URL check, and the "
+                        "page checks read only the per-run body cache (never fetch). Use between "
+                        "fix iterations; run the full gate (no flag) once before commit")
     p.add_argument("--root", default=None, metavar="PATH",
                    help="resolve entries/, runs/ and entities/registry.yaml under PATH "
                         "instead of the repo root (self-test fixtures); state, sources, "
@@ -5123,6 +5397,10 @@ def main() -> int:
         print("FATAL: --pre-verify applies to a single run's pre-Phase-5.7 gate, not --all")
         return 2
     content_root = Path(args.root).resolve() if args.root else ROOT
+    if args.fast:
+        global _CACHE_ONLY
+        _CACHE_ONLY = True
+        args.no_build_tests = True
     _tee_gate_log(args, content_root)
     if args.page_checks_since:
         return run_page_checks(args.page_checks_since, args.run_id or "page-checks",

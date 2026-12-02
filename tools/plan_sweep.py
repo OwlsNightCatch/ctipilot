@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""Plan a fire's source sweep: build the S1–S4 slices and probe every feed.
+
+Two jobs that used to cost the main agent and the research agents many turns:
+
+1. **Allocation (cti-run.md Phase 0 § allocation).** Every active/candidate
+   record of sources/sources.json is assigned to exactly one domain:
+     S1 active threats & vulns   category ∋ active-breaking / vulns / vendor-psirt
+     S4 incidents & disclosures  category ∋ breaches / ransomware
+     S2 home region & sector     category ∋ ch-eu / gov / sanctions
+     S3 research & reporting     everything else (research / news / discovery)
+   (first rule that matches wins). Essential records sweep `window_hours`;
+   standard and candidate records sweep `max(window_hours, rotation
+   lookback)` from the rotation cursor (tools/run_summary.py).
+
+2. **Feed probe (the mechanical delta scout).** Every record of the pool with
+   a feed (`rss_url`, or `fetch_method: rss`) is read once, in parallel, with
+   the bridge's `feed` reader. Items published inside that record's lookback
+   are listed; an item whose link an entry already cites is marked
+   `seen_in`. The result decides what a research agent has to do:
+     new        in-window items not yet cited → in the agent's slice, with the
+                item list (the agent triages titles before drilling)
+     quiet      feed read, nothing in-window (or every in-window item already
+                cited) → NOT handed to an agent; the probe's read is the
+                sweep and counts as attempted (run record `probe.quiet`)
+     undated    feed read but its items carry no parseable date → slice
+     failed     feed unreadable on both transports → rotation candidate
+                (the agent's fetch ladder may still read the page)
+     stale-feed newest item older than 60 days while the source is active
+                → rotation candidate (the feed may have moved)
+   Records without a feed are rotation candidates. Essential records are in
+   their slice every fire whatever the probe says (the probe result rides
+   along so the agent starts from it).
+
+   Rotation candidates are ranked oldest rotation cursor first and the top
+   `--size` per domain join the slice. Quiet records advance their cursor
+   because the run record lists them under `probe.quiet`.
+
+Writes work/<run-id>/slice.S1.json … slice.S4.json (the agent slices) and
+work/<run-id>/probe.json (every probed record with its state and items), and
+prints a compact plan. Exit 0; a probe failure is data, not an error.
+
+Usage:
+    python3 tools/plan_sweep.py <run-id> --window-hours 26 --now 2026-12-02T03:55:52Z \
+        [--size 10] [--workers 16] [--no-probe] [--exclude-recent]
+    python3 tools/plan_sweep.py <run-id> --attempted S1   # sources_attempted for the run record
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "tools"
+sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(ROOT / "site"))
+import content_model as cm  # noqa: E402
+import run_summary  # noqa: E402
+
+DOMAINS = ("S1", "S2", "S3", "S4")
+STALE_FEED_DAYS = 60
+NOTES_TAIL = 600
+
+
+def domain_of(categories) -> str:
+    cats = set(categories or [])
+    if cats & {"active-breaking", "vulns", "vendor-psirt"} and "breaches" not in cats:
+        return "S1"
+    if cats & {"breaches", "ransomware"}:
+        return "S4"
+    if cats & {"ch-eu", "gov", "sanctions"}:
+        return "S2"
+    return "S3"
+
+
+def _feed_url(s: dict) -> str | None:
+    if s.get("rss_url"):
+        return s["rss_url"]
+    cmd = s.get("health_cmd")
+    if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "feed":
+        return str(cmd[1])
+    if s.get("fetch_method") == "rss" and s.get("url"):
+        return s["url"]
+    return None
+
+
+def _parse_date(value: str) -> datetime | None:
+    v = (value or "").strip()
+    if not v:
+        return None
+    try:
+        dt = parsedate_to_datetime(v)
+        if dt is not None:
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        pass
+    try:
+        dt = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _norm_url(url: str) -> str:
+    u = re.sub(r"^https?://(www\.)?", "", str(url or "").strip(), flags=re.I)
+    return u.split("#", 1)[0].rstrip("/").lower()
+
+
+def cited_urls() -> dict:
+    """{normalised URL: entry id} over every source any entry cites."""
+    out = {}
+    for e in cm.collect_entries():
+        for s in e.get("sources") or []:
+            if isinstance(s, dict) and s.get("url"):
+                out.setdefault(_norm_url(s["url"]), e["id"])
+    return out
+
+
+def probe_feed(feed_url: str, timeout: int = 45) -> dict:
+    """Read a feed through the bridge (same transport as the agents)."""
+    try:
+        proc = subprocess.run([sys.executable, str(TOOLS / "fetch_source.py"), "feed", feed_url, "25"],
+                              capture_output=True, text=True, timeout=timeout, cwd=ROOT)
+    except subprocess.TimeoutExpired:
+        return {"error": f"timeout after {timeout}s"}
+    if proc.returncode != 0:
+        return {"error": (proc.stderr or proc.stdout).strip()[-200:] or f"exit {proc.returncode}"}
+    try:
+        return json.loads(proc.stdout)
+    except ValueError:
+        return {"error": "unparseable feed output"}
+
+
+def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict) -> dict:
+    if "error" in result:
+        return {"state": "failed", "error": result["error"]}
+    items = result.get("items") or []
+    if not items:
+        return {"state": "quiet", "note": "feed read, zero items"}
+    since = now - timedelta(hours=lookback_h)
+    dated, newest = [], None
+    for it in items:
+        ts = _parse_date(it.get("published", ""))
+        if ts is not None:
+            newest = ts if newest is None or ts > newest else newest
+        dated.append((ts, it))
+    if newest is None:
+        return {"state": "undated", "items": [
+            {"title": (it.get("title") or "")[:200], "link": it.get("link")} for _, it in dated[:8]]}
+    fresh = []
+    for ts, it in dated:
+        if ts is None or ts < since or ts > now + timedelta(hours=12):
+            continue
+        row = {"title": " ".join((it.get("title") or "").split())[:200],
+               "link": it.get("link"), "published": ts.strftime("%Y-%m-%dT%H:%MZ")}
+        hit = cited.get(_norm_url(it.get("link") or ""))
+        if hit:
+            row["seen_in"] = hit
+        fresh.append(row)
+    unseen = [r for r in fresh if "seen_in" not in r]
+    if unseen:
+        return {"state": "new", "items": fresh, "via": result.get("method")}
+    if (now - newest).days > STALE_FEED_DAYS and not fresh:
+        return {"state": "stale-feed", "newest": newest.strftime("%Y-%m-%d")}
+    note = (f"{len(fresh)} in-window item(s), all already cited" if fresh
+            else f"newest item {newest.strftime('%Y-%m-%d')}")
+    return {"state": "quiet", "note": note, "items": fresh} if fresh else {"state": "quiet", "note": note}
+
+
+def slice_record(s: dict, lookback: int) -> dict:
+    notes = str(s.get("notes") or "")
+    rec = {k: s.get(k) for k in ("id", "publisher", "url", "rss_url", "tier", "status",
+                                  "fetch_method", "reliability", "language", "category")}
+    rec["lookback_hours"] = lookback
+    if s.get("health_cmd"):
+        rec["recipe"] = " ".join(str(a) for a in s["health_cmd"])
+    rec["notes_tail"] = notes[-NOTES_TAIL:]
+    return rec
+
+
+def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int,
+          probe: bool, exclude_recent: bool) -> dict:
+    srcs = (json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
+            .get("sources") or [])
+    runs = cm.collect_runs()
+    rotation = {r["id"]: r for r in run_summary._rotation(srcs, runs, now)}
+    recent = set(run_summary._recent_attempts(runs, 2)["ids"]) if exclude_recent else set()
+    pool = [s for s in srcs if s.get("id") and s.get("status") in ("active", "candidate")]
+    lookback = {}
+    for s in pool:
+        if s.get("tier") == "essential":
+            lookback[s["id"]] = window_hours
+        else:
+            rot = rotation.get(s["id"]) or {}
+            lookback[s["id"]] = max(window_hours, int(rot.get("lookback_hours") or 168))
+
+    probes: dict = {}
+    if probe:
+        cited = cited_urls()
+        targets = [(s, _feed_url(s)) for s in pool if _feed_url(s)]
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            results = list(ex.map(lambda t: probe_feed(t[1]), targets))
+        for (s, url), res in zip(targets, results):
+            probes[s["id"]] = {"feed": url, **assess(s, lookback[s["id"]], now, cited, res)}
+
+    plan = {d: {"essential": [], "new": [], "rotation": [], "quiet": [], "excluded_recent": []}
+            for d in DOMAINS}
+    rot_candidates = {d: [] for d in DOMAINS}
+    for s in pool:
+        d = domain_of(s.get("category"))
+        pr = probes.get(s["id"])
+        state = pr["state"] if pr else "unprobed"
+        if s.get("tier") == "essential":
+            plan[d]["essential"].append(s["id"])
+        elif state in ("new", "undated"):
+            plan[d]["new"].append(s["id"])
+        elif state == "quiet":
+            plan[d]["quiet"].append(s["id"])
+        else:
+            rot_candidates[d].append(s)
+    for d in DOMAINS:
+        ranked = sorted(rot_candidates[d], key=lambda s: (
+            (rotation.get(s["id"]) or {}).get("rotation_key") or "0000-00-00", s["id"]))
+        taken = []
+        for s in ranked:
+            if len(taken) >= size:
+                break
+            if s["id"] in recent and len(ranked) - len(plan[d]["excluded_recent"]) > size:
+                plan[d]["excluded_recent"].append(s["id"])
+                continue
+            taken.append(s["id"])
+        plan[d]["rotation"] = taken
+
+    by_id = {s["id"]: s for s in pool}
+    out_dir = ROOT / "work" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for d in DOMAINS:
+        recs = []
+        for group in ("essential", "new", "rotation"):
+            for sid in plan[d][group]:
+                rec = slice_record(by_id[sid], lookback[sid])
+                rec["slice_reason"] = group
+                if sid in probes:
+                    rec["probe"] = probes[sid]
+                recs.append(rec)
+        (out_dir / f"slice.{d}.json").write_text(
+            json.dumps(recs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        (out_dir / f"slice.{d}.md").write_text(render_slice(d, recs, window_hours), encoding="utf-8")
+    doc = {"run_id": run_id, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "window_hours": window_hours, "probed": len(probes),
+           "plan": plan, "probes": probes}
+    (out_dir / "probe.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
+                                        encoding="utf-8")
+    return doc
+
+
+MAX_ITEMS = 12
+
+
+def render_slice(domain: str, recs: list, window_hours: int) -> str:
+    """The agent-facing slice: one block per record, probe items as titles.
+    About a third of the JSON, which stays on disk for the tools."""
+    out = [f"# Slice {domain} — {len(recs)} records (window {window_hours} h). "
+           "Every record needs a source_ledger row. `probe` lines are the feed items the "
+           "planner already read inside the record's lookback, unseen by any entry: triage "
+           "the titles first and drill only what can clear PD-11; a record whose items all "
+           "fail the gate on their titles is attempted with zero items (say so in its row).", ""]
+    for r in recs:
+        head = (f"## {r['id']} — {r.get('publisher')} [{r.get('tier')}/{r.get('status')}, "
+                f"{r.get('slice_reason')}, lookback {r.get('lookback_hours')} h, "
+                f"{r.get('fetch_method')}, rel {r.get('reliability')}]")
+        out.append(head)
+        out.append(f"url {r.get('url')}" + (f" · feed {r['rss_url']}" if r.get("rss_url") else "")
+                   + (f" · recipe `{r['recipe']}`" if r.get("recipe") else ""))
+        pr = r.get("probe")
+        if pr:
+            state = pr.get("state")
+            if state in ("new", "undated", "quiet"):
+                items = [i for i in pr.get("items") or [] if "seen_in" not in i]
+                seen = len(pr.get("items") or []) - len(items)
+                out.append(f"probe: {state}, {len(items)} unseen in-window item(s)"
+                           + (f", {seen} already cited" if seen else "")
+                           + (f" — {pr['note']}" if pr.get("note") else ""))
+                for i in items[:MAX_ITEMS]:
+                    out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
+                if len(items) > MAX_ITEMS:
+                    out.append(f"  - … {len(items) - MAX_ITEMS} more in work/<run-id>/probe.json")
+            else:
+                out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:160]}"
+                                                 if pr.get('error') or pr.get('newest') else ""))
+        if r.get("notes_tail"):
+            out.append(f"notes …{' '.join(r['notes_tail'].split())[-400:]}")
+        out.append("")
+    return "\n".join(out)
+
+
+def print_plan(doc: dict) -> None:
+    probes = doc["probes"]
+    states: dict = {}
+    for p in probes.values():
+        states[p["state"]] = states.get(p["state"], 0) + 1
+    print(f"plan_sweep {doc['run_id']}: window {doc['window_hours']} h, {doc['probed']} feeds probed "
+          f"({', '.join(f'{k} {v}' for k, v in sorted(states.items())) or 'none'})")
+    for d, p in doc["plan"].items():
+        items = sum(len([i for i in (probes.get(s) or {}).get("items") or [] if "seen_in" not in i])
+                    for s in p["essential"] + p["new"])
+        print(f"  {d}: slice {len(p['essential']) + len(p['new']) + len(p['rotation'])} = "
+              f"{len(p['essential'])} essential + {len(p['new'])} probe-new ({items} unseen items) + "
+              f"{len(p['rotation'])} rotation · {len(p['quiet'])} quiet (probe-swept)"
+              + (f" · {len(p['excluded_recent'])} skipped as attempted by the last two fires"
+                 if p["excluded_recent"] else ""))
+    print(f"  agent slices → work/{doc['run_id']}/slice.S*.md (JSON twins for tools) · "
+          f"probe → work/{doc['run_id']}/probe.json")
+
+
+def attempted(run_id: str, domain: str) -> list:
+    """sources_attempted for `sub_agents.<domain>`: the agent ledger's attempted
+    rows of its slice. Probe-quiet records are NOT listed here (they go to the
+    run record's `probe.quiet`)."""
+    path = ROOT / "work" / run_id / f"findings.{domain}.yaml"
+    slice_ids = {r["id"] for r in json.loads(
+        (ROOT / "work" / run_id / f"slice.{domain}.json").read_text(encoding="utf-8"))}
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    try:
+        doc = cm.parse_yaml_subset(text) or {}
+    except Exception:  # noqa: BLE001 — fall back to a line scan
+        doc = {}
+    rows = doc.get("source_ledger") if isinstance(doc, dict) else None
+    ids = []
+    if isinstance(rows, list):
+        for r in rows:
+            if isinstance(r, dict) and r.get("attempted") is True and r.get("id") in slice_ids:
+                ids.append(r["id"])
+    else:
+        cur = None
+        for line in text.splitlines():
+            m = re.match(r"\s*-\s*id:\s*['\"]?([\w.-]+)", line)
+            if m:
+                cur = m.group(1)
+            elif cur and re.match(r"\s*attempted:\s*true", line) and cur in slice_ids:
+                ids.append(cur)
+    return sorted(set(ids))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("run_id")
+    ap.add_argument("--window-hours", type=int)
+    ap.add_argument("--now", help="the fire's verified start (UTC ISO 8601 Z)")
+    ap.add_argument("--size", type=int, default=10,
+                    help="rotation records per domain on top of essential + probe-new (a guide)")
+    ap.add_argument("--workers", type=int, default=16)
+    ap.add_argument("--no-probe", action="store_true", help="allocation only, no feed reads")
+    ap.add_argument("--exclude-recent", action="store_true",
+                    help="skip rotation records the last two fires attempted while the pool "
+                         "still has enough others (belt-and-braces; the cursor already does this)")
+    ap.add_argument("--attempted", metavar="DOMAIN",
+                    help="print the sources_attempted flow list for sub_agents.<DOMAIN> and exit")
+    args = ap.parse_args(argv)
+    if args.attempted:
+        print("[" + ", ".join(attempted(args.run_id, args.attempted)) + "]")
+        return 0
+    if args.window_hours is None:
+        ap.error("--window-hours is required")
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z-", args.run_id)
+    if args.now:
+        now = datetime.strptime(args.now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    elif m:
+        now = datetime.strptime(f"{m.group(1)}T{m.group(2)}:{m.group(3)}", "%Y-%m-%dT%H:%M"
+                                ).replace(tzinfo=timezone.utc)
+    else:
+        now = datetime.now(timezone.utc)
+    doc = build(args.run_id, args.window_hours, now, args.size, args.workers,
+                not args.no_probe, args.exclude_recent)
+    print_plan(doc)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

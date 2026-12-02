@@ -151,6 +151,7 @@ import urllib.parse
 import urllib.request
 import zlib
 from typing import Any
+from pathlib import Path
 
 
 # === SSRF / decompression-bomb / redirect-rebinding defences =============
@@ -2902,9 +2903,108 @@ def pdf_text(url: str) -> dict[str, Any]:
 
 # ── CLI ───────────────────────────────────────────────────────────────
 
+
+# ── Per-run body cache (v4.26) ─────────────────────────────────
+#
+# Every page body a fire reads is written once under
+# work/<run-id>/quote-bodies/<sha1(url)[:16]>.<mode>.txt (first line
+# "<!-- url -->"), the same files tools/check_run.py's page checks already
+# keep. Research agents, the deep read, the gate and the verifier then share
+# one fetch per page instead of four or five: measured on the 2026-11 fires,
+# each primary was downloaded three to eight times per run, and the
+# verifier's re-downloads alone were ~600 fetches on one audit.
+#
+# `--run <run-id>` (or CTI_RUN_ID in the environment) turns the cache on for
+# `extract`, `url`, `pdf` and `jina`. A cache hit prints the stored body and
+# says so on stderr; `--fresh` refetches and overwrites (a living advisory
+# whose current state a claim depends on). `--max-chars N` prints only the
+# head of the body and the cache path, so a long page can be grepped on disk
+# instead of entering the reader's context in full.
+_CACHE_RUN: str | None = None
+_CACHE_FRESH = False
+
+
+def body_cache_path(url: str, mode: str, run_id: str | None = None) -> Path | None:
+    run = run_id or _CACHE_RUN
+    if not run or not re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z-[a-z0-9-]+$", run):
+        return None
+    root = Path(__file__).resolve().parent.parent / "work" / run / "quote-bodies"
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    return root / f"{key}.{mode}.txt"
+
+
+def cache_get(url: str, mode: str) -> str | None:
+    path = body_cache_path(url, mode)
+    if path is None or _CACHE_FRESH or not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8", errors="replace")
+    first, _, rest = text.partition("\n")
+    if not first.startswith("<!--"):
+        rest = text
+    age = int((time.time() - path.stat().st_mtime) // 60)
+    print(f"# cache hit: {path.relative_to(path.parents[3])} (fetched {age} min ago; "
+          "--fresh refetches)", file=sys.stderr)
+    return rest
+
+
+def cache_put(url: str, mode: str, text: str) -> Path | None:
+    path = body_cache_path(url, mode)
+    if path is None or not text:
+        return None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"<!-- {url} -->\n{text}", encoding="utf-8")
+    except OSError:
+        return None
+    return path
+
+
+def _emit(text: str, url: str, mode: str, max_chars: int | None) -> None:
+    if max_chars and len(text) > max_chars:
+        path = body_cache_path(url, mode)
+        sys.stdout.write(text[:max_chars])
+        where = (f"cached at {path.relative_to(path.parents[3])} — grep it for the rest"
+                 if path else "rerun with --run <run-id> to keep the full body on disk")
+        sys.stdout.write(f"\n… [truncated at {max_chars} of {len(text)} chars; {where}]\n")
+        return
+    sys.stdout.write(text)
+    if not text.endswith("\n"):
+        sys.stdout.write("\n")
+
+
+def cache_manifest(run_id: str) -> list[dict[str, Any]]:
+    """One row per cached body: url, mode, chars, sha256 of the text, fetched
+    time. Committed as work/<run-id>/bodies.tsv so a later audit can tell
+    whether a cited page changed since publication without the raw bodies
+    being committed."""
+    root = Path(__file__).resolve().parent.parent / "work" / run_id / "quote-bodies"
+    rows = []
+    for path in sorted(root.glob("*.txt")) if root.is_dir() else []:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        first, _, rest = text.partition("\n")
+        url = first[5:-4].strip() if first.startswith("<!-- ") and first.endswith(" -->") else ""
+        norm = " ".join(rest.split())
+        rows.append({
+            "url": url, "mode": path.name.split(".")[-2],
+            "chars": len(rest), "sha256": hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16],
+            "fetched_at": datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+                          .strftime("%Y-%m-%dT%H:%M:%SZ"),
+        })
+    return rows
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="fetch_source.py", description=__doc__)
+    p.add_argument("--run", default=os.environ.get("CTI_RUN_ID"),
+                   help="run id: cache page bodies under work/<run-id>/quote-bodies/ and reuse them")
+    p.add_argument("--fresh", action="store_true",
+                   help="ignore a cached body and refetch (the new body replaces it)")
+    p.add_argument("--max-chars", type=int, default=None,
+                   help="print at most N chars of a page body (the full body stays in the cache)")
     sub = p.add_subparsers(dest="cmd", required=True)
+    p_cached = sub.add_parser("cached", help="print the cache path(s) of a URL for --run (exit 1 if none)")
+    p_cached.add_argument("url")
+    sub.add_parser("manifest", help="print the --run body-cache manifest as TSV (url, mode, chars, sha256, fetched_at)")
 
     p_url = sub.add_parser("url", help="direct browser-UA GET with automatic r.jina.ai reader fallback, prints body")
     p_url.add_argument("url")
@@ -3043,28 +3143,53 @@ def main(argv: list[str]) -> int:
                             "instead of just the text")
 
     args = p.parse_args(argv)
+    global _CACHE_RUN, _CACHE_FRESH
+    _CACHE_RUN, _CACHE_FRESH = args.run, args.fresh
 
     try:
+        if args.cmd == "cached":
+            hits = [str(pth) for mode in ("extract", "html", "url", "pdf", "jina")
+                    if (pth := body_cache_path(args.url, mode)) is not None and pth.is_file()]
+            print("\n".join(hits) if hits else f"no cached body for {args.url}")
+            return 0 if hits else 1
+        if args.cmd == "manifest":
+            if not args.run:
+                print("error: manifest needs --run <run-id>", file=sys.stderr)
+                return 2
+            print("url\tmode\tchars\tsha256\tfetched_at")
+            for r in cache_manifest(args.run):
+                print(f"{r['url']}\t{r['mode']}\t{r['chars']}\t{r['sha256']}\t{r['fetched_at']}")
+            return 0
         if args.cmd == "url":
-            if args.direct:
-                sys.stdout.write(fetch_text(args.url))
-            else:
-                text, method = smart_fetch(args.url)
-                if method != "direct":
-                    # Tell the operator which transport served the body without
-                    # polluting stdout (which callers parse as page content).
-                    print(f"# fetched via {method} reader fallback", file=sys.stderr)
-                sys.stdout.write(text)
+            mode = "html" if args.direct else "url"
+            text = cache_get(args.url, mode)
+            if text is None:
+                if args.direct:
+                    text = fetch_text(args.url)
+                else:
+                    text, method = smart_fetch(args.url)
+                    if method != "direct":
+                        # Tell the operator which transport served the body without
+                        # polluting stdout (which callers parse as page content).
+                        print(f"# fetched via {method} reader fallback", file=sys.stderr)
+                cache_put(args.url, mode, text)
+            _emit(text, args.url, mode, args.max_chars)
             return 0
         if args.cmd == "extract":
-            text, method = extract_page(args.url)
-            print(f"# extract: served via {method}", file=sys.stderr)
-            sys.stdout.write(text)
-            if not text.endswith("\n"):
-                sys.stdout.write("\n")
+            text = cache_get(args.url, "extract")
+            if text is None:
+                text, method = extract_page(args.url)
+                print(f"# extract: served via {method}", file=sys.stderr)
+                cache_put(args.url, "extract", text)
+            _emit(text, args.url, "extract", args.max_chars)
             return 0
         if args.cmd == "jina":
-            sys.stdout.write(jina_page(args.url, html=(args.fmt == "html")))
+            mode = "jina-html" if args.fmt == "html" else "jina"
+            text = cache_get(args.url, mode)
+            if text is None:
+                text = jina_page(args.url, html=(args.fmt == "html"))
+                cache_put(args.url, mode, text)
+            _emit(text, args.url, mode, args.max_chars)
             return 0
         if args.cmd == "jina-usage":
             usage = jina_usage()
@@ -3188,7 +3313,19 @@ def main(argv: list[str]) -> int:
             sys.stdout.write("\n")
             return 0
         if args.cmd == "pdf":
-            rec = pdf_text(args.url)
+            # The cache stores the --json record (the shape check_run.py's page
+            # checks read), whichever form this call prints.
+            cached = cache_get(args.url, "pdf")
+            rec = None
+            if cached is not None:
+                try:
+                    rec = json.loads(cached)
+                except ValueError:
+                    rec = None
+            if rec is None:
+                rec = pdf_text(args.url)
+                if rec.get("chars"):
+                    cache_put(args.url, "pdf", json.dumps(rec, indent=2) + "\n")
             if args.json:
                 json.dump(rec, sys.stdout, indent=2)
                 sys.stdout.write("\n")
@@ -3199,7 +3336,7 @@ def main(argv: list[str]) -> int:
                     f"{rec['streams']} streams — {rec['notes']}",
                     file=sys.stderr,
                 )
-                sys.stdout.write(rec["text"] + "\n")
+                _emit(rec["text"] + "\n", args.url, "pdf", args.max_chars)
             # Exit 3 on an empty extraction: "no text" must never look like a
             # successful read of a document that says nothing.
             return 3 if rec["chars"] == 0 else 0

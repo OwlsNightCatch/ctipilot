@@ -225,6 +225,61 @@ def test_entry_shape_flags_source_whose_last_citation_a_record_removed():
         cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
 
 
+def test_citation_tokens_extracts_dates_versions_cvss_and_skips_own_reads():
+    toks = cr._clause_tokens("Fixed in 2.5.8.13 on 2026-12-01 (CVSS 9.8), listed as of 2026-12-02 and "
+                             "reported November 25, 2026 by [x](https://e.org/2026-11-30)")
+    kinds = {(k, shown) for k, shown, _ in toks}
+    assert ("version", "2.5.8.13") in kinds and ("date", "2026-12-01") in kinds, kinds
+    assert ("cvss", "CVSS 9.8") in kinds and ("date", "November 25, 2026") in kinds, kinds
+    assert not any(shown == "2026-12-02" for _, shown, _ in toks), "an 'as of' date is the run's own read"
+    assert not any("2026-11-30" in shown for _, shown, _ in toks), "a URL is not clause text"
+    assert not cr._clause_tokens("Operators may 5 times retry"), "lower-case 'may' is not a month"
+
+
+def test_citation_tokens_date_renderings_match_page_forms():
+    # HPE CSAF text prints "2026-Dec-1"; Atlassian prints "December 1"; CERTs print 01.12.2026.
+    payload = ("2026", 12, 1, 0)
+    for page in ("publication date 2026-dec-1", "released on december 1, 2026",
+                 "stand: 01.12.2026", '<time datetime="2026-12-01t08:00:00z">'):
+        assert cr._token_on_pages("date", payload, [page]), page
+    assert not cr._token_on_pages("date", payload, ["december 10, 2026 and 2026-12-11"])
+    assert cr._token_on_pages("version", "9.2.30", ["9.2.30 (lts)"])
+    assert not cr._token_on_pages("version", "9.2.3", ["9.2.30 (lts)"]), "a prefix is not the version"
+
+
+def test_citation_tokens_revision_only_date_is_flagged():
+    payload = ("2026", 11, 20, 0)
+    rev_only = ["revision history: 1.1 updated 2026-11-20 to add the fixed release table"]
+    assert cr._date_only_in_revision_context(payload, rev_only)
+    release = ["initial public release 2026-11-20", "revision history: updated 2026-11-20"]
+    assert not cr._date_only_in_revision_context(payload, release)
+
+
+def test_citation_tokens_end_to_end_with_absence_exemption():
+    tmp = Path(tempfile.mkdtemp())
+    saved = (cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY)
+    warns = []
+    try:
+        import hashlib
+        cr.WORK_DIR = tmp
+        cr._CACHE_ONLY = True
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = lambda *a, **k: None
+        url = "https://vendor.example/advisory-1"
+        key = hashlib.sha1(url.encode()).hexdigest()[:16]
+        (tmp / "r1" / "quote-bodies").mkdir(parents=True)
+        page = ("Advisory published 2026-11-20. Affected 4.1.0 to 4.1.6. Fixed in 4.1.7. " * 30)
+        (tmp / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(f"<!-- {url} -->\n{page}")
+        body = (f"The vendor fixed it in 4.1.7 ([Vendor]({url})). It shipped on 2026-11-21 ([Vendor]({url})). "
+                f"Version 4.1.5 appears in neither list ([Vendor]({url})).\n")
+        e = {"id": "2026-11-21/x", "run_id": "r1", "body": body, "updates": []}
+        cr.check_citation_tokens([e], "r1", skip=False, updated_ids=set())
+        assert len(warns) == 1 and "2026-11-21" in warns[0][1], warns
+    finally:
+        cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main() -> int:
     tests =[v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Dedup lookups for a fire: a compact coverage brief plus batch checks.
+
+Agents used to `Read` the full prior-coverage file (~56k tokens) and the
+entity registry (~800 KB) into context. Every later turn of that agent then
+re-reads the same tokens, so a 56k-token file read once costs millions of
+cached-input tokens over a long run. This tool replaces both reads:
+
+  brief <run-id>            one line per in-window entry (id, kind/priority,
+                            last activity, headline, CVEs, entity keys, the
+                            latest development) + the 30-day deep-dive history
+                            + the recent fires' borderline drops. About a
+                            quarter of the full file. Also written to
+                            work/<run-id>/prior_coverage_brief.md.
+  check <run-id> ITEM...    batch dedup check. Each ITEM is classified:
+                              CVE-YYYY-N   → in-window entries carrying it, every
+                                             store entry carrying it, and the
+                                             state/cves_seen.json record
+                              http(s)://…  → every store entry citing that URL
+                              anything else → registry resolution (key, name,
+                                             alias; tombstones followed) plus
+                                             in-window entries whose entity
+                                             keys, title or headline match
+                            A matched in-window entry prints its full record
+                            (summary, last development, actions), so the full
+                            file is never needed. `--file F` reads one item per
+                            line. Exit 0 always; "NO MATCH" lines are the signal.
+  entity NAME...            registry resolution only (same as the name branch
+                            of `check`, no run id needed).
+
+Built on work/<run-id>/prior_coverage.json (tools/build_prior_coverage.py),
+state/cves_seen.json, entities/registry.yaml and the entry store.
+
+Usage:
+    python3 tools/coverage_lookup.py brief <run-id> [--drops-days 3]
+    python3 tools/coverage_lookup.py check <run-id> CVE-2026-1234 "Volt Typhoon" https://… [--file F]
+    python3 tools/coverage_lookup.py entity "UNC6240" "Scattered Spider"
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "site"))
+import content_model as cm  # noqa: E402
+
+WORK_DIR = ROOT / "work"
+CVES_SEEN = ROOT / "state" / "cves_seen.json"
+CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.I)
+DROP_RE = re.compile(r"borderline-drop:\s*(.+)")
+
+
+def _clip(text, n: int) -> str:
+    s = " ".join(str(text or "").split())
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+
+
+def _norm_url(url: str) -> str:
+    u = str(url or "").strip()
+    u = re.sub(r"^https?://(www\.)?", "", u, flags=re.I)
+    u = u.split("#", 1)[0]
+    return u.rstrip("/").lower()
+
+
+def load_coverage(run_id: str) -> dict:
+    path = WORK_DIR / run_id / "prior_coverage.json"
+    if not path.is_file():
+        raise SystemExit(f"coverage_lookup: {path} missing — run "
+                         f"`python3 tools/build_prior_coverage.py {run_id} 14` first")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# brief
+# ---------------------------------------------------------------------------
+
+def _brief_line(r: dict) -> str:
+    cves = r.get("cves") or []
+    ents = r.get("entities") or []
+    cve_s = ",".join(cves[:6]) + (f" +{len(cves) - 6}" if len(cves) > 6 else "")
+    ent_s = ",".join(ents[:5]) + (f" +{len(ents) - 5}" if len(ents) > 5 else "")
+    when = str(r.get("last_changed_at") or r.get("updated_at") or r.get("discovered_at") or "")
+    when = when[:16].replace("T", " ")
+    parts = [
+        r.get("id") or "?",
+        f"{r.get('kind') or '?'}/{r.get('priority') or '?'}"
+        + (" DEEP" if r.get("deep_dive") else ""),
+        f"act {when}" + (f" ({r.get('update_count')} rec)" if r.get("update_count") else ""),
+        _clip(r.get("headline") or r.get("title"), 170),
+    ]
+    if cve_s:
+        parts.append("CVE " + cve_s)
+    if ent_s:
+        parts.append("ent " + ent_s)
+    if r.get("actions"):
+        parts.append(f"actions {len(r['actions'])}")
+    dev = r.get("last_development") or {}
+    if dev.get("summary"):
+        parts.append(f"last dev {str(dev.get('at') or '')[:10]}: {_clip(dev.get('summary'), 150)}")
+    return " | ".join(parts)
+
+
+def recent_drops(today: str, days: int) -> list:
+    """`borderline-drop:` lines from intel run records of the last `days` days,
+    newest first, as (run_id, text). Lets research agents skip an item an
+    earlier fire already judged and dropped, unless something changed."""
+    try:
+        anchor = datetime.strptime(today, "%Y-%m-%d")
+    except ValueError:
+        return []
+    cutoff = (anchor - timedelta(days=days)).strftime("%Y-%m-%d")
+    out = []
+    runs_dir = ROOT / "runs"
+    if not runs_dir.is_dir():
+        return out
+    for day_dir in sorted(runs_dir.iterdir(), reverse=True):
+        if not day_dir.is_dir() or not (cutoff <= day_dir.name <= today):
+            continue
+        for path in sorted(day_dir.glob("*.md"), reverse=True):
+            if "-intel" not in path.name:
+                continue
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                m = DROP_RE.search(line)
+                if m:
+                    out.append((path.stem, _clip(m.group(1), 900)))
+    return out
+
+
+def cmd_brief(args) -> int:
+    doc = load_coverage(args.run_id)
+    recs = doc.get("records") or []
+    lines = [
+        f"# Prior coverage brief — {args.run_id} — {len(recs)} entries active in the last "
+        f"{doc.get('window_days')} days, newest activity first",
+        "# Format: id | kind/priority | last activity | headline | CVEs | entity keys | "
+        "do-now actions | latest development.",
+        "# A candidate matching a CVE, entity key or story here is an update record on that "
+        "entry or nothing. Full record of a match: "
+        f"`python3 tools/coverage_lookup.py check {args.run_id} <CVE|name|URL>`.",
+        "",
+    ]
+    lines += [_brief_line(r) for r in recs]
+    dd = doc.get("deep_dive_history") or []
+    lines += ["", f"## Deep dives, last 30 days ({len(dd)})"]
+    lines += [f"{d.get('date')} {d.get('deep_dive_category') or '-'} {d.get('id')}" for d in dd] or ["none"]
+    drops = recent_drops(doc.get("today") or args.run_id[:10], args.drops_days)
+    lines += ["", f"## Borderline drops of the last {args.drops_days} days' intel fires "
+              "(do not re-research unless the stated reason no longer holds)"]
+    lines += [f"{rid}: {text}" for rid, text in drops] or ["none"]
+    text = "\n".join(lines) + "\n"
+    out = WORK_DIR / args.run_id / "prior_coverage_brief.md"
+    out.write_text(text, encoding="utf-8")
+    if args.quiet:
+        print(f"brief: {len(recs)} records, {len(text)} chars ≈ {len(text) // 4} tokens → {out}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# check / entity
+# ---------------------------------------------------------------------------
+
+class Index:
+    def __init__(self, run_id: str | None):
+        self.coverage = load_coverage(run_id) if run_id else {"records": []}
+        self.window = {r["id"]: r for r in self.coverage.get("records") or []}
+        self._entries = None
+        self._registry = None
+        self._cves_seen = None
+
+    @property
+    def entries(self) -> list:
+        if self._entries is None:
+            self._entries = cm.collect_entries()
+        return self._entries
+
+    @property
+    def registry(self) -> dict:
+        if self._registry is None:
+            self._registry = cm.load_registry()
+        return self._registry
+
+    @property
+    def cves_seen(self) -> dict:
+        if self._cves_seen is None:
+            try:
+                doc = json.loads(CVES_SEEN.read_text(encoding="utf-8"))
+                self._cves_seen = {c.get("id", "").upper(): c for c in doc.get("cves") or []
+                                   if isinstance(c, dict)}
+            except (OSError, ValueError):
+                self._cves_seen = {}
+        return self._cves_seen
+
+    def resolve_names(self, name: str) -> list:
+        """Registry records whose key, name or alias matches `name` exactly
+        (normalised), else whose name/alias contains it as a whole phrase."""
+        q = _norm(name)
+        if not q:
+            return []
+        exact, partial = [], []
+        for key, ent in self.registry.items():
+            if not isinstance(ent, dict):
+                continue
+            labels = [key, key.split(":", 1)[-1], ent.get("name")] + list(ent.get("aliases") or [])
+            normed = [_norm(x) for x in labels if isinstance(x, str)]
+            if q in normed:
+                exact.append(key)
+            elif len(q) >= 4 and any(f" {q} " in f" {n} " for n in normed):
+                partial.append(key)
+        return exact or partial[:8]
+
+
+def _full_record(r: dict) -> list:
+    out = [f"  IN-WINDOW {r['id']} ({r.get('kind')}/{r.get('priority')}, "
+           f"last activity {r.get('last_changed_at')}, {r.get('update_count')} records)",
+           f"    title: {r.get('title')}",
+           f"    summary: {_clip(r.get('summary'), 1200)}"]
+    dev = r.get("last_development")
+    if dev:
+        out.append(f"    last development {dev.get('at')}: {_clip(dev.get('summary'), 600)}")
+    last = r.get("last_update")
+    if last and last != dev and last.get("at") != (dev or {}).get("at"):
+        out.append(f"    last record ({last.get('type')}) {last.get('at')}: {_clip(last.get('summary'), 300)}")
+    if r.get("cves"):
+        out.append(f"    cves: {', '.join(r['cves'])}")
+    if r.get("entities"):
+        out.append(f"    entities: {', '.join(r['entities'])}")
+    for a in r.get("actions") or []:
+        out.append(f"    action: {_clip(a, 300)}")
+    if r.get("primary_source_url"):
+        out.append(f"    primary: {r['primary_source_url']}")
+    return out
+
+
+def _window_cutoff(idx: Index) -> str:
+    today, days = idx.coverage.get("today"), idx.coverage.get("window_days")
+    try:
+        anchor = datetime.strptime(str(today), "%Y-%m-%d")
+        return (anchor - timedelta(days=int(days))).strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        return ""
+
+
+def check_cve(idx: Index, cve: str) -> list:
+    cve = cve.upper()
+    out = [f"{cve}:"]
+    hits = [r for r in idx.window.values() if cve in [c.upper() for c in r.get("cves") or []]]
+    for r in hits:
+        out += _full_record(r)
+    store = [e for e in idx.entries if e["id"] not in idx.window and cve in
+             [str(c.get("id", "")).upper() for c in e.get("cves") or [] if isinstance(c, dict)]]
+    cutoff = _window_cutoff(idx)
+    for e in store:
+        act = cm.entry_activity_ts(e) or ""
+        why = ("outside the window" if cutoff and act[:10] < cutoff
+               else "written after this fire's index was built")
+        out.append(f"  STORE {e['id']} ({e.get('kind')}/{e.get('priority')}, last activity "
+                   f"{act}, {why}) — an update record on it, not a new entry")
+    seen = idx.cves_seen.get(cve)
+    if seen:
+        out.append(f"  cves_seen: first {seen.get('first_seen')} last {seen.get('last_seen')} — "
+                   f"{_clip(seen.get('title'), 200)}")
+    if len(out) == 1:
+        out.append("  NO MATCH (not in any entry, not in cves_seen)")
+    return out
+
+
+def check_url(idx: Index, url: str) -> list:
+    key = _norm_url(url)
+    out = [f"{url}:"]
+    for e in idx.entries:
+        cited = [s.get("url") for s in e.get("sources") or [] if isinstance(s, dict)]
+        if any(_norm_url(u) == key for u in cited if u):
+            tag = "IN-WINDOW" if e["id"] in idx.window else "STORE"
+            out.append(f"  {tag} {e['id']} cites it ({e.get('kind')}/{e.get('priority')}, "
+                       f"last activity {cm.entry_activity_ts(e)})")
+    if len(out) == 1:
+        out.append("  NO MATCH (no entry cites this URL)")
+    return out
+
+
+def check_name(idx: Index, name: str, with_window: bool = True) -> list:
+    out = [f"{name!r}:"]
+    keys = idx.resolve_names(name)
+    canon = []
+    for k in keys:
+        ent = idx.registry.get(k) or {}
+        target = cm.resolve_entity_key(idx.registry, k)
+        tomb = f" → merged into {target}" if target != k else ""
+        aliases = ", ".join(str(a) for a in (ent.get("aliases") or [])[:8])
+        out.append(f"  REGISTRY {k}{tomb} — {ent.get('name')}"
+                   + (f" (aliases: {aliases})" if aliases else "")
+                   + (f" — {_clip(ent.get('summary'), 220)}" if ent.get("summary") else ""))
+        canon.append(target)
+    if with_window:
+        q = _norm(name)
+        seen = set()
+        for r in idx.window.values():
+            hit = any(k in (r.get("entities") or []) for k in canon)
+            if not hit and len(q) >= 4:
+                hay = " " + _norm(f"{r.get('title')} {r.get('headline')}") + " "
+                hit = f" {q} " in hay
+            if hit and r["id"] not in seen:
+                seen.add(r["id"])
+                out += _full_record(r)
+    if len(out) == 1:
+        out.append("  NO MATCH (no registry key, name or alias; no in-window entry names it)")
+    return out
+
+
+def _items(args) -> list:
+    items = list(args.items or [])
+    if getattr(args, "file", None):
+        items += [ln.strip() for ln in Path(args.file).read_text(encoding="utf-8").splitlines()
+                  if ln.strip() and not ln.lstrip().startswith("#")]
+    return items
+
+
+def cmd_check(args) -> int:
+    idx = Index(args.run_id)
+    for item in _items(args):
+        if CVE_RE.match(item):
+            lines = check_cve(idx, item)
+        elif re.match(r"^https?://", item, re.I):
+            lines = check_url(idx, item)
+        else:
+            lines = check_name(idx, item)
+        print("\n".join(lines))
+    return 0
+
+
+def cmd_entity(args) -> int:
+    idx = Index(None)
+    for item in _items(args):
+        print("\n".join(check_name(idx, item, with_window=False)))
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("brief", help="compact one-line-per-entry coverage view")
+    b.add_argument("run_id")
+    b.add_argument("--drops-days", type=int, default=3)
+    b.add_argument("--quiet", action="store_true", help="write the file, print only its size")
+    c = sub.add_parser("check", help="batch dedup check of CVEs, names and URLs")
+    c.add_argument("run_id")
+    c.add_argument("items", nargs="*")
+    c.add_argument("--file")
+    e = sub.add_parser("entity", help="registry key/name/alias resolution")
+    e.add_argument("items", nargs="*")
+    e.add_argument("--file")
+    args = ap.parse_args(argv)
+    return {"brief": cmd_brief, "check": cmd_check, "entity": cmd_entity}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
