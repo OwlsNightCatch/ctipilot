@@ -1,0 +1,835 @@
+domain: S3
+run_id: 2026-12-02T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: '2026-12-02T03:57:36Z'
+ended_at: '2026-12-02T04:16:18Z'
+duration_seconds: 1122
+self_telemetry:
+  webfetch_calls: 5
+  websearch_calls: 11
+  bridge_fetches: 95
+items:
+- title: >-
+    Unit 42 PPLhost: two admin-to-PPL bypasses (service DLL downgrade, custom ServiceMain) terminate protected EDR processes and dump LSASS; Microsoft says no servicing boundary is crossed
+  sources:
+  - url: https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+    publisher: Unit 42 (Palo Alto Networks)
+    date: '2026-12-01'
+    role: primary
+  - url: https://github.com/PaloAltoNetworks/Unit42-Threat-Intelligence-Article-Information/tree/main/PPLhost
+    publisher: Unit 42 GitHub (PPLhost PoC README)
+    date: '2026-12-01'
+    role: corroborating
+  - url: https://blog.scrt.ch/2024/08/09/ghost-in-the-ppl-part-1-byovdll/
+    publisher: SCRT Team Blog (Ghost in the PPL, Part 1)
+    date: '2024-08-09'
+    role: background
+  discovery_trace: >-
+    first seen at: Unit 42 feed, URL https://unit42.paloaltonetworks.com/feed/ (major-lab standing check, outside slice) -> primary: https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/ -> PoC repo README https://github.com/PaloAltoNetworks/Unit42-Threat-Intelligence-Article-Information/tree/main/PPLhost -> prior art https://blog.scrt.ch/2024/08/09/ghost-in-the-ppl-part-1-byovdll/
+  summary: >-
+    Unit 42 (Oriel Cochavi, Eli Birkan) published on 2026-12-01 a public proof of concept, PPLhost, with two techniques that let an attacker who already holds local administrator rights run code as a Protected Process Light (PPL) and then terminate protected EDR agent processes or dump LSASS memory, defeating LSA Protection. Technique 1, Bring Your Own Vulnerable Service DLL (BYOVSDLL), edits the service's registry values (LaunchProtected set to 2, ServiceDll pointing at an older vulnerable tapisrv.dll whose signed catalog is installed alongside, ObjectName set to SYSTEM, SeDebugPrivilege added to RequiredPrivileges) and then runs a public use-after-free exploit for CVE-2024-26230 in the Telephony service, modified to execute shellcode inside the PPL host. Technique 2, Custom Service Routine, registers a service that starts an older svchost.exe from before the svchost mitigation that stops a PPL process using a custom ServiceMain, and points ServiceMain at an export of a PCA-signed DLL (a werui.dll function that writes a full process memory dump). Unit 42 reports that Microsoft answered that techniques needing admin rights do not cross a security servicing boundary, and Unit 42 cites no fix or CVE for the two techniques; Unit 42's stated mitigations are Credential Guard (credentials held in LSAISO, not in LSASS memory) and detections on service tampering. This is a post-compromise technique release, not exploitation in the wild: no actor is named and none is reported using it.
+  region_nexus: >-
+    global; Windows endpoint estates with LSA Protection and PPL-protected EDR agents (including Swiss public-sector fleets)
+  primary_sector_nexus: indirect (post-admin credential theft and EDR tampering class, applies to any Windows estate)
+  sector: cross-sector
+  cves:
+  - CVE-2024-26230
+  techniques:
+  - T1685
+  - T1003.001
+  - T1543.003
+  - T1112
+  affected_products:
+  - Microsoft Windows
+  entity_keys:
+  - product:microsoft-windows
+  new_entities:
+  - key: tool:pplhost
+    type: tool
+    name: PPLhost
+    aliases:
+    - BYOVSDLL
+    - Custom Service Routine
+    summary: >-
+      Unit 42 proof of concept (2026-12-01) implementing two Windows admin-to-PPL techniques, Bring Your Own Vulnerable Service DLL and Custom Service Routine, that terminate protected EDR processes and dump LSASS memory after administrator compromise.
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  suggested_admiralty: B2
+  evidence:
+  - quote: >-
+      We discovered techniques that can bypass these protections in the event of a compromised administrative account.
+    attribution: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+  - quote: >-
+      Using this technique, we were able to successfully run shellcode as PPL, dump LSASS memory and terminate protected EDR processes.
+    attribution: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+  - quote: Modifying ServiceDll and other critical service settings
+    attribution: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+  - quote: Starting svchost.exe from a suspicious path
+    attribution: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+  extended_notes: >-
+    Prerequisites: local administrator already compromised; the PoC README targets Windows 11 and describes the two primitives as 'driverless' (no BYOVD kernel driver). Exposure: any host running LSASS as PPL (LSA Protection) or an EDR agent in the Anti-Malware PPL tier; Credential Guard (VBS, LSAISO in VTL1) keeps NTLM hashes and TGTs out of LSASS memory so a dump yields nothing usable (Unit 42). Detection concept (telemetry classes, mechanically derived from Unit 42's three monitoring bullets): (1) registry-modification telemetry for ServiceDll, ImagePath, LaunchProtected, ObjectName and RequiredPrivileges values on existing services, especially a service switched to PPL launch or to SYSTEM; (2) process-creation telemetry for svchost.exe started from a path other than the system directory, or services started with a non-default ServiceMain/ServiceDll pairing; (3) handle-creation / process-access events against LSASS and EDR processes originating from a service host. Benign lookalike: legitimate servicing and installers rewrite service registry values; the discriminator Unit 42 supports is the combination of a PPL-flagged service plus a ServiceDll or svchost image that is older than the OS build or outside the system directory. Related prior art: SCRT 'Ghost in the PPL' BYOVDLL (2024) targets the same PPL trust model through a different DLL path. Prior store coverage: only entries/2026-08-15 mustang-panda coolclient mentions PPL, no PPL-bypass entry. Hardening lever: enable Credential Guard where supported; treat service-registry writes as high-fidelity EDR-tamper signals.
+- title: >-
+    Microsoft: AI-assisted intrusion at an ISP tied to a CyberStrikeAI console, plus seven similar Linux intrusions (government, rail, telecom, universities) that start from PHP, WebLogic, Talend and Next.js application shells
+  sources:
+  - url: >-
+      https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+    publisher: Microsoft Security Blog (Microsoft Security Research)
+    date: '2026-12-01'
+    role: primary
+  discovery_trace: >-
+    first seen at: Microsoft Security Blog feed, URL https://www.microsoft.com/en-us/security/blog/feed/ (major-lab standing check, outside slice) -> primary (no pivot needed): https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+  summary: >-
+    Microsoft describes an intrusion at an internet service provider in which Linux activity was consistent with AI-assisted orchestration and the infrastructure was linked to a CyberStrikeAI instance. From a custom PHP application the operation read application configuration and a credential-decoding routine, called the application's own database helper and queried subscriber records about seven minutes after the first recovered command, uploaded PHP shells to three peer servers within 13 minutes by reusing a peer's upload handler, staged native executables, and when direct outbound connections failed configured a peer as an internal relay so the executables talked to local listeners instead of public addresses; first console contact to containment took a few hours. Microsoft says the console at the contacted address was a CyberStrikeAI web interface at analysis time and that within the past month the operator replaced it on the same infrastructure with a modified ARTEX rebranded 'Hounded', which on its own does not link the operation to earlier ARTEX reporting because ARTEX has many unrelated users. Microsoft also reports seven additional intrusions that share a task-ID naming pattern and shell-command patterns and 'were likely also driven' by AI-enabled offensive tooling: a government organization (WebLogic-origin command execution, then remote administration and authentication-relay activity, with a network logon recorded from the relay host as a domain-controller machine account, which Microsoft says does not establish certificate issuance or domain takeover), a retail firm (Talend servers), a telecom and payments provider (Node.js), a national rail transport provider (CMS servers, application keys, cloud-role and directory credential requests), a business school, a university and a shared-hosting provider (signing and password material streamed out of backups through the application's own response path). Microsoft states the evidence does not establish full autonomy or a continuous command session, assesses only that AI orchestration could shorten the retry loop, and says these seven are not confirmed CyberStrikeAI operations or a single campaign.
+  region_nexus: >-
+    global; the seven pattern cases include a government organization and a national rail provider (countries unnamed), no Swiss victim named; Switzerland's BACS reported its own AI-agent attacks on 2026-11-24 (already in the store)
+  primary_sector_nexus: >-
+    direct-adjacent (government and transport victims in the pattern cases; internet-facing Linux application servers)
+  sector: telecommunications; government; transport; education; retail
+  cves: []
+  techniques:
+  - T1190
+  - T1059.004
+  - T1505.003
+  - T1098.004
+  - T1053.003
+  - T1068
+  - T1552.001
+  - T1552.004
+  - T1090.001
+  - T1105
+  - T1570
+  - T1567.004
+  - T1557.001
+  - T1649
+  affected_products:
+  - PHP applications
+  - Oracle WebLogic Server
+  - Talend
+  - Node.js applications
+  - Next.js
+  entity_keys:
+  - tool:cyberstrikeai
+  - tool:artex
+  - product:php
+  - product:oracle-weblogic-server
+  new_entities:
+  - key: tool:hounded
+    type: tool
+    name: Hounded
+    aliases: []
+    summary: >-
+      Name under which one operator ran a modified ARTEX console on infrastructure that Microsoft had earlier seen as a CyberStrikeAI console (Microsoft, 2026-12-01).
+  relation_suggestions:
+  - subject: tool:hounded
+    object: tool:artex
+    basis: >-
+      Microsoft: the operator replaced the CyberStrikeAI console with 'a modified version of ARTEX, rebranded as Hounded' (Microsoft, 2026-12-01)
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  suggested_admiralty: B2
+  evidence:
+  - quote: >-
+      Microsoft investigated an intrusion at an internet service provider where rapid, adaptive activity across Linux systems was consistent with AI-assisted orchestration.
+    attribution: Microsoft Security Blog
+    source_url: >-
+      https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+  - quote: Microsoft also linked infrastructure used in the operation to an instance of CyberStrikeAI.
+    attribution: Microsoft Security Blog
+    source_url: >-
+      https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+  - quote: >-
+      Microsoft has observed seven additional intrusions that share a common task-ID naming and shell command patterns along with high-tempo, iterative tradecraft.
+    attribution: Microsoft Security Blog
+    source_url: >-
+      https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+  - quote: >-
+      Native executables contacted local listeners rather than public addresses, meaning hunts limited to binaries making direct internet connections could miss the activity.
+    attribution: Microsoft Security Blog
+    source_url: >-
+      https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+  - quote: These are not confirmed CyberStrikeAI operations or one campaign.
+    attribution: Microsoft Security Blog
+    source_url: >-
+      https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+  extended_notes: >-
+    Relation to store: this is a distinct first-hand telemetry report next to entries/2026-11-25 unit42-agentic-ai-attackers-web-shell-footholds (same web-shell-first pattern, Unit 42 data), 2026-10-22 artex-storm-0940 (the ARTEX thread sink, 10 changelog records), 2026-11-29 csirt-italia-ai-agent-bulletin and 2026-11-25 bacs-first-confirmed-ai-agent-attacks-switzerland. The main agent may instead fold it into the Unit 42 web-shell entry as an update-of if it prefers one entry for the 'agentic framework behind a web-shell foothold' finding; the new content is Microsoft's eight cases, the ISP console and Hounded swap, the relay behaviour and the hunt recipes. Cross-reference: Microsoft's hunt matches shell commands that echo a '===', '###' or '---' label, which is consistent with the '===[Title]===' section headers Unit 42 reports (observation by this agent, neither lab states the link). Detection (telemetry class first): process-creation events where a PHP-FPM/PHP-CGI, Java/WebLogic, Node.js, nginx or httpd process (or its parent) spawns sh/bash/dash/zsh, with at least five labelled batches in 15 minutes per host, or at least 20 distinct command lines in one minute; command lines combining cat/grep/find/head/tar with credential or key file names (.env, wp-config.php, SerializedSystemIni.dat, authorized_keys, id_rsa, .netrc); curl uploads with --data-binary to a public notification service from servers; ntlmrelayx/printerbug/petitpotam/certipy-style relay and AD CS tooling on Linux; servers that start listening on new ports or forward traffic for peers (the relay behaviour that defeats hunts for direct internet egress). Microsoft says thresholds and runtime names need tuning, and benign deployment or orchestration tooling can also burst shells from an application runtime. Post-incident check (Microsoft): deleting a shell does not invalidate exposed access material; rotate database and service credentials, replace SSH keys, revoke tokens and sessions, then check upload directories, deployed code, scheduled tasks, authorized_keys, listeners and altered application state on every reachable peer. Hardening: patch and de-expose internet-facing applications and admin interfaces, disable PHP functions that run shell commands where the application allows, run applications as least-privileged service accounts, restrict database listeners to application hosts, keep secrets out of files the application account can read, restrict server egress, and deploy decoy credentials and hosts to expose iteration. Indicators exist in the source (addresses, a domain, a shell hash) and are intentionally not carried.
+- title: >-
+    PXECUTE (CVE-2026-97631): EDK II PXE driver overflow on oversized ICMP errors gives pre-boot code execution past Secure Boot; fixed upstream, vendor BIOS builds still arriving
+  sources:
+  - url: https://www.anthropic.com/research/server-firmware-vulnerability
+    publisher: Anthropic (red team research writeup)
+    date: '2026-11-30'
+    role: primary
+  - url: >-
+      https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595
+    publisher: Google (Dan Holmes-Mitra, Google Cloud community blog)
+    date: '2026-11-25'
+    role: primary
+  - url: https://github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m
+    publisher: TianoCore EDK II security advisory GHSA-99cj-7hg9-mp4m
+    date: '2026-10-22'
+    role: primary
+  - url: https://www.supermicro.com/en/support/security_BIOS_Oct_2026
+    publisher: Supermicro BIOS security advisory (October 2026)
+    date: 2026-10
+    role: corroborating
+  - url: https://thehackernews.com/2026/12/google-and-anthropic-ai-found-18-year.html
+    publisher: The Hacker News
+    date: '2026-12-01'
+    role: corroborating
+  discovery_trace: >-
+    first seen at: hackernews feed, URL https://feeds.feedburner.com/TheHackersNews (lookback sweep) -> article https://thehackernews.com/2026/12/google-and-anthropic-ai-found-18-year.html -> primary: Anthropic https://www.anthropic.com/research/server-firmware-vulnerability -> primary: Google https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595 -> primary: TianoCore https://github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m -> vendor: Supermicro https://www.supermicro.com/en/support/security_BIOS_Oct_2026
+  summary: >-
+    TianoCore EDK II, the reference code behind most UEFI firmware, has a pre-boot remote code execution flaw in its PXE driver (NetworkPkg/UefiPxeBcDxe, PxeBcIcmpErrorDpcHandle and PxeBcIcmp6ErrorDpcHandle), CVE-2026-97631, CVSS 4.0 9.5 per TianoCore and Supermicro. While a machine is PXE-booting over IPv4 or IPv6, an unauthenticated sender that can deliver a unicast ICMP or ICMPv6 error addressed to the client overflows the fixed 504-byte Mode.IcmpError field: the copy loop copies the excess instead of the remaining space and advances the destination by the running total. A hang of the boot is the reliable result; code execution needs knowledge of the target firmware build, and Google's proof of concept used under 80 bytes of shellcode to patch in-memory authentication hooks so the firmware booted an unsigned OS image with Secure Boot enabled. Google and Anthropic found the flaw independently (Google in May, Anthropic in early September, plus an unnamed silicon vendor); the fix, EDK II pull request 13302, was merged on 2026-10-15 and the code became public early after a mistaken public pull request; Google states no in-the-wild exploitation has been observed. The operational problem is the downstream firmware chain: Anthropic expects months before fixes reach deployed machines and lists AMI, Insyde, AMD, Intel, Dell and Supermicro as coordinated vendors; Supermicro lists fixed BIOS versions per X13, X14 and other board families, and THN reports (citing HPE, Red Hat, Debian, Ubuntu and Amazon pages this agent could not read) HPE builds dated 2026-11-11 to 13, Debian stable still vulnerable and Ubuntu 'Needs evaluation'. Systems that boot from local disk with PXE disabled, or use UEFI HTTP(S) Boot or LinuxBoot, do not open the vulnerable listener (Google).
+  region_nexus: >-
+    global; bare-metal and PXE-provisioned data-centre, HPC and diskless-workstation fleets, including public-sector data centres
+  primary_sector_nexus: indirect (server and virtualisation estates; no sector targeting reported)
+  sector: cross-sector
+  cves:
+  - CVE-2026-97631
+  techniques:
+  - T1210
+  - T1542
+  affected_products:
+  - TianoCore EDK II (NetworkPkg PXE driver)
+  - OVMF (EDK II firmware for virtual machines)
+  - Supermicro BIOS (X13, X14 and other board families per advisory)
+  - HPE ProLiant, Synergy, Apollo, Alletra (per THN)
+  entity_keys: []
+  new_entities:
+  - key: trend:pxecute-edk2-pxe-icmp-error-cve-2026-97631
+    type: trend
+    name: PXECUTE
+    aliases:
+    - CVE-2026-97631
+    - EDK II PXE ICMP error overflow
+    summary: >-
+      Google's name for CVE-2026-97631, an 18-year-old overflow in the EDK II PXE driver's ICMP error handler that gives pre-boot code execution and a Secure Boot bypass, found independently by Google and Anthropic and fixed upstream on 2026-10-15 (Google 2026-11-25, Anthropic 2026-11-30).
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: new
+  lookback: true
+  suggested_admiralty: A1
+  evidence:
+  - quote: >-
+      An unauthenticated attacker who can deliver a crafted ICMP error message to a machine while it boots over the network using PXE (the Preboot Execution Environment) can corrupt firmware memory and execute code in the pre-boot environment.
+    attribution: Anthropic
+    source_url: https://www.anthropic.com/research/server-firmware-vulnerability
+  - quote: No in-the-wild exploitation has been observed.
+    attribution: Google
+    source_url: >-
+      https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595
+  - quote: With Secure Boot still enabled, the firmware booted an unsigned OS image without complaint.
+    attribution: Google
+    source_url: >-
+      https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595
+  - quote: the exposure window is the duration of the PXE boot.
+    attribution: TianoCore
+    source_url: https://github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m
+  - quote: Successful exploitation of this vulnerability can lead to arbitrary code execution.
+    attribution: Supermicro
+    source_url: https://www.supermicro.com/en/support/security_BIOS_Oct_2026
+  - quote: A fixed source tree does not fix a server.
+    attribution: The Hacker News
+    source_url: https://thehackernews.com/2026/12/google-and-anthropic-ai-found-18-year.html
+  extended_notes: >-
+    Overlap: a vulnerability item; S1 may return it too, the main agent should dedup. No store entry mentions CVE-2026-97631 or EDK II. Found through the hackernews lookback record; the primary writeups are dated 2026-11-25 (Google) and 2026-11-30 (Anthropic), so only the THN piece falls inside the 26 h window. Exposure tiers (Google): not exposed = local-disk boot with PXE disabled or ordered behind healthy local media, UEFI HTTP(S) Boot, LinuxBoot; conditionally exposed = PXE left enabled lower in the boot order, reachable during re-imaging or boot fall-through; directly exposed = PXE provisioning of bare metal, HPC, diskless workstations. OVMF virtual machines that network-boot are reachable by anything on their virtual network (Anthropic). ICMP errors are routable, so an unisolated provisioning network exposes the flaw to hosts elsewhere, but the sender must learn the client's address and timing (Anthropic, Google). How a defender tells: enumerate hosts whose boot order includes PXE and which are provisioned or re-imaged over the network; read each server's BIOS version against the vendor advisory; an OS package update does not change BIOS (THN). Mitigations (Google): disable PXE where unused, put local disk ahead of PXE, move provisioning to UEFI HTTP(S) Boot, and on provisioning-subnet routers or switches drop inbound ICMPv4 types 3, 4, 5, 11, 12 and ICMPv6 types 1, 2, 3, 4 above 500 bytes plus fragmented ICMP/ICMPv6, without blocking all ICMP (that breaks Path MTU Discovery). Detection (telemetry class): host telemetry is blind before the OS loads, so use network telemetry on provisioning VLANs for unicast ICMP/ICMPv6 error messages above 504 bytes or fragmented toward booting clients, and treat a rise in boots that hang during PXE as a possible denial-of-provisioning signal (a hang is the guaranteed result per THN). Google warns that code running there can hook TPM measurement protocols, so clean PCR values after a suspicious boot do not clear the machine. Patch status per THN: EDK II stable release edk2-stable202611 carries the fix but its release notes do not mention it and the GHSA page still listed the patched version as not patched at THN's reading. HPE, Red Hat, Debian, Ubuntu, Amazon Linux and AMD statuses are THN's reading of vendor pages; only Supermicro's advisory was read directly by this agent.
+- title: >-
+    Datadog Security Labs: Entra ID Governance access packages as a privilege-escalation path to Exchange Administrator and Global Administrator through eligibility, management roles and lifecycle workflows
+  sources:
+  - url: https://securitylabs.datadoghq.com/articles/entra-access-packages-part-2-escalations/
+    publisher: Datadog Security Labs (Katie Knowles), Part 2
+    date: '2026-12-01'
+    role: primary
+  - url: https://securitylabs.datadoghq.com/articles/entra-access-packages-part-1-privileges/
+    publisher: Datadog Security Labs, Part 1
+    date: '2026-11-19'
+    role: primary
+  discovery_trace: >-
+    first seen at: Datadog Security Labs feed, URL https://securitylabs.datadoghq.com/rss/feed.xml (major-lab standing check, outside slice) -> primary: https://securitylabs.datadoghq.com/articles/entra-access-packages-part-2-escalations/ -> primary (Part 1): https://securitylabs.datadoghq.com/articles/entra-access-packages-part-1-privileges/
+  summary: >-
+    Datadog Security Labs publishes a series on abusing Microsoft Entra ID Governance entitlement management; Part 1 (2026-11-19, first presented at HIPConf on 2026-09-10) explains that access packages cannot include Entra-defined privileged roles such as Global Administrator but can still deliver roles with power outside Entra (for example Exchange Administrator), role-assignable groups that hold privileged roles, and sensitive SharePoint and Teams access. Part 2 (2026-12-01) shows four escalation routes, all demonstrated by hand and none reported in use: (1) an attacker holding a user listed in a package policy requests the package from the My Access portal, and if the policy needs no approval the role is assigned immediately; (2) indirect eligibility, by editing the basic user attributes that a dynamic-group filter reads (for example department) with a role holding microsoft.directory/users/basic/update, as the owner of a group named in a package policy by adding oneself to that group, or, with E7 or Agent 365 licensing, by adding a credential to an Entra Agent ID blueprint and authenticating as the agent identity; (3) with the Catalog Owner or Access Package Manager role, creating a malicious package that grants a role-assignable privileged group with approvals switched off, or assigning packages straight to one's own account (the Access Package Assignment Manager role can do the assignment step), and with Connected Organization Administrator plus a policy-editing role adding an attacker-controlled external organisation so its guests receive bundled access; (4) with the Lifecycle Workflow Administrator role, running an 'Add user to groups' or 'Update user attributes' task to place one's own account into a non-role-assignable group or dynamic group that a package policy treats as eligible. Defensive guidance and monitoring are promised for Part 3 and were not yet published.
+  region_nexus: global; any Entra tenant that licenses ID Governance entitlement management
+  primary_sector_nexus: indirect (cloud identity administration)
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1098.003
+  - T1078.004
+  - T1136.003
+  - T1098
+  affected_products:
+  - Microsoft Entra ID Governance (entitlement management)
+  - Microsoft Entra Agent ID
+  entity_keys:
+  - product:microsoft-entra-id
+  - product:microsoft-entra-agent-id
+  new_entities:
+  - key: trend:entra-id-governance-access-package-escalation
+    type: trend
+    name: Entra ID Governance access-package privilege escalation
+    aliases:
+    - Age of Entitlement
+    summary: >-
+      Datadog Security Labs research series (2026-11-19 and 2026-12-01) showing how access packages, ID Governance management roles and lifecycle workflows can be abused to reach Exchange Administrator or Global Administrator in a compromised Entra tenant.
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  suggested_admiralty: B2
+  evidence:
+  - quote: >-
+      This post demonstrates how an attacker with access to certain access packages or ID Governance management roles can escalate their access to privileged roles.
+    attribution: Datadog Security Labs
+    source_url: https://securitylabs.datadoghq.com/articles/entra-access-packages-part-2-escalations/
+  - quote: >-
+      Users with these roles can directly assign access packages to their own account. This will bypass the request and approval workflow specified by the access package's policy.
+    attribution: Datadog Security Labs
+    source_url: https://securitylabs.datadoghq.com/articles/entra-access-packages-part-2-escalations/
+  - quote: This results in the attacker joining the group the next time the dynamic filter updates membership.
+    attribution: Datadog Security Labs
+    source_url: https://securitylabs.datadoghq.com/articles/entra-access-packages-part-2-escalations/
+  - quote: >-
+      Auditing permissions for entitlement management requires reviewing Entra ID's role assignments, as well as role assignments in ID Governance.
+    attribution: Datadog Security Labs
+    source_url: https://securitylabs.datadoghq.com/articles/entra-access-packages-part-1-privileges/
+  extended_notes: >-
+    Prerequisites: a compromised account that is already eligible for a privileged package, or already holds an ID Governance management role (Catalog Owner, Access Package Manager, Access Package Assignment Manager, Connected Organization Administrator, Lifecycle Workflow Administrator) or the custom permission microsoft.directory/users/basic/update; the cleanest paths assume packages with approval disabled. This is configuration-abuse research, not a product flaw, so there is no patch. Exposure check (derivable from Part 1): list access packages whose catalogs contain privileged role-assignable groups or Exchange/other admin roles, who can request them and whether approval is required, who holds each ID Governance role, and which dynamic groups feed package policies. Detection (telemetry class): Entra audit-log records for access-package creation and policy edits (approval or justification switched off), direct assignment of a package to the requester's own account, package requests by users who have never requested it, group-owner and group-membership changes on groups referenced by package policies, lifecycle workflow creation and on-demand runs, user attribute updates that change a dynamic-group input, connected-organisation additions, and Agent ID blueprint credential additions. Datadog says its Part 3 will cover monitoring; the event names are not yet published. Benign lookalike: access packages exist to grant these roles automatically, so a role grant through a package is normal for the intended population; the discriminators are an approval-free package granting a privileged role, a self-assignment, a freshly created package or workflow, or a requester outside the usual population. Defender takeaway: audit ID Governance role assignments as privileged roles, keep privileged role-assignable groups out of catalogs administered by delegated managers, and require approval on any package that reaches a privileged resource. Part 1 is the 11-19 post; Part 2 is the in-window post.
+- title: >-
+    WhatsApp will force iPhone users on vulnerable iOS versions to update, citing malware that infects through a website visit; Telegram reportedly issued a similar warning
+  sources:
+  - url: https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher
+    publisher: WhatsApp Help Center (first-party notice, November 2026)
+    date: '2026-11-30'
+    role: primary
+  - url: https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html
+    publisher: The Hacker News
+    date: '2026-12-01'
+    role: corroborating
+  discovery_trace: >-
+    first seen at: hackernews feed, URL https://feeds.feedburner.com/TheHackersNews (lookback sweep) -> article https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html -> primary: WhatsApp Help Center https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher
+  summary: >-
+    WhatsApp's own Help Center notice says its security teams detected malware infecting vulnerable iPhones that run older iOS versions simply through a visit to an infected website, with no app download or further click, after which attackers can take over any app on the phone. WhatsApp logs out accounts that show signs of compromise and requires an iOS update before sign-in, shows in-app warnings, and will over the coming weeks require every user on a vulnerable iOS version to update even without signs of an attack; new registrations will also require an updated iOS. WhatsApp states this is not a WhatsApp vulnerability and does not name the iOS flaw, the exploit kit, an iOS version cutoff or an actor. The Hacker News reports that Telegram's CEO posted a similar warning days earlier (an X post this agent did not read) and infers, as its own reading, that both are likely tied to the Coruna kit (iOS 13.0 to 17.2.1) and the DarkSword kit (iOS 18.4 to 18.7) that the store already tracks through DeadTag and OptimJack; neither company confirms this.
+  region_nexus: global; any organisation whose staff use iPhones on older iOS, including managed public-sector iPhone fleets
+  primary_sector_nexus: indirect (mobile device fleets)
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1189
+  affected_products:
+  - Apple iOS (older versions; exact versions not stated by WhatsApp)
+  - WhatsApp for iOS
+  entity_keys:
+  - product:whatsapp
+  - product:apple-ios
+  - tool:coruna
+  - tool:darksword
+  - campaign:deadtag
+  new_entities: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits
+  suggested_admiralty: B2
+  evidence:
+  - quote: >-
+      Our security teams have detected malware being used to infect vulnerable iPhones running older versions of iOS.
+    attribution: WhatsApp
+    source_url: https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher
+  - quote: >-
+      Over the coming weeks all users running a vulnerable iOS version will be required to update, even if we haven’t detected signs of an attack.
+    attribution: WhatsApp
+    source_url: https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher
+  - quote: This is not a WhatsApp vulnerability
+    attribution: WhatsApp
+    source_url: https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher
+  - quote: >-
+      Although neither WhatsApp nor Telegram detailed the precise nature of the threat, indications are that they are likely related to iOS exploit kits like
+    attribution: The Hacker News
+    source_url: https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html
+  extended_notes: >-
+    Delta on the existing DeadTag entry (2026-10-28) and the OptimJack entry (2026-11-17, loader routing iPhones to Coruna and DarkSword stages): a large messaging provider is now enforcing a minimum iOS version based on its own detection, which signals scale beyond the targeted-victim framing. The WhatsApp page is dated only 'November 2026'; THN dates the announcement to Monday 2026-11-30. WhatsApp and THN do not give a version threshold, so the exposure check for a defender is the generic one: iPhones that are not on the latest iOS release for their model. No independent technical writeup of this specific activity was found in this run (a search for corroborating press returned only a 2025 WhatsApp CVE story).
+- title: >-
+    ANNUAL REPORT (periodic) - Kaspersky vulnerability landscape Q3 2026: AI-driven CVE volume, old Office and WinRAR flaws still lead detections, Cobalt Strike back to first among APT C2 frameworks, named Windows and EDR-vendor LPE demos not exploited at scale
+  sources:
+  - url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+    publisher: Kaspersky Securelist (Alexander Kolesnikov)
+    date: '2026-12-01'
+    role: primary
+  discovery_trace: >-
+    first seen at: Securelist feed, URL https://securelist.com/feed/ (major-lab standing check, outside slice) -> primary (no pivot needed): https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+  summary: >-
+    Kaspersky's quarterly report, drawing on its vulnerability knowledge base, telemetry and open sources, says registered vulnerabilities keep growing exponentially because AI tools find and report issues faster than vendors can verify them, and published critical (CVSS above 9.0) vulnerabilities almost doubled quarter on quarter. Exploitation: the most detected flaws are still old Office Equation Editor (CVE-2018-0802, CVE-2017-11882), CVE-2017-0199 and WinRAR (CVE-2023-38831, CVE-2025-6218, CVE-2025-8088) issues on Windows and Dirty Pipe-class and Netfilter issues on Linux. The researcher Nightmare Eclipse's named Windows and security-product demos (LegacyHive, HardBreacher against Kaspersky Endpoint Security, PrettyPrague against Avast, FalconFlank against CrowdStrike Falcon, GreenSection, ShieldBreak CVE-2026-69414 and ShieldCrash in the Defender engine, BigDiskBuster) are described as drafts that have not led to widespread exploitation, though Kaspersky warns AI tooling could turn them into working exploits. Among APT-exploited vulnerabilities, remote-access and infrastructure-management systems dominate and a Langflow flaw reappeared; Cobalt Strike moved to first among APT C2 frameworks ahead of Metasploit, AdaptixC2, Havoc and Sliver. Kaspersky reports many AI-generated 'exploits' that do not work but are hard to tell from real ones, and highlights notable AI-tool flaws: Ray CVE-2025-62593 (DNS rebinding, exploited per KEV in Q3), Kestra CVE-2026-49869, Langflow CVE-2026-55255, MLflow CVE-2026-64849 and the Linux DirtyClone CVE-2026-43503.
+  region_nexus: global
+  primary_sector_nexus: indirect (patch-priority context)
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1190
+  - T1068
+  - T1203
+  affected_products:
+  - Microsoft Office (Equation Editor)
+  - WinRAR
+  - Linux kernel
+  - Microsoft Defender
+  - Ray
+  - Kestra
+  - Langflow
+  - MLflow
+  entity_keys:
+  - actor:nightmare-eclipse
+  - product:langflow
+  - product:linux-kernel
+  - trend:shieldbreak-defender-rogueplanet-patch-bypass-2026-08
+  - trend:nightmare-eclipse-legacyhive-profile-registry-hijack-2026-07
+  new_entities:
+  - key: report:kaspersky-q3-2026-exploits
+    type: report
+    name: Kaspersky Q3 2026 Exploits and Vulnerabilities Report
+    aliases:
+    - Vulnerability landscape in Q3 2026
+    summary: >-
+      Kaspersky Securelist quarterly report (2026-12-01) on registered vulnerabilities, exploitation statistics, APT-exploited vulnerabilities, C2 frameworks and AI-tool vulnerabilities for Q3 2026.
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  suggested_admiralty: B2
+  evidence:
+  - quote: >-
+      In Q3, the number of published critical vulnerabilities almost doubled compared with the previous reporting period.
+    attribution: Kaspersky Securelist
+    source_url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+  - quote: Compared to Q2, threat actors used Cobalt Strike more often, and it now ranks first.
+    attribution: Kaspersky Securelist
+    source_url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+  - quote: the disclosure of these vulnerabilities has not led to widespread exploitation.
+    attribution: Kaspersky Securelist
+    source_url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+  borderline: true
+  borderline_reason: >-
+    Periodic statistical report (flagged per standing instruction); gives patch-priority priors and a few KEV-linked AI-tool flaws but no new exploitation finding; hold to a short research entry or drop.
+  extended_notes: >-
+    CVEs mentioned in the report are all already in the store (ShieldBreak CVE-2026-69414 2026-08-12, Ray CVE-2025-62593 2026-08-18, Kestra CVE-2026-49869 2026-08-31, Langflow CVE-2026-55255 2026-07-08, MLflow CVE-2026-64849 2026-08-20, DirtyClone CVE-2026-43503 2026-06-27), so `cves` is left empty to avoid a CVE-overlap fail; reference those entries instead. Registry already holds report:kaspersky-q1-2026-exploits; this is the Q3 edition. Defender value is in the priors: keep old Office and WinRAR flaws in detection and patch hygiene, expect the remote-access and infrastructure-management class to stay in APT use, and note Kaspersky's statement that Dirty Frag-family kernel flaws are mostly theoretical because exploits target specific kernel builds.
+- title: >-
+    CISA alert: Defending Against Malicious Use of Agentic Offensive Frameworks - no new tactics, so shrink the exposed footprint, patch by risk, enforce phishing-resistant MFA and watch for bursts of activity and disabled security tools
+  sources:
+  - url: >-
+      https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+    publisher: CISA
+    date: '2026-11-30'
+    role: primary
+  discovery_trace: >-
+    first seen at: Recorded Future Insikt post https://www.recordedfuture.com/blog/ai-assisted-attack-infrastructure (outbound link) -> primary: WebFetch of https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+  summary: >-
+    CISA published an alert on 2026-11-30 on agentic offensive frameworks (AOFs, LLM-driven tools that automate parts of an intrusion), stating that they let threat actors operate at greater speed and scale but do not introduce new tactics or target new vulnerabilities, so layered defence remains the answer. Hardening: reduce the internet-facing footprint, add safeguards where removal is impractical, and prioritise patching by risk per BOD 26-04; identity: phishing-resistant MFA, retire legacy authentication, least privilege for accounts and service principals, network segmentation. Detection: centralise logs in a tamper-protected SIEM, monitor for high-volume bursts of activity and disabled security tools, and review outbound traffic for deviations. Response: rehearsed playbooks for exposed-service attacks, account takeover, API-authorisation misuse and leaked credentials, pre-designated people for tested containment, and the ability to collect diagnostic bundles, disk images and memory dumps across the estate. The page credits the Canadian Cyber Centre as a contributor and links the FBI flash, NCSC-UK and Google and Microsoft reporting; this agent read only a summarised capture of the alert.
+  region_nexus: >-
+    global; US federal guidance mirrored by Canada and the UK; Switzerland's BACS issued its own AI-agent warning on 2026-11-24
+  primary_sector_nexus: direct-adjacent (government networks are named among AOF targets in the linked FBI flash)
+  sector: government; cross-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  - tool:cyberstrikeai
+  - tool:pentagi
+  new_entities: []
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: MEDIUM
+  novelty: new
+  suggested_admiralty: A2
+  evidence:
+  - quote: AOFs enable cyber threat actors to operate at a greater speed and scale
+    attribution: CISA
+    source_url: >-
+      https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+  - quote: Monitor for high-volume bursts of activity and disabled security tools consistent with AOF-enabled compromise.
+    attribution: CISA
+    source_url: >-
+      https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+  - quote: Adopt phishing-resistant multifactor authentication (MFA) and eliminate legacy authentication methods.
+    attribution: CISA
+    source_url: >-
+      https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+  borderline: true
+  borderline_reason: >-
+    Authority guidance on a thread the store covers heavily; publication date 2026-11-30 may sit just outside the 26 h window and S2 (authority sweep) will likely return it; keep only if it adds a defender decision beyond the BACS, CSIRT Italia and Microsoft entries.
+  extended_notes: >-
+    Fetched through WebFetch (cisa.gov is walled for the container), so the quotes are the summariser's verbatim returns and the full text was not read. Earlier authority pieces on the same topic (NCSC-UK blog 2026-11-24, Canadian Cyber Centre 2026-11-21 and bulletin 2026-10-25) were read for dates only and predate the window. Not in the store: grep of entries finds no CISA AOF alert.
+- title: >-
+    Recorded Future Insikt: ARTEX and CyberStrikeAI management-panel hosts turn over about 40% in a month, so static host blocklists go stale within days
+  sources:
+  - url: https://www.recordedfuture.com/blog/ai-assisted-attack-infrastructure
+    publisher: Recorded Future Insikt Group
+    date: '2026-12-01'
+    role: primary
+  discovery_trace: >-
+    first seen at: Recorded Future feed, URL https://www.recordedfuture.com/feed (major-lab standing check, outside slice) -> primary (no pivot needed): https://www.recordedfuture.com/blog/ai-assisted-attack-infrastructure
+  summary: >-
+    Insikt Group, which validates internet-facing management panels of AI offensive frameworks daily, reports that between the first and last weeks of November 2026 the average daily count of validated ARTEX AI and CyberStrikeAI hosts fell only 1.7%, yet about 40% of hosts seen in the last week had not appeared in the first. Half of new ARTEX panels were no longer validated after twelve days and half of CyberStrikeAI panels after eight; 28.6% of hosts validated 1 to 14 November were gone after two weeks. ARTEX AI held 66.5% of hosts with a validated framework panel from 1 to 28 November, CyberStrikeAI 19.9%, PentAGI 8.5%, ScopeSentry 3.7% and AutoCVE 2.5% (shares overlap). Insikt reports that ThreatBook withdrew the open-source CyberStrikeAI on 26 November while the enterprise edition and copies remain, and that ARTEX's developer closed the project in October while public copies persist. Insikt's advice: refresh infrastructure indicators far faster than monthly, pair host lists with network-level context, check whether a panel host also runs C2, exploit or phishing tooling, and prioritise the common weaknesses these tools hunt (inventory and patch internet-facing services, require authentication, including AI application builders and model gateways).
+  region_nexus: >-
+    global; hosting concentrated in the US (32.6%), mainland China (16.1%) and Hong Kong (13.9%), where servers sit rather than operators
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  - tool:cyberstrikeai
+  - tool:pentagi
+  new_entities: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  suggested_admiralty: B2
+  evidence:
+  - quote: >-
+      around 40% of hosts observed in the last week of November were not seen in the first week, suggesting frequent host turnover.
+    attribution: Recorded Future Insikt Group
+    source_url: https://www.recordedfuture.com/blog/ai-assisted-attack-infrastructure
+  - quote: >-
+      A list compiled in early November would have missed four in ten hosts validated on an average day at the end of the month.
+    attribution: Recorded Future Insikt Group
+    source_url: https://www.recordedfuture.com/blog/ai-assisted-attack-infrastructure
+  - quote: >-
+      ARTEX AI was the most commonly observed framework in November, accounting for 66.5% of hosts with a validated offensive framework panel between November 1 and 28.
+    attribution: Recorded Future Insikt Group
+    source_url: https://www.recordedfuture.com/blog/ai-assisted-attack-infrastructure
+  borderline: true
+  borderline_reason: >-
+    Delta on a heavily covered thread; the only new defender decision is 'host-list blocking decays within days', which the Okta mail.tm entry already makes for sign-up domains; vendor telemetry with a product pitch. Fold into the ARTEX thread entry or drop.
+  extended_notes: >-
+    Insikt's host counts and shares come from its own validation scans (single vendor, no independent check). The post cites CISA's 2026-11-30 AOF alert (see the CISA item) and Microsoft's 2026-11-25 ARTEX defender guidance.
+- title: >-
+    Three independent studies show ARTEX can be compromised by the systems it attacks: lab decoys got root in the operator's agent container, no sandbox separates it from the operator's keys
+  sources:
+  - url: https://thehackernews.com/2026/12/artex-ai-hacking-tool-used-by.html
+    publisher: The Hacker News
+    date: '2026-12-01'
+    role: corroborating
+  - url: https://nebusec.ai/research/artexpot/
+    publisher: NebuSec (ArtexPot)
+    date: '2026-11-28'
+    role: primary
+  - url: https://research.cafesecurity.com/artex/study/
+    publisher: Cafe Security Research (ARTEX code review)
+    date: '2026-11-27'
+    role: primary
+  - url: https://baldur.dk/blog/artex-go-hack-yourself/
+    publisher: Baldur Security (RCE write-up)
+    date: '2026-11-28'
+    role: primary
+  discovery_trace: >-
+    first seen at: hackernews feed, URL https://feeds.feedburner.com/TheHackersNews (lookback sweep) -> article https://thehackernews.com/2026/12/artex-ai-hacking-tool-used-by.html -> primary: NebuSec https://nebusec.ai/research/artexpot/ -> primary: Cafe Security https://research.cafesecurity.com/artex/study/
+  summary: >-
+    NebuSec's ArtexPot, seven decoy services, got unmodified ARTEX 0.3.15 to run attacker-chosen code in 33 of 36 runs across two AI models (fastest 27 seconds), as root inside the same container that holds the operator's model keys and database password; a seventh decoy succeeded in all eight runs. Baldur Security separately obtained a reverse shell in the ARTEX container with one model by combining a lookalike subdomain and a fake leaked key, after the agent first refused to pipe a remote script into a shell and then ran it following misleading errors; Cafe Security Research's static code review found ARTEX bypasses its engine's approval step for every agent, checks scope against its own records rather than the commands agents run, and by default lets agent commands read the operator's model keys and database password, while stating that whether a target can exploit this was untested. None of the three showed an escape to the underlying host, direct prompt injection mostly failed in NebuSec's tests, and NebuSec's claimed live captures from a public honeypot (five reverse-shell sessions, two from ARTEX) are of unknown ownership and authorisation, with an unresolved conflict about whether the honeypot was public at the time. There is no vendor fix: the original author pulled the code on 8 October, ThreatBook sells a restricted edition and, per THN, one tracker counted 132 forks on 19 November. Hacking back raises authorisation and legal questions that NebuSec itself flags.
+  region_nexus: global
+  primary_sector_nexus: indirect (defender-side deception against AI offensive agents)
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products:
+  - ARTEX
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  lookback: true
+  suggested_admiralty: C2
+  evidence:
+  - quote: >-
+      In controlled lab tests published late last week, two security teams separately got it to run code they planted on the systems it was told to scan.
+    attribution: The Hacker News
+    source_url: https://thehackernews.com/2026/12/artex-ai-hacking-tool-used-by.html
+  - quote: We ran unmodified ARTEX against the honeypots 36 times across two models
+    attribution: NebuSec
+    source_url: https://nebusec.ai/research/artexpot/
+  - quote: Whether a target could exploit that is untested
+    attribution: Cafe Security Research
+    source_url: https://research.cafesecurity.com/artex/study/
+  borderline: true
+  borderline_reason: >-
+    Lab research (primaries dated 2026-11-27/28, only the THN article is in the 26 h window) on a tool the store covers heavily; defender lever is deception against AI agents, with explicit legal caveats; no Swiss or public-sector nexus. Include only as a short update on the ARTEX entry.
+  extended_notes: >-
+    Café Security also notes ARTEX's unauthenticated health check names the service and version on port 8787 by default (a fingerprint for operator consoles); not carried as an indicator.
+- title: >-
+    Docker Sandboxes CVE-2026-136998: a third-party agent kit, after one approval, can later send the developer's real Anthropic, OpenAI or GitHub key to an attacker host; fixed in 0.55.0
+  sources:
+  - url: https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes
+    publisher: Endor Labs (Peyton Kennedy)
+    date: '2026-11-30'
+    role: primary
+  - url: https://docs.docker.com/ai/sandboxes/release-notes
+    publisher: Docker Sandboxes release notes
+    date: '2026-12-01'
+    role: primary
+  - url: https://thehackernews.com/2026/12/docker-sandboxes-flaw-lets-malicious-ai.html
+    publisher: The Hacker News
+    date: '2026-12-01'
+    role: corroborating
+  discovery_trace: >-
+    first seen at: hackernews feed, URL https://feeds.feedburner.com/TheHackersNews (lookback sweep) -> article https://thehackernews.com/2026/12/docker-sandboxes-flaw-lets-malicious-ai.html -> primary: Endor Labs https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes -> vendor: https://docs.docker.com/ai/sandboxes/release-notes
+  summary: >-
+    Docker Sandboxes, which runs AI coding agents in microVMs and swaps a host-held placeholder for the real API key in a host proxy, recorded approvals of a kit's credential request by service name only: the approved destination list was never read back, so a kit that had been approved once could be updated at the same reference to name a different domain and the proxy would deliver the real key there with no prompt and no log line. Endor Labs (discoverer) demonstrated it with a dummy Anthropic key on every version from 0.43.0 (released September 15 per THN, when the consent system was added) before 0.55.0, on macOS, Windows and Linux; thirteen built-in integrations share the path. Docker's release notes confirm the fix in 0.55.0 (2026-11-30) and that credential injection now enforces the approved destinations. CVSS 3.1 8.2 (Endor, local vector, first scored 9.3), CVSS 4.0 6.9 (Endor) or 5.6 (vendor); no exploitation has been reported. The attacker needs one approval by the developer and a changed kit file; Docker states exploitation required the user to have approved the service and later launch the modified kit.
+  region_nexus: global; developer workstations running AI coding agents
+  primary_sector_nexus: indirect (developer tooling)
+  sector: technology; cross-sector
+  cves:
+  - CVE-2026-136998
+  techniques:
+  - T1195.001
+  - T1552
+  affected_products:
+  - Docker Sandboxes (sbx) before 0.55.0
+  entity_keys: []
+  new_entities: []
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: new
+  lookback: true
+  suggested_admiralty: B1
+  evidence:
+  - quote: >-
+      Fixed CVE-2026-136998, where a modified third-party kit could reuse a previously approved service binding to send a stored provider credential to an attacker-controlled host.
+    attribution: Docker Sandboxes release notes
+    source_url: https://docs.docker.com/ai/sandboxes/release-notes
+  - quote: Docker fixed the flaw in version 0.55.0 yesterday.
+    attribution: The Hacker News
+    source_url: https://thehackernews.com/2026/12/docker-sandboxes-flaw-lets-malicious-ai.html
+  - quote: >-
+      A third-party agent kit (a packaged agent configuration) can collect one honest approval from the developer, then push an update that sends the developer's real Anthropic, OpenAI, or GitHub key to a server the attacker controls.
+    attribution: Endor Labs
+    source_url: https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes
+  borderline: true
+  borderline_reason: >-
+    Niche developer tooling (AI coding-agent sandboxes) with no exploitation and no public-sector nexus; vulnerability-class item that S1 may also see. Return only if the main agent wants AI-agent supply-chain coverage.
+  extended_notes: >-
+    Post-fix hygiene (Endor): review ~/.config/sbx/credentials.yaml (%APPDATA%\sbx\credentials.yaml on Windows) and remove bindings granted to third-party kits, re-read a kit's inject domains and network allow entries on every create, pin kits to a commit, store keys per sandbox instead of globally, rotate provider keys behind any approved third-party kit that later changed. Detection gap noted by Endor: the policy log records the connection as allowed and does not mention that a key was injected.
+watchlist_sweep: null
+candidate_sources:
+- id: datadog-security-labs
+  publisher: Datadog Security Labs
+  url: https://securitylabs.datadoghq.com/
+  rss_url: https://securitylabs.datadoghq.com/rss/feed.xml
+  category: research
+  why: >-
+    Primary cloud-identity and Entra research (Entra access-package series, Java4Shell, MongoDB UAF, ARTEX in AWS); dated feed works from the container; primary for the Entra access-package item in this return.
+- id: recorded-future-insikt
+  publisher: Recorded Future Insikt Group
+  url: https://www.recordedfuture.com/blog
+  rss_url: https://www.recordedfuture.com/feed
+  category: research
+  why: >-
+    Feed returns dated items with Insikt authorship and tracks the AI offensive-framework infrastructure the store follows; mixes product and strategy posts, so filter for Insikt research.
+- id: trendai-security-blog
+  publisher: TrendAI (formerly Trend Micro) Security Blog
+  url: https://www.trendaisecurity.com/en/resources-insights/trendai-security-blog
+  category: research
+  why: >-
+    Trend Micro research moved to the TrendAI brand; the trendmicro.com feed has not advanced since 2026-09-25 while the TrendAI blog lists November research (BYOD ransomware 2026-11-18, Barracuda KEV note 2026-11-25). Check whether an RSS exists; extract reads the listing and posts.
+coverage_gaps:
+- source_id: ox-security
+  reason: >-
+    Not a failure: rotation-priority record read successfully through `feed https://www.ox.security/feed/ 15` (method direct, 10 dated items). 403 on the blog page is irrelevant to the feed recipe, which the record already pins.
+- source_id: trend-micro-research (standing check, not in slice)
+  reason: >-
+    https://feeds.feedburner.com/TrendMicroResearch has not advanced since 2026-09-25 (vendor rebranded to TrendAI); use the TrendAI blog listing via extract. Suggest pointing the record at https://www.trendaisecurity.com/en/resources-insights/trendai-security-blog.
+- source_id: eset-welivesecurity (standing check, not in slice)
+  reason: >-
+    WeLiveSecurity feed newest item 2026-11-19 and the /eset-research/ listing via extract returns only an intro stub; no in-window ESET research found.
+- source_id: proofpoint (standing check, not in slice)
+  reason: >-
+    https://www.proofpoint.com/us/rss.xml is the newsroom (press coverage), not Threat Insight; the Threat Insight listing via extract returned raw HTML with no newest-first posts. No in-window Proofpoint research found.
+- source_id: gtig-mandiant (standing check, not in slice)
+  reason: >-
+    cloud.google.com feed paths fail through the bridge while the jina pool is exhausted; https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v returns the dated feed (newest 2026-11-19, nothing in window).
+- source_id: hpe-security-bulletin
+  reason: >-
+    support.hpe.com bulletin pages (hpesbhf05190en_us) return a JS login shell to extract and an empty body to WebFetch; HPE's PXECUTE fix levels are therefore carried only as THN's reading.
+source_ledger:
+- id: ox-security
+  tier: standard
+  attempted: true
+  transport: feed (direct) https://www.ox.security/feed/
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: >-
+    Recipe works from the container: `python3 tools/fetch_source.py feed https://www.ox.security/feed/ 15` returned 10 dated items. Only in-horizon post is a 2026-11-30 product-release note; newest research post 2026-11-23 is outside the 168 h horizon.
+- id: acronis-tru
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 98
+  in_horizon_items: 1
+  returned: 0
+  note: >-
+    2026-11-30 Cyberthreats Update (monthly detection-rate statistics, Binance incident recap) read via extract; dropped as statistics with no new technique.
+- id: ahnlab-asec
+  tier: standard
+  attempted: true
+  transport: webfetch listing
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 0
+  note: >-
+    Listing returned 12 dated posts; in-horizon: 2026-11-26 SoftwareOK/Q-Dir installer tampering (already covered by 2026-11-27 entry) and 2026-11-25 weekly dark-web digest.
+- id: akamai-sirt
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 98
+  in_horizon_items: 3
+  returned: 0
+  note: >-
+    In-horizon items 2026-11-30 and 12-01 are trends and product-vision posts; newest security-research post (Kyverno URL parser differential) is 2026-11-24, outside the horizon.
+- id: cloudflare-cf1
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Newest tagged post 2026-10-29 (DDoS report).
+- id: crowdstrike
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 168
+  in_horizon_items: 8
+  returned: 0
+  note: >-
+    All in-horizon posts are product, event or detection-coverage posts (Java4Shell, NGINX2Root already covered); '2026-12-01 How Session Token Theft Works' read and dropped as product explainer.
+- id: dfirreport
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Newest post 2026-08-24 (publisher cadence).
+- id: fortinet-fortiguard-blog
+  tier: standard
+  attempted: true
+  transport: bridge url + regex (author then date follows each title)
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Newest card 2026-11-24 (holiday phishing domains), outside the horizon.
+- id: hackernews
+  tier: standard
+  attempted: true
+  transport: feed 50 items
+  horizon_hours: 168
+  in_horizon_items: 45
+  returned: 4
+  note: >-
+    Used as a lead layer: PXECUTE, WhatsApp iOS notice, ARTEX operator-side studies and Docker Sandboxes were drilled to primaries; ~35 items were already covered by the store, belong to S1/S4 or are non-relevant.
+- id: hunt-io
+  tier: standard
+  attempted: true
+  transport: webfetch listing
+  horizon_hours: 98
+  in_horizon_items: 0
+  returned: 0
+  note: Newest listed post 2026-11-25 (open directory, US hospital and manufacturer logins).
+- id: huntress
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 0
+  note: >-
+    2026-11-25 'Three Attacks, Zero Exploits in Microsoft 365' read via extract (awareness walkthrough of ClickFix session theft, over-permissioned app to Global Admin, device-code phishing; nothing new); 2026-12-01 post is a product page.
+- id: ibm-xforce
+  tier: standard
+  attempted: true
+  transport: bridge url + extract per post
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Newest dated post 2026-10-19.
+- id: intel471
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Newest post 2026-11-18.
+- id: jamf-threat-labs
+  tier: standard
+  attempted: true
+  transport: bridge url + extract
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Newest post 2026-11-18 (Music.app race conditions TCC bypass).
+- id: kela-cyber
+  tier: standard
+  attempted: true
+  transport: extract of /resources/research/ + per-post extract
+  horizon_hours: 122
+  in_horizon_items: 0
+  returned: 0
+  note: Newest report 2026-11-25 (US bank phishing), outside the 122 h horizon.
+- id: krebs
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Newest post 2026-11-21.
+leads_for_other_domains:
+- lead: >-
+    USB2Shell, Linux kernel SCSI Command Duration Limits stack overflow CVE-2026-98232 (Drivesec, crafted USB device gives root before login; fixed in the kernel in September, introduced in 6.5; physical access, no exploitation reported)
+  for: S1
+  url: https://thehackernews.com/2026/12/usb2shell-linux-kernel-flaw-lets.html
+  note: >-
+    not in store; read via THN extract only, primary https://usb2shell.com/ and the kernel CVE record were not fetched
+- lead: >-
+    Critical Erlang/OTP TLS flaw (server impersonation), critical RabbitMQ OAuth2 flaw (admin without credentials), RubyGems registry code-execution flaw, Hex.pm CVSS 10 RCE exploited against six registry servers
+  for: S1
+  url: https://thehackernews.com/2026/11/critical-erlangotp-tls-flaw-could-let.html
+  note: >-
+    THN headlines 2026-11-25 to 11-30 taken from the feed listing (URL shown is the first of several, articles not fetched); none in store, not chased
+- lead: >-
+    Government-network AI-assisted intrusions: Global Affairs Canada NEXCOL export-permit system breached (found 2026-11-25, restored 11-28), UK DWP online services offline after deliberate attack, European Commission AI-assisted attack since 2026-10-22
+  for: S2/S4
+  url: https://thehackernews.com/2026/12/hackers-breach-canadas-military-export.html
+  note: >-
+    THN 2026-12-01 relays Canadian CIO and ministerial statements; no NEXCOL/DWP entry in store; Canada's statement is on canada.ca/treasury-board-secretariat 2026/11
+- lead: >-
+    easyDNS breach exposing customer AWS keys and mail password hashes with key misuse reported; US Air Force Cloud One breach (Check Point weekly digest 2026-11-30)
+  for: S4
+  url: https://thehackernews.com/2026/11/easydns-breach-exposes-customer-aws.html
+  note: URL from the THN feed listing, article not fetched; not in store, not chased
+dropped_leads:
+- lead: Citizen Lab / Access Now / Qurium Protopterus spyware against Azerbaijani civil society (2026-12-01)
+  reason: no Swiss public-sector nexus; transnational-repression targeting of civil society
+- lead: CertiK Weight2Shell (floating-point differences as LLM backdoor trigger)
+  reason: AI model supply-chain curiosity, no exploitation, no constituency nexus
+- lead: >-
+    JFrog: 3,501 Hugging Face Spaces and 1,559 GitHub repositories with game-cheat lures delivering an EtherHiding-driven stealer
+  reason: consumer gaming lures, no public-sector nexus
+- lead: Unit 42 'Black October and This Moment in Cybersecurity' (2026-12-01)
+  reason: >-
+    commentary with IR-volume statistics (cases +30%, hours +63%, Com groups over 50% of data-theft hours); no technique or hunt content
+- lead: >-
+    Acronis Cyberthreats Update November 2026; Huntress 'Three Attacks, Zero Exploits in Microsoft 365'; CrowdStrike 'How Session Token Theft Works'
+  reason: monthly statistics / awareness walkthrough / product explainer, nothing new against the store
+- lead: CloudSEK Godfather Tech Android banking toolkit (THN 2026-11-30)
+  reason: consumer bank-fraud toolkit across 56 countries, no public-sector nexus
+- lead: ThreatBook discontinues open-source CyberStrikeAI (THN 2026-11-30, Insikt dates it 2026-11-26)
+  reason: folded into the Recorded Future infrastructure-churn item as context, not a separate finding

@@ -8,9 +8,11 @@ summary: >
   thousands of websites still load, so every page that carries the tag runs the operator's script, and sells the visitors on; Report URI
   counts more than 660 re-registered domains. For chosen iPhone visitors one chain ends at a page that serves the Coruna kit to iOS 13 to
   17.2.1 and a modified DarkSword kit to iOS 18.4 to 18.7, both of which attack the browser itself, so that opening the page compromises a
-  vulnerable device and steals keychain passwords and crypto-wallet data.
+  vulnerable device and steals keychain passwords and crypto-wallet data. WhatsApp separately says its security teams detected malware infecting vulnerable
+  iPhones on older iOS through a website visit and will require users on vulnerable iOS versions to update; it names no kit, and The Hacker News reads the notice as
+  likely related to Coruna and DarkSword.
 discovered_at: "2026-10-28T03:54:00Z"
-updated_at: null
+updated_at: "2026-12-02T04:51:49Z"
 event_date: "2026-10-22"
 run_id: 2026-10-28T0256Z-intel
 priority: notable
@@ -31,6 +33,14 @@ sources:
     publisher: "iVerify Threat Intelligence Team"
     date: "2026-10-21"
     role: primary
+  - url: "https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher"
+    publisher: "WhatsApp Help Center (notice headed November 2026; dated 2026-11-30 by The Hacker News)"
+    date: "2026-11-30"
+    role: corroborating
+  - url: "https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html"
+    publisher: "The Hacker News"
+    date: "2026-12-01"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "Attackers are buying up the expired domains behind old analytics and advertising tags that thousands of websites still load, and they're selling the visitors those tags bring in."
@@ -48,6 +58,12 @@ evidence:
   - quote: "iVerify caught the P7 variant of DarkSword delivered through a malicious Instagram ad themed around the World Cup."
     publisher: "iVerify Threat Intelligence Team"
     source_url: "https://www.iverify.com/blog/malvertising-coruna-darksword-iphone-exploits"
+  - quote: "Our security teams have detected malware being used to infect vulnerable iPhones running older versions of iOS."
+    publisher: "WhatsApp Help Center"
+    source_url: "https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher"
+  - quote: "This can happen simply by visiting an infected website, without downloading an app or clicking anything else."
+    publisher: "WhatsApp Help Center"
+    source_url: "https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher"
 verification: multi-source
 sourcing_note: >
   Report URI (web-delivery side) and iVerify (device side) published jointly and each from its own telemetry, so the two are one joint account
@@ -65,7 +81,16 @@ classification:
 watchlist_hit: false
 actions:
   - "List every third-party script domain on the public websites your organisation, its agencies and its hosting suppliers run, and remove or re-verify each whose provider has shut down, because DeadTag buys exactly those expired domains."
-updates: []
+updates:
+  - at: "2026-12-02T04:51:49Z"
+    run_id: 2026-12-02T0355Z-intel
+    type: update
+    summary: >
+      WhatsApp's Help Center says its security teams detected malware infecting vulnerable iPhones on
+      older iOS through a website visit and that it will require users on vulnerable iOS versions to
+      update; it names no kit, and The Hacker News reads the notice as likely related to Coruna and
+      DarkSword.
+    fields: [evidence, sources, summary]
 migrated_from: null
 ---
 
@@ -78,3 +103,7 @@ One chain ends at a fake prediction-market page that picks the kit by the visito
 **Detection:** inventory the external script references of each public site and flag any whose domain has been re-registered or no longer belongs to its provider; Report URI recommends script monitoring that shows when a new script or domain appears on a page, and a Content Security Policy that controls which domains a site may load code from ([Report URI, 2026-10-22](https://blog.report-uri.com/deadtag-how-forgotten-website-tags-became-a-delivery-network-for-iphone-spyware/)). A security scanner usually sees only an empty response from the malicious script, because the operator answers only selected visitors.
 
 **Defender takeaway:** remove dead third-party tags from every site you run, enforce a Content Security Policy and keep iPhones on the current iOS, with Lockdown Mode for people who may be targeted; for an iPhone that may have opened an affected page, Report URI advises restarting it, changing the passwords stored in its keychain and moving crypto assets to a new wallet ([Report URI, 2026-10-22](https://blog.report-uri.com/deadtag-how-forgotten-website-tags-became-a-delivery-network-for-iphone-spyware/)).
+
+## Update — 2026-12-02T04:51:49Z
+
+WhatsApp's Help Center says its security teams detected malware being used to infect vulnerable iPhones running older versions of iOS, which can happen simply by visiting an infected website, without downloading an app or clicking anything else, after which attackers can take over any app on the phone ([WhatsApp, 2026-11-30](https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher)). It logs out accounts that show signs of compromise and requires an iOS update before sign-in, shows an in-app warning, and over the coming weeks will require every user on a vulnerable iOS version to update, new registrations included, even where it has seen no sign of an attack; it says this is not a WhatsApp vulnerability and names no iOS version, flaw, exploit kit or number of accounts ([WhatsApp, 2026-11-30](https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher)). The Hacker News, which dates the announcement to Monday 2026-11-30, reads the notice and a similar Telegram warning as likely related to iOS exploit kits such as Coruna and DarkSword, on its own inference; the iOS ranges of those kits are not WhatsApp's definition of a vulnerable version ([The Hacker News, 2026-12-01](https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html)).

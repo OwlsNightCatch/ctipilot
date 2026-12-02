@@ -121,6 +121,31 @@ def test_citation_cve_counts_image_only_pdf_as_unreadable():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_cached_text_names_cve_when_the_next_cell_starts_with_a_digit():
+    """A CVE row beside its publication date skeletonizes to `cve2026127072` +
+    `12012026`, which the whole-id guard on skeletons rejects; the raw cached
+    text still names the id (CERT@VDE VDE-2026-116, 2026-12-02)."""
+    import hashlib
+    import tempfile
+    from pathlib import Path as P
+    url = "https://example.invalid/advisory/1/"
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    old = cr.WORK_DIR
+    with tempfile.TemporaryDirectory() as d:
+        cr.WORK_DIR = P(d)
+        try:
+            qb = P(d) / "rid" / "quote-bodies"
+            qb.mkdir(parents=True)
+            (qb / f"{key}.html.txt").write_text(
+                f"<!-- {url} -->\n<tr><td>CVE-2026-127072</td><td>12/01/2026 09:00</td></tr>"
+                "<tr><td>CVE-2026-1270723</td></tr>", encoding="utf-8")
+            assert cr._cached_text_names_cve(url, "rid", "CVE-2026-127072")
+            assert not cr._cached_text_names_cve(url, "rid", "CVE-2026-12707")
+            assert not cr._cached_text_names_cve(url, "rid", "CVE-2026-99999")
+        finally:
+            cr.WORK_DIR = old
+
+
 def test_entry_shape_flags_growth_of_an_updated_entry():
     saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
     warns = []

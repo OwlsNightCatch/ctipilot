@@ -1,0 +1,407 @@
+# work/2026-12-02T0355Z-intel/findings.S2.yaml
+domain: S2
+run_id: 2026-12-02T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-02T03:57:36Z
+ended_at: 2026-12-02T04:15:35Z
+duration_seconds: 1079
+self_telemetry:
+  webfetch_calls: 3
+  websearch_calls: 22
+  bridge_fetches: 90
+requirement_note: >
+  Window 26 h (since 2026-12-01T01:55Z). Quiet day for Swiss public-sector incident news: BACS published two items
+  (week-48 review, crypto technology note), no new cantonal/communal/emergency-service/armed-forces incident surfaced
+  in any in-window source; cert-at, ENISA, NCSC.ch incidents, BACS press and EDPB had nothing in window.
+items:
+  # ------------------------------------------------------------------ 1
+  - title: "BACS week-48 review: device-code phishing against Microsoft accounts now seen repeatedly in Switzerland, with chain phishing from taken-over mailboxes to 1,000+ contacts"
+    sources:
+      - { url: "https://www.bacs.admin.ch/de/26w48-de", publisher: "BACS / NCSC.ch (Woche 48, Wochenrückblick)", date: "2026-12-01", role: "primary" }
+    discovery_trace: "first seen at: ncsc-ch-focus, URL https://www.bacs.admin.ch/de/im-fokus (url --direct, card split; newest card 2026-12-01 /de/26w48-de) → primary: https://www.bacs.admin.ch/de/26w48-de (extract). Store match found by grep of entries/ for 'device code': entries/2026-11-05/vaud-m365-device-code-phishing-campaign-romandie.md (outside the 14-day prior_coverage window, updates: [])."
+    summary: |
+      BACS's weekly review for week 48 (published 2026-12-01) says it observed several cases of "device-code phishing" in the past week and describes one:
+      an employee received an e-mail that looked like it came from an external business contact and asked them to download a PDF through a link; the link led
+      to an attacker-controlled page that displayed a code, which the victim was told to type on a genuine Microsoft sign-in page. The code had been generated
+      beforehand by the attacker's own device-login flow, so entering it authorises the attacker's device and hands over an access token to the victim's mail,
+      calendar and files without the password being needed; if the victim is already signed in to Microsoft not even a username or password prompt appears.
+      BACS states the default code lifetime is 15 minutes. After takeover the attackers sent the same lure from the compromised mailbox to over a thousand
+      contacts ("chain phishing"), which BACS says can spread through whole partner networks in a short time. BACS's administrator advice: disable the Device Code
+      Flow if the organisation does not need it, otherwise restrict it to IP ranges or regions, and review logs for suspicious sign-ins; after a takeover end active
+      sessions, revoke access tokens, reset passwords and warn every recipient of the lure. BACS names no actor, phishing kit, victim count or sector, and does not
+      tie the cases to the canton of Vaud campaign of 2026-11-04.
+    delta_vs_existing_entry: |
+      The 2026-11-05 entry (Vaud notice) has no changelog record. New in the BACS item: (1) national-level confirmation that the technique is being seen repeatedly
+      in Switzerland by the federal authority, not only in Romandie; (2) the propagation step, a lure re-sent from the taken-over mailbox to 1,000+ contacts, so a
+      partner or supplier mailbox is the likely source of a trusted-looking lure; (3) the 15-minute default lifetime and the "already signed in, no credential
+      prompt" behaviour; (4) the admin lever to scope rather than only block the flow (IP ranges or regions); (5) post-compromise steps: end sessions, revoke access
+      tokens, reset passwords, warn all recipients. Not linked by any source to the Vaud campaign.
+    region_nexus: "switzerland (federal authority observation)"
+    primary_sector_nexus: "cross-sector; Microsoft 365 tenants incl. public administration (BACS does not name sectors)"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1566.002, T1528, T1078.004]
+    affected_products: ["Microsoft 365", "Microsoft Entra ID"]
+    entity_keys: ["campaign:m365-device-code-phishing-romandie-2026-11", "product:microsoft-365"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: HIGH
+    classification_hint: { reliability: A, credibility: 2 }
+    novelty: "update-of:2026-11-05/vaud-m365-device-code-phishing-campaign-romandie"
+    evidence:
+      - quote: "Das BACS hat in der vergangenen Woche mehrere Fälle von sogenanntem «Device-Code-Phishing» beobachtet."
+        attribution: "BACS / NCSC.ch"
+        source_url: "https://www.bacs.admin.ch/de/26w48-de"
+      - quote: "Im beobachteten Fall wurde die Nachricht an über tausend Kontakte verschickt."
+        attribution: "BACS / NCSC.ch"
+        source_url: "https://www.bacs.admin.ch/de/26w48-de"
+      - quote: "Deaktivieren Sie den «Device Code Flow» für Ihre Organisation, wenn Sie die Funktionalität nicht benötigen."
+        attribution: "BACS / NCSC.ch"
+        source_url: "https://www.bacs.admin.ch/de/26w48-de"
+      - quote: "Wenn Sie den «Device Code Flow» benötigen, schränken Sie die Nutzbarkeit auf bestimmte IP-Adressbereiche oder Regionen ein."
+        attribution: "BACS / NCSC.ch"
+        source_url: "https://www.bacs.admin.ch/de/26w48-de"
+      - quote: "Reagieren Sie bei einer Kontoübernahme rasch, indem Sie aktive Sitzungen beenden, Zugriffstokens widerrufen und Passwörter zurücksetzen."
+        attribution: "BACS / NCSC.ch"
+        source_url: "https://www.bacs.admin.ch/de/26w48-de"
+    extended_notes: |
+      Detection concept (the BACS page itself only says "review logs regularly for suspicious logins"; the sign-in-log filter is already documented in the existing
+      entry via Microsoft Learn): Entra sign-in logs with the device code authentication protocol for users with no shared-device or signage use, followed by
+      outbound mail from the same mailbox to an unusually large recipient set (mail flow / sent-items volume) is the chain-phishing signature BACS describes.
+      Benign lookalike per Microsoft docs already cited in the entry: shared devices and signage. The single-source national-CERT carve-out applies (BACS is the
+      first-hand observer). Source: one authority page; no second source found (WebSearch DE and FR found no coverage of this review).
+    actions_hint: "Existing entry's Defender takeaway already carries the block-via-Conditional-Access lever; the new, do-now element is the scoped-allow option plus the post-compromise token revocation and recipient warning."
+
+  # ------------------------------------------------------------------ 2
+  - title: "Sangoma NSC Session Border Controller: firmware fixes SIP2Shell (CVE-2026-116779) in 3.0.28-41-GA and 4.0.7-78-GA, 2.3.x and earlier get no patch; CSIRT Italia says PoCs are public and exploitation is observed"
+    sources:
+      - { url: "https://www.acn.gov.it/portale/w/sangoma-aggiornamenti-di-sicurezza-per-nsc-session-border-controller", publisher: "CSIRT Italia (ACN), bollettino", date: "2026-12-01", role: "primary" }
+      - { url: "https://ftp.sangoma.com/nsc/3.0/Changelog.txt", publisher: "Sangoma NSC 3.0 changelog (vendor)", date: "2026-11-26", role: "primary" }
+      - { url: "https://ftp.sangoma.com/nsc/4.0/Changelog.txt", publisher: "Sangoma NSC 4.0 changelog (vendor)", date: "2026-11-26", role: "corroborating" }
+    discovery_trace: "first seen at: csirt-acn-it, URL https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192 (feed, item 2026-12-01 13:19Z) → ACN bulletin https://www.acn.gov.it/portale/w/sangoma-aggiornamenti-di-sicurezza-per-nsc-session-border-controller (url --direct for the CVE table: POC and EXPLOITATION both 'Presente'; extract for body) → vendor changelogs https://ftp.sangoma.com/nsc/3.0/Changelog.txt and https://ftp.sangoma.com/nsc/4.0/Changelog.txt (url --direct) → store match: entries/2026-11-06/cve-2026-116779-freeswitch-sip-message-api-command-execution.md"
+    summary: |
+      Sangoma's NSC Session Border Controller embeds FreeSWITCH and is affected by CVE-2026-116779 ("SIP2Shell", CVSS 3.1 9.8 per ACN): a remote unauthenticated SIP
+      MESSAGE whose To user selects the api chat proto reaches sofia_presence_handle_sip_i_message() and can run FreeSWITCH API commands. The vendor changelogs
+      list the fix in NSC 3.0.28-41-GA (NSC-2398) and NSC 4.0.7-78-GA (NSC-2399), both dated 2026-11-26. CSIRT Italia's bulletin of 2026-12-01 lists 3.x before
+      3.0.28-41-GA and 4.x before 4.0.7-78-GA as affected, states that public PoCs exist and that exploitation in the wild has been observed (CVE table: PoC and
+      exploitation both marked present), rates systemic impact critical, and notes that for 2.3.x and earlier the vendor will issue no patch because they are end of
+      life (upgrade to 3.x). The existing store entry covers FreeSWITCH 1.11.3 and CISA's KEV listing but not this downstream vendor firmware.
+    delta_vs_existing_entry: |
+      Downstream product delta only: Sangoma NSC fixed builds (3.0.28-41-GA, 4.0.7-78-GA), unfixed EOL branch 2.3.x and earlier, and CSIRT Italia restating PoC plus
+      observed exploitation for the NSC product. No new exploitation actor or victim. The existing entry's CVE record (affected FreeSWITCH <= 1.11.2, fixed 1.11.3)
+      does not name Sangoma. Overlap with S1 likely (ACN is also an S1-class source): main agent to dedupe.
+    region_nexus: "global; CSIRT Italia bulletin (DACH-adjacent authority)"
+    primary_sector_nexus: "indirect; SBCs sit in telephony/UC edge, no sourced Swiss public-sector use"
+    sector: "telecom / enterprise voice"
+    cves: [CVE-2026-116779]
+    techniques: [T1190]
+    affected_products: ["Sangoma NSC Session Border Controller", "FreeSWITCH"]
+    entity_keys: ["product:freeswitch"]
+    new_entities:
+      - { key: "product:sangoma-nsc-session-border-controller", type: product, name: "Sangoma NSC Session Border Controller", aliases: ["Sangoma NSC", "NSC SBC"], summary: "Sangoma's session border controller line (NSC 3.x and 4.x) that embeds FreeSWITCH; fixed for CVE-2026-116779 in 3.0.28-41-GA and 4.0.7-78-GA (Sangoma changelogs, 2026-11-26)." }
+    relation_suggestions:
+      - { subject: "product:sangoma-nsc-session-border-controller", object: "product:freeswitch", basis: "CSIRT Italia: the NSC SBC is affected through the FreeSWITCH component (ACN bulletin, 2026-12-01)" }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    classification_hint: { reliability: A, credibility: 2 }
+    novelty: "update-of:2026-11-06/cve-2026-116779-freeswitch-sip-message-api-command-execution"
+    borderline: true
+    borderline_reason: "downstream-product row on an already-covered exploited CVE (the main agent dropped similar product-impact rows as churn on 2026-12-01); include only if the main agent judges a fixed-build and EOL-branch delta worth a changelog record"
+    evidence:
+      - quote: "La vulnerabilità, per la quale risultano disponibili Proof of Concept (PoC) pubblici e sono state osservate attività di sfruttamento in rete"
+        attribution: "CSIRT Italia (ACN)"
+        source_url: "https://www.acn.gov.it/portale/w/sangoma-aggiornamenti-di-sicurezza-per-nsc-session-border-controller"
+      - quote: "Si evidenzia che per le versioni 2.3.x e precedenti il vendor non rilascerà alcuna patch, considerata la relativa data di fine supporto (EOL)"
+        attribution: "CSIRT Italia (ACN)"
+        source_url: "https://www.acn.gov.it/portale/w/sangoma-aggiornamenti-di-sicurezza-per-nsc-session-border-controller"
+      - quote: "Fixed NSC-2398: fixed CVE-2026-116779 vulnerability, sip PRESENCE / SMS message with api+some_command should not be entertained"
+        attribution: "Sangoma"
+        source_url: "https://ftp.sangoma.com/nsc/3.0/Changelog.txt"
+      - quote: "Fixed NSC-2399: Fixed CVE-2026-116779 vulnerability, sip PRESENCE / SMS message with api+some_command should not be entertained"
+        attribution: "Sangoma"
+        source_url: "https://ftp.sangoma.com/nsc/4.0/Changelog.txt"
+
+  # ------------------------------------------------------------------ 3
+  - title: "Basel-Stadt data protection commissioner stops cloud outsourcing of the canton's VPN and web proxy to a US provider that would break TLS; finance department appeals (2026-12-01)"
+    sources:
+      - { url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud", publisher: "Datenschutzbeauftragte des Kantons Basel-Stadt (bs.ch)", date: "2026-11-18", role: "primary" }
+      - { url: "https://www.inside-it.ch/basel-rekurriert-gegen-datenschuetzerin-20261201", publisher: "Inside IT (Keystone-SDA, FD spokesperson)", date: "2026-12-01", role: "corroborating" }
+    discovery_trace: "first seen at: inside-it-ch, URL https://www.inside-it.ch/rss.xml (item 2026-12-01 10:55Z 'Basel rekurriert gegen Datenschützerin') → article via url --direct (__NEXT_DATA__ text) https://www.inside-it.ch/basel-rekurriert-gegen-datenschuetzerin-20261201 → pivot: https://www.bs.ch/datenschutzbeauftragte (href discovery) → primary: https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud (extract; page date 2026-11-18/19). Primary is outside the 26 h window; the in-window development is the appeal reported 2026-12-01 (not previously in the store)."
+    summary: |
+      On 2026-11-18 the data protection commissioner of the canton of Basel-Stadt (DSB) issued a binding directive stopping the cantonal administration from moving its
+      remote-access VPN and web-proxy services from locally run systems into the cloud of a US provider. The DSB's reasoning: the provider would break the encryption,
+      so it could in effect read most cantonal traffic, including health and tax data and other secrecy-protected material; the move should have been put to the DSB
+      for prior consultation before any contract; no urgency was shown, the existing local solution can be extended, and as far as known other cantons keep classical
+      local VPN and proxy solutions. The DSB had already given a negative recommendation that the administration did not follow. Per Inside IT (Keystone-SDA), the IT
+      unit of the Basel finance department has lodged an appeal with the Appellationsgericht (30 days to justify, extension possible); the provider is not named by the
+      canton, and one unsourced report cited by Inside IT says it is Palo Alto Networks.
+    region_nexus: "switzerland; canton Basel-Stadt"
+    primary_sector_nexus: "direct; cantonal public administration"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "policy:basel-stadt-dsb-weisung-vpn-web-proxy-cloud-2026", type: policy, name: "Basel-Stadt DSB directive on cloud outsourcing of VPN and web proxy (2026-11-18)", aliases: [], summary: "Binding directive of the Basel-Stadt data protection commissioner stopping the cantonal administration from outsourcing VPN and web-proxy traffic, with TLS inspection, to a US provider's cloud; appealed by the finance department on 2026-12-01 (bs.ch DSB; Inside IT)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    classification_hint: { reliability: A, credibility: 2 }
+    novelty: new
+    borderline: true
+    borderline_reason: "regulatory action in the home region and primary sector, but a binding order on one canton with an appeal pending; the defender consequence is design guidance (TLS-breaking cloud proxy/SSE for cantonal traffic needs prior data-protection consultation), not a patch or detection. Include as a short policy entry or drop as awareness."
+    evidence:
+      - quote: "hat die DSB die geplante Auslagerung nun mit einer verbindlichen Weisung gestoppt."
+        attribution: "Datenschutzbeauftragte Basel-Stadt"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "Es ist vorgesehen, dass der Anbieter die Verschlüsselung aufbricht."
+        attribution: "Datenschutzbeauftragte Basel-Stadt"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "Soweit bekannt, setzen auch die anderen Kantone für ihre VPN und Web Proxys weiterhin auf klassische, lokale Lösungen."
+        attribution: "Datenschutzbeauftragte Basel-Stadt"
+        source_url: "https://www.bs.ch/news/2026-weisung-zur-auslagerung-der-kantonalen-vpn-und-web-proxy-loesungen-die-cloud"
+      - quote: "Die IT-Dienststelle des Basler Finanzdepartements (FD) hat beim Appellationsgericht Rekurs gegen die Weisung der Datenschutzbeauftragten Danielle Kaufmann angemeldet."
+        attribution: "Inside IT (Keystone-SDA)"
+        source_url: "https://www.inside-it.ch/basel-rekurriert-gegen-datenschuetzerin-20261201"
+    extended_notes: |
+      Do not carry the vendor name: it is an unsourced report relayed by Inside IT, and the canton's own text says only "US-amerikanischer Anbieter". Context in the DSB's
+      news list: privatim (the Swiss data protection conference) published a resolution on cloud outsourcing in 2025 (https://www.bs.ch/news/2025-privatim-resolution-zur-auslagerung-von-datenbearbeitungen-die-cloud
+      surfaced as a link on the DSB page; NOT fetched, do not cite). A relevant precedent for cantons and communes planning SASE/SSE moves; no obligation change outside Basel-Stadt.
+
+  # ------------------------------------------------------------------ 4
+  - title: "BACS technology note: AI-assisted cryptanalysis is outrunning quantum as a threat; Swiss authority urges crypto-agility and multi-hybrid schemes, while CIRG calls Anthropic's lattice result of no practical impact on ML-KEM and ML-DSA"
+    sources:
+      - { url: "https://www.bacs.admin.ch/de/26-tb-ki-kryptologie-de", publisher: "BACS / NCSC.ch (news page)", date: "2026-12-01", role: "primary" }
+      - { url: "https://www.bacs.admin.ch/dam/de/sd-web/67Y0yBqqXU2P/technologiebetrachtung_ki-kryptologie_de.pdf", publisher: "BACS Technologiebetrachtung (PDF, dated November 2026)", date: "2026-12-01", role: "primary" }
+      - { url: "https://cirg.org/statements/1/", publisher: "Cryptography Incident Review Group (CIRG)", date: "2026-12-01", role: "primary" }
+      - { url: "https://www.heise.de/news/Anthropic-knackt-Post-Quanten-Verschluesselung-nur-auf-dem-Papier-11543704.html", publisher: "heise online", date: "2026-12-01", role: "corroborating" }
+    discovery_trace: "first seen at: ncsc-ch-focus, URL https://www.bacs.admin.ch/de/im-fokus (card 2026-12-01 /de/26-tb-ki-kryptologie-de) → primary: https://www.bacs.admin.ch/de/26-tb-ki-kryptologie-de (extract) → PDF https://www.bacs.admin.ch/dam/de/sd-web/67Y0yBqqXU2P/technologiebetrachtung_ki-kryptologie_de.pdf (pdf subcommand, hyphen-split text but extractable); in parallel heise-sec feed https://www.heise.de/security/feed.xml → https://www.heise.de/news/Anthropic-knackt-Post-Quanten-Verschluesselung-nur-auf-dem-Papier-11543704.html → primary: https://cirg.org/statements/1/ (extract)."
+    summary: |
+      BACS published a technology note (page and PDF dated 2026-12-01 / November 2026) assessing that AI-assisted cryptanalysis has already overtaken quantum computing as
+      the more concrete threat to cryptography, and that public-key cryptography is the most exposed; it argues that, because the defences against both threats are nearly
+      identical, organisations should put more weight on symmetric cryptography, crypto-agility (being able to replace or combine algorithms on demand), diversification into
+      hybrid and multi-hybrid schemes built on different mathematical problems, and professional cryptography management. BACS recommends critical-infrastructure operators
+      "dringend" to review their cryptographic foundations as part of strengthening resilience. The note relays (as BACS claims, not verified in this run) AI-found flaws in
+      the NIST PQC signature candidate HAWK (July 2026) and an Anthropic finding that the NIST P-curve parameters derive from a drand48 generator seeded with timestamps
+      (October 2026). On the lattice side, the Cryptography Incident Review Group states that Anthropic shared on 2026-11-16 a quantum quasi-polynomial-time attack on certain
+      module-lattice problems whose scale against ML-KEM and ML-DSA is "galactic", with asymptotic significance only, and recommends continuing the PQC transition at the
+      highest security level, using hybrids and building agile systems; heise reports the same on 2026-12-01.
+    region_nexus: "switzerland (federal authority guidance) plus global research context"
+    primary_sector_nexus: "indirect; critical-infrastructure and federal/cantonal cryptography management"
+    sector: "cross-sector"
+    cves: []
+    techniques: []
+    affected_products: ["ML-KEM (FIPS 203)", "ML-DSA (FIPS 204)"]
+    entity_keys: []
+    new_entities:
+      - { key: "policy:bacs-technologiebetrachtung-ki-kryptologie-2026-12", type: policy, name: "BACS Technologiebetrachtung: AI and cryptology (2026-12-01)", aliases: ["Technologiebetrachtung: Künstliche Intelligenz verändert auch die Kryptologie"], summary: "BACS technology note assessing AI-assisted cryptanalysis as ahead of quantum as a threat and urging crypto-agility, multi-hybrid schemes and professional cryptography management (BACS, 2026-12-01)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    classification_hint: { reliability: A, credibility: 3 }
+    novelty: new
+    borderline: true
+    borderline_reason: "strategic authority guidance without a near-term technical action for a SOC; credibility of the BACS-relayed P-curve and HAWK claims not independently verified; the CIRG/Anthropic lattice finding is independently sourced (CIRG, heise) but is a research item that S3 may also carry. Keep to two short paragraphs or drop as awareness."
+    evidence:
+      - quote: "KI-gestützte Kryptanalyse verlangt ein Umdenken: Statt sich wie bisher auf wenige, universell und langfristig eingesetzte Verfahren zu verlassen, müssen Organisationen künftig kryptografische Verfahren bei Bedarf rasch ersetzen oder kombinieren können."
+        attribution: "BACS / NCSC.ch"
+        source_url: "https://www.bacs.admin.ch/de/26-tb-ki-kryptologie-de"
+      - quote: "empfiehlt das BACS Unternehmen und Betreiberinnen kritischer Infrastrukturen dringend, ihre Cybersicherheit und Resilienz zu stärken und dabei auch ihre kryptografischen Grundlagen zu überprüfen."
+        attribution: "BACS / NCSC.ch"
+        source_url: "https://www.bacs.admin.ch/de/26-tb-ki-kryptologie-de"
+      - quote: "We recommend continuing the transition to post-quantum cryptography."
+        attribution: "Cryptography Incident Review Group"
+        source_url: "https://cirg.org/statements/1/"
+      - quote: "we recommend designing agile systems so that individual schemes can be replaced quickly if the need arises."
+        attribution: "Cryptography Incident Review Group"
+        source_url: "https://cirg.org/statements/1/"
+      - quote: "Die CIRG empfiehlt nach den Funden von Anthropic jetzt, mit dem Umstieg auf quantensichere Kryptografie fortzufahren."
+        attribution: "heise online"
+        source_url: "https://www.heise.de/news/Anthropic-knackt-Post-Quanten-Verschluesselung-nur-auf-dem-Papier-11543704.html"
+    extended_notes: |
+      Not to be carried as fact without a source: the BACS page's OpenAI Navier-Stokes claim (September 2026), the HAWK withdrawal and the P-curve seed finding; all are BACS-relayed.
+      The CIRG statement's date is not shown on the extracted page (heise dated 2026-12-01 06:14Z); Anthropic's own GitHub write-up (github.com/anthropics/formal-math/tree/main/lattices, linked
+      from CIRG and heise) was not fetched.
+
+  # ------------------------------------------------------------------ 5
+  - title: "pCloud (Swiss provider) confirms intruders reached pCloud Pass systems on 2026-11-27 and copied an encrypted vault backup and some customer e-mail addresses"
+    sources:
+      - { url: "https://www.heise.de/news/IT-Vorfall-pCloud-meldet-erfolgreichen-Angriff-auf-pCloud-Pass-11544142.html", publisher: "heise online (relays pCloud's e-mail to customers)", date: "2026-12-01", role: "primary" }
+    discovery_trace: "first seen at: heise-sec, URL https://www.heise.de/security/feed.xml (item 2026-12-01 11:02Z) → https://www.heise.de/news/IT-Vorfall-pCloud-meldet-erfolgreichen-Angriff-auf-pCloud-Pass-11544142.html (extract). Pivot attempts for pCloud's own statement: https://blog.pcloud.com/ listing (no incident post; newest 2026-11-26), WebSearch ×2 (no hits). pCloud's notice is a customer e-mail, not a public page."
+    summary: |
+      Per heise, pCloud told affected customers by e-mail that attackers from the internet gained unauthorised access to the systems behind its password manager pCloud Pass
+      on Friday 2026-11-27; pCloud says it detected and stopped the incident within hours, that its cloud storage is not affected, and that during the intrusion the attackers
+      could see some customers' e-mail addresses and obtained an encrypted copy of pCloud Pass data. pCloud says its end-to-end encryption means vault contents (passwords, notes)
+      cannot be read without the master password, which it never receives or stores, and that the copy is not readable with currently available decryption capability. It closed
+      the vulnerability used (without saying which), ended all active sessions, informed the security and data-protection authorities and advises changing the master password
+      wherever reused, changing key account passwords, and resetting 2FA for pCloud Pass by switching it off and on. No actor, access vector or customer count is given.
+    region_nexus: "switzerland (provider based in Switzerland); users in DACH"
+    primary_sector_nexus: "indirect; consumer and prosumer password manager, no sourced public-sector use"
+    sector: "technology / cloud services"
+    cves: []
+    techniques: [T1190]
+    affected_products: ["pCloud Pass"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:pcloud-pass-intrusion-2026-11-27", type: incident, name: "pCloud Pass intrusion (2026-11-27)", aliases: [], summary: "Swiss provider pCloud told customers that attackers reached its pCloud Pass password-manager systems on 2026-11-27 and obtained an encrypted vault copy and some e-mail addresses (heise, 2026-12-01)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    classification_hint: { reliability: B, credibility: 3 }
+    novelty: new
+    borderline: true
+    borderline_reason: "Swiss supplier incident, but no access vector, actor or constituency use; single press source relaying a customer e-mail; fits the incident floor (routine, two sentences) or a drop. The 'vulnerability closed' wording is the only basis for the T1190 mapping (inference)."
+    evidence:
+      - quote: "Angreifer sind am Freitag beim Schweizer Anbieter pCloud eingedrungen und haben Zugriff auf verschlüsselte Passwortmanager-Daten erlangt."
+        attribution: "heise online"
+        source_url: "https://www.heise.de/news/IT-Vorfall-pCloud-meldet-erfolgreichen-Angriff-auf-pCloud-Pass-11544142.html"
+      - quote: "Der Cloudspeicher von pCloud ist laut Unternehmen nicht betroffen."
+        attribution: "heise online"
+        source_url: "https://www.heise.de/news/IT-Vorfall-pCloud-meldet-erfolgreichen-Angriff-auf-pCloud-Pass-11544142.html"
+      - quote: "pCloud gibt an, den IT-Vorfall gestoppt und die genutzte Sicherheitslücke gestopft zu haben – über welche Schwachstelle die Angreifer eindringen konnten, erklärt das Unternehmen jedoch nicht."
+        attribution: "heise online"
+        source_url: "https://www.heise.de/news/IT-Vorfall-pCloud-meldet-erfolgreichen-Angriff-auf-pCloud-Pass-11544142.html"
+    extended_notes: |
+      Reddit reports of an unknown connected device in pCloud Pass accounts (also with 2FA) are mentioned by heise but are Reddit-only and must not be cited.
+
+  # ------------------------------------------------------------------ 6
+  - title: "Zurich private bank Maerki Baumann: attackers took archived client and staff data from an external IT service provider, announced 2026-12-01"
+    sources:
+      - { url: "https://www.inside-it.ch/cyberangriff-auf-privatbank-maerki-baumann-20261201", publisher: "Inside IT (relays the bank's website statement; cites finews)", date: "2026-12-01", role: "primary" }
+      - { url: "https://www.netzwoche.ch/news/2026-12-01/cyberkriminelle-erbeuten-daten-der-privatbank-maerki-baumann", publisher: "Netzwoche / Swisscybersecurity.net (relays the bank's statement)", date: "2026-12-01", role: "corroborating" }
+    discovery_trace: "first seen at: inside-it-ch, URL https://www.inside-it.ch/rss.xml (item 2026-12-01 11:31Z) → https://www.inside-it.ch/cyberangriff-auf-privatbank-maerki-baumann-20261201 (url --direct, __NEXT_DATA__ text) → corroboration: https://www.netzwoche.ch/news/2026-12-01/cyberkriminelle-erbeuten-daten-der-privatbank-maerki-baumann (extract). The bank's own website statement was not reachable (maerki-baumann.ch homepage fetch failed); frenchbreaches.com lists the victim (not cited)."
+    summary: |
+      Maerki Baumann, a Zurich private bank with over 100 staff, told clients on 2026-12-01 that cybercriminals attacking an external IT service provider stole archived
+      data of the bank; it must be assumed to include client and employee information, and finews reports IBAN numbers are among it (unstructured data). The bank says
+      attackers never had access to accounts or credentials, its central IT system (core banking, operated by Incore per finews) was not affected, the vulnerability was
+      identified and fixed quickly, and it informed police, the financial regulator FINMA and other authorities and filed a criminal complaint; forensic analysis is ongoing.
+      The provider is not named. The bank warns that stolen data could be used by people impersonating bank staff. Netzwoche notes a comparable August 2026 incident at the
+      Zurich business school HWZ, whose data also left through an external service provider.
+    region_nexus: "switzerland; Zurich"
+    primary_sector_nexus: "indirect; financial sector, supplier pattern (external IT provider holding archived data)"
+    sector: "finance"
+    cves: []
+    techniques: [T1190]
+    affected_products: []
+    entity_keys: []
+    new_entities:
+      - { key: "incident:maerki-baumann-it-provider-data-theft-2026-12", type: incident, name: "Maerki Baumann data theft via external IT provider (2026-12-01)", aliases: [], summary: "Zurich private bank Maerki Baumann said on 2026-12-01 that attackers stole archived client and staff data from an unnamed external IT provider (Inside IT; Netzwoche relaying the bank's statement)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    classification_hint: { reliability: C, credibility: 3 }
+    novelty: new
+    borderline: true
+    borderline_reason: "home-region incident but private-sector (bank); no vector, actor or provider named; both sources relay the bank's statement. Transfer ground is the supplier pattern (archived data held by external IT providers, cf. HWZ Aug 2026); fits the incident floor or a drop. The 'vulnerability fixed' wording is the only basis for the T1190 inference. S4 likely carries it too."
+    evidence:
+      - quote: "Wie das Finanzinstitut auf seiner Website mitteilt, haben Cyberkriminelle durch einen Angriff auf einen externen IT-Dienstleister archivierte Daten der Bank entwendet."
+        attribution: "Inside IT"
+        source_url: "https://www.inside-it.ch/cyberangriff-auf-privatbank-maerki-baumann-20261201"
+      - quote: "Auf Konten oder Zugangsdaten hatten die Täter zu keinem Zeitpunkt Zugriff"
+        attribution: "Inside IT (quoting Maerki Baumann)"
+        source_url: "https://www.inside-it.ch/cyberangriff-auf-privatbank-maerki-baumann-20261201"
+      - quote: "Auch den Namen des betroffenen IT-Dienstleisters nennt die Bank nicht."
+        attribution: "Netzwoche"
+        source_url: "https://www.netzwoche.ch/news/2026-12-01/cyberkriminelle-erbeuten-daten-der-privatbank-maerki-baumann"
+
+  # ------------------------------------------------------------------ 7
+  - title: "Government of Canada: unauthorized activity in federal networks attributed to AI-enabled attacker tooling; some public-facing services may go offline while patches are applied"
+    sources:
+      - { url: "https://www.canada.ca/en/treasury-board-secretariat/news/2026/11/statement-from-the-office-of-the-chief-information-officer-of-the-government-of-canada-on-cyber-threat-activity.html", publisher: "Treasury Board of Canada Secretariat (Office of the CIO)", date: "2026-11-30", role: "primary" }
+      - { url: "https://www.heise.de/news/Kanada-meldet-mutmasslich-KI-gestuetzte-Cyberangriffe-11543752.html", publisher: "heise online (dpa)", date: "2026-12-01", role: "corroborating" }
+      - { url: "https://www.cyber.gc.ca/en/news-events/cyber-threat-actors-increasingly-use-automated-ai-enabled-tools-cyber-attacks", publisher: "Canadian Centre for Cyber Security (advisory, context)", date: "2026-11-21", role: "context" }
+    discovery_trace: "first seen at: heise-sec, URL https://www.heise.de/security/feed.xml (item 2026-12-01 06:59Z) → https://www.heise.de/news/Kanada-meldet-mutmasslich-KI-gestuetzte-Cyberangriffe-11543752.html (extract) → primary: https://www.canada.ca/en/treasury-board-secretariat/news/2026/11/statement-from-the-office-of-the-chief-information-officer-of-the-government-of-canada-on-cyber-threat-activity.html (extract) → context: https://www.cyber.gc.ca/en/news-events/cyber-threat-actors-increasingly-use-automated-ai-enabled-tools-cyber-attacks (extract; the main agent dropped an earlier restatement of this advisory on 2026-12-01)"
+    summary: |
+      On 2026-11-30 the Office of the Chief Information Officer of the Government of Canada said that over the past several weeks it detected unauthorized activity within
+      its networks that appears to result from threat actors using AI-enabled tools, that similar incidents were seen at other organisations in Canada and worldwide, and that
+      it may temporarily take some public-facing web pages and services offline as a precaution while security patches are applied; affected individuals and organisations
+      will be notified. The statement gives no actor, access path, systems or data count. Per heise (dpa), the foreign minister said the export-control portal NEXCOL was
+      attacked and has been restored since 2026-11-28 (an X post, not independently sourced here). The statement points to the Canadian Cyber Centre's advisory of 2026-11-21
+      that tracks ARTEX, CyberStrikeAI and PentAGI and describes hours-not-days intrusion timelines; that advisory restates material already in the store.
+    region_nexus: "global; national government network incident (Canada)"
+    primary_sector_nexus: "sector match (national government networks); no Swiss nexus stated"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190]
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities:
+      - { key: "incident:government-of-canada-ai-enabled-network-intrusions-2026-11", type: incident, name: "Government of Canada network intrusions by AI-enabled actors (2026-11)", aliases: [], summary: "Government of Canada statement of 2026-11-30 on unauthorized activity in its networks attributed to threat actors using AI-enabled tools, with some public-facing services possibly taken offline while patches are applied (Treasury Board Secretariat; heise)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    classification_hint: { reliability: A, credibility: 2 }
+    novelty: new
+    borderline: true
+    borderline_reason: "sector-lens (government networks) disclosure by the victim, but the statement carries no technique, access path or actor, and does not name ARTEX or any tool as the cause; weaker than the covered BACS (CH) and CSIRT Italia AI-agent items; likely better as a one-line addition to an existing AI-agent entry than a new entry. T1190 is an inference from 'security patches are applied'. S4 likely carries it too."
+    evidence:
+      - quote: "the Government of Canada has detected unauthorized activity within its networks that appears to be the result of malicious cyber threat actors using AI-enabled tools."
+        attribution: "Treasury Board of Canada Secretariat"
+        source_url: "https://www.canada.ca/en/treasury-board-secretariat/news/2026/11/statement-from-the-office-of-the-chief-information-officer-of-the-government-of-canada-on-cyber-threat-activity.html"
+      - quote: "the Government of Canada may temporarily take some public facing web pages and services offline as a precaution while security patches are applied."
+        attribution: "Treasury Board of Canada Secretariat"
+        source_url: "https://www.canada.ca/en/treasury-board-secretariat/news/2026/11/statement-from-the-office-of-the-chief-information-officer-of-the-government-of-canada-on-cyber-threat-activity.html"
+
+# ---------------------------------------------------------------------- non-item leads (audit trail)
+dropped_leads:
+  - "borderline-drop: Federal (BBL) tender of 2026-11-20 for Starlink and OneWeb connections for federal offices and 170 embassies (Netzwoche 2026-12-01, https://www.netzwoche.ch/news/2026-12-01/bund-will-satelliteninternet-von-starlink-und-oneweb-beschaffen): procurement notice, no obligation or defender consequence; digital-sovereignty guideline angle only."
+  - "borderline-drop: Luzern e-government law vote (73.4% yes), BISS social-insurance information systems act (final votes end of winter session), five cantons widening e-voting trials (Inside IT 2026-11-30/12-01): legislative/e-government progress without a security obligation or defender action."
+  - "borderline-drop: TPG Geneva (Netzwoche/ICTjournal 2026-12-01): no delta over entries/2026-11-30/tpg-geneva-webshop-data-leak-phishing-wave.md (same TPG statement)."
+  - "borderline-drop: Deichmann group (Dosenbach, Ochsner Sport) customer-data leak via the group online shop (Inside IT 2026-11-30, Netzwoche/ICTjournal 2026-12-01): Swiss retail, no vector or public-sector nexus. dm/Bazaarvoice (heise) is a separate German retail supplier incident."
+  - "borderline-drop: TYPO3 CVE-2026-125160 and Rejetto HFS CISA KEV listing (heise 2026-12-01, ACN 2026-12-01): already dropped by the main agent on 2026-12-01 as covered bookkeeping; TYPO3 is widespread in Swiss public bodies, so worth a changelog line only if the main agent reopens it."
+  - "borderline-drop: Reuters survey via heise (2026-12-01): IR firms turning away victims as AI-assisted attacks surge; FT/heise Japan attack-flood piece (2026-11-30): trend context, no defender action. Cross-domain lead for S3/S4 only."
+  - "borderline-drop: ACN bulletins 2026-11-30/12-01 (Axios DoS PoCs, Tor Browser CVE-2026-92027 deanonymisation chain PoC, HPE IceWall MFA, Xen, Zyxel GS1200v3, Cacti PoCs): none exploited and none sourced to the constituency beyond what S1 covers; Cacti already covered."
+  - "unverified lead, not fetched: tio.ch topic list shows 'SNL, nuovo attacco informatico: false immagini diffuse via e-mail' (Lugano, about 2 days before 2026-12-02) and an earlier 'Attacco hacker al fornitore di Publica' (about 3 weeks earlier, Swiss federal pension fund supplier) with no article URL fetched; WebSearch found nothing. Candidate for S4."
+  - "out-of-window Swiss lead: swisscybersecurity.net 2026-11-27 'Forscher entdeckt zwei Milliarden Zugangsdaten in ungeschützter Datenbank' (folder with Swiss country code); not fetched, published 5 days before the window."
+  - "no in-window Swiss federal, cantonal, communal, emergency-service, armed-forces or civil-protection incident, authority warning or obligation change found beyond the items above; WebSearch (DE, FR, IT) for municipal/hospital/army/e-ID/ISG/cybercrime-convention/EU-sanctions/Europol items returned nothing dated in window. Standing watch results: ISG (reporting duty in force since 2025-04-01; ISG revision ordered 2026-05-06; federal cybersecurity act planned, consultation draft due June 2027), Bern ICSG in force 2026-11-01, e-ID start undated (EJPD 2026-06-30), EU cyber sanctions last package 2026-07-13, Europol Endgame action 2026-11-12: nothing new in window."
+
+watchlist_sweep:
+  duty: sector-lens
+  note: "no sweep required (sector-lens duty); triage weighted to Swiss public sector, DACH/FR/IT neighbours."
+
+candidate_sources:
+  - id: cirg-org
+    publisher: "Cryptography Incident Review Group (cirg.org)"
+    url: "https://cirg.org/statements/1/"
+    category: research
+    why: "New cross-lab body of 21 cryptographers issuing incident statements on AI-lab cryptanalysis claims; primary for the Anthropic lattice assessment (statement 1). Reads cleanly with extract; no feed found yet. Re-check for statement 2 and a listing page before promoting."
+
+coverage_gaps:
+  - source_id: lab52
+    reason: "unreachable on every transport again: direct feed TLS connection reset, WebFetch 503, jina reader 402 on every key; WebSearch shows no post after early 2026 (cached index). 10 consecutive fetch failures; consider demotion or a blocked pin."
+  - source_id: baselland-ch
+    reason: "no record in sources.json under this id; baselland.ch answers 403 on extract, url, jina and WebFetch; no in-window canton Basel-Landschaft communique readable. Netzwoche (https://www.netzwoche.ch/news/2026-11-19/cyberkriminelle-greifen-it-des-kantons-basel-landschaft-an) and polizeiticker.ch relay; nothing new for the covered 97,000-record incident in the window."
+  - source_id: europol-newsroom
+    reason: "feed items carry no dates and the article pages are a JavaScript shell for url, extract and WebFetch (title only); the dated Endgame action was recovered from WebSearch (2026-11-12). Not a slice record of S2; noted for the recipe owner."
+  - source_id: bacs-press
+    reason: "quiet, not a failure: newest Medienmitteilung 2026-11-05; BACS news appears under im-fokus (week reviews /de/26wNN-de, technology notes /de/26-tb-*-de). Recipe note: article pages read with extract; the linked PDF (href /dam/de/sd-web/<id>/<file>.pdf) reads with `fetch_source.py pdf` (hyphen-split but complete text)."
+  - source_id: inside-it-ch
+    reason: "recipe reconfirmed: `url --direct <article>` and read props.pageProps ... rawState.blocks[*].text from __NEXT_DATA__ (a generic 'first list named blocks' walk works); extract is not needed."
+  - source_id: dsb-basel-stadt
+    reason: "recipe confirmed for the candidate record: `url --direct https://www.bs.ch/datenschutzbeauftragte` lists /news/2026-... hrefs, and `extract https://www.bs.ch/news/<slug>` returns the body with a frontmatter date (carried the 2026-11-18 Weisung)."
+  - source_id: csirt-acn-it
+    reason: "recipe reconfirmed: feed gives dated bulletins; `url --direct` on a bulletin returns the CVE table (POC and EXPLOITATION columns) that extract drops; extract still carries the description and body (enough for quotes)."
+
+source_ledger:
+  - { id: cert-at, tier: essential, attempted: true, transport: "feed (warnings + current)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest warning 2026-11-19, newest current 2026-10-20" }
+  - { id: enisa, tier: essential, attempted: true, transport: "extract listing + extract of 3 items for dates", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-11-10 (State of Cybersecurity in the Union)" }
+  - { id: heise-sec, tier: essential, attempted: true, transport: "feed(30)+extract", horizon_hours: 26, in_horizon_items: 10, returned: 3, note: "pCloud, plus the sources for the crypto-note and Canada items; Cacti, TYPO3/HFS KEV and IBM InfoSphere are S1 and already covered" }
+  - { id: inside-it-ch, tier: essential, attempted: true, transport: "feed(20)+url --direct __NEXT_DATA__", horizon_hours: 26, in_horizon_items: 8, returned: 2, note: "Basel appeal, Maerki Baumann; the other six are procurement, personnel or e-government items" }
+  - { id: ncsc-ch-focus, tier: essential, attempted: true, transport: "url --direct card split + extract + pdf", horizon_hours: 26, in_horizon_items: 2, returned: 2, note: "week-48 review and the crypto technology note, both 2026-12-01" }
+  - { id: ncsc-ch-incidents, tier: essential, attempted: true, transport: "url --direct card split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-18 (Java4Shell)" }
+  - { id: bacs-press, tier: essential, attempted: true, transport: "url --direct card split", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-11-05; NCSC security hub (ncsc-csh recent 15) also read: only WP Rocket 2026-12-01 in window, already covered" }
+  - { id: lab52, tier: standard, attempted: true, transport: "feed direct, WebFetch, jina all failed", horizon_hours: 26, in_horizon_items: null, returned: 0, note: "unreachable on every transport; WebSearch shows nothing in window" }
+  - { id: csirt-acn-it, tier: standard, attempted: true, transport: "feed(20)+url --direct+extract", horizon_hours: 74, in_horizon_items: 10, returned: 1, note: "Sangoma NSC SBC; TYPO3 and Cacti already covered; others not exploited" }
+  - { id: cyberattaque-org, tier: standard, attempted: true, transport: "feed(10)", horizon_hours: 168, in_horizon_items: 10, returned: 0, note: "feed spans about one day (all 2026-12-01); French retail/commune items, none Swiss" }
+  - { id: dcod-ch, tier: standard, attempted: true, transport: "feed(25)+extract", horizon_hours: 145, in_horizon_items: 21, returned: 0, note: "the 2026-12-01 roundup restates the BACS AI-agent item already covered; roundups carry no Swiss public-sector item" }
+  - { id: edpb, tier: standard, attempted: true, transport: "url listing", horizon_hours: 98, in_horizon_items: 0, returned: 0, note: "newest 2026-11-25" }
+  - { id: infoguard-ch, tier: standard, attempted: true, transport: "feed(10)", horizon_hours: 122, in_horizon_items: 1, returned: 0, note: "2026-11-30 deepfake-CEO/shadow-AI post is awareness marketing" }
+  - { id: intrinsec, tier: standard, attempted: true, transport: "feed(10)", horizon_hours: 74, in_horizon_items: 0, returned: 0, note: "newest 2026-11-24" }
+  - { id: kudelski-security, tier: standard, attempted: true, transport: "extract listing", horizon_hours: 74, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-27 (offensive AI, already covered)" }
+  - { id: le-monde-info, tier: standard, attempted: true, transport: "extract homepage", horizon_hours: 74, in_horizon_items: 0, returned: 0, note: "homepage extract is a single headline (Free Pro SecNumCloud); no cyber items surfaced" }
+  - { id: ncc-research, tier: standard, attempted: true, transport: "url listing", horizon_hours: 74, in_horizon_items: 0, returned: 0, note: "only dated item 2026-11-09" }
+  - { id: ncsc-ie, tier: standard, attempted: true, transport: "extract listing", horizon_hours: 145, in_horizon_items: 3, returned: 0, note: "2026-11-27 VMware, Juniper Session Smart (covered), WordPress: S1 content" }
+  - { id: nl-times, tier: standard, attempted: true, transport: "feed(10)", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "feed spans one day; HEMA supplier hack is Dutch retail" }

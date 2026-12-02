@@ -21,7 +21,7 @@
   "rss": "PREFERRED where a feed exists. Use the documented RSS/Atom URL (`rss_url`, else the record's notes) via `python3 tools/fetch_source.py feed <URL> [N]` \u2014 many sites are JS-rendered SPAs whose listing page is empty to WebFetch but whose feed is plain XML. `feed` auto-falls-back to the reader if the direct feed GET is WAF-blocked. Then drill each item `link` for the body.",
   "webfetch": "Claude Code's WebFetch tool (routine User-Agent, small-model summarisation; always append the outbound-links template). It runs outside the container, so it is the working reader on hosts that refuse every in-container transport but answer it (cisa.gov pages without a structured recipe; v4.18, operator directive 2026-09-30), and it is the tool for link discovery. Where `fetch_source.py extract <URL>` reads a page, that is the body read. On a webfetch record, ask for verbatim load-bearing quotes and full version tables and treat anything the summary may have dropped as unconfirmed. source_health.py reports such a record `webfetch-only` when the container is walled out."
  },
- "last_updated": "2026-12-01",
+ "last_updated": "2026-12-02",
  "reliability_codes": {
   "A": "Completely reliable \u2014 authoritative primary / first-party source (a national CERT for its own jurisdiction, a vendor PSIRT for its own products); no history of error.",
   "B": "Usually reliable \u2014 original research or reporting with consistent editorial standards and only minor, infrequent issues (most reputable research labs; large corroborating outlets).",
@@ -1285,14 +1285,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 0,
    "fetch_method": "bridge",
    "id": "github-advisory",
    "language": [
     "en"
    ],
    "last_covered_in_brief": "2026-07-02",
-   "last_successful_fetch": "2026-11-12",
+   "last_successful_fetch": "2026-12-02",
    "notes": "GitHub-maintained advisory database \u2014 high-volume, machine-readable open-source ecosystem advisories (added 2026-05-08). 2026-05-08 audit: WebFetch returned 5 advisories all 2026-05-07 (rust-openssl, utcp-http, netbox, etc.). For per-ecosystem filtering use /advisories?type=...&query=...; for GraphQL / API see https://docs.github.com/en/graphql/reference/objects#securityadvisory. Candidate \u2014 promote to active after 3 runs. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch https://github.com/advisories (listing, dated GHSA items) then webfetch https://github.com/advisories/<GHSA-ID> for affected packages/CVE/severity/CWE. AVOID: Nothing to avoid for browsing; for programmatic/per-ecosystem filtering use /advisories?type=...&query=... or the GraphQL securityAdvisory API.. | 2026-07-05 root-cause + recipe fix: the 403 is NOT a browser-UA / anti-bot refusal \u2014 github.com AND api.github.com are blocked by the agent egress proxy itself (each session is bound to its configured repository; every other github.com path returns HTTP 403 with body `sessions are bound to their configured repositories`). No UA / header / Sec-CH-UA set recovers it (re-confirmed across chrome/firefox/googlebot/curl/minimal), and it behaves identically in the routine container. FETCH \u2192 bridge (OSV.dev, the reachable full mirror of the GitHub Advisory Database \u2014 every GHSA id, aliased to its CVE): `python3 tools/fetch_source.py osv query <ecosystem> <package> [version]` for advisories affecting a watchlist package (ecosystem \u2208 npm|PyPI|Go|Maven|crates.io|NuGet|RubyGems|Packagist\u2026), and `python3 tools/fetch_source.py osv vuln <GHSA-or-CVE>` to drill one advisory. fetch_method flipped webfetch\u2192bridge; github.com/advisories stays the human citation URL. | 2026-07-05 admiralty audit: B \u2014 curated/reviewed advisory DB, canonical for GHSA namespace + some original research (mixed with CVE mirror); live, keep active. | 2026-08-10: RECIPE FINDING (B1, Wazuh cluster): a GHSA page's markdown render DROPS the sidebar metadata panel that carries the CVE ID, severity, affected/patched versions and credits \u2014 `fetch_source.py jina <url> html` surfaces it, `fetch_source.py url <url>` does not. Use the html variant whenever a GHSA page is the per-CVE authority for an id. Also note github.com/advisories/<id> (the global database) and osv.dev may 404 for days after a repo-scoped advisory publishes, so absence there is propagation lag, not a wrong id. | 2026-08-18: RECIPE FINDING (main-agent deep read): `fetch_source.py url` on a GHSA page routes through the reader and therefore fails outright while the pool is exhausted, whereas WebFetch reads the same page directly and returns the severity band, CVSS vector, affected/patched ranges and credits. With the reader down, WebFetch is the working transport for this source, not the bridge \u2014 this is how the GeoServer advisory severity was resolved this run. | 2026-10-02 (2026-10-02T0404Z-intel): github.com and api.github.com read fine again (supersedes the 2026-07-05 blocked note): `python3 tools/fetch_source.py url \"https://api.github.com/repos/<org>/<repo>/security-advisories?per_page=100\"` and `.../releases?per_page=30` return JSON with affected and patched ranges, and `extract` reads github.com release, pull-request and GHSA pages. | 2026-10-06 (S1, not re-verified by the main agent): `url \"https://api.github.com/advisories?per_page=100&severity=critical&type=reviewed&sort=published&direction=desc\"` returns the newest critical reviewed advisories as JSON in one call. | 2026-10-30 (2026-10-30T0255Z-intel, S1): the /advisories API path returns an empty body on the bridge and `gh api` is refused (403); working recipe: `extract 'https://github.com/advisories?query=severity%3Acritical+type%3Areviewed'`. | 2026-11-16 (intel): `url --direct 'https://api.github.com/advisories?severity=critical&per_page=30&sort=published&direction=desc'` works unauthenticated and was the only weekend-capable sweep. | 2026-11-25 intel fire (v4.25): recipe: `python3 tools/fetch_source.py url --direct \"https://api.github.com/repos/<org>/<repo>/security-advisories?per_page=100&state=published\"` returns GHSA records with no key and no reader credit (per_page=30 truncates a batch of 18+).",
    "publisher": "GitHub Advisory Database",
    "reliability": "B",
@@ -2062,14 +2062,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 0,
    "fetch_method": "webfetch",
    "id": "msft-ti",
    "language": [
     "en"
    ],
    "last_covered_in_brief": "2026-06-30",
-   "last_successful_fetch": "2026-11-14",
+   "last_successful_fetch": "2026-12-02",
    "notes": "Microsoft Threat Intelligence Center reporting. 2026-05-08 audit: WebFetch returned 5 dated TI articles latest 2026-05-04 on AiTM phishing, Sapphire Sleet, Forest Blizzard. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch (listing) https://www.microsoft.com/en-us/security/blog/topic/threat-intelligence/ then webfetch per-article (URLs are /security/blog/YYYY/MM/DD/{slug}/).. AVOID: Nothing \u2014 WebFetch works cleanly on both listing and article. No bridge needed.. | 2026-07-05 admiralty audit: B \u2014 MSTIC original threat research from Microsoft telemetry. Reliability HIGH->B, status stays active. Distinct source from msrc-blog (PSIRT). | 2026-10-06 (S3): the topic page misses News-type posts such as the Digital Defense Report (2026-10-01); complement it with `python3 tools/fetch_source.py msft-secblog recent 15`. | 2026-10-11 quality audit: msft-secblog recent returns only the newest 10 items, which missed a 2026-09-28 post on an 11-day lookback; for lookbacks beyond about 10 days pair it with a WebFetch of the threat-intelligence topic page. | 2026-10-25 (2026-10-25T1308Z-audit): The 2026-10-23 LiteLLM analysis was published outside the threat-intelligence topic; sweep the whole blog feed (`msft-secblog recent 30`, no topic) so supply-chain and incident posts filed under other topics are not missed. The 2026-10-24 S3 sweep saw the post; the entry update then left it out. | 2026-11-06 (S3): the bridge `msft-secblog recent` also lists Microsoft Security Community Blog (techcommunity) posts that the threat-intelligence topic listing omits; use both. | 2026-11-07 run 2026-11-07T0256Z-intel: `extract` of the listing hides the newest card; the raw `url` of the same listing shows <time datetime> and the href of every card.",
    "publisher": "Microsoft Threat Intelligence",
    "reliability": "B",
@@ -2149,14 +2149,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 0,
    "fetch_method": "bridge",
    "id": "ncsc-ch-focus",
    "language": [
     "de"
    ],
    "last_covered_in_brief": "2026-06-18",
-   "last_successful_fetch": "2026-11-25",
+   "last_successful_fetch": "2026-12-02",
    "notes": "Swiss NCSC focus topics (German). Translate findings to English in the brief. | 2026-05-08 audit: WebFetch returned 5 dated posts with 2026-05-07 latest. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch (listing) https://www.ncsc.admin.ch/ncsc/de/home/aktuell/im-fokus.html then webfetch the per-post .html for body (both work). AVOID: German-language \u2014 translate to English in brief. No bridge needed (admin.ch resolves under the routine UA).. | 2026-07-05 admiralty audit: A (HIGH->A) status active->active \u2014 Swiss national cyber authority first-party content (home authority); live via WebFetch, latest post 30.06.2026. Justified A: primary government authority for its own jurisdiction. | 2026-08-17: health sweep flagged needs-demote (unreachable). Contention artifact, not a recipe defect \u2014 a serial re-probe through the generic bridge returned the full 105 KB 'Im Fokus' listing with dated entries, and a research pass read the same page by plain WebFetch earlier in the run. NOT demoted; fetch_method stays webfetch. | 2026-08-23: NCSC.ch renamed to BACS (Bundesamt fuer Cybersicherheit) and relaunched on bacs.admin.ch around 2026-08-20. The legacy ncsc.admin.ch/ncsc/de/home/aktuell/im-fokus.html path 301-redirects and serves the identical page (verified byte-identical this run), so this is a canonical-URL correction, not a dead source. FETCH -> the page is a Nuxt SPA: WebFetch renders it; the bridge's direct GET returns the JS shell only. | 2026-09-13 quality audit (G2 spot-check, carry-forward watch item 2 from the 2026-09-06 report): RECIPE WAS BROKEN AND IS NOW FIXED. Both BACS pages are Nuxt SPAs that return an EMPTY shell to the recorded transport \u2014 the failure is silent, which is why the record stayed green at 7 consecutive quiet periods while contributing nothing since 2026-06-18. Reachability was never the problem; readability was. VERIFIED WORKING this run: `python3 tools/fetch_source.py jina https://www.bacs.admin.ch/de/im-fokus` hydrates the page and returns the dated post list. fetch_method webfetch -> jina on that basis. Cost tradeoff, stated so a later fire can re-judge it: jina spends metered reader credit and a dead pool is a normal condition, so when the pool is empty this page is unreadable and that is a disclosed gap, not a demotion \u2014 the Cyber Security Hub (ncsc-ch-security-hub, a free API) remains the operational/sector surface and is unaffected. In-window content check: one post (08.09.2026, 'Woche 36', analog-skimming social-engineering awareness) \u2014 reachable once hydrated, but it does not clear this deployment's technical-depth bar, so the quiet periods were only PARTLY a transport defect. | 2026-09-27 audit: fetch_method moved jina -> bridge. The jina pin dated from a fire that concluded only the reader hydrates this page; that is no longer true and the reader pool has been empty for two windows (0 live keys), so the page was unreadable by its pinned transport while a working direct one existed. Verified this fire: `python3 tools/fetch_source.py extract <url>` returns the full dated item list via trafilatura-direct, no metered credit. Only fetch_method and these notes changed: the audit probed the transport, it did not fetch-and-use the page for an entry, so last_successful_fetch and the quiet counter are left where the fires put them. | 2026-10-05 S2: `url https://www.bacs.admin.ch/de/im-fokus` returns raw HTML whose cards are `<span class=\"meta-info__item\">D. Monat YYYY</span> ... <h3 class=\"\">Title</h3>` (76 dated focus items); the `extract` view stays undated. | 2026-10-06 (S2): the BACS weekly review is published on Tuesdays (weeks 37 to 39 appeared on 15, 22 and 29 September); 26w40 was not yet out at 04:22Z on 2026-10-06. | 2026-10-13 (S2): the working card parse splits on class=\"card__content\" and reads meta-info__item per card. | 2026-10-22 (S2): recipe: the first `url https://www.bacs.admin.ch/de/im-fokus` call falls through to the metered jina reader (no hrefs); `url --direct` returns the raw HTML with the card hrefs and `extract <card href>` reads each body. | 2026-10-27 (S2): the card markup is now `class=\"card card--default card--clickable color--text-900\"`, so a split on the string with its closing quote returns zero cards; split on `class=\"card card--default card--clickable` without the closing quote, title in `class=\"card__title\"`, date in `meta-info__item\">`, href is the first `href=`. | 2026-11-12 (S2): card titles are no longer in class=\"card__title\" on the listing; take hrefs and dates from `url --direct`, then `extract` each href for title and body. | 2026-11-15: recipe confirmed: `url --direct https://www.bacs.admin.ch/de/<medienmitteilungen|im-fokus|aktuelle-vorfaelle>`, split on `class=\"card card--default card--clickable`; the card__title regex returns titles again (earlier note said they had vanished). | 2026-11-25 intel fire (v4.25): bacs.admin.ch \"im-fokus\" and the card-split recipe (`url --direct` plus tag-stripping; slugs /de/26-<topic>-de and /de/26wNN-de) remain valid; the BACS AI-agent publication of 2026-11-24 came from it.",
    "publisher": "NCSC Switzerland \u2014 Im Fokus",
    "reliability": "A",
@@ -2196,7 +2196,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 0,
    "fetch_method": "api",
    "id": "ncsc-ch-security-hub",
    "language": [
@@ -2206,7 +2206,7 @@
     "en"
    ],
    "last_covered_in_brief": "2026-06-27",
-   "last_successful_fetch": "2026-11-27",
+   "last_successful_fetch": "2026-12-02",
    "notes": "GovCERT.ch was MERGED INTO NCSC.ch in 2023; CSH replaces the legacy govcert.ch blog (frozen since 2023-09). The /govcert path on ncsc.admin.ch is a navigation page only. Substantive technical reports are now published on the CSH (TLP:CLEAR slice). The SPA at https://security-hub.ncsc.admin.ch/#/dashboard is JS-rendered (WebFetch returns only the 'CSH/Loading' shell). REQUIRED FETCH METHOD for both main agent AND every sub-agent: `python3 tools/fetch_source.py ncsc-csh recent 10` returns the listing + each post's full Markdown body in one call; `... ncsc-csh post <ID>` for one item. Cite the canonical SPA URL https://security-hub.ncsc.admin.ch/#/posts/{id}. Posts marked TLP:AMBER / TLP:RED MUST NEVER be fetched even if the API exposes them. (The legacy `govcert-ch` source ID was a duplicate of this entry and was removed 2026-05-08.) | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 api: python3 tools/fetch_source.py ncsc-csh recent 10  (returns listing + each TLP:CLEAR post's full Markdown body); python3 tools/fetch_source.py ncsc-csh post <ID> for one. Cite https://security-hub.ncsc.admin.ch/#/posts/{id}.. AVOID: WebFetch returns only the JS 'CSH/Loading' SPA shell \u2014 never WebFetch the dashboard. NEVER fetch TLP:AMBER/TLP:RED posts even if exposed.. | 2026-07-05 admiralty audit: A (HIGH->A) status active->active \u2014 GovCERT.ch/Swiss national CERT, home authority, current (03.07.2026) TLP:CLEAR advisories via API. Justified A: primary national CERT and the deployment's ground truth. | 2026-08-06 (run 2026-08-06T0411Z-intel): RECIPE FIXED. The unversioned /api/posts/** tree stopped serving GET \u2014 every path under it, including paths that never existed, returns HTTP 405 with `Allow: DELETE, PUT`, while unknown roots still 404 (an edge rule on the whole subtree, so probing sibling paths finds nothing). The public read API moved under /api/v1/: GET /api/v1/posts/dashboard?pageSize=N&pageIndex=0 and GET /api/v1/posts/{id}/details, both confirmed 200 with TLP:Clear content. tools/fetch_source.py ncsc-csh list|post|recent updated accordingly and re-tested. Route table is recoverable from the SPA bundle (main-*.js) if it moves again. | 2026-10-02 (2026-10-02T0404Z-intel): `ncsc-csh recent N` posts that were never edited have no lastModified key (use .get('lastModified')); post URLs follow https://security-hub.ncsc.admin.ch/#/posts/<id>. | 2026-11-17 intel run: `ncsc-csh recent 25` exposes edits through each post's `history` and `lastModified` (posts edited without new ids); compare lastModified, not only created.",
    "publisher": "NCSC Switzerland \u2014 Cyber Security Hub (CSH) / GovCERT.ch",
    "reliability": "A",
@@ -3679,7 +3679,7 @@
     "en"
    ],
    "last_covered_in_brief": "2026-07-01",
-   "last_successful_fetch": "2026-12-01",
+   "last_successful_fetch": "2026-12-02",
    "notes": "Palo Alto threat research. RSS at https://unit42.paloaltonetworks.com/feed/ fully mirrors the listing (verified 2026-05-08). 2026-05-08 audit: WebFetch on HTML returned 5 dated articles latest 2026-05-06 on PAN-OS 0-day, Linux RCE, npm supply-chain. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 rss: python3 tools/fetch_source.py feed https://unit42.paloaltonetworks.com/feed/ 5 (mirrors listing) then webfetch per-article URL; webfetch HTML index also works. AVOID: Both webfetch HTML and the /feed/ RSS work; the feed fully mirrors the listing with clean dates \u2014 no need to scrape HTML.. | 2026-07-05 admiralty audit: B \u2014 flagship vendor threat-research lab, original first-hand research; both WebFetch HTML and /feed/ RSS work. No status change. | 2026-10-02 (2026-10-02T0404Z-intel): the listing page extracts to promotional text only; the working recipe is the feed https://unit42.paloaltonetworks.com/feed/ (15 dated items), then `extract <link>`. | 2026-10-16 S3: two posts inside the window (2026-10-14 and 2026-10-15) were found only by the gap sweep because unit42 was not in the slice; both were published (PEERSTITCH, CL-UNK-1211). | 2026-12-01: the CyberAv3ngers OT staging analysis (2026-11-30) reads in full with `extract` and is the primary of the published entry 2026-12-01/unit42-cyberav3ngers-tgr-sta-1128-vps-staging-exposed-plcs.",
    "publisher": "Palo Alto Networks Unit 42",
    "reliability": "B",
@@ -4077,7 +4077,7 @@
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-11-20",
+   "last_successful_fetch": "2026-12-02",
    "notes": "2026-08-21: added as this run's single new candidate to close a most-primary-source defect the source list itself caused. Wordfence is a CVE Naming Authority for the WordPress plugin ecosystem and was the originating discloser behind two entries published on 2026-08-19 (CVE-2026-15748 Forminator, CVE-2026-15826 User Profile Builder) \u2014 but because the publisher was untracked, both entries cite malware.news, a syndication mirror, rather than the original research. The FEED transport works and immediately surfaced an in-window unauthenticated file-upload disclosure in a 6-million-install plugin that no other tracked source carried; the ARTICLE BODY, however, is unreachable (direct bridge refused, reader pool exhausted, WebFetch empty, both intelligence-API paths unparseable), which is why that item went to the coverage backlog instead of being published thin. Needs an article-body recipe. | 2026-10-18 (S3): the feed https://www.wordfence.com/feed/ works directly and surfaced the Rank Math PSA within hours; `extract` of the blog is served through the metered reader.",
    "publisher": "Wordfence Threat Intelligence",
    "reliability": "B",
@@ -4627,7 +4627,7 @@
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-11-29",
+   "last_successful_fetch": "2026-12-02",
    "notes": "Added 2026-09-29: first-party SSA advisories for Siemens OT/ICS (SIMATIC, SCALANCE, SINEC), relevant to civil protection, utilities and building automation in the constituency; CISA ICSA relays arrive later and abridged. RECIPE: `feed https://cert-portal.siemens.com/productcert/rss/advisories.atom 10` (direct; SSA-627195 dated 2026-09-28 at probe), then the SSA HTML or CSAF linked from the item. (2026-09-29 operator-directed setup review) | 2026-10-20 (2026-10-20T0256Z-intel) S1: the atom feed reads direct and lists advisory revisions; the exploitation notice for SSA-580366 is a /news/ post linked only from the advisory page HTML (`url --direct` of the SSA page), both read with `extract`. | 2026-10-31 (S1): `extract` flattens an SSA page affected-product table (product names lost); read the table with `fetch_source.py url --direct <SSA URL>`. | 2026-11-29 intel run (S1): `extract` drops the first (product) column of the affected-products table; read the raw HTML with `url --direct` to get product names, the revision history survives `extract`.",
    "publisher": "Siemens ProductCERT security advisories",
    "reliability": "A",
@@ -5088,13 +5088,13 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 5,
+   "consecutive_quiet_periods": 0,
    "fetch_method": "bridge",
    "id": "atlassian-security-advisories",
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-10-20",
+   "last_successful_fetch": "2026-12-02",
    "notes": "Added 2026-10-06: S1 candidate; first-party PSIRT for Jira, Confluence, Bitbucket, Bamboo, Crowd, Crucible and Fisheye, none of which had a source record; the out-of-band CVE-2026-21589 advisory (published on a Monday outside the monthly cycle) was found only through EUVD and the GitHub advisory database. Recipe verified by the main agent: `extract` the advisory page and the jira.atlassian.com/browse/<KEY> public security tickets (fix tables and WAF/Tomcat mitigations read cleanly); the index lists per-advisory hrefs and the monthly bulletins fall on the third Tuesday (next 2026-10-20) plus out-of-band standalone pages. | 2026-10-25 (S1): the index `extract` returns stale text without per-bulletin hrefs; working two-step recipe: `url` index, grep href security-bulletin-<month>-<day>-<year>, `extract` the bulletin.",
    "publisher": "Atlassian Security Advisories & Bulletins (Data Center / Server products)",
    "reliability": "A",
@@ -5305,7 +5305,7 @@
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-11-26",
+   "last_successful_fetch": "2026-12-02",
    "notes": "Added 2026-10-09 (2026-10-09T0255Z-intel): S1 candidate: first-party signed advisories for ClearPass, AOS-S, AOS-CX and the wider Aruba line (37 CVEs on 2026-10-06 alone); `url --direct` returns the full text; discovery so far only through CERT-FR and the listing URL was not located. | 2026-10-18 (S1): only a single advisory URL was readable and no listing route was found; ask for the advisory id when one is known. | 2026-10-22 (S1): recipe: `fetch_source.py url --direct https://csaf.arubanetworking.hpe.com/2026/` returns an Apache directory index of dated hpe_networking_-_hpesbnwNNNNN.txt files; enumerate ids from it and read each .txt with `url --direct`. | 2026-10-23 (S1): recipe: the support.hpe.com docDisplay page is a JS shell (only the jina reader reads it); the CSAF JSON at csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnwNNNNN.json reads over `url --direct` and carries every CVE with CVSS vector and fixed versions. HPESBNW05162 (72 CVEs, AOS-8/AOS-10) read this way on 2026-10-22. | 2026-10-28 (S1): https://csaf.arubanetworking.hpe.com/changes.csv (read with `url --direct`) lists every CSAF file with its release timestamp, so new bulletins can be enumerated without guessing ids.",
    "publisher": "HPE Networking (Aruba) Product Security Advisories (CSAF text)",
    "reliability": "A",
@@ -6094,13 +6094,13 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 0,
    "fetch_method": "rss",
    "id": "datadog-security-labs",
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-11-12",
+   "last_successful_fetch": "2026-12-02",
    "notes": "Added 2026-10-26 (S3): primary technical research with a dated RSS feed (six items read, newest 2026-10-21) covering cloud privilege-escalation tooling, supply-chain write-ups and a detection-oriented PHP2Shell analysis; fills a cloud-identity research gap in the slices. Candidate: promote to active after 3 contributing runs. | 2026-11-10 (v4.24 run): promoted candidate to active after 3 contributing runs (state digest promotion_due).",
    "publisher": "Datadog Security Labs",
    "reliability": "B",
@@ -6222,8 +6222,9 @@
    "reliability": "A",
    "url": "https://www.veeam.com/knowledge-base.html?type=security",
    "last_successful_fetch": "2026-11-27",
-   "notes": "Added 2026-10-29 (S1): first-party PSIRT for backup infrastructure, a target class for ransomware operators; the KB RSS feed lists the 'Vulnerabilities Resolved in ...' bulletins (KB4948, KB4951, KB4957 of 2026-10-27) on the day of publication and is the primary of the Veeam entry of this run. `extract` of a KB page drops the CVE headings, so read CVE ids and fixed builds with the raw `url` subcommand. Candidate: promote to active after 3 contributing runs. | 2026-10-30 (2026-10-30T0255Z-intel): promoted to active, cited by published entries from at least 3 distinct runs.",
-   "rss_url": "https://www.veeam.com/services/open/kb/rss-feed"
+   "notes": "Added 2026-10-29 (S1): first-party PSIRT for backup infrastructure, a target class for ransomware operators; the KB RSS feed lists the 'Vulnerabilities Resolved in ...' bulletins (KB4948, KB4951, KB4957 of 2026-10-27) on the day of publication and is the primary of the Veeam entry of this run. `extract` of a KB page drops the CVE headings, so read CVE ids and fixed builds with the raw `url` subcommand. Candidate: promote to active after 3 contributing runs. | 2026-10-30 (2026-10-30T0255Z-intel): promoted to active, cited by published entries from at least 3 distinct runs. | 2026-12-02 (2026-12-02T0355Z-intel): source_health flagged needs-content-fix because the newest ten feed items were general KB articles (release information, workarounds) with no security vocabulary; the feed itself works (`feed https://www.veeam.com/services/open/kb/rss-feed 10` returns dated items) and carries the 'Vulnerabilities Resolved in ...' bulletins among them, so content_scope is set to general-news.",
+   "rss_url": "https://www.veeam.com/services/open/kb/rss-feed",
+   "content_scope": "general-news"
   },
   {
    "consecutive_failures": 0,
@@ -7852,13 +7853,34 @@
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-12-01",
-   "notes": "Added 2026-12-01 (v4.25) as a candidate: CERT@VDE, the German industrial-vendor CSAF provider that coordinated and published the CODESYS Control advisories (VDE-2026-169, -170, -171) of 2026-11-30, the primary of the published entry 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol. Advisory pages read with `extract`, but the collapsed CVE rows and CVSS scores appear only in the raw HTML, so read a page with `url --direct` and strip tags when an id or score is needed. Listing recipe not yet probed; promote after 3 contributing runs.",
+   "last_successful_fetch": "2026-12-02",
+   "notes": "Added 2026-12-01 (v4.25) as a candidate: CERT@VDE, the German industrial-vendor CSAF provider that coordinated and published the CODESYS Control advisories (VDE-2026-169, -170, -171) of 2026-11-30, the primary of the published entry 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol. Advisory pages read with `extract`, but the collapsed CVE rows and CVSS scores appear only in the raw HTML, so read a page with `url --direct` and strip tags when an id or score is needed. Listing recipe not yet probed; promote after 3 contributing runs. Promoted to active 2026-12-02 (v4.25): sources.promotion_due counted 3 contributing runs; VDE-2026-116 (the CmpWebServer advisory) was read with `url --direct` and folded into the CODESYS entry.",
    "publisher": "CERT@VDE (certvde.com), coordinated industrial and OT advisories",
    "reliability": "A",
-   "status": "candidate",
+   "status": "active",
    "tier": "standard",
    "url": "https://certvde.com/en/advisories/"
+  },
+  {
+   "category": [
+    "research",
+    "vulns"
+   ],
+   "consecutive_failures": 0,
+   "consecutive_fetch_failures": 0,
+   "consecutive_quiet_periods": 0,
+   "fetch_method": "bridge",
+   "id": "anthropic-research",
+   "language": [
+    "en"
+   ],
+   "last_successful_fetch": "2026-12-02",
+   "notes": "Added 2026-12-02 (v4.25) as a candidate: Anthropic's research pages carry its security research and coordinated-disclosure writeups; the PXECUTE (CVE-2026-97631) writeup of 2026-11-30 is a primary of the published entry 2026-12-02/pxecute-cve-2026-97631-edk2-pxe-icmp-overflow-secure-boot. Pages read cleanly with `extract`; listing recipe not yet probed; promote after 3 contributing runs.",
+   "publisher": "Anthropic (anthropic.com/research), security research and disclosure writeups",
+   "reliability": "B",
+   "status": "candidate",
+   "tier": "standard",
+   "url": "https://www.anthropic.com/research"
   }
  ],
  "statuses": {

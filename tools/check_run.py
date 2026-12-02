@@ -2611,6 +2611,28 @@ def _citation_clauses(text: str) -> list[tuple[str, list[str]]]:
     return out
 
 
+def _cached_text_names_cve(url: str, run_id: str, cve: str) -> bool:
+    """True when a cached page body (raw HTML or extract, under
+    `work/<run-id>/quote-bodies/`) names `cve` as a whole id. The skeleton
+    comparison strips every delimiter, so an id followed directly by the next
+    table cell's digits (a CVE row beside its publication date) fails the
+    `(?!\\d)` guard and a page that does carry the id was reported as missing it
+    (2026-12-02: CERT@VDE VDE-2026-116 named CVE-2026-127072 four times)."""
+    import hashlib
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    pat = re.compile(r"(?<![0-9A-Za-z])" + re.escape(cve) + r"(?!\d)", re.I)
+    for mode in ("html", "extract"):
+        path = WORK_DIR / run_id / "quote-bodies" / f"{key}.{mode}.txt"
+        try:
+            body = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        body = re.sub(r"\A<!-- [^\n]* -->\n", "", body)  # the cache header is not page text
+        if pat.search(body):
+            return True
+    return False
+
+
 def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
                         updated_ids: set[str] | None = None) -> None:
     """A clause that names a CVE id cites a page that mentions that id (v4.13).
@@ -2664,7 +2686,8 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
             continue
         # Exact id, not a prefix: "cve202620341" contains "cve20262034".
         pat = re.compile(re.escape(_quote_skeleton(cve)) + r"(?!\d)")
-        if any(pat.search(b) for b in readable):
+        if any(pat.search(b) for b in readable) or any(
+                _cached_text_names_cve(u, run_id, cve) for u in us):
             matched += 1
         else:
             flagged.append((eid, cve, us, clause))
