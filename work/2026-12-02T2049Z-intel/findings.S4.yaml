@@ -1,0 +1,77 @@
+domain: S4
+run_id: 2026-12-02T2049Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-02T20:50:58Z
+ended_at: 2026-12-02T20:58:25Z
+duration_seconds: 447
+self_telemetry: { webfetch_calls: 1, websearch_calls: 6, bridge_fetches: 8 }
+items: []
+# Zero items is the honest outcome for an intraday fire (window since 2026-12-02T18:23Z): every in-window
+# incident disclosure either has an entry already, was dropped by an earlier fire with a reopen condition
+# that did not fire, or has no constituency nexus. Reasons per lead are in the ledger notes below.
+
+backlog_status:
+  - row: "AIM Consulting SA (Canobbio, Ticino MSP), Aurora listing of 2026-11-26"
+    result: "still a claim only, no confirmation found; hold stays"
+    checked:
+      - "news-search (it, fr, de; 3 to 14 days; 'AIM Consulting Canobbio', 'aimconsulting.ch', 'BancaStato attacco informatico fornitore', 'Ticino hacker dati banche', Ticino outlets tio.ch, cdt.ch, laregione.ch, rsi.ch, ticinonews.ch) returned no article naming AIM Consulting"
+      - "WebSearch ('AIM Consulting SA Canobbio Aurora cyber attack') found no report naming AIM Consulting or Canobbio; only the Aurora group's other victims and an AI-agent campaign write-up"
+      - "ransomware.live API v2 groupvictims/aurora (fetched this run) holds the row: discovered 2026-11-26T15:54:52Z, victim 'AIM Consulting SA', attackdate 2026-11-26, press: null, ransom: null; description (ransomware.live's text of the leak-site post) says a Swiss managed IT-services provider in Ticino with about 60 client organisations including named banks, the Casino di Campione and public and energy-sector bodies, data of 2.9 GB corporate share plus 84 GB Veeam VM backups. Claim attributed to the criminals, not corroborated."
+      - "company homepage https://aimconsulting.ch reads normally (extract), carries no incident notice"
+      - "ransomware.live /v2/countrycyberattacks/CH (newest 2026-11-24 Planzer) has no AIM row, so no media-confirmed attack is registered there either"
+    note: "The listing is not in the CH country feed (country field empty on the Aurora row), so country-based sweeps of ransomware.live miss it; sweep the group feed (url --direct https://api.ransomware.live/v2/groupvictims/aurora) instead."
+
+watchlist_sweep: { duty: suppliers, products_checked: 0, suppliers_checked: 0, hits: 0, note: "watchlists are empty, sweep is a no-op" }
+
+candidate_sources:
+  - { id: dcod-ch, publisher: "DCOD Cybersecurite (dcod.ch)", url: "https://dcod.ch/2026/12/01/cyberattaques-12-piratages-dampleur-du-1er-decembre-2026-dont-ofcs/", category: news,
+      why: "Swiss French-language weekly breach digest (12 incidents with links to primaries, BACS items included); extract reads it cleanly. Discovery only, checked against registry: this run's digest items were all already covered." }
+
+coverage_gaps:
+  - { source_id: databreaches-net, reason: "feed and every transport fail today: direct returns an anti-bot challenge page ('One moment, please...', parsed as malformed XML), ?feed=rss2 and /feed/atom/ return 403, WebFetch returns only 'Please wait while your request is being verified', jina credit pool exhausted (HTTP 402 on the key). No working recipe; leads reached through the outlets it relays." }
+  - { source_id: ico-uk, reason: "recipe `ico-uk enforcement N` lists the sitemap fine, but `extract` of an enforcement page was served via jina (cookie-banner heavy body); the date and type sit at 'Date' and 'Type' lines in the cached body, grep them. In window: Dudley MBC reprimand (CCTV audio recording, dated 27 Nov, not a security incident) and Somerset Council FOI enforcement notice (20 Oct), neither a cyber disclosure." }
+  - { source_id: ransomware-live, reason: "api recipe works: `url --direct https://api.ransomware.live/v2/countryvictims/CH` newest entry is 2026-12-01 (Dureco AG, Booba Project, private); the country field is empty on some rows (the Aurora AIM Consulting row), so also sweep `/v2/groupvictims/<group>` for the groups of interest and the rss feed (`feed https://www.ransomware.live/rss.xml 100`, about 24 h of claims, which carries an anonymised N0n row series)." }
+  - { source_id: venarix, reason: "newest post 2026-12-02 ('Do Third-Party Risk Assessments Actually Identify Risk?', a vendor-risk marketing post); the record is alive again, so the planned staleness re-judge around 2026-12-08 can simply keep it, though the content is marketing." }
+
+fetch_failures:
+  - id: databreaches-net
+    url_tried: https://databreaches.net/feed/
+    fetch_method: feed
+    status_code: 403
+    error_class: transport-403
+    error_message: "direct=(mismatched tag: line 93, column 2) challenge page 'One moment, please...'; ?feed=rss2 and /feed/atom/ upstream HTTP 403; jina key balance exhausted (HTTP 402); WebFetch: 'Please wait while your request is being verified'"
+    attempted_methods: [feed, url, webfetch, jina]
+    mitigation_applied: "none, coverage gap; discovery done through news-search and the relayed outlets"
+    covered_anyway: true
+
+source_ledger:
+  - { id: bleepingcomputer, tier: standard, attempted: true, transport: "probe+feed+extract", horizon_hours: 24, in_horizon_items: 2, returned: 0,
+      note: "2 probe items. AI pentest tool at an ISP (Microsoft's CyberStrikeAI case, extracted: Microsoft reports a PHP-shell chain, 13 minutes from first command to shells on three more servers; already the covered entry 'Microsoft: AI-assisted Linux intrusion at an ISP'): duplicate. Foxconn confirms breach (extracted: WhiteArmor claimed 55 GB on 2026-11-29 and $15M, Foxconn confirms compromised servers, no encryption, 'patched the relevant security vulnerabilities', no vector, product or Swiss link): drop, out of nexus, no transferable technique. WhiteArmor is not in the registry (also claimed Maersk in November): noted only. Feed items of 2026-12-01 and 2-Dec pCloud (covered, only new fact is a verification-SMS surge), WhatsApp iOS logins, HPE COP: all covered or S1/S3 domain." }
+  - { id: frenchbreaches, tier: standard, attempted: true, transport: "probe+feed", horizon_hours: 24, in_horizon_items: 12, returned: 0,
+      note: "feed read (10 alerts dated 2026-12-02): EasyPara via Shipup, Espace Produits Bio, MaCompta, COM Network, Baya Solution, L'Opcommerce, Constructys, BRED Banque Populaire, Gold Nord, Deichmann: French private-sector or French-only bodies, no Swiss nexus, none drilled on titles" }
+  - { id: fuitesinfos, tier: standard, attempted: true, transport: "probe+feed", horizon_hours: 24, in_horizon_items: 10, returned: 0,
+      note: "pCloud Pass item = covered entry incident:pcloud-pass-intrusion-2026-11 (no new fact); Numerian commune syndicate item is dated 2026-11-14 in its URL (a claimed seizure page on Ardeche commune sites), no vector, Swiss customer or confirmed seizure, reopen condition not met; the other 2026-12-02 items are French private retail claims" }
+  - { id: borncity, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 24, in_horizon_items: 2, returned: 0,
+      note: "Sicherheits-News zum 2.12.2026 and the separate Cybervorfall in IONOS Public Cloud post read in full. Ionos (see ionos note below): dropped again. Other roundup items are Unit 42 Store apps (dropped by an earlier fire), npm IronWorm typosquats (S3), Dutch restaurant-reservation phishing, pCloud, HPE: all covered or off-nexus." }
+  - { id: bitdefender-threat-debrief, tier: standard, attempted: true, transport: "feed https://www.bitdefender.com/nuxt/api/en-us/rss/businessinsights/", horizon_hours: 24, in_horizon_items: 1, returned: 0,
+      note: "newest 2026-12-01 'No AI Security Team? You Still Need AI Security.' (marketing); Threat Debrief November 2026 dated 2026-11-10 and 3AM schools report 2026-11-03 are old" }
+  - { id: databreaches-net, tier: standard, attempted: true, transport: "feed, url, WebFetch, jina all failed", horizon_hours: 24, in_horizon_items: 0, returned: 0,
+      note: "walled out by an anti-bot challenge on every transport today; see fetch_failures and coverage_gaps. Covered anyway through news-search and the primary outlets" }
+  - { id: ico-uk, tier: standard, attempted: true, transport: "bridge:ico-uk enforcement + extract", horizon_hours: 24, in_horizon_items: 2, returned: 0,
+      note: "sitemap items with lastmod 2026-12-01: Dudley Metropolitan Borough Council reprimand (CCTV audio, dated 27 Nov) and Dynacell Limited (enforcement of 2026/06 re-saved): neither is a cyber disclosure; Somerset Council is an FOI enforcement notice of 20 Oct. No UK public-body security-breach record in window." }
+  - { id: ransomware-live, tier: standard, attempted: true, transport: "api: url --direct countryvictims/CH, countrycyberattacks/CH, groupvictims/aurora; rss 100", horizon_hours: 24, in_horizon_items: 3, returned: 0,
+      note: "CH feed newest: Dureco AG (Booba Project, 2026-12-01, private jewellery distributor, 2 GB claimed), jettly.com (Kotik, pending), Elektro-Ruppen (bravox, 2026-11-27): private companies, claims only, no public body. CH cyberattack list newest Planzer (2026-11-24, Galaxus and Digitec delivery partner, shipping data stolen per Digitec, private, 8 days old, not covered). AIM Consulting SA backlog: see backlog_status, not in the CH feed, only in the Aurora group feed. RSS (about 24 h): N0n claims on an Italian municipality (Comune di Rosignano Marittimo: gateway configuration, remote-access accounts and passwords, network map; listed anonymously as 'Company #282' on 2026-11-25, 'NOT PAID - EXPOSED') and Autodesk (contact records incl. about 1,869 government and military e-mail addresses): claims by the criminals only, no victim statement or A/B journalism found, no Swiss row; N0n (not in registry; mid-September 2026 emergence, covered by Fortra 2026-10-02 and The Register 2026-10-30, so not new this window, and also listed a Swiss solar company SunTechnics Fabrisolar on 2026-10-23) stays background. Qilin posted a Palestinian ministry, WhiteArmor a Brazilian hospital: off-nexus." }
+  - { id: sec-disclosures-edgar, tier: standard, attempted: true, transport: "bridge:sec-edgar 8k 2026-12-01 2026-12-02 (1.05) plus full-text supplement", horizon_hours: 24, in_horizon_items: 0, returned: 0,
+      note: "Item 1.05 returns 0 hits; the full-text supplement (cybersecurity incident OR unauthorized access, 2026-12-01 to 12-02) returns 9 hits, none a cyber disclosure (earnings decks and boilerplate: Boston Scientific, Vestis, nCino, MasTec, Simon Property, Uniti, Superplanet, a mortgage trust). Recipe confirmed." }
+  - { id: tdg-ch-geneve, tier: standard, attempted: true, transport: "news-search + WebSearch (tdg.ch listing exposes no hrefs)", horizon_hours: 24, in_horizon_items: 0, returned: 0,
+      note: "Geneva queries (cyberattaque Geneve, TPG, Etat de Geneve, HUG, IFAGE) return nothing new in window. TPG webshop: the covered entry incident:tpg-geneva-webshop-data-leak-phishing-2026-11 stands; 20 Minuten's headline 'Les TPG identifient la faille exploitee par les cyberpirates' (2026-11-30) is the outlet's wording of the same TPG notice (WebSearch summary of tpg.ch's press release: origin is a security incident on webshop.tpg.ch, no flaw named; Tribune de Geneve hedges 'would have allowed access'), so no access route is public, drop. IFAGE (DragonForce, July) and HUG laboratory-supplier items are old." }
+  - { id: tio-ch-attacco-informatico, tier: standard, attempted: true, transport: "extract listing + news-search (it)", horizon_hours: 24, in_horizon_items: 0, returned: 0,
+      note: "topic page shows no new dated item; Ticino press (tio.ch, cdt.ch, laregione.ch, ticinonews.ch, rsi.ch) in window carries only the already-covered Maerki Baumann, SNL, USI and Basel-Landschaft frontaliers stories and the Lugano OSCE security posture piece; nothing on AIM Consulting" }
+  - { id: venarix, tier: standard, attempted: true, transport: "extract listing", horizon_hours: 24, in_horizon_items: 1, returned: 0,
+      note: "newest post 2026-12-02 is third-party-risk marketing; no incident analysis in window" }
+
+retro:
+  friction: "databreaches.net is walled out on every transport (challenge page parsed as a malformed feed); the ransomware.live country feed misses rows whose country field is empty (AIM Consulting), so a country-only sweep would not have shown the backlog row; ICO enforcement pages come back through the jina path with a cookie-banner body."
+  cost: "about 60 calls, most spent on news-search sweeps (quiet: the previous fire at 18:23Z had already listed the day's Swiss stories) and on re-checking the reopen-condition items; none paid off in items, which is the expected intraday outcome."
+  suggestion: "add `https://api.ransomware.live/v2/groupvictims/<group>` for tracked groups (Aurora for the AIM row) to the ransomware-live recipe notes, since the country feed drops rows with an empty country; set databreaches-net to fetch_method blocked until a transport works."
