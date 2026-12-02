@@ -18,8 +18,8 @@ For an end-to-end map of what reads / writes what, see [docs/architecture.md](do
 | Validate the whole content store | `python3 tools/check_run.py --all` |
 | Build the static site (smoke test for any `site/` change) | `python3 site/build.py` |
 | Stdlib-only smoke tests for build helpers | `python3 site/test_build.py` |
-| Build the per-run dedup index, then read it through lookups (never whole) | `python3 tools/build_prior_coverage.py <run-id> 14` · `python3 tools/coverage_lookup.py brief <run-id>` (compact coverage brief) · `check <run-id> <CVE…> "<name>" <url>` / `--file F` (full matching records, store-wide CVE index included) · `entity "<name>"` (registry keys, aliases, tombstones) |
-| Plan a fire's sweep: S1–S4 slices plus a mechanical feed probe (quiet sources skipped) | `python3 tools/plan_sweep.py <run-id> --window-hours N --now <STARTED>` (writes `work/<run-id>/slice.S*.md`, `probe.json`) |
+| Build the per-run dedup index, then read it through lookups (never whole) | `python3 tools/build_prior_coverage.py <run-id> 14` · `python3 tools/coverage_lookup.py brief <run-id>` (compact coverage brief) · `check <run-id> <CVE…> "<name>" <url>` / `--file F` (full matching records, store-wide CVE index included) · `entity "<name>"` (registry keys, aliases, tombstones); tests: `python3 tools/test_coverage_lookup.py` |
+| Plan a fire's sweep: S1–S4 slices plus a mechanical feed probe (quiet sources skipped) | `python3 tools/plan_sweep.py <run-id> --window-hours N --now <STARTED>` (writes `work/<run-id>/slice.S*.md`, `probe.json`); tests: `python3 tools/test_plan_sweep.py` |
 | Cited-page checks over a date range (quotes verbatim, CVE ids on the cited page) | `python3 tools/check_run.py [cache-id] --page-checks-since YYYY-MM-DD` |
 | Rotation ranking with per-source lookback hours | `python3 tools/run_summary.py --rotation [CATEGORY]` |
 | Source health: every source reachable AND returning relevant, current content | `python3 tools/source_health.py [--dry-run] [--if-older-than 20] [--only ID,…]` (content verdicts in `state/source_health.json`; UNSOLVED list = standing repair order); tests: `python3 tools/test_source_health.py` |
