@@ -690,6 +690,7 @@ Output reaches `main` only through the auto-merge workflow; the routine never pu
 python3 tools/run_record.py fill "$RUN_ID"       # counters again: the loop may have dropped or reverted entries
 python3 tools/run_record.py restamp "$RUN_ID"    # completed = now, duration_seconds from main.started_at
 python3 tools/run_record.py facts "$RUN_ID"      # prints the "- Facts (generated): …" line
+python3 tools/fetch_source.py --run "$RUN_ID" manifest > "work/${RUN_ID}/bodies.tsv"   # url, transport, size, text hash, time: the committed trace of every page read (the bodies stay ignored)
 ```
 
 Paste the printed facts line verbatim into the notes body (replace an earlier one), and state nothing about the fire's counts, ids or backlog that the line contradicts. Then run the full gate (`check_run.py "$RUN_ID"`): it FAILs `run-clock` when `completed` precedes any iteration or sub-agent `ended_at`, and WARNs `run-facts` when the pasted line differs from disk. A corrected duration past 24 h is explained in the notes, never trimmed.

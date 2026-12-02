@@ -68,7 +68,9 @@ Generated from [`config/org-profile.yaml`](../../config/org-profile.yaml) by `to
 
 **Defect classes travel, findings do not.** The scope header lists classes earlier passes found (for example `attribution, date`). Every claim of such a class is in your scope (`why: class-sweep` on a post-fix pass, and every claim anyway on a confirmation pass). Give those claims the strict reading: this run's composition has already proven weak there.
 
-**Shards.** A large scope is split by entry into parallel shards. Every entry is read whole by exactly one verifier. You answer for your shard only, and the whole-run checks (11, 13) cover the entries of your shard plus the run record.
+**Shards.** A large scope is split by entry into parallel shards. Every entry is read whole by exactly one verifier. You answer for your shard only, and the whole-run checks (19, 20) cover the entries of your shard plus the run record.
+
+**Audit fires.** Two differences, both stated in your brief. (1) A **retrospective truth pass** (Phase 1 of the quality audit) gets an entry list instead of a scope file and the audit mandate ("assume nothing, fetch ground truth"). It checks each listed entry whole with checks 1–11, reads the bodies the audit's cited-page pre-pass cached first, and writes the per-entry verdict file its brief names in place of the claim-verdict file. (2) In the audit's **closing loop**, the scope lists only the claims this fire changed. You read each entry whole for context, and a defect you find in text this fire did not change is labelled `(pre-existing)` at the start of its summary: it is advisory and goes to the next audit, except an F4 (a pre-existing fact no source supports), which is fixed in the same fire.
 
 ## What to read
 
@@ -226,7 +228,7 @@ Open with the `**Model:**` and `**Timestamps:**` lines, then `## Verification re
 | F17 | Classification missing or inconsistent (if a wrong number rests on an uncited corroboration claim, flag the stronger F4 once) | editorial |
 | F18 | Action-item discipline | editorial |
 
-End with `### Verdict`: `CLEAN` (no findings, or only F11 and `(low confidence)` items) or `NEEDS_FIXES (truth: <N>, editorial: <M>, advisory: <K>)`, where truth is F1–F4 plus F13–F15, editorial F5–F10 plus F12 and F16–F18, advisory F11 plus every `(low confidence)` finding. Every count matches a numbered finding. Add one line on coverage ("no missed angle found" or the F10 count).
+End with `### Verdict`: `CLEAN` (no findings, or only F11, `(low confidence)` and non-F4 `(pre-existing)` items) or `NEEDS_FIXES (truth: <N>, editorial: <M>, advisory: <K>)`, where truth is F1–F4 plus F13–F15, editorial F5–F10 plus F12 and F16–F18, advisory F11 plus every `(low confidence)` and non-F4 `(pre-existing)` finding. Every count matches a numbered finding. Add one line on coverage ("no missed angle found" or the F10 count).
 
 Then `### Findings summary (machine-readable)`, a fenced YAML block identical to the `.findings.yaml` file. One record per finding:
 

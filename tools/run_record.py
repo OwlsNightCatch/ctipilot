@@ -552,12 +552,24 @@ def is_low_confidence(f: dict) -> bool:
                for k in ("item", "summary", "category"))
 
 
+def is_pre_existing(f: dict) -> bool:
+    """Audit fires: a defect in text this fire did not change is reported as
+    `(pre-existing)` and goes to the next audit's carry-forward (quality-audit.md
+    Phases 5.5-7); it counts toward neither truth nor editorial."""
+    return any("(pre-existing)" in str(f.get(k) or "").lower()[:40]
+               for k in ("item", "summary", "category"))
+
+
 def classify(f: dict) -> str:
     """v4.26: a `(low confidence)` finding is advisory whatever its code — it
     never holds the verdict at NEEDS_FIXES and never drives an iteration. The
-    main agent still decides each one against the cited passage."""
+    main agent still decides each one against the cited passage. An audit's
+    `(pre-existing)` finding is advisory too, except an F4 (a pre-existing
+    fact no source supports is fixed in the same fire)."""
     code = str(f.get("code") or "").upper()
     if is_low_confidence(f):
+        return "advisory"
+    if is_pre_existing(f) and code != "F4":
         return "advisory"
     if code in ADVISORY_CODES:
         return "advisory"

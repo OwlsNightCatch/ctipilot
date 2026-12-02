@@ -94,7 +94,7 @@ Legend: [x] done and committed, [~] written but not tested/committed, [ ] open.
       disk-cached dead keys get one rotating re-probe per invocation);
       `news-search QUERY [--langs de,fr,it --days N]` Google News recipe
       (pointers only, cite the publisher article) + test_fetch_source_news.py.
-- [ ] Spawn-prompt persistence: prompt rule (work/<run-id>/spawn.<name>.md).
+- [x] Spawn-prompt persistence: prompt rule (work/<run-id>/spawn.<name>.md).
 
 ### W2 Verifier loop redesign (prompt + agent + tools)
 
@@ -114,9 +114,9 @@ Decided design:
 - Verifier writes no scratch outside work/<run-id>/.
 - [x] `.claude/agents/cti-verification.md` rewrite (scope file input, shards,
       passages, cache, refresh, class sweep, rubric additions, slimmer).
-- [ ] `prompts/cti-run.md` Phase 5.7 rewrite.
+- [x] `prompts/cti-run.md` Phase 5.7 rewrite.
 - [x] `prompts/verification.md` alignment (check what it is first).
-- [ ] `prompts/quality-audit.md` verifier references + confirm-before-reverse.
+- [x] `prompts/quality-audit.md` verifier references + confirm-before-reverse.
 
 ### W3 Prompt slimming and phase changes (v4.26, one versioned unit)
 
@@ -209,7 +209,7 @@ Decided design:
 - [x] cti-research.md (48.8k chars from 97k; claims: rows, DR helpers, news-search, coverage_lookup entity)
 - [x] cti-verification.md (36.6k from 44.6k; scope file, roles, shards, passages as pointers, canonical phrasing, F5 cvss, low confidence advisory, class tag)
 - [x] verification.md (CVE owner rule, gate checklist, Phase 5.7 summary, PD-7 (e))
-- [ ] quality-audit.md
+- [x] quality-audit.md (guards #10/#8, plan_sweep slices for G1-G3, coverage_lookup, spawn.T<batch>.md, cached bodies, passage in truth files, confirm-before-reverse Phase 4, generated facts in report, Phases 5.5-7 readings, pre-existing advisory in run_record)
   - quality-audit.md notes: line ~20 cites guard #12 (check new numbering), line ~116 dedup paths incl registry.yaml (now coverage_lookup), guard #9 at line 32 is now #8.
 - [ ] CHANGELOG + banners + compose --check
 
@@ -237,3 +237,15 @@ tokens, and the tools key telemetry by slice name.
 
 - ef467ad6 tools: coverage lookup, sweep planner with feed probe, shared body
   cache, citation-token gate check.
+
+Audit task spec (11-29 numbers for the docs note) is saved in the scratchpad at
+/tmp/claude-0/-home-user/eb042f6f-885b-5a32-bdeb-a318bab19aa1/scratchpad/audit_task_684.txt
+(transcript line 684 of the session jsonl, `queue-operation` content). Key numbers:
+3 h 49 min wall, verifier loop 2 h 48 min (~73%), sub-agents 9.18 M (truth 3.56 M,
+re-sweeps 1.43 M, verifier 8 passes 4.19 M), main 424 turns, 375 Bash, 176 M cache
+read, ~415 K context per turn, ~600 refetches of ~75 pages, 28 findings (dates ~9,
+meta-claims 6, wrong truth-pass fixes 3, scope/supersession ~4, sourcing 3, F18 1),
+iteration 4 CLEAN refuted by 5 (6 truth defects in unchanged text), post-fix passes
+over the full ledger on iterations 3, 4, 6, 7. Revisions caused 10 of 24 non-clean
+entries and 3 of 4 factual errors (Cacti, GL.iNet, Java4Shell).
+Added in W2: Phase 6 step 0 writes work/<run-id>/bodies.tsv (manifest was never written).

@@ -158,6 +158,12 @@ def test_low_confidence_is_advisory():
     assert rr.classify({"code": "F4", "item": "x" * 60 + " (low confidence) quoted"}) == "truth"
 
 
+def test_pre_existing_is_advisory_except_f4():
+    assert rr.classify({"code": "F3", "summary": "(pre-existing) old sentence"}) == "advisory"
+    assert rr.classify({"code": "F7", "item": "(pre-existing) x"}) == "advisory"
+    assert rr.classify({"code": "F4", "summary": "(pre-existing) unsupported fact"}) == "truth"
+
+
 def _write_iteration(sb, n, findings, start, end, dur, shard=None):
     tag = f"iter{n}" + (f".s{shard}" if shard else "")
     (sb.work / f"verification.{tag}.findings.yaml").write_text(findings, encoding="utf-8")
