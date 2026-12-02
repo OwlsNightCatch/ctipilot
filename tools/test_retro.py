@@ -164,6 +164,27 @@ def test_a_later_gate_run_is_no_drift():
         assert errors == [] and drift == [], (errors, drift)
 
 
+def test_measured_usage_is_in_the_facts_and_a_later_measurement_is_no_drift():
+    usage = {"totals": {"calls": 310, "cache_read": 81_000_000, "cache_write": 2_000_000, "output": 400_000,
+                        "compactions": 0, "cost_usd_est": 18.4},
+             "agents": [{"name": "main", "calls": 90, "single_tool_share": 0.9, "peak": 400_000,
+                         "cache_read": 30_000_000, "cost_usd_est": 7.1}]}
+    with store() as root:
+        path = root / "work" / RUN / "usage.json"
+        path.write_text(json.dumps(usage), encoding="utf-8")
+        call("template", RUN)
+        fill(root)
+        fm, _ = rt.load(rt.retro_path(RUN))
+        u = fm["facts"]["usage"]
+        assert u["cost_usd_est"] == 18.4 and u["calls"] == 310 and u["by_agent"][0]["name"] == "main", u
+        rc, out = call("digest")
+        assert rc == 0 and "$18.4 est, 310 calls, 81.0M cache reads, main 90 calls peaking at 400K" in out, out
+        usage["totals"]["calls"] = 316  # the fire made calls after close measured it
+        path.write_text(json.dumps(usage), encoding="utf-8")
+        errors, drift = rt.check_file(rt.retro_path(RUN))
+        assert errors == [] and drift == [], (errors, drift)
+
+
 def test_dispose_latest_decision_wins_and_guards():
     with store() as root:
         call("template", RUN)

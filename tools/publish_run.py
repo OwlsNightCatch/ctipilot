@@ -2,7 +2,8 @@
 """Close, commit, publish and confirm one fire in three commands (v4.44).
 
     python3 tools/publish_run.py <run-id> close   # Phase 6 step 0: counters, clock, facts, page trace,
-                                                 # revision snapshot, retrospective template
+                                                 # revision snapshot, measured token use,
+                                                 # retrospective template
     python3 tools/publish_run.py <run-id> push    # retro check + full gate, stage the fire's paths,
                                                  # commit (message generated from disk), sync, push
     python3 tools/publish_run.py <run-id> live    # Phase 7: poll main and the site, amend
@@ -91,10 +92,12 @@ def cmd_close(root: Path, run_id: str) -> int:
         # never replace a fuller trace (a re-run in a container without the body cache)
         trace.write_text(man.stdout, encoding="utf-8")
     snap = tool(root, "revision_watch.py", "snapshot", run_id)
+    usage = tool(root, "session_usage.py", run_id, "--write")  # v4.45: before the retro, whose facts carry it
     retro = tool(root, "retro.py", "template", run_id)
     print(_tail(facts.stdout, 40) if facts.returncode == 0 else f"close: facts failed\n{_tail(facts.stderr)}")
     print(f"close: bodies.tsv {'kept (fuller than this container cache)' if kept else 'written' if man.returncode == 0 else 'NOT written: ' + _tail(man.stderr, 2)}"
           f" · revision snapshot {'ok' if snap.returncode == 0 else 'failed: ' + _tail(snap.stderr, 2)}")
+    print(_tail(usage.stdout, 14) if usage.returncode == 0 else f"close: usage not measured: {_tail(usage.stderr, 2)}")
     print(_tail(retro.stdout + retro.stderr, 4))
     print("close: paste the facts line into the notes, answer the retrospective, then "
           f"`python3 tools/publish_run.py {run_id} push`")

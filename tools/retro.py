@@ -172,6 +172,15 @@ def facts(run_id: str, root: Path | None = None) -> dict:
                                      "unreadable": len(doc.get("unreadable") or [])}
         except ValueError:
             pass
+    usage = work / "usage.json"  # v4.45 measured token use (tools/session_usage.py, written by close)
+    if usage.is_file():
+        try:
+            if str(Path(__file__).resolve().parent) not in sys.path:
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import session_usage  # noqa: PLC0415
+            out["usage"] = session_usage.facts_view(json.loads(usage.read_text(encoding="utf-8")))
+        except (ValueError, KeyError, TypeError):
+            pass
     return out
 
 
@@ -343,7 +352,7 @@ def check_file(path: Path, root: Path | None = None) -> tuple[list[str], list[st
     return errors, drift
 
 
-SELF_COUNTING = {"gate_runs"}
+SELF_COUNTING = {"gate_runs", "usage"}  # usage is the snapshot close took, the fire goes on after it
 
 
 def all_retros(root: Path | None = None, since: str | None = None) -> list[Path]:
@@ -465,6 +474,34 @@ Suggestions that name the same target across several retros are the strongest si
 """
 
 
+def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
+    """One line per retro whose facts carry measured usage (v4.45), oldest first."""
+    out = []
+    for path in all_retros(root, since):
+        try:
+            fm, _ = load(path)
+        except ValueError:
+            continue
+        u = (fm.get("facts") or {}).get("usage")
+        if not isinstance(u, dict):
+            continue
+        agents = [a for a in u.get("by_agent") or [] if isinstance(a, dict)]
+        main = next((a for a in agents if a.get("name") == "main"), {})
+        top = max((a for a in agents if a.get("name") != "main"),
+                  key=lambda a: a.get("cost_usd_est") or 0, default=None)
+        cost = u.get("cost_usd_est")
+        line = (f"- {path.stem} ({fm.get('run_kind')}, {fm.get('prompt_version')}): "
+                f"${cost if cost is not None else '?'} est, {u.get('calls')} calls, "
+                f"{(u.get('cache_read_tokens') or 0) / 1e6:.1f}M cache reads, "
+                f"main {main.get('calls', '?')} calls peaking at {(main.get('peak') or 0) // 1000}K")
+        if top:
+            line += f", costliest sub-agent {top.get('name')} ${top.get('cost_usd_est')}"
+        if u.get("compactions"):
+            line += f", {u['compactions']} compaction(s)"
+        out.append(line)
+    return out
+
+
 def cmd_digest(args) -> int:
     rows = suggestions(since=args.since)
     if args.status == "open":
@@ -490,6 +527,10 @@ def cmd_digest(args) -> int:
                 print(f"  decision: {d.get('status')} by {d.get('by')} {d.get('at')}"
                       + (f" ref {d['ref']}" if d.get("ref") else "") + f": {d.get('note')}")
         print()
+    costs = cost_lines(args.since)
+    if costs:
+        print("## Measured cost per fire (`facts.usage`, estimated USD)\n")
+        print("\n".join(costs) + "\n")
     if args.prompt:
         unsure = _unsure(args.since)
         if unsure:

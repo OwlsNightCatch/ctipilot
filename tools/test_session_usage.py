@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Stdlib tests for tools/session_usage.py: python3 tools/test_session_usage.py"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import session_usage as su  # noqa: E402
+
+SID = "11111111-2222-3333-4444-555555555555"
+RUN = "2026-12-02T1823Z-intel"
+
+
+def _call(mid, ts, model, cr, cw=0, out=10, tools=(), split=False):
+    usage = {"input_tokens": 2, "cache_creation_input_tokens": cw,
+             "cache_read_input_tokens": cr, "output_tokens": out}
+    blocks = [{"type": "text", "text": "x"}] + [{"type": "tool_use", "id": t, "name": "Bash"} for t in tools]
+    if split:  # the harness writes one line per content block, each repeating usage
+        return [{"type": "assistant", "timestamp": ts,
+                 "message": {"id": mid, "model": model, "usage": usage, "content": [b]}} for b in blocks]
+    return [{"type": "assistant", "timestamp": ts,
+             "message": {"id": mid, "model": model, "usage": usage, "content": blocks}}]
+
+
+def _write(path: Path, docs):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(d) + "\n" for d in docs), encoding="utf-8")
+
+
+def _fixture(tmp: Path, started="2026-12-02T18:23:00Z", session_start="2026-12-02T18:22:30Z"):
+    projects = tmp / "projects"
+    root = tmp / "repo"
+    (root / "work" / RUN).mkdir(parents=True)
+    (root / "work" / RUN / "main.started_at").write_text(started + "\n")
+    main = projects / "-home-user" / f"{SID}.jsonl"
+    _write(main, [{"type": "user", "timestamp": session_start, "message": {"content": "Read the prompt"}},
+                  *_call("m1", "2026-12-02T18:23:05Z", "claude-sonnet-5-5", 0, cw=80_000,
+                         tools=["t1"], split=True),
+                  *_call("m2", "2026-12-02T18:24:00Z", "claude-sonnet-5-5", 80_000, cw=5_000,
+                         tools=["t2", "t3"], split=True),
+                  {"type": "system", "subtype": "compact_boundary", "timestamp": "2026-12-02T19:00:00Z"},
+                  *_call("m3", "2026-12-02T19:01:00Z", "claude-sonnet-5-5", 30_000, cw=1_000),
+                  *_call("syn", "2026-12-02T19:02:00Z", "<synthetic>", 0)])
+    sub = projects / "-home-user" / SID / "subagents"
+    _write(sub / "agent-a1.jsonl", [
+        {"type": "user", "timestamp": "2026-12-02T18:30:00Z",
+         "message": {"content": "S1\n2026-12-02 18:30Z\nYour brief is work/x/spawn.S1.md"}},
+        *_call("s1", "2026-12-02T18:30:05Z", "claude-sonnet-5-5", 0, cw=38_000, tools=["a"]),
+        *_call("s2", "2026-12-02T18:31:00Z", "claude-sonnet-5-5", 38_000, cw=2_000, tools=["b"])])
+    (sub / "agent-a1.meta.json").write_text(json.dumps({"agentType": "cti-research", "description": "S1 research"}))
+    _write(sub / "agent-a2.jsonl", [
+        {"type": "user", "timestamp": "2026-12-02T18:40:00Z",
+         "message": {"content": [{"type": "text", "text": "Please measure the whole thing carefully."}]}},
+        *_call("h1", "2026-12-02T18:40:05Z", "claude-haiku-5-5", 0, cw=10_000)])
+    (sub / "agent-a2.meta.json").write_text(json.dumps({"agentType": "general-purpose",
+                                                        "description": "Measure costs"}))
+    return projects, root
+
+
+def test_calls_are_counted_once_per_message_and_priced():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _fixture(Path(t))
+        doc = su.collect(RUN, root, projects, SID)
+        main = doc["agents"][0]
+        assert main["name"] == "main" and main["calls"] == 3, main  # synthetic line skipped
+        assert main["tool_calls"] == 3 and main["single_tool_share"] == 0.5, main
+        assert main["cache_read"] == 110_000 and main["cache_write"] == 86_000, main
+        assert main["prefix"] == 80_002 and main["peak"] == 85_002, main
+        assert main["compactions"] == 1, main
+        want = (6 * 2.5 + 86_000 * 2.5 + 110_000 * 0.10 + 30 * 10) / 1e6
+        assert main["cost_usd_est"] == round(want, 2), (main["cost_usd_est"], want)
+
+
+def test_sub_agents_are_named_from_the_spawn_line_and_unknown_models_stay_unpriced():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _fixture(Path(t))
+        doc = su.collect(RUN, root, projects, SID)
+        names = [a["name"] for a in doc["agents"]]
+        assert names == ["main", "S1", "Measure costs"], names
+        s1, gp = doc["agents"][1], doc["agents"][2]
+        assert s1["type"] == "cti-research" and s1["calls"] == 2 and s1["single_tool_share"] == 1.0, s1
+        assert gp["cost_usd_est"] is None and gp["calls"] == 1, gp
+        assert doc["totals"]["calls"] == 6, doc["totals"]
+        assert doc["totals"]["cost_usd_est"] == round(doc["agents"][0]["cost_usd_est"] + s1["cost_usd_est"], 2)
+
+
+def test_a_session_that_began_long_before_the_fire_counts_from_its_stamp():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _fixture(Path(t), session_start="2026-12-02T10:00:00Z")
+        doc = su.collect(RUN, root, projects, SID)
+        assert doc["scope_since"] == "2026-12-02T18:23:00Z", doc["scope_since"]
+        assert doc["agents"][0]["calls"] == 3, doc["agents"][0]
+        late = su.collect(RUN, root, projects, SID, since="2026-12-02T18:50:00Z")
+        assert late["agents"][0]["calls"] == 1 and [a["name"] for a in late["agents"]] == ["main"], late
+
+
+def test_write_saves_usage_json_and_no_transcript_is_not_an_error():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _fixture(Path(t))
+        rc = su.main([RUN, "--write", "--session", SID, "--projects", str(projects), "--root", str(root)])
+        assert rc == 0
+        saved = json.loads((root / "work" / RUN / "usage.json").read_text())
+        view = su.facts_view(saved)
+        assert view["calls"] == 6 and view["by_agent"][1]["name"] == "S1", view
+        empty = Path(t) / "none"
+        empty.mkdir()
+        rc = su.main([RUN, "--write", "--session", SID, "--projects", str(empty), "--root", str(root)])
+        assert rc == 0
+        assert su.main([RUN, "--since", "yesterday", "--projects", str(projects), "--root", str(root)]) == 2
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for fn in tests:
+        try:
+            fn()
+            print(f"ok   {fn.__name__}")
+        except AssertionError as exc:
+            failed += 1
+            print(f"FAIL {fn.__name__}: {exc}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    sys.exit(1 if failed else 0)
