@@ -378,6 +378,12 @@ def test_post_fix_shard_briefs_carry_their_own_deltas():
         assert "3. F9 2026-12-03/b: score wrong on b | declined: the page states 8.1" in s2, s2
         # a finding on the run record goes to every shard
         assert "note on the record | no decision recorded" in s1 and "note on the record" in s2
+        # a single brief beside a sharded pass is flagged, never spawned
+        (work / "spawn.verify.iter3.md").write_text("main agent's own brief\n", encoding="utf-8")
+        got = cl.write_briefs(run, 3, "confirmation", work, parts, root)
+        assert any(g.startswith("WARNING spawn.verify.iter3.md exists") for g in got), got
+        got = cl.write_briefs(run, 2, "post-fix", work, None, root)
+        assert any("spawn.verify.iter2.s1.md, spawn.verify.iter2.s2.md exist" in g for g in got), got
 
 
 def main() -> int:

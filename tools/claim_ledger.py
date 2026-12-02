@@ -772,6 +772,17 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
         path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate,
                                    delta_lines(prior, ents, universe)), encoding="utf-8")
         out.append(f"{path.name} written")
+    # A brief written for another layout names a scope file this pass does not
+    # have (the 18:23Z main agent wrote its own single brief, v4.48 shards).
+    single = work / f"spawn.verify.iter{n}.md"
+    if parts is not None and single.exists():
+        out.append(f"WARNING {single.name} exists but this pass is sharded: spawn the "
+                   f".s1..s{len(parts)} briefs, never {single.name}")
+    elif parts is None:
+        stale = sorted(p.name for p in work.glob(f"spawn.verify.iter{n}.s*.md"))
+        if stale:
+            out.append(f"WARNING {', '.join(stale)} exist but this pass is one verifier: "
+                       f"spawn {single.name} only")
     return out
 
 
