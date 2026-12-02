@@ -2675,7 +2675,8 @@ def check_citation_cves(run_entries: list[dict], run_id: str, *, skip: bool,
     """A clause that names a CVE id cites a page that mentions that id (v4.13).
 
     Per-clause attribution is the verifier's largest recurring defect class
-    (cti-run.md Phase 4 item 5: "one citation per clause"), and its sharpest
+    (cti-run.md Phase 4 § Compose from the claim table, item 2: "one source per
+    clause"), and its sharpest
     shape is an identifier bound to the wrong page: a CVE named in a clause
     whose citation is the co-cited source that never mentions it, or a
     roundup that carries a different id. CVE ids are the one token class

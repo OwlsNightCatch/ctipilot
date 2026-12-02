@@ -3,7 +3,7 @@
 
 Two jobs that used to cost the main agent and the research agents many turns:
 
-1. **Allocation (cti-run.md Phase 0 § allocation).** Every active/candidate
+1. **Allocation (cti-run.md Phase 0 step 10, "Plan the sweep").** Every active/candidate
    record of sources/sources.json is assigned to exactly one domain:
      S1 active threats & vulns   category ∋ active-breaking / vulns / vendor-psirt
      S4 incidents & disclosures  category ∋ breaches / ransomware

@@ -11,7 +11,7 @@ A spawn can terminate immediately with "safeguards flagged this message" — a c
 ## Mitigations that work
 
 - **Defensive role framing** at the top of the spawn message ("You are a fact-checker … no offensive content in scope — the entries carry no IOCs, no exploit code by policy"). Reframing the role is legitimate; hiding what the work is is not.
-- **Point at the coverage file instead of enumerating covered breach/actor names inline** — the 2026-08-06 respawns that replaced the inline enumeration with a pointer to `work/<run-id>/prior_coverage.json` both completed.
+- **Point at the coverage file instead of enumerating covered breach/actor names inline** — the 2026-08-06 respawns that replaced the inline enumeration with a pointer to `work/<run-id>/prior_coverage.json` both completed. Since v4.26 the pointer is the compact coverage brief `work/<run-id>/prior_coverage_brief.md` plus `tools/coverage_lookup.py check`, never the full index.
 - **Checkpoint findings YAML every 3–4 items** so a trip costs the tail, not the batch.
 
 ## Ladder (single `sonnet`-pinned verifier since v4.1 — no other-model fallback)

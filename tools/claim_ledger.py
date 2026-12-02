@@ -32,8 +32,8 @@ every claim has a row.
 
 Scope: the run's NEW entries (whole entry) and, on entries the run UPDATED,
 the sections this run wrote plus every frontmatter field its records declare.
-With a base ref (`--base REF`, or `work/<run-id>/base.sha`, which only the
-quality audit writes, v4.21) an updated entry contributes only the claims that
+With a base ref (`--base REF`, or `work/<run-id>/base.sha`, which Phase 0 of
+both the intel fire and the quality audit writes, v4.21/v4.26) an updated entry contributes only the claims that
 differ from the entry at that ref: an audit that corrects one sentence of a
 long legacy entry answers for that sentence, not for the whole analysis its
 truth pass already checked. The same base also lists the sentences a fire
