@@ -180,6 +180,28 @@ def test_github_advisory_extract_carries_its_record():
     assert not fs._GHSA_RE.match("https://github.com/vatesfr/xen-orchestra/security/advisories")
 
 
+def test_a_feed_refusing_the_feed_accept_header_is_read_with_a_browsers():
+    rss = ("<?xml version='1.0'?><rss version='2.0'><channel><title>Security Announcements</title>"
+           "<item><title>[20261201] - Core - PHP object injection</title>"
+           "<link>https://developer.joomla.org/security-centre/1120.html</link>"
+           "<pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>")
+    calls = []
+
+    def fetch_text(url, accept=""):
+        calls.append(accept)
+        if accept.startswith("application/rss+xml"):
+            raise RuntimeError(f"upstream HTTP 415 for {url}")
+        return rss
+    saved = (fs.fetch_text, fs._jina_feed_items)
+    fs.fetch_text = fetch_text
+    fs._jina_feed_items = lambda *a, **k: (_ for _ in ()).throw(AssertionError("no reader"))
+    try:
+        out = fs.feed_recent("https://developer.joomla.org/security-centre.feed?type=rss", 5)
+    finally:
+        fs.fetch_text, fs._jina_feed_items = saved
+    assert len(out["items"]) == 1 and len(calls) == 2, (out, calls)
+
+
 def test_transport_error_is_one_line_not_a_traceback():
     saved = (fs.fetch, sys.stderr)
     def timeout(url, **_k):

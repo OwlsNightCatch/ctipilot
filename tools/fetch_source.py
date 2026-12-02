@@ -2372,10 +2372,18 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
     items: list[dict[str, str]] = []
     direct_err = ""
     try:
-        body = fetch_text(
-            feed_url,
-            accept="application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.5",
-        )
+        try:
+            body = fetch_text(
+                feed_url,
+                accept="application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.5",
+            )
+        except RuntimeError as e:
+            # Some CMSes refuse a feed Accept header outright (Joomla's
+            # security-centre feed answers 415) and serve the same feed to a
+            # browser's: one retry with that header.
+            if not re.match(r"upstream HTTP (406|415) ", str(e)):
+                raise
+            body = fetch_text(feed_url, accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
         items = _parse_rss(body, limit=max(1, int(count)))
         cache_put(feed_url, "html", body)  # full item bodies stay greppable (`cached <feed URL>`)
     except Exception as e:  # noqa: BLE001 — try the reader before giving up

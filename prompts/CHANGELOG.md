@@ -13,6 +13,7 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 ### What changed
 
 - **`fetch_source.py news-search`** with `--run <intel run id>` records every article line it shows in `work/<run-id>/news-seen.tsv` (publisher host and title words, published time, resolved URL), committed with the run. A line an intel fire of the last 48 h already showed is left out before the count cap and before `--resolve`, and the head line says how many and from which fires. `--show-seen` lists everything. A fire re-running its own query, an audit and a call without `--run` see everything.
+- **`fetch_source.py feed`** retries once with a browser's Accept header when a feed answers 406 or 415 to the feed one. Joomla's security-centre feed did, so the probe had failed on it every fire, and its newest item was a 2026-12-01 core advisory.
 - **`cti-research.md`:** the news-search line says what is left out and how to see it.
 - **`tools/test_fetch_source_news.py`:** one test for the memory: the record, the next day's fire, the same fire, `--show-seen`, an audit and a fire past the 48 h.
 
