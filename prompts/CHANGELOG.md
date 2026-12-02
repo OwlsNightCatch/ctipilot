@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.34 — 2026-12-02 (each research agent carries only its own mission)
+
+### Why
+
+Every research request re-reads the whole `cti-research` definition, and the definition carried all four domain missions (S1 to S4, 3.3K characters) and the S5 closed-source intake procedure (1.5K), while each agent works one domain and S5 runs only when operator drops exist. Fires spend more on research than on anything else (53 % of the 2026-12-02 11:35Z fire), so text every research request carries for no reason is paid on each of them.
+
+### What changed
+
+- `prompts/research-missions.md` (new, under the versioning rule): the S1 to S4 missions, moved verbatim, and the S5 intake procedure.
+- `tools/plan_sweep.py` opens each `slice.S<n>.md` with that domain's section, so an agent reads its own mission in the file it already reads first. The audit's re-sweeps take the same slices (G2 reads S2's and S4's).
+- `.claude/agents/cti-research.md` points at the file: S5, and any agent without a slice, reads its section there. With v4.32's research-org block, the definition went from 49.7K to 42.5K characters.
+- `.claude/rules/prompt-editing.md` lists the new file under the versioning rule.
+
+### What stays
+
+- The mission texts and the intake procedure, word for word apart from the two watchlist cross-references, now named in full, and one link path. The G1 to G3 and DR roles stay in the definition.
+
+---
+
 ## 4.33 — 2026-12-02 (measuring the early exit)
 
 ### Why

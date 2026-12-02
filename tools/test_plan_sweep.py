@@ -129,6 +129,20 @@ def test_items_an_earlier_fire_triaged_are_remembered():
         _sh.rmtree(root)
 
 
+def test_each_slice_opens_with_its_own_mission():
+    for d, words in (("S1", "in-the-wild exploitation"), ("S2", "home-region"),
+                     ("S3", "primary technical research"), ("S4", "disclosed incidents")):
+        text = ps.render_slice(d, [], 24)
+        assert text.startswith(f"# Your mission ({d})") and words in text, (d, text[:200])
+        others = {"S1", "S2", "S3", "S4"} - {d}
+        assert not any(f"## {o}:" in text for o in others), (d, text[:400])
+    assert "Evidence quotes are required" in ps.mission("S5")
+    assert ps.mission("S9") == "" and ps.render_slice("S9", [], 24).startswith("# Slice S9")
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as tmp:
+        assert ps.mission("S1", Path(tmp) / "missing.md") == ""
+
+
 def test_stale_feed():
     r = ps.assess({}, 24, NOW, {}, _feed(("Ancient", "https://x.example/z", "2026-08-01T00:00:00Z")))
     assert r["state"] == "stale-feed" and r["newest"] == "2026-08-01", r

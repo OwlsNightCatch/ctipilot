@@ -354,10 +354,30 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
 MAX_ITEMS = 12
 
 
+MISSIONS = ROOT / "prompts" / "research-missions.md"
+
+
+def mission(domain: str, path: Path = MISSIONS) -> str:
+    """The `## <domain>: …` section of prompts/research-missions.md, heading
+    included, or "" when the file or the section is missing (v4.34: each
+    research agent reads only its own domain's mission, at the top of its
+    slice, instead of all four in its definition)."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    m = re.search(rf"^## {re.escape(domain)}: .*?(?=^## |\Z)", text, re.M | re.S)
+    return m.group(0).strip() if m else ""
+
+
 def render_slice(domain: str, recs: list, window_hours: int) -> str:
-    """The agent-facing slice: one block per record, probe items as titles.
-    About a third of the JSON, which stays on disk for the tools."""
-    out = [f"# Slice {domain} — {len(recs)} records (window {window_hours} h). "
+    """The agent-facing slice: the domain's mission, then one block per
+    record with probe items as titles. About a third of the JSON, which
+    stays on disk for the tools."""
+    goal = mission(domain)
+    head = [f"# Your mission ({domain})", "", goal.split("\n", 1)[1].strip() if "\n" in goal else goal, ""] \
+        if goal else []
+    out = head + [f"# Slice {domain} — {len(recs)} records (window {window_hours} h). "
            "Every record needs a source_ledger row. `probe` lines are the feed items the "
            "planner already read inside the record's lookback, cited by no entry and not "
            "triaged by an earlier fire of the last two days: triage "

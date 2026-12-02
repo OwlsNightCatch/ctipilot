@@ -10,7 +10,7 @@ Moved verbatim from the root `CLAUDE.md` (2026-08-27) — loads only when a sess
 
 ## Editing the master prompts — versioning rule (ALWAYS)
 
-Any edit to `prompts/cti-run.md`, `prompts/quality-audit.md`, `prompts/verification.md`, `prompts/entry-template.md`, `prompts/check-run-fixes.md`, or any `.claude/agents/*.md` MUST ship all three of: banner bump + `prompts/CHANGELOG.md` entry (`### Why` / `### What changed` / `### What stays`) + the edit itself, in the same commit. Both banner-versioned master prompts (`cti-run.md`, `quality-audit.md`) move in lockstep. **Exemption:** ORG-PROFILE block regeneration after a config-value change is not a prompt edit. `check_run.py` cross-checks the run record's `prompt_version` against the CHANGELOG head and FAILs on mismatch.
+Any edit to `prompts/cti-run.md`, `prompts/quality-audit.md`, `prompts/verification.md`, `prompts/entry-template.md`, `prompts/check-run-fixes.md`, `prompts/research-missions.md`, or any `.claude/agents/*.md` MUST ship all three of: banner bump + `prompts/CHANGELOG.md` entry (`### Why` / `### What changed` / `### What stays`) + the edit itself, in the same commit. Both banner-versioned master prompts (`cti-run.md`, `quality-audit.md`) move in lockstep. **Exemption:** ORG-PROFILE block regeneration after a config-value change is not a prompt edit. `check_run.py` cross-checks the run record's `prompt_version` against the CHANGELOG head and FAILs on mismatch.
 
 ### Intel-run ↔ audit — shared machinery lives in one place; the lens stays divergent (ALWAYS)
 

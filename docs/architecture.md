@@ -467,7 +467,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   are skipped, so workers spend their budget on sources that moved). Since
   v4.31 it also remembers triage: an item a fire of the last 48 hours showed
   its agent under an attempted record, and that no entry cites, is only
-  counted, so intraday fires do not triage the same titles again.
+  counted, so intraday fires do not triage the same titles again. Since
+  v4.34 each slice opens with its domain's mission from
+  `prompts/research-missions.md`, so a research agent carries only its own
+  (the S5 intake procedure lives there too and is read only by S5).
 - [`tools/wait_agents.py`](../tools/wait_agents.py) — the wait after every
   spawn batch (v4.28): blocks inside one tool call until the named
   sub-agents returned (their `.ended_at` marker) or stalled (60 minutes
