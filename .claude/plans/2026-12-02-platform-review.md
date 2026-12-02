@@ -137,7 +137,7 @@ Decided design:
       commit.
 - [ ] Phase 6/7: run_record.py fill/facts/restamp/subagent/verification/publish.
 - [ ] Never end a turn mid-run (stop hook); ignore commit nudges until Phase 6.
-- [ ] `.claude/agents/cti-research.md` slimming + findings contract facts[]
+- [x] `.claude/agents/cti-research.md` slimming + findings contract facts[]
       vs assessment[] + no kev-window.txt writes + cache + claimed.tsv.
 - [ ] Cross-fire exploited-CVE gap sweep (late exploited item route; decide
       PD-7 vs PD-11 handling or surface to operator).
@@ -204,12 +204,13 @@ Decided design:
 - [x] Phase 5
 - [x] Phase 5.5
 - [x] Phase 5.7
-- [ ] Phase 6 / 7
-- [ ] Quality gates / Output / META
-- [ ] cti-research.md
+- [x] Phase 6 / 7
+- [x] Quality gates / Output / META
+- [x] cti-research.md (48.8k chars from 97k; claims: rows, DR helpers, news-search, coverage_lookup entity)
 - [ ] cti-verification.md
 - [ ] verification.md
 - [ ] quality-audit.md
+  - quality-audit.md notes: line ~20 cites guard #12 (check new numbering), line ~116 dedup paths incl registry.yaml (now coverage_lookup), guard #9 at line 32 is now #8.
 - [ ] CHANGELOG + banners + compose --check
 
 Style note for all new prose (operator preference): no em dashes and no
