@@ -196,11 +196,11 @@ Decided design:
 - [x] Prime directives
 - [x] Org profile / watchlist / classification (managed blocks untouched)
 - [x] Execution environment
-- [ ] Phase 0
-- [ ] Phase 1
-- [ ] Phase 2
-- [ ] Phase 3
-- [ ] Phase 4
+- [x] Phase 0
+- [x] Phase 1
+- [x] Phase 2
+- [x] Phase 3
+- [x] Phase 4
 - [ ] Phase 5
 - [ ] Phase 5.5
 - [ ] Phase 5.7
@@ -211,6 +211,17 @@ Decided design:
 - [ ] verification.md
 - [ ] quality-audit.md
 - [ ] CHANGELOG + banners + compose --check
+
+Style note for all new prose (operator preference): no em dashes and no
+semicolons in docs, CHANGELOG, plan and chat. Format literals stay (the
+`## <Type> — <at>` heading, `borderline-drop: <x> — <reason>`). Before the
+v4.26 push, run a pass over the new prompt sections converting "; " to
+sentences where it reads naturally.
+
+Added during W3: `tools/attack_data.py --lookup ID...` (status, survivor of
+a revoked id), used by Phase 4. Decided against merging S2+S4 on a quiet
+probe: a merged agent's context grows over more turns, so it does not save
+tokens, and the tools key telemetry by slice name.
 
 ## Resume protocol after compaction
 
