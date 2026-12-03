@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.61 — 2026-12-03 (the next fire fixes a recent record-API citation instead of waiting for the audit)
+
+### Why
+
+v4.57 left the 23:29Z fire's TeamCity entry citing the EUVD API for the weekly audit, because the run-scope gate only checked a fire's new entries. That kept a known defect on the site for four days, though the fix is one internal improvement record that swaps a link, and every fire runs the gate that could name it.
+
+### What changed
+
+- `tools/check_run.py`: `record-api-citation` in run scope also checks every earlier entry discovered since 2026-12-02, and for such an entry the warning names the record command (`entry_record.py add <id> improvement --fields sources,body --internal`). A fire's zero-warning rule then fixes it in the same fire, and its verifier reads the change. Older API citations stay as past content.
+- `prompts/check-run-fixes.md`: the row's trigger says so.
+
+### What stays
+
+The recipe itself (cite the record page, `extract` reads it from the API, an internal improvement record on a published entry), the store sweep, and every other run-scope check.
+
+---
+
 ## 4.60 — 2026-12-03 (a small fix-check pass re-reads the fixes of a low-residual early exit)
 
 ### Why

@@ -531,6 +531,18 @@ def test_record_api_citations_point_at_the_human_record_page():
     assert "<EUVD id>" in cr.record_api_page("https://euvdservices.enisa.europa.eu/api/search?text=x")
     assert cr.record_api_page("https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141890") is None
     assert cr.record_api_page("https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-1") is None
+    try:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        api = "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-1"
+        mine = {"id": "2026-12-03/new", "discovered_at": "2026-12-03T04:00:00Z", "sources": [], "body": ""}
+        older = {"id": "2026-12-02/old", "discovered_at": "2026-12-02T23:40:00Z",
+                 "sources": [{"url": api}], "body": f"Scored 7.5 ([EUVD]({api}))."}
+        before = dict(older, id="2026-11-30/past", discovered_at="2026-11-30T03:00:00Z")
+        cr.check_record_api_citations([mine], earlier_entries=[mine, older, before])
+        assert len(cr.WARNS) == 1 and "2026-12-02/old" in cr.WARNS[0], cr.WARNS
+        assert "internal improvement record" in cr.WARNS[0], cr.WARNS
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
 

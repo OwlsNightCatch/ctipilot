@@ -2033,31 +2033,40 @@ def record_api_page(url: str) -> str | None:
 RECORD_API_SINCE = "2026-12-02"
 
 
-def check_record_api_citations(new_entries: list[dict], *, store_mode: bool = False) -> None:
-    """WARN when a new entry cites the EUVD or MSRC record API (in `sources[]`
+def check_record_api_citations(new_entries: list[dict], *, store_mode: bool = False,
+                               earlier_entries: list[dict] | None = None) -> None:
+    """WARN when an entry cites the EUVD or MSRC record API (in `sources[]`
     or inline) instead of the human record page. In run scope, the fire's new
-    entries only: an older entry's API citation is past content, and moving
-    it would need a changelog record the fire has no reader-facing reason to
-    write. In store mode (`--all`, the audit's warning sweep), every entry
-    discovered since RECORD_API_SINCE, fixed through an improvement record."""
+    entries and every earlier entry discovered since RECORD_API_SINCE
+    (`earlier_entries`): those few can be fixed by the next fire through one
+    internal improvement record, so the warning does not wait for the weekly
+    audit. Older API citations are past content and stay. In store mode
+    (`--all`), every entry discovered since RECORD_API_SINCE."""
     if store_mode:
         new_entries = [e for e in new_entries
                        if str(e.get("discovered_at") or "")[:10] >= RECORD_API_SINCE]
+    own = {e["id"] for e in new_entries}
+    earlier = [e for e in (earlier_entries or [])
+               if e["id"] not in own and str(e.get("discovered_at") or "")[:10] >= RECORD_API_SINCE]
     hits: list[str] = []
-    for e in new_entries:
+    for e in list(new_entries) + earlier:
         urls = [s.get("url", "") for s in (e.get("sources") or []) if isinstance(s, dict)]
         urls += _BODY_LINK_RE.findall(e.get("body") or "")
         for url in dict.fromkeys(urls):
             page = record_api_page(url)
             if page:
+                how = ("" if e["id"] in own or store_mode else
+                       ": an earlier fire's entry, so swap it through one internal improvement record "
+                       f"(`entry_record.py add {e['id']} improvement --run-id <run-id> --fields "
+                       "sources,body --summary-file F --internal`)")
                 hits.append(f"{e['id']} cites the record API {url}: cite {page} "
-                            f"(`fetch_source.py extract` reads that page from the API)")
+                            f"(`fetch_source.py extract` reads that page from the API){how}")
     if hits:
         for h in hits:
             warn("record-api-citation", h)
     else:
-        ok("record-api-citation", f"no {'entry discovered since ' + RECORD_API_SINCE if store_mode else 'new entry'} "
-           "cites the EUVD or MSRC record API")
+        ok("record-api-citation", f"no {'new entry or ' if not store_mode else ''}entry discovered since "
+           f"{RECORD_API_SINCE} cites the EUVD or MSRC record API")
 
 
 
@@ -5822,7 +5831,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== blocked source patterns (NVD per-CVE / generic landings / indexes) ==")
     check_blocked_sources(run_entries)
-    check_record_api_citations(new_entries)
+    check_record_api_citations(new_entries, earlier_entries=entries)
     check_cvss_format(new_entries)
 
     print("\n== evidence binding ==")
