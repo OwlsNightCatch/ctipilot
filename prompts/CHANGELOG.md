@@ -16,11 +16,13 @@ After v4.63 the only records left unprobed were listing pages with no feed and s
 - `tools/plan_sweep.py`: the probe reads `msrc` and `sec-edgar` records through those modes, and `ransomware-live` only through a health_cmd that names the country and `--feed` (the global list is about a hundred claims a day).
 - `sources/sources.json`: cert-eu gains the advisories RSS as `rss_url`, ransomware-live the CH claims feed as its health_cmd, and the MSRC and EDGAR records a note on what the probe reads.
 - `tools/session_usage.py` and `tools/run_record.py`: each agent's WebFetch and WebSearch calls and its `fetch_source.py` runs are counted from its transcript, and `run_record.py subagent` and `verification ingest` record those counts in place of the agent's own telemetry line (the 03:56Z S3 and S4 reported 0 bridge fetches, and S2 called its 120 an estimate). Where no transcript is found the agent's line stands.
+- `tools/fetch_source.py enisa-euvd vendor <name…> [--product P] --days N [--feed]`: a vendor's EUVD records at any score, one item per advisory they cite (the record's first reference, and a page per CVE grouped by host, product and day: WatchGuard published 29 on 2026-12-02). EUVD's vendor match is a word search, so a record counts only where its own vendor contains the name. The planner probes it only through a health_cmd that names the vendor, and the health check counts a quiet week as a working query. Thirteen PSIRT records without a feed use it: Broadcom's VMware advisories, Mitel, WatchGuard, Apple, the Android bulletin, Check Point, HPE, Zimbra, SEPPmail, RealVNC, Belden, TP-Link and Plone. Before, they reached an agent only through rotation, and the S1 EUVD window stops at 9.0, below most vCenter flaws and Apple's exploited WebKit flaws.
+- `sources/sources.json` also gains feeds for Mozilla's MFSA and Apache httpd (the path-scoped commit feeds of their advisory repositories), Oracle's security RSS, BSI's press feed and Atlassian's public Jira security feed.
 - `docs/architecture.md`: the plan_sweep description.
 
 ### What stays
 
-`msrc recent` without `--feed` and the other MSRC subcommands, `sec-edgar 8k`'s JSON, the claim lines of `ransomware-live`, KEV through `kev_window_diff.py` and EUVD through the planner's own section, and the rule that a leak-site claim is a lead to corroborate, never a citation.
+`msrc recent` without `--feed` and the other MSRC subcommands, `sec-edgar 8k`'s JSON, the claim lines of `ransomware-live`, the S1 EUVD window at 9.0 and its triage folding, KEV through `kev_window_diff.py` and EUVD through the planner's own section, and the rule that a leak-site claim is a lead to corroborate, never a citation.
 
 ---
 

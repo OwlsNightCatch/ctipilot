@@ -208,6 +208,10 @@ def test_feedless_record_is_probed_through_its_sitemap():
     rl = ["ransomware-live", "claims", "--country", "CH", "--count", "60", "--feed"]
     assert ps._probe_argv({"id": "rl", "health_cmd": rl}) == rl
     assert ps._probe_argv({"id": "rl", "health_cmd": ["ransomware-live", "claims", "--count", "5"]}) is None
+    # v4.64: a feedless PSIRT through its EUVD records, only with the vendor named
+    ev = ["enisa-euvd", "vendor", "VMware", "Broadcom", "--days", "7", "--feed"]
+    assert ps._probe_argv({"id": "vmware", "health_cmd": ev}) == ev
+    assert ps._probe_argv({"id": "euvd", "health_cmd": ["enisa-euvd", "window", "--hours", "24"]}) is None
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
     feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
     assert ps.assess(rec, 48, NOW, {}, feed)["state"] == "quiet"

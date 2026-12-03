@@ -792,7 +792,7 @@ def _content_fetch(s: dict[str, Any], *, timeout: float) -> tuple[str, str, str,
     return transport, text, raw, []
 
 
-_QUERY_RECIPES = {"sec-edgar", "osv"}
+_QUERY_RECIPES = {"sec-edgar", "osv", "enisa-euvd"}  # enisa-euvd: a vendor quiet for a week (v4.64)
 _QUERY_SOURCE_IDS = {"sec-disclosures-edgar"}
 
 

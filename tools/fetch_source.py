@@ -2193,7 +2193,7 @@ def _euvd_row(it: dict) -> dict:
         "updated": _euvd_time(it.get("dateUpdated")),
         "exploited_since": _euvd_time(it.get("exploitedSince"))[:10],
         "summary": " ".join(str(it.get("description") or "").split())[:160],
-        "url": f"https://euvd.enisa.europa.eu/enisa/{it.get('id')}",
+        "url": f"https://euvd.enisa.europa.eu/vulnerability/{it.get('id')}",
         # v4.56: the first reference that is not a CVE index, so triage sees
         # whose advisory a row rests on (and a vendor batch's bulletin) without
         # a call per row (the 23:29Z S1 note).
@@ -2235,6 +2235,93 @@ def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
     return {"since": lo, "until": hi, "min_score": min_score, "total": total,
             "truncated": bool(total and page * 100 < int(total)),
             "critical": critical, "exploited": exploited}
+
+
+def enisa_euvd_vendor(vendors: list[str], days: float = 7, product: str = "",
+                      min_score: float = 0.0, max_pages: int = 3) -> list[dict]:
+    """Every EUVD record of the last `days` days whose vendor name contains one
+    of `vendors` (case-insensitive),
+    optionally only those whose product name contains `product` (v4.64).
+    PSIRTs with no feed (Broadcom's VMware advisories, Mitel, WatchGuard,
+    Apple, the Android bulletin) reach EUVD through their CNA records within
+    hours, each record carrying the advisory URL as its first reference, and
+    the window list stops at 9.0 where Apple's exploited WebKit flaws and
+    most vCenter flaws score below it."""
+    until = datetime.now(timezone.utc)
+    since = until - timedelta(days=days)
+    rows: dict[str, dict] = {}
+    for vendor in vendors:
+        page = 0
+        while page < max_pages:
+            q = urllib.parse.urlencode({"vendor": vendor, "fromScore": min_score, "toScore": 10,
+                                        **({"product": product} if product else {}),
+                                        "fromDate": since.strftime("%Y-%m-%d"),
+                                        "toDate": until.strftime("%Y-%m-%d"), "page": page, "size": 100})
+            data = fetch_json(f"{ENISA_EUVD_API_BASE}/api/search?{q}") or {}
+            items = data.get("items") or [] if isinstance(data, dict) else []
+            for it in items:
+                r = _euvd_row(it)
+                # EUVD's vendor match is a word search ("TP-Link" also returns
+                # D-Link records), so the record's own vendor must contain the name
+                if r.get("id") and vendor.lower() in str(r.get("vendor") or "").lower():
+                    rows.setdefault(r["id"], r)
+            page += 1
+            total = data.get("total") if isinstance(data, dict) else None
+            if not items or total is None or page * 100 >= int(total):
+                break
+    want = product.lower()
+    return [r for r in rows.values()
+            if not want or any(want in n.lower() for n in r.get("product_names") or [])]
+
+
+def euvd_vendor_advisories(rows: list[dict]) -> list[dict]:
+    """EUVD records grouped by the advisory they cite (their first non-index
+    reference, else the EUVD page), newest first: one vendor advisory is one
+    item to triage, however many CVEs it fixes. An advisory's time is its
+    newest record's, so CVEs added to an advisory later list it again."""
+    groups: dict[str, list[dict]] = {}
+    for r in rows:
+        ref = r.get("ref") or r["url"]
+        key = ref
+        if any(c.lower() in ref.lower() for c in r["cves"]):
+            # a page per CVE (WatchGuard's PSIRT, 29 of them on 2026-12-02):
+            # one item per host, product and day, linked to its first page
+            key = "|".join([urllib.parse.urlsplit(ref).netloc, (r.get("product_names") or ["?"])[0],
+                            (r.get("published") or "")[:10]])
+        groups.setdefault(key, []).append(r)
+    out = []
+    for rs in groups.values():
+        rs.sort(key=lambda r: (r.get("published") or "", r["id"]))
+        link = rs[0].get("ref") or rs[0]["url"]
+        cves = sorted({c for r in rs for c in r["cves"]})
+        scores = [float(r["score"]) for r in rs if r.get("score") not in (None, "")]
+        prods = list(dict.fromkeys(re.sub(r"^n/a\s+", "", n, flags=re.I)
+                                   for r in rs for n in r.get("product_names") or []))
+        out.append({"link": link, "vendor": rs[0].get("vendor") or "?", "cves": cves,
+                    "max_score": max(scores) if scores else None, "products": prods[:3],
+                    "published": max(r.get("published") or "" for r in rs),
+                    "exploited": any(r.get("exploited_since") for r in rs),
+                    "euvd": sorted(r["id"] for r in rs)})
+    return sorted(out, key=lambda a: a["published"], reverse=True)
+
+
+def euvd_vendor_title(a: dict) -> str:
+    cves = ", ".join(a["cves"][:4]) + (f" and {len(a['cves']) - 4} more" if len(a["cves"]) > 4 else "")
+    return (f"{a['vendor']}: {'; '.join(a['products']) or 'products unnamed'} · "
+            f"{len(a['cves'])} CVE(s) {cves or '(none)'}"
+            + (f" · max {a['max_score']}" if a["max_score"] is not None else "")
+            + (" · exploited (EUVD)" if a["exploited"] else ""))
+
+
+def euvd_vendor_feed(advisories: list[dict], count: int = 60) -> dict:
+    """`enisa-euvd vendor` in `feed`'s JSON shape, which the planner's probe
+    reads (v4.64). EUVD prints record times in UTC."""
+    # `count` tells the health check a quiet vendor's empty answer is a
+    # working query, not a broken listing
+    return {"source": "enisa-euvd", "count": min(len(advisories), count), "items": [
+        {"title": euvd_vendor_title(a), "link": a["link"],
+         "published": f"{a['published']}:00Z" if len(a["published"]) == 16 else a["published"]}
+        for a in advisories[:count]]}
 
 
 def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
@@ -5030,6 +5117,14 @@ def main(argv: list[str]) -> int:
     p_euvd_win.add_argument("--hours", type=float, default=24)
     p_euvd_win.add_argument("--min-score", type=float, default=9.0)
     p_euvd_win.add_argument("--json", action="store_true", help="the structured rows instead of one line each")
+    p_euvd_ven = euvd_sub.add_parser("vendor", help="a vendor's records of the last N days at any score, one "
+                                                    "line per advisory they cite (PSIRTs without a feed, v4.64)")
+    p_euvd_ven.add_argument("vendors", nargs="+", help="EUVD vendor names, each matched as a substring "
+                                                       "(VMware, Broadcom, Mitel, WatchGuard, Apple, checkpoint)")
+    p_euvd_ven.add_argument("--days", type=float, default=7)
+    p_euvd_ven.add_argument("--product", default="", help="only records whose product name contains this")
+    p_euvd_ven.add_argument("--min-score", type=float, default=0.0)
+    p_euvd_ven.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
 
     p_adobe = sub.add_parser("adobe", help="Adobe security bulletins, one line each, newest first "
                              "(date | APSB id | product | priority | CVEs | bulletin)")
@@ -5326,6 +5421,19 @@ def main(argv: list[str]) -> int:
                     json.dump(doc, sys.stdout, indent=1, ensure_ascii=False)
                 else:
                     sys.stdout.write("\n".join(euvd_lines(doc)))
+            elif args.euvd_cmd == "vendor":
+                advs = euvd_vendor_advisories(enisa_euvd_vendor(args.vendors, args.days, args.product,
+                                                                args.min_score))
+                if args.feed:
+                    json.dump(euvd_vendor_feed(advs), sys.stdout, indent=1, ensure_ascii=False)
+                else:
+                    sys.stdout.write("\n".join(
+                        [f"# EUVD {', '.join(args.vendors)}"
+                         + (f" ({args.product})" if args.product else "")
+                         + f", last {args.days:g} days: {len(advs)} advisory(ies), newest first "
+                           "(record time UTC | vendor: products · CVEs · max score | advisory). "
+                           "Cite the advisory, or https://euvd.enisa.europa.eu/vulnerability/<EUVD id>."]
+                        + [f"{a['published'] or '?'} | {euvd_vendor_title(a)} | {a['link']}" for a in advs]))
             sys.stdout.write("\n")
             return 0
         if args.cmd == "adobe":

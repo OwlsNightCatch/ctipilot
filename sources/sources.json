@@ -229,12 +229,20 @@
    ],
    "last_covered_in_brief": "2026-05-11",
    "last_successful_fetch": "2026-11-13",
-   "notes": "Apple platform security releases (iOS / iPadOS / macOS / Safari) \u2014 primary citation for ITW-exploited Apple 0-days (added 2026-05-08). 2026-05-08 audit: WebFetch returned dated entries iOS 26.4.2, 18.7.8, macOS Tahoe 26.4.1 (Apr 1-22 2026). | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch https://support.apple.com/en-us/100100 (listing) then webfetch the per-release support.apple.com/en-us/<id> URL for CVE detail. AVOID: No need for the bridge \u2014 WebFetch returns the dated listing fine. Note WebFetch's summariser may mangle a single per-release URL; take URLs from the listing verbatim.. | 2026-07-05 admiralty audit: A (HIGH->A) \u2014 Apple first-party PSIRT, authoritative for its own products; keep active. WebFetch summariser truncates the listing; use the bridge `url` to read the dated release table and take per-release /en-us/<id> URLs verbatim. | 2026-07-28: WebFetch returned a truncation notice; advisory table is client-side rendered. No demotion \u2014 transport/anti-bot block, not content death.",
+   "notes": "Apple platform security releases (iOS / iPadOS / macOS / Safari) \u2014 primary citation for ITW-exploited Apple 0-days (added 2026-05-08). 2026-05-08 audit: WebFetch returned dated entries iOS 26.4.2, 18.7.8, macOS Tahoe 26.4.1 (Apr 1-22 2026). | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch https://support.apple.com/en-us/100100 (listing) then webfetch the per-release support.apple.com/en-us/<id> URL for CVE detail. AVOID: No need for the bridge \u2014 WebFetch returns the dated listing fine. Note WebFetch's summariser may mangle a single per-release URL; take URLs from the listing verbatim.. | 2026-07-05 admiralty audit: A (HIGH->A) \u2014 Apple first-party PSIRT, authoritative for its own products; keep active. WebFetch summariser truncates the listing; use the bridge `url` to read the dated release table and take per-release /en-us/<id> URLs verbatim. | 2026-07-28: WebFetch returned a truncation notice; advisory table is client-side rendered. No demotion \u2014 transport/anti-bot block, not content death. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "Apple Security Advisories",
    "reliability": "A",
    "status": "active",
    "tier": "standard",
-   "url": "https://support.apple.com/en-us/100100"
+   "url": "https://support.apple.com/en-us/100100",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "Apple",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -515,13 +523,21 @@
     "en"
    ],
    "last_successful_fetch": "2026-09-23",
-   "notes": "Added 2026-08-05 as the ONE candidate source of this run. Check Point's own support/PSIRT advisory pages (sk articles) \u2014 the vendor primary for the Security Management / SmartConsole management-plane CVE stream this pipeline has covered four times in three weeks (CVE-2026-16232, CVE-2026-62144/-62145, CVE-2026-18574). Until now every Check Point entry had to lean on CERT-FR/BSI restatements because the vendor page was unreadable. FETCH \u2192 https://support.checkpoint.com/results/sk/<skid> is a Next.js SPA returning only a <title> to a direct GET. The full advisory body (symptoms, affected versions, conditions, mitigation, solution, dateCreated/lastModified) is served as JSON at https://support.checkpoint.com/_next/data/<buildId>/results/sk/<skid>.json \u2014 read <buildId> from the /_next/static/<buildId>/_buildManifest.js reference in the shell HTML (2026-08-05: qfIT1FE0sMobyOnl2MXEb; it rotates on every site deploy, so re-read it, never hardcode it). CITE the human /results/sk/<skid> URL; read the body from the data route. Candidate \u2014 promote to active after 3 contributing runs. | 2026-09-11: promoted candidate -> active per state-digest sources.promotion_due (3 contributing runs, most recent 2026-09-10T0410Z-intel), per Phase 0 allocation rule 4. | 2026-10-02 (2026-10-02T0404Z-intel): the record URL is a single SK (sk185222, 2026-08-01), not a listing, so it cannot discover new advisories; `url https://support.checkpoint.com/results/sk/<id>` returns the Next.js page whose __NEXT_DATA__ JSON carries lastModified and the full text. New SK ids come from Check Point's blog or CERT relays. | 2026-10-07 (main agent): source_health flagged needs-content-fix because extract and the direct transport returned nothing; repeated direct GETs of the SK page returned 504 after 30 s (a CDN gateway timeout) although one earlier GET returned the Next.js shell, and the reader served the page, so the cause is an upstream outage on support.checkpoint.com, not a recipe defect. Recipe unchanged; a 5xx never demotes. Re-probe on the next run. | 2026-10-13 (S1): the advisory text sits in the page __NEXT_DATA__ JSON (props.pageProps.data: title, symptoms, solution, dateCreated, lastModified); the record URL is a fixed SK page, not a listing, so new Check Point SKs need their sk ids from CERT feeds. | 2026-11-13 run: `url https://support.checkpoint.com/results/sk/<id>` returns HTML whose __NEXT_DATA__ JSON (props.pageProps.data) holds the full advisory text, versions, Jumbo takes, mitigation and dates; WebFetch and extract see an empty shell. | 2026-11-22 audit (2026-11-22T1407Z-audit): the 12:45 health snapshot's shell verdict ('request blocked') did not reproduce at about 15:15; the existing extract+direct path read sk185222 as relevant, so the block was a transient WAF response and the recipe stays. A health_cmd of `url --direct` on the SK page is worse (the probe strips the __NEXT_DATA__ script and judges a shell).",
+   "notes": "Added 2026-08-05 as the ONE candidate source of this run. Check Point's own support/PSIRT advisory pages (sk articles) \u2014 the vendor primary for the Security Management / SmartConsole management-plane CVE stream this pipeline has covered four times in three weeks (CVE-2026-16232, CVE-2026-62144/-62145, CVE-2026-18574). Until now every Check Point entry had to lean on CERT-FR/BSI restatements because the vendor page was unreadable. FETCH \u2192 https://support.checkpoint.com/results/sk/<skid> is a Next.js SPA returning only a <title> to a direct GET. The full advisory body (symptoms, affected versions, conditions, mitigation, solution, dateCreated/lastModified) is served as JSON at https://support.checkpoint.com/_next/data/<buildId>/results/sk/<skid>.json \u2014 read <buildId> from the /_next/static/<buildId>/_buildManifest.js reference in the shell HTML (2026-08-05: qfIT1FE0sMobyOnl2MXEb; it rotates on every site deploy, so re-read it, never hardcode it). CITE the human /results/sk/<skid> URL; read the body from the data route. Candidate \u2014 promote to active after 3 contributing runs. | 2026-09-11: promoted candidate -> active per state-digest sources.promotion_due (3 contributing runs, most recent 2026-09-10T0410Z-intel), per Phase 0 allocation rule 4. | 2026-10-02 (2026-10-02T0404Z-intel): the record URL is a single SK (sk185222, 2026-08-01), not a listing, so it cannot discover new advisories; `url https://support.checkpoint.com/results/sk/<id>` returns the Next.js page whose __NEXT_DATA__ JSON carries lastModified and the full text. New SK ids come from Check Point's blog or CERT relays. | 2026-10-07 (main agent): source_health flagged needs-content-fix because extract and the direct transport returned nothing; repeated direct GETs of the SK page returned 504 after 30 s (a CDN gateway timeout) although one earlier GET returned the Next.js shell, and the reader served the page, so the cause is an upstream outage on support.checkpoint.com, not a recipe defect. Recipe unchanged; a 5xx never demotes. Re-probe on the next run. | 2026-10-13 (S1): the advisory text sits in the page __NEXT_DATA__ JSON (props.pageProps.data: title, symptoms, solution, dateCreated, lastModified); the record URL is a fixed SK page, not a listing, so new Check Point SKs need their sk ids from CERT feeds. | 2026-11-13 run: `url https://support.checkpoint.com/results/sk/<id>` returns HTML whose __NEXT_DATA__ JSON (props.pageProps.data) holds the full advisory text, versions, Jumbo takes, mitigation and dates; WebFetch and extract see an empty shell. | 2026-11-22 audit (2026-11-22T1407Z-audit): the 12:45 health snapshot's shell verdict ('request blocked') did not reproduce at about 15:15; the existing extract+direct path read sk185222 as relevant, so the block was a transient WAF response and the recipe stays. A health_cmd of `url --direct` on the SK page is worse (the probe strips the __NEXT_DATA__ script and judges a shell). | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "Check Point Software Technologies",
    "reliability": "A",
    "rss_url": null,
    "status": "active",
    "tier": "standard",
-   "url": "https://support.checkpoint.com/results/sk/sk185222"
+   "url": "https://support.checkpoint.com/results/sk/sk185222",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "checkpoint",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -4278,13 +4294,21 @@
     "en"
    ],
    "last_successful_fetch": "2026-09-19",
-   "notes": "Added 2026-08-22 as this run's single new candidate, to close a discovery gap the run hit directly: TP-Link's Omada gateway line is a common SMB / branch-office / public-sector edge device across Europe, and its August 2026 advisory (pre-authentication OS command injection in the OpenVPN server, CVE-2026-19586) reached this pipeline only through BSI CERT-Bund with the vendor's own per-model firmware table unread \u2014 the first surfacing pass concluded the vendor advisory was unreachable and composed from NVD instead. FETCH (verified 2026-08-22): the advisory LANDING and SEARCH pages at omadanetworks.com are a JavaScript-only application that returns no content to any transport, but the PER-ADVISORY document path IS server-rendered and reads cleanly through `python3 tools/fetch_source.py url https://support.omadanetworks.com/us/document/<id>/` \u2014 e.g. document 132084 for the August 2026 multi-CVE advisory, which carries per-CVE CVSS 4.0 vectors, root-cause text, exploitation preconditions, the vendor's own workaround, and a 19-row per-model/per-hardware-version fixed-firmware table that the CVE records do not reproduce. REUSABLE RECIPE, worth generalising beyond this vendor: the reliable way to obtain the document id is the referencing national-CERT CSAF record's external-reference field \u2014 BSI CERT-Bund's WID-SEC JSON carried it directly (`fetch_source.py bsi-csaf WID-SEC-2026-2964`) \u2014 rather than trying to crawl the vendor's own single-page application. Candidate: promote to active after 3 contributing runs. | 2026-09-10 (S1): https://support.omadanetworks.com/us/security-advisory/ now 404s (Nuxt 'page404' response) \u2014 the URL appears to have moved or been retired. No replacement URL found this run; needs a canonical-URL probe on a future run before it can be demoted or fixed. | 2026-09-13 intel run (S1): URL still 404s (Nuxt page404); needs a canonical-URL probe. | 2026-09-14 intel run (S1): listing URL still 404s (Nuxt page404), 3rd consecutive failure. Canonical-URL probe performed: the URL redirects to https://www.tp-link.com/us/press/security-advisory/, but that page is a static policy/contact page with no advisory listing rendered server-side (JS-hydrated) \u2014 not a usable replacement. The listing endpoint itself appears genuinely retired; the working recipe remains the one already documented above (BSI CERT-Bund's WID-SEC CSAF external-reference field to obtain the per-advisory document id, then fetch support.omadanetworks.com/us/document/<id>/ directly) rather than crawling any top-level listing. Recommend a future run correct fetch_method/notes to route through that recipe by default instead of continuing to probe the dead listing URL every run. | 2026-09-15 intel run: fresh recipe (extract) tried; https://support.omadanetworks.com/us/security-advisory/ returns a live 200 but a site-rendered soft-404 (\"page can't be found\"), not a transport failure; the advisory listing has likely moved; WebSearch found no replacement URL. Recipe-fix candidate, not confirmed dead. | 2026-09-17 intel run (S1): listing URL https://support.omadanetworks.com/us/security-advisory/ still 404s. Probed the candidate replacement https://support.omadanetworks.com/en/bulletin/ directly (main-agent Phase 5 check) \u2014 it returns HTTP 200 but the extracted body is only the site's cookie-consent banner text, no advisory listing content (same JS-hydrated soft-404 class already logged on 2026-09-15), so NOT applied as a url fix. The standing working recipe (BSI CERT-Bund WID-SEC CSAF external-reference field \u2192 per-advisory support.omadanetworks.com/us/document/<id>/) remains the only confirmed-working path; recommend a future run switch fetch_method/url to route through that recipe by default rather than continuing to probe listing-page candidates. | 2026-09-18 intel run (S1): RECIPE FIX APPLIED. The listing page https://support.omadanetworks.com/en/bulletin/ is a JS-rendered SPA -- plain extract/url returns only the cookie-consent shell (matching the 2026-09-17 finding above), but `python3 tools/fetch_source.py jina https://support.omadanetworks.com/en/bulletin/` successfully hydrates it and returns the full dated bulletin list (newest as of this run: CVE-2026-84941, Omada Controller XXE via SAML IdP metadata parsing, dated 2026-09-10). url/fetch_method switched to this jina-based recipe; the BSI CERT-Bund CSAF external-reference recipe documented above remains a valid fallback for a specific advisory's per-model firmware table. | 2026-09-19 intel run (S1): the bare listing URL (without the query filter) returns only the site navigation shell via jina -- no bulletin content -- which explains the repeated 404/empty flags even after the 2026-09-18 fix. The filtered URL with ?bulletinsResourceTypeIdList=1111 is confirmed to return the actual dated bulletin list (titles, CVE ids, dates); url updated to this filtered path. Most recent bulletin as of this run: CVE-2026-84941 (Omada Controller XXE), dated 2026-09-10, outside this run's 26h window. | 2026-09-29: fetch_method jina -> bridge: source_health reads it relevant and current over the direct transport, so it no longer needs the metered reader. (2026-09-29 operator-directed setup review) | 2026-10-02 (2026-10-02T0404Z-intel): `extract` of the bulletin URL returns only a cookie banner; `python3 tools/fetch_source.py url \"https://support.omadanetworks.com/en/bulletin/?bulletinsResourceTypeIdList=1111\"` returns the server-rendered HTML with every bulletin link and its MM-DD-YYYY date (regex href=\"/en/bulletin/<id>/\" plus the date strings). | 2026-10-17 (2026-10-17T0256Z-intel): S1: the bridge url listing is server-rendered with /en/bulletin/<id>/ links and dates; extract reads each bulletin.",
+   "notes": "Added 2026-08-22 as this run's single new candidate, to close a discovery gap the run hit directly: TP-Link's Omada gateway line is a common SMB / branch-office / public-sector edge device across Europe, and its August 2026 advisory (pre-authentication OS command injection in the OpenVPN server, CVE-2026-19586) reached this pipeline only through BSI CERT-Bund with the vendor's own per-model firmware table unread \u2014 the first surfacing pass concluded the vendor advisory was unreachable and composed from NVD instead. FETCH (verified 2026-08-22): the advisory LANDING and SEARCH pages at omadanetworks.com are a JavaScript-only application that returns no content to any transport, but the PER-ADVISORY document path IS server-rendered and reads cleanly through `python3 tools/fetch_source.py url https://support.omadanetworks.com/us/document/<id>/` \u2014 e.g. document 132084 for the August 2026 multi-CVE advisory, which carries per-CVE CVSS 4.0 vectors, root-cause text, exploitation preconditions, the vendor's own workaround, and a 19-row per-model/per-hardware-version fixed-firmware table that the CVE records do not reproduce. REUSABLE RECIPE, worth generalising beyond this vendor: the reliable way to obtain the document id is the referencing national-CERT CSAF record's external-reference field \u2014 BSI CERT-Bund's WID-SEC JSON carried it directly (`fetch_source.py bsi-csaf WID-SEC-2026-2964`) \u2014 rather than trying to crawl the vendor's own single-page application. Candidate: promote to active after 3 contributing runs. | 2026-09-10 (S1): https://support.omadanetworks.com/us/security-advisory/ now 404s (Nuxt 'page404' response) \u2014 the URL appears to have moved or been retired. No replacement URL found this run; needs a canonical-URL probe on a future run before it can be demoted or fixed. | 2026-09-13 intel run (S1): URL still 404s (Nuxt page404); needs a canonical-URL probe. | 2026-09-14 intel run (S1): listing URL still 404s (Nuxt page404), 3rd consecutive failure. Canonical-URL probe performed: the URL redirects to https://www.tp-link.com/us/press/security-advisory/, but that page is a static policy/contact page with no advisory listing rendered server-side (JS-hydrated) \u2014 not a usable replacement. The listing endpoint itself appears genuinely retired; the working recipe remains the one already documented above (BSI CERT-Bund's WID-SEC CSAF external-reference field to obtain the per-advisory document id, then fetch support.omadanetworks.com/us/document/<id>/ directly) rather than crawling any top-level listing. Recommend a future run correct fetch_method/notes to route through that recipe by default instead of continuing to probe the dead listing URL every run. | 2026-09-15 intel run: fresh recipe (extract) tried; https://support.omadanetworks.com/us/security-advisory/ returns a live 200 but a site-rendered soft-404 (\"page can't be found\"), not a transport failure; the advisory listing has likely moved; WebSearch found no replacement URL. Recipe-fix candidate, not confirmed dead. | 2026-09-17 intel run (S1): listing URL https://support.omadanetworks.com/us/security-advisory/ still 404s. Probed the candidate replacement https://support.omadanetworks.com/en/bulletin/ directly (main-agent Phase 5 check) \u2014 it returns HTTP 200 but the extracted body is only the site's cookie-consent banner text, no advisory listing content (same JS-hydrated soft-404 class already logged on 2026-09-15), so NOT applied as a url fix. The standing working recipe (BSI CERT-Bund WID-SEC CSAF external-reference field \u2192 per-advisory support.omadanetworks.com/us/document/<id>/) remains the only confirmed-working path; recommend a future run switch fetch_method/url to route through that recipe by default rather than continuing to probe listing-page candidates. | 2026-09-18 intel run (S1): RECIPE FIX APPLIED. The listing page https://support.omadanetworks.com/en/bulletin/ is a JS-rendered SPA -- plain extract/url returns only the cookie-consent shell (matching the 2026-09-17 finding above), but `python3 tools/fetch_source.py jina https://support.omadanetworks.com/en/bulletin/` successfully hydrates it and returns the full dated bulletin list (newest as of this run: CVE-2026-84941, Omada Controller XXE via SAML IdP metadata parsing, dated 2026-09-10). url/fetch_method switched to this jina-based recipe; the BSI CERT-Bund CSAF external-reference recipe documented above remains a valid fallback for a specific advisory's per-model firmware table. | 2026-09-19 intel run (S1): the bare listing URL (without the query filter) returns only the site navigation shell via jina -- no bulletin content -- which explains the repeated 404/empty flags even after the 2026-09-18 fix. The filtered URL with ?bulletinsResourceTypeIdList=1111 is confirmed to return the actual dated bulletin list (titles, CVE ids, dates); url updated to this filtered path. Most recent bulletin as of this run: CVE-2026-84941 (Omada Controller XXE), dated 2026-09-10, outside this run's 26h window. | 2026-09-29: fetch_method jina -> bridge: source_health reads it relevant and current over the direct transport, so it no longer needs the metered reader. (2026-09-29 operator-directed setup review) | 2026-10-02 (2026-10-02T0404Z-intel): `extract` of the bulletin URL returns only a cookie banner; `python3 tools/fetch_source.py url \"https://support.omadanetworks.com/en/bulletin/?bulletinsResourceTypeIdList=1111\"` returns the server-rendered HTML with every bulletin link and its MM-DD-YYYY date (regex href=\"/en/bulletin/<id>/\" plus the date strings). | 2026-10-17 (2026-10-17T0256Z-intel): S1: the bridge url listing is server-rendered with /en/bulletin/<id>/ links and dates; extract reads each bulletin. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "TP-Link / Omada Networks PSIRT",
    "reliability": "A",
    "rss_url": null,
    "status": "candidate",
    "tier": "standard",
-   "url": "https://support.omadanetworks.com/en/bulletin/?bulletinsResourceTypeIdList=1111"
+   "url": "https://support.omadanetworks.com/en/bulletin/?bulletinsResourceTypeIdList=1111",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "TP-Link",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -5025,12 +5049,20 @@
     "en"
    ],
    "last_successful_fetch": "2026-11-05",
-   "notes": "Added 2026-10-02: first-party per-CVE advisories with product-status tables and an exploitation-status line for Firebox/Fireware, WatchGuard AP, AuthPoint and Dimension; the store has no entry for the 2026-09-28/29 release. RECIPE: no RSS (feed guesses returned 403); the listing and per-CVE pages read cleanly with `extract` (verified 2026-10-02). (2026-10-02T0404Z-intel) | 2026-10-18 (S1): `extract` of the listing carries no dates; read each advisory page for its date. | 2026-11-22: the per-CVE detail pages on www.watchguard.com return 404 on every transport; the working detail host is https://psirt.watchguard.com/CVE-<id>.",
+   "notes": "Added 2026-10-02: first-party per-CVE advisories with product-status tables and an exploitation-status line for Firebox/Fireware, WatchGuard AP, AuthPoint and Dimension; the store has no entry for the 2026-09-28/29 release. RECIPE: no RSS (feed guesses returned 403); the listing and per-CVE pages read cleanly with `extract` (verified 2026-10-02). (2026-10-02T0404Z-intel) | 2026-10-18 (S1): `extract` of the listing carries no dates; read each advisory page for its date. | 2026-11-22: the per-CVE detail pages on www.watchguard.com return 404 on every transport; the working detail host is https://psirt.watchguard.com/CVE-<id>. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "WatchGuard PSIRT",
    "reliability": "A",
    "status": "active",
    "tier": "standard",
-   "url": "https://psirt.watchguard.com/"
+   "url": "https://psirt.watchguard.com/",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "WatchGuard",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -5045,12 +5077,21 @@
     "en"
    ],
    "last_successful_fetch": "2026-10-02",
-   "notes": "Added 2026-10-02: first-party advisory table and per-release security-fix lists for Zimbra Collaboration, a repeatedly exploited groupware product run by public bodies (cited in this run's Zimbra update). RECIPE: `extract <wiki URL>` (verified 2026-10-02); the page names an advisory feed https://wiki.zimbra.com/security-advisory-feed.php (no details). (2026-10-02T0404Z-intel) | 2026-10-17 (2026-10-17T0256Z-intel): S1: extract reads the wiki directly; its date metadata is 2015, ignore it. | 2026-10-22 (S1): HTTP 502 Bad Gateway on every transport on 2026-10-22; probably a transient wiki outage, keep the record in rotation. | 2026-10-23 (main): 503 Scheduled Maintenance page served by wiki.zimbra.com on 2026-10-23 (planned upgrade, after the 502 of 2026-10-22); keep in rotation and re-test next fire. | 2026-10-25 (S1): the 503 maintenance page is gone; `extract https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories` returns the full page, but the table's dates are not exposed in extracted form. | 2026-11-07 run 2026-11-07T0256Z-intel: the wiki table is undated; `feed https://blog.zimbra.com/feed/` gives release dates (10.1.21 = 2026-09-24, nothing newer at this sweep).",
+   "notes": "Added 2026-10-02: first-party advisory table and per-release security-fix lists for Zimbra Collaboration, a repeatedly exploited groupware product run by public bodies (cited in this run's Zimbra update). RECIPE: `extract <wiki URL>` (verified 2026-10-02); the page names an advisory feed https://wiki.zimbra.com/security-advisory-feed.php (no details). (2026-10-02T0404Z-intel) | 2026-10-17 (2026-10-17T0256Z-intel): S1: extract reads the wiki directly; its date metadata is 2015, ignore it. | 2026-10-22 (S1): HTTP 502 Bad Gateway on every transport on 2026-10-22; probably a transient wiki outage, keep the record in rotation. | 2026-10-23 (main): 503 Scheduled Maintenance page served by wiki.zimbra.com on 2026-10-23 (planned upgrade, after the 502 of 2026-10-22); keep in rotation and re-test next fire. | 2026-10-25 (S1): the 503 maintenance page is gone; `extract https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories` returns the full page, but the table's dates are not exposed in extracted form. | 2026-11-07 run 2026-11-07T0256Z-intel: the wiki table is undated; `feed https://blog.zimbra.com/feed/` gives release dates (10.1.21 = 2026-09-24, nothing newer at this sweep). | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "Zimbra Security Advisories and Releases wiki",
    "reliability": "A",
    "status": "candidate",
    "tier": "standard",
-   "url": "https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories"
+   "url": "https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "Zimbra",
+    "Synacor",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -5497,12 +5538,20 @@
     "en"
    ],
    "last_successful_fetch": "2026-12-02",
-   "notes": "Added 2026-10-09 (2026-10-09T0255Z-intel): S1 candidate: first-party signed advisories for ClearPass, AOS-S, AOS-CX and the wider Aruba line (37 CVEs on 2026-10-06 alone); `url --direct` returns the full text; discovery so far only through CERT-FR and the listing URL was not located. | 2026-10-18 (S1): only a single advisory URL was readable and no listing route was found; ask for the advisory id when one is known. | 2026-10-22 (S1): recipe: `fetch_source.py url --direct https://csaf.arubanetworking.hpe.com/2026/` returns an Apache directory index of dated hpe_networking_-_hpesbnwNNNNN.txt files; enumerate ids from it and read each .txt with `url --direct`. | 2026-10-23 (S1): recipe: the support.hpe.com docDisplay page is a JS shell (only the jina reader reads it); the CSAF JSON at csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnwNNNNN.json reads over `url --direct` and carries every CVE with CVSS vector and fixed versions. HPESBNW05162 (72 CVEs, AOS-8/AOS-10) read this way on 2026-10-22. | 2026-10-28 (S1): https://csaf.arubanetworking.hpe.com/changes.csv (read with `url --direct`) lists every CSAF file with its release timestamp, so new bulletins can be enumerated without guessing ids.",
+   "notes": "Added 2026-10-09 (2026-10-09T0255Z-intel): S1 candidate: first-party signed advisories for ClearPass, AOS-S, AOS-CX and the wider Aruba line (37 CVEs on 2026-10-06 alone); `url --direct` returns the full text; discovery so far only through CERT-FR and the listing URL was not located. | 2026-10-18 (S1): only a single advisory URL was readable and no listing route was found; ask for the advisory id when one is known. | 2026-10-22 (S1): recipe: `fetch_source.py url --direct https://csaf.arubanetworking.hpe.com/2026/` returns an Apache directory index of dated hpe_networking_-_hpesbnwNNNNN.txt files; enumerate ids from it and read each .txt with `url --direct`. | 2026-10-23 (S1): recipe: the support.hpe.com docDisplay page is a JS shell (only the jina reader reads it); the CSAF JSON at csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnwNNNNN.json reads over `url --direct` and carries every CVE with CVSS vector and fixed versions. HPESBNW05162 (72 CVEs, AOS-8/AOS-10) read this way on 2026-10-22. | 2026-10-28 (S1): https://csaf.arubanetworking.hpe.com/changes.csv (read with `url --direct`) lists every CSAF file with its release timestamp, so new bulletins can be enumerated without guessing ids. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "HPE Networking (Aruba) Product Security Advisories (CSAF text)",
    "reliability": "A",
    "status": "active",
    "tier": "standard",
-   "url": "https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05158.txt"
+   "url": "https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05158.txt",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "HPE",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -6346,12 +6395,20 @@
     "en"
    ],
    "last_successful_fetch": "2026-10-27",
-   "notes": "Added 2026-10-27 (S1): first-party advisories for NetModule NRSW (Bern-headquartered, mass-transit routers), macmon NAC and Hirschmann HiOS switches; the listing (PSIRT-2 to PSIRT-10, dated, with PDF links) is server-rendered and reads with `extract`, and the advisory PDFs read with `pdf <URL>`. PSIRT-10 (2026-10-22, PHP2Shell in NRSW and macmon, no NRSW fix) was on no slice source. Candidate: promote to active after 3 contributing runs. | 2026-11-08 run 2026-11-08T0256Z-intel: `extract https://www.belden.com/security` was served through the metered jina reader (credit spent); the page lists advisories in a dated table; a direct transport that avoids the reader is untested. | 2026-11-12 (2026-11-12T0255Z-intel): `url --direct https://www.belden.com/security` returns HTTP 403; only the metered reader read it, and the pool is dead. Candidate stays; not promoted. | 2026-11-14: https://www.belden.com/security answered 403 on extract, WebFetch and the reader; the jina pool is exhausted (HTTP 402). 403 never demotes; candidate stays in rotation. | 2026-11-19 (S1, 2026-11-19T0355Z-intel): the HTML listing is still 403 on every transport and the reader pool is dead (402); advisory PDFs on assets.belden.com read through `fetch_source.py pdf <URL>`, discovery through WebSearch; newest advisory seen PSIRT-6 of 2026-09-09, none inside the lookback. | 2026-11-23 run (2026-11-23T0355Z-intel): extract now returns the advisory table (served through the reader rung); newest PSIRT-9 is 2026-10-28, nothing in the window. | 2026-11-24 intel fire (v4.25): served through the jina reader only; nothing inside the window.",
+   "notes": "Added 2026-10-27 (S1): first-party advisories for NetModule NRSW (Bern-headquartered, mass-transit routers), macmon NAC and Hirschmann HiOS switches; the listing (PSIRT-2 to PSIRT-10, dated, with PDF links) is server-rendered and reads with `extract`, and the advisory PDFs read with `pdf <URL>`. PSIRT-10 (2026-10-22, PHP2Shell in NRSW and macmon, no NRSW fix) was on no slice source. Candidate: promote to active after 3 contributing runs. | 2026-11-08 run 2026-11-08T0256Z-intel: `extract https://www.belden.com/security` was served through the metered jina reader (credit spent); the page lists advisories in a dated table; a direct transport that avoids the reader is untested. | 2026-11-12 (2026-11-12T0255Z-intel): `url --direct https://www.belden.com/security` returns HTTP 403; only the metered reader read it, and the pool is dead. Candidate stays; not promoted. | 2026-11-14: https://www.belden.com/security answered 403 on extract, WebFetch and the reader; the jina pool is exhausted (HTTP 402). 403 never demotes; candidate stays in rotation. | 2026-11-19 (S1, 2026-11-19T0355Z-intel): the HTML listing is still 403 on every transport and the reader pool is dead (402); advisory PDFs on assets.belden.com read through `fetch_source.py pdf <URL>`, discovery through WebSearch; newest advisory seen PSIRT-6 of 2026-09-09, none inside the lookback. | 2026-11-23 run (2026-11-23T0355Z-intel): extract now returns the advisory table (served through the reader rung); newest PSIRT-9 is 2026-10-28, nothing in the window. | 2026-11-24 intel fire (v4.25): served through the jina reader only; nothing inside the window. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "Belden PSIRT",
    "reliability": "A",
    "status": "candidate",
    "tier": "standard",
-   "url": "https://www.belden.com/security"
+   "url": "https://www.belden.com/security",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "Belden",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -6781,12 +6838,20 @@
     "en"
    ],
    "last_successful_fetch": "2026-11-26",
-   "notes": "Added 2026-11-05 (S1): first-party, dated per-CVE security section for the Swiss mail-encryption gateway (NCSC.ch is the CNA); it carried the 15.1.1 CVEs with affected and fixed versions the day they shipped and reads with extract. The page lists scores in a shared description, so take scores and vectors from the CNA text via the ENISA EUVD pages. Candidate: promote to active after 3 contributing runs.",
+   "notes": "Added 2026-11-05 (S1): first-party, dated per-CVE security section for the Swiss mail-encryption gateway (NCSC.ch is the CNA); it carried the 15.1.1 CVEs with affected and fixed versions the day they shipped and reads with extract. The page lists scores in a shared description, so take scores and vectors from the CNA text via the ENISA EUVD pages. Candidate: promote to active after 3 contributing runs. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "SEPPmail GmbH (Gateway documentation revision history)",
    "reliability": "A",
    "status": "candidate",
    "tier": "standard",
-   "url": "https://docs.seppmail.com/en/20_revision-history.html"
+   "url": "https://docs.seppmail.com/en/20_revision-history.html",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "SEPPmail",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -6949,12 +7014,22 @@
     "en"
    ],
    "last_successful_fetch": "2026-11-08",
-   "notes": "2026-11-08 run 2026-11-08T0256Z-intel: added as candidate. Monthly first-party Android and Pixel bulletin (2026-11-01 edition published 2026-11-02, revised 2026-11-06) with the critical Framework flaws and the limited-exploitation flag; reads cleanly with `extract`; no Android record existed. | 2026-12-02 (platform review, v4.40, retro 2026-12-02T1507Z-intel R5): url re-pinned from the November 2026 bulletin to the bulletin overview, whose table lists each monthly bulletin with its published date and patch levels (reads cleanly with extract). Read the overview for the newest month, then extract that bulletin. No feed exists (feeds/ path 404), and the source.android.com sitemaps time out or answer 500.",
+   "notes": "2026-11-08 run 2026-11-08T0256Z-intel: added as candidate. Monthly first-party Android and Pixel bulletin (2026-11-01 edition published 2026-11-02, revised 2026-11-06) with the critical Framework flaws and the limited-exploitation flag; reads cleanly with `extract`; no Android record existed. | 2026-12-02 (platform review, v4.40, retro 2026-12-02T1507Z-intel R5): url re-pinned from the November 2026 bulletin to the bulletin overview, whose table lists each monthly bulletin with its published date and patch levels (reads cleanly with extract). Read the overview for the newest month, then extract that bulletin. No feed exists (feeds/ path 404), and the source.android.com sitemaps time out or answer 500. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "Android Open Source Project, Android Security Bulletin",
    "reliability": "A",
    "status": "active",
    "tier": "standard",
-   "url": "https://source.android.com/docs/security/bulletin/asb-overview"
+   "url": "https://source.android.com/docs/security/bulletin/asb-overview",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "Google",
+    "--product",
+    "Android",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -7200,12 +7275,20 @@
     "en"
    ],
    "last_successful_fetch": "2026-11-12",
-   "notes": "Added 2026-11-12 (S1): the Plone security team announces fixes and pre-announcements on community.plone.org (the 2026-11-10 hotfix and the 2026-11-02 pre-announcement); `extract` reads the posts and the five GitHub advisories they link. Candidate for the CMS sweep; promote to active after 3 contributing runs.",
+   "notes": "Added 2026-11-12 (S1): the Plone security team announces fixes and pre-announcements on community.plone.org (the 2026-11-10 hotfix and the 2026-11-02 pre-announcement); `extract` reads the posts and the five GitHub advisories they link. Candidate for the CMS sweep; promote to active after 3 contributing runs. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "Plone community security announcements",
    "reliability": "A",
    "status": "candidate",
    "tier": "standard",
-   "url": "https://community.plone.org/t/plone-security-hotfix-20261110/23313"
+   "url": "https://community.plone.org/t/plone-security-hotfix-20261110/23313",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "plone",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -7531,7 +7614,15 @@
    "status": "active",
    "tier": "standard",
    "url": "https://www.mitel.com/support/security-advisories",
-   "notes": "Mitel PSIRT advisories (MISA-2026-0012 on MiCollab AWV, CVSS 10.0 unauthenticated command injection, drove the 2026-11-18 entry); `extract https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-NNNN` reads each advisory, no feed found, and the patch articles sit behind a customer login. Added as a candidate; promote after three contributing runs. | 2026-11-19: promoted to active after three contributing runs (state digest promotion_due)."
+   "notes": "Mitel PSIRT advisories (MISA-2026-0012 on MiCollab AWV, CVSS 10.0 unauthenticated command injection, drove the 2026-11-18 entry); `extract https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-NNNN` reads each advisory, no feed found, and the patch articles sit behind a customer login. Added as a candidate; promote after three contributing runs. | 2026-11-19: promoted to active after three contributing runs (state digest promotion_due). | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "Mitel",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -7620,12 +7711,21 @@
     "en"
    ],
    "last_successful_fetch": "2026-11-20",
-   "notes": "2026-11-20 added as a candidate: Broadcom VMSA pages (support.broadcom.com SecurityAdvisories) and the Q&A READMEs in github.com/vmware/vcf-security-and-compliance-guidelines (security-advisories/vmsa-YYYY-NNNN/README.md) read cleanly with `extract`; no VMware PSIRT record existed although vCenter is a hypervisor management plane (VMSA-2026-0009 entry). Listing page still to be pinned. Read with `fetch_source.py extract <URL>`. | 2026-11-20: github.com is refused by the container egress (403), so the record points at the VMSA-2026-0009 advisory page that `extract` reads; pin the advisory listing and update the id as new VMSAs ship.",
+   "notes": "2026-11-20 added as a candidate: Broadcom VMSA pages (support.broadcom.com SecurityAdvisories) and the Q&A READMEs in github.com/vmware/vcf-security-and-compliance-guidelines (security-advisories/vmsa-YYYY-NNNN/README.md) read cleanly with `extract`; no VMware PSIRT record existed although vCenter is a hypervisor management plane (VMSA-2026-0009 entry). Listing page still to be pinned. Read with `fetch_source.py extract <URL>`. | 2026-11-20: github.com is refused by the container egress (403), so the record points at the VMSA-2026-0009 advisory page that `extract` reads; pin the advisory listing and update the id as new VMSAs ship. | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "Broadcom VMware Security Advisories (VMSA) and the vmware/vcf-security-and-compliance-guidelines repository",
    "reliability": "A",
    "status": "active",
    "tier": "standard",
-   "url": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495"
+   "url": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "VMware",
+    "Broadcom",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -8045,13 +8145,21 @@
     "en"
    ],
    "last_successful_fetch": "2026-11-28",
-   "notes": "Added 2026-11-28 (S1): first-party advisory RVNC-2026-001 for remote-access software; `extract` falls through to the jina reader for this host, so the record keeps fetch_method jina until a direct transport reads it. Cited by the 2026-11-28 RealVNC entry. Candidate: promote to active after 3 contributing runs. | 2026-12-02 fetch_method jina to bridge: read the url with `fetch_source.py extract`, which the health check reads over the direct transport (extract+direct) while the jina key pool is out of balance",
+   "notes": "Added 2026-11-28 (S1): first-party advisory RVNC-2026-001 for remote-access software; `extract` falls through to the jina reader for this host, so the record keeps fetch_method jina until a direct transport reads it. Cited by the 2026-11-28 RealVNC entry. Candidate: promote to active after 3 contributing runs. | 2026-12-02 fetch_method jina to bridge: read the url with `fetch_source.py extract`, which the health check reads over the direct transport (extract+direct) while the jina key pool is out of balance | 2026-12-03 2026-12-03 (platform review, v4.65): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "RealVNC Help Center security advisories",
    "reliability": "A",
    "rss_url": null,
    "status": "candidate",
    "tier": "standard",
-   "url": "https://help.realvnc.com/hc/en-us/articles/40824627217949-Security-Advisory-UDP-based-connection-vulnerability"
+   "url": "https://help.realvnc.com/hc/en-us/articles/40824627217949-Security-Advisory-UDP-based-connection-vulnerability",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "RealVNC",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [

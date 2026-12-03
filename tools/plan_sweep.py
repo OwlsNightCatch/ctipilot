@@ -156,6 +156,9 @@ FEED_LISTINGS = {
     # deployment's --country and --feed: the global list is about a hundred
     # claims a day
     "ransomware-live": None,
+    # v4.64: a feedless PSIRT through its EUVD records, only through a
+    # health_cmd that names the vendor (`enisa-euvd vendor VMware … --feed`)
+    "enisa-euvd": None,
 }
 
 

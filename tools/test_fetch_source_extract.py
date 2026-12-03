@@ -766,6 +766,28 @@ def test_api_listings_print_feed_items_for_the_probe():
     rl = fs.rl_feed(claims, 5)
     assert rl["items"] == [{"title": "Inception claims Example AG (CH, Healthcare)",
                             "link": "https://www.ransomware.live/id/x", "published": "2026-12-02T23:51:00Z"}], rl
+    # v4.64: a feedless PSIRT's EUVD records, one item per advisory they cite
+    def rec(i, cve, score, ref, when, product="vCenter Server", vendor="VMware", exploited=""):
+        return {"id": i, "cves": [cve], "score": score, "vendor": vendor, "product_names": [f"n/a {product}"],
+                "published": when, "exploited_since": exploited, "ref": ref,
+                "url": f"https://euvd.enisa.europa.eu/vulnerability/{i}"}
+    adv = "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/1"
+    advs = fs.euvd_vendor_advisories([
+        rec("EUVD-1", "CVE-2026-2", 9.8, adv, "2026-11-26T10:08"),
+        rec("EUVD-2", "CVE-2026-1", 7.5, adv, "2026-11-26T10:09", product="ESX", exploited="2026-11-27"),
+        rec("EUVD-3", "CVE-2026-3", None, "", "2026-11-25T06:50", product="SiteMinder", vendor="Broadcom")])
+    assert [a["link"] for a in advs] == [adv, "https://euvd.enisa.europa.eu/vulnerability/EUVD-3"], advs
+    assert advs[0]["cves"] == ["CVE-2026-1", "CVE-2026-2"] and advs[0]["products"] == ["vCenter Server", "ESX"]
+    feed = fs.euvd_vendor_feed(advs)
+    assert feed["items"][0] == {"title": "VMware: vCenter Server; ESX · 2 CVE(s) CVE-2026-1, CVE-2026-2 · max 9.8 "
+                                         "· exploited (EUVD)", "link": adv, "published": "2026-11-26T10:09:00Z"}, feed
+    assert feed["items"][1]["title"] == "Broadcom: SiteMinder · 1 CVE(s) CVE-2026-3", feed
+    # a page per CVE groups by host, product and day
+    per = fs.euvd_vendor_advisories([
+        rec(f"EUVD-{n}", f"CVE-2026-{n}", 8.5, f"https://psirt.example/CVE-2026-{n}", f"2026-12-02T16:2{n}",
+            product="Endpoint Security", vendor="WatchGuard") for n in (4, 5, 6)])
+    assert len(per) == 1 and per[0]["link"] == "https://psirt.example/CVE-2026-4", per
+    assert per[0]["cves"] == ["CVE-2026-4", "CVE-2026-5", "CVE-2026-6"], per
 
 
 def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
