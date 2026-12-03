@@ -3616,6 +3616,45 @@ def check_actions_discipline(run_entries: list[dict], run: dict[str, Any] | None
            "no padded list, no generic-advice phrase, no verbatim duplicate")
 
 
+LABELLED_LINES_FROM = (4, 64)
+_LABEL_ORDER = ("Exposure", "Detection", "Triage", "Defender takeaway")
+_LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*", re.M)
+
+
+def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
+                         run: dict[str, Any] | None) -> None:
+    """The actionability contract (cti-run.md Phase 4): every entry closes
+    with `**Defender takeaway:**`, and the labelled lines it carries stand in
+    the fixed order Exposure, Detection, Triage, Defender takeaway, each once.
+    A new entry without the takeaway FAILs. An entry this fire updated WARNs,
+    since the supersession sweep brings an older entry to the contract. The
+    other three labels stay source-dependent, so their absence is the
+    verifier's call (F8), never the gate's."""
+    v = _prompt_version_tuple((run or {}).get("prompt_version"))
+    if v is None or v < LABELLED_LINES_FROM:
+        ok("labelled-lines", "pre-v4.64 run, labelled-line gate not yet in force (informational)")
+        return
+    bad = 0
+    for e in run_entries:
+        main, _ = cm.split_update_sections(e.get("body") or "")
+        seq = _LABEL_LINE_RE.findall(main)
+        if "Defender takeaway" not in seq:
+            bad += 1
+            msg = (f"{e['id']}: no `**Defender takeaway:**` paragraph in the main analysis, "
+                   "the decision that changes is required on every entry "
+                   "(cti-run.md Phase 4 § The actionability contract)")
+            (fail if e["id"] in new_ids else warn)("labelled-lines", msg)
+        if seq != sorted(seq, key=_LABEL_ORDER.index) or len(seq) != len(set(seq)):
+            bad += 1
+            warn("labelled-lines",
+                 f"{e['id']}: labelled lines {seq} out of the contract order "
+                 "(Exposure, Detection, Triage, Defender takeaway) or repeated, "
+                 "one paragraph each, in that order")
+    if not bad:
+        ok("labelled-lines", f"{len(run_entries)} entr{'y' if len(run_entries) == 1 else 'ies'} "
+                             "carry the Defender takeaway, labels in contract order")
+
+
 def check_closed_sources(run_entries: list[dict], profile: dict[str, Any] | None) -> None:
     """closed_sources[] traceability hygiene. There is NO TLP gate: this
     pipeline never filters on TLP or a public/private flag — every file under
@@ -5858,6 +5897,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== action-item discipline (do-now bar) ==")
     check_actions_discipline(run_entries, run)
+
+    print("\n== labelled lines (actionability contract) ==")
+    check_labelled_lines(run_entries, {e["id"] for e in new_entries}, run)
 
     profile = _load_org_profile()
     if profile is None and (ROOT / "config" / "org-profile.yaml").is_file():

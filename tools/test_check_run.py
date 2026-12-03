@@ -618,5 +618,26 @@ def test_changelog_fields_names_only_what_moved():
         _sh.rmtree(root, ignore_errors=True)
 
 
+def test_labelled_lines_takeaway_and_order():
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        ok = "Narr.\n\n**Exposure:** x\n\n**Detection:** y\n\n**Defender takeaway:** z\n"
+        swapped = "Narr.\n\n**Defender takeaway:** z\n\n**Detection:** y\n"
+        none = "Narr.\n\n**Detection:** y\n"
+        late = "Narr.\n\n## Update — 2026-12-04T04:00:00Z\n\n**Defender takeaway:** z\n"
+        es = [{"id": "a", "body": ok}, {"id": "b", "body": swapped},
+              {"id": "c", "body": none}, {"id": "d", "body": none}, {"id": "e", "body": late}]
+        cr.check_labelled_lines(es, {"a", "b", "c", "e"}, {"prompt_version": "4.64"})
+        assert len(cr.FAILS) == 2 and any("c: no" in f for f in cr.FAILS), cr.FAILS
+        assert any("e: no" in f for f in cr.FAILS), cr.FAILS
+        assert len(cr.WARNS) == 2 and any("b: labelled lines" in w for w in cr.WARNS) \
+            and any("d: no" in w for w in cr.WARNS), cr.WARNS
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_labelled_lines(es, {"c"}, {"prompt_version": "4.63"})
+        assert not cr.FAILS and not cr.WARNS, (cr.FAILS, cr.WARNS)
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 if __name__ == "__main__":
     sys.exit(main())
