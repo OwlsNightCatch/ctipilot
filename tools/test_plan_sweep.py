@@ -328,5 +328,34 @@ def main() -> int:
     return 1 if failed else 0
 
 
+def test_a_wordpress_feed_that_stops_short_is_paged_back_to_the_lookback():
+    from datetime import timedelta
+    pages = {
+        "https://wp.example/feed/": [("a", NOW - timedelta(hours=2)), ("b", NOW - timedelta(hours=6))],
+        "https://wp.example/feed/?paged=2": [("c", NOW - timedelta(hours=12)), ("d", NOW - timedelta(hours=30))],
+        "https://wp.example/feed/?paged=3": [("e", NOW - timedelta(hours=40))],
+        "https://same.example/feed/": [("x", NOW - timedelta(hours=1)), ("y", NOW - timedelta(hours=3))],
+        "https://same.example/feed/?paged=2": [("x", NOW - timedelta(hours=1)), ("y", NOW - timedelta(hours=3))],
+    }
+    asked = []
+    def fake(argv):
+        asked.append(argv[1])
+        return {"items": [{"title": t, "link": f"{argv[1]}#{t}".replace("?paged=2", "").replace("?paged=3", ""),
+                           "published": ts.strftime("%Y-%m-%dT%H:%M:%SZ")} for t, ts in pages.get(argv[1], [])]}
+    saved = ps.probe_feed
+    ps.probe_feed = fake
+    try:
+        res = ps.probe_deep(["feed", "https://wp.example/feed/", "60"], NOW - timedelta(hours=24))
+        assert [i["title"] for i in res["items"]] == ["a", "b", "c", "d"] and res["paged"] == 2, res
+        assert "https://wp.example/feed/?paged=3" not in asked, "page 2 reached back, so page 3 is never read"
+        same = ps.probe_deep(["feed", "https://same.example/feed/", "60"], NOW - timedelta(hours=24))
+        assert len(same["items"]) == 2 and "paged" not in same, "a feed that ignores paged adds nothing"
+        asked.clear()
+        ps.probe_deep(["feed", "https://plain.example/rss.xml", "60"], NOW - timedelta(hours=24))
+        assert asked == ["https://plain.example/rss.xml"], "only WordPress-style feeds are paged"
+    finally:
+        ps.probe_feed = saved
+
+
 if __name__ == "__main__":
     sys.exit(main())

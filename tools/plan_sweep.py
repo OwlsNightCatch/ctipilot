@@ -207,6 +207,36 @@ def probe_feed(feed_url: str | list, timeout: int = 45) -> dict:
         return {"error": "unparseable feed output"}
 
 
+_WP_FEED_RE = re.compile(r"/feed/?(?:\?|$)")
+
+
+def probe_deep(argv: list, since: datetime, max_pages: int = 4) -> dict:
+    """`probe_feed`, and where a WordPress feed (`…/feed/`) stops short of the
+    lookback start, its `?paged=2…` pages until one reaches back (v4.56). On
+    the 2026-12-02 23:29Z fire SecurityWeek's and Help Net Security's feeds
+    held ten items each, about eight hours, so both probes came back partial
+    and the agent was told to read the listing by hand."""
+    res = probe_feed(argv)
+    if argv[0] != "feed" or "error" in res or not _WP_FEED_RE.search(str(argv[1])):
+        return res
+    items = list(res.get("items") or [])
+    seen = {i.get("link") for i in items}
+    for page in range(2, max_pages + 1):
+        dates = [d for d in (_parse_date(i.get("published", "")) for i in items) if d is not None]
+        if len(items) < 2 or not dates or min(dates) <= since:
+            break
+        url = str(argv[1])
+        more = probe_feed(["feed", f"{url}{'&' if '?' in url else '?'}paged={page}", *argv[2:]])
+        new = [i for i in more.get("items") or [] if i.get("link") not in seen]
+        if "error" in more or not new:
+            break
+        items += new
+        seen.update(i.get("link") for i in new)
+        res["paged"] = page
+    res["items"] = items
+    return res
+
+
 TRIAGE_MEMORY_HOURS = 48
 _RUN_DIR_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z-intel$")
 
@@ -440,7 +470,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         triaged = triaged_links(run_id, now)
         targets = [(s, _probe_argv(s)) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-            results = list(ex.map(lambda t: probe_feed(t[1]), targets))
+            results = list(ex.map(lambda t: probe_deep(t[1], now - timedelta(hours=lookback[t[0]["id"]])),
+                                  targets))
         for (s, argv), res in zip(targets, results):
             feed = argv[1] if argv[0] in ("feed", "sitemap") else " ".join(argv[:-1])
             row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged)}

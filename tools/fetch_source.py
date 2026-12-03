@@ -4859,7 +4859,8 @@ def main(argv: list[str]) -> int:
     p_bsi.add_argument("--hours", type=float, default=None, help="only the items of the last N hours")
     p_bsi.add_argument("--xml", action="store_true", help="the raw RSS XML instead")
     p_bsi.add_argument("--feed", action="store_true",
-                       help="feed-shaped JSON (the planner's probe), backfilled like the lines with --hours")
+                       help="feed-shaped JSON (the planner's probe), backfilled like the lines with --hours: "
+                            "new, critical and unpatched advisories only")
 
     p_bsi_csaf = sub.add_parser("bsi-csaf", help="BSI WID-SEC advisory CSAF JSON (full body)")
     p_bsi_csaf.add_argument("id", help="advisory id, e.g. WID-SEC-2026-1438")
@@ -5190,10 +5191,16 @@ def main(argv: list[str]) -> int:
                 lines = bsi_rss_lines(raw, args.hours, older=older)
                 if args.feed:
                     # v4.56: the probe reads the whole span, not the feed's
-                    # newest 60 items (about an hour of a weekday batch).
+                    # newest 60 items (about an hour of a weekday batch), and
+                    # only the advisories that carry signal: new ones, critical
+                    # ones and unpatched ones. A weekday's 278 items were 244
+                    # updates below critical (vendor backports added to old
+                    # advisories), which filled the slice's twelve lines.
                     items = []
                     for ln in lines[1:]:
                         when, wid, title = (x.strip() for x in ln.split(" | ", 2))
+                        if not re.search(r"\[(?:NEU|kritisch|UNGEPATCHT)\]", title, re.I):
+                            continue
                         items.append({"title": f"{title} ({wid})",
                                       "link": f"https://wid.cert-bund.de/portal/wid/securityadvisory?name={wid}",
                                       "published": when.replace("Z", ":00Z") if when != "?" else ""})
