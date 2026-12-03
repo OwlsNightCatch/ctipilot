@@ -7515,6 +7515,8 @@ def _verification_confirmation(run: dict[str, Any]) -> dict[str, Any]:
       ``verification.confirmation_waived`` naming why (recorded fail-open);
     - ``single``      — final CLEAN unconfirmed, no waiver. Expected on
       pre-v3.23 runs (``gated`` False); a gate violation on v3.23+ runs;
+    - ``fix-checked`` — v4.60 low-residual early exit whose fixes a final
+      CLEAN ``fix-check`` pass re-read (decision rule 5);
     - ``residual``    — final verdict NEEDS_FIXES (low-residual early exit
       or cap fail-open — the gate governs only the CLEAN path);
     - ``none``        — no per-iteration telemetry recorded.
@@ -7536,6 +7538,10 @@ def _verification_confirmation(run: dict[str, Any]) -> dict[str, Any]:
         out["status"] = "residual"
         return out
     prev = iters[-2] if len(iters) >= 2 else None
+    if prev is not None and final.get("role") == "fix-check" \
+            and (prev.get("verdict") or "").upper() != "CLEAN":
+        out["status"] = "fix-checked"
+        return out
     if prev is None or (prev.get("verdict") or "").upper() != "CLEAN":
         out["status"] = "waived" if waiver else "single"
         return out
@@ -7650,6 +7656,7 @@ def render_ops_page(
     gated_fallopen = (gated_counts.get("waived", 0) + gated_counts.get("single", 0)
                       + gated_counts.get("same-model", 0))
     gated_residual = gated_counts.get("residual", 0)
+    gated_fix_checked = gated_counts.get("fix-checked", 0)
 
     # Aggregate failure / stall counts across the window.
     total_failures = sum(len(r.get("fetch_failures") or []) for r in runs_desc)
@@ -7899,8 +7906,9 @@ def render_ops_page(
             "Double-CLEAN gate",
             (f"{gated_confirmed}/{len(gated_runs)}" if gated_runs else "·"),
             sub=(
-                (f"confirmed by two consecutive CLEAN passes · {gated_residual} residual publish · "
-                 f"{gated_fallopen} fail-open")
+                (f"confirmed by two consecutive CLEAN passes · "
+                 + (f"{gated_fix_checked} early exit with fixes re-read · " if gated_fix_checked else "")
+                 + f"{gated_residual} residual publish · {gated_fallopen} fail-open")
                 if gated_runs else "no v3.23+ runs yet (gate active from the next fire)"
             ),
             kind=("warn" if gated_fallopen else ("ok" if gated_runs else "neutral")),
@@ -8544,6 +8552,12 @@ def _ops_render_verification_iterations(
             '<span class="ops-pill ops-pill--warn" title="the final two iterations '
             'returned CLEAN but ran the same verifier; legitimate only as a recorded '
             'spawn-failure exception">double-CLEAN · same model</span>'
+        )
+    elif status == "fix-checked":
+        chip_blocks.append(
+            '<span class="ops-pill ops-pill--ok" title="low-residual early exit (decision '
+            'rule 5): the final fix-check pass re-read every fix and returned CLEAN">'
+            '✓ early exit · fixes re-read</span>'
         )
     elif status == "waived":
         waiver = (conf.get("waiver") or "")[:80]

@@ -49,10 +49,10 @@ parts and defers to that spec for every field-level question.
                                         ▼
                            ┌────────────────────────────┐
                            │ auto-merge-claude.yml      │
-                           │  ff-merges (or merges with │
-                           │  state/*.json + entities/  │
-                           │  registry.yaml → ours,     │
-                           │  sources.json → theirs)    │
+                           │  ff-merges (or merges and  │
+                           │  resolves the shared state │
+                           │  files with merge_state.py │
+                           │  record by record)         │
                            └────────────┬───────────────┘
                                         ▼
                                       main
@@ -517,9 +517,11 @@ every edit is recorded in the run record's `sources_changed[]`.
 - [`tools/claim_ledger.py`](../tools/claim_ledger.py) — Phase 5.7 helper:
   writes the exact claim scope each verifier pass answers for
   (`first` and `confirmation`: every claim; `post-fix`: changed claims,
-  remediated surfaces, earlier defect classes and a seeded quarter; since
-  v4.39 every pass reads the fire's cached bodies, fresh only for living
-  advisories, changed claims and uncached pages), shards it by entry (v4.48:
+  remediated surfaces, earlier defect classes and a seeded quarter;
+  `fix-check`, v4.60, after a low-residual early exit: the changed claims
+  and the entry fields that restate them; since v4.39 every pass reads the
+  fire's cached bodies, and since v4.53 fetches fresh only for living
+  advisories and uncached pages), shards it by entry (v4.48:
   one shard per about 40 claims, at most four), writes each shard's brief
   with its own post-fix deltas, and
   reports coverage so an incomplete pass's CLEAN never counts. Since v4.53
@@ -652,11 +654,14 @@ System reference for operators, contributors, and curious readers. With one exce
 - [`auto-merge-claude.yml`](../.github/workflows/auto-merge-claude.yml) —
   triggers on push to `claude/**`. The **only** path commits land on `main`;
   fast-forwards when the feature branch is a strict descendant, falls back
-  to a regular merge on a true divergence with auto-resolution for
-  `state/cves_seen.json`, `state/source_health.json` and
-  `entities/registry.yaml` (`--ours` — the routine's fresh state) and
-  `sources/sources.json` (`--theirs` — main's curated list). Entry and
-  run-record files are per-run unique paths and cannot conflict. Deletes
+  to a regular merge on a true divergence, whose conflicts on the shared
+  state files (`state/cves_seen.json`, `state/source_health.json`,
+  `state/coverage_backlog.md`, `entities/registry.yaml`,
+  `sources/sources.json` and the other files it knows) are resolved
+  record by record by `tools/merge_state.py resolve`, so neither side's
+  CVEs, entities or source fixes are lost (the former whole-file `--ours` /
+  `--theirs` resolution dropped them). Entry and run-record files are
+  per-run unique paths and cannot conflict. Deletes
   the feature branch on success; conflicts outside the auto-resolved paths
   fail loud with `::error::`. **Belongs to the publishing chain; do not
   edit unless you understand the resolution rules in
@@ -854,7 +859,9 @@ entries.
  │    first/confirmation: every claim;                 │
  │    post-fix: changed claims + earlier defect        │
  │    classes + seeded quarter; all from cached bodies │
- │    (fresh: living advisories, changed, uncached)    │
+ │    (fresh: living advisories, uncached pages)       │
+ │    fix-check (rule-5 early exit): changed claims    │
+ │    + title/headline/summary, then publish           │
  │  run: this run's new + updated entries + record     │
  │  NEEDS_FIXES → remediate (incl. dropping entries)   │
  │    → re-run check_run.py → fresh re-spawn           │
@@ -865,8 +872,8 @@ entries.
  ┌────────────────────────────────────────────────────┐
  │ Phase 6 — commit entries/ runs/ registry state      │
  │  sources work/<run-id>/ (+ .claude/memory/) on the  │
- │  claude/<name> branch · sync origin/main (state/* + │
- │  registry → ours, sources → theirs) · push w/ retry │
+ │  claude/<name> branch · sync origin/main (the shared│
+ │  state files merge through merge_state.py) · push   │
  │ Phase 7 — publish verification (10-min budget):     │
  │  poll run record on origin/main, then                │
  │  <site>/data/briefbook.json for the RUN_ID           │

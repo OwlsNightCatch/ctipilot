@@ -16,10 +16,10 @@ routine fires (cloud, scheduled — intel run + quality audit, each on the opera
    ▼
 feature branch  ─── git push ───▶  auto-merge-claude.yml
    (claude/<…>)                      │
-                                     ▼ ff-merge to main (or regular merge with auto-resolution:
-                                     │  state/*.json + entities/registry.yaml → --ours,
-                                     │  sources/sources.json → --theirs; entry + run-record
-                                     ▼  files are per-run unique paths and cannot conflict)
+                                     ▼ ff-merge to main (or a regular merge whose conflicts on
+                                     │  the shared state files tools/merge_state.py resolves
+                                     │  record by record; entry + run-record files are
+                                     ▼  per-run unique paths and cannot conflict)
                                    main  ─── workflow_run ───▶  deploy-site.yml
                                                                    │
                                                                    ▼ runs site/build.py,

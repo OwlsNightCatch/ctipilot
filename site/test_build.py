@@ -1027,6 +1027,12 @@ assert_eq("v4.1 confirmed pair carries the model names", _verification_confirmat
 assert_eq("rotation-era same-definition pair still flagged", _verification_confirmation(SAME_DEF_V40_RUN)["status"], "same-model")
 assert_eq("fix-then-confirm classified", _verification_confirmation(FIXED_CONFIRMED_RUN)["status"], "confirmed")
 assert_eq("waived run classified", _verification_confirmation(WAIVED_RUN)["status"], "waived")
+_FIXCHK = dict(CONFIRMED_RUN, prompt_version="v4.60", verification={"iterations": [
+    _iter(1, "NEEDS_FIXES", "cti-verification"), dict(_iter(2, "CLEAN", "cti-verification"), role="fix-check")]})
+assert_eq("v4.60 CLEAN fix-check after an early exit", _verification_confirmation(_FIXCHK)["status"], "fix-checked")
+_POSTFIX = dict(_FIXCHK, verification={"iterations": [
+    _iter(1, "NEEDS_FIXES", "cti-verification"), dict(_iter(2, "CLEAN", "cti-verification"), role="post-fix")]})
+assert_eq("a CLEAN post-fix alone stays unconfirmed", _verification_confirmation(_POSTFIX)["status"], "single")
 assert_eq("pre-gate single CLEAN not gated", _verification_confirmation(RUN)["gated"], False)
 assert_eq("fix rounds exclude the confirmation pass",
           _verification_fix_rounds(FIXED_CONFIRMED_RUN), 1)
