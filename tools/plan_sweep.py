@@ -992,10 +992,19 @@ def print_plan(doc: dict) -> None:
     print(f"plan_sweep {doc['run_id']}: window {doc['window_hours']} h, {doc['probed']} feeds probed "
           f"({', '.join(f'{k} {v}' for k, v in sorted(states.items())) or 'none'})")
     for d, p in doc["plan"].items():
-        items = sum(len([i for i in (probes.get(s) or {}).get("items") or [] if "seen_in" not in i])
-                    for s in p["essential"] + p["new"])
+        # unseen: neither cited nor triaged by an earlier fire, and a site-wide
+        # re-save counted apart (Hadrian's first read: 136 pages of one day)
+        items = resaved = 0
+        for s in p["essential"] + p["new"]:
+            pr = probes.get(s) or {}
+            n = len([i for i in pr.get("items") or [] if "seen_in" not in i and "triaged_in" not in i])
+            if pr.get("bulk_rewrite"):
+                resaved += n
+            else:
+                items += n
         print(f"  {d}: slice {len(p['essential']) + len(p['new']) + len(p['rotation'])} = "
-              f"{len(p['essential'])} essential + {len(p['new'])} probe-new ({items} unseen items) + "
+              f"{len(p['essential'])} essential + {len(p['new'])} probe-new ({items} unseen items"
+              + (f", {resaved} more in site-wide re-saves" if resaved else "") + ") + "
               f"{len(p['rotation'])} rotation · {len(p['quiet'])} quiet (probe-swept)"
               + (f" · {len(p['excluded_recent'])} skipped as attempted by the last two fires"
                  if p["excluded_recent"] else ""))
