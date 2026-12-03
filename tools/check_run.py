@@ -5294,7 +5294,7 @@ def check_run_record_integrity(run: dict[str, Any] | None, enforce: bool) -> Non
     dur = run.get("duration_seconds")
     if st and co and isinstance(dur, int) and abs((co - st).total_seconds() - dur) > 300:
         problems.append(f"duration_seconds {dur} != completed − started "
-                        f"({int((co - st).total_seconds())} s) — re-stamp both from main.ended_at")
+                        f"({int((co - st).total_seconds())} s) — re-stamp both: python3 tools/run_record.py restamp <run-id>")
     if iters:
         final = iters[-1] if isinstance(iters[-1], dict) else {}
         if final.get("verdict") == "NEEDS_FIXES" and \

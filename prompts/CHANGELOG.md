@@ -4,6 +4,30 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.58 — 2026-12-03 (ten contradictions between the prompts, the agent definitions and the tools, resolved toward what the tools do)
+
+### Why
+
+A cold read of the whole instruction set after fifteen versions in two days found ten places where two files tell the same agent different things, each checked against the files and the tools before this edit. The ones that cost a fire: the verifier checking `event_date` against the primary's publication date while PD-6 and PD-7 make it the real event date (a correct late-coverage entry flagged), the audit's truth passes told by their definition to stamp `verify.<tag>.*` while `wait_agents.py` waits on `truth-T<batch>.ended_at` (a pass that obeys its definition never reads as returned), the entry template and four fix recipes telling the agent to type what `entry_record.py`, `run_record.py` and `state_edit.py` now write, and the post-fix fetch rule stated two ways.
+
+### What changed
+
+- Post-fix verifier reads: `cti-run.md` META invariant 11, `verification.md` and `CLAUDE.md` now say what v4.53 made the scope do (fresh for living advisories and uncached pages, a changed claim on a static page reads the cached body).
+- `event_date`: the verifier's check 6 and `docs/pipeline.md` define it as the underlying event's date as the primary states it (the publication date of an advisory or report, the incident's date where the primary gives one), never a later article's.
+- Audit truth passes: named `truth-T<batch>` throughout (`quality-audit.md` Phase 1 and the verifier definition), with their own `started_at`/`ended_at`/`progress` stamps and `spawn.truth-T<batch>.md` briefs, so `wait_agents.py` sees returns and re-spawns.
+- `entry-template.md` and the `dedup` recipe write an update record with `entry_record.py add`. The `cve-sync`, `run-record`, `verification-counters`, `run-clock` and `run-counters` recipes name `state_edit.py` and `run_record.py` instead of hand edits (the gate's `run-clock` message too).
+- `verification.md`: `--pre-verify` only before the first verifier spawn, the plain gate after.
+- `cti-research.md`: no liveness rows for cached pages, while a cited `WebFetch` page still needs its row.
+- The verifier's telemetry input points at checks 19 and 20 (it said 13, priority calibration, since v4.26).
+- `docs/pipeline.md`: `cvss` is `null` when no record scores it (`"n/a"` legacy), the example title has no em dash, `gap_hours` counts from the previous intel run that swept, and the run record's skeleton is written before Phase 1.
+- `research-missions.md`: an S5 evidence quote carries the drop file's path as `source_url`, which `findings_close.py` compares as text.
+
+### What stays
+
+Every gate, the verifier loop and its double-CLEAN rule, the fetch scope the claim ledger writes, and every tool's behaviour. Only the text moved to match what the tools and the newest rules already do.
+
+---
+
 ## 4.57 — 2026-12-03 (cite EUVD and MSRC records by their page, and the audit sweeps the one API citation left)
 
 ### Why

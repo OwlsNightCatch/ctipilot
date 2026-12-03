@@ -212,8 +212,12 @@ Variants:
 A finding has ONE entry for its whole life. A development, correction or
 improvement on covered ground is appended to that entry — never a second
 file (`prompts/cti-run.md` Phase 4 § Updating an existing entry; normative:
-`docs/pipeline.md` § Entry lifecycle). `Read` the entry, then land the
-record, the section and the frontmatter changes in one `Edit`/`Write`.
+`docs/pipeline.md` § Entry lifecycle). `Read` the entry, bring its
+frontmatter and analysis to the current state, then write the record with
+`python3 tools/entry_record.py add <entry-id> <type> --run-id "$RUN_ID" --fields <from diff> --summary-file F`
+(`cti-run.md` Phase 4 § Updating an
+existing entry, step 4): it stamps `at`, writes the `## <Type> — <at>`
+section and moves `updated_at`, never by hand.
 
 The frontmatter after three changes: a KEV listing (an `update`), a later
 audit correction of the fixed version, and a metadata-only fix with nothing

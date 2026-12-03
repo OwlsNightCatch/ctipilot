@@ -25,7 +25,7 @@ Spawned only when in-window `intel/<YYYY-MM-DD>/` drops exist ([`intel/README.md
 1. `Read` every non-README file and parse `title`, `provider`, `date`, `ref` (fallback: filename and folder date, noting the gap). A legacy `tlp` key is ignored: there is no TLP gate, everything under `intel/` is fair game.
 2. Recency and dedup as usual (the document's `date` anchors the window).
 3. Extract items into `findings.S5.yaml` with closed-source source records: `{ closed_source: true, provider, date, title, ref, file, role: primary }`.
-4. **Evidence quotes are required** on every intake item: 1–3 verbatim substrings of the document, attributed to the provider.
+4. **Evidence quotes are required** on every intake item: 1–3 verbatim substrings of the document, attributed to the provider, each with `source_url` set to the drop file's repository path (`intel/<date>/<file>`), which `findings_close.py` compares as text.
 5. The document is a primary from its provider (single-document sourcing is acceptable, and the entry gets `closed_sources`, a `single-source*` verification value and an Admiralty block, credibility usually `2` until publicly corroborated). What it merely relays (a leak-site claim, third-party attribution) keeps the standard scrutiny: "provider X relays that …".
 6. Attempt public corroboration for every item: it re-anchors the story publicly and lifts credibility.
 7. Trace: `first seen at: closed-source, file intel/<date>/<file> → corroboration: <url or "none found">`.

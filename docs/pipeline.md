@@ -137,7 +137,7 @@ literals, full-line comments only. Producers MUST stay inside this subset;
 ---
 schema: 1
 kind: vulnerability            # see § Kinds
-title: "CVE-2026-34038 — Coolify: authenticated command injection to RCE (CVSS 9.9)"
+title: "CVE-2026-34038, Coolify: authenticated command injection to RCE (CVSS 9.9)"
 headline: "Coolify ships an emergency fix for a CVSS 9.9 authenticated command-injection RCE"
 summary: >
   Self-contained 1–3 sentence summary naming products, regions and CVEs.
@@ -172,7 +172,7 @@ affected_products: []          # official product names ("Vendor Product" string
                                # product-specific
 cves:                          # [] when the entry carries no CVE
   - id: CVE-2026-34038
-    cvss: "9.9"                # string; "n/a" when unassigned
+    cvss: "9.9"                # quoted string from a cited page, null when no record scores it ("n/a" is legacy)
     epss: null                 # FIRST.org EPSS PROBABILITY as a quoted decimal in [0, 1]
                                # ("0.0047"), never a percentage ("0.47"), never the
                                # percentile ("55.85"), never a suffix ("0.27 (EUVD)") —
@@ -268,8 +268,10 @@ English only.
   **activity moment** is `max(discovered_at, updated_at)`
   (`content_model.entry_activity_ts`): it orders the live brief, the
   briefbook and the feeds, so an update floats the entry back to the top.
-- **`event_date`** — recency anchor of the underlying event (primary-source
-  publication date). Drives staleness checks; `discovered_at` drives windows.
+- **`event_date`** — recency anchor of the underlying event: the publication
+  date of an advisory or report, the incident's date where the primary gives
+  one, never a later article's date (PD-6, PD-7). Drives staleness checks,
+  while `discovered_at` drives windows.
 - **`entities`** — every value MUST resolve to a key in
   `entities/registry.yaml`. New entities are added to the registry in the
   same commit. Never invent a second key for a known entity — check aliases.
@@ -912,7 +914,7 @@ three parts:
 
 ## Run records — `runs/YYYY-MM-DD/<run-id>.md`
 
-One file per fire, written in the run's final phase. Frontmatter is the
+One file per fire: `run_record.py init` writes its skeleton before Phase 1, and the tools complete it through Phase 6. Frontmatter is the
 complete machine-readable telemetry record (the v2 `run_log.json` entry,
 relocated); the body is the human-readable **verification & coverage
 notes** — the v2 brief § 7, relocated to a dedicated, per-run home.
@@ -949,7 +951,7 @@ model: "…"                     # main-agent friendly name (self-ID: harness pr
 model_id: "…"
 prompt_version: "v4.17"
 window_hours: 24               # gap-derived recency window this run covered (24 h floor)
-gap_hours: 7                   # hours since the previous run record
+gap_hours: 7                   # hours since the previous intel run that swept (PD-7, an audit never anchors it)
 entries_published: 3           # NEW entry files this run (run_id == this run)
 entries_updated: 1             # existing entries this run appended an updates[] record to
 updated_entry_ids:             # v4.0: their ids — len == entries_updated; [] when none

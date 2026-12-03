@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.57: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.58: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
 >
@@ -787,7 +787,7 @@ The agent has full authority to modify this prompt, the source list, documentati
 8. No workflow-internal language in published content.
 9. Publishing chain: feature-branch-only push → auto-merge promotes → Phase 7 verification. No direct pushes to main.
 10. Phase 5.5 mechanical gate (`python3 tools/check_run.py` exits 0) before Phase 5.7 and between fix iterations.
-11. Phase 5.7 verification loop (≤8 iterations, double-CLEAN publish gate: two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, each pass complete over its scope, iteration 1 and every confirmation over every claim, each claim read against its cited page in that pass (the fire's cached body, fetched fresh for living advisories, changed claims and uncached pages), follow-up sub-agents scoped to the findings, the iteration cap is the fail-open termination guarantee, not the goal).
+11. Phase 5.7 verification loop (≤8 iterations, double-CLEAN publish gate: two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, each pass complete over its scope, iteration 1 and every confirmation over every claim, each claim read against its cited page in that pass (the fire's cached body, fetched fresh for living advisories and uncached pages, while a claim a fix changed reads its static page from the cache: the fix changed the entry, not the page), follow-up sub-agents scoped to the findings, the iteration cap is the fail-open termination guarantee, not the goal).
 12. Entry frontmatter is the complete metadata contract (docs/pipeline.md). Taxonomy values from `site/taxonomy.yaml`. Entity keys from `entities/registry.yaml`.
 13. Strict CSP + vendored-library integrity in the site build.
 14. CISA + NCSC.ch every run through their working readers (`cisa-kev`, `cisa csaf-recent`, `ncsc-csh` on the bridge, `WebFetch` for the cisa.gov pages the container is walled out of, v4.18). Never let 403/429 go unmitigated.
