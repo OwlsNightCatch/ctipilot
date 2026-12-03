@@ -47,5 +47,5 @@ By agent: main about 3.71, the four research agents about 5.9, the two verifier 
 
 - Lowering the page print cap from 20,000 to 12,000 characters cuts about 22% of printed page text (67 of 275 bodies ran past 20,000, 21 more past 12,000). The saving, about 0.2 to 0.3 USD a fire after the extra grep calls, does not justify the risk of an agent missing a fact in the cut part.
 - The full coverage brief in the main context costs about 0.07 USD a fire, the master prompt about 0.40. Splitting either saves cents against the risk of a rule read too late.
-- Thinking is 16% of the bill. A lower reasoning effort for research agents is the largest lever left, and the one most likely to cost discovery quality. It should be tried only on a validation fire compared item by item with a production fire on the same window.
+- Thinking is 16% of the bill. A lower reasoning effort for research agents is the largest lever left, and the one most likely to cost discovery quality. The operator decided on 2026-12-03 to keep the current effort (`.claude/memory/operator-directive-2026-12-03-effort.md`).
 - The main agent's one-hour cache TTL is the harness's choice for routine sessions, not the repository's.
