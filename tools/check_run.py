@@ -4720,6 +4720,42 @@ _HOUSE_REF_RE = re.compile(
 )
 
 
+# v4.64: the verifier's most frequent final-iteration finding since
+# 2026-11-20 (F11, at least six fires) was a `sourcing_note` that ran past two
+# sentences of provenance, or pointed at another entry of the store. The rule
+# lived only in the verifier's checklist, so the composer never saw it and
+# every fire paid a verifier iteration to learn it: 40 of the 64 entries
+# published from 2026-11-20 to 2026-12-03 carried three or more sentences.
+_SOURCING_NOTE_MAX_SENTENCES = 2
+# Two sentences stacked with semicolons are still a paragraph. 90 words is
+# above the 90th percentile of the store's two-sentence notes (84).
+_SOURCING_NOTE_MAX_WORDS = 90
+_STORE_XREF_RE = re.compile(
+    r"\b(?:an?|the) (?:earlier|later|separate|sibling|companion|existing|previous|prior) "
+    r"entr(?:y|ies)\b",
+    re.IGNORECASE,
+)
+# A period that ends an abbreviation or an initial does not end a sentence.
+_ABBREV_TAIL_RE = re.compile(
+    r"(?:\b(?:e\.g|i\.e|etc|vs|cf|approx|incl|Inc|Ltd|Corp|Co|No|Nr|Dr|Mr|Ms|St|"
+    r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|U\.S|U\.K)|\b[A-Z])\.$"
+)
+
+
+def _sentence_count(text: str) -> int:
+    """Sentences in a short prose field. Links collapse to their text first,
+    so a URL's dots never count, and a period after an abbreviation or an
+    initial ("e.g.", "U.S.", "J.") does not end a sentence."""
+    flat = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text or "").strip()
+    if not flat:
+        return 0
+    n = 1
+    for m in _SENTENCE_END_RE.finditer(flat):
+        if not _ABBREV_TAIL_RE.search(flat[:m.start() + 1]):
+            n += 1
+    return n
+
+
 def _echoes_source_word(phrase: str, text: str) -> bool:
     """True when a self-reference hit ("the run") is the SOURCE's vocabulary,
     not the pipeline's: the same noun appears inside a quotation in the same
@@ -4785,6 +4821,24 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
         ia = e.get("immediate_action")
         if isinstance(ia, dict):
             surfaces.append(("immediate_action", f"{ia.get('title') or ''} {ia.get('action') or ''}"))
+        own_fields = {str(f) for r in (e.get("updates") or [])
+                      if run_id is not None and str(r.get("run_id") or "") == str(run_id)
+                      for f in (r.get("fields") or [])}
+        note = e.get("sourcing_note")
+        if enforce_v417 and isinstance(note, str) and (is_new or "sourcing_note" in own_fields):
+            n = _sentence_count(note)
+            words = len(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", note).split())
+            size = (f"{n} sentences" if n > _SOURCING_NOTE_MAX_SENTENCES
+                    else f"{words} words" if words > _SOURCING_NOTE_MAX_WORDS else "")
+            if size:
+                flagged.append(f"{e['id']}: sourcing_note runs {size}: it is at most two "
+                               "plain sentences of provenance (who reports it, which record owns "
+                               "the id or score, the carve-out or the disagreement), never the "
+                               "method, the retrieval or what the body already says, and at most 90 words")
+            xhit = _STORE_XREF_RE.search(note)
+            if xhit:
+                flagged.append(f"{e['id']}: sourcing_note says {xhit.group(0)!r}: a related entry "
+                               "goes in references[], the note names only this finding's sources")
         for field, val in surfaces:
             if not isinstance(val, str):
                 continue

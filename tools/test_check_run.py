@@ -647,5 +647,38 @@ def test_labelled_lines_takeaway_and_order():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_a_long_or_cross_referencing_sourcing_note_warns_on_this_fires_entries():
+    run_id = "2026-12-04T0355Z-intel"
+    two = ("CISA lists the flaw as exploited (e.g. in KEV) and the U.S. agency names no actor. "
+           "The score is the vendor's [advisory](https://example.com/a.b.c), version 7.2.1 fixed.")
+    three = two + " Onapsis reports its own sensor sightings."
+    padded = "; ".join(["the vendor bulletin owns the score and the fixed build"] * 12) + "."
+    xref = "The vendor owns the score. The mechanism is in an earlier entry."
+    rec = {"at": "2026-12-04T04:30:00Z", "run_id": run_id, "type": "update",
+           "fields": ["sourcing_note", "body"], "summary": "s"}
+    old_rec = dict(rec, run_id="2026-12-01T0355Z-intel")
+    es = [{"id": "n2", "run_id": run_id, "sourcing_note": two, "body": "x"},
+          {"id": "n3", "run_id": run_id, "sourcing_note": three, "body": "x"},
+          {"id": "nw", "run_id": run_id, "sourcing_note": padded, "body": "x"},
+          {"id": "nx", "run_id": run_id, "sourcing_note": xref, "body": "x"},
+          {"id": "u3", "run_id": "2026-12-01T0355Z-intel", "sourcing_note": three,
+           "body": "x", "updates": [rec]},
+          {"id": "o3", "run_id": "2026-12-01T0355Z-intel", "sourcing_note": three,
+           "body": "x", "updates": [old_rec]}]
+    assert cr._sentence_count(two) == 2 and cr._sentence_count(three) == 3
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_reader_text_internals(es, run_id, enforce_v417=True)
+        joined = " | ".join(cr.WARNS)
+        assert not cr.FAILS
+        assert "n3: sourcing_note runs 3 sentences" in joined, joined
+        assert "u3: sourcing_note runs 3 sentences" in joined, joined
+        assert "nw: sourcing_note runs" in joined and "words" in joined, joined
+        assert "nx: sourcing_note says 'an earlier entry'" in joined, joined
+        assert "n2:" not in joined and "o3:" not in joined, joined
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 if __name__ == "__main__":
     sys.exit(main())
