@@ -15,6 +15,7 @@ The 23:29Z fire's TeamCity entry cites `euvdservices.enisa.europa.eu/api/enisaid
 - `prompts/cti-run.md` Phase 4 (`cves[].cvss`): a CNA record is cited by its page, `https://euvd.enisa.europa.eu/vulnerability/EUVD-…` or the Security Update Guide page, never its API URL.
 - `tools/check_run.py`: `record-api-citation` (WARN) runs in the store sweep too, over entries discovered since 2026-12-02, so the next audit's zero-warning sweep moves the TeamCity citation to the record page through an internal improvement record. The 121 older citations are past content and stay.
 - `prompts/check-run-fixes.md`: the recipe for `record-api-citation`.
+- `plan_sweep.py`: a probe that failed on a host read timeout (sophos.com since 2026-12-02 11:00Z) gets the same slice hint as a refused one, read with `extract` once and then with `WebFetch`. The probe's own subprocess timeout still gets none.
 
 ### What stays
 

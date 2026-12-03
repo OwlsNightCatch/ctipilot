@@ -169,6 +169,8 @@ def test_a_failed_probe_names_its_cause_and_the_reader_that_works():
     assert "probe: failed — feed unreadable: direct=(upstream HTTP 403)" in text and "`WebFetch`" in text, text
     rec["probe"]["error"] = "timeout after 45s"
     assert "`WebFetch`" not in ps.render_slice("S3", [rec], 24)
+    rec["probe"]["error"] = "feed unreadable: direct=(The read operation timed out); jina returned no items"
+    assert "`WebFetch`" in ps.render_slice("S3", [rec], 24)
 
 
 def test_stale_feed():

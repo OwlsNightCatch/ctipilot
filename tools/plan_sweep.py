@@ -690,10 +690,14 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
             else:
                 out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:240]}"
                                                  if pr.get('error') or pr.get('newest') else ""))
-                if state == "failed" and re.search(r"HTTP 403|reset by peer|refus", str(pr.get("error"))):
-                    out.append("  the host refuses this container: read the listing with `fetch_source.py "
-                               "extract <url>` once, and where that is refused too, with `WebFetch` "
-                               "(the reader outside the container, outbound-links template)")
+                if state == "failed" and re.search(r"HTTP 403|reset by peer|refus|timed out",
+                                                   str(pr.get("error"))):
+                    # a host read timeout too (from 2026-12-02 11:00Z every sophos.com
+                    # path timed out from the container while WebFetch read the
+                    # feed), never the probe's own subprocess timeout
+                    out.append("  the host refuses or stalls this container: read the listing with "
+                               "`fetch_source.py extract <url>` once, and where that fails too, with "
+                               "`WebFetch` (the reader outside the container, outbound-links template)")
         if r.get("notes_tail"):
             # Recipe notes matter most where the agent must work out how to read a
             # listing. Where the probe already read the feed, the agent only opens
