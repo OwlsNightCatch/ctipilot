@@ -457,7 +457,9 @@ def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
                     continue
                 items = [i for i in ((rec.get("probe") or {}).get("items") or [])
                          if "seen_in" not in i and "triaged_in" not in i]
-                for i in items[:MAX_ITEMS]:
+                # what the slice showed: a re-saved sitemap's row shows BULK_SHOWN
+                shown = BULK_SHOWN if (rec.get("probe") or {}).get("bulk_rewrite") else MAX_ITEMS
+                for i in items[:shown]:
                     if i.get("link"):
                         out[_norm_url(i["link"])] = d.name
     return out
@@ -688,6 +690,52 @@ def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
                      + ": take each post's date from the listing page before triaging")}
 
 
+# v4.64: words a security story's headline carries in the constituency's
+# press languages. It only orders a busy feed's items (security_first), so a
+# false hit costs one shown slot and a miss leaves an item where it was.
+_SECURITY_TITLE_RE = re.compile(
+    r"cyber|hack|ransom|malware|trojan|phish|spyware|botnet|ddos|darknet|dark ?web|deepfake|"
+    r"exploit|zero.?day|vulnerab|sicherheitsl[üu]cke|schwachstelle|faille|vulnérab|vulnerabilit|"
+    r"angriff|attacke|attaque|attacco|aanval|erpress|l[öo]segeld|rançon|riscatto|gijzel|"
+    r"spionage|espionn|spionaggio|datenleck|datendiebstahl|datenabfluss|datenschutz|leak|fuite|"
+    r"datalek|donn[ée]es (?:vol|personn)|dati (?:rubat|personal)|"
+    r"\bpirat|informati(?:k|que|ca)|it-(?:ausfall|st[öo]rung|panne|sicherheit|system)|systemausfall|"
+    r"panne informatique|passw|zugangsdaten|mot de passe|password|"
+    r"ncsc|bacs|\bcert\b|\bkev\b|\bcve-",
+    re.I)
+
+
+# feeds whose every item is security material by construction (advisories,
+# CERT notices, research): a headline vocabulary would only reorder them
+_ALL_SECURITY_CATEGORIES = {"vulns", "vendor-psirt", "research", "active-breaking", "discovery"}
+
+
+def security_first(row: dict, shown: int | None = None, categories=()) -> dict:
+    """A feed with more unseen in-window items than the slice shows puts the
+    ones whose title carries a security word first, each group newest first
+    (v4.64). General-press feeds (srf-news, tagesschau, vrt-nws, the RTS
+    regions, blick-ch) held 16 to 40 in-window headlines a fire while the
+    slice showed the newest twelve, so a security story further down reached
+    an agent only by another route (SRF's report on BACS's ten confirmed
+    AI-agent attacks sat at place 22 of 25 on 2026-12-02 11:35Z, and the fire
+    found it through its news search). A security feed whose titles
+    nearly all match keeps its order. The triage memory reads the same first
+    `shown` items, so what a fire never showed stays unseen for the next.
+    Advisory, CERT and research feeds (`categories`) keep their order."""
+    if row.get("bulk_rewrite") or _ALL_SECURITY_CATEGORIES & set(categories or ()):
+        return row
+    shown = shown or MAX_ITEMS
+    items = row.get("items") or []
+    unseen = [i for i in items if "seen_in" not in i and "triaged_in" not in i]
+    if len(unseen) <= shown:
+        return row
+    hits = [i for i in unseen if _SECURITY_TITLE_RE.search(str(i.get("title") or ""))]
+    if not hits or unseen[:len(hits)] == hits:
+        return row
+    lead = {id(i) for i in hits}
+    return {**row, "items": hits + [i for i in items if id(i) not in lead], "security_first": len(hits)}
+
+
 UNDATED_SITEMAP_VIA = "pages new to a sitemap without dates"
 
 
@@ -840,7 +888,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                 row["via"] = ("news sitemap (publication dates)" if res.get("dated_by") == "news:publication_date"
                               else "sitemap lastmod (slug titles)")
                 row = bulk_rewrite(row, listed.get(s["id"]))
-            probes[s["id"]] = row
+            probes[s["id"]] = security_first(row, categories=s.get("category") or ())
     if euvd_job is not None:
         try:
             euvd = euvd_job.result()
@@ -1021,7 +1069,9 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                               if str(pr.get("via") or "").startswith("sitemap") else "")
                            + (f" · the feed reaches back only to {pr['reaches_back_to']}: read the listing "
                               f"for what the source published between the lookback start and then"
-                              if pr.get("reaches_back_to") else ""))
+                              if pr.get("reaches_back_to") else "")
+                           + (f" · the {pr['security_first']} with a security word in the title lead, "
+                              "newest first within each group" if pr.get("security_first") else ""))
                 shown = BULK_SHOWN if pr.get("bulk_rewrite") else MAX_ITEMS
                 for i in items[:shown]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")

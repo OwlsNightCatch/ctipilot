@@ -41,6 +41,8 @@ After v4.63 the only records left unprobed were listing pages with no feed and s
 
 - `tools/fetch_source.py` feed parsing: a malformed feed keeps its readable items. A bare ampersand is escaped and the parse retried, and failing that each item is parsed on its own under the root's namespace declarations, so one broken item no longer costs the whole feed. The databreaches.net feed failed the 2026-12-03 probe on one mismatched tag and read cleanly an hour later. A document with no readable item still fails as before.
 
+- `tools/plan_sweep.py` and `.claude/agents/cti-research.md`: a news or press feed with more unseen in-window items than the slice shows lists the ones whose title carries a security word first. General-press feeds (srf-news, tagesschau, vrt-nws, the RTS regions, blick-ch) held 16 to 40 in-window headlines a fire while the slice showed the newest twelve, so a security story further down reached an agent only through another route (the 2026-12-02 11:35Z slice listed SRF's report on BACS's ten confirmed AI-agent attacks at place 22 of 25, and the fire found it through its regional news search). Advisory, CERT and research feeds keep their order, and the triage memory marks only the items a slice showed, now also for a re-saved sitemap that shows three.
+
 - `sources/sources.json`: vvsg-be demoted. Its news overview is general municipal news with no security vocabulary and VVSG has no security section, so the health check judged it irrelevant. Its one contribution stays citable by article URL.
 
 ### What stays

@@ -550,5 +550,33 @@ def test_a_sitemap_without_dates_lists_pages_added_since_the_last_read():
     assert "probe: baseline — first read of a sitemap without dates" in slice_md, slice_md
 
 
+def test_a_busy_feed_leads_with_its_security_headlines():
+    # v4.64: past the slice cap the titles with a security word come first
+    def it(n, title):
+        return {"title": title, "link": f"https://news.example/{n}", "published": f"2026-12-02T{23 - n:02d}:00:00Z"}
+    items = [it(n, f"Verkehrsunfall {n}") for n in range(14)]
+    items.append(it(14, "Cyberangriff auf Gemeindeverwaltung"))
+    items.append(it(15, "Datenleck bei Spital"))
+    row = ps.security_first({"state": "new", "items": items})
+    assert [i["title"] for i in row["items"][:2]] == ["Cyberangriff auf Gemeindeverwaltung", "Datenleck bei Spital"], row
+    assert row["security_first"] == 2 and len(row["items"]) == 16
+    assert row["items"][2]["title"] == "Verkehrsunfall 0"
+    # under the cap, all matching already in front, or a re-saved sitemap: unchanged
+    short = {"state": "new", "items": items[:12]}
+    assert ps.security_first(short) is short
+    sec = {"state": "new", "items": [it(n, f"Ransomware {n}") for n in range(15)]}
+    assert ps.security_first(sec) is sec
+    bulk = {"state": "new", "items": items, "bulk_rewrite": {"date": "2026-12-02", "count": 16}}
+    assert ps.security_first(bulk) is bulk
+    psirt = {"state": "new", "items": items}
+    assert ps.security_first(psirt, categories=["vendor-psirt"]) is psirt
+    assert not ps._SECURITY_TITLE_RE.search("Warren Buffett was inspiratiebron")
+    assert ps._SECURITY_TITLE_RE.search("Des pirates visent une commune")
+    # a seen or triaged item never moves ahead and never counts
+    seen = [dict(items[14], seen_in="x")] + items[:14] + [items[15]]
+    row = ps.security_first({"state": "new", "items": seen})
+    assert row["items"][0]["title"] == "Datenleck bei Spital" and row["security_first"] == 1, row
+
+
 if __name__ == "__main__":
     sys.exit(main())
