@@ -1995,7 +1995,7 @@ def _more_menu_links(pfx: str, *, drawer: bool = False) -> str:
     ]
     tail = [
         (f"{pfx}about/", "About", ""),
-        (f"{pfx}feeds/", "RSS feeds", str(2 + len(SECTOR_FEED_SLICES))),
+        (f"{pfx}feeds/", "RSS feeds", str(3 + len(SECTOR_FEED_SLICES))),
         (f"{pfx}stix/", "STIX bundles", "2.1"),
     ]
     def row(href: str, label: str, hint: str) -> str:
@@ -12667,7 +12667,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [attack.json]({site_url}data/attack.json): ATT&CK technique usage per entity, evidence-bound to entries
 - [STIX 2.1]({site_url}stix/): [bundle.json]({site_url}stix/bundle.json) (full), [recent.json]({site_url}stix/recent.json), [entities.json]({site_url}stix/entities.json) (entity graph) and per-sector bundles, stable ids
 - ATT&CK Navigator layers: {site_url}entities/<key>/attack-layer.json for every entity with mapped techniques
-- [RSS]({site_url}feeds/): daily digest, per-entry (one item per changelog record too), and sector-sliced feeds
+- [RSS]({site_url}feeds/): daily digest, per-entry (one item per changelog record too), an act-now slice ({site_url}feed-signal.xml: critical, high or exploited findings and their updates), and sector-sliced feeds
 - [sitemap.xml]({site_url}sitemap.xml)
 """
     atomic_write_text(out_path, body)
