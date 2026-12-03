@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.61: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.62: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
 >
@@ -375,8 +375,10 @@ For each agent, record its telemetry straight from what came back: the `**Model:
 ```bash
 python3 tools/run_record.py subagent "$RUN_ID" S1 --model-line "<**Model:** line>" \
     --timestamps-line "<**Timestamps:** line>" [--telemetry "<**Self-telemetry:** line>"] \
-    --tokens <total_tokens> --tool-uses <tool_uses> --items <items returned>
+    [--tokens <total_tokens>] --tool-uses <tool_uses> --items <items returned>
 ```
+
+Without `--tokens` the tool measures the agent's final context from its transcript (v4.62), so a footer that has not arrived yet costs no second call.
 
 `sources_attempted` and `sources_used` come from the agent's findings ledger restricted to its slice. A missing header line stays `unknown`/`null`, never an invented value. An agent that ran out of work before covering its slice gets **one** continuation spawn on the uncovered records (its findings file says which). A second shortfall is a `Coverage gaps:` line.
 
@@ -635,7 +637,7 @@ python3 tools/claim_ledger.py "$RUN_ID" --iteration <N> --role <first|post-fix|c
 | `first` | iteration 1 | every claim | the fire's cached bodies (the text the composer read), fresh only for living advisory pages and pages nobody cached |
 | `post-fix` | after a NEEDS_FIXES | the claims the fix changed, the other claims on the same surface of every remediated entry plus its title, headline, summary and immediate action, every claim in a defect class earlier passes found (the class sweep), and a seeded 25% of the rest | the fetcher's cache, fresh only for living advisory pages (vendor, CERT, KB pages that publishers revise) and pages nobody cached: a fix changed the entry, not the page (v4.53) |
 | `confirmation` | after a CLEAN | every claim, cold | as `first` |
-| `fix-check` | after an early exit's remediation (rule 5) | the claims the fixes changed and the entry fields that restate them (title, headline, summary and immediate action), nothing else: no rest of the surface, no class sweep, no sample | as `post-fix` |
+| `fix-check` | after an early exit's remediation (rule 5) | the claims the fixes changed and the entry fields that restate them (title, headline, summary and immediate action), nothing else: no rest of the surface, no class sweep, no sample, no review file, no whole-run checks (v4.62) | as `post-fix` |
 
 The scope file (`work/<run-id>/scope.iter<N>.yaml`, or `scope.iter<N>.s1.yaml … sK` when sharded) gives each claim its tags, why it is in scope, whether to read the cached body or fetch fresh, and up to two pre-located passages as pointers (a passage is where to look, never the verdict), and closes with every page once and the claims that rest on it, so the verifier reads each page in one call (v4.53). **The tool shards the pass itself (v4.48):** one shard per about 40 claims, at most four and never more than the scope has entries, and no shard under ten claims. Its output line names the shard count. Shards split by entry, so every entry is read whole by one verifier, run in parallel (every shard's `Agent` call in one message), and together are one iteration. The run record and the whole-run checks belong to shard s1. A verifier's cost grows with its calls times the context each call re-reads, so two shards of half a fire cost about half of one verifier over all of it, and each reads fewer entries more closely. Pass `--shards K` only to override the count. The verifier writes `verification.iter<N>[.sK].claims.yaml` (one verdict row per claim in its scope), `.findings.yaml` and `.notes.yaml`, and closes with `tools/verify_close.py`, which refuses a pass with an unanswered claim and renders the report `verification.iter<N>[.sK].md` (v4.53). **A pass that left in-scope claims unanswered is incomplete and its CLEAN never counts**: re-spawn the same role on the missing claim ids (it counts as an iteration).
 
@@ -653,7 +655,7 @@ Wait and read in one call (v4.50): `python3 tools/wait_agents.py "$RUN_ID" verif
 
 ```bash
 python3 tools/run_record.py verification ingest "$RUN_ID" <N> --role <role> \
-    --model-line "<**Model:** line>" --tokens <total_tokens> [--telemetry "<**Self-telemetry:** line>"] \
+    --model-line "<**Model:** line>" [--tokens <total_tokens>] [--telemetry "<**Self-telemetry:** line>"] \
     [--remediation work/<run-id>/remediation.iter<N>.txt]
 ```
 

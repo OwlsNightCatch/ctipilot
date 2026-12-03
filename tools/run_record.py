@@ -579,13 +579,30 @@ def cmd_restamp(args) -> int:
 # sub-agents
 # ---------------------------------------------------------------------------
 
+_HARNESS_MODEL_RE = re.compile(r"model named\s+(.+?)\.\s+The exact model ID is\s+`?([\w.:\[\]-]+?)`?\.?\s*$")
+
+
 def parse_model_line(line: str | None) -> tuple[str, str]:
     if not line:
         return "unknown", "unknown"
     m = re.search(r"\*\*Model:\*\*\s*(.+?)\s*\(`?([^`)]+?)`?(\s*—[^)]*)?\)", line)
     if m:
         return m.group(1).strip(), (m.group(2) + (m.group(3) or "")).strip()
+    # v4.62: the harness sentence copied whole ("You are powered by the model
+    # named X. The exact model ID is Y."), as the 2026-12-03 03:56Z first
+    # verifier wrote it, left the run record's model a sentence and its id unknown.
+    m = _HARNESS_MODEL_RE.search(line.replace("**Model:**", "").strip())
+    if m:
+        return m.group(1).strip(), m.group(2).strip()
     return line.replace("**Model:**", "").strip() or "unknown", "unknown"
+
+
+def model_line(text: str | None) -> str:
+    """A sub-agent's `**Model:**` line, the harness sentence rewritten to
+    `Name (`id`)` (v4.62), every other form kept as written."""
+    body = str(text or "").replace("**Model:**", "", 1).strip()
+    m = _HARNESS_MODEL_RE.search(body)
+    return f"**Model:** {m.group(1).strip()} (`{m.group(2).strip()}`)" if m else f"**Model:** {body or 'unknown'}"
 
 
 def parse_timestamps(line: str | None) -> dict:
@@ -599,6 +616,23 @@ def parse_timestamps(line: str | None) -> dict:
         if a and b:
             out["duration_seconds"] = int((b - a).total_seconds())
     return out
+
+
+def measured_tokens(run_id: str, name: str) -> int | None:
+    """A sub-agent's final context from its own transcript, where the caller
+    passed no `--tokens` (v4.62: the task notification that carries the total
+    arrives after the wait returns, so the 2026-12-03 03:56Z fire ingested its
+    fix-check twice). `name` is the agent (S1) or an iteration's prefix
+    (verify.iter2, its shards summed). None where no transcript is found."""
+    try:
+        import session_usage  # noqa: PLC0415: optional at this point
+        doc = session_usage.collect(run_id)
+    except Exception:  # noqa: BLE001: telemetry never blocks a record
+        return None
+    rows = [a for a in (doc or {}).get("agents") or []
+            if a.get("name") == name or str(a.get("name") or "").startswith(name + ".s")]
+    peaks = [int(a.get("peak") or 0) for a in rows if a.get("peak")]
+    return sum(peaks) if peaks else None
 
 
 def parse_telemetry(text: str | None) -> dict:
@@ -639,8 +673,9 @@ def cmd_subagent(args) -> int:
     tele = parse_telemetry(args.telemetry)
     if tele:
         block["telemetry"] = tele
-    if args.tokens is not None:
-        block["subagent_tokens"] = args.tokens
+    tokens = args.tokens if args.tokens is not None else measured_tokens(args.run_id, args.name)
+    if tokens is not None:
+        block["subagent_tokens"] = tokens
     if args.tool_uses is not None:
         block["tool_uses"] = args.tool_uses
     prior = (load_record(args.run_id).get("sub_agents") or {}).get(args.name)
@@ -649,7 +684,7 @@ def cmd_subagent(args) -> int:
         block = {**prior, **{k: v for k, v in block.items() if v not in (None, [], "unknown")}}
     set_subagent(args.run_id, args.name, block)
     print(f"sub_agents.{args.name}: {model} · {len(attempted)} attempted · {len(used)} used"
-          + (f" · {args.tokens} tokens" if args.tokens is not None else ""))
+          + (f" · {tokens} tokens" if tokens is not None else ""))
     return 0
 
 
@@ -800,8 +835,9 @@ def cmd_ingest(args) -> int:
         "complete": not (scope - answered) if scope else True,
         "findings": rows,
     }
-    if args.tokens is not None:
-        record["subagent_tokens"] = args.tokens
+    tokens = args.tokens if args.tokens is not None else measured_tokens(run_id, f"verify.iter{n}")
+    if tokens is not None:
+        record["subagent_tokens"] = tokens
     tele = parse_telemetry(args.telemetry)
     if tele:
         record["telemetry"] = tele

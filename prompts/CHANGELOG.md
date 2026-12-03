@@ -4,6 +4,37 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.62 — 2026-12-03 (the first production fire on v4.61: lighter fix-check, probe memory, record hygiene)
+
+### Why
+
+The 2026-12-03 03:56Z fire, the first production run of v4.43 to v4.61, cost an estimated 11.04 USD for 0 new entries and 3 records on a 24 h floor over a 4.5 h gap (20:49Z on 12-02: 18.47 USD for the same yield). Its evidence named six problems in the machinery:
+
+- The fix-check pass (v4.60) worked: it found a stale Admiralty code in the run record's notes. But it took 27 calls and 0.93 USD for 11 claims, more calls than the first pass spent on 39. Its brief still asked for whole `entry_record.py review` files (52K characters for two entries) and the whole-run checks, and listed the TeamCity entry, which held no changed claim.
+- The fix-check also found a record whose `fields` named `classification` after an iteration 1 fix had put the value back. No gate check saw a field named but unchanged.
+- The first verifier copied the harness's model sentence whole, so the run record's `model` became a sentence and `model_id` became `unknown`. Both definitions said to quote that line "verbatim" while their output format asks for `name (id)`.
+- KELA's blog sitemap holds 229 pages, and 203 carried a lastmod from the last two days. The re-save memory (v4.56) only knew pages an earlier probe had listed inside its window, so 56 old posts still reached S3 as new.
+- Under the 24 h floor Netzwoche's feed came back partial (it reaches back to 08:00Z) although four fires of 12-02 had swept those hours. S2 read its tag listing by hand.
+- The retro's R1 and R2: the SoftwareOK update took four rewrites against the 550-word bound with no view of the words its citation anchors spend, and iteration 2 was ingested twice because `--tokens` comes from a notification that arrives after the wait.
+
+### What changed
+
+- `tools/claim_ledger.py`: a fix-check brief lists only the entries holding a changed claim, asks for no review file (the scope file carries each changed claim and its passages, and an entry is opened only for the context a claim needs) and runs no whole-run checks. The run record is the verifier's only where a fix moved a fact its notes state.
+- `.claude/agents/cti-verification.md`: the fix-check bullet says the same. Both definitions now say to take the name and id from the harness line and write `name (id)`.
+- `prompts/cti-run.md`: the fix-check row of the role table says no review file and no whole-run checks. `--tokens` is optional on `run_record.py subagent` and `verification ingest`.
+- `tools/run_record.py`: `parse_model_line` reads the harness sentence, `model_line` rewrites it for the report (`tools/verify_close.py` uses it). Without `--tokens`, `subagent` and `ingest` take the agent's final context from its transcript (`measured_tokens`, a sharded iteration summed).
+- `tools/session_usage.py`: a sub-agent is named by the brief its spawn message points at (`S1`, `verify.iter2`, `DR1`), so a transcript can be matched to its iteration.
+- `tools/check_run.py`: `changelog-fields` WARNs on a frontmatter field this fire's record names but the entry still holds as committed, with the `entry_record.py amend` command. `prompts/check-run-fixes.md` has the row.
+- `tools/plan_sweep.py`: `probe_cover` collects the spans earlier fires of the last 48 h probed a source over with nothing left unseen (quiet and partial probes, and new probes whose agent attempted the record and saw every unseen item). A feed whose reach falls short of the lookback is quiet where those spans cover the rest (on this fire's data: Netzwoche, through the 15:07Z probe). Every page of a sitemap a fire read is kept as a 12-character hash in `work/<run-id>/sitemap-known.json`, and a site-wide re-save drops every page an earlier fire's sitemap held.
+- `tools/entry_record.py outline`: the main-analysis line and each paragraph show the words spent in citation anchors.
+- `docs/architecture.md`: the plan_sweep bullet.
+
+### What stays
+
+The fix-check's scope and decision rule 5, the double-CLEAN gate and the cap, `changelog-fields`' FAIL on an undeclared change, the partial state wherever earlier probes leave a gap (a once-a-day cadence still sees one), the re-save rule that keeps a relisted page outside a re-save, the 550-word bound and how the gate counts it.
+
+---
+
 ## 4.61 — 2026-12-03 (the next fire fixes a recent record-API citation instead of waiting for the audit)
 
 ### Why

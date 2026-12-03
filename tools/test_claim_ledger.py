@@ -275,6 +275,14 @@ def test_post_fix_scope_and_shards():
         assert "fix-check" in cl.ROLE_TEXT
         brief = cl.brief_text(run, 2, "fix-check", "", None, ["E1"], {}, [], ["1 | F14 | E1 | x"])
         assert "## Deltas" in brief and "remediation.iter1.txt" in brief, brief
+        # v4.62: no review file, no whole-run checks, only the entries holding a changed claim
+        upd = {"U1": [{"type": "update", "fields": ["body"]}], "U2": [{"type": "improvement", "internal": True}]}
+        brief = cl.brief_text(run, 2, "fix-check", "", {"U1"}, [], upd, [], [])
+        assert "entries/U1.md" in brief and "entries/U2.md" not in brief, brief
+        assert "entry_record.py review" not in brief and "Read no review file" in brief, brief
+        assert "No whole-run checks" in brief and "checks 19 and 20)" not in brief, brief
+        post = cl.brief_text(run, 2, "post-fix", "", None, [], upd, [], [])
+        assert "entry_record.py review" in post and "checks 19 and 20" in post and "entries/U2.md" in post
         full, finfo = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                      role="confirmation", work=work, root=root)
         assert len(full) == len(new)

@@ -484,7 +484,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   the WID portal API) or `sitemap` health_cmd (a news sitemap that reaches
   further than the feed) goes ahead of its feed, a WordPress feed that
   stops short of the lookback is paged, and an undated feed is quiet once
-  an earlier fire saw its newest item.
+  an earlier fire saw its newest item. Since v4.62 a feed whose reach falls
+  short of the lookback is quiet where earlier fires' probes of the same
+  source swept the hours before it, and every page of a sitemap a fire read
+  is remembered as a short hash (`work/<run-id>/sitemap-known.json`, kept
+  out of `probe.json`), so a site-wide re-save of old posts drops out.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot

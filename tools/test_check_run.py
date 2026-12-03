@@ -581,5 +581,42 @@ def test_fix_check_closes_an_early_exit():
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
+def test_changelog_fields_names_only_what_moved():
+    import shutil as _sh
+    import tempfile as _tf
+    root = Path(_tf.mkdtemp())
+    run_id = "2026-12-03T0356Z-intel"
+    entry = root / "entries" / "2026-11-27" / "x.md"
+    entry.parent.mkdir(parents=True)
+
+    def text(cred, fields):
+        recs = "" if fields is None else (
+            "updates:\n  - at: \"2026-12-03T04:14:35Z\"\n    run_id: " + run_id + "\n    type: update\n"
+            "    summary: \"s\"\n    fields: [" + ", ".join(fields) + "]\n")
+        return ("---\nid: 2026-11-27/x\nrun_id: 2026-11-27T0355Z-intel\ntitle: \"T\"\n"
+                f"classification:\n  reliability: B\n  credibility: {cred}\n" + recs + "---\n\nBody.\n")
+    try:
+        git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, check=True)
+        git("init", "-q"); git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t")
+        entry.write_text(text(2, None), encoding="utf-8")
+        git("add", "-A"); git("commit", "-qm", "base")
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text(2, ["title", "classification"]), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert not cr.FAILS and len(cr.WARNS) == 1, (cr.FAILS, cr.WARNS)
+        assert "['classification', 'title']" in cr.WARNS[0] and "entry_record.py amend" in cr.WARNS[0], cr.WARNS
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text(1, ["classification"]), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert not cr.FAILS and not cr.WARNS, (cr.FAILS, cr.WARNS)
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text(1, ["body"]), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert cr.FAILS and "classification" in cr.FAILS[0] and not cr.WARNS, (cr.FAILS, cr.WARNS)
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        _sh.rmtree(root, ignore_errors=True)
+
+
 if __name__ == "__main__":
     sys.exit(main())

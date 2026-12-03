@@ -53,6 +53,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -179,6 +180,13 @@ def _parse_date(value: str) -> datetime | None:
 def _norm_url(url: str) -> str:
     u = re.sub(r"^https?://(www\.)?", "", str(url or "").strip(), flags=re.I)
     return u.split("#", 1)[0].rstrip("/").lower()
+
+
+def _url_key(url: str) -> str:
+    """A short key for a normalised URL: probe.json keeps one per page of a
+    sitemap a fire read (`work/<run-id>/sitemap-known.json`, v4.62), kept out
+    of probe.json, which agents read."""
+    return hashlib.sha1(_norm_url(url).encode("utf-8")).hexdigest()[:12]
 
 
 def cited_urls() -> dict:
@@ -351,8 +359,74 @@ def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
     return out
 
 
+def probe_cover(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
+                work_root: Path | None = None) -> dict:
+    """{source id: [(reach, probed_at, run id)]}: the spans earlier intel fires
+    of the last `hours` probed a source over and left nothing unseen in (v4.62).
+    A quiet or partial probe saw every in-window item cited or triaged. A new
+    probe counts only where the agent its slice went to marks the record
+    attempted and it showed every unseen item (MAX_ITEMS). The reach is the
+    probe's `reaches_back_to`, else that fire's window start (a source's own
+    lookback is never shorter). Undated, failed and stale probes prove nothing.
+    On 2026-12-03 a 24 h floor over a 4.5 h gap left Netzwoche and NL Times
+    partial, and S2 read Netzwoche's tag listing for hours earlier fires had
+    already swept."""
+    base = work_root or (ROOT / "work")
+    out: dict = {}
+    if not base.is_dir():
+        return out
+    since = now - timedelta(hours=hours)
+    for d in sorted(base.iterdir()):
+        m = _RUN_DIR_RE.match(d.name)
+        if not m or d.name == run_id:
+            continue
+        try:
+            doc = json.loads((d / "probe.json").read_text(encoding="utf-8"))
+            at = _parse_date(str(doc.get("now") or ""))
+            window = float(doc.get("window_hours") or 0)
+        except (OSError, ValueError, TypeError):
+            continue
+        if at is None or window <= 0 or not since <= at < now:
+            continue
+        attempted: set = set()
+        for sl in d.glob("slice.S*.json"):
+            findings = d / f"findings.{sl.name.split('.')[1]}.yaml"
+            if findings.is_file():
+                attempted |= {str(r.get("id")) for r in _ledger_rows(findings) if r.get("attempted") is True}
+        for sid, pr in (doc.get("probes") or {}).items():
+            if not isinstance(pr, dict):
+                continue
+            state = pr.get("state")
+            if state == "quiet" and str(pr.get("note") or "").startswith("undated"):
+                continue
+            if state == "new":
+                unseen = [i for i in pr.get("items") or [] if "seen_in" not in i and "triaged_in" not in i]
+                if sid not in attempted or len(unseen) > MAX_ITEMS:
+                    continue
+            elif state not in ("quiet", "partial"):
+                continue
+            reach = _parse_date(str(pr.get("reaches_back_to") or "")) or at - timedelta(hours=window)
+            out.setdefault(sid, []).append((reach, at, d.name))
+    return out
+
+
+def _covered(since: datetime, until: datetime, spans: list) -> list | None:
+    """The fewest run ids whose spans, with this probe's (run id ""), cover
+    [since, until], or None where a gap remains (greedy: from each edge, the
+    span reaching furthest)."""
+    edge, used = since, []
+    while edge < until:
+        best = max((t for t in spans if t[0] <= edge and t[1] > edge), key=lambda t: t[1], default=None)
+        if best is None:
+            return None
+        edge = best[1]
+        if best[2]:
+            used.append(best[2])
+    return used
+
+
 def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
-           triaged: dict | None = None) -> dict:
+           triaged: dict | None = None, cover: list | None = None) -> dict:
     if "error" in result:
         return {"state": "failed", "error": result["error"]}
     items = result.get("items") or []
@@ -392,6 +466,13 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
              if oldest is not None and oldest > since and len(items) >= 2 else None)
     if short and result.get("total_in_sitemap") is not None and int(result["total_in_sitemap"]) <= len(items):
         short = None  # the sitemap listed every page it holds: nothing lies beyond it
+    swept = None
+    if short and cover:
+        # Earlier fires' probes of this source swept the hours before the
+        # feed's reach (v4.62): the lookback is covered, nothing to page.
+        swept = _covered(since, now, list(cover) + [(oldest, now, "")])
+        if swept is not None:
+            short = None
     fresh = []
     for ts, it in dated:
         if ts is None:
@@ -432,6 +513,9 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
         return {"state": "stale-feed", "newest": newest.strftime("%Y-%m-%d")}
     note = (f"{len(fresh)} in-window item(s), all already cited or triaged by an earlier fire" if fresh
             else f"newest item {newest.strftime('%Y-%m-%d')}")
+    if swept:
+        note += (f". The feed reaches back only to {oldest.strftime('%Y-%m-%dT%H:%MZ')}, and the probes of "
+                 f"{', '.join(sorted(set(swept)))} swept the lookback before it")
     return {"state": "quiet", "note": note, "items": fresh} if fresh else {"state": "quiet", "note": note}
 
 
@@ -462,7 +546,9 @@ def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
     day, n = max(days.items(), key=lambda kv: kv[1])
     if n < BULK_REWRITE_MIN:
         return row
-    relisted = [i for i in unseen if _norm_url(i.get("link") or "") in (listed or set())]
+    known = listed or set()
+    relisted = [i for i in unseen if _norm_url(i.get("link") or "") in known
+                or _url_key(i.get("link") or "") in known]
     if relisted:
         drop = {id(i) for i in relisted}
         items = [i for i in row.get("items") or [] if id(i) not in drop]
@@ -501,13 +587,22 @@ def listed_links(run_id: str, now: datetime, hours: int = LISTED_MEMORY_HOURS,
         if not since <= when < now:
             continue
         try:
-            probes = json.loads((d / "probe.json").read_text(encoding="utf-8")).get("probes") or {}
+            doc = json.loads((d / "probe.json").read_text(encoding="utf-8"))
         except ValueError:
             continue
-        for sid, row in probes.items():
+        for sid, row in (doc.get("probes") or {}).items():
             for i in (row or {}).get("items") or []:
                 if i.get("link"):
                     out.setdefault(sid, set()).add(_norm_url(i["link"]))
+        # v4.62: every page of a sitemap that fire read, in or out of its
+        # window: KELA re-saves most of its 229 posts within a day, so the
+        # in-window items alone left 56 old posts "new" on 2026-12-03.
+        try:
+            known = json.loads((d / "sitemap-known.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            known = {}
+        for sid, keys in (known if isinstance(known, dict) else {}).items():
+            out.setdefault(sid, set()).update(str(k) for k in keys or [])
     return out
 
 
@@ -556,14 +651,20 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         cited = cited_urls()
         triaged = triaged_links(run_id, now)
         listed = listed_links(run_id, now)
+        cover = probe_cover(run_id, now)
+        known: dict = {}
         targets = [(s, _probe_argv(s)) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
             results = list(ex.map(lambda t: probe_deep(t[1], now - timedelta(hours=lookback[t[0]["id"]])),
                                   targets))
         for (s, argv), res in zip(targets, results):
             feed = argv[1] if argv[0] in ("feed", "sitemap") else " ".join(argv[:-1])
-            row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged)}
+            row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged, cover.get(s["id"]))}
             if argv[0] == "sitemap":
+                if not res.get("error") and res.get("dated_by") != "news:publication_date":
+                    # a lastmod sitemap only: a news sitemap's dates are publication dates
+                    known[s["id"]] = sorted({_url_key(i["link"]) for i in res.get("items") or []
+                                             if i.get("link")})
                 row["via"] = ("news sitemap (publication dates)" if res.get("dated_by") == "news:publication_date"
                               else "sitemap lastmod (slug titles)")
                 row = bulk_rewrite(row, listed.get(s["id"]))
@@ -630,6 +731,9 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             extra = render_euvd(euvd, euvd_memory) + ("\n" + extra if extra else "")
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
+    if probe:
+        (out_dir / "sitemap-known.json").write_text(json.dumps(known, separators=(",", ":")) + "\n",
+                                                    encoding="utf-8")
     doc = {"run_id": run_id, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "window_hours": window_hours, "probed": len(probes),
            "plan": plan, "probes": probes,

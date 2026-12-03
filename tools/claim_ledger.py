@@ -808,6 +808,22 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
              f"in the same call: it renders the report and prints the lines you return."]
     mine_new = [i for i in new if keep(i)]
     mine_upd = {i: r for i, r in updated.items() if keep(i)}
+    if role == "fix-check":
+        # v4.62: a fix-check re-reads a few changed claims. The 2026-12-03
+        # 03:56Z fix-check wrote and read whole review files (52K characters)
+        # and ran the whole-run checks for 11 claims: 27 calls, more than the
+        # first pass spent on 39.
+        held = mine_new + list(mine_upd)
+        if held:
+            lines.append("- Entries holding a changed claim. Read no review file: the scope file carries each "
+                         "changed claim with its passages and the deltas say what each fix did. Open an entry "
+                         "only for the context a claim needs (the section a record summary must match, the "
+                         "sentence around a changed clause), with `grep -n` or a ranged Read:")
+            lines += [f"  - entries/{i}.md" for i in held]
+        lines.append(f"- Run record: runs/{date}/{run_id}.md is yours only where a fix moved a fact its notes "
+                     "state (a code, count, version or field a remediated finding changed). No whole-run "
+                     "checks (19, 20) in a fix-check.")
+        mine_new, mine_upd = [], {}
     if mine_new:
         lines.append("- New entries:")
         lines += [f"  - entries/{i}.md" for i in mine_new]
@@ -822,7 +838,9 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
                              + (f", fields {', '.join(str(f) for f in r.get('fields') or [])}"
                                 if r.get("fields") else "") for r in recs)
             lines.append(f"  - entries/{i}.md ({desc})")
-    if shard_tag in ("", ".s1"):
+    if role == "fix-check":
+        pass
+    elif shard_tag in ("", ".s1"):
         lines.append(f"- Run record: runs/{date}/{run_id}.md (yours: the truth of its notes and the whole-run "
                      "checks 19 and 20)")
     else:
@@ -852,12 +870,15 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
 
 
 def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[dict]] | None,
-                 root: Path = ROOT, notes: str | None = None) -> list[str]:
-    """Write spawn.verify.iterN[.sK].md for each shard unless the main agent already did."""
+                 root: Path = ROOT, notes: str | None = None,
+                 scope_entries: set[str] | None = None) -> list[str]:
+    """Write spawn.verify.iterN[.sK].md for each shard unless the main agent
+    already did. `scope_entries` narrows an unsharded brief to the entries
+    its scope holds (a fix-check)."""
     new, updated = run_entries(run_id, root)
     gate = gate_lines(work)
     out = []
-    targets = [("", None)] if parts is None else [
+    targets = [("", scope_entries)] if parts is None else [
         (f".s{i}", {c["entry"] for c in part}) for i, part in enumerate(parts, 1)]
     prior = prior_findings(work, n - 1) if role in ("post-fix", "fix-check") and n > 1 else []
     universe = set(new) | set(updated) | {e for _, ents in targets if ents for e in ents}
@@ -1060,8 +1081,9 @@ def main(argv=None) -> int:
                 notes = None
                 if args.notes_file:
                     notes = Path(args.notes_file).read_text(encoding="utf-8")
-                msg += "; brief: " + ", ".join(write_briefs(args.run_id, n, args.role, work, parts,
-                                                            notes=notes))
+                msg += "; brief: " + ", ".join(write_briefs(
+                    args.run_id, n, args.role, work, parts, notes=notes,
+                    scope_entries={c["entry"] for c in scope} if args.role == "fix-check" else None))
         snap.write_text(_dump(claims, header), encoding="utf-8")
     print(msg)
     return 0

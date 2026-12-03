@@ -5126,6 +5126,7 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
         return
     report = fail if enforce else warn
     problems: list[str] = []
+    over: list[str] = []
     n = 0
     for rel in [p for p in proc.stdout.split("\n") if p.strip().endswith(".md")]:
         show = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True, text=True,
@@ -5163,6 +5164,16 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
             problems.append(f"{eid}: this fire changed {missing} but its changelog record's "
                             f"`fields` declares {sorted(declared) or 'nothing'} — name every "
                             "changed field (and `body` for an edit to the analysis)")
+        # v4.62: a field the record names but the fire left as it was (a fix
+        # reverted it, as the 2026-12-03 03:56Z credibility 1 back to 2) tells
+        # the reader and the audit trail of a change that never happened. The
+        # fire's fix-check verifier found it by reading the word diff.
+        extra = sorted(f for f in declared - changed - {"body", "updated_at", "updates"}
+                       if f in before or f in after)
+        if extra:
+            over.append(f"{eid}: this fire's record names {extra} in `fields` but the field is "
+                        "unchanged against HEAD (a later fix reverted it?): drop it with "
+                        f"`python3 tools/entry_record.py amend {eid} --run-id {run_id} --fields <the rest>`")
         if "body" in changed and all(r.get("internal") for r in recs):
             # A citation re-pointed or a few words re-attributed is a metadata-
             # grade fix; a rewritten claim is not. Measure the change in the
@@ -5206,9 +5217,11 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                                 "re-point a citation or re-word a few words)")
     for m in problems:
         report("changelog-fields", m)
-    if not problems:
+    for m in over:
+        warn("changelog-fields", m)
+    if not problems and not over:
         ok("changelog-fields", f"{n} updated entr{'y' if n == 1 else 'ies'}: every changed "
-           "field is declared in this fire's changelog record")
+           "field is declared in this fire's changelog record, and no unchanged one")
 
 
 def _title_tokens(text: str) -> set[str]:

@@ -83,16 +83,37 @@ def _lines(path: Path):
                 yield doc
 
 
-def _first_prompt_line(path: Path) -> str:
+def _first_prompt(path: Path) -> str:
     for doc in _lines(path):
         if doc.get("type") != "user":
             continue
         content = (doc.get("message") or {}).get("content")
         if isinstance(content, list):
             content = " ".join(b.get("text", "") for b in content if isinstance(b, dict))
-        text = str(content or "").strip()
-        return text.splitlines()[0].strip() if text else ""
+        return str(content or "").strip()
     return ""
+
+
+def _first_prompt_line(path: Path) -> str:
+    text = _first_prompt(path)
+    return text.splitlines()[0].strip() if text else ""
+
+
+SPAWN_BRIEF_RE = re.compile(r"spawn\.((?:verify\.iter\d+(?:\.s\d+)?)|(?:[A-Z]{1,3}\d+))\.md\b")
+
+
+def agent_name(path: Path, meta: dict) -> str:
+    """The pipeline's own name for a sub-agent (S1, verify.iter2, DR1), taken
+    from the brief its spawn message points at (v4.62: 2026-12-03 named its
+    verifiers by their free-text descriptions, so nothing could match a
+    transcript to `verify.iter2`), else its first prompt line, else its
+    description."""
+    text = _first_prompt(path)
+    m = SPAWN_BRIEF_RE.search(text[:2000])
+    if m:
+        return m.group(1)
+    first = text.splitlines()[0].strip() if text else ""
+    return first if NAME_RE.match(first) else str(meta.get("description") or path.stem)[:40]
 
 
 def _what(block: dict) -> str:
@@ -236,8 +257,7 @@ def collect(run_id: str, root: Path = ROOT, projects: Path = PROJECTS,
             meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
         except ValueError:
             meta = {}
-        first = _first_prompt_line(path)
-        name = first if NAME_RE.match(first) else str(meta.get("description") or path.stem)[:40]
+        name = agent_name(path, meta)
         seen[name] = seen.get(name, 0) + 1
         if seen[name] > 1:
             name = f"{name}#{seen[name]}"

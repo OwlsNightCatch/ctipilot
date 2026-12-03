@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -258,6 +258,17 @@ def test_listed_links_remember_every_probed_item_for_a_week():
                 {"probes": {"kela": {"state": "new", "items": [{"link": link}]}}}), encoding="utf-8")
         got = ps.listed_links("2026-12-02T0355Z-intel", NOW, work_root=root)
         assert got == {"kela": {ps._norm_url("https://kela.example/blog/a")}}, got
+        # v4.62: every page of a sitemap an earlier fire read, out of its window too
+        old = [f"https://kela.example/blog/2022-post-{i}" for i in range(9)]
+        (root / "2026-12-01T0355Z-intel" / "sitemap-known.json").write_text(
+            _json.dumps({"kela": [ps._url_key(u) for u in old]}), encoding="utf-8")
+        got = ps.listed_links("2026-12-02T0355Z-intel", NOW, work_root=root)
+        assert {ps._url_key(u) for u in old} <= got["kela"], got
+        resaved = _feed(*[(f"2022 post {i}", u, f"2026-12-02T01:0{i}:00Z") for i, u in enumerate(old)],
+                        ("Fresh", "https://kela.example/blog/fresh", "2026-12-02T01:30:00Z"))
+        r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), got["kela"])
+        assert r["state"] == "new" and [i["title"] for i in r["items"]] == ["Fresh"], r
+        assert r["bulk_rewrite"]["relisted"] == 9, r
     finally:
         _sh.rmtree(root)
 
@@ -400,6 +411,51 @@ def test_a_wordpress_feed_that_stops_short_is_paged_back_to_the_lookback():
         assert asked == ["https://plain.example/rss.xml"], "only WordPress-style feeds are paged"
     finally:
         ps.probe_feed = saved
+
+
+def test_a_partial_feed_is_quiet_where_earlier_probes_swept_the_gap():
+    import json as _json
+    import shutil as _sh
+    import tempfile as _tf
+    root = Path(_tf.mkdtemp())
+    try:
+        def fire(name, now, probes, attempted=()):
+            d = root / name
+            d.mkdir()
+            (d / "probe.json").write_text(_json.dumps({"now": now, "window_hours": 24, "probes": probes}),
+                                          encoding="utf-8")
+            (d / "slice.S2.json").write_text("[]", encoding="utf-8")
+            (d / "findings.S2.yaml").write_text("source_ledger:\n" + "".join(
+                f"  - {{ id: {a}, attempted: true }}\n" for a in attempted) or "source_ledger: []\n",
+                encoding="utf-8")
+        fire("2026-12-01T1500Z-intel", "2026-12-01T15:00:00Z", {
+            "nz": {"state": "quiet", "note": "newest item 2026-12-01"},
+            "und": {"state": "quiet", "note": "undated feed: its newest item was cited or triaged by an earlier fire"},
+            "busy": {"state": "new", "items": [{"title": str(i), "link": f"https://b.example/{i}"}
+                                               for i in range(ps.MAX_ITEMS + 1)]},
+            "seen": {"state": "new", "items": [{"title": "s", "link": "https://s.example/s"}]}},
+            attempted=("busy",))
+        fire("2026-12-01T2200Z-intel", "2026-12-01T22:00:00Z", {
+            "nz": {"state": "partial", "reaches_back_to": "2026-12-01T12:00Z"},
+            "fail": {"state": "failed", "error": "403"}})
+        cov = ps.probe_cover("2026-12-02T0400Z-intel", NOW, work_root=root)
+        assert set(cov) == {"nz"}, ("undated, failed, unattempted and over-long new probes prove nothing", cov)
+        feed = _feed(("Old", "https://nz.example/a", "2026-12-01T21:00:00Z"),
+                     ("Older", "https://nz.example/b", "2026-12-01T20:00:00Z"))
+        tri = {"nz.example/a": "2026-12-01T2200Z-intel", "nz.example/b": "2026-12-01T2200Z-intel"}
+        assert ps.assess({}, 24, NOW, {}, feed, tri)["state"] == "partial", "no memory, the gap stays open"
+        r = ps.assess({}, 24, NOW, {}, feed, tri, cov["nz"])
+        assert r["state"] == "quiet" and "2026-12-01T1500Z-intel" in r["note"] \
+            and "2026-12-01T2200Z-intel" in r["note"], r
+        r = ps.assess({}, 24, NOW, {}, feed, tri, [s for s in cov["nz"] if s[2].endswith("2200Z-intel")])
+        assert r["state"] == "partial", ("the 22:00Z probe reached back to 12:00Z only: 04:00 to 12:00 is open", r)
+        fresh = _feed(("New", "https://nz.example/n", "2026-12-02T03:00:00Z"),
+                      ("Old", "https://nz.example/a", "2026-12-01T21:00:00Z"))
+        r = ps.assess({}, 24, NOW, {}, fresh, tri, cov["nz"])
+        assert r["state"] == "new" and "reaches_back_to" not in r, r
+        assert ps._covered(NOW - timedelta(hours=24), NOW, []) is None
+    finally:
+        _sh.rmtree(root, ignore_errors=True)
 
 
 def test_a_news_sitemap_health_cmd_goes_ahead_of_the_feed():

@@ -87,6 +87,20 @@ def test_sub_agents_are_named_from_the_spawn_line_and_unknown_models_stay_unpric
         assert doc["totals"]["cost_usd_est"] == round(doc["agents"][0]["cost_usd_est"] + s1["cost_usd_est"], 2)
 
 
+def test_a_verifier_is_named_by_the_brief_its_spawn_points_at():
+    with tempfile.TemporaryDirectory() as t:
+        projects, root = _fixture(Path(t))
+        sub = projects / "-home-user" / SID / "subagents"
+        _write(sub / "agent-v2.jsonl", [
+            {"type": "user", "timestamp": "2026-12-02T18:50:00Z",
+             "message": {"content": "Verifier, iteration 2, fix-check.\nBrief: work/x/spawn.verify.iter2.md"}},
+            *_call("v1", "2026-12-02T18:50:05Z", "claude-sonnet-5-5", 0, cw=20_000)])
+        (sub / "agent-v2.meta.json").write_text(json.dumps({"agentType": "cti-verification",
+                                                            "description": "Verifier fix-check iteration 2"}))
+        names = [a["name"] for a in su.collect(RUN, root, projects, SID)["agents"]]
+        assert names == ["main", "S1", "Measure costs", "verify.iter2"], names
+
+
 def test_a_session_that_began_long_before_the_fire_counts_from_its_stamp():
     with tempfile.TemporaryDirectory() as t:
         projects, root = _fixture(Path(t), session_start="2026-12-02T10:00:00Z")
