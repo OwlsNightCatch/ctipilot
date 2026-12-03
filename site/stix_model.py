@@ -434,11 +434,23 @@ def cve_vulnerability(cid: str, *, ns: uuid.UUID, ctx: dict) -> dict:
     lines = []
     if seen.get("title"):
         lines.append(str(seen["title"]).strip())
+    # CVSS follows the site's rule (build.cve_facts): the newest record that
+    # states a score, with its note, so a later "n/a" never hides it.
+    recs = [rec for e in citing for rec in (e.get("cves") or [])
+            if isinstance(rec, dict) and rec.get("id") == cid]
+    scored = [r for r in recs if content_model.cvss_score(r.get("cvss"))]
+    cvss_text = None
+    if scored:
+        raw = scored[-1].get("cvss")
+        cvss_text = content_model.cvss_note(raw) or content_model.cvss_score(raw)
+    else:
+        cvss_text = next((content_model.cvss_note(r.get("cvss")) for r in reversed(recs)
+                          if content_model.cvss_note(r.get("cvss"))), None)
     detail = " · ".join(
-        f"{label}: {newest_rec[k]}"
-        for label, k in (("CVSS", "cvss"), ("Type", "type"),
-                         ("Vector", "vector"), ("Auth", "auth"))
-        if newest_rec.get(k)
+        [f"CVSS: {cvss_text}"] * bool(cvss_text)
+        + [f"{label}: {newest_rec[k]}"
+           for label, k in (("Type", "type"), ("Vector", "vector"), ("Auth", "auth"))
+           if newest_rec.get(k)]
     )
     if detail:
         lines.append(detail)

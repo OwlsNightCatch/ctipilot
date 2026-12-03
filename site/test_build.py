@@ -1852,6 +1852,20 @@ else:
 # ---------------------------------------------------------------------
 print("== stix export ==")
 import stix_model  # noqa: E402
+import uuid  # noqa: E402
+
+_sx_a = {"id": "2026-07-01/a", "discovered_at": "2026-07-01T09:00:00Z",
+         "cves": [{"id": "CVE-2026-1", "cvss": "9.8 (CVSS 3.1)", "type": "rce"}]}
+_sx_b = {"id": "2026-07-02/b", "discovered_at": "2026-07-02T09:00:00Z",
+         "cves": [{"id": "CVE-2026-1", "cvss": "n/a", "type": "rce"}]}
+_sx_ctx = {"cves_seen": {}, "entries_by_cve": {"CVE-2026-1": [_sx_a, _sx_b]},
+           "anchor_ts": "2026-07-03T00:00:00Z", "cve_ids": {"CVE-2026-1": "vulnerability--x"},
+           "identity_id": "identity--x", "ext_def_id": "extension-definition--x",
+           "site_url": "https://x/", "publisher_name": "x"}
+assert_eq("stix vulnerability: CVSS from the newest scored record, never a later n/a",
+          stix_model.cve_vulnerability("CVE-2026-1", ns=uuid.uuid5(uuid.NAMESPACE_URL, "x"),
+                                       ctx=_sx_ctx)["description"],
+          "CVSS: 9.8 (CVSS 3.1) · Type: rce")
 
 # Timestamp conversion — STIX requires millisecond precision.
 assert_eq("stix_ts second precision", stix_model.stix_ts("2026-07-03T04:21:09Z"),

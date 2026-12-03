@@ -24,6 +24,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+from typing import Any
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -77,6 +78,32 @@ ACTIVE_RUN_KINDS = ("intel", "audit")
 # hygiene) in the changelog only — no reader-facing section, never rendered.
 # `updated_at` mirrors the last `type: update` non-internal record (v4.2:
 # corrections and improvements never re-float the entry in the live brief).
+_CVSS_SCORE_RE = re.compile(r"\s*(\d{1,2}(?:\.\d)?)(?!\d)")
+
+
+def cvss_score(value: Any) -> str | None:
+    """The base score a cves[].cvss value leads with ("9.8"), or None.
+
+    The field holds the score alone (v4.59), but older entries carry a
+    scoring note ("9.8 (CVSS 3.1, VulnCheck CNA)"), a vendor rating
+    ("Critical 20/25 (Drupal risk score)") or "n/a". The site, data/cves.json
+    and the STIX bundle all read the score through this one rule."""
+    if value in (None, ""):
+        return None
+    m = _CVSS_SCORE_RE.match(str(value))
+    if not m or float(m.group(1)) > 10:
+        return None
+    return m.group(1)
+
+
+def cvss_note(value: Any) -> str | None:
+    """The full cvss text when it says more than the bare score, else None."""
+    raw = str(value or "").strip()
+    if not raw or raw.lower() in ("n/a", "na", "none", "unknown"):
+        return None
+    return None if raw == cvss_score(raw) else raw
+
+
 UPDATE_TYPES = ("update", "correction", "improvement")
 UPDATE_TYPE_HEADINGS = {"update": "Update", "correction": "Correction", "improvement": "Improvement"}
 UPDATE_HEADING_RE = re.compile(

@@ -2735,30 +2735,9 @@ def _entry_kev(entry: dict[str, Any]) -> bool:
     return any("cisa-kev" in _cve_statuses(cv) for cv in entry.get("cves") or [])
 
 
-_CVSS_SCORE_RE = re.compile(r"\s*(\d{1,2}(?:\.\d)?)(?!\d)")
-
-
-def _cvss_score(value: Any) -> str | None:
-    """The base score a cves[].cvss value leads with ("9.8"), or None.
-
-    The field is meant to hold the score alone, but older entries carry a
-    scoring note ("9.8 (CVSS 3.1, VulnCheck CNA)"), a vendor rating
-    ("Critical 20/25 (Drupal risk score)") or "n/a". Machine outputs carry the
-    score only, so a consumer can sort and compare it."""
-    if value in (None, ""):
-        return None
-    m = _CVSS_SCORE_RE.match(str(value))
-    if not m or float(m.group(1)) > 10:
-        return None
-    return m.group(1)
-
-
-def _cvss_note(value: Any) -> str | None:
-    """The full cvss text when it says more than the bare score, else None."""
-    raw = str(value or "").strip()
-    if not raw or raw.lower() in ("n/a", "na", "none", "unknown"):
-        return None
-    return None if raw == _cvss_score(raw) else raw
+# One rule for the score across the site, data/cves.json and the STIX bundle.
+_cvss_score = content_model.cvss_score
+_cvss_note = content_model.cvss_note
 
 
 def _cvss_chip(value: Any, cls: str) -> list[str]:
