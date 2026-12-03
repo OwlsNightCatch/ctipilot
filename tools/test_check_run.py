@@ -633,6 +633,14 @@ def test_labelled_lines_takeaway_and_order():
         assert len(cr.WARNS) == 2 and any("b: labelled lines" in w for w in cr.WARNS) \
             and any("d: no" in w for w in cr.WARNS), cr.WARNS
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        takeaway = "Narr.\n\n**Exposure:** x\n\n**Defender takeaway:** z\n"
+        ex = [{"id": "x", "body": takeaway, "cves": [{"id": "CVE-2026-1", "status": ["exploited", "patch-available"]}]},
+              {"id": "k", "body": ok, "cves": [{"id": "CVE-2026-2", "status": ["cisa-kev"]}]},
+              {"id": "p", "body": takeaway, "cves": [{"id": "CVE-2026-3", "status": ["poc-public"]}]},
+              {"id": "u", "body": takeaway, "cves": [{"id": "CVE-2026-4", "status": ["exploited"]}]}]
+        cr.check_labelled_lines(ex, {"x", "k", "p"}, {"prompt_version": "4.64"})
+        assert not cr.FAILS and len(cr.WARNS) == 1 and "x: a CVE is exploited" in cr.WARNS[0], cr.WARNS
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         cr.check_labelled_lines(es, {"c"}, {"prompt_version": "4.63"})
         assert not cr.FAILS and not cr.WARNS, (cr.FAILS, cr.WARNS)
     finally:

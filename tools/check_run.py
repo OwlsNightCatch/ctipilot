@@ -3627,9 +3627,12 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
     with `**Defender takeaway:**`, and the labelled lines it carries stand in
     the fixed order Exposure, Detection, Triage, Defender takeaway, each once.
     A new entry without the takeaway FAILs. An entry this fire updated WARNs,
-    since the supersession sweep brings an older entry to the contract. The
-    other three labels stay source-dependent, so their absence is the
-    verifier's call (F8), never the gate's."""
+    since the supersession sweep brings an older entry to the contract. A new
+    entry with an exploited or KEV-listed CVE and no Detection line WARNs (68
+    of 70 such entries from October to December carried one, and an exploited
+    flaw always has a telemetry class). Otherwise Exposure, Detection and
+    Triage stay source-dependent, so their absence is the verifier's call
+    (F8), never the gate's."""
     v = _prompt_version_tuple((run or {}).get("prompt_version"))
     if v is None or v < LABELLED_LINES_FROM:
         ok("labelled-lines", "pre-v4.64 run, labelled-line gate not yet in force (informational)")
@@ -3644,6 +3647,17 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                    "the decision that changes is required on every entry "
                    "(cti-run.md Phase 4 § The actionability contract)")
             (fail if e["id"] in new_ids else warn)("labelled-lines", msg)
+        exploited = any(st in ("exploited", "cisa-kev")
+                        for c in (e.get("cves") or []) if isinstance(c, dict)
+                        for st in (c.get("status") if isinstance(c.get("status"), list)
+                                   else [c.get("status")]))
+        if e["id"] in new_ids and exploited and "Detection" not in seq:
+            bad += 1
+            warn("labelled-lines",
+                 f"{e['id']}: a CVE is exploited or in KEV but the entry has no `**Detection:**` "
+                 "paragraph: the telemetry class the cited mechanism shows in, and the post-patch "
+                 "compromise check where patching does not evict (cti-run.md Phase 4 § The "
+                 "actionability contract)")
         if seq != sorted(seq, key=_LABEL_ORDER.index) or len(seq) != len(set(seq)):
             bad += 1
             warn("labelled-lines",
