@@ -790,6 +790,23 @@ def test_api_listings_print_feed_items_for_the_probe():
     assert per[0]["cves"] == ["CVE-2026-4", "CVE-2026-5", "CVE-2026-6"], per
 
 
+def test_the_reader_passing_a_feed_through_as_xml_parses_with_dates():
+    # 2026-12-03: lab52, Schneier and Sophos refuse this container, and the
+    # reader returned their raw feed, which the heading scrape read as empty
+    xml = ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>L</title>'
+           '<item><title>Backdoors in the Dungeon</title><link>https://l.example/blog/b/</link>'
+           '<pubDate>Thu, 01 Oct 2026 08:00:00 +0000</pubDate></item></channel></rss>')
+    saved = fs._jina_fetch, fs.cache_put
+    try:
+        fs._jina_fetch = lambda url, **_k: xml
+        fs.cache_put = lambda *a, **k: False
+        items = fs._jina_feed_items("https://l.example/blog/feed/", 5)
+    finally:
+        fs._jina_fetch, fs.cache_put = saved
+    assert [(i["title"], i["link"]) for i in items] == [("Backdoors in the Dungeon", "https://l.example/blog/b/")], items
+    assert items[0]["published"].startswith("Thu, 01 Oct 2026"), items
+
+
 def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
     body = ("<urlset><url><loc>https://n.example/2026/12/02/a/</loc><news:news><news:publication>"
             "<news:name>N</news:name></news:publication><news:publication_date>2026-12-02T14:42:58+00:00"

@@ -3193,6 +3193,17 @@ def _jina_feed_items(feed_url: str, limit: int) -> list[dict[str, str]]:
     the raw XML fails to parse — so an RSS source behind a WAF still has a
     second transport. Same shape as `cisa_feed`, host-agnostic."""
     html = _jina_fetch(feed_url, fmt="html")
+    if re.match(r"\s*(?:<\?xml|<rss|<feed|<rdf:RDF)", html[:400], re.I):
+        # The reader passes a feed through as its raw XML (2026-12-03: lab52,
+        # whose host resets this container, and Sophos and Schneier the same),
+        # which parses whole, with dates, where the heading scrape found none.
+        try:
+            parsed = _parse_rss(html, limit=max(1, int(limit)))
+        except Exception:  # noqa: BLE001 — fall back to the heading scrape
+            parsed = []
+        if parsed:
+            cache_put(feed_url, "html", html)
+            return parsed
     items: list[dict[str, str]] = []
     seen: set[str] = set()
     for m in _CISA_FEED_ITEM_RE.finditer(html):
