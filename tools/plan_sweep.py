@@ -160,7 +160,15 @@ def _parse_date(value: str) -> datetime | None:
         dt = datetime.fromisoformat(v.replace("Z", "+00:00"))
         return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
     except ValueError:
-        return None
+        pass
+    # Drupal's display dates ("2 December 2026 - 22:00", NL Times), local
+    # time read as UTC: an hour off at most, a probe signal, never a citation
+    for fmt in ("%d %B %Y - %H:%M", "%d %B %Y", "%B %d, %Y"):
+        try:
+            return datetime.strptime(v, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
 
 
 def _norm_url(url: str) -> str:
@@ -353,8 +361,24 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
             newest = ts if newest is None or ts > newest else newest
         dated.append((ts, it))
     if newest is None:
-        return {"state": "undated", "items": [
-            {"title": (it.get("title") or "")[:200], "link": it.get("link")} for _, it in dated[:8]]}
+        # A feed with no dates still lists newest first: what sits above the
+        # first item an earlier fire cited or triaged is what it has not seen,
+        # and a feed whose newest item it saw is quiet (Europol's newsroom
+        # feed carries no dates and was handed to S2 on every fire).
+        rows = []
+        for _, it in dated:
+            row = {"title": (it.get("title") or "")[:200], "link": it.get("link")}
+            key = _norm_url(it.get("link") or "")
+            if cited.get(key):
+                row["seen_in"] = cited[key]
+            elif (triaged or {}).get(key):
+                row["triaged_in"] = triaged[key]
+            rows.append(row)
+            if "seen_in" in row or "triaged_in" in row:
+                break
+        if len(rows) == 1 and ("seen_in" in rows[0] or "triaged_in" in rows[0]):
+            return {"state": "quiet", "note": "undated feed: its newest item was cited or triaged by an earlier fire"}
+        return {"state": "undated", "items": rows[:8]}
     oldest = min((ts for ts, _ in dated if ts is not None), default=None)
     # A feed whose oldest item is still inside the lookback cannot show what
     # the source published before it: never quiet, and the agent is told

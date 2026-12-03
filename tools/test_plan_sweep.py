@@ -49,11 +49,24 @@ def test_failed_and_empty_feeds():
     assert ps.assess({}, 24, NOW, {}, {"items": []})["state"] == "quiet"
 
 
-def test_undated_feed_is_never_quiet():
+def test_undated_feed_is_quiet_only_once_an_earlier_fire_saw_its_newest_item():
     r = ps.assess({}, 24, NOW, {}, _feed(("A", "https://x.example/a", "")))
     assert r["state"] == "undated" and r["items"][0]["link"] == "https://x.example/a", r
     text = ps.render_slice("S2", [{"id": "europol", "probe": r, "slice_reason": "new"}], 24)
     assert "not known to be in the window" in text and "unseen in-window" not in text, text
+    feed = _feed(("A", "https://x.example/a", ""), ("B", "https://x.example/b", ""), ("C", "https://x.example/c", ""))
+    r = ps.assess({}, 24, NOW, {}, feed, {"x.example/b": "2026-12-01T0355Z-intel"})
+    assert r["state"] == "undated" and [i["link"] for i in r["items"]] == \
+        ["https://x.example/a", "https://x.example/b"], r
+    assert r["items"][1]["triaged_in"] == "2026-12-01T0355Z-intel", r
+    r = ps.assess({}, 24, NOW, {"x.example/a": "2026-12-01/e"}, feed)
+    assert r["state"] == "quiet", r
+
+
+def test_drupal_display_dates_parse():
+    assert ps._parse_date("2 December 2026 - 22:00") == datetime(2026, 12, 2, 22, 0, tzinfo=timezone.utc)
+    assert ps._parse_date("December 2, 2026") == datetime(2026, 12, 2, tzinfo=timezone.utc)
+    assert ps._parse_date("not a date") is None
 
 
 def test_new_item_in_window_and_cited_marking():
