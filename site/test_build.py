@@ -146,6 +146,13 @@ assert_in("link href present", 'href="https://example.com/cve"', link_html)
 assert_not_in("link bracket leak", "[the advisory]", link_html)
 assert_in("external link target=_blank", 'target="_blank"', link_html)
 assert_in("external link rel noopener", 'rel="noopener noreferrer"', link_html)
+_rep = render_inline("A ([J, 2026-12-02](https://j.example/a)). B ([J, 2026-12-02](https://j.example/a)). "
+                     "C ([J, 2026-12-02](https://j.example/a); [E, 2026-12-01](https://e.example/b)). "
+                     "D ([E, 2026-12-01](https://e.example/b)).")
+assert_eq("a repeated single-source citation renders as ibid.", _rep.count(">ibid.</a>"), 1)
+assert_in("ibid. keeps the full label in its title", 'class="cite-rep" href="https://j.example/a"', _rep)
+assert_eq("a citation inside a group and after a group stays whole", _rep.count(">E, 2026-12-01</a>"), 2)
+assert_eq("each call starts whole", render_inline("D ([E, 2026-12-01](https://e.example/b)).").count("ibid."), 0)
 relative_html = render_inline("see [other section](#anchor)")
 assert_in("relative link href present", 'href="#anchor"', relative_html)
 assert_not_in("relative link no target", 'target="_blank"', relative_html)

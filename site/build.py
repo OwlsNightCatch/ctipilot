@@ -507,6 +507,10 @@ def verify_vendored_hashes() -> None:
 # pipeline — the renderer's allowlist does the sanitization.
 
 _INLINE_LINK_RE = re.compile(r"\[((?:[^\[\]]|\[[^\]]*\])+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+# An inline citation's label is "<publisher>, YYYY-MM-DD". Two citation links
+# separated only by punctuation or "and" are one citation group.
+_CITE_LABEL_RE = re.compile(r"^[^\[\]\n]{1,100}, \d{4}-\d{2}-\d{2}$")
+_CITE_JOIN_RE = re.compile(r"^[\s;,()]*(?:and|&)?[\s;,()]*$", re.I)
 _INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 _INLINE_BOLD_RE = re.compile(r"\*\*((?:[^*]|\*(?!\*))+?)\*\*")
 _INLINE_ITAL_RE = re.compile(r"(?<![\\*])\*([^*\n]+)\*(?!\*)")
@@ -1027,6 +1031,15 @@ def render_inline(s: str, *, base_url: str | None = None,
 
     # Step 2: extract links (their inner text may still take inline
     # formatting after we've stashed the URL).
+    #
+    # A citation that repeats the previous citation group's only source
+    # renders as an italic "ibid." link (the full label in its title). Entries
+    # cite every clause, so a paragraph drawn from one advisory otherwise reads
+    # "(JetBrains, 2026-12-02)" five times. The first citation of each
+    # paragraph stays whole (the state is per call), and the stored Markdown,
+    # the JSON outputs and the feeds' text keep every label.
+    cite_state: dict[str, Any] = {"end": None, "group": [], "prev": []}
+
     def stash_link(m: re.Match) -> str:
         text = m.group(1)
         url = m.group(2)
@@ -1049,6 +1062,25 @@ def render_inline(s: str, *, base_url: str | None = None,
         # the brief tab on every click is bad UX.
         is_external = url.startswith("http://") or url.startswith("https://") or url.startswith("mailto:")
         target_attr = ' target="_blank"' if is_external else ""
+        repeat = False
+        if is_external and _CITE_LABEL_RE.match(text.strip()):
+            between = (m.string[cite_state["end"]:m.start()]
+                       if cite_state["end"] is not None else None)
+            if between is not None and _CITE_JOIN_RE.match(between):
+                cite_state["group"].append(url)
+            else:
+                cite_state["prev"], cite_state["group"] = cite_state["group"], [url]
+                joins_next = re.match(r"[\s;,]*(?:and\s+|&\s*)?\[", m.string[m.end():])
+                repeat = cite_state["prev"] == [url] and not joins_next
+            cite_state["end"] = m.end()
+        else:
+            cite_state.update(end=None, group=[], prev=[])
+        if repeat:
+            placeholders[key] = (
+                f'<a class="cite-rep" href="{_escape(url)}"{target_attr} rel="noopener noreferrer" '
+                f'title="{_escape(text.strip())}">ibid.</a>'
+            )
+            return key
         placeholders[key] = (
             f'<a href="{_escape(url)}"{target_attr} rel="noopener noreferrer">{rendered_text}</a>'
         )
