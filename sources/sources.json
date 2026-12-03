@@ -5151,16 +5151,19 @@
    "content_scope": "general-news",
    "fetch_method": "bridge",
    "health_cmd": [
-    "url",
-    "--direct",
-    "https://upgrade.mikrotik.com/routeros/7.24/CHANGELOG"
+    "enisa-euvd",
+    "vendor",
+    "MikroTik",
+    "--days",
+    "7",
+    "--feed"
    ],
    "id": "mikrotik-routeros-changelog",
    "language": [
     "en"
    ],
    "last_successful_fetch": "2026-11-05",
-   "notes": "Added 2026-10-03: first-party, plain-text and dated; NEWESTa7.stable / .long-term / .testing return '<version> <epoch>' and https://upgrade.mikrotik.com/routeros/<version>/CHANGELOG returns the release notes (verified 7.23.4 to 7.24.5). MikroTik labels silent security releases ('an important security update ... not currently publishing detailed information') and names CVEs only later, so it is the vendor-side ground truth for the RouterOS CVEs the store tracks. RECIPE: `python3 tools/fetch_source.py url --direct <URL>`. (2026-10-03T0404Z-intel) | health probe: NEWESTa7.stable returns only '<version> <epoch>', so the health check reads the 7.24 CHANGELOG instead (verdict relevant: 13.7k characters, 'security'); release notes are legitimately mostly non-security (general-news scope). (2026-10-03T0404Z-intel) | 2026-10-06 (S1, not re-verified by the main agent): plain-text changelogs read with `url --direct https://upgrade.mikrotik.com/routeros/<version>/CHANGELOG`; `url --direct https://upgrade.mikrotik.com/routeros/NEWESTa7.<stable|long-term|testing|development>` gives the newest build per channel; mikrotik.com/download/changelogs is a JS shell. | 2026-10-10: MikroTik vendor notices live at https://mikrotik.com/supportsec/cve-<year>-<id> and read with `extract`; /supportsec itself is only the disclosure policy. The notice for CVE-2026-84411 was the primary of a published entry. | 2026-10-19 intel run S1: NEWESTa7.stable works; the NEWEST7.* channels return stale 2023 values; the 7.24 CHANGELOG at https://upgrade.mikrotik.com/routeros/7.24/CHANGELOG reads direct. | 2026-11-25 intel fire (v4.25): changelog read: `url --direct https://download.mikrotik.com/routeros/<ver>/CHANGELOG`.",
+   "notes": "Added 2026-10-03: first-party, plain-text and dated; NEWESTa7.stable / .long-term / .testing return '<version> <epoch>' and https://upgrade.mikrotik.com/routeros/<version>/CHANGELOG returns the release notes (verified 7.23.4 to 7.24.5). MikroTik labels silent security releases ('an important security update ... not currently publishing detailed information') and names CVEs only later, so it is the vendor-side ground truth for the RouterOS CVEs the store tracks. RECIPE: `python3 tools/fetch_source.py url --direct <URL>`. (2026-10-03T0404Z-intel) | health probe: NEWESTa7.stable returns only '<version> <epoch>', so the health check reads the 7.24 CHANGELOG instead (verdict relevant: 13.7k characters, 'security'); release notes are legitimately mostly non-security (general-news scope). (2026-10-03T0404Z-intel) | 2026-10-06 (S1, not re-verified by the main agent): plain-text changelogs read with `url --direct https://upgrade.mikrotik.com/routeros/<version>/CHANGELOG`; `url --direct https://upgrade.mikrotik.com/routeros/NEWESTa7.<stable|long-term|testing|development>` gives the newest build per channel; mikrotik.com/download/changelogs is a JS shell. | 2026-10-10: MikroTik vendor notices live at https://mikrotik.com/supportsec/cve-<year>-<id> and read with `extract`; /supportsec itself is only the disclosure policy. The notice for CVE-2026-84411 was the primary of a published entry. | 2026-10-19 intel run S1: NEWESTa7.stable works; the NEWEST7.* channels return stale 2023 values; the 7.24 CHANGELOG at https://upgrade.mikrotik.com/routeros/7.24/CHANGELOG reads direct. | 2026-11-25 intel fire (v4.25): changelog read: `url --direct https://download.mikrotik.com/routeros/<ver>/CHANGELOG`. | 2026-12-03 2026-12-03 (platform review, v4.64): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "MikroTik RouterOS release channels and changelogs (upgrade.mikrotik.com)",
    "reliability": "A",
    "status": "candidate",
@@ -7907,12 +7910,20 @@
     "en"
    ],
    "last_successful_fetch": null,
-   "notes": "2026-11-22 added as a candidate by the quality audit (G1): IGEL's security notices (ISN) for IGEL OS and the Universal Management Suite (UMS), which manages endpoint fleets common in public administration and hospitals; the store carried no IGEL item before this audit. The 'New or Updated' index listed four dated ISNs in the 2026-11-15 to 11-22 window (ISN-2026-42, -44, -50 among them). Recipe: `extract` of the index for titles and dates, then `extract` of each ISN page; ISNs often carry no CVE id, and IGEL's affected-version lists do not always line up with its fixed versions, so read both. | 2026-11-23 run (2026-11-23T0355Z-intel): the index slice omits ISN 2026-44; it was reached through BSI CSAF (WID-SEC-2026-4599). Both ISN 2026-44 and -50 dropped again as below the bar.",
+   "notes": "2026-11-22 added as a candidate by the quality audit (G1): IGEL's security notices (ISN) for IGEL OS and the Universal Management Suite (UMS), which manages endpoint fleets common in public administration and hospitals; the store carried no IGEL item before this audit. The 'New or Updated' index listed four dated ISNs in the 2026-11-15 to 11-22 window (ISN-2026-42, -44, -50 among them). Recipe: `extract` of the index for titles and dates, then `extract` of each ISN page; ISNs often carry no CVE id, and IGEL's affected-version lists do not always line up with its fixed versions, so read both. | 2026-11-23 run (2026-11-23T0355Z-intel): the index slice omits ISN 2026-44; it was reached through BSI CSAF (WID-SEC-2026-4599). Both ISN 2026-44 and -50 dropped again as below the bar. | 2026-12-03 2026-12-03 (platform review, v4.64): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "IGEL Technology (security notices)",
    "reliability": "A",
    "status": "candidate",
    "tier": "standard",
-   "url": "https://kb.igel.com/en/security-safety/current"
+   "url": "https://kb.igel.com/en/security-safety/current",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "IGEL",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
@@ -7929,12 +7940,20 @@
     "en"
    ],
    "last_successful_fetch": "2026-11-23",
-   "notes": "2026-11-23 added as a candidate (S1 lead): first-party advisories for GnuPG, GPGME, Gpg4win and the VS-Desktop packages used for mail encryption in administrations; the 2026-11-20 GPGME double-free advisory (CVE-2026-129975) was found only through a news lead. Recipe: the archive is per quarter; `python3 tools/fetch_source.py url https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/date.html` returns the raw message list (extract drops the hrefs), then `extract` on a message page; change the quarter in the URL.",
+   "notes": "2026-11-23 added as a candidate (S1 lead): first-party advisories for GnuPG, GPGME, Gpg4win and the VS-Desktop packages used for mail encryption in administrations; the 2026-11-20 GPGME double-free advisory (CVE-2026-129975) was found only through a news lead. Recipe: the archive is per quarter; `python3 tools/fetch_source.py url https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/date.html` returns the raw message list (extract drops the hrefs), then `extract` on a message page; change the quarter in the URL. | 2026-12-03 2026-12-03 (platform review, v4.64): no feed, so the probe reads the vendor's EUVD records of the last 7 days, one item per advisory they cite (health_cmd). EUVD carries a CNA's records within hours of the advisory and at any score, where the S1 EUVD window stops at 9.0. Read the advisory the item links.",
    "publisher": "GnuPG project announcements (gnupg-announce archive)",
    "reliability": "A",
    "status": "candidate",
    "tier": "standard",
-   "url": "https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/date.html"
+   "url": "https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/date.html",
+   "health_cmd": [
+    "enisa-euvd",
+    "vendor",
+    "GnuPG",
+    "--days",
+    "7",
+    "--feed"
+   ]
   },
   {
    "category": [
