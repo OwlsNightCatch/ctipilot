@@ -134,6 +134,7 @@ def measure(path: Path, since: datetime | None) -> dict:
     order: list[str] = []
     compactions = 0
     uses: dict[str, str] = {}          # tool_use id -> "Tool: what it read"
+    kinds: dict[str, tuple] = {}       # tool_use id -> (tool name, fetch_source.py runs in it)
     results: list[list] = []  # [tool_use id, chars, calls made before it arrived, calls when it left]
     for doc in _lines(path):
         when = _ts(doc.get("timestamp"))
@@ -166,6 +167,9 @@ def measure(path: Path, since: datetime | None) -> dict:
             if isinstance(block, dict) and block.get("type") == "tool_use":
                 calls[mid]["tools"].add(block.get("id") or len(calls[mid]["tools"]))
                 uses[str(block.get("id") or "")] = _what(block)
+                inp = block.get("input") if isinstance(block.get("input"), dict) else {}
+                kinds[str(block.get("id") or len(kinds))] = (
+                    str(block.get("name") or ""), str(inp.get("command") or "").count("fetch_source.py"))
     row = {"calls": len(order), "tool_calls": 0, "single_tool_share": None, "input": 0,
            "cache_write": 0, "cache_read": 0, "output": 0, "prefix": None, "peak": 0,
            "compactions": compactions, "model": None, "cost_usd_est": 0.0}
@@ -207,6 +211,11 @@ def measure(path: Path, since: datetime | None) -> dict:
                      "token_reads_est": int(weight / CHARS_PER_TOKEN)}
                     for weight, size, later, what in heavy]
     row["cost_usd_est"] = None if unpriced and not row["cost_usd_est"] else round(row["cost_usd_est"], 2)
+    # The agents' own telemetry line, measured (v4.64): the 2026-12-03 03:56Z
+    # S3 and S4 reported bridge_fetches 0, and S2 called its 120 an estimate.
+    row["telemetry"] = {"webfetch_calls": sum(1 for k, _ in kinds.values() if k == "WebFetch"),
+                        "websearch_calls": sum(1 for k, _ in kinds.values() if k == "WebSearch"),
+                        "bridge_fetches": sum(n for k, n in kinds.values() if k == "Bash")}
     return row
 
 

@@ -102,13 +102,14 @@ class Sandbox:
         self.record = root / "runs" / "2026-12-03" / f"{RUN}.md"
         self.record.write_text(RECORD, encoding="utf-8")
         self.work = root / "work" / RUN
-        self.saved = (rr.ROOT, rr.WORK)
+        self.saved = (rr.ROOT, rr.WORK, rr.measured)
         rr.ROOT, rr.WORK = root, root / "work"
+        rr.measured = lambda run_id, name: (None, None)  # the session's own transcripts stay out
         self.root = root
         return self
 
     def __exit__(self, *exc):
-        rr.ROOT, rr.WORK = self.saved
+        rr.ROOT, rr.WORK, rr.measured = self.saved
         self.tmp.cleanup()
 
     def load(self) -> dict:
@@ -145,6 +146,19 @@ def test_subagent_merges_existing_block():
         assert s1["duration_seconds"] == 23 * 60
         assert s1["telemetry"]["websearch_calls"] == 12, "existing telemetry dropped"
         assert s1["model_id"] == "claude-sonnet-5-5", "existing model dropped by an unknown model line"
+
+
+
+def test_counted_telemetry_replaces_the_agents_estimate():
+    with Sandbox() as sb:
+        rr.measured = lambda run_id, name: (250000, {"webfetch_calls": 2, "websearch_calls": 1,
+                                                     "bridge_fetches": 31})
+        args = type("A", (), {"run_id": RUN, "name": "S3", "model_line": None, "timestamps_line": "",
+                              "telemetry": "webfetch_calls=2 websearch_calls=1 bridge_fetches=0",
+                              "tokens": None, "tool_uses": 40, "items": 0})
+        rr.cmd_subagent(args)
+        s3 = sb.load()["sub_agents"]["S3"]
+        assert s3["telemetry"]["bridge_fetches"] == 31 and s3["subagent_tokens"] == 250000, s3
 
 
 def test_low_confidence_is_advisory():

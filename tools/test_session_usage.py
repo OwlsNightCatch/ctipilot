@@ -74,6 +74,24 @@ def test_calls_are_counted_once_per_message_and_priced():
         assert main["cost_usd_est"] == round(want, 2), (main["cost_usd_est"], want)
 
 
+
+def test_the_telemetry_line_is_counted_from_the_tool_calls():
+    # v4.64: WebFetch, WebSearch and every fetch_source.py run in a Bash call
+    usage = {"input_tokens": 1, "cache_creation_input_tokens": 10, "cache_read_input_tokens": 0, "output_tokens": 1}
+    blocks = [{"type": "tool_use", "id": "w1", "name": "WebFetch", "input": {"url": "https://x"}},
+              {"type": "tool_use", "id": "s1", "name": "WebSearch", "input": {"query": "q"}},
+              {"type": "tool_use", "id": "b1", "name": "Bash", "input": {
+                  "command": "python3 tools/fetch_source.py extract A && python3 tools/fetch_source.py extract B"}},
+              {"type": "tool_use", "id": "b2", "name": "Bash", "input": {"command": "ls work"}}]
+    docs = [{"type": "assistant", "timestamp": "2026-12-02T18:30:05Z",
+             "message": {"id": "m1", "model": "claude-sonnet-5-5", "usage": usage, "content": [b]}} for b in blocks]
+    with tempfile.TemporaryDirectory() as t:
+        path = Path(t) / "a.jsonl"
+        _write(path, docs)
+        row = su.measure(path, None)
+    assert row["telemetry"] == {"webfetch_calls": 1, "websearch_calls": 1, "bridge_fetches": 2}, row
+
+
 def test_sub_agents_are_named_from_the_spawn_line_and_unknown_models_stay_unpriced():
     with tempfile.TemporaryDirectory() as t:
         projects, root = _fixture(Path(t))

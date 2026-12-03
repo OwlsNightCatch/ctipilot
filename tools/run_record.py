@@ -618,21 +618,34 @@ def parse_timestamps(line: str | None) -> dict:
     return out
 
 
-def measured_tokens(run_id: str, name: str) -> int | None:
-    """A sub-agent's final context from its own transcript, where the caller
-    passed no `--tokens` (v4.62: the task notification that carries the total
-    arrives after the wait returns, so the 2026-12-03 03:56Z fire ingested its
-    fix-check twice). `name` is the agent (S1) or an iteration's prefix
-    (verify.iter2, its shards summed). None where no transcript is found."""
+def _measured_rows(run_id: str, name: str) -> list[dict]:
+    """The usage rows of a sub-agent's own transcripts: `name` is the agent
+    (S1) or an iteration's prefix (verify.iter2, its shards too)."""
     try:
         import session_usage  # noqa: PLC0415: optional at this point
         doc = session_usage.collect(run_id)
     except Exception:  # noqa: BLE001: telemetry never blocks a record
-        return None
-    rows = [a for a in (doc or {}).get("agents") or []
+        return []
+    return [a for a in (doc or {}).get("agents") or []
             if a.get("name") == name or str(a.get("name") or "").startswith(name + ".s")]
+
+
+def measured(run_id: str, name: str) -> tuple:
+    """(final context, tool telemetry) from a sub-agent's transcripts, each
+    None where none is found. The context stands in for a missing `--tokens`
+    (v4.62: the task notification that carries the total arrives after the
+    wait returns, so the 2026-12-03 03:56Z fire ingested its fix-check
+    twice), and the counted WebFetch, WebSearch and fetch_source.py calls
+    replace the agent's own estimate (v4.64), shards summed."""
+    rows = _measured_rows(run_id, name)
     peaks = [int(a.get("peak") or 0) for a in rows if a.get("peak")]
-    return sum(peaks) if peaks else None
+    teles = [a["telemetry"] for a in rows if isinstance(a.get("telemetry"), dict)]
+    tele = {k: sum(int(x.get(k) or 0) for x in teles) for k in teles[0]} if teles else None
+    return (sum(peaks) if peaks else None), tele
+
+
+def measured_tokens(run_id: str, name: str) -> int | None:
+    return measured(run_id, name)[0]
 
 
 def parse_telemetry(text: str | None) -> dict:
@@ -670,10 +683,11 @@ def cmd_subagent(args) -> int:
              "duration_seconds": ts.get("duration_seconds"),
              "sources_attempted": attempted, "sources_used": used,
              "items_returned": args.items, "returned": True}
-    tele = parse_telemetry(args.telemetry)
+    peak, counted = measured(args.run_id, args.name)
+    tele = counted or parse_telemetry(args.telemetry)
     if tele:
         block["telemetry"] = tele
-    tokens = args.tokens if args.tokens is not None else measured_tokens(args.run_id, args.name)
+    tokens = args.tokens if args.tokens is not None else peak
     if tokens is not None:
         block["subagent_tokens"] = tokens
     if args.tool_uses is not None:
@@ -835,10 +849,11 @@ def cmd_ingest(args) -> int:
         "complete": not (scope - answered) if scope else True,
         "findings": rows,
     }
-    tokens = args.tokens if args.tokens is not None else measured_tokens(run_id, f"verify.iter{n}")
+    peak, counted = measured(run_id, f"verify.iter{n}")
+    tokens = args.tokens if args.tokens is not None else peak
     if tokens is not None:
         record["subagent_tokens"] = tokens
-    tele = parse_telemetry(args.telemetry)
+    tele = {**parse_telemetry(args.telemetry), **(counted or {})}
     if tele:
         record["telemetry"] = tele
     out = WORK / run_id / f"iter{n}.record.json"
