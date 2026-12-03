@@ -315,7 +315,7 @@ Tools: `Read`, `WebSearch`, `WebFetch`, `Agent` (sub-agent spawn), `Bash`, `Writ
 
 If any Phase 0 script fails, surface the error and stop.
 
-`sources.promotion_due` (step 3) is acted on in Phase 5: a candidate cited by published entries from ≥3 distinct runs flips to `active`.
+`sources.promotion_due` (step 3) needs no step of yours: `publish_run.py close` flips every candidate cited by published entries from ≥3 distinct runs to `active` with a dated note (`state_edit.py promote`, v4.64).
 
 ---
 

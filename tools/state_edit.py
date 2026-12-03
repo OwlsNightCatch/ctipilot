@@ -22,6 +22,11 @@ from the file, never assumed).
         " | <date> <TEXT>" to the append-only `notes`.
   source-add --file record.json  append a new (candidate) record; the id must
         be new and the record carries publisher/url/category/status/tier.
+  promote --run-id <run-id> [--dry-run]
+        flip every candidate cited by published entries from 3 or more
+        distinct runs (run_summary's `promotion_due`) to `active`, each with
+        a dated note (v4.64: fires read the list and left it, 20min-ch sat
+        at six contributing runs). `publish_run.py close` runs it.
   check                          verify both files are in canonical form
 
 Stdlib only. `last_updated` moves to today on every write.
@@ -162,6 +167,37 @@ def cmd_source(args) -> int:
     return 0
 
 
+def cmd_promote(args) -> int:
+    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.insert(0, str(ROOT / "site"))
+    import run_summary  # noqa: PLC0415 — it reads the entry store through content_model
+    data, style = load(SOURCES)
+    due = run_summary._promotion_due(data["sources"], args.after)
+    if not due:
+        print("promote: no candidate is due")
+        return 0
+    by_id = {s.get("id"): s for s in data["sources"]}
+    done = []
+    for d in due:
+        rec = by_id.get(d["id"])
+        if not rec or rec.get("status") != "candidate":
+            continue
+        done.append(f"{d['id']} ({d['contributing_runs']} runs)")
+        if args.dry_run:
+            continue
+        rec["status"] = "active"
+        sep = " | " if rec.get("notes") else ""
+        rec["notes"] = (f"{rec.get('notes') or ''}{sep}{_today()} ({args.run_id}): promoted candidate to "
+                        f"active, cited by published entries from {d['contributing_runs']} distinct runs "
+                        f"(latest {d['last_run_id']}; sources.promotion_due)")
+    if done and not args.dry_run:
+        data["last_updated"] = _today()
+        dump(SOURCES, data, style)
+    print(("promote (dry run): would promote " if args.dry_run else "promote: promoted ")
+          + (", ".join(done) or "nothing"))
+    return 0
+
+
 REQUIRED = ("id", "publisher", "url", "category", "status", "tier", "fetch_method", "reliability")
 
 
@@ -222,10 +258,14 @@ def main(argv=None) -> int:
     p.add_argument("--date")
     p = sub.add_parser("source-add")
     p.add_argument("--file", required=True)
+    p = sub.add_parser("promote")
+    p.add_argument("--run-id", required=True)
+    p.add_argument("--after", type=int, default=3, help="contributing runs that earn promotion")
+    p.add_argument("--dry-run", action="store_true")
     sub.add_parser("check")
     args = ap.parse_args(argv)
     return {"cve": cmd_cve, "cve-remove": cmd_cve_remove, "source": cmd_source,
-            "source-add": cmd_source_add, "check": cmd_check}[args.cmd](args)
+            "source-add": cmd_source_add, "promote": cmd_promote, "check": cmd_check}[args.cmd](args)
 
 
 if __name__ == "__main__":

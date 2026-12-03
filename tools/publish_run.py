@@ -84,6 +84,9 @@ def cmd_close(root: Path, run_id: str) -> int:
         if p.returncode != 0:
             print(f"close: {label} failed\n{_tail(p.stdout + p.stderr)}")
             return 1
+    # v4.64: the candidates that earned promotion flip here, not by hand in
+    # Phase 5 (fires read promotion_due and left it: 20min-ch sat at six runs)
+    promo = tool(root, "state_edit.py", "promote", "--run-id", run_id)
     facts = tool(root, "run_record.py", "facts", run_id)
     man = tool(root, "fetch_source.py", "--run", run_id, "manifest")
     trace = work / "bodies.tsv"
@@ -98,6 +101,8 @@ def cmd_close(root: Path, run_id: str) -> int:
     print(f"close: bodies.tsv {'kept (fuller than this container cache)' if kept else 'written' if man.returncode == 0 else 'NOT written: ' + _tail(man.stderr, 2)}"
           f" · revision snapshot {'ok' if snap.returncode == 0 else 'failed: ' + _tail(snap.stderr, 2)}")
     print(_tail(usage.stdout, 14) if usage.returncode == 0 else f"close: usage not measured: {_tail(usage.stderr, 2)}")
+    print(f"close: {_tail(promo.stdout, 1)}" if promo.returncode == 0
+          else f"close: promotion not applied: {_tail(promo.stderr, 2)}")
     print(_tail(retro.stdout + retro.stderr, 4))
     if retro.returncode == 0:
         # v4.50: the template whole, so answering it needs no read-back call

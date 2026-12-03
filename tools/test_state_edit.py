@@ -92,6 +92,40 @@ def test_source_set_and_note_append():
         assert se.main(["source", "missing", "--set", "x=1"]) == 2
 
 
+def test_promote_flips_only_due_candidates_with_a_note():
+    import types
+    src = {**SOURCES, "sources": SOURCES["sources"] + [
+        {"category": ["news"], "id": "c-src", "notes": "", "publisher": "C", "status": "candidate",
+         "tier": "standard", "url": "https://c.example/"},
+        {"category": ["news"], "id": "d-src", "notes": "x", "publisher": "D", "status": "candidate",
+         "tier": "standard", "url": "https://d.example/"}]}
+    fake = types.ModuleType("run_summary")
+    fake._promotion_due = lambda srcs, after: [
+        {"id": "c-src", "contributing_runs": 4, "last_run_id": "2026-12-02T2049Z-intel"}]
+    saved = sys.modules.get("run_summary")
+    sys.modules["run_summary"] = fake
+    try:
+        with Sandbox() as sb:
+            sb.src.write_text(json.dumps(src, indent=1) + "\n", encoding="utf-8")
+            before = sb.src.read_text()
+            assert se.main(["promote", "--run-id", "2026-12-03T0355Z-intel", "--dry-run"]) == 0
+            assert sb.src.read_text() == before
+            assert se.main(["promote", "--run-id", "2026-12-03T0355Z-intel"]) == 0
+            recs = {r["id"]: r for r in json.loads(sb.src.read_text())["sources"]}
+            assert recs["c-src"]["status"] == "active", recs["c-src"]
+            assert "promoted candidate to active, cited by published entries from 4 distinct runs" \
+                in recs["c-src"]["notes"] and not recs["c-src"]["notes"].startswith(" | ")
+            assert recs["d-src"]["status"] == "candidate" and recs["d-src"]["notes"] == "x"
+            # a second close promotes nothing more
+            assert se.main(["promote", "--run-id", "2026-12-03T0355Z-intel"]) == 0
+            assert json.loads(sb.src.read_text())["sources"][1]["notes"].count("promoted") == 1
+    finally:
+        if saved is not None:
+            sys.modules["run_summary"] = saved
+        else:
+            sys.modules.pop("run_summary", None)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
