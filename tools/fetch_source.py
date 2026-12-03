@@ -100,7 +100,7 @@ Usage:
     python3 tools/fetch_source.py sec-edgar 8k [start] [end] [item]  # SEC EDGAR 8-K full-text search (default Item 1.05, last 14 days)
     # Generic RSS/Atom feed fetcher (works on any HTTPS feed URL)
     python3 tools/fetch_source.py feed <URL> [N]                     # parse any RSS/Atom feed and return last N items as JSON
-    python3 tools/fetch_source.py sitemap <URL> [N] [--prefix P]     # a feedless blog's sitemap as feed-shaped items (slug titles, lastmod dates)
+    python3 tools/fetch_source.py sitemap <URL> [N] [--prefix P]     # a sitemap as feed-shaped items (slug titles and lastmod, or a news sitemap's own titles and dates)
     # Microsoft MSRC Update Guide (Angular SPA at msrc.microsoft.com/update-guide/ backed by anonymous CVRF + SUG OData)
     python3 tools/fetch_source.py msrc cvrf <YYYY-Mon>               # full monthly CVRF JSON (e.g. 2026-May) — ~2–3 MB
     python3 tools/fetch_source.py msrc cve <CVE-ID>                  # per-CVE detail JSON (e.g. CVE-2026-41089) — ~2–3 KB
@@ -2894,6 +2894,7 @@ def ico_uk_enforcement(count: int = 20) -> dict[str, Any]:
 _SITEMAP_URL_RE = re.compile(r"<url>(.*?)</url>", re.S)
 _SITEMAP_TAG_RE = {t: re.compile(rf"<{t}>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*</{t}>")
                    for t in ("loc", "lastmod")}
+_NEWS_DATE_RE = re.compile(r"<news:publication_date>\s*([^<]+?)\s*</news:publication_date>")
 
 
 def sitemap_entries(body: str, prefix: str = "") -> list[dict[str, str]]:
@@ -2908,8 +2909,16 @@ def sitemap_entries(body: str, prefix: str = "") -> list[dict[str, str]]:
         url = html.unescape(loc.group(1).strip())
         if prefix and (not url.startswith(prefix) or url.rstrip("/") == norm_prefix):
             continue
-        mod = _SITEMAP_TAG_RE["lastmod"].search(block)
-        rows.append({"loc": url, "lastmod": mod.group(1).strip() if mod else ""})
+        # A Google News sitemap dates and titles a post in its news block,
+        # often with no <lastmod> (Help Net Security's, whose feed holds ten
+        # items and ignores paging). Its publication date is the better
+        # probe signal where both are given.
+        mod = _NEWS_DATE_RE.search(block) or _SITEMAP_TAG_RE["lastmod"].search(block)
+        row = {"loc": url, "lastmod": mod.group(1).strip() if mod else ""}
+        ttl = _NEWS_TITLE_RE.search(block)
+        if ttl and ttl.group(1).strip():
+            row["title"] = html.unescape(ttl.group(1).strip())
+        rows.append(row)
     rows.sort(key=lambda r: r["lastmod"] or "", reverse=True)
     return rows
 
@@ -2927,12 +2936,16 @@ def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[
         raise RuntimeError(f"{sitemap_url} is a sitemap index: point at the child that holds the "
                            f"posts, one of {children[:12]}")
     rows = sitemap_entries(body, prefix)
-    items = [{"title": _slug_title(r["loc"]), "link": r["loc"], "published": r["lastmod"]}
+    items = [{"title": r.get("title") or _slug_title(r["loc"]), "link": r["loc"], "published": r["lastmod"]}
              for r in rows[:max(1, int(count))]]
+    news = bool(_NEWS_DATE_RE.search(body))
     return {"source": "sitemap", "feed": sitemap_url, "method": "direct", "prefix": prefix,
             "count": len(items), "total_in_sitemap": len(rows), "items": items,
-            "note": "titles are URL slugs and `published` is lastmod (a page's last change, "
-                    "not its publication date): a listing signal, never a citation date"}
+            "dated_by": "news:publication_date" if news else "lastmod",
+            "note": ("titles and dates are the news sitemap's own (news:title, news:publication_date): "
+                     "a listing signal, cite the article's page for its date" if news else
+                     "titles are URL slugs and `published` is lastmod (a page's last change, "
+                     "not its publication date): a listing signal, never a citation date")}
 
 
 # ── SEC EDGAR full-text search for 8-K Item 1.05 (cyber-incident) ─────

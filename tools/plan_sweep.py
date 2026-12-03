@@ -107,21 +107,26 @@ PROBE_ITEMS = 60
 
 
 def _probe_argv(s: dict) -> list | None:
-    """fetch_source.py argv that lists a record's dated items: its feed, else
-    a `sitemap` health_cmd (a feedless blog's sitemap, v4.35). None when the
-    record has neither and stays a rotation candidate."""
+    """fetch_source.py argv that lists a record's dated items: a `--feed`
+    listing recipe, a `sitemap` health_cmd (a feedless blog's sitemap, v4.35,
+    or a news sitemap that reaches further than the feed), else its feed.
+    None when the record has none and stays a rotation candidate."""
     cmd = s.get("health_cmd")
     if isinstance(cmd, list) and cmd and str(cmd[0]) in FEED_LISTINGS and "--feed" in [str(a) for a in cmd]:
         # a listing recipe that reads the whole span itself (v4.56: BSI's feed
         # holds its newest 250 items and the probe asked for 60, about an hour
         # of a weekday batch), ahead of the record's raw feed
         return [str(a) for a in cmd]
+    if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "sitemap":
+        # a feedless blog's sitemap, or a news sitemap that reaches further
+        # than the record's feed (Help Net Security's feed holds ten items,
+        # about eight hours, and ignores paging; its news sitemap holds two
+        # days, dated and titled), so it goes ahead of the feed
+        argv = [str(a) for a in cmd]
+        return argv[:2] + [str(PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
     url = _feed_url(s)
     if url:
         return ["feed", url, str(PROBE_ITEMS)]
-    if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "sitemap":
-        argv = [str(a) for a in cmd]
-        return argv[:2] + [str(PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
     if isinstance(cmd, list) and cmd and str(cmd[0]) in FEED_LISTINGS:
         # a parsed listing recipe that prints feed-shaped JSON (v4.54: Adobe's
         # bulletin API was read by hand twice in the 2026-12-02 20:49Z fire,
@@ -476,7 +481,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             feed = argv[1] if argv[0] in ("feed", "sitemap") else " ".join(argv[:-1])
             row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged)}
             if argv[0] == "sitemap":
-                row["via"] = "sitemap lastmod (slug titles)"
+                row["via"] = ("news sitemap (publication dates)" if res.get("dated_by") == "news:publication_date"
+                              else "sitemap lastmod (slug titles)")
                 row = bulk_rewrite(row)
             probes[s["id"]] = row
     if euvd_job is not None:

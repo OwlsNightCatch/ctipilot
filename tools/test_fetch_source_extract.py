@@ -730,5 +730,17 @@ def test_euvd_and_msrc_record_pages_read_through_their_apis():
         fs.enisa_euvd_advisory, fs.msrc_cve, fs.msrc_cve_text = old
     assert asked == ["EUVD-2026-141890", "EUVD-2026-141890", "CVE-2026-1"], asked
 
+
+def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
+    body = ("<urlset><url><loc>https://n.example/2026/12/02/a/</loc><news:news><news:publication>"
+            "<news:name>N</news:name></news:publication><news:publication_date>2026-12-02T14:42:58+00:00"
+            "</news:publication_date><news:title><![CDATA[WhatsApp logs out older iPhones]]></news:title>"
+            "</news:news></url><url><loc>https://n.example/2026/12/01/b-c/</loc><lastmod>2026-12-01T05:00:00Z"
+            "</lastmod></url></urlset>")
+    rows = fs.sitemap_entries(body)
+    assert rows[0] == {"loc": "https://n.example/2026/12/02/a/", "lastmod": "2026-12-02T14:42:58+00:00",
+                       "title": "WhatsApp logs out older iPhones"}, rows
+    assert rows[1] == {"loc": "https://n.example/2026/12/01/b-c/", "lastmod": "2026-12-01T05:00:00Z"}, rows
+
 if __name__ == "__main__":
     sys.exit(main())

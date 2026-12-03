@@ -357,5 +357,12 @@ def test_a_wordpress_feed_that_stops_short_is_paged_back_to_the_lookback():
         ps.probe_feed = saved
 
 
+def test_a_news_sitemap_health_cmd_goes_ahead_of_the_feed():
+    rec = {"id": "x", "rss_url": "https://x.example/feed/",
+           "health_cmd": ["sitemap", "https://x.example/news-sitemap.xml"]}
+    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/news-sitemap.xml", str(ps.PROBE_ITEMS)]
+    assert ps._probe_argv({"id": "y", "rss_url": "https://x.example/feed/"})[0] == "feed"
+
+
 if __name__ == "__main__":
     sys.exit(main())
