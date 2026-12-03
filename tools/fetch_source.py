@@ -3318,14 +3318,22 @@ def news_sitemaps(site: str) -> list[str]:
     return newsy + rest + guesses
 
 
-def news_sitemap_entries(body: str) -> list[tuple[str, str]]:
-    """(title, url) for every <url> of a news sitemap that carries a news:title."""
+_NEWS_DATE_RE = re.compile(r"<news:publication_date>\s*([^<\s]+)\s*</news:publication_date>")
+
+
+def news_sitemap_entries(body: str, times: dict | None = None) -> list[tuple[str, str]]:
+    """(title, url) for every <url> of a news sitemap that carries a news:title;
+    `times` collects each url's news:publication_date (v4.62)."""
     out = []
     for block in _SITEMAP_URL_RE.findall(body):
         loc = _SITEMAP_TAG_RE["loc"].search(block)
         ttl = _NEWS_TITLE_RE.search(block)
         if loc and ttl:
-            out.append((html.unescape(ttl.group(1).strip()), html.unescape(loc.group(1).strip())))
+            url = html.unescape(loc.group(1).strip())
+            out.append((html.unescape(ttl.group(1).strip()), url))
+            when = _NEWS_DATE_RE.search(block)
+            if times is not None and when:
+                times[url] = when.group(1)
     return out
 
 
@@ -3357,7 +3365,8 @@ def publisher_feed_articles(base: str) -> tuple[list[tuple[str, str]], list[str]
     return out, read
 
 
-def news_sitemap_articles(site: str, budget: int = 10) -> tuple[list[tuple[str, str]], list[str]]:
+def news_sitemap_articles(site: str, budget: int = 10,
+                          times: dict | None = None) -> tuple[list[tuple[str, str]], list[str]]:
     """(title, url) from a publisher's news sitemaps: the declared ones that
     name news first, then the other declared ones and the usual paths, an
     index followed to its news children or its two newest children."""
@@ -3388,7 +3397,7 @@ def news_sitemap_articles(site: str, budget: int = 10) -> tuple[list[tuple[str, 
             newest = [u for _, u in sorted(kids, key=lambda k: k[0], reverse=True)[:2]]
             queue = (news_kids[:3] or newest) + queue
             continue
-        entries += news_sitemap_entries(body)
+        entries += news_sitemap_entries(body, times)
     return entries, tried
 
 
@@ -3404,11 +3413,45 @@ def _best(title: str, entries: list[tuple[str, str]], min_score: float) -> list[
     return out
 
 
-def news_resolve(title: str, site: str, *, min_score: float = 0.7,
+def _by_time(title: str, published: str, entries: list[tuple[str, str]], times: dict,
+             slack_s: int = 180, min_score: float = 0.25) -> list[dict[str, Any]]:
+    """The sitemap article published within `slack_s` of the lead and sharing
+    a quarter of its words (v4.62: publishers re-title, so 20 Minuten's
+    "Cyberangriff auf Kläranlage: Büro-IT in der Schweiz zwei Wochen
+    lahmgelegt" was Google's "Cyberangriff auf Schweizer Kläranlage: Warnung
+    kam wegen einer Datei auf einem Computer in Deutschland", both 03:36Z)."""
+    def _dt(v):
+        v = str(v or "").strip()
+        try:
+            d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        except ValueError:
+            try:
+                from email.utils import parsedate_to_datetime  # noqa: PLC0415
+                d = parsedate_to_datetime(v)
+            except (TypeError, ValueError):
+                return None
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    lead = _dt(published)
+    if lead is None:
+        return []
+    hits = []
+    for t, u in entries:
+        at = _dt(times.get(u, ""))
+        if at is None or abs((at - lead).total_seconds()) > slack_s:
+            continue
+        score = round(_title_score(title, t), 2)
+        if score >= min_score:
+            hits.append({"score": score, "title": t, "url": u, "by": "publication time"})
+    return sorted(hits, key=lambda h: -h["score"])[:1]
+
+
+def news_resolve(title: str, site: str, *, min_score: float = 0.7, published: str | None = None,
                  _cache: dict | None = None) -> dict[str, Any]:
     """Find a news-search lead on its publisher's site: the feeds its
     homepage advertises first (small and fresh), then its news sitemaps
-    (about two days of titled articles). Each source is read once per host."""
+    (about two days of titled articles). Each source is read once per host.
+    With the lead's `published` time, a re-titled article is matched by its
+    news sitemap publication time (v4.62)."""
     cache = _cache if _cache is not None else {}
     base = "https://" + site.rstrip("/").split("://", 1)[-1]
     host = urllib.parse.urlsplit(base).netloc
@@ -3418,8 +3461,11 @@ def news_resolve(title: str, site: str, *, min_score: float = 0.7,
     best = _best(title, rec["feeds"][0], min_score)
     if not best:
         if "sitemaps" not in rec:
-            rec["sitemaps"] = news_sitemap_articles(base)
+            rec["times"] = {}
+            rec["sitemaps"] = news_sitemap_articles(base, times=rec["times"])
         best = _best(title, rec["sitemaps"][0], min_score)
+        if not best and published:
+            best = _by_time(title, published, rec["sitemaps"][0], rec.get("times") or {})
     out: dict[str, Any] = {"title": title, "site": site, "matches": best,
                            "read": rec["feeds"][1] + rec.get("sitemaps", ([], []))[1],
                            "articles_seen": len(rec["feeds"][0]) + len(rec.get("sitemaps", ([], []))[0])}
@@ -3460,7 +3506,8 @@ def resolve_items(items: list[dict[str, Any]], budget_s: float = 60.0) -> None:
                 if stop.is_set():
                     return
                 try:
-                    hit = news_resolve(it["title"], it["publisher_site"], _cache=cache)
+                    hit = news_resolve(it["title"], it["publisher_site"], _cache=cache,
+                                       published=it.get("published"))
                 except Exception:  # noqa: BLE001 (resolution is best effort)
                     continue
                 if hit.get("matches") and not stop.is_set():
@@ -3561,6 +3608,12 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
     if not out.get("items") and not out.get("hidden_seen") and not out.get("errors"):
         lines.append(f'Google News returned no article for this query in the last {out.get("days")} d and '
                      "none was left out as already listed: an empty result, not a filtered one.")
+        words = str(out.get("query") or "").split()
+        if len(words) > 1 and "OR" not in words:
+            # v4.62: the 2026-12-03 S4 found multi-word queries empty where
+            # single words returned the story
+            lines.append("Google News matches every word of a query: to sweep, query one term or join "
+                         "alternatives with OR (\"Cyberangriff OR Hackerangriff\", one list of --count items).")
     if out.get("hidden_seen"):
         lines.append(f'{out["hidden_seen"]} article(s) an intel fire of the last 48 h already listed '
                      f'({", ".join(out.get("hidden_seen_in") or [])}) are left out: only new articles show '
@@ -4977,7 +5030,9 @@ def main(argv: list[str]) -> int:
     p_news = sub.add_parser("news-search", help="Google News keyword search scoped to one country's "
                             "editions (default CH, de/fr/it) — discovery pointers for local press; "
                             "cite the publisher's article, never the pointer")
-    p_news.add_argument("query", help='e.g. "Cyberangriff Gemeinde" or "cyberattaque commune"')
+    p_news.add_argument("query", help='every word must match: one term sweeps ("Cyberangriff"), two narrow '
+                                      '("Cyberangriff Gemeinde"), OR joins alternatives ("cyberattaque OR '
+                                      'piratage", one list of --count items)')
     p_news.add_argument("--langs", default="de,fr,it")
     p_news.add_argument("--days", type=int, default=7)
     p_news.add_argument("--count", type=int, default=20)
@@ -4995,6 +5050,8 @@ def main(argv: list[str]) -> int:
                             "feeds or news sitemaps (about the last two days) and print its URL")
     p_nres.add_argument("title")
     p_nres.add_argument("site", help="the publisher site news-search printed, e.g. srf.ch")
+    p_nres.add_argument("--published", help="the lead's time as news-search printed it (2026-12-03 03:36Z): "
+                                            "a re-titled article is matched by its publication time")
 
     # Microsoft MSRC Update Guide (SPA-backed by public CVRF + SUG OData APIs)
     p_msrc = sub.add_parser("msrc", help="Microsoft MSRC Update Guide — SPA backed by anonymous CVRF + SUG OData APIs")
@@ -5323,7 +5380,10 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write(render_news(res, args.langs))
             return 0
         if args.cmd == "news-resolve":
-            json.dump(news_resolve(args.title, args.site), sys.stdout, indent=2, ensure_ascii=False)
+            when = (args.published or "").strip().replace(" ", "T")
+            when = when if not when or when.endswith("Z") or "+" in when[10:] else when + "Z"
+            json.dump(news_resolve(args.title, args.site, published=when.replace("ZZ", "Z") or None),
+                      sys.stdout, indent=2, ensure_ascii=False)
             sys.stdout.write("\n")
             return 0
         if args.cmd == "feed":

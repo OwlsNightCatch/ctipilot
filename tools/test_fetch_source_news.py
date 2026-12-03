@@ -127,6 +127,39 @@ def test_resolver_reads_feeds_first_then_news_sitemaps():
         fs.fetch_text, fs._fetch_xml = saved
 
 
+def test_a_retitled_article_resolves_by_its_publication_time():
+    news = ('<urlset xmlns:news="x"><url><loc>https://pub.example/story/klaeranlage-1</loc><news:news>'
+            "<news:publication_date>2026-12-03T04:36:57+01:00</news:publication_date>"
+            "<news:title>Cyberangriff auf Kläranlage: Büro-IT in der Schweiz zwei Wochen lahmgelegt</news:title>"
+            "</news:news></url><url><loc>https://pub.example/story/sport-2</loc><news:news>"
+            "<news:publication_date>2026-12-03T04:37:30+01:00</news:publication_date>"
+            "<news:title>Eishockey: Davos gewinnt</news:title></news:news></url></urlset>")
+
+    def fetch_text(url, **_kw):
+        if url == "https://pub.example/robots.txt":
+            return "Sitemap: https://pub.example/news-sitemap.xml\n"
+        raise RuntimeError("upstream HTTP 404")
+
+    def fetch_xml(url):
+        if url == "https://pub.example/news-sitemap.xml":
+            return news
+        raise RuntimeError("upstream HTTP 404")
+
+    saved = fs.fetch_text, fs._fetch_xml
+    fs.fetch_text, fs._fetch_xml = fetch_text, fetch_xml
+    try:
+        lead = "Cyberangriff auf Schweizer Kläranlage: Warnung kam wegen einer Datei auf einem Computer"
+        miss = fs.news_resolve(lead, "pub.example")
+        assert not miss["matches"], ("titles differ: no time, no match", miss)
+        hit = fs.news_resolve(lead, "pub.example", published="2026-12-03T03:36:00Z")
+        assert [m["url"] for m in hit["matches"]] == ["https://pub.example/story/klaeranlage-1"], hit
+        assert hit["matches"][0]["by"] == "publication time", hit
+        late = fs.news_resolve(lead, "pub.example", published="Wed, 03 Dec 2026 03:50:00 GMT")
+        assert not late["matches"], ("fourteen minutes off is another article", late)
+    finally:
+        fs.fetch_text, fs._fetch_xml = saved
+
+
 def test_news_search_all_languages_failing_raises():
     saved, saved_sleep = fs.fetch_text, fs.time.sleep
     fs.fetch_text = lambda url, **kw: (_ for _ in ()).throw(RuntimeError("down"))
@@ -175,7 +208,7 @@ def test_resolution_never_outlives_its_budget():
     import time
     saved = fs.news_resolve
 
-    def fake(title, site, _cache=None):
+    def fake(title, site, _cache=None, published=None):
         if "slow" in site:
             time.sleep(5)
         return {"matches": [{"url": f"{site}/article"}]}
