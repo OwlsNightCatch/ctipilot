@@ -11,15 +11,21 @@ split over several lines repeats the same `usage`, so calls are counted by
 `message.id`.
 
 Per agent it reports API calls, tool calls, the share of tool-using calls
-that used a single tool, cache reads, cache writes, output tokens, the first
-call's context (the fixed prefix), the peak context, compactions and an
-estimated cost. Every call re-reads the agent's whole context, so cache
+that used a single tool, cache reads, cache writes (and the share written
+at the one-hour TTL), output tokens (and the thinking share of them), the
+first call's context (the fixed prefix), the peak context, compactions and
+an estimated cost. Every call re-reads the agent's whole context, so cache
 reads drive the cost (docs/measurements/2026-12-02-context-anatomy.md).
 
-The cost is an estimate from PRICES, fitted on 2026-12-02 against the cost
-the harness reported for whole sessions. Uncached input is priced as a cache
-write (a handful of tokens per call). A model PRICES does not know is counted
-but left unpriced. The operator's usage report (`retro.py usage`) is
+The cost is an estimate from PRICES. The Sonnet rates are solved exactly
+from the billed totals of three fires (2026-12-02 20:49Z and 23:29Z,
+2026-12-03 03:56Z): a five-minute cache write 2.50, a one-hour write 4.00,
+a read 0.10 and output 10 USD per million tokens. The main agent of a
+routine writes at the one-hour TTL, so pricing every write at the
+five-minute rate put the 03:56Z fire at 11.04 USD against 11.78 billed.
+The Opus rates keep the same ratios. Uncached input is priced as a
+five-minute write (a handful of tokens per call). A model PRICES does not
+know is counted but left unpriced. The operator's usage report (`retro.py usage`) is
 authoritative where one is attached.
 
 Scope: the whole session, or only the calls from `work/<run-id>/main.started_at`
@@ -47,15 +53,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = Path.home() / ".claude" / "projects"
 
-# USD per million tokens: (uncached input, cache write, cache read, output).
-PRICES = {"opus": (8.0, 8.0, 0.20, 20.0), "sonnet": (2.5, 2.5, 0.10, 10.0)}
+# USD per million tokens: (uncached input, five-minute cache write, one-hour
+# cache write, cache read, output). Sonnet solved from billed totals 2026-12-03.
+PRICES = {"opus": (5.0, 5.0, 8.0, 0.20, 20.0), "sonnet": (2.5, 2.5, 4.0, 0.10, 10.0)}
 # Characters per token of tool results, measured on the 2026-12-02 16:11Z fire
 # (docs/measurements/2026-12-02-context-anatomy.md): result chars against the
 # context they added. Only the ranking of the heavy additions depends on it.
 CHARS_PER_TOKEN = 2.27
 HEAVY_SHOWN = 5
-PRICES_NOTE = ("estimate: USD per M tokens opus 8 write / 0.20 read / 20 out, "
-               "sonnet 2.50 / 0.10 / 10, fitted 2026-12-02")
+PRICES_NOTE = ("estimate: USD per M tokens, write 5 min / 1 h / read / out: "
+               "opus 5 / 8 / 0.20 / 20, sonnet 2.50 / 4 / 0.10 / 10, solved from billed totals 2026-12-03")
 NAME_RE = re.compile(r"^[A-Za-z][\w.\-#]{0,40}$")
 LATE_START = timedelta(hours=1)
 
@@ -171,7 +178,8 @@ def measure(path: Path, since: datetime | None) -> dict:
                 kinds[str(block.get("id") or len(kinds))] = (
                     str(block.get("name") or ""), str(inp.get("command") or "").count("fetch_source.py"))
     row = {"calls": len(order), "tool_calls": 0, "single_tool_share": None, "input": 0,
-           "cache_write": 0, "cache_read": 0, "output": 0, "prefix": None, "peak": 0,
+           "cache_write": 0, "cache_write_1h": 0, "cache_read": 0, "output": 0, "thinking": 0,
+           "prefix": None, "peak": 0,
            "compactions": compactions, "model": None, "cost_usd_est": 0.0}
     tool_calls = single = 0
     unpriced = False
@@ -182,11 +190,16 @@ def measure(path: Path, since: datetime | None) -> dict:
         cw = int(u.get("cache_creation_input_tokens") or 0)
         cr = int(u.get("cache_read_input_tokens") or 0)
         out = int(u.get("output_tokens") or 0)
+        split = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
+        cw1h = min(cw, int(split.get("ephemeral_1h_input_tokens") or 0))
+        details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
         ctx = inp + cw + cr
         row["input"] += inp
         row["cache_write"] += cw
+        row["cache_write_1h"] += cw1h
         row["cache_read"] += cr
         row["output"] += out
+        row["thinking"] += int(details.get("thinking_tokens") or 0)
         row["peak"] = max(row["peak"], ctx)
         if row["prefix"] is None:
             row["prefix"] = ctx
@@ -200,7 +213,8 @@ def measure(path: Path, since: datetime | None) -> dict:
         if price is None:
             unpriced = True
         else:
-            row["cost_usd_est"] += (inp * price[0] + cw * price[1] + cr * price[2] + out * price[3]) / 1e6
+            row["cost_usd_est"] += (inp * price[0] + (cw - cw1h) * price[1] + cw1h * price[2]
+                                    + cr * price[3] + out * price[4]) / 1e6
     if tool_calls:
         row["single_tool_share"] = round(single / tool_calls, 2)
     total = len(order)
@@ -221,10 +235,10 @@ def measure(path: Path, since: datetime | None) -> dict:
 
 def locate(session: str | None, projects: Path) -> Path | None:
     """The main transcript of the session."""
-    if session:
-        hits = sorted(projects.glob(f"*/{session}.jsonl"))
-        return hits[0] if hits else None
-    hits = sorted(projects.glob("*/*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
+    # A session that changed directory keeps a transcript per project
+    # directory: the one written last is the live one.
+    pattern = f"*/{session}.jsonl" if session else "*/*.jsonl"
+    hits = sorted(projects.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)
     return hits[0] if hits else None
 
 
@@ -276,7 +290,8 @@ def collect(run_id: str, root: Path = ROOT, projects: Path = PROJECTS,
                      {"name": name, "type": meta.get("agentType") or "?", **row}))
     agents += [r for _, r in sorted(subs, key=lambda x: x[0])]
     totals = {k: sum(a[k] for a in agents) for k in ("calls", "tool_calls", "input", "cache_write",
-                                                       "cache_read", "output", "compactions")}
+                                                       "cache_write_1h", "cache_read", "output",
+                                                       "thinking", "compactions")}
     costs = [a["cost_usd_est"] for a in agents if a["cost_usd_est"] is not None]
     totals["cost_usd_est"] = round(sum(costs), 2) if costs else None
     return {"run_id": run_id, "measured_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -291,7 +306,7 @@ def _k(n) -> str:
 def render(doc: dict) -> str:
     lines = [f"usage of {doc['run_id']} (from {doc['scope_since']}, {doc['prices']})",
              f"{'agent':<18} {'calls':>5} {'tools':>5} {'1-tool':>6} {'prefix':>7} {'peak':>6} "
-             f"{'cache rd':>8} {'cache wr':>8} {'out':>6} {'$ est':>7}"]
+             f"{'cache rd':>8} {'cache wr':>8} {'out':>6} {'think':>6} {'$ est':>7}"]
     for a in doc["agents"] + [{"name": "TOTAL", "prefix": None, "peak": None,
                                "single_tool_share": None, **doc["totals"]}]:
         share = "-" if a.get("single_tool_share") is None else f"{a['single_tool_share']:.0%}"
@@ -300,7 +315,8 @@ def render(doc: dict) -> str:
             if a.get("compactions") and a["name"] != "TOTAL" else ""
         lines.append(f"{a['name'][:18]:<18} {a['calls']:>5} {a['tool_calls']:>5} {share:>6} "
                      f"{_k(a.get('prefix')):>7} {_k(a.get('peak')):>6} {_k(a['cache_read']):>8} "
-                     f"{_k(a['cache_write']):>8} {_k(a['output']):>6} {cost:>7}{comp}")
+                     f"{_k(a['cache_write']):>8} {_k(a['output']):>6} {_k(a.get('thinking')):>6} "
+                     f"{cost:>7}{comp}")
     lines.append("costliest context additions (a tool result times the agent's calls after it, "
                  f"est. tokens re-read at {CHARS_PER_TOKEN} chars/token):")
     for a in doc["agents"]:
@@ -315,7 +331,8 @@ def facts_view(doc: dict) -> dict:
     t = doc.get("totals") or {}
     return {"cost_usd_est": t.get("cost_usd_est"), "calls": t.get("calls"),
             "cache_read_tokens": t.get("cache_read"), "cache_write_tokens": t.get("cache_write"),
-            "output_tokens": t.get("output"), "compactions": t.get("compactions"),
+            "output_tokens": t.get("output"), "thinking_tokens": t.get("thinking"),
+            "cache_write_1h_tokens": t.get("cache_write_1h"), "compactions": t.get("compactions"),
             "by_agent": [{"name": a["name"], "calls": a["calls"], "single_tool_share": a["single_tool_share"],
                           "peak": a["peak"], "cache_read": a["cache_read"], "cost_usd_est": a["cost_usd_est"],
                           "heaviest": (a.get("heavy") or [{}])[0].get("what")}

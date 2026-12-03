@@ -75,6 +75,22 @@ def test_calls_are_counted_once_per_message_and_priced():
 
 
 
+def test_one_hour_writes_and_thinking_are_priced_and_counted():
+    # 2026-12-03: the routine's main agent writes at the one-hour TTL, priced 4.00 not 2.50
+    usage = {"input_tokens": 2, "cache_creation_input_tokens": 100_000, "cache_read_input_tokens": 1_000_000,
+             "output_tokens": 20_000, "output_tokens_details": {"thinking_tokens": 12_000},
+             "cache_creation": {"ephemeral_1h_input_tokens": 60_000, "ephemeral_5m_input_tokens": 40_000}}
+    with tempfile.TemporaryDirectory() as t:
+        path = Path(t) / "a.jsonl"
+        _write(path, [{"type": "assistant", "timestamp": "2026-12-03T04:00:00Z",
+                       "message": {"id": "m", "model": "claude-sonnet-5-5", "usage": usage,
+                                   "content": [{"type": "text", "text": "x"}]}}])
+        row = su.measure(path, None)
+    assert row["cache_write_1h"] == 60_000 and row["thinking"] == 12_000, row
+    want = (2 * 2.5 + 40_000 * 2.5 + 60_000 * 4.0 + 1_000_000 * 0.10 + 20_000 * 10) / 1e6
+    assert row["cost_usd_est"] == round(want, 2), (row["cost_usd_est"], want)
+
+
 def test_the_telemetry_line_is_counted_from_the_tool_calls():
     # v4.64: WebFetch, WebSearch and every fetch_source.py run in a Bash call
     usage = {"input_tokens": 1, "cache_creation_input_tokens": 10, "cache_read_input_tokens": 0, "output_tokens": 1}
