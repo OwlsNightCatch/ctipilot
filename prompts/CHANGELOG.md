@@ -20,7 +20,7 @@ After v4.63 the only records left unprobed were listing pages with no feed and s
 - `tools/fetch_source.py feed`: where the direct read fails and the reader passes the feed through as raw XML, the feed is parsed whole with its dates. Lab52, Schneier and Sophos X-Ops failed the probe on every fire of 12-02 and 12-03 because the heading scrape found no items in that XML.
 - `tools/plan_sweep.py`: the memory of items earlier fires triaged and of the spans their probes swept covers the window at least, not a fixed 48 h. The audit sweeps 170 h, and a dry run of its planner on 2026-12-03 handed its G agents 425 to 663 unseen items a slice, among them items the week's fires had already triaged.
 - `tools/plan_sweep.py`: the console line's unseen count leaves out items an earlier fire triaged and counts a site-wide re-save apart (on 2026-12-03 it said 219 unseen items for S2 where 28 were, and 214 for S1 where 39 were, 136 of the rest one Hadrian re-save).
-- `sources/sources.json` also gains feeds for Mozilla's MFSA and Apache httpd (the path-scoped commit feeds of their advisory repositories), Oracle's security RSS, BSI's press feed and Atlassian's public Jira security feed.
+- `sources/sources.json` also gains feeds for Mozilla's MFSA and Apache httpd (the path-scoped commit feeds of their advisory repositories), Oracle's security RSS, BSI's press feed, Atlassian's public Jira security feed and AhnLab ASEC's feed (readable only through the reader, which passes it through as XML). BACS press releases need no feed of their own: each one is an item of the federal news feed the planner already probes.
 - `docs/architecture.md`: the plan_sweep description.
 
 ### What stays
