@@ -741,9 +741,13 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         rex.shutdown(wait=False)
     if probe:
         cited = cited_urls()
-        triaged = triaged_links(run_id, now)
+        # v4.64: the memory spans the window at least. The audit sweeps 170 h,
+        # and with 48 h of memory the week's fires' triaged items reached its
+        # G agents as unseen again (663 in slice.S2.md on 2026-12-03).
+        mem = max(TRIAGE_MEMORY_HOURS, int(window_hours))
+        triaged = triaged_links(run_id, now, mem)
         listed = listed_links(run_id, now)
-        cover = probe_cover(run_id, now)
+        cover = probe_cover(run_id, now, mem)
         known: dict = {}
         targets = [(s, _probe_argv(s)) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
