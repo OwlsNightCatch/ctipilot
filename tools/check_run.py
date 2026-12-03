@@ -1174,6 +1174,15 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
                "the double-CLEAN gate governs only CLEAN publishes")
         return
     prev = iters[-2] if len(iters) >= 2 else None
+    if final.get("role") == "fix-check" and prev is not None and prev.get("verdict") != "CLEAN":
+        # v4.60 rule 5: an early exit's fixes re-read by a fix-check pass. The
+        # pass before it read every claim (or the changed ones), so every
+        # published claim has had a cold read and every fix a second one.
+        if not store_mode:
+            ok("verification-confirmation",
+               f"early exit with a CLEAN fix-check — iteration {_iter_no(final)} re-read the "
+               f"fixes of iteration {_iter_no(prev)} (decision rule 5)")
+        return
     if prev is None or prev.get("verdict") != "CLEAN":
         if waived:
             warn("verification-confirmation",

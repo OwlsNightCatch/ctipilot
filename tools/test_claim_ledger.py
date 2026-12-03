@@ -265,6 +265,16 @@ def test_post_fix_scope_and_shards():
         again, _ = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                   role="post-fix", work=work, sample=0.25, root=root)
         assert [c["claim_id"] for c in again] == [c["claim_id"] for c in scope], "seed not stable"
+        # v4.60: a fix-check re-reads the fixes and what restates them, nothing else
+        fx, finfo_fx = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
+                                      role="fix-check", work=work, sample=0.25, root=root)
+        assert {c["claim_id"]: c["why"] for c in fx} == {"e" * 10: "changed", "b" * 10: "remediated-entry"}, fx
+        none, _ = cl.build_scope([dict(c) for c in old], run_id=run, iteration=2,
+                                 role="fix-check", work=work, sample=0.25, root=root)
+        assert none == [], none
+        assert "fix-check" in cl.ROLE_TEXT
+        brief = cl.brief_text(run, 2, "fix-check", "", None, ["E1"], {}, [], ["1 | F14 | E1 | x"])
+        assert "## Deltas" in brief and "remediation.iter1.txt" in brief, brief
         full, finfo = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                      role="confirmation", work=work, root=root)
         assert len(full) == len(new)

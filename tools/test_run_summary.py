@@ -66,11 +66,27 @@ def test_lister_keeps_only_unconfirmed_fires_that_touched_entries():
     assert "published 2026-12-02/new-entry" in text and "| no fix applied" in text, text
     assert rs.render_unconfirmed([], "2026-11-30").endswith("none\n")
     totals = rs.loop_outcomes("2026-11-30", runs=runs)
-    assert totals == {"fires": 3, "confirmed": 1, "needs_fixes_final": 2, "unconfirmed_clean": 0,
-                      "iterations": 8}, totals   # the stood-down fire is not counted
+    assert totals == {"fires": 3, "confirmed": 1, "fix_checked": 0, "needs_fixes_final": 2,
+                      "unconfirmed_clean": 0, "iterations": 8}, totals   # the stood-down fire is not counted
     assert "3 fire(s) with a verifier loop, 1 confirmed CLEAN, 2 ended on NEEDS_FIXES" in \
         rs.render_unconfirmed(rows, "2026-11-30", totals)
 
+
+
+def test_a_clean_fix_check_leaves_no_unread_fix():
+    fx = _run("2026-12-03T0355Z-intel", "NC", verification_residual_count=0)
+    fx["verification"]["iterations"][-1]["role"] = "fix-check"
+    assert rs.verification_outcome(fx) == rs.FIX_CHECKED
+    bad = _run("2026-12-03T1300Z-intel", "NN", verification_residual_count=1)
+    bad["verification"]["iterations"][-1]["role"] = "fix-check"
+    assert "the fix-check's own findings" in rs.verification_outcome(bad)
+    entries = [{"id": "2026-12-03/a", "run_id": "2026-12-03T0355Z-intel"},
+               {"id": "2026-12-03/b", "run_id": "2026-12-03T1300Z-intel"}]
+    rows = rs.unconfirmed_fires("2026-12-03", runs=[fx, bad], entries=entries)
+    assert [r["run_id"] for r in rows] == ["2026-12-03T1300Z-intel"], rows
+    totals = rs.loop_outcomes("2026-12-03", runs=[fx, bad])
+    assert totals["fix_checked"] == 1 and totals["needs_fixes_final"] == 1, totals
+    assert "1 early exit(s) with a CLEAN fix-check" in rs.render_unconfirmed(rows, "2026-12-03", totals)
 
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

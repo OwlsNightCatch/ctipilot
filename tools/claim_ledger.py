@@ -25,7 +25,7 @@ every claim has a row.
                                                            # v4.48: shards default to auto
                                                            # v4.26: also write the pass's exact
                                                            # scope (first | post-fix |
-                                                           # confirmation) with class tags,
+                                                           # confirmation | fix-check) with class tags,
                                                            # fetch mode and cached passages;
                                                            # v4.45: and the pass's brief,
                                                            # spawn.verify.iterN[.sK].md
@@ -481,7 +481,10 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     mode and pre-located passages. first / confirmation: every claim.
     post-fix: changed claims, the other claims of every entry a changed
     claim sits in, every claim of a class an earlier pass found defective,
-    and a seeded random share of the rest. Every role reads the fire's
+    and a seeded random share of the rest. fix-check (v4.60, after a rule-5
+    early exit's remediation): the changed claims and the claims that restate
+    them (the entry's title, headline, summary and immediate action) only,
+    no class sweep. Every role reads the fire's
     cached bodies (the text the composer read) and fetches fresh only for a
     living advisory or a page nobody cached (v4.39: a cold reader's
     independence is its own context, not a new download)."""
@@ -493,7 +496,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     unknown = sorted(set(classes or []) - set(CLASS_NAMES))
     if unknown:
         raise SystemExit(f"claim_ledger: unknown class(es) {unknown}; use {', '.join(CLASS_NAMES)}")
-    defect_classes = sorted(set(classes or []) | set(_previous_defect_classes(work, iteration)))
+    defect_classes = [] if role == "fix-check" else sorted(
+        set(classes or []) | set(_previous_defect_classes(work, iteration)))
     info = {"role": role, "changed": len(changed_ids), "defect_classes": defect_classes}
     if role in ("first", "confirmation") or iteration == 1:
         scope = list(claims)
@@ -508,14 +512,18 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         for c in claims:
             if c["claim_id"] in changed_ids:
                 reason[c["claim_id"]] = "changed"
-            elif (c["entry"], c["surface"]) in touched or (
+            elif ((c["entry"], c["surface"]) in touched and role != "fix-check") or (
                     c["entry"] in touched_entries and c["surface"] in restating):
+                # a fix-check reads the fix and what restates it, not the
+                # whole surface (a body is one surface: 15 of 19 claims of
+                # the 23:29Z fire)
                 reason[c["claim_id"]] = "remediated-entry"
-            elif any(_in_class(c, cls) for cls in defect_classes):
+            elif role != "fix-check" and any(_in_class(c, cls) for cls in defect_classes):
                 reason[c["claim_id"]] = "class-sweep"
         rest = sorted(c["claim_id"] for c in claims if c["claim_id"] not in reason)
         rng = random.Random(f"{run_id}:{iteration}")
-        for cid in rng.sample(rest, k=round(len(rest) * sample)) if rest else []:
+        share = 0 if role == "fix-check" else sample
+        for cid in rng.sample(rest, k=round(len(rest) * share)) if rest else []:
             reason[cid] = "random-sample"
         scope = [dict(c, why=reason[c["claim_id"]]) for c in claims if c["claim_id"] in reason]
         why: dict[str, int] = {}
@@ -679,7 +687,9 @@ PAGE_CHECKS = ("quote-literal", "citation-cve", "citation-tokens", "field-tokens
 ROLE_TEXT = {"first": "every claim in scope",
              "post-fix": "the changed claims, the remediated entries, the earlier defect classes "
                          "and a seeded sample (the scope file's `why` says which)",
-             "confirmation": "every claim in scope, read cold"}
+             "confirmation": "every claim in scope, read cold",
+             "fix-check": "only the claims the early-exit fixes changed and the sentences that "
+                          "restate them: is each fix right, and did it add nothing new"}
 
 
 def run_entries(run_id: str, root: Path = ROOT) -> tuple[list[str], dict[str, list[dict]]]:
@@ -824,7 +834,7 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
     else:
         lines.append("- Gate result: no logged gate run (the main agent states it)")
     lines.append(f"- Dedup context: `python3 tools/coverage_lookup.py check {run_id} <CVE|name|URL>`.")
-    if role == "post-fix":
+    if role in ("post-fix", "fix-check"):
         lines.append(f"- Previous findings and the remediation applied: "
                      f"work/{run_id}/verification.iter{n - 1}*.findings.yaml and "
                      f"work/{run_id}/remediation.iter{n - 1}.txt (check each fix first).")
@@ -849,7 +859,7 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
     out = []
     targets = [("", None)] if parts is None else [
         (f".s{i}", {c["entry"] for c in part}) for i, part in enumerate(parts, 1)]
-    prior = prior_findings(work, n - 1) if role == "post-fix" and n > 1 else []
+    prior = prior_findings(work, n - 1) if role in ("post-fix", "fix-check") and n > 1 else []
     universe = set(new) | set(updated) | {e for _, ents in targets if ents for e in ents}
     for tag, ents in targets:
         path = work / f"spawn.verify.iter{n}{tag}.md"
@@ -924,7 +934,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("run_id")
     ap.add_argument("--iteration", type=int, help="snapshot the ledger for verifier iteration N")
-    ap.add_argument("--role", choices=["first", "post-fix", "confirmation"],
+    ap.add_argument("--role", choices=["first", "post-fix", "confirmation", "fix-check"],
                     help="with --iteration: write work/<run-id>/scope.iterN.yaml, the exact "
                          "claim set that pass answers for (v4.26)")
     ap.add_argument("--shards", default="auto",
@@ -1014,6 +1024,12 @@ def main(argv=None) -> int:
                 classes=[x.strip() for x in args.classes.split(",") if x.strip()])
             for old in _scope_files(work, n):
                 old.unlink()
+            if args.role == "fix-check" and not scope:
+                # Nothing a reader sees moved: there is nothing to re-read, and
+                # no iteration N exists, so no claims.iterN snapshot is written.
+                print(msg + f"; fix-check: no claim changed since iteration {n - 1}, nothing to "
+                      "re-read: publish on the early exit (no spawn, no iteration)")
+                return 0
             shead = {**header, "iteration": n, "role": args.role, "in_scope": len(scope),
                      "why": json.dumps(info["why"], sort_keys=True),
                      "defect_classes": ",".join(info["defect_classes"]) or "none",

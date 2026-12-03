@@ -1000,7 +1000,7 @@ verification:
                                # the single `cti-verification` definition (generic `sonnet` pin); the
                                # two-different-models requirement of v3.23–v4.0 is retired
     - n: 1
-      role: first              # v4.26: first | post-fix | confirmation (the scope claim_ledger.py wrote)
+      role: first              # v4.26: first | post-fix | confirmation, v4.60: fix-check (the scope claim_ledger.py wrote)
       shards: 1                # v4.26: parallel verifiers that together formed this iteration
       model: "…"
       model_id: "…"

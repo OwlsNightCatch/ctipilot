@@ -957,7 +957,7 @@ def main(argv=None) -> int:
     p = vs.add_parser("ingest")
     p.add_argument("run_id")
     p.add_argument("iteration", type=int)
-    p.add_argument("--role", required=True, choices=["first", "post-fix", "confirmation", "rescope"])
+    p.add_argument("--role", required=True, choices=["first", "post-fix", "confirmation", "fix-check", "rescope"])
     p.add_argument("--model-line")
     p.add_argument("--tokens", type=int)
     p.add_argument("--telemetry")

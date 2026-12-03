@@ -461,11 +461,18 @@ def verification_outcome(run: dict) -> str | None:
     waived = str(ver.get("confirmation_waived") or "").strip()
     if final.get("verdict") != "CLEAN":
         resid = run.get("verification_residual_count")
-        why = f"budget cut: {_clip(cut, 80)}" if cut else "early exit or cap"
+        why = (f"budget cut: {_clip(cut, 80)}" if cut else
+               "early exit, the fix-check's own findings" if final.get("role") == "fix-check"
+               else "early exit or cap")
         return f"NEEDS_FIXES at iteration {n}, residual {resid if resid is not None else '?'} ({why})"
+    if final.get("role") == "fix-check" and n >= 2 and iters[-2].get("verdict") != "CLEAN":
+        return FIX_CHECKED
     if n < 2 or iters[-2].get("verdict") != "CLEAN":
         return f"unconfirmed CLEAN at iteration {n}" + (f" (waived: {_clip(waived, 80)})" if waived else "")
     return None
+
+
+FIX_CHECKED = "early exit, fixes re-read by a CLEAN fix-check"
 
 
 def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None = None) -> list:
@@ -484,7 +491,8 @@ def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None
         if str(r.get("started") or "")[:10] < since or r.get("stood_down"):
             continue
         outcome = verification_outcome(r)
-        if outcome is None:
+        if outcome is None or outcome == FIX_CHECKED:
+            # v4.60: a CLEAN fix-check re-read every fix, so no fix is unread
             continue
         rid = r.get("run_id")
         published = sorted(by_run.get(rid, []))
@@ -508,8 +516,8 @@ def loop_outcomes(since: str, runs: list | None = None) -> dict:
     """Totals over every non-stood-down fire since `since` with a verifier
     loop: how the loops ended and how many iterations they took."""
     runs = cm.collect_runs() if runs is None else runs
-    out = {"fires": 0, "confirmed": 0, "needs_fixes_final": 0, "unconfirmed_clean": 0,
-           "iterations": 0}
+    out = {"fires": 0, "confirmed": 0, "fix_checked": 0, "needs_fixes_final": 0,
+           "unconfirmed_clean": 0, "iterations": 0}
     for r in runs:
         if str(r.get("started") or "")[:10] < since or r.get("stood_down"):
             continue
@@ -522,6 +530,7 @@ def loop_outcomes(since: str, runs: list | None = None) -> dict:
         out["iterations"] += len(iters)
         outcome = verification_outcome(r)
         key = ("confirmed" if outcome is None else
+               "fix_checked" if outcome == FIX_CHECKED else
                "needs_fixes_final" if outcome.startswith("NEEDS_FIXES") else "unconfirmed_clean")
         out[key] += 1
     return out
@@ -531,7 +540,10 @@ def render_unconfirmed(rows: list, since: str, totals: dict | None = None) -> st
     lines = [f"# Fires since {since} that published without a confirmed CLEAN: {len(rows)}"]
     if totals and totals["fires"]:
         lines.append(f"Loop outcomes: {totals['fires']} fire(s) with a verifier loop, "
-                     f"{totals['confirmed']} confirmed CLEAN, {totals['needs_fixes_final']} ended on "
+                     f"{totals['confirmed']} confirmed CLEAN, "
+                     + (f"{totals['fix_checked']} early exit(s) with a CLEAN fix-check, "
+                        if totals.get("fix_checked") else "")
+                     + f"{totals['needs_fixes_final']} ended on "
                      f"NEEDS_FIXES, {totals['unconfirmed_clean']} on an unconfirmed CLEAN, "
                      f"{totals['iterations'] / totals['fires']:.1f} iterations per fire.")
     if not rows:

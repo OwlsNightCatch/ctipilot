@@ -147,6 +147,8 @@ def verification_summary(rec: dict) -> str:
     verdicts = [str(i.get("verdict") or "").upper() for i in its]
     if len(verdicts) >= 2 and verdicts[-1].startswith("CLEAN") and verdicts[-2].startswith("CLEAN"):
         state = "confirmed CLEAN"
+    elif verdicts and verdicts[-1].startswith("CLEAN") and its[-1].get("role") == "fix-check":
+        state = "early exit, fixes re-read by a CLEAN fix-check"
     elif verdicts and verdicts[-1].startswith("CLEAN") and ver.get("confirmation_waived"):
         state = "CLEAN, confirmation waived"
     else:

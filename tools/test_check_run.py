@@ -553,5 +553,21 @@ def test_cvss_format_holds_the_score_alone():
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
+
+def test_fix_check_closes_an_early_exit():
+    run = {"run_id": "2026-12-03T0355Z-intel", "prompt_version": "v4.60",
+           "verification": {"iterations": [
+               {"iteration": 1, "role": "first", "verdict": "NEEDS_FIXES"},
+               {"iteration": 2, "role": "fix-check", "verdict": "CLEAN"}]}}
+    try:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_verification_confirmation(run)
+        assert not cr.FAILS and not cr.WARNS, (cr.FAILS, cr.WARNS)
+        run["verification"]["iterations"][-1]["role"] = "post-fix"
+        cr.check_verification_confirmation(run)
+        assert cr.FAILS and "unconfirmed" in cr.FAILS[0], cr.FAILS
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
 if __name__ == "__main__":
     sys.exit(main())

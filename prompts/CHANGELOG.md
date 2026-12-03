@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.60 — 2026-12-03 (a small fix-check pass re-reads the fixes of a low-residual early exit)
+
+### Why
+
+Decision rule 5 lets a fire with one or two findings remediate and publish without another pass. From 2026-11-29 to 12-03 eight of twelve fires ended that way (`run_summary.py --unconfirmed-since 2026-11-29`), so their final fixes reached the site with no verifier having read them. A cold measurement found 40 of 41 such fixes held (`docs/measurements/2026-12-02-post-verifier-fixes.md`), so the risk is small but real, and the one that failed sat on the site until the weekly audit re-read it on Opus (quality-audit step 6a). A read of only the changed claims catches that class the same day, on the Sonnet verifier and the fire's cached bodies, and takes those fires off the audit's 6a list. The early exit itself stays, because a full post-fix pass with its class sweep and seeded quarter costs about as much as the first pass.
+
+### What changed
+
+- `tools/claim_ledger.py`: a `fix-check` role. Its scope is the claims the fixes changed and the entry fields that restate them (title, headline, summary and immediate action), without the rest of the surface, the class sweep or the random sample, so it is a single verifier on a handful of claims read from the cached bodies. On the 23:29Z fire's iteration-2 fixes it scopes 6 of 19 claims, where a post-fix scope takes 18. Its brief carries the deltas block like a post-fix brief. When no claim changed, the ledger says so and writes no brief.
+- `prompts/cti-run.md` decision rule 5: remediate, then one fix-check pass. CLEAN publishes with every fix re-read. A finding is resolved by narrowing, removing or re-citing the clause, never by new prose, and the fire publishes with the residual logged. A fix-check never starts another pass, and rules 3 and 4 never apply to its findings. The role table names it.
+- `.claude/agents/cti-verification.md`: the fix-check role, answered like a post-fix pass, with each finding naming the passage that would support a narrower wording.
+- `tools/check_run.py`: a final CLEAN fix-check after a NEEDS_FIXES passes the double-CLEAN gate as an early exit (a CLEAN post-fix pass alone still FAILs as unconfirmed). `tools/run_record.py` accepts the role.
+- `tools/run_summary.py --unconfirmed-since` counts a CLEAN fix-check as its own outcome and leaves it out of the audit's list of unread fixes. `tools/publish_run.py` names it in the commit message.
+- `prompts/quality-audit.md` step 6a: a fire whose fix-check came back CLEAN is no longer a lead.
+- `prompts/verification.md`, `docs/pipeline.md` and `CLAUDE.md` describe the role.
+
+### What stays
+
+The double-CLEAN gate for every CLEAN publish, the thresholds of rules 3 to 5, the cap of 8 with its fail-open, the first pass over every claim, and the audit's Phase 0 re-read of every fire that still ends on NEEDS_FIXES.
+
+---
+
 ## 4.59 — 2026-12-03 (cves[].cvss holds the base score alone, and the site's machine outputs carry it that way)
 
 ### Why

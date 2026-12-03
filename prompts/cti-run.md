@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.59: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.60: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
 >
@@ -620,14 +620,14 @@ What the gate checks is normative in [`docs/pipeline.md`](../docs/pipeline.md) �
 
 After the full gate exits 0, the run's output goes to an independent cold reader, the `cti-verification` sub-agent (a hostile, technically fluent SOC reader, F1–F18, read-only, pinned `sonnet`). It checks **truth** (every URL fetched, every claim against its cited passage, every CVE, version, date and number traced, every quote verbatim, frontmatter consistent with the body, every changelog section against its record and the analysis) and **editorial quality** (relevance to the profile, primary-source strength, priority calibration, update-versus-new decisions, marketing tells, missed angles).
 
-**Publish on a confirmed CLEAN: two consecutive iterations both CLEAN**, a fresh spawn each. Other exits: the low-residual early exit and the cap-8 fail-open (decision rules). At least one iteration always runs. Verification removes bad content, it never blocks the run record.
+**Publish on a confirmed CLEAN: two consecutive iterations both CLEAN**, a fresh spawn each. Other exits: the low-residual early exit, whose fixes a small `fix-check` pass re-reads, and the cap-8 fail-open (decision rules). At least one iteration always runs. Verification removes bad content, it never blocks the run record.
 
 ### Roles and scope: every pass answers for every claim in its scope
 
 `tools/claim_ledger.py` lists the claims (every citation clause, uncited sentence, labelled line, and the headline, summary, `immediate_action`, `actions[]` and `cves[]` records a reader acts on), tagged by class (date, version, cvss, count, scope, modality, exploitation, attribution, revision, fix, uncited, actions), and writes the exact scope of each pass:
 
 ```bash
-python3 tools/claim_ledger.py "$RUN_ID" --iteration <N> --role <first|post-fix|confirmation>
+python3 tools/claim_ledger.py "$RUN_ID" --iteration <N> --role <first|post-fix|confirmation|fix-check>
 ```
 
 | Role | When | Scope | Page reads |
@@ -635,6 +635,7 @@ python3 tools/claim_ledger.py "$RUN_ID" --iteration <N> --role <first|post-fix|c
 | `first` | iteration 1 | every claim | the fire's cached bodies (the text the composer read), fresh only for living advisory pages and pages nobody cached |
 | `post-fix` | after a NEEDS_FIXES | the claims the fix changed, the other claims on the same surface of every remediated entry plus its title, headline, summary and immediate action, every claim in a defect class earlier passes found (the class sweep), and a seeded 25% of the rest | the fetcher's cache, fresh only for living advisory pages (vendor, CERT, KB pages that publishers revise) and pages nobody cached: a fix changed the entry, not the page (v4.53) |
 | `confirmation` | after a CLEAN | every claim, cold | as `first` |
+| `fix-check` | after an early exit's remediation (rule 5) | the claims the fixes changed and the entry fields that restate them (title, headline, summary and immediate action), nothing else: no rest of the surface, no class sweep, no sample | as `post-fix` |
 
 The scope file (`work/<run-id>/scope.iter<N>.yaml`, or `scope.iter<N>.s1.yaml … sK` when sharded) gives each claim its tags, why it is in scope, whether to read the cached body or fetch fresh, and up to two pre-located passages as pointers (a passage is where to look, never the verdict), and closes with every page once and the claims that rest on it, so the verifier reads each page in one call (v4.53). **The tool shards the pass itself (v4.48):** one shard per about 40 claims, at most four and never more than the scope has entries, and no shard under ten claims. Its output line names the shard count. Shards split by entry, so every entry is read whole by one verifier, run in parallel (every shard's `Agent` call in one message), and together are one iteration. The run record and the whole-run checks belong to shard s1. A verifier's cost grows with its calls times the context each call re-reads, so two shards of half a fire cost about half of one verifier over all of it, and each reads fewer entries more closely. Pass `--shards K` only to override the count. The verifier writes `verification.iter<N>[.sK].claims.yaml` (one verdict row per claim in its scope), `.findings.yaml` and `.notes.yaml`, and closes with `tools/verify_close.py`, which refuses a pass with an unanswered claim and renders the report `verification.iter<N>[.sK].md` (v4.53). **A pass that left in-scope claims unanswered is incomplete and its CLEAN never counts**: re-spawn the same role on the missing claim ids (it counts as an iteration).
 
@@ -670,9 +671,9 @@ Record every decision in `work/<run-id>/remediation.iter<N>.txt`, one line per f
 
 1. CLEAN, and the previous iteration was also CLEAN: **confirmed**, go to Phase 6.
 2. CLEAN, unconfirmed: the next iteration is a `confirmation` pass. CLEAN confirms (rule 1). NEEDS_FIXES restarts the chain. If N is already the cap, publish on the single CLEAN with `verification.confirmation_waived: "single CLEAN at iteration cap"`.
-3. NEEDS_FIXES with F1 (broken URL) or F4 (hallucinated fact): remediate and re-spawn (`post-fix`). A finding marked `(low confidence)` is advisory and never counts here or in rules 4 and 5: re-read its passage, then apply or reject it.
+3. NEEDS_FIXES with F1 (broken URL) or F4 (hallucinated fact): remediate and re-spawn (`post-fix`). Rules 3 and 4 never apply to a fix-check's findings: rule 5 says how they close. A finding marked `(low confidence)` is advisory and never counts here or in rules 4 and 5: re-read its passage, then apply or reject it.
 4. NEEDS_FIXES with truth + editorial ≥ 3: remediate and re-spawn.
-5. NEEDS_FIXES with truth + editorial ≤ 2 and no F1/F4: remediate and publish (early exit), residuals logged.
+5. NEEDS_FIXES with truth + editorial ≤ 2 and no F1/F4: remediate, then one `fix-check` pass (v4.60: from 2026-11-29 to 12-03 eight of twelve fires published fixes no verifier had read, and post-fix passes keep finding defects in fix text). Its scope is the few claims the fixes changed, so it is usually one small verifier on cached bodies. CLEAN: publish (early exit, every fix re-read). NEEDS_FIXES: resolve each of its findings by narrowing or removing the clause, or moving its citation to the page that states it, never by new prose, and publish with the residuals logged. A fix-check never starts another pass. When the ledger prints that no claim changed, publish without it. At iteration 8, rule 6 applies instead.
 6. Iteration 8 without a publishable outcome: publish (fail-open), `verification_residual_count` = the final truth + editorial (never 0 on a NEEDS_FIXES final iteration).
 
 **Remediation by finding:** broken or generic URL: re-pivot to a specific URL or drop the entry. Claim not supported: narrow the claim or fix the citation. Hallucinated fact: drop it and whatever it props up. Missing citation: add or rewrite. Strengthen primary: re-pivot and reorder `sources[]`. Drop a NEW entry: `git rm` it, remove orphaned `cves_seen` records, log it. A bad update to an existing entry is never a deletion: `git checkout -- <path>` restores it, and it leaves `updated_entry_ids[]`. Needs more research: scoped `cti-research` follow-ups (typically up to three per iteration). Contradiction: `verification: contradicted` plus a run-record line. Missed angle: one targeted agent if it would clear the gates, else a `Coverage gaps:` line. F16 priority or triage drift: what the cited facts support. F13: soften to the source's claim or re-cite. F14: the source's number, "several", or omit. F15 name collision: disambiguate in the body, or fold into the existing entry as a record. F5 on an uncited `cves[].cvss`: cite the owner or set `null`. **A finding is one instance of its class:** before the re-spawn, check the same class on the run's other claims that cite the same page or the same kind of page, and fix those too (2026-12-02: two living pages' date labels were fixed and a third left, which cost the next pass a finding).

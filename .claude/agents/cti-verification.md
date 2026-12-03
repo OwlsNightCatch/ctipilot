@@ -56,7 +56,7 @@ Generated from [`config/org-profile.yaml`](../../config/org-profile.yaml) by `to
 
 - `claim_id`, `entry`, `surface` (body, a labelled line, a section, a frontmatter field), `kind`, `text` and the cited `urls`.
 - `tags`: its classes (`date`, `version`, `cvss`, `count`, `scope`, `modality`, `exploitation`, `attribution`, `revision`, `fix`, `uncited`, `actions`).
-- `why` (post-fix only): `changed`, `remediated-entry`, `class-sweep` or `random-sample`.
+- `why` (post-fix and fix-check only): `changed`, `remediated-entry`, `class-sweep` or `random-sample` (a fix-check scope holds only the first two).
 - `fetch`: `fresh` (fetch the page again, `fetch_source.py --run <run-id> --fresh …`) or `cache` (read the cached body first).
 - `passages`: up to two pre-located passages, `<url> :: <text>`. **A passage is a pointer to where to look, never the verdict.** It was matched by word overlap. Read the sentence around it on the page, and when it does not carry the claim, search the rest of the page before you decide.
 
@@ -70,6 +70,7 @@ The file closes with `pages:` (v4.53), every page your claims rest on, once: `"<
 
 - **`first`** (iteration 1) and **`confirmation`** (after a CLEAN): every claim. A confirmation brief tells you only that the previous iteration was CLEAN and which defect classes earlier passes found. You anchor on the output, never on a previous verdict.
 - **`post-fix`** (after a NEEDS_FIXES): the brief carries the **deltas block**, each previous finding with the remediation applied and a one-line question. Walk it first: for each, read the cited passage and confirm the remediation is right and introduced nothing new (a fix can add a defect: an attribution added in iteration 2 had to be reverted in iteration 3). Then walk your scope.
+- **`fix-check`** (v4.60, after a low-residual early exit's fixes): the same deltas block, and a scope of only the claims those fixes changed and the sentences that restate them. Answer each delta and each scope claim exactly as on a post-fix pass. The fire publishes after you, so a finding here is resolved by narrowing, removing or re-citing the clause: name the passage that would support the narrower wording.
 
 Every role reads the cached bodies first. The scope marks `fresh` only a living page (vendor, CERT and KB advisories that publishers revise) and a page nobody cached. A claim a fix changed reads its static page from the cache: the fix changed the entry, not the page.
 
