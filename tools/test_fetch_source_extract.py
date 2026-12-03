@@ -907,5 +907,25 @@ def test_dirindex_rows_parse_apache_and_nginx_listings():
     assert fs.dirindex_heading(signed) == "Shibboleth Service Provider Security Advisory [02 December 2026]"
 
 
+def test_a_malformed_feed_keeps_its_readable_items():
+    rss = ('<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>'
+           '<item><title>Good one</title><link>https://x.example/1</link><pubDate>Thu, 03 Dec 2026 03:05:09 +0000</pubDate>'
+           '<dc:creator>a</dc:creator></item>'
+           '<item><title>Broken</title><description><p>unclosed</description></item>'
+           '<item><title>Tom & Jerry</title><link>https://x.example/2</link></item>'
+           '</channel></rss>')
+    items = fs._parse_rss(rss, limit=10)
+    assert [i["title"] for i in items] == ["Good one", "Tom & Jerry"], items
+    atom = ('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><link href="https://x.example/a"/>'
+            '<updated>2026-12-03T00:00:00Z</updated></entry><entry><title>B<b></title></entry></feed>')
+    assert [i["title"] for i in fs._parse_rss(atom, limit=10)] == ["A"]
+    try:
+        fs._parse_rss("<html><body>not a feed</p></body></html>", limit=5)
+    except Exception:
+        pass
+    else:
+        raise AssertionError("a page that is no feed still fails")
+
+
 if __name__ == "__main__":
     sys.exit(main())

@@ -2964,6 +2964,45 @@ from datetime import datetime, timedelta, timezone  # noqa: E402
 from email.utils import parsedate_to_datetime  # noqa: E402
 
 
+_FEED_ROOT_RE = re.compile(r"<(rss|feed|rdf:RDF)\b[^>]*>", re.I)
+_FEED_NS_RE = re.compile(r"""\sxmlns(?::[\w.-]+)?=(?:"[^"]*"|'[^']*')""")
+_BARE_AMP_RE = re.compile(r"&(?!#?[A-Za-z0-9]+;)")
+
+
+def _salvage_feed(body) -> str | None:
+    """A malformed feed's readable items (v4.64). The databreaches.net feed
+    failed the 2026-12-03 probe on one "mismatched tag" and read cleanly an
+    hour later: one broken item, or a bare ampersand, cost the whole feed.
+    Escape bare ampersands and retry, then parse each item on its own under
+    the root's namespace declarations and keep the ones that parse. None when
+    no item survives or the document is no RSS or Atom feed."""
+    text = body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else str(body)
+    text = _BARE_AMP_RE.sub("&amp;", text)
+    try:
+        _ET.fromstring(text)
+        return text
+    except _ET.ParseError:
+        pass
+    m = _FEED_ROOT_RE.search(text)
+    if not m:
+        return None
+    ns = "".join(dict.fromkeys(_FEED_NS_RE.findall(m.group(0))))
+    atom = m.group(1).lower() == "feed"
+    tag = "entry" if atom else "item"
+    kept = []
+    for block in re.findall(rf"<{tag}\b[^>]*>.*?</{tag}>", text, re.S | re.I):
+        try:
+            _ET.fromstring(f"<x{ns}>{block}</x>")
+        except _ET.ParseError:
+            continue
+        kept.append(block)
+    if not kept:
+        return None
+    if atom:
+        return f"<feed{ns}>{''.join(kept)}</feed>"
+    return f'<rss version="2.0"{ns}><channel>{"".join(kept)}</channel></rss>'
+
+
 def _parse_feed_date(value: str) -> datetime | None:
     """Best-effort parse of an RSS/Atom timestamp (RFC 822 `pubDate` or
     ISO 8601 `published`/`dc:date`) to an aware UTC datetime; None when
@@ -3017,7 +3056,13 @@ def _parse_rss(body: str, *, limit: int = 20) -> list[dict[str, str]]:
     interpreters; this script targets 3.11+).
     """
     parser = _ET.XMLParser()
-    root = _ET.fromstring(body, parser=parser)
+    try:
+        root = _ET.fromstring(body, parser=parser)
+    except _ET.ParseError:
+        salvaged = _salvage_feed(body)
+        if salvaged is None:
+            raise
+        root = _ET.fromstring(salvaged)
     raw_tag = root.tag
 
     # Split `{namespace}localname` — XML namespaces are CASE-SENSITIVE per

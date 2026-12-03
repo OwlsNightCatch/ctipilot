@@ -39,6 +39,8 @@ After v4.63 the only records left unprobed were listing pages with no feed and s
 
 - `tools/fetch_source.py dirindex <URL> [N] [--peek K] [--feed]`: an Apache or nginx directory listing read as dated items, one per file, titled with the heading line of the K newest (past a PGP signature header). Shibboleth publishes its SP, IdP and OpenSAML advisories as signed text files in one, so the probe could not read the record and the 2026-12-02 SP flaw reached the fire only through CERT-FR. `tools/plan_sweep.py` probes it through a health_cmd that names the URL, the shibboleth-sp-advisories record carries one, and the source health check now finds it relevant. `.claude/agents/cti-research.md` and `CLAUDE.md` list the recipe.
 
+- `tools/fetch_source.py` feed parsing: a malformed feed keeps its readable items. A bare ampersand is escaped and the parse retried, and failing that each item is parsed on its own under the root's namespace declarations, so one broken item no longer costs the whole feed. The databreaches.net feed failed the 2026-12-03 probe on one mismatched tag and read cleanly an hour later. A document with no readable item still fails as before.
+
 - `sources/sources.json`: vvsg-be demoted. Its news overview is general municipal news with no security vocabulary and VVSG has no security section, so the health check judged it irrelevant. Its one contribution stays citable by article URL.
 
 ### What stays
