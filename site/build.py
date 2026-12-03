@@ -6649,7 +6649,7 @@ def render_feeds_page(*, site_url: str, cachebust: str,
         )
 
     n_sector = len(sector_feeds)
-    n_feeds = len(main_feeds) + n_sector
+    n_feeds = len(main_feeds) + n_sector + 1  # + the act-now slice
     sector_clause = (
         f"; the {_count_words(n_sector, 'sector slice', bare=True)} "
         f"{'filters' if n_sector == 1 else 'filter'} the per-entry feed "
@@ -6668,10 +6668,16 @@ def render_feeds_page(*, site_url: str, cachebust: str,
         "</section>\n"
         if n_sector else ""
     )
+    signal_section = (
+        '<section style="margin-top:1.6rem">\n'
+        '  <h2 class="section-head">Act-now slice</h2>\n'
+        f'  <ul class="feeds-list">{_row(SIGNAL_FEED[0], SIGNAL_FEED[1], SIGNAL_FEED[2])}</ul>\n'
+        "</section>\n"
+    )
     body = f"""
 <header>
   <h1>RSS feeds</h1>
-  <p class="subtitle">{_count_words(n_feeds, "feed")} in total. The two main feeds carry every day page and every entry (plus every update or correction to one){sector_clause}. <code>&lt;pubDate&gt;</code> derives from each entry's <code>discovered_at</code> · the moment the pipeline verified the finding, not a publish schedule · or from an update record's own timestamp. <code>&lt;content:encoded&gt;</code> carries full HTML; categories carry tags / regions / CVE / status. No UTM parameters, no per-source variants · every link is plain canonical.</p>
+  <p class="subtitle">{_count_words(n_feeds, "feed")} in total. The two main feeds carry every day page and every entry (plus every update or correction to one), the act-now slice keeps only critical, high and exploited findings{sector_clause}. <code>&lt;pubDate&gt;</code> derives from each entry's <code>discovered_at</code> · the moment the pipeline verified the finding, not a publish schedule · or from an update record's own timestamp. <code>&lt;content:encoded&gt;</code> carries full HTML; categories carry tags / regions / CVE / status. No UTM parameters, no per-source variants · every link is plain canonical.</p>
 </header>
 
 <section style="margin-top:1.4rem">
@@ -6679,10 +6685,10 @@ def render_feeds_page(*, site_url: str, cachebust: str,
   <ul class="feeds-list">{''.join(_row(f, t, d) for f, t, d in main_feeds)}</ul>
 </section>
 
-{sector_section}
+{signal_section}{sector_section}
 <section style="margin-top:1.6rem">
   <h2 class="section-head">Autodiscovery</h2>
-  <p>Every page on this site advertises the two main feeds via <code>&lt;link rel="alternate" type="application/rss+xml"&gt;</code> in the document head, so any feed reader pointed at the homepage finds them automatically.{sector_disc}</p>
+  <p>Every page on this site advertises the two main feeds via <code>&lt;link rel="alternate" type="application/rss+xml"&gt;</code> in the document head, so any feed reader pointed at the homepage finds them automatically. The act-now slice is listed on this page.{sector_disc}</p>
 </section>
 
 <section style="margin-top:1.6rem">
@@ -9401,7 +9407,7 @@ SECTOR_FEED_SLICES: list[tuple[str, tuple[str, ...], tuple[str, ...], str, str]]
 )
 
 FEEDS_PAGE_DESCRIPTION = (
-    "All RSS feeds · daily, per item (incl. updates), plus "
+    "All RSS feeds · daily, per item (incl. updates), an act-now slice (critical, high, exploited), plus "
     f"{len(SECTOR_FEED_SLICES)} sector-specific "
     f"slice{'' if len(SECTOR_FEED_SLICES) == 1 else 's'} "
     "(" + ", ".join(s[3] for s in SECTOR_FEED_SLICES) + ")."
@@ -9631,6 +9637,48 @@ def build_sector_feeds(
         out.append((fname, feed, most_recent))
     return out
 
+
+
+# The on-shift slice: what the team acts on today, nothing it only reads.
+SIGNAL_FEED = (
+    "feed-signal.xml",
+    "High signal · critical, high and exploited findings",
+    "Entries rated critical or high, or naming a CVE that is exploited or in CISA's KEV, "
+    "and every update to one, newest first, last 50. The slice an on-shift team pipes into "
+    "its chat or ticket queue. Routine and notable findings without exploitation stay out.",
+)
+_SIGNAL_PRIORITIES = frozenset({"critical", "high"})
+_SIGNAL_STATUSES = frozenset({"exploited", "cisa-kev"})
+
+
+def entry_is_signal(entry: dict[str, Any]) -> bool:
+    """Critical or high, or a CVE that is exploited or KEV-listed."""
+    return (str(entry.get("priority") or "") in _SIGNAL_PRIORITIES
+            or bool(set(entry_cve_status_union(entry)) & _SIGNAL_STATUSES))
+
+
+def build_signal_feed(
+    entries: list[dict[str, Any]],
+    *,
+    site_url: str,
+    ref_ts: datetime,
+) -> tuple[str, str, datetime]:
+    """feed-signal.xml · the per-entry feed filtered to `entry_is_signal`.
+    Returns `(filename, xml, most_recent_ts)`, the shape of a sector slice."""
+    fname, title, description = SIGNAL_FEED
+    by_id = {e["id"]: e for e in entries}
+    items_xml, most_recent = _feed_items_for([e for e in entries if entry_is_signal(e)],
+                                             site_url=site_url, entries_by_id=by_id,
+                                             cap=FEED_ITEMS_MAX)
+    feed = _channel_rss(
+        title=f"{SITE_NAME} · High signal",
+        link=site_url,
+        self_link=site_url + fname,
+        description=description,
+        last_build=rfc822(most_recent if items_xml else ref_ts),
+        items_xml="".join(items_xml),
+    )
+    return fname, feed, most_recent
 
 # === STIX 2.1 EXPORT ====================================================
 #
@@ -13713,6 +13761,7 @@ def main() -> int:
     atomic_write_text(OUT / "feed.xml", daily_xml)
     atomic_write_text(OUT / "feed-items.xml", items_xml)
     sector_feed_results = build_sector_feeds(entries, site_url=site_url, ref_ts=ref)
+    sector_feed_results.append(build_signal_feed(entries, site_url=site_url, ref_ts=ref))
     sector_feed_hashes: dict[str, str] = {}
     for fname, xml, _ts in sector_feed_results:
         atomic_write_text(OUT / fname, xml)

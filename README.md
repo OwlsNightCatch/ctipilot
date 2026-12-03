@@ -28,6 +28,7 @@ The site deploys automatically on every push to `main` that touches the content 
 | [`/feed.xml`](https://ctipilot.ch/feed.xml) | One item per day page | last 30 |
 | [`/feed-items.xml`](https://ctipilot.ch/feed-items.xml) | One item per published entry **plus one item per update / correction** | last 50 |
 | [`/feed-public-sector.xml`](https://ctipilot.ch/feed-public-sector.xml) | Per-entry slice — sector: public-sector | last 50 |
+| [`/feed-signal.xml`](https://ctipilot.ch/feed-signal.xml) | Act-now slice: critical or high entries and entries with an exploited or KEV-listed CVE, with their updates | last 50 |
 
 `<pubDate>` derives from each entry's `discovered_at` — the moment the pipeline first verified the finding, not a publish schedule or commit time — and, for the per-update items (`guid` = `<entry url>#update-<at>`), from the changelog record's own timestamp. Subscribing to `feed-items.xml` therefore delivers findings *and their later developments* at true discovery latency. `<content:encoded>` carries full HTML. No UTM parameters, no per-source variants — every link is plain canonical.
 

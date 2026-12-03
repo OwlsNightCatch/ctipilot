@@ -153,6 +153,12 @@ assert_eq("a repeated single-source citation renders as ibid.", _rep.count(">ibi
 assert_in("ibid. keeps the full label in its title", 'class="cite-rep" href="https://j.example/a"', _rep)
 assert_eq("a citation inside a group and after a group stays whole", _rep.count(">E, 2026-12-01</a>"), 2)
 assert_eq("each call starts whole", render_inline("D ([E, 2026-12-01](https://e.example/b)).").count("ibid."), 0)
+import build as _b
+assert_eq("a high entry is signal", _b.entry_is_signal({"priority": "high"}), True)
+assert_eq("a notable entry with an exploited CVE is signal",
+          _b.entry_is_signal({"priority": "notable", "cves": [{"id": "CVE-1", "status": ["exploited"]}]}), True)
+assert_eq("a notable entry with a public PoC is not signal",
+          _b.entry_is_signal({"priority": "notable", "cves": [{"id": "CVE-1", "status": ["poc-public"]}]}), False)
 relative_html = render_inline("see [other section](#anchor)")
 assert_in("relative link href present", 'href="#anchor"', relative_html)
 assert_not_in("relative link no target", 'target="_blank"', relative_html)

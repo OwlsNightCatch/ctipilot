@@ -1182,7 +1182,8 @@ is built entirely from `runs/**` frontmatter.
   `discovered_at` — true discovery latency, not commit time — **plus one
   item per changelog record**, `<pubDate>` = its `at`) + the sector
   slices from `config/branding.yaml` `feeds.sector_slices` (this
-  deployment: `feed-public-sector.xml`) + the daily digest feed.
+  deployment: `feed-public-sector.xml`) + the act-now slice
+  `feed-signal.xml` (critical, high or exploited) + the daily digest feed.
   There is no weekly feed.
 - **`data/alerts.json`** — last 7 days (by activity moment) of
   `critical`/`high` entries with headline, summary, immediate_action,

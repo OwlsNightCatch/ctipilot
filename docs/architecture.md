@@ -769,7 +769,9 @@ entries) when the reader changes the window selector (6 / 12 / 24 / 48 /
   `guid` `<entry url>#update-<at>`, `<pubDate>` the record's `at`) + the
   sector slices from `config/branding.yaml` `feeds.sector_slices` — the
   config list is the complete set, no in-code default (this deployment:
-  `feed-public-sector.xml`).
+  `feed-public-sector.xml`), and the act-now slice `feed-signal.xml`
+  (critical or high entries and entries with an exploited or KEV-listed CVE,
+  with their updates).
 - Data islands: `data/briefbook.json` (the landing page's client payload —
   Phase 7 polls it for the run id), `data/alerts.json` (last 7 days by
   activity moment of `critical`/`high` entries with headline, summary,

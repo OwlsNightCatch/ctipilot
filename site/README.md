@@ -125,6 +125,7 @@ _site/
 ├── feed-items.xml                        # one item per ENTRY (pubDate = discovered_at) + one item per
 │                                         #   changelog record (guid <url>#update-<at>, pubDate = at) (last 50)
 ├── feed-<sector>.xml ×8                  # sector slices of the per-entry feed
+├── feed-signal.xml                       # act-now slice: critical, high or exploited entries and their updates
 ├── stix/                                 # STIX 2.1 bundle endpoints (site/stix_model.py):
 │   ├── index.html                        #   human discovery page (mapping, id guarantees, ingestion)
 │   ├── bundle.json                       #   full corpus (reports, entity SDOs, vulnerabilities,
