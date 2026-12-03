@@ -349,6 +349,13 @@ def _words(text: str) -> int:
     return len(re.sub(r"\s+", " ", _LINK_TEXT_RE.sub(r"\1", text)).split())
 
 
+def _cite_words(text: str) -> int:
+    """Words the gate counts inside link texts (the citation anchors, v4.62:
+    the 2026-12-03 03:56Z fire rewrote one update four times against the
+    bound without seeing that its anchors were a sixth of it)."""
+    return sum(len(m.group(1).split()) for m in _LINK_TEXT_RE.finditer(text))
+
+
 def outline(root: Path, entry_id: str) -> str:
     """A map of the entry for an update: read only the paragraph you change
     (`Read` with offset and limit), write the delta against the headroom."""
@@ -366,7 +373,8 @@ def outline(root: Path, entry_id: str) -> str:
     out = [f"{path.relative_to(root).as_posix()}  {fm.get('kind')}/{fm.get('priority')}"
            + ("  deep dive" if fm.get("deep_dive") else ""),
            f"title {len(title)}/{TITLE_MAX} chars · headline {len(head)}/{HEADLINE_MAX} chars",
-           f"main analysis {words}/{limit} words, headroom {limit - words}"
+           f"main analysis {words}/{limit} words ({_cite_words(main)} in citation anchors), "
+           f"headroom {limit - words}"
            + ("  OVER: an update supersedes sentences in place, it does not add to them" if words > limit else ""),
            f"changelog: {len(ups)} record(s)" + (f", last {ups[-1].get('type')} {ups[-1].get('at')} "
                                                  f"by {ups[-1].get('run_id')}" if ups else ""),
@@ -377,7 +385,9 @@ def outline(root: Path, entry_id: str) -> str:
     def flush():
         if buf:
             joined = " ".join(buf)
-            out.append(f"  L{para_start:<4} {_words(joined):>4}w  {joined[:90]}")
+            cites = _cite_words(joined)
+            out.append(f"  L{para_start:<4} {_words(joined):>4}w" + (f" ({cites} cite)" if cites else "")
+                       + f"  {joined[:90]}")
 
     for i in range(body_start, len(lines)):
         ln = lines[i].strip()

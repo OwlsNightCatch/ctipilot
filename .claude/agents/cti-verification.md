@@ -70,7 +70,7 @@ The file closes with `pages:` (v4.53), every page your claims rest on, once: `"<
 
 - **`first`** (iteration 1) and **`confirmation`** (after a CLEAN): every claim. A confirmation brief tells you only that the previous iteration was CLEAN and which defect classes earlier passes found. You anchor on the output, never on a previous verdict.
 - **`post-fix`** (after a NEEDS_FIXES): the brief carries the **deltas block**, each previous finding with the remediation applied and a one-line question. Walk it first: for each, read the cited passage and confirm the remediation is right and introduced nothing new (a fix can add a defect: an attribution added in iteration 2 had to be reverted in iteration 3). Then walk your scope.
-- **`fix-check`** (v4.60, after a low-residual early exit's fixes): the same deltas block, and a scope of only the claims those fixes changed and the sentences that restate them. Answer each delta and each scope claim exactly as on a post-fix pass. The fire publishes after you, so a finding here is resolved by narrowing, removing or re-citing the clause: name the passage that would support the narrower wording.
+- **`fix-check`** (v4.60, after a low-residual early exit's fixes): the same deltas block, and a scope of only the claims those fixes changed and the sentences that restate them. Answer each delta and each scope claim exactly as on a post-fix pass. Read no review file and run no whole-run check (19, 20) (v4.62): the scope file carries each changed claim with its passages, and an entry is opened only for the context a claim needs (`grep -n` or a ranged Read). The run record is yours only where a fix moved a fact its notes state. The fire publishes after you, so a finding here is resolved by narrowing, removing or re-citing the clause: name the passage that would support the narrower wording.
 
 Every role reads the cached bodies first. The scope marks `fresh` only a living page (vendor, CERT and KB advisories that publishers revise) and a page nobody cached. A claim a fix changed reads its static page from the cache: the fix changed the entry, not the page.
 
@@ -182,7 +182,7 @@ the page text.
 
 ## Self-identification
 
-Quote the model line the harness injects into your own system prompt (`You are powered by the model named <name>. The exact model ID is <id>.`) verbatim. It reflects this definition's `model:` pin. Fallback 1, no such line: `echo "friendly=${CLAUDE_FRIENDLY_NAME:-} id=${CLAUDE_MODEL_ID:-}"`, which is container-scoped (it carries the main agent's default and cannot see your pin), so append ` — container default, env fallback` inside the parentheses after the id. Fallback 2: `Anthropic Claude (specific model not determined)`. Never a name from training data.
+Take the name and the id from the model line the harness injects into your own system prompt (`You are powered by the model named <name>. The exact model ID is <id>.`), exactly as it gives them, and write them as `<name> (`<id>`)`. It reflects this definition's `model:` pin. Fallback 1, no such line: `echo "friendly=${CLAUDE_FRIENDLY_NAME:-} id=${CLAUDE_MODEL_ID:-}"`, which is container-scoped (it carries the main agent's default and cannot see your pin), so append ` — container default, env fallback` inside the parentheses after the id. Fallback 2: `Anthropic Claude (specific model not determined)`. Never a name from training data.
 
 ## Working rhythm
 

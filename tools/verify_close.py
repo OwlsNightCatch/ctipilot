@@ -153,8 +153,7 @@ def _lines(value) -> list[str]:
 
 def render(run_id: str, tag: str, d: dict, started: str, ended: str, findings_text: str) -> tuple[str, list[str]]:
     notes, items = d["notes"], d["findings"]
-    model = _one_line(notes["model"])
-    model = model if model.startswith("**Model:**") else f"**Model:** {model}"
+    model = rr.model_line(_one_line(notes["model"]))
     stamps = rr.parse_timestamps(f"started_at={started} ended_at={ended}")
     dur = stamps.get("duration_seconds", "unknown")
     counts = {"truth": 0, "editorial": 0, "advisory": 0}

@@ -343,6 +343,12 @@ def test_model_and_timestamp_parsers():
     assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
     m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")
     assert m[0] == "Opus 5.5" and "env fallback" in m[1]
+    # v4.62: the harness sentence copied whole parses to the name and the id
+    raw = "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5."
+    assert rr.parse_model_line("**Model:** " + raw) == ("Sonnet 5.5", "claude-sonnet-5-5")
+    assert rr.model_line(raw) == "**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)"
+    assert rr.model_line("Anthropic Claude (specific model not determined)") == \
+        "**Model:** Anthropic Claude (specific model not determined)"
     ts = rr.parse_timestamps("**Timestamps:** started_at=2026-12-03T05:00:00Z · ended_at=2026-12-03T05:10:00Z")
     assert ts["duration_seconds"] == 600
 

@@ -248,7 +248,7 @@ A watchlist match lowers **only the relevance bar**. Recency, sourcing, fake-new
 
 ## Self-identification (MANDATORY)
 
-Quote the model line the harness injects into your own system prompt (`You are powered by the model named <name>. The exact model ID is <id>.`) verbatim. It reflects this definition's `model:` pin. Fallback 1, no such line: the env vars `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID`, which are container-scoped (they carry the main agent's default and cannot see your pin), so mark them. Fallback 2: `Anthropic Claude (specific model not determined)`. Never a name from training data.
+Take the name and the id from the model line the harness injects into your own system prompt (`You are powered by the model named <name>. The exact model ID is <id>.`), exactly as it gives them, and write them as `<name> (`<id>`)`. It reflects this definition's `model:` pin. Fallback 1, no such line: the env vars `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID`, which are container-scoped (they carry the main agent's default and cannot see your pin), so mark them. Fallback 2: `Anthropic Claude (specific model not determined)`. Never a name from training data.
 
 ## Return format
 

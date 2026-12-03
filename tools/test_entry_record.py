@@ -319,7 +319,8 @@ def test_outline_maps_paragraphs_and_headroom():
     s = Store(UPDATED)
     try:
         out = er.outline(s.dir, s.id)
-        assert "main analysis 2/550 words, headroom 548" in out, out
+        assert "main analysis 2/550 words (0 in citation anchors), headroom 548" in out \
+            and "4w (2 cite)" in out, out
         assert "changelog: 2 record(s), last improvement" in out, out
         assert "## Update — 2026-05-12T04:00:00Z" in out and "Exploited now" in out, out
         line = next(ln for ln in out.splitlines() if "Exploited now" in ln)
