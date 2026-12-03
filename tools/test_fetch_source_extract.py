@@ -587,6 +587,13 @@ def test_bsi_rss_prints_one_line_per_advisory_newest_first():
     assert out[2] == "2026-12-02T10:00Z | WID-SEC-2026-4000 | [NEU] [hoch] Widget: RCE", out
     recent = fs.bsi_rss_lines(xml, hours=1.5, now=_dt(2026, 12, 2, 12, 0, tzinfo=_tz.utc))
     assert len(recent) == 2 and "1 of 2 item(s) in the last 1.5 h" in recent[0], recent
+    # v4.56: the portal API backfills what the 250-item feed no longer holds,
+    # and a row the feed carries in the same minute is not printed twice.
+    older = [(_dt(2026, 12, 2, 10, 0, 30, tzinfo=_tz.utc), "WID-SEC-2026-4000", "[NEU] [hoch] Widget: RCE"),
+             (_dt(2026, 12, 2, 7, 23, tzinfo=_tz.utc), "WID-SEC-2026-3990", "[NEU] [hoch] Door: auth bypass")]
+    full = fs.bsi_rss_lines(xml, hours=24, now=_dt(2026, 12, 2, 13, 0, tzinfo=_tz.utc), older=older)
+    assert "3 of 3 item(s) in the last 24 h" in full[0] and "1 older item(s) from the portal API" in full[0], full
+    assert full[-1] == "2026-12-02T07:23Z | WID-SEC-2026-3990 | [NEU] [hoch] Door: auth bypass", full
 
 
 def main() -> int:

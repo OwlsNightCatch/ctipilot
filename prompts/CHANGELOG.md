@@ -19,6 +19,7 @@ The 23:29Z validation fire ran v4.50 to v4.55 end to end for $7.96 (one new entr
 - `extract` replaces trafilatura's text with the page's densest paragraph run (method `paragraph-run`) only when that text holds next to no prose and misses most of a run of 1,500+ letters. Every Register article tried switches. 17 other hosts, the 39 raw pages cached in the repo and SecurityWeek (whose teaser run outscores its story) keep trafilatura's text.
 - `enisa-euvd window` lines carry each row's first vendor reference, and a vendor batch line its bulletin, so the S1 slice tells a vendor's batch from a fresh advisory without a call per row.
 - The run record's facts line reads `probe of N sources: … quiet Q (L left out of the slices), new S (I items)`, matching the probe block's counts.
+- `bsi-rss --hours N` backfills from the WID portal's listing API what the feed no longer holds. BSI publishes in a weekday batch (about 07:00 to 13:00 UTC, 278 items on 2 December) and the feed keeps its newest 250, so a daily fire saw from 07:28Z on and lost the batch's first items, new advisories among them. `bsi-rss --hours 48 --feed` is `bsi-de`'s probe, which read the feed's newest 60 items (about an hour) and marked the record partial on every fire.
 - The fire's retro suggestions are decided: R1, R3 and R5 adopted here, R2 (skip recently swept records on intraday fires) and R4 (ledger rows for run-record drop lines) rejected with reasons.
 
 ### What stays

@@ -110,10 +110,15 @@ def _probe_argv(s: dict) -> list | None:
     """fetch_source.py argv that lists a record's dated items: its feed, else
     a `sitemap` health_cmd (a feedless blog's sitemap, v4.35). None when the
     record has neither and stays a rotation candidate."""
+    cmd = s.get("health_cmd")
+    if isinstance(cmd, list) and cmd and str(cmd[0]) in FEED_LISTINGS and "--feed" in [str(a) for a in cmd]:
+        # a listing recipe that reads the whole span itself (v4.56: BSI's feed
+        # holds its newest 250 items and the probe asked for 60, about an hour
+        # of a weekday batch), ahead of the record's raw feed
+        return [str(a) for a in cmd]
     url = _feed_url(s)
     if url:
         return ["feed", url, str(PROBE_ITEMS)]
-    cmd = s.get("health_cmd")
     if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "sitemap":
         argv = [str(a) for a in cmd]
         return argv[:2] + [str(PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
@@ -129,6 +134,7 @@ def _probe_argv(s: dict) -> list | None:
 FEED_LISTINGS = {
     "adobe": lambda n: ["adobe", n, "--feed"],
     "ncsc-csh": lambda n: ["ncsc-csh", "recent", n, "--feed"],
+    "bsi-rss": lambda n: ["bsi-rss", "--hours", "48", "--feed"],
 }
 
 

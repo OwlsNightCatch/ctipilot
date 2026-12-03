@@ -2493,10 +2493,40 @@ def rl_attack_lines(rows: list[dict], count: int, days: int | None, what: str,
     return out
 
 
-def bsi_rss_lines(xml_text: str, hours: float | None = None, now: datetime | None = None) -> list[str]:
+BSI_WID_API = "https://wid.cert-bund.de/content/public/securityAdvisory"
+
+
+def bsi_api_rows(since: datetime, max_pages: int = 10) -> list[tuple]:
+    """WID advisories published at or after `since`, newest first, from the
+    portal's own listing API (v4.56), as `(time, id, "[STATUS] [class] title")`
+    like the feed's items. BSI publishes in a weekday batch (about 07:00 to
+    13:00 UTC, 278 items on 2026-12-02) and the feed holds the newest 250, so a
+    daily fire saw from 07:28Z on and lost the batch's first items."""
+    rows: list[tuple] = []
+    for page in range(max_pages):
+        data = fetch_json(f"{BSI_WID_API}?size=100&page={page}&sort=published,desc") or {}
+        items = data.get("content") or [] if isinstance(data, dict) else []
+        for it in items:
+            try:
+                when = datetime.fromisoformat(str(it.get("published", "")).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if when >= since:
+                rows.append((when, it.get("name") or "?",
+                             f"[{it.get('status') or '?'}] [{it.get('classification') or '?'}] "
+                             + " ".join(str(it.get("title") or "").split())))
+        if not items or min((str(it.get("published", "")) for it in items), default="") < since.strftime("%Y-%m-%dT%H:%M"):
+            break
+    return rows
+
+
+def bsi_rss_lines(xml_text: str, hours: float | None = None, now: datetime | None = None,
+                  older: list[tuple] | None = None) -> list[str]:
     """One line per WID advisory, newest first: `<UTC time> | <WID-SEC id> |
     <title>` (v4.52: the raw feed is 250 items of XML, which the 2026-12-02
-    20:49Z S1 parsed by hand twice). `hours` keeps the items of that span."""
+    20:49Z S1 parsed by hand twice). `hours` keeps the items of that span.
+    `older` (v4.56): rows from `bsi_api_rows` for the part of the span the feed
+    no longer holds, merged in where the feed lacks them."""
     import xml.etree.ElementTree as ET  # noqa: PLC0415
     from email.utils import parsedate_to_datetime  # noqa: PLC0415
     root = ET.fromstring(xml_text)
@@ -2510,14 +2540,18 @@ def bsi_rss_lines(xml_text: str, hours: float | None = None, now: datetime | Non
         except (TypeError, ValueError):
             when = None
         rows.append((when, wid.group(0) if wid else link, title))
-    rows.sort(key=lambda r: r[0] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
     total, oldest = len(rows), min((r[0] for r in rows if r[0]), default=None)
+    have = {(i, w.strftime("%Y-%m-%dT%H:%M")) for w, i, _ in rows if w}
+    added = [r for r in older or [] if (r[1], r[0].strftime("%Y-%m-%dT%H:%M")) not in have]
+    rows += added
+    rows.sort(key=lambda r: r[0] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
     if hours is not None:
         cut = (now or datetime.now(timezone.utc)) - timedelta(hours=hours)
         rows = [r for r in rows if r[0] and r[0] >= cut]
-    head = (f"# bsi-rss: {len(rows)} of {total} item(s)"
+    head = (f"# bsi-rss: {len(rows)} of {total + len(added)} item(s)"
             + (f" in the last {hours:g} h" if hours is not None else "")
             + (f", the feed reaches back to {oldest:%Y-%m-%dT%H:%MZ}" if oldest else "")
+            + (f", {len(added)} older item(s) from the portal API" if older is not None else "")
             + ". `bsi-csaf <WID-SEC id>` reads one advisory.")
     return [head] + [f"{w:%Y-%m-%dT%H:%MZ} | {i} | {t}" if w else f"? | {i} | {t}" for w, i, t in rows]
 
@@ -4824,6 +4858,8 @@ def main(argv: list[str]) -> int:
     p_bsi = sub.add_parser("bsi-rss", help="BSI cert-bund WID-SEC advisories, one line each (time | id | title)")
     p_bsi.add_argument("--hours", type=float, default=None, help="only the items of the last N hours")
     p_bsi.add_argument("--xml", action="store_true", help="the raw RSS XML instead")
+    p_bsi.add_argument("--feed", action="store_true",
+                       help="feed-shaped JSON (the planner's probe), backfilled like the lines with --hours")
 
     p_bsi_csaf = sub.add_parser("bsi-csaf", help="BSI WID-SEC advisory CSAF JSON (full body)")
     p_bsi_csaf.add_argument("id", help="advisory id, e.g. WID-SEC-2026-1438")
@@ -5138,7 +5174,33 @@ def main(argv: list[str]) -> int:
             if args.xml:
                 sys.stdout.write(raw)
             else:
-                print("\n".join(bsi_rss_lines(raw, args.hours)))
+                older = None
+                if args.hours is not None:
+                    # v4.56: the feed holds 250 items, about five hours of a
+                    # weekday batch. Backfill the rest of the span from the API.
+                    first = bsi_rss_lines(raw)[0]
+                    m = re.search(r"reaches back to (\S+Z)", first)
+                    cut = datetime.now(timezone.utc) - timedelta(hours=args.hours)
+                    if m and datetime.strptime(m.group(1), "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc) > cut:
+                        try:
+                            older = bsi_api_rows(cut)
+                        except Exception as exc:  # noqa: BLE001 — the feed's lines still stand
+                            print(f"# bsi-rss: the portal API backfill failed ({type(exc).__name__}: "
+                                  f"{str(exc)[:120]}), the lines below are the feed's only", file=sys.stderr)
+                lines = bsi_rss_lines(raw, args.hours, older=older)
+                if args.feed:
+                    # v4.56: the probe reads the whole span, not the feed's
+                    # newest 60 items (about an hour of a weekday batch).
+                    items = []
+                    for ln in lines[1:]:
+                        when, wid, title = (x.strip() for x in ln.split(" | ", 2))
+                        items.append({"title": f"{title} ({wid})",
+                                      "link": f"https://wid.cert-bund.de/portal/wid/securityadvisory?name={wid}",
+                                      "published": when.replace("Z", ":00Z") if when != "?" else ""})
+                    json.dump({"source": BSI_WID_API + "/rss", "items": items}, sys.stdout, indent=1)
+                    sys.stdout.write("\n")
+                else:
+                    print("\n".join(lines))
             return 0
         if args.cmd == "bsi-csaf":
             json.dump(bsi_csaf(args.id), sys.stdout, indent=2)

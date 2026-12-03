@@ -180,6 +180,11 @@ def test_feedless_record_is_probed_through_its_sitemap():
     assert ps._probe_argv({"id": "z", "url": "https://z.example/blog"}) is None
     # v4.54: a parsed listing recipe with feed-shaped --json is probed like a feed
     assert ps._probe_argv({"id": "adobe-psirt", "health_cmd": ["adobe", "20"]}) == ["adobe", n, "--feed"]
+    # v4.56: a listing that reads the whole span itself wins over the record's raw feed
+    bsi = {"id": "bsi-de", "fetch_method": "rss", "url": "https://wid.cert-bund.de/content/public/securityAdvisory/rss",
+           "health_cmd": ["bsi-rss", "--hours", "48", "--feed"]}
+    assert ps._probe_argv(bsi) == ["bsi-rss", "--hours", "48", "--feed"], ps._probe_argv(bsi)
+    assert ps._probe_argv({k: v for k, v in bsi.items() if k != "health_cmd"})[0] == "feed"
     assert ps._probe_argv({"id": "ncsc-ch-security-hub", "health_cmd": ["ncsc-csh", "recent", "1", "--json"]}) == \
         ["ncsc-csh", "recent", n, "--feed"]
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
