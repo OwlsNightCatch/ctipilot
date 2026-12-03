@@ -2299,6 +2299,57 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
     return out
 
 
+EUVD_PAGE = "https://euvd.enisa.europa.eu/vulnerability/"
+# The human EUVD record page in its three citation forms. It is a script
+# shell `extract` cannot read, so the 23:29Z fire cited the API URL, which a
+# reader clicking it gets as raw JSON (v4.56).
+EUVD_PAGE_RE = re.compile(r"^https://euvd\.enisa\.europa\.eu/(?:vulnerability|enisa(?:/eu_vulnerability_database)?)/"
+                          r"(EUVD-\d{4}-\d+)/?$", re.I)
+MSRC_PAGE_RE = re.compile(r"^https://msrc\.microsoft\.com/update-guide/(?:[a-z]{2}-[a-z]{2}/)?vulnerability/"
+                          r"(CVE-\d{4}-\d+)/?$", re.I)
+
+
+def euvd_record_text(rec: dict) -> str:
+    """One EUVD record as the reader's text (v4.56): id and CVE aliases,
+    assigner, dates, score with version and vector, EPSS, exploited-since,
+    products with versions, description and references."""
+    aliases = ", ".join(a for a in str(rec.get("aliases") or "").split() if a)
+    prods = []
+    for pr in rec.get("enisaIdProduct") or []:
+        prod = (pr or {}).get("product") or {}
+        vendor = ((prod.get("vendor") or {}).get("name") or "").strip()
+        name = " ".join(x for x in (vendor, prod.get("name") or "") if x)
+        ver = re.sub(r"^0\s*(?=[<≤])", "", str((pr or {}).get("product_version") or "").strip())
+        prods.append(f"{name} {ver}".strip() if ver not in ("", "0") else name)
+    out = [f"# {rec.get('id')}" + (f" ({aliases})" if aliases else ""),
+           f"Assigner: {rec.get('assigner') or '?'}. Published {rec.get('datePublished') or '?'}, "
+           f"updated {rec.get('dateUpdated') or '?'}.",
+           (f"CVSS {rec.get('baseScoreVersion') or '?'} base score {rec.get('baseScore')}, vector "
+            f"{rec.get('baseScoreVector') or 'not given'}." if rec.get("baseScore") not in (None, "")
+            else "No base score recorded."),
+           f"EPSS: {rec.get('epss')}." + (f" Exploited since {rec.get('exploitedSince')}." if rec.get("exploitedSince") else "")]
+    if prods:
+        out.append("Affected products: " + "; ".join(prods) + ".")
+    out += ["", " ".join(str(rec.get("description") or "").split())]
+    refs = [u for u in str(rec.get("references") or "").split() if u.startswith("http")]
+    if refs:
+        out += ["", "## References"] + refs
+    return "\n".join(out) + "\n"
+
+
+def structured_page(url: str) -> tuple[str, str] | None:
+    """`(text, method)` for a cited page that renders only in a browser but
+    whose record an API serves: an EUVD record page and an MSRC Security
+    Update Guide page (v4.56). None for any other URL."""
+    m = EUVD_PAGE_RE.match(url.strip())
+    if m:
+        return euvd_record_text(enisa_euvd_advisory(m.group(1).upper())), "euvd-api"
+    m = MSRC_PAGE_RE.match(url.strip())
+    if m:
+        return msrc_cve_text(msrc_cve(m.group(1).upper())), "msrc-api"
+    return None
+
+
 def enisa_euvd_advisory(advisory_id: str) -> Any:
     """Fetch one EUVD entry by advisory id (e.g. `EUVD-2025-12345`)."""
     if not re.match(r"^[A-Za-z0-9-]+$", advisory_id):
@@ -5040,7 +5091,7 @@ def main(argv: list[str]) -> int:
         if args.cmd == "extract":
             text = cache_get(args.url, "extract")
             if text is None:
-                text, method = extract_page(args.url)
+                text, method = structured_page(args.url) or extract_page(args.url)
                 if _GHSA_RE.match(args.url.strip()):
                     text = enrich_github_advisory(args.url, text)
                 print(f"# extract: served via {method}", file=sys.stderr)
@@ -5114,7 +5165,11 @@ def main(argv: list[str]) -> int:
             if args.euvd_cmd == "recent":
                 json.dump(enisa_euvd_recent(args.kind), sys.stdout, indent=2)
             elif args.euvd_cmd == "advisory":
-                json.dump(enisa_euvd_advisory(args.id), sys.stdout, indent=2)
+                rec = enisa_euvd_advisory(args.id)
+                page = EUVD_PAGE + str(rec.get("id") or args.id).upper()
+                if isinstance(rec, dict) and rec.get("id") and cache_put(page, "extract", euvd_record_text(rec)):
+                    print(f"# cached as text under {page}: cite that page, not the API URL", file=sys.stderr)
+                json.dump(rec, sys.stdout, indent=2)
             elif args.euvd_cmd == "window":
                 now = datetime.now(timezone.utc).replace(tzinfo=None)
                 doc = enisa_euvd_window(now - timedelta(hours=args.hours), now, args.min_score)

@@ -1989,6 +1989,55 @@ def check_blocked_sources(run_entries: list[dict]) -> None:
         ok("blocked-source", "no source URL matches a known-bad pattern (NVD / landing / index)")
 
 
+# v4.56 follow-up: the record APIs behind two human record pages. A fire READS
+# an EUVD or MSRC record through its API (the bridge does), but a reader who
+# clicks the citation gets raw JSON. The human pages are JS shells a plain GET
+# cannot read, which is why fires cited the API (121 store citations by
+# 2026-12-03, one on the newest day). `fetch_source.py extract <page>` now
+# serves both pages from the API and caches the text under the page URL, so
+# the human page is the citation and the quote check reads it.
+RECORD_API_CITATIONS: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"^https?://euvdservices\.enisa\.europa\.eu/api/enisaid\?id=(EUVD-\d{4}-\d+)", re.I),
+     "https://euvd.enisa.europa.eu/vulnerability/{0}"),
+    (re.compile(r"^https?://euvdservices\.enisa\.europa\.eu/api/", re.I),
+     "https://euvd.enisa.europa.eu/vulnerability/<EUVD id>"),
+    (re.compile(r"^https?://api\.msrc\.microsoft\.com/sug/v2\.0/[a-z-]+/vulnerability/(CVE-\d{4}-\d+)", re.I),
+     "https://msrc.microsoft.com/update-guide/vulnerability/{0}"),
+    (re.compile(r"^https?://api\.msrc\.microsoft\.com/", re.I),
+     "https://msrc.microsoft.com/update-guide/vulnerability/<CVE>"),
+]
+
+
+def record_api_page(url: str) -> str | None:
+    """The human record page a record-API URL stands in for, or None."""
+    for rx, page in RECORD_API_CITATIONS:
+        m = rx.match(url or "")
+        if m:
+            return page.format(*m.groups())
+    return None
+
+
+def check_record_api_citations(new_entries: list[dict]) -> None:
+    """WARN when a new entry cites the EUVD or MSRC record API (in `sources[]`
+    or inline) instead of the human record page. New entries only: an older
+    entry's API citation is past content, and moving it would need a
+    changelog record the fire has no reader-facing reason to write."""
+    hits: list[str] = []
+    for e in new_entries:
+        urls = [s.get("url", "") for s in (e.get("sources") or []) if isinstance(s, dict)]
+        urls += _BODY_LINK_RE.findall(e.get("body") or "")
+        for url in dict.fromkeys(urls):
+            page = record_api_page(url)
+            if page:
+                hits.append(f"{e['id']} cites the record API {url}: cite {page} "
+                            f"(`fetch_source.py extract` reads that page from the API)")
+    if hits:
+        for h in hits:
+            warn("record-api-citation", h)
+    else:
+        ok("record-api-citation", "no new entry cites the EUVD or MSRC record API")
+
+
 def _load_url_liveness_ledger() -> dict[str, str]:
     """URL-liveness cache. Sub-agents append to `work/<run-id>/url-liveness.tsv`
     a tab-separated `<url>\\t<status>\\t<fetched_at>` line for every source URL
@@ -5697,6 +5746,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
 
     print("\n== blocked source patterns (NVD per-CVE / generic landings / indexes) ==")
     check_blocked_sources(run_entries)
+    check_record_api_citations(new_entries)
 
     print("\n== evidence binding ==")
     check_evidence_binding(run_entries)

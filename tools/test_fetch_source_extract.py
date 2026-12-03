@@ -699,5 +699,36 @@ def test_a_rail_taken_for_the_story_is_replaced_by_the_paragraph_run_and_a_real_
     read = head + "\n\n".join(story[:10])
     assert fs._missed_story(read, page) is None, "an extraction with prose is never replaced"
 
+
+def test_euvd_and_msrc_record_pages_read_through_their_apis():
+    rec = {"id": "EUVD-2026-141890", "aliases": "CVE-2026-136858\n", "assigner": "JetBrains",
+           "datePublished": "Dec 2, 2026, 3:01:22 PM", "dateUpdated": "Dec 2, 2026, 3:01:22 PM",
+           "baseScore": 9.1, "baseScoreVersion": "3.1", "baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+           "epss": 0.4, "description": "In JetBrains  TeamCity before 2026.1.7 agent impersonation was possible",
+           "references": "https://www.jetbrains.com/privacy-security/issues-fixed/\n",
+           "enisaIdProduct": [{"product": {"name": "TeamCity", "vendor": {"name": "JetBrains"}},
+                               "product_version": "0 <2026.1.7"}]}
+    text = fs.euvd_record_text(rec)
+    assert text.startswith("# EUVD-2026-141890 (CVE-2026-136858)\nAssigner: JetBrains."), text
+    assert "CVSS 3.1 base score 9.1, vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N." in text, text
+    assert "Affected products: JetBrains TeamCity <2026.1.7." in text, text
+    assert "TeamCity before 2026.1.7 agent" in text and "## References\nhttps://www.jetbrains.com/" in text, text
+    asked = []
+    old = fs.enisa_euvd_advisory, fs.msrc_cve, fs.msrc_cve_text
+    fs.enisa_euvd_advisory = lambda i: asked.append(i) or rec
+    fs.msrc_cve = lambda c: asked.append(c) or {}
+    fs.msrc_cve_text = lambda r: "msrc text"
+    try:
+        for url in ("https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141890",
+                    "https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/euvd-2026-141890/"):
+            assert fs.structured_page(url)[1] == "euvd-api", url
+        assert fs.structured_page("https://msrc.microsoft.com/update-guide/en-us/vulnerability/CVE-2026-1") \
+            == ("msrc text", "msrc-api")
+        assert fs.structured_page("https://euvd.enisa.europa.eu/") is None
+        assert fs.structured_page("https://msrc.microsoft.com/blog/2026/12/x/") is None
+    finally:
+        fs.enisa_euvd_advisory, fs.msrc_cve, fs.msrc_cve_text = old
+    assert asked == ["EUVD-2026-141890", "EUVD-2026-141890", "CVE-2026-1"], asked
+
 if __name__ == "__main__":
     sys.exit(main())

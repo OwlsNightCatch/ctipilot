@@ -523,5 +523,15 @@ def test_quiet_console_shows_only_what_needs_action():
     assert "old: thing" not in text and "== quotes ==" not in text, text
 
 
+def test_record_api_citations_point_at_the_human_record_page():
+    assert cr.record_api_page("https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-141890") \
+        == "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141890"
+    assert cr.record_api_page("https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/CVE-2026-1") \
+        == "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-1"
+    assert "<EUVD id>" in cr.record_api_page("https://euvdservices.enisa.europa.eu/api/search?text=x")
+    assert cr.record_api_page("https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141890") is None
+    assert cr.record_api_page("https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-1") is None
+
+
 if __name__ == "__main__":
     sys.exit(main())
