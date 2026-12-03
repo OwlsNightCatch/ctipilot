@@ -157,7 +157,8 @@ def _span_argv(argv: list, hours: float) -> list:
         if flag in out:
             i = out.index(flag)
             if i + 1 < len(out) and out[i + 1].isdigit():
-                need = -(-int(hours) // unit)
+                # an hour's margin: the probe runs minutes after the fire's start
+                need = -(-int(hours) // unit) + (1 if unit == 1 else 0)
                 out[i + 1] = str(max(int(out[i + 1]), need))
     return out
 
@@ -537,6 +538,15 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
              if oldest is not None and oldest > since and len(items) >= 2 else None)
     if short and result.get("total_in_sitemap") is not None and int(result["total_in_sitemap"]) <= len(items):
         short = None  # the sitemap listed every page it holds: nothing lies beyond it
+    if short and result.get("complete_since"):
+        # a recipe that read its whole span (BSI's feed plus the API backfill,
+        # which keeps only new, critical and unpatched advisories; EUVD's vendor
+        # query by day): an oldest item later than the lookback start is the
+        # source's quiet stretch, not a short feed (the 170 h audit sweep told
+        # G1 to re-read BSI's listing, v4.64)
+        done = _parse_date(str(result["complete_since"]))
+        if done is not None and done <= since:
+            short = None
     swept = None
     if short and cover:
         # Earlier fires' probes of this source swept the hours before the

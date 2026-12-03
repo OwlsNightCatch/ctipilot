@@ -2238,7 +2238,8 @@ def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
 
 
 def enisa_euvd_vendor(vendors: list[str], days: float = 7, product: str = "",
-                      min_score: float = 0.0, max_pages: int = 3) -> list[dict]:
+                      min_score: float = 0.0, max_pages: int = 3,
+                      truncated: list | None = None) -> list[dict]:
     """Every EUVD record of the last `days` days whose vendor name contains one
     of `vendors` (case-insensitive),
     optionally only those whose product name contains `product` (v4.64).
@@ -2269,6 +2270,9 @@ def enisa_euvd_vendor(vendors: list[str], days: float = 7, product: str = "",
             total = data.get("total") if isinstance(data, dict) else None
             if not items or total is None or page * 100 >= int(total):
                 break
+        else:
+            if truncated is not None:
+                truncated.append(vendor)  # more records than `max_pages` pages
     want = product.lower()
     return [r for r in rows.values()
             if not want or any(want in n.lower() for n in r.get("product_names") or [])]
@@ -2648,7 +2652,7 @@ def rl_attack_lines(rows: list[dict], count: int, days: int | None, what: str,
 BSI_WID_API = "https://wid.cert-bund.de/content/public/securityAdvisory"
 
 
-def bsi_api_rows(since: datetime, max_pages: int = 10) -> list[tuple]:
+def bsi_api_rows(since: datetime, max_pages: int = 20, truncated: list | None = None) -> list[tuple]:
     """WID advisories published at or after `since`, newest first, from the
     portal's own listing API (v4.56), as `(time, id, "[STATUS] [class] title")`
     like the feed's items. BSI publishes in a weekday batch (about 07:00 to
@@ -2669,6 +2673,9 @@ def bsi_api_rows(since: datetime, max_pages: int = 10) -> list[tuple]:
                              + " ".join(str(it.get("title") or "").split())))
         if not items or min((str(it.get("published", "")) for it in items), default="") < since.strftime("%Y-%m-%dT%H:%M"):
             break
+    else:
+        if truncated is not None:
+            truncated.append("bsi")  # the pages ran out before `since`
     return rows
 
 
@@ -5433,10 +5440,17 @@ def main(argv: list[str]) -> int:
                 else:
                     sys.stdout.write("\n".join(euvd_lines(doc)))
             elif args.euvd_cmd == "vendor":
+                trunc: list = []
                 advs = euvd_vendor_advisories(enisa_euvd_vendor(args.vendors, args.days, args.product,
-                                                                args.min_score))
+                                                                args.min_score, truncated=trunc))
                 if args.feed:
-                    json.dump(euvd_vendor_feed(advs), sys.stdout, indent=1, ensure_ascii=False)
+                    doc = euvd_vendor_feed(advs)
+                    if not trunc and len(advs) <= len(doc["items"]):
+                        # the query reads whole days from this date on, so the
+                        # span is complete and a later oldest item is no short feed
+                        doc["complete_since"] = (datetime.now(timezone.utc) - timedelta(days=args.days)
+                                                 ).strftime("%Y-%m-%dT00:00:00Z")
+                    json.dump(doc, sys.stdout, indent=1, ensure_ascii=False)
                 else:
                     sys.stdout.write("\n".join(
                         [f"# EUVD {', '.join(args.vendors)}"
@@ -5503,16 +5517,21 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write(raw)
             else:
                 older = None
+                complete = args.hours is not None
                 if args.hours is not None:
                     # v4.56: the feed holds 250 items, about five hours of a
                     # weekday batch. Backfill the rest of the span from the API.
                     first = bsi_rss_lines(raw)[0]
                     m = re.search(r"reaches back to (\S+Z)", first)
                     cut = datetime.now(timezone.utc) - timedelta(hours=args.hours)
+                    complete = m is not None  # a feed whose reach is unknown is never complete
                     if m and datetime.strptime(m.group(1), "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc) > cut:
+                        trunc: list = []
                         try:
-                            older = bsi_api_rows(cut)
+                            older = bsi_api_rows(cut, truncated=trunc)
+                            complete = not trunc
                         except Exception as exc:  # noqa: BLE001 — the feed's lines still stand
+                            complete = False
                             print(f"# bsi-rss: the portal API backfill failed ({type(exc).__name__}: "
                                   f"{str(exc)[:120]}), the lines below are the feed's only", file=sys.stderr)
                 lines = bsi_rss_lines(raw, args.hours, older=older)
@@ -5531,7 +5550,12 @@ def main(argv: list[str]) -> int:
                         items.append({"title": f"{title} ({wid})",
                                       "link": f"https://wid.cert-bund.de/portal/wid/securityadvisory?name={wid}",
                                       "published": when.replace("Z", ":00Z") if when != "?" else ""})
-                    json.dump({"source": BSI_WID_API + "/rss", "items": items}, sys.stdout, indent=1)
+                    doc = {"source": BSI_WID_API + "/rss", "items": items}
+                    if complete:
+                        # the whole span was read (feed plus backfill), so an
+                        # oldest item later than its start is no short feed
+                        doc["complete_since"] = cut.strftime("%Y-%m-%dT%H:%M:%SZ")
+                    json.dump(doc, sys.stdout, indent=1)
                     sys.stdout.write("\n")
                 else:
                     print("\n".join(lines))

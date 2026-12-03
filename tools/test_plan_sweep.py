@@ -215,7 +215,7 @@ def test_feedless_record_is_probed_through_its_sitemap():
     # a recipe's own span widens to the lookback (the audit's 170 h), never narrows
     assert ps._span_argv(ev, 170) == ["enisa-euvd", "vendor", "VMware", "Broadcom", "--days", "8", "--feed"]
     assert ps._span_argv(ev, 24) == ev
-    assert ps._span_argv(["bsi-rss", "--hours", "48", "--feed"], 170)[2] == "170"
+    assert ps._span_argv(["bsi-rss", "--hours", "48", "--feed"], 170)[2] == "171"
     assert ps._span_argv(["feed", "https://x.example/feed", "60"], 500) == ["feed", "https://x.example/feed", "60"]
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
     feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
@@ -239,6 +239,12 @@ def test_a_feed_that_stops_inside_the_lookback_is_never_quiet():
                  ("Old", "https://x.example/o", "2026-11-25T03:00:00Z"))
     r = ps.assess({}, 24, NOW, {ps._norm_url("https://x.example/a"): "e1"}, deep)
     assert r["state"] == "quiet" and "reaches_back_to" not in r, r
+    # a recipe that read its whole span says so (BSI's filtered backfill, EUVD
+    # by day): its quiet stretch is no short feed, unless the span ends late
+    r = ps.assess({}, 24, NOW, cited, {**feed, "complete_since": "2026-12-01T03:00:00Z"})
+    assert r["state"] == "quiet" and "reaches_back_to" not in r, r
+    r = ps.assess({}, 24, NOW, cited, {**feed, "complete_since": "2026-12-01T12:00:00Z"})
+    assert r["state"] == "partial", r
 
 
 def test_a_site_wide_resave_is_flagged_not_listed():
