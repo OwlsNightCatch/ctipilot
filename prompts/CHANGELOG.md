@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.57 — 2026-12-03 (cite EUVD and MSRC records by their page, and the audit sweeps the one API citation left)
+
+### Why
+
+The 23:29Z fire's TeamCity entry cites `euvdservices.enisa.europa.eu/api/enisaid?id=…` for the CVSS score its CNA recorded, so a reader who clicks the citation gets raw JSON. The record page was unreadable (a script shell), which is why fires cited the API: 121 such citations in the store, new ones on five of the last eight days. Since the v4.56 follow-up `extract` reads both record pages from their APIs, so the page can be the citation, and a rule saying so belongs where the composer reads the cvss rule.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 (`cves[].cvss`): a CNA record is cited by its page, `https://euvd.enisa.europa.eu/vulnerability/EUVD-…` or the Security Update Guide page, never its API URL.
+- `tools/check_run.py`: `record-api-citation` (WARN) runs in the store sweep too, over entries discovered since 2026-12-02, so the next audit's zero-warning sweep moves the TeamCity citation to the record page through an internal improvement record. The 121 older citations are past content and stay.
+- `prompts/check-run-fixes.md`: the recipe for `record-api-citation`.
+
+### What stays
+
+Reading a record through its API stays the way to read it (`enisa-euvd advisory`, `msrc cve`). The cvss rule itself, the run-scope check over a fire's new entries and every other gate are unchanged.
+
+---
+
 ## 4.56 — 2026-12-03 (act on the 23:29Z validation fire: CNA scores from their own record, KEV and MSRC as one-call lookups, The Register's story instead of its rail)
 
 ### Why
@@ -22,7 +40,7 @@ The 23:29Z validation fire ran v4.50 to v4.55 end to end for $7.96 (one new entr
 - `bsi-rss --hours N` backfills from the WID portal's listing API what the feed no longer holds. BSI publishes in a weekday batch (about 07:00 to 13:00 UTC, 278 items on 2 December) and the feed keeps its newest 250, so a daily fire saw from 07:28Z on and lost the batch's first items, new advisories among them. `bsi-rss --hours 48 --feed` is `bsi-de`'s probe, which read the feed's newest 60 items (about an hour) and marked the record partial on every fire. The probe form keeps the new, critical and unpatched advisories (34 of the day's 278), so the slice's twelve lines are no longer filled by vendor backports added to old advisories. The lines form still prints every item.
 - The planner pages a WordPress feed (`…/feed/?paged=N`, up to four pages) that stops short of the lookback start. SecurityWeek and cyberattaque.org, partial on every fire, now probe the whole window. A feed that ignores the parameter adds nothing and stays partial.
 - A `sitemap` health_cmd now goes ahead of the record's feed in the probe, and `sitemap` reads a Google News sitemap's own titles and publication dates. Help Net Security (feed of ten items, about eight hours, no paging) and polizeiticker.ch (20 items, about twelve hours) probe their two-day news sitemaps, and The Record (a five-item feed, about six hours) its newest sitemap page, so none comes back partial on a daily fire. A feed with no dates (Europol's newsroom, handed to S2 on every fire) is quiet once an earlier fire saw its newest item, and lists only what sits above that item otherwise. Drupal display dates ("2 December 2026 - 22:00", NL Times) now parse.
-- `extract` reads an EUVD record page (`euvd.enisa.europa.eu/vulnerability/EUVD-…`, also the older `/enisa/…` forms) and an MSRC Security Update Guide page from their APIs (method `euvd-api` or `msrc-api`), and `enisa-euvd advisory <id>` caches the record as text under its page. Both pages are script shells a plain read gets nothing from, so the 23:29Z fire cited the EUVD API URL, which a reader clicking it gets as raw JSON (121 store citations of the EUVD API, new ones on five of the last eight days). The gate's new `record-api-citation` WARN names the page to cite instead, for a fire's new entries only.
+- `extract` reads an EUVD record page (`euvd.enisa.europa.eu/vulnerability/EUVD-…`, also the older `/enisa/…` forms) and an MSRC Security Update Guide page from their APIs (method `euvd-api` or `msrc-api`), and `enisa-euvd advisory <id>` caches the record as text under its page. Both pages are script shells a plain read gets nothing from, so the 23:29Z fire cited the EUVD API URL, which a reader clicking it gets as raw JSON (121 store citations of the EUVD API, new ones on five of the last eight days). The gate's new `record-api-citation` WARN names the page to cite instead, for a fire's new entries (v4.57 adds the store sweep).
 - The fire's retro suggestions are decided: R1, R3 and R5 adopted here, R2 (skip recently swept records on intraday fires) and R4 (ledger rows for run-record drop lines) rejected with reasons.
 
 ### What stays

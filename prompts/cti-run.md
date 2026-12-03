@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.56: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.57: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
 >
@@ -456,7 +456,7 @@ The two dominant truth defects (F3 claim not supported, F4 hallucinated fact) en
 - **Version boundaries** use the vendor's words: the first fixed release per supported branch ("fixed in 7.4.2"), "before X" versus "through Y" exactly as written, end-of-life branches named as unfixed. `cves[].affected` / `fixed` carry the same strings.
 - **Scope words** ("all", "every", "only", "unpatched", "mass", "widespread", "first") appear only when the cited source uses them for that claim. Otherwise the source's own bound.
 - **Exploitation status** uses one of the source's terms ("exploited in the wild", "exploitation attempts observed", "proof of concept public", "no exploitation reported as of <date>"), cited to the page that says it.
-- **`cves[].cvss`** is the CNA's score from a cited page (Phase 2 item 4), or `null`. A score no cited source carries is a defect even when it is right. When the advisory prints no score but the CNA's own record does (its EUVD record with the vendor as assigner, the vendor's per-CVE table, the MSRC per-CVE page), cite that record as a corroborating source and carry its score and vector: `null` is for a CVE no record scores yet (v4.56: the 23:29Z fire's null cost a second verifier pass).
+- **`cves[].cvss`** is the CNA's score from a cited page (Phase 2 item 4), or `null`. A score no cited source carries is a defect even when it is right. When the advisory prints no score but the CNA's own record does (its EUVD record with the vendor as assigner, the vendor's per-CVE table, the MSRC per-CVE page), cite that record as a corroborating source and carry its score and vector: `null` is for a CVE no record scores yet (v4.56: the 23:29Z fire's null cost a second verifier pass). Cite a record by its page, never its API: `https://euvd.enisa.europa.eu/vulnerability/EUVD-…` and `https://msrc.microsoft.com/update-guide/vulnerability/CVE-…`, which `fetch_source.py extract` reads from the API and caches under the page (v4.57: the API URL hands a reader raw JSON, `record-api-citation` WARNs).
 
 ### Writing an entry file
 

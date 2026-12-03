@@ -2017,11 +2017,23 @@ def record_api_page(url: str) -> str | None:
     return None
 
 
-def check_record_api_citations(new_entries: list[dict]) -> None:
+# Store-wide, the check covers entries discovered from this date: the 121
+# older API citations are past content the audit is not asked to churn, and
+# the newest one (the TeamCity entry of the 23:29Z fire, before `extract` read
+# the page) goes to the next audit's warning sweep.
+RECORD_API_SINCE = "2026-12-02"
+
+
+def check_record_api_citations(new_entries: list[dict], *, store_mode: bool = False) -> None:
     """WARN when a new entry cites the EUVD or MSRC record API (in `sources[]`
-    or inline) instead of the human record page. New entries only: an older
-    entry's API citation is past content, and moving it would need a
-    changelog record the fire has no reader-facing reason to write."""
+    or inline) instead of the human record page. In run scope, the fire's new
+    entries only: an older entry's API citation is past content, and moving
+    it would need a changelog record the fire has no reader-facing reason to
+    write. In store mode (`--all`, the audit's warning sweep), every entry
+    discovered since RECORD_API_SINCE, fixed through an improvement record."""
+    if store_mode:
+        new_entries = [e for e in new_entries
+                       if str(e.get("discovered_at") or "")[:10] >= RECORD_API_SINCE]
     hits: list[str] = []
     for e in new_entries:
         urls = [s.get("url", "") for s in (e.get("sources") or []) if isinstance(s, dict)]
@@ -2035,7 +2047,8 @@ def check_record_api_citations(new_entries: list[dict]) -> None:
         for h in hits:
             warn("record-api-citation", h)
     else:
-        ok("record-api-citation", "no new entry cites the EUVD or MSRC record API")
+        ok("record-api-citation", f"no {'entry discovered since ' + RECORD_API_SINCE if store_mode else 'new entry'} "
+           "cites the EUVD or MSRC record API")
 
 
 def _load_url_liveness_ledger() -> dict[str, str]:
@@ -5553,6 +5566,9 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
 
     print("\n== all: references resolution ==")
     check_references_resolve(entries, entries_by_id)
+
+    print(f"\n== all: record-API citations (entries since {RECORD_API_SINCE}) ==")
+    check_record_api_citations(entries, store_mode=True)
 
     print("\n== all: entry lifecycle — changelog records ==")
     runs_by_id = {str(r.get("run_id")): r for r in runs if r.get("run_id")}
