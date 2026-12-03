@@ -14017,7 +14017,7 @@ entities:
     name: "SoftwareOK Q-Dir and DesktopOK tampered installers (November 2026)"
     aliases: ["Q-Dir and DesktopOK supply-chain tampering"]
     nexus: null
-    summary: "AhnLab ASEC reported on 2026-11-25 that Q-Dir 12.83.0.0 to 12.85.0.0 and DesktopOK 12.82.0.0 and 12.85.0.0 installers distributed from SoftwareOK's official site were tampered with to install a Python remote-access tool, with the update process possibly affected too; ASEC has not found how the files were replaced and names no actor (AhnLab ASEC, 2026-11-25)."
+    summary: "AhnLab ASEC reported on 2026-11-25 that Q-Dir 12.83.0.0 to 12.85.0.0 and DesktopOK 12.82.0.0 and 12.85.0.0 installers distributed from SoftwareOK's official site were tampered with to install a Python remote-access tool, with the update process possibly affected too; ASEC has not found how the files were replaced and names no actor (AhnLab ASEC, 2026-11-25); Microsoft Threat Intelligence confirms the tampering of installers and updaters from its own telemetry and names the tool DeviceSync (Microsoft, 2026-12-03)."
     first_seen: 2026-11-27
     relations:
       - to: "product:softwareok-q-dir"
@@ -14028,6 +14028,10 @@ entities:
         type: affects
         source: "2026-11-27/softwareok-q-dir-desktopok-tampered-installers-python-rat"
         note: "ASEC lists DesktopOK 12.82.0.0 and 12.85.0.0 as replaced with tampered installers"
+      - to: "malware:devicesync"
+        type: uses
+        source: "2026-11-27/softwareok-q-dir-desktopok-tampered-installers-python-rat"
+        note: "Microsoft states the altered files silently install DeviceSync, a Python-based remote access trojan"
   - key: "trend:nfs2root-linux-nfsd-cve-2026-99362"
     type: trend
     name: "NFS2ROOT (CVE-2026-99362)"
@@ -14173,3 +14177,11 @@ entities:
     nexus: null
     summary: "Intrusion at an unnamed US financial-sector organisation from 2026-07-30 that took over administrator accounts through password-reset and MFA-enrolment abuse, created accounts through open self-registration and used an API Management subscription key to obtain storage SAS tokens, with about 8.6 GB exfiltrated; Accenture APEX Labs assesses with moderate confidence that ARTEX-derived or comparable agentic tooling supported parts of it (Accenture APEX Labs, 2026-12-02)."
     first_seen: 2026-12-02
+  - key: "malware:devicesync"
+    type: malware
+    name: "DeviceSync"
+    aliases: ["VmBaseTool"]
+    ambiguous_labels: ["DeviceSync"]
+    nexus: null
+    summary: "Python remote-access trojan that Microsoft Threat Intelligence names DeviceSync, installed silently by the tampered Q-Dir and DesktopOK installers and updaters: it persists through a Run value and a scheduled task, talks to its server over a WebSocket with application-layer AES-GCM and no TLS, runs shell commands and server-supplied Python, and on some devices was followed by a separate native backdoor; Microsoft has not attributed it to a named actor (Microsoft Threat Intelligence, 2026-12-03)."
+    first_seen: 2026-12-03
