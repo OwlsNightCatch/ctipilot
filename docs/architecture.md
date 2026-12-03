@@ -501,7 +501,14 @@ every edit is recorded in the run record's `sources_changed[]`.
   MSRC, both essential, cost S1 no call on a quiet day. A PSIRT with no feed
   (VMware, Mitel, WatchGuard, Apple, Android and others) is probed through
   its EUVD records at any score, one item per advisory they cite
-  (`enisa-euvd vendor <name> --days 7 --feed` as its health_cmd).
+  (`enisa-euvd vendor <name> --days 7 --feed` as its health_cmd), and one
+  record (`euvd-exploited-vendor-watch`) probes seventeen exploited-prone
+  vendors that have no record of their own. An advisory whose every CVE an
+  entry covers or a recent fire dropped is folded like the EUVD window's
+  records, unless EUVD lists it exploited. A recipe's own span (`--days`,
+  `--hours`) widens to the record's lookback, and a recipe that read its
+  whole span says so (`complete_since`), so its quiet stretch is never
+  reported as a short feed.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot
