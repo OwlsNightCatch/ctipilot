@@ -2183,8 +2183,20 @@ assert_true("_entry_exploited: cisa-kev status counts",
             build._entry_exploited(mk_entry("kev-only", tags=[], cves=[{"id": "CVE-2026-1", "status": ["cisa-kev"]}])))
 assert_true("_entry_kev", build._entry_kev(E_CRIT) and not build._entry_kev(E_HIGH))
 assert_eq("_cve_min_record", build._cve_min_record(E_CRIT["cves"][0]),
-          {"id": "CVE-2026-34038", "cvss": "9.9", "status": ["exploited", "patch-available", "cisa-kev"],
+          {"id": "CVE-2026-34038", "cvss": "9.9", "cvss_note": None,
+           "status": ["exploited", "patch-available", "cisa-kev"],
            "affected": "≤ v4.0.0-beta.420", "fixed": "v4.0.0-beta.469"})
+for _raw, _want in (("9.8", ("9.8", None)),
+                    ("9.8 (CVSS 3.1, VulnCheck CNA)", ("9.8", "9.8 (CVSS 3.1, VulnCheck CNA)")),
+                    ("10.0 (CVSS 4.0)", ("10.0", "10.0 (CVSS 4.0)")),
+                    ("n/a", (None, None)), (None, (None, None)),
+                    ("Critical 20/25 (Drupal risk score)", (None, "Critical 20/25 (Drupal risk score)")),
+                    ("medium (nginx.org rating)", (None, "medium (nginx.org rating)")),
+                    ("75 (vendor)", (None, "75 (vendor)"))):
+    assert_eq(f"cvss split: {_raw!r}", (build._cvss_score(_raw), build._cvss_note(_raw)), _want)
+assert_eq("rail chip: score with the note as tooltip",
+          build._cvss_chip("9.8 (CVSS 3.1)", "x"), ['<span class="mono x" title="9.8 (CVSS 3.1)">CVSS 9.8</span>'])
+assert_eq("rail chip: n/a renders nothing", build._cvss_chip("n/a", "x"), [])
 
 _book2 = build_briefbook([E_CRIT, E_LC], [RUN], ref_ts=REF_TS, prefix="../",
                          site_url="https://x.example/")
@@ -2276,6 +2288,11 @@ E_CVE_OLD = mk_entry(
 _cp = build.build_cves_payload([E_CRIT, E_CVE_OLD, E_HIGH], ref_ts=REF_TS, registry=_preg)
 _c = _cp["cves"]["CVE-2026-34038"]
 assert_eq("cves.json: only CVEs the store analyses", sorted(_cp["cves"]), ["CVE-2026-34038"])
+_na = {"discovered_at": "2026-07-02T09:00:00Z", "cves": [{"id": "CVE-2026-34038", "cvss": "n/a"}]}
+_old98 = {"discovered_at": "2026-07-01T09:00:00Z", "cves": [{"id": "CVE-2026-34038", "cvss": "9.8 (CVSS 3.1)"}]}
+assert_eq("cve_facts: a later n/a never hides an earlier score",
+          (build.cve_facts("CVE-2026-34038", [_old98, _na])["cvss"],
+           build.cve_facts("CVE-2026-34038", [_old98, _na])["cvss_note"]), ("9.8", "9.8 (CVSS 3.1)"))
 assert_eq("cves.json: details from the newest citing entry", (_c["cvss"], _c["fixed"]),
           ("9.9", "v4.0.0-beta.469"))
 assert_eq("cves.json: status union across citing records", _c["status_union"],

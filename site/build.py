@@ -2735,11 +2735,51 @@ def _entry_kev(entry: dict[str, Any]) -> bool:
     return any("cisa-kev" in _cve_statuses(cv) for cv in entry.get("cves") or [])
 
 
+_CVSS_SCORE_RE = re.compile(r"\s*(\d{1,2}(?:\.\d)?)(?!\d)")
+
+
+def _cvss_score(value: Any) -> str | None:
+    """The base score a cves[].cvss value leads with ("9.8"), or None.
+
+    The field is meant to hold the score alone, but older entries carry a
+    scoring note ("9.8 (CVSS 3.1, VulnCheck CNA)"), a vendor rating
+    ("Critical 20/25 (Drupal risk score)") or "n/a". Machine outputs carry the
+    score only, so a consumer can sort and compare it."""
+    if value in (None, ""):
+        return None
+    m = _CVSS_SCORE_RE.match(str(value))
+    if not m or float(m.group(1)) > 10:
+        return None
+    return m.group(1)
+
+
+def _cvss_note(value: Any) -> str | None:
+    """The full cvss text when it says more than the bare score, else None."""
+    raw = str(value or "").strip()
+    if not raw or raw.lower() in ("n/a", "na", "none", "unknown"):
+        return None
+    return None if raw == _cvss_score(raw) else raw
+
+
+def _cvss_chip(value: Any, cls: str) -> list[str]:
+    """The rail's CVSS chip: the score, the full scoring note as its tooltip.
+    A value without a score shows the note unlabelled ("medium (nginx.org
+    rating)"), "n/a" shows nothing."""
+    score, note = _cvss_score(value), _cvss_note(value)
+    title = f' title="{_escape(note)}"' if note else ""
+    if score:
+        return [f'<span class="mono {cls}"{title}>CVSS {_escape(score)}</span>']
+    if note:
+        return [f'<span class="{cls}">{_escape(_clip_words(note, 60))}</span>']
+    return []
+
+
 def _cve_min_record(cv: dict[str, Any]) -> dict[str, Any]:
     """The patch-relevant slice of one cves[] record, for the JSON feeds."""
     return {
         "id": str(cv.get("id") or ""),
-        "cvss": cv.get("cvss") if cv.get("cvss") not in ("", None) else None,
+        "cvss": _cvss_score(cv.get("cvss")),
+        "cvss_note": _cvss_note(cv.get("cvss")),
         "status": [str(s) for s in (cv.get("status") or [])],
         "affected": str(cv.get("affected") or "") or None,
         "fixed": str(cv.get("fixed") or "") or None,
@@ -4859,10 +4899,7 @@ def render_entry_rail(
         head_bits = [
             f'<a class="mono erail-cve__id" href="{prefix}entities/{_escape(cid)}/">{_escape(cid)}</a>'
         ]
-        if cv.get("cvss"):
-            head_bits.append(
-                f'<span class="mono erail-cve__cvss">CVSS {_escape(str(cv["cvss"]))}</span>'
-            )
+        head_bits.extend(_cvss_chip(cv.get("cvss"), "erail-cve__cvss"))
         st_chips = "".join(
             f'<span class="b{" exp" if str(st) in ("exploited", "cisa-kev") else ""}">'
             f"{_escape(str(st))}</span>"
@@ -4888,8 +4925,7 @@ def render_entry_rail(
     def _cve_line(cv: dict[str, Any]) -> str:
         cid = str(cv["id"])
         bits = [f'<a class="mono erail-cve__id" href="{prefix}entities/{_escape(cid)}/">{_escape(cid)}</a>']
-        if cv.get("cvss"):
-            bits.append(f'<span class="mono muted">CVSS {_escape(str(cv["cvss"]))}</span>')
+        bits.extend(_cvss_chip(cv.get("cvss"), "muted"))
         if cv.get("type"):
             bits.append(f'<span class="muted">{_inline_text(str(cv["type"]))}</span>')
         return '<div class="erail-cve-row">' + "".join(bits) + "</div>"
@@ -5600,7 +5636,8 @@ ALERTS_COMMENT = (
     "priority, kind, headline, summary, discovered_at, updated_at|null, "
     "last_changed_at, updates[{at,type,summary}], "
     "immediate_action:{title,action}|null, actions[], exploited, kev, "
-    "cve_ids[], cves[{id,cvss|null,status[],affected|null,fixed|null}], "
+    "cve_ids[], cves[{id,cvss|null,cvss_note|null,status[],affected|null,"
+    "fixed|null}], "
     "affected_products[], entities[], techniques[], tags[], sectors[], "
     "regions[], verification, classification|null, "
     "org_triage:{category,rationale}|null}. exploited = an exploitation tag "
@@ -5694,8 +5731,8 @@ ACTIONS_COMMENT = (
     "Poll and act on a new `id` or a changed `last_changed_at`. Schema: {id, "
     "permalink, markdown_url, priority, kind, headline, summary, "
     "last_changed_at, change, immediate_action:{title,action}|null, "
-    "actions[], exploited, kev, cves[{id,cvss|null,status[],affected|null,"
-    "fixed|null}], affected_products[], product_keys[], techniques[], "
+    "actions[], exploited, kev, cves[{id,cvss|null,cvss_note|null,status[],"
+    "affected|null,fixed|null}], affected_products[], product_keys[], techniques[], "
     "classification|null, verification}. product_keys[] are the registry "
     "product entities the affected_products[] strings resolve to (page: "
     "entities/<key>/). URLs are absolute; markdown_url is the entry's raw "
@@ -5804,9 +5841,20 @@ def cve_facts(cid: str, citing: list[dict[str, Any]]) -> dict[str, Any]:
                 return cv.get(key)
         return None
 
+    # The score comes from the newest record that states one, so a later
+    # "n/a" or vendor rating never hides an earlier base score.
+    cvss, cvss_note = None, None
+    for cv in reversed(recs):
+        if _cvss_score(cv.get("cvss")):
+            cvss, cvss_note = _cvss_score(cv.get("cvss")), _cvss_note(cv.get("cvss"))
+            break
+    else:
+        cvss_note = next((_cvss_note(cv.get("cvss")) for cv in reversed(recs)
+                          if _cvss_note(cv.get("cvss"))), None)
     statuses = sorted({str(st) for cv in recs for st in (cv.get("status") or [])})
     return {
-        "cvss": newest("cvss"),
+        "cvss": cvss,
+        "cvss_note": cvss_note,
         "status_union": statuses,
         "exploited": any(_cve_record_exploited(cv) for cv in recs),
         "kev": "cisa-kev" in (st.lower() for st in statuses),
@@ -5817,7 +5865,9 @@ def cve_facts(cid: str, citing: list[dict[str, Any]]) -> dict[str, Any]:
 
 CVES_COMMENT = (
     "Every CVE the entry store analyses (an entry's cves[] record), keyed by "
-    "id. cvss/affected/fixed come from the newest citing entry's record (by "
+    "id. cvss is the base score as a string (\"9.8\") or null, cvss_note "
+    "the scorer, CVSS version or vendor rating when the record states one. "
+    "cvss/affected/fixed come from the newest citing entry's record (by "
     "discovered_at; an empty field falls back to the next newest), "
     "status_union[] is every status any citing record carries, exploited = "
     "a status of exploited or cisa-kev, kev = cisa-kev. products[] are the "
@@ -5921,11 +5971,12 @@ def render_cve_list_page(
         # (NVD re-score)"): the column shows the leading score, the tooltip
         # the full text.
         cvss_raw = str(facts.get("cvss") or "").strip()
-        cvss_m = re.match(r"\d{1,2}(?:\.\d)?", cvss_raw)
-        if cvss_m:
-            cvss_html = f'<span class="mono" title="{_escape(cvss_raw)}">{_escape(cvss_m.group(0))}</span>'
+        cvss_score = _cvss_score(cvss_raw)
+        cvss_title = str(facts.get("cvss_note") or "") or cvss_raw
+        if cvss_score:
+            cvss_html = f'<span class="mono" title="{_escape(cvss_title)}">{_escape(cvss_score)}</span>'
         else:
-            cvss_html = f'<span class="muted" title="{_escape(cvss_raw)}">{NO_VALUE}</span>'
+            cvss_html = f'<span class="muted" title="{_escape(cvss_title)}">{NO_VALUE}</span>'
         fixed = str(facts.get("fixed") or "").strip()
         fixed_html = (f'<span title="{_escape(fixed)}">{_inline_text(_clip_words(fixed, 60))}</span>'
                       if fixed else f'<span class="muted">{NO_VALUE}</span>')
@@ -12533,8 +12584,8 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 ## Machine endpoints (prefer these over scraping HTML)
 
-- [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
-- [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss, status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at
+- [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
+- [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products and exploitation flags
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body

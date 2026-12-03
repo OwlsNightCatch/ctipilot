@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.59 — 2026-12-03 (cves[].cvss holds the base score alone, and the site's machine outputs carry it that way)
+
+### Why
+
+`cves[].cvss` is read by people on the entry rail and the /cves/ table, and by tools through `data/cves.json` and the entry feeds. Across the store it holds five shapes: a plain score (1,085 records), a score with a note (276 records in 102 entries, the newest on 2026-11-23, such as "9.8 (CVSS 3.1, VulnCheck CNA)"), null (91), "n/a" (61) and a vendor rating with no CVSS score ("Critical 20/25 (Drupal risk score)"). A consumer that sorts or thresholds on the field got free text, and the rail printed "CVSS n/a". No rule or check said which shape is right.
+
+### What changed
+
+- `site/build.py`: `data/cves.json`, `data/actions.json` and the entry feeds carry `cvss` as the leading base score ("9.8") or null, with a new `cvss_note` holding the full text when it says more (scorer, CVSS version, a vendor rating). A CVE's facts take the score from the newest citing record that states one, so a later "n/a" never hides an earlier score. The entry rail shows "CVSS 9.8" with the note as its tooltip, a vendor rating unlabelled, and nothing for "n/a". The schema strings and `llms.txt` name the new field.
+- `prompts/cti-run.md` Phase 4 (`cves[].cvss`): the field holds the score alone as a quoted string. The version, the scorer and a second score go in the body where they are cited, and a vendor rating without a CVSS score stays in the body with `cvss: null`.
+- `tools/check_run.py`: `cvss-format` (WARN) on a new entry whose value is a YAML number, "n/a", a score with a note or a vendor rating, with the exact fix in the message. The store sweep covers entries discovered since 2026-12-03, and older values stay as they are because the build normalizes them. `check-run-fixes.md` carries the recipe.
+- `docs/pipeline.md`: the `cvss` comment says the same.
+
+### What stays
+
+Every older entry's frontmatter (the site normalizes its output, nothing is rewritten), the cvss sourcing rule (the CNA's score from a cited page, its record cited by its page), the claim ledger's cvss claims and the verifier's check of them.
+
+---
+
 ## 4.58 — 2026-12-03 (ten contradictions between the prompts, the agent definitions and the tools, resolved toward what the tools do)
 
 ### Why

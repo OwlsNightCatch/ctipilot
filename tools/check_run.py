@@ -2051,6 +2051,56 @@ def check_record_api_citations(new_entries: list[dict], *, store_mode: bool = Fa
            "cites the EUVD or MSRC record API")
 
 
+
+CVSS_FORMAT_SINCE = "2026-12-03"
+_CVSS_VALUE_RE = re.compile(r"\d{1,2}\.\d")
+
+
+def cvss_format_defect(value: object) -> str | None:
+    """Why a cves[].cvss value is not the contract's form (a quoted base
+    score such as "9.8", or null), else None."""
+    if value is None:
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return f"{value!r} is a YAML number: quote it (\"{float(value):.1f}\")"
+    text = str(value)
+    if _CVSS_VALUE_RE.fullmatch(text) and float(text) <= 10:
+        return None
+    if text.strip().lower() in ("n/a", "na", "", "none", "unknown"):
+        return f"{text!r} is not a score: null when no record scores the CVE"
+    lead = re.match(r"\s*(\d{1,2}\.\d)(?!\d)", text)
+    if lead and float(lead.group(1)) <= 10:
+        return (f"{text!r} carries a note: the field holds \"{lead.group(1)}\" alone, the "
+                "CVSS version, scorer or a second score go in the body where they are cited")
+    return (f"{text!r} is not a CVSS base score: null, with a vendor rating "
+            "stated in the body where it is cited")
+
+
+def check_cvss_format(new_entries: list[dict], *, store_mode: bool = False) -> None:
+    """WARN when a new entry's cves[].cvss is not a quoted base score or null.
+    The site's machine outputs (data/cves.json, the entry feeds) carry the
+    score alone, so a note or a vendor rating in the field is lost or
+    unsortable there. Run scope: the fire's new entries. Store mode: entries
+    discovered since CVSS_FORMAT_SINCE (older values are normalized by the
+    build, never rewritten)."""
+    if store_mode:
+        new_entries = [e for e in new_entries
+                       if str(e.get("discovered_at") or "")[:10] >= CVSS_FORMAT_SINCE]
+    hits: list[str] = []
+    for e in new_entries:
+        for cv in e.get("cves") or []:
+            if not isinstance(cv, dict):
+                continue
+            why = cvss_format_defect(cv.get("cvss"))
+            if why:
+                hits.append(f"{e['id']} {cv.get('id') or '?'}: {why}")
+    if hits:
+        for h in hits:
+            warn("cvss-format", h)
+    else:
+        ok("cvss-format", f"every {'entry discovered since ' + CVSS_FORMAT_SINCE if store_mode else 'new entry'}"
+           "'s cves[].cvss is a quoted base score or null")
+
 def _load_url_liveness_ledger() -> dict[str, str]:
     """URL-liveness cache. Sub-agents append to `work/<run-id>/url-liveness.tsv`
     a tab-separated `<url>\\t<status>\\t<fetched_at>` line for every source URL
@@ -5567,8 +5617,9 @@ def run_all_checks(entries: list[dict], runs: list[dict], taxonomy: dict,
     print("\n== all: references resolution ==")
     check_references_resolve(entries, entries_by_id)
 
-    print(f"\n== all: record-API citations (entries since {RECORD_API_SINCE}) ==")
+    print(f"\n== all: record-API citations and cvss format (entries since {RECORD_API_SINCE}) ==")
     check_record_api_citations(entries, store_mode=True)
+    check_cvss_format(entries, store_mode=True)
 
     print("\n== all: entry lifecycle — changelog records ==")
     runs_by_id = {str(r.get("run_id")): r for r in runs if r.get("run_id")}
@@ -5763,6 +5814,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== blocked source patterns (NVD per-CVE / generic landings / indexes) ==")
     check_blocked_sources(run_entries)
     check_record_api_citations(new_entries)
+    check_cvss_format(new_entries)
 
     print("\n== evidence binding ==")
     check_evidence_binding(run_entries)

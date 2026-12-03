@@ -172,7 +172,7 @@ affected_products: []          # official product names ("Vendor Product" string
                                # product-specific
 cves:                          # [] when the entry carries no CVE
   - id: CVE-2026-34038
-    cvss: "9.9"                # quoted string from a cited page, null when no record scores it ("n/a" is legacy)
+    cvss: "9.9"                # the base score alone, quoted, from a cited page. null when no record scores it ("n/a" and annotated values are legacy, the site outputs the leading score)
     epss: null                 # FIRST.org EPSS PROBABILITY as a quoted decimal in [0, 1]
                                # ("0.0047"), never a percentage ("0.47"), never the
                                # percentile ("55.85"), never a suffix ("0.27 (EUVD)") —

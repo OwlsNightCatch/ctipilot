@@ -533,5 +533,25 @@ def test_record_api_citations_point_at_the_human_record_page():
     assert cr.record_api_page("https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-1") is None
 
 
+
+def test_cvss_format_holds_the_score_alone():
+    assert cr.cvss_format_defect(None) is None
+    assert cr.cvss_format_defect("9.8") is None
+    assert cr.cvss_format_defect("10.0") is None
+    assert "quote it" in cr.cvss_format_defect(9.8)
+    assert "null" in cr.cvss_format_defect("n/a")
+    assert '"9.8" alone' in cr.cvss_format_defect("9.8 (CVSS 3.1, VulnCheck CNA)")
+    assert "not a CVSS base score" in cr.cvss_format_defect("Critical 20/25 (Drupal risk score)")
+    assert "not a CVSS base score" in cr.cvss_format_defect("11.2")
+    try:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        e = {"id": "2026-12-03/x", "discovered_at": "2026-12-03T04:00:00Z",
+             "cves": [{"id": "CVE-2026-1", "cvss": "9.8"}, {"id": "CVE-2026-2", "cvss": "n/a"}]}
+        old = dict(e, id="2026-11-01/y", discovered_at="2026-11-01T04:00:00Z")
+        cr.check_cvss_format([e, old], store_mode=True)
+        assert len(cr.WARNS) == 1 and "CVE-2026-2" in cr.WARNS[0], cr.WARNS
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
 if __name__ == "__main__":
     sys.exit(main())
