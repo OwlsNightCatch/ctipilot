@@ -1,6 +1,6 @@
 ---
 name: operator-directive-2026-12-03-effort
-description: "Operator decision 2026-12-03: keep the research and verifier sub-agents at their current reasoning effort; do not lower effort to save tokens"
+description: "Operator decision 2026-12-03: keep the research and verifier sub-agents at their current reasoning effort and do not lower effort to save tokens"
 type: feedback
 ---
 

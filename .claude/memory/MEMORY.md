@@ -7,7 +7,7 @@ Conventions: one topic per file, kebab-case filename, YAML front block (`name`, 
 ## Index
 
 - [Operator directive 2026-10-20: cleanup program](operator-directive-2026-10-20-cleanup-program.md) — one-time store cleanup via prompts/cleanup-coordinator.md; sequential partial-audit waves merged to main; reference branch cleanup/2026-10-18-carry-forward never auto-merged
-- [Operator directive 2026-12-03: keep reasoning effort](operator-directive-2026-12-03-effort.md) — thinking is ~16% of a fire's cost, but sub-agent effort stays as is; never lower it to save tokens unless the operator asks
+- [Operator directive 2026-12-03: keep reasoning effort](operator-directive-2026-12-03-effort.md) — thinking is ~16% of a fire's cost, but sub-agent effort stays as is, never lower it to save tokens unless the operator asks
 - [Operator directive 2026-10-21: parallel cleanup waves](operator-directive-2026-10-21-parallel-waves.md) — v4.23: waves run in parallel on disjoint lanes; ready/after/--check-lanes; claims carry wave=<NN>; merge_state merges the tracker
 - [Operator directive 2026-10-19: audit budget](operator-directive-2026-10-19-audit-budget.md) — one audit at a time (claim on main), trailing week only, ≤20 spawns per fire, verifier checks only the fire's own changes, legacy/store-wide work only in operator-directed partial audits
 - [Operator directive 2026-09-29](operator-directives-2026-09-29.md) — no time limits but every run ends (structural bounds + 60-min inactivity hang detection); every non-termination number is a guide
