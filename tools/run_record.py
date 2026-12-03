@@ -329,6 +329,12 @@ def facts(run_id: str) -> dict:
         for p in doc.get("probes", {}).values():
             states[p["state"]] = states.get(p["state"], 0) + 1
         out["probe"] = states
+        # v4.56: the record's probe block counts slice records left out as quiet
+        # and new ITEMS, the states above count SOURCES. The facts line names
+        # both, so the two never read as a contradiction (23:29Z verifier note).
+        plan = doc.get("plan") or {}
+        out["probe_plan"] = {"left_out": len({sid for d in plan.values() for sid in d.get("quiet") or []}),
+                             "new_items": sum(len(d.get("new") or []) for d in plan.values())}
     gs = {}
     for f in sorted((WORK / run_id).glob("findings.G*.yaml")):
         items = [i for i in _yaml_items(f) if isinstance(i, dict)]
@@ -392,7 +398,15 @@ def facts_line(f: dict) -> str:
                  + (" (" + "; ".join(f"{_short(r['item'])} held to {r['held_until'] or 'no expiry'}"
                                      for r in bl) + ")" if bl else ""))
     if f.get("probe"):
-        parts.append("probe " + ", ".join(f"{k} {v}" for k, v in sorted(f["probe"].items())))
+        pp = f.get("probe_plan") or {}
+        def _state(k: str, v: int) -> str:
+            if k == "quiet" and "left_out" in pp:
+                return f"quiet {v} ({pp['left_out']} left out of the slices)"
+            if k == "new" and "new_items" in pp:
+                return f"new {v} ({pp['new_items']} items)"
+            return f"{k} {v}"
+        parts.append(f"probe of {sum(f['probe'].values())} sources: "
+                     + ", ".join(_state(k, v) for k, v in sorted(f["probe"].items())))
     if f.get("resweep_items"):
         parts.append("re-sweep items " + ", ".join(
             f"{k} {v['items']} ({v['borderline']} borderline)" for k, v in f["resweep_items"].items()))

@@ -640,5 +640,57 @@ def test_ransomware_live_attacks_are_dated_lines_with_the_press_link():
     assert lines[1] == "2026-11-24 | 2026-11-26 | Planzer | CH | planzer.ch | gang claimed: yes | https://www.digitec.ch/y"
 
 
+def test_cisa_kev_lines_answer_for_the_ids_asked_and_the_additions_since_a_date():
+    cat = {"catalogVersion": "2026.11.30", "dateReleased": "2026-11-30T17:00:00.000Z", "vulnerabilities": [
+        {"cveID": "CVE-2026-1111", "dateAdded": "2026-11-30", "vendorProject": "Acme", "product": "Gateway",
+         "vulnerabilityName": "Acme Gateway Path Traversal", "knownRansomwareCampaignUse": "Known"},
+        {"cveID": "CVE-2026-2222", "dateAdded": "2026-11-20", "vendorProject": "Acme", "product": "Portal",
+         "vulnerabilityName": "Acme Portal SSRF", "knownRansomwareCampaignUse": "Unknown"}]}
+    lines = fs.kev_lines(cat, ["cve-2026-2222", "CVE-2026-9999"], since="2026-11-28")
+    assert lines == [
+        "# CISA KEV catalogue 2026.11.30, released 2026-11-30, 2 records",
+        "CVE-2026-1111 · added 2026-11-30 · Acme Gateway · Acme Gateway Path Traversal · ransomware: known",
+        "CVE-2026-2222 · added 2026-11-20 · Acme Portal · Acme Portal SSRF",
+        "CVE-2026-9999 · not in KEV"], lines
+    assert fs.kev_lines(cat, [], since="2026-12-01")[1] == "no addition on or after 2026-12-01"
+
+def test_grep_takes_greps_own_flags_and_several_patterns():
+    assert fs._grep_argv(["--run", "R", "--grep", "-i", "teamcity", "-A0", "cached", "u"]) == \
+        ["--grep", "teamcity", "--run", "R", "--context", "0", "cached", "u"]
+    assert fs._grep_argv(["--grep", "a.b", "--grep", "-F", "x.y", "-C", "3", "extract", "u"]) == \
+        ["--grep", "(?:a.b)|(?:x\\.y)", "--context", "3", "extract", "u"]
+    assert fs._grep_argv(["extract", "-i"]) == ["extract", "-i"], "no --grep: argv untouched"
+
+
+def test_msrc_cve_text_reads_like_the_update_guide_page():
+    rec = {"cveNumber": "CVE-2026-1", "cveTitle": "Visio RCE", "releaseDate": "2026-11-24T08:00:00-08:00",
+           "releaseNumber": "2026-Nov", "latestRevisionDate": "2026-12-02T08:00:00-08:00", "issuingCna": "Microsoft",
+           "severity": "Critical", "impact": "Remote Code Execution", "baseScore": 9.8, "temporalScore": 8.5,
+           "vectorString": "CVSS:3.1/AV:N", "publiclyDisclosed": "No", "exploited": "No",
+           "latestSoftwareRelease": "Exploitation Less Likely", "description": "<p>Double free in Visio.</p>",
+           "articles": [{"title": "", "description": "<p>How could an attacker exploit this?</p><p>If an Exchange "
+                         "server uses the &quot;Visio filter&quot;, exploitation could occur.</p>"}],
+           "revisions": [{"version": "1.2", "revisionDate": "2026-12-02T08:00:00-08:00",
+                          "description": "<p>Updated FAQs.</p>"}]}
+    text = fs.msrc_cve_text(rec)
+    assert "CVSS base score 9.8, temporal score 8.5, vector CVSS:3.1/AV:N." in text, text
+    assert "Exploited: No. Latest software release: Exploitation Less Likely." in text, text
+    assert '\nIf an Exchange server uses the "Visio filter", exploitation could occur.\n' in text, text
+    assert "1.2 2026-12-02: Updated FAQs." in text and "<p>" not in text and "## \n" not in text, text
+
+def test_a_rail_taken_for_the_story_is_replaced_by_the_paragraph_run_and_a_real_story_is_kept():
+    story = [f"Paragraph {i} of the story says the attacker probed {i} payment providers between November 17 "
+             f"and 25 and then moved on to the next stage of the operation." for i in range(1, 25)]
+    page = ("<html><head><title>x</title></head><body><div class='bodytext'><h3>READ MORE</h3><ul>"
+            + "".join(f"<li><a href='/a{i}'>Related story {i}</a></li>" for i in range(5)) + "</ul>"
+            + "".join(f"<p>{t}</p><script>ad()</script>" for t in story) + "</div></body></html>")
+    head = "---\ntitle: Story\nurl: https://example.test/s\n---\n"
+    rail = head + "### READ MORE\n" + "\n".join(f"- #### Related story {i} 3 hours ago" for i in range(5))
+    out = fs._missed_story(rail, page)
+    assert out and out.startswith(head) and out[len(head):].startswith("Paragraph 1 of the story"), out
+    assert "Related story" not in out, "the run starts at its first real paragraph"
+    read = head + "\n\n".join(story[:10])
+    assert fs._missed_story(read, page) is None, "an extraction with prose is never replaced"
+
 if __name__ == "__main__":
     sys.exit(main())

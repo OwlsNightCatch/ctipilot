@@ -4,6 +4,29 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.56 — 2026-12-03 (act on the 23:29Z validation fire: CNA scores from their own record, KEV and MSRC as one-call lookups, The Register's story instead of its rail)
+
+### Why
+
+The 23:29Z validation fire ran v4.50 to v4.55 end to end for $7.96 (one new entry on a 2.7 h window, against $18.47 for the 20:49Z fire's changelog records on three entries over a 2.4 h window). Every research agent closed through `findings_close.py` in one call. Its cost was a second verifier pass: the composer set `cvss: null` on the TeamCity entry because the advisory prints no score, though S1 had read JetBrains' own score on the EUVD record, and the verifier asked for it twice. S1 dumped the whole KEV catalogue to a scratch file to check three CVEs, lost two calls to `--grep -i …` and `-A0` reading as a missing value, and could not quote-check its MSRC claims because `msrc cve` cached nothing. S3 found that `extract` returns The Register's related-stories rail and no sentence of the story since the site's redesign, on a source the probe reads every fire. The run record's probe block and its facts line counted different things under the same words, which the second verifier stopped to reconcile.
+
+### What changed
+
+- `prompts/cti-run.md`: `cves[].cvss` carries the CNA's score from its own record (the EUVD record with the vendor as assigner, the vendor's per-CVE table, the MSRC page) when the advisory prints none, with that record cited. `null` is for a CVE no record scores yet. Phase 1 point 6 hands each backlog or drop re-check to its agent with the reopen condition and the commands that test it.
+- `fetch_source.py cisa-kev <CVE…>` and `cisa-kev --since YYYY-MM-DD` print one line per id (date added, product, name, `ransomware: known`) or `not in KEV`, under the catalogue's release date. The bare command still prints the JSON `kev_window_diff.py` reads. The research and verifier definitions name it.
+- `fetch_source.py msrc cve <CVE>` also caches the record as text (ratings, description, FAQ and mitigation articles, revisions) under its Security Update Guide URL, so the research close, the gate's quote check and the verifier read the page an entry cites.
+- `--grep` accepts several patterns (searched as one alternation) and grep's own `-i`, `-E`, `-F` and `-A`/`-B`/`-C N`.
+- `extract` replaces trafilatura's text with the page's densest paragraph run (method `paragraph-run`) only when that text holds next to no prose and misses most of a run of 1,500+ letters. Every Register article tried switches. 17 other hosts, the 39 raw pages cached in the repo and SecurityWeek (whose teaser run outscores its story) keep trafilatura's text.
+- `enisa-euvd window` lines carry each row's first vendor reference, and a vendor batch line its bulletin, so the S1 slice tells a vendor's batch from a fresh advisory without a call per row.
+- The run record's facts line reads `probe of N sources: … quiet Q (L left out of the slices), new S (I items)`, matching the probe block's counts.
+- The fire's retro suggestions are decided: R1, R3 and R5 adopted here, R2 (skip recently swept records on intraday fires) and R4 (ledger rows for run-record drop lines) rejected with reasons.
+
+### What stays
+
+A score still needs a cited page that carries it. Verification, its early exit and the double-CLEAN gate are unchanged. `extract` keeps trafilatura's text on every page where it found the story, and the KEV JSON, `msrc cve` JSON and `--grep`'s case-insensitive regex print exactly as before.
+
+---
+
 ## 4.55 — 2026-12-02 (a research agent closes its sweep in one call, ransomware.live gets a line recipe, and entity lookups print entry paths)
 
 ### Why

@@ -81,6 +81,7 @@ Usage:
     python3 tools/fetch_source.py ncsc-csh recent [N] --feed         # the dashboard listing in feed shape (the planner's probe)
     python3 tools/fetch_source.py adobe [N] [--days D] [--feed]      # Adobe security bulletins, one line each, newest first (APSB id, product, date, title)
     python3 tools/fetch_source.py cisa-kev                           # full CISA KEV JSON catalog
+    python3 tools/fetch_source.py cisa-kev [CVE…] [--since YYYY-MM-DD] # one line per CVE asked for or addition since the date ("not in KEV" for an absent id)
     python3 tools/fetch_source.py cisa page <URL>                    # one cisa.gov page body (direct → r.jina.ai reader fallback; Akamai 403s a direct hit)
     python3 tools/fetch_source.py cisa feed <FEED-URL> [N]           # a cisa.gov RSS/Atom feed → {title, link} items (news.xml / all.xml / blog.xml / ics*.xml)
     python3 tools/fetch_source.py cisa csaf-recent [N]               # recent ICS/OT advisories from the cisagov/CSAF changes.csv index (dated, newest first)
@@ -683,6 +684,31 @@ def ncsc_recent(page_size: int = 10) -> dict[str, Any]:
 
 def cisa_kev() -> Any:
     return fetch_json(CISA_KEV_JSON)
+
+
+def kev_lines(catalog: dict, cves: list[str], since: str = "") -> list[str]:
+    """One line per KEV record asked for: the CVE ids given, or every addition
+    on or after `since` (v4.56). A CVE the catalogue does not carry says so
+    with the catalogue's release date, which is what a negative claim cites."""
+    rows = catalog.get("vulnerabilities") or []
+    by_id = {str(r.get("cveID", "")).upper(): r for r in rows}
+    head = (f"# CISA KEV catalogue {catalog.get('catalogVersion', '?')}, released "
+            f"{str(catalog.get('dateReleased', '?'))[:10]}, {len(rows)} records")
+
+    def line(r: dict) -> str:
+        flag = " · ransomware: known" if str(r.get("knownRansomwareCampaignUse", "")).lower() == "known" else ""
+        return (f"{r.get('cveID')} · added {r.get('dateAdded')} · {r.get('vendorProject')} "
+                f"{r.get('product')} · {r.get('vulnerabilityName')}{flag}")
+
+    out = [head]
+    if since:
+        hits = sorted((r for r in rows if str(r.get("dateAdded", "")) >= since),
+                      key=lambda r: (str(r.get("dateAdded", "")), str(r.get("cveID", ""))), reverse=True)
+        out += [line(r) for r in hits] or [f"no addition on or after {since}"]
+    for cve in cves:
+        r = by_id.get(cve.upper())
+        out.append(line(r) if r else f"{cve.upper()} · not in KEV")
+    return out
 
 
 # ── CISA dynamic content — Akamai bypass (reader proxy + CSAF mirror) ──
@@ -1785,6 +1811,74 @@ def _note_redirect(text: str, src: str) -> str:
     return line + "\n\n" + text
 
 
+_RUN_BLOCK = re.compile(r"<(p|h[2-4]|li|blockquote)\b[^>]*>(.*?)</\1\s*>", re.I | re.S)
+_RUN_DROP = re.compile(r"<(script|style|noscript|svg|template|head|nav|footer|aside)\b.*?</\1\s*>|<!--.*?-->", re.I | re.S)
+
+
+def paragraph_run(page: str, gap: int = 2500) -> tuple[list[str], int]:
+    """The page's densest run of prose blocks (v4.56): consecutive <p>, <h2-4>,
+    <li> and <blockquote> elements no more than `gap` characters of markup
+    apart, scored by the text of its paragraphs of 80+ characters. Returns the
+    run as markdown-ish lines and that score. A news page puts its story in one
+    such run, whatever the container is called."""
+    clean = _RUN_DROP.sub(" ", page)
+    blocks = []
+    for m in _RUN_BLOCK.finditer(clean):
+        text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", m.group(2))).split())
+        if text:
+            blocks.append((m.start(), m.end(), m.group(1).lower(), text))
+    best, best_score, cur, cur_score, last_end = [], 0, [], 0, None
+    for b in blocks:
+        if last_end is not None and b[0] - last_end > gap:
+            cur, cur_score = [], 0
+        cur.append(b)
+        cur_score += len(b[3]) if b[2] == "p" and len(b[3]) >= 80 else 0
+        last_end = b[1]
+        if cur_score > best_score:
+            best, best_score = list(cur), cur_score
+    # A run can open on a rail of related links inside the story's container:
+    # it starts at its first real paragraph.
+    first = next((i for i, b in enumerate(best) if b[2] == "p" and len(b[3]) >= 80), 0)
+    lines = [("#" * int(t[1]) + " " if t[0] == "h" else "- " if t == "li" else "> " if t == "blockquote" else "") + x
+             for _, _, t, x in best[first:]]
+    return lines, best_score
+
+
+def _alnum(text: str) -> str:
+    return re.sub(r"[^0-9a-z]+", "", text.lower())
+
+
+def _missed_story(extracted: str, page: str) -> str | None:
+    """trafilatura took a rail of related links for the article (The Register
+    since its 2026 redesign: the 23:29Z S3 read the related-stories rail and no
+    sentence of the story). Only when the extraction holds next to no prose
+    paragraph (under 400 letters in lines of 80+ characters that are no heading
+    or list item) while the page has a paragraph run of 1,500+ letters, and the
+    extraction holds under 40% of that run, return the extraction's metadata
+    head with the run as its body instead (v4.56); else None. A real article
+    trafilatura read is never replaced (SecurityWeek: 1,883 letters of prose,
+    and a longer run of teaser paragraphs below it)."""
+    body = extracted
+    head = ""
+    if extracted.startswith("---"):
+        end = extracted.find("\n---\n", 3)
+        if end > 0:
+            head, body = extracted[:end + 5], extracted[end + 5:]
+    prose = sum(len(_alnum(ln)) for ln in (x.strip() for x in body.split("\n"))
+                if len(ln) >= 80 and not ln.startswith(("#", "-", "|", "*", ">")))
+    if prose >= 400:
+        return None
+    run, score = paragraph_run(page)
+    if score < 1500:
+        return None
+    have = _alnum(re.sub(r"\]\([^)]*\)", "]", body))
+    paras = [ln for ln in run if len(ln) >= 80 and not ln.startswith(("#", "- ", "> "))]
+    found = sum(_alnum(ln)[:60] in have for ln in paras)
+    if not paras or found / len(paras) >= 0.4:
+        return None
+    return head + "\n".join(run) + "\n"
+
+
 def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
@@ -1795,7 +1889,9 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
          or the page needs JS to render its content.
 
     Returns `(markdown_text, method)`, method ∈ {trafilatura-direct,
-    trafilatura-fetch, stdlib-direct, stdlib-main, direct-raw, jina}. `stdlib-direct` is
+    trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, jina}.
+    `paragraph-run` (v4.56) is the page's densest run of paragraphs under
+    trafilatura's metadata head, where trafilatura's text missed most of it. `stdlib-direct` is
     the degraded text fallback when trafilatura is not installed. `stdlib-main` is the
     page's <main>/<article> prose where trafilatura found no main content. `direct-raw` means the page was
     reachable but not article-shaped (extraction found no main content):
@@ -1824,6 +1920,9 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
                 raw = text
                 extracted = extract_readable(text, url)
                 if _substantive(extracted):
+                    story = _missed_story(extracted, text)
+                    if story:
+                        return story, "paragraph-run"
                     return extracted, "trafilatura-direct"
                 if extracted is None and _trafilatura() is None:
                     _note_no_trafilatura()
@@ -2095,6 +2194,11 @@ def _euvd_row(it: dict) -> dict:
         "exploited_since": _euvd_time(it.get("exploitedSince"))[:10],
         "summary": " ".join(str(it.get("description") or "").split())[:160],
         "url": f"https://euvd.enisa.europa.eu/enisa/{it.get('id')}",
+        # v4.56: the first reference that is not a CVE index, so triage sees
+        # whose advisory a row rests on (and a vendor batch's bulletin) without
+        # a call per row (the 23:29Z S1 note).
+        "ref": next((u for u in re.findall(r"https?://\S+", str(it.get("references") or ""))
+                     if not re.search(r"//(?:nvd\.nist\.gov|www\.cve\.org|cve\.mitre\.org)/", u)), ""),
     }
 
 
@@ -2147,6 +2251,7 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
         return (f"  - {r['id']} {','.join(r['cves']) or '(no CVE)'} {r['score']} · {prod} · "
                 f"published {r['published'] or '?'}"
                 + (f" · exploited since {r['exploited_since']}" if r.get("exploited_since") else "")
+                + (f" · ref {r['ref']}" if r.get("ref") else "")
                 + f" · {r['summary'][:120]}")
 
     out, known = [], []
@@ -2169,6 +2274,7 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
             out.append(f"  - {vendor}: {len(rs)} records, max {max(float(r['score'] or 0) for r in rs)}, "
                        f"{'; '.join(prods) or 'products unnamed'} · {', '.join(cves[:12])}"
                        + (f" … {len(cves) - 12} more" if len(cves) > 12 else "")
+                       + (f" · ref {next(r['ref'] for r in rs if r.get('ref'))}" if any(r.get("ref") for r in rs) else "")
                        + " (a vendor batch: read the vendor's own bulletin, not each record)")
         else:
             out += [line(r) for r in rs]
@@ -3454,6 +3560,40 @@ def msrc_cve(cve_id: str) -> dict[str, Any]:
     return _msrc_fetch_strict_json(f"{MSRC_SUG_BASE}/vulnerability/{cve_id}")
 
 
+MSRC_CVE_PAGE = "https://msrc.microsoft.com/update-guide/vulnerability/"
+
+
+def msrc_cve_text(rec: dict[str, Any]) -> str:
+    """The per-CVE record as the reader's text (v4.56): what the Security Update
+    Guide page shows, title, ratings, description, FAQ and mitigation articles,
+    revisions. With --run it is cached under the page URL an entry cites, so the
+    research close, the gate's quote check and the verifier read the same text
+    (the 23:29Z S1 could not quote-check its MSRC claims: nothing was cached)."""
+    def plain(t: Any) -> str:
+        t = re.sub(r"<(?:br|/p|/li|/h[1-6]|/tr)\b[^>]*>", "\n", str(t or ""), flags=re.I)
+        t = html.unescape(re.sub(r"<[^>]+>", " ", t))
+        return "\n".join(re.sub(r"[ \t]+", " ", ln).strip() for ln in t.splitlines() if ln.strip())
+    out = [f"# {rec.get('cveNumber')} {rec.get('cveTitle')}",
+           f"Released {str(rec.get('releaseDate', ''))[:10]} ({rec.get('releaseNumber')}), last revised "
+           f"{str(rec.get('latestRevisionDate', ''))[:10]}. Assigning CNA: {rec.get('issuingCna')}.",
+           f"Max severity: {rec.get('severity')}. Impact: {rec.get('impact')}. CVSS base score "
+           f"{rec.get('baseScore')}, temporal score {rec.get('temporalScore')}, vector {rec.get('vectorString')}.",
+           f"Publicly disclosed: {rec.get('publiclyDisclosed')}. Exploited: {rec.get('exploited')}. "
+           f"Latest software release: {rec.get('latestSoftwareRelease')}.",
+           "", plain(rec.get("description"))]
+    for a in rec.get("articles") or []:
+        body = plain(a.get("description"))
+        if body:
+            title = plain(a.get("title"))
+            out += ["", f"## {title}", body] if title else ["", body]
+    revs = rec.get("revisions") or []
+    if revs:
+        out += ["", "## Revisions"]
+        for r in revs:
+            out.append(f"{r.get('version')} {str(r.get('revisionDate', ''))[:10]}: {plain(r.get('description'))}")
+    return "\n".join(out) + "\n"
+
+
 def msrc_release(release: str, top: int = 50, only_security: bool = True) -> dict[str, Any]:
     """List CVEs in one MSRC release via the SUG OData filter. Returns
     `{count, total, items: [{cveNumber, cveTitle, releaseNumber, exploited,
@@ -4538,7 +4678,50 @@ def cache_manifest(run_id: str) -> list[dict[str, Any]]:
     return rows
 
 
+def _grep_argv(argv: list[str]) -> list[str]:
+    """Read grep's own habits into `--grep` (v4.56): `-i` and `-E` are dropped
+    (the pattern is a case-insensitive regex already), `-F` makes the next
+    pattern literal, `-A N` / `-B N` / `-C N` (or `-A2`) become `--context N`,
+    and several `--grep` patterns are searched as one alternation. The 23:29Z
+    S1 lost two calls to `--grep -i …` and `-A0` reading as a missing value."""
+    if "--grep" not in argv:
+        return argv
+    out: list[str] = []
+    pats: list[str] = []
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok == "--grep":
+            literal = False
+            i += 1
+            while i < len(argv) and argv[i] in ("-i", "-E", "-P", "-F"):
+                literal = literal or argv[i] == "-F"
+                i += 1
+            if i < len(argv):
+                pats.append(re.escape(argv[i]) if literal else argv[i])
+            i += 1
+            continue
+        if tok in ("-i", "-E", "-P"):
+            i += 1
+            continue
+        m = re.fullmatch(r"-([ABC])(\d*)", tok)
+        if m:
+            n = m.group(2)
+            if not n and i + 1 < len(argv) and argv[i + 1].isdigit():
+                n = argv[i + 1]
+                i += 1
+            out += ["--context", n or "2"]
+            i += 1
+            continue
+        out.append(tok)
+        i += 1
+    if pats:
+        out = ["--grep", pats[0] if len(pats) == 1 else "|".join(f"(?:{x})" for x in pats)] + out
+    return out
+
+
 def main(argv: list[str]) -> int:
+    argv = _grep_argv(list(argv))
     p = argparse.ArgumentParser(prog="fetch_source.py", description=__doc__)
     p.add_argument("--run", default=os.environ.get("CTI_RUN_ID"),
                    help="run id: cache page bodies under work/<run-id>/quote-bodies/ and reuse them")
@@ -4550,7 +4733,8 @@ def main(argv: list[str]) -> int:
     p.add_argument("--grep", metavar="PATTERN",
                    help="print only the body's metadata head and the lines matching PATTERN (a "
                         "case-insensitive regex) with --context lines around them: extract, url, pdf, "
-                        "jina and cached (v4.51)")
+                        "jina and cached (v4.51). Several --grep patterns search as one alternation, "
+                        "grep's -i/-E are accepted and -F makes the pattern literal (v4.56)")
     p.add_argument("--context", type=int, default=2, metavar="N",
                    help="lines of context around each --grep match (default 2)")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -4591,7 +4775,9 @@ def main(argv: list[str]) -> int:
     p_csh_recent.add_argument("--feed", action="store_true",
                               help="feed-shaped JSON from the listing alone (the planner's probe)")
 
-    p_cisa = sub.add_parser("cisa-kev", help="CISA Known Exploited Vulnerabilities catalog (JSON)")
+    p_cisa = sub.add_parser("cisa-kev", help="CISA Known Exploited Vulnerabilities catalog (JSON, or one line per CVE asked for)")
+    p_cisa.add_argument("cves", nargs="*", help="CVE ids: one line each, `not in KEV` where the catalogue lacks it")
+    p_cisa.add_argument("--since", default="", help="YYYY-MM-DD: one line per addition on or after this date")
 
     p_cisa_page = sub.add_parser("cisa", help="CISA pages (advisories, news, directives) — Akamai-bypassed via reader proxy + CSAF mirror")
     cisa_sub = p_cisa_page.add_subparsers(dest="cisa_cmd", required=True)
@@ -4856,6 +5042,9 @@ def main(argv: list[str]) -> int:
             sys.stdout.write("\n")
             return 0
         if args.cmd == "cisa-kev":
+            if args.cves or args.since:
+                print("\n".join(kev_lines(cisa_kev(), args.cves, args.since)))
+                return 0
             json.dump(cisa_kev(), sys.stdout, indent=2)
             sys.stdout.write("\n")
             return 0
@@ -5012,7 +5201,12 @@ def main(argv: list[str]) -> int:
             if args.msrc_cmd == "cvrf":
                 json.dump(msrc_cvrf(args.release), sys.stdout, indent=2)
             elif args.msrc_cmd == "cve":
-                json.dump(msrc_cve(args.cve), sys.stdout, indent=2)
+                rec = msrc_cve(args.cve)
+                page = MSRC_CVE_PAGE + args.cve.upper()
+                if cache_put(page, "extract", msrc_cve_text(rec)):
+                    print(f"# cached as text under {page}: cite that page, `--grep '<regex>' cached {page}` "
+                          "finds a passage", file=sys.stderr)
+                json.dump(rec, sys.stdout, indent=2)
             elif args.msrc_cmd == "release":
                 json.dump(msrc_release(args.release, args.count), sys.stdout, indent=2)
             elif args.msrc_cmd == "recent":
