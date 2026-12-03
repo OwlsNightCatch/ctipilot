@@ -479,7 +479,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   `fetch_source.py news-search` keeps the same 48 h memory for article
   lines (v4.41, `work/<run-id>/news-seen.tsv`). Since v4.42 a sitemap
   probe with eight or more slugs on one lastmod day is reported as a
-  site-wide re-save, with three slugs shown.
+  site-wide re-save, with three slugs shown. Since v4.56 a record's
+  `--feed` listing recipe (BSI's, which backfills the weekday batch from
+  the WID portal API) or `sitemap` health_cmd (a news sitemap that reaches
+  further than the feed) goes ahead of its feed, a WordPress feed that
+  stops short of the lookback is paged, and an undated feed is quiet once
+  an earlier fire saw its newest item.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot
@@ -532,6 +537,30 @@ every edit is recorded in the run record's `sources_changed[]`.
   verdict row and every failing verdict a finding, stamps `ended_at`, renders
   `verification.<tag>.md` with ingest's counts and prints the return block.
   A gap writes nothing.
+- [`tools/findings_digest.py`](../tools/findings_digest.py) — Phase 2 (v4.43)
+  helper: the main agent triages the research agents' findings through it
+  instead of reading the YAML files whole (per item: novelty,
+  verification, CVEs, entities, primary, nexus and summary, per domain:
+  open ledger rows, gaps and candidate sources; `--items` prints chosen
+  items whole).
+- [`tools/kev_window_diff.py`](../tools/kev_window_diff.py) — every CISA
+  KEV addition in the window with its coverage state (covered, covered but
+  stale, mention only, not covered) and the KEV ransomware flags a covered
+  entry never mentions: the completeness check on the exploited signal.
+- [`tools/publish_run.py`](../tools/publish_run.py) — Phases 6 and 7 in
+  three calls (v4.44): `close` fills and restamps the run record, writes
+  `bodies.tsv`, the revision snapshot and the measured token use and prints
+  the retro template, `push` runs the retro check and the full gate,
+  commits the fire's paths, syncs, re-gates and pushes the feature branch,
+  and `live` polls `origin/main` and the site for the record and commits
+  the publish-status amendment.
+- [`tools/session_usage.py`](../tools/session_usage.py) — measures a
+  fire's token use from its own transcripts (v4.45): per agent, API calls,
+  cache reads and writes, output, peak context, estimated cost and the
+  costliest context additions weighted by the calls that re-read them.
+  `publish_run.py close` writes it to `work/<run-id>/usage.json`, the retro
+  carries it as `facts.usage`, and `retro.py digest` prints a cost line per
+  fire.
 - [`tools/run_record.py`](../tools/run_record.py) — run-record plumbing:
   `facts` / `fill` generate counts, clocks and the generated meta-claims,
   `subagent` records each spawn, `verification ingest|render` turns the
@@ -572,6 +601,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   PDF reports *no text objects found* rather than an empty document, and a
   CMap-approximated decode is labelled as an approximation. Offline test
   suite: [`tools/test_fetch_source_pdf.py`](../tools/test_fetch_source_pdf.py).
+  `extract <URL>` is the article reader (trafilatura over the bridge's
+  transport, v3.33); since v4.56 it serves an EUVD record page and an MSRC
+  Security Update Guide page, both script shells, from their APIs and
+  caches the text under the page URL, so the human page is what an entry
+  cites (the gate's `record-api-citation` WARN names it when a new entry
+  cites the API).
   Read-only by design: https-only, resolved-IP deny list, redirect
   re-validation, body-size cap.
 - [`tools/source_candidates.py`](../tools/source_candidates.py) — walks the
