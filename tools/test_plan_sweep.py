@@ -217,6 +217,22 @@ def test_feedless_record_is_probed_through_its_sitemap():
     assert ps._span_argv(ev, 24) == ev
     assert ps._span_argv(["bsi-rss", "--hours", "48", "--feed"], 170)[2] == "171"
     assert ps._span_argv(["feed", "https://x.example/feed", "60"], 500) == ["feed", "https://x.example/feed", "60"]
+    # an EUVD vendor advisory whose every CVE is covered or dropped folds, unless exploited
+    known = {"CVE-2026-1": ("seen", "cves_seen"), "CVE-2026-2": ("triaged", "2026-12-01T2049Z-intel")}
+    adv = {"items": [
+        {"title": "V: P · 1 CVE(s)", "link": "https://v.example/a1", "published": "2026-12-02T01:00:00Z",
+         "cves": ["CVE-2026-1"], "exploited": False},
+        {"title": "V: P · 2 CVE(s)", "link": "https://v.example/a2", "published": "2026-12-02T02:00:00Z",
+         "cves": ["CVE-2026-1", "CVE-2026-2"], "exploited": False},
+        {"title": "V: P · 1 CVE(s)", "link": "https://v.example/a3", "published": "2026-12-02T03:00:00Z",
+         "cves": ["CVE-2026-2"], "exploited": True},
+        {"title": "V: P · 2 CVE(s)", "link": "https://v.example/a4", "published": "2026-12-02T03:30:00Z",
+         "cves": ["CVE-2026-1", "CVE-2026-9"], "exploited": False}]}
+    r = ps.assess({}, 24, NOW, {}, adv, known=known)
+    marks = {i["link"][-2:]: (i.get("seen_in"), i.get("triaged_in")) for i in r["items"]}
+    assert marks == {"a1": ("cves_seen", None), "a2": (None, "2026-12-01T2049Z-intel"),
+                     "a3": (None, None), "a4": (None, None)}, marks
+    assert r["state"] == "new", r
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
     feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
     assert ps.assess(rec, 48, NOW, {}, feed)["state"] == "quiet"

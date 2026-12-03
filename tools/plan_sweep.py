@@ -70,6 +70,7 @@ sys.path.insert(0, str(ROOT / "site"))
 import content_model as cm  # noqa: E402
 import run_summary  # noqa: E402
 import revision_watch  # noqa: E402
+import coverage_lookup  # noqa: E402
 
 DOMAINS = ("S1", "S2", "S3", "S4")
 STALE_FEED_DAYS = 60
@@ -388,6 +389,32 @@ def euvd_triaged(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
     return out
 
 
+_CVE_IN_TEXT_RE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
+
+
+def known_cves(now: datetime, hours: int = TRIAGE_MEMORY_HOURS) -> dict:
+    """{CVE: ("triaged", run id) | ("seen", "cves_seen")} for the CVEs an
+    earlier intel fire of the last `hours` dropped (its run record's
+    `borderline-drop:` lines) and every CVE an entry covers (state/cves_seen.json,
+    the EUVD window's own fold rule). An EUVD vendor-probe item names its
+    advisory's CVEs, and its link, the vendor page, is one no fire triaged by
+    URL: on 2026-12-03 the watch listed GoAnywhere's CVE-2026-18543 advisory,
+    which the 2026-12-02 20:49Z fire had dropped from the EUVD window (v4.64)."""
+    out: dict = {}
+    try:
+        rows = json.loads((ROOT / "state" / "cves_seen.json").read_text(encoding="utf-8")).get("cves") or []
+    except (OSError, ValueError):
+        rows = []
+    for r in rows:
+        if isinstance(r, dict) and r.get("id"):
+            out[str(r["id"]).upper()] = ("seen", "cves_seen")
+    days = max(1, -(-int(hours) // 24))
+    for rid, text in coverage_lookup.recent_drops(now.strftime("%Y-%m-%d"), days):
+        for c in _CVE_IN_TEXT_RE.findall(text):
+            out.setdefault(c.upper(), ("triaged", rid))
+    return out
+
+
 def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
                   work_root: Path | None = None) -> dict:
     """{normalised link: run id} for every probe item an earlier intel fire of
@@ -498,7 +525,7 @@ def _covered(since: datetime, until: datetime, spans: list) -> list | None:
 
 
 def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
-           triaged: dict | None = None, cover: list | None = None) -> dict:
+           triaged: dict | None = None, cover: list | None = None, known: dict | None = None) -> dict:
     if "error" in result:
         return {"state": "failed", "error": result["error"]}
     items = result.get("items") or []
@@ -576,10 +603,19 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
                "link": it.get("link"), "published": published}
         key = _norm_url(it.get("link") or "")
         hit = cited.get(key)
+        cves = [str(c).upper() for c in it.get("cves") or []]
         if hit:
             row["seen_in"] = hit
         elif (triaged or {}).get(key):
             row["triaged_in"] = triaged[key]
+        elif cves and known and not it.get("exploited") and all(c in known for c in cves):
+            # an EUVD vendor advisory whose every CVE is covered or was dropped
+            # by a recent fire; an exploited listing always stays unseen
+            drops = [known[c][1] for c in cves if known[c][0] == "triaged"]
+            if drops:
+                row["triaged_in"] = max(drops)
+            else:
+                row["seen_in"] = "cves_seen"
         fresh.append(row)
     unseen = [r for r in fresh if "seen_in" not in r and "triaged_in" not in r]
     if unseen:
@@ -776,6 +812,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         triaged = triaged_links(run_id, now, mem)
         listed = listed_links(run_id, now)
         cover = probe_cover(run_id, now, mem)
+        cve_memory = known_cves(now, mem)
         known: dict = {}
         targets = [(s, _span_argv(_probe_argv(s), lookback[s["id"]])) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
@@ -789,7 +826,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                 known[s["id"]] = sorted({_url_key(i["link"]) for i in res["items"] if i.get("link")})
                 probes[s["id"]] = row
                 continue
-            row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged, cover.get(s["id"]))}
+            row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged, cover.get(s["id"]), cve_memory)}
             if argv[0] == "sitemap":
                 if not res.get("error") and res.get("dated_by") != "news:publication_date":
                     # a lastmod sitemap only: a news sitemap's dates are publication dates
@@ -959,7 +996,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
             if state in ("new", "undated", "quiet", "partial"):
                 all_items = pr.get("items") or []
                 items = [i for i in all_items if "seen_in" not in i and "triaged_in" not in i]
-                seen = sum(1 for i in all_items if "seen_in" in i)
+                seen = sum(1 for i in all_items if "seen_in" in i and i["seen_in"] != "cves_seen")
+                covered = sum(1 for i in all_items if i.get("seen_in") == "cves_seen")
                 tri = sum(1 for i in all_items if "triaged_in" in i)
                 out.append(f"probe: {state}, "
                            + (f"{len(items)} item(s) with no date in the feed, so not known to be in the "
@@ -969,6 +1007,7 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                               if pr.get("via") == UNDATED_SITEMAP_VIA else
                               f"{len(items)} unseen in-window item(s)")
                            + (f", {seen} already cited" if seen else "")
+                           + (f", {covered} whose every CVE an entry covers" if covered else "")
                            + (f", {tri} triaged and dropped by an earlier fire (`--items {r['id']}` lists them)"
                               if tri else "")
                            + (f" — {pr['note']}" if pr.get("note") else "")

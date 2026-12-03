@@ -780,7 +780,8 @@ def test_api_listings_print_feed_items_for_the_probe():
     assert advs[0]["cves"] == ["CVE-2026-1", "CVE-2026-2"] and advs[0]["products"] == ["vCenter Server", "ESX"]
     feed = fs.euvd_vendor_feed(advs)
     assert feed["items"][0] == {"title": "VMware: vCenter Server; ESX · 2 CVE(s) CVE-2026-1, CVE-2026-2 · max 9.8 "
-                                         "· exploited (EUVD)", "link": adv, "published": "2026-11-26T10:09:00Z"}, feed
+                                         "· exploited (EUVD)", "link": adv, "published": "2026-11-26T10:09:00Z",
+                                "cves": ["CVE-2026-1", "CVE-2026-2"], "exploited": True}, feed
     assert feed["items"][1]["title"] == "Broadcom: SiteMinder · 1 CVE(s) CVE-2026-3", feed
     # a page per CVE groups by host, product and day
     per = fs.euvd_vendor_advisories([

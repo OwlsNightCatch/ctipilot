@@ -2324,7 +2324,11 @@ def euvd_vendor_feed(advisories: list[dict], count: int = 60) -> dict:
     # working query, not a broken listing
     return {"source": "enisa-euvd", "count": min(len(advisories), count), "items": [
         {"title": euvd_vendor_title(a), "link": a["link"],
-         "published": f"{a['published']}:00Z" if len(a["published"]) == 16 else a["published"]}
+         "published": f"{a['published']}:00Z" if len(a["published"]) == 16 else a["published"],
+         # every CVE, which the title shortens past four, and the exploited
+         # flag: the planner folds an advisory whose CVEs are all covered or
+         # dropped, unless EUVD lists it exploited
+         "cves": list(a["cves"]), "exploited": bool(a["exploited"])}
         for a in advisories[:count]]}
 
 
