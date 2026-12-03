@@ -144,6 +144,24 @@ def _probe_argv(s: dict) -> list | None:
     return None
 
 
+def _span_argv(argv: list, hours: float) -> list:
+    """A listing recipe's own span (`--days N`, `--hours N`) widened to the
+    record's lookback. The health_cmd fixes a span fit for one fire (EUVD
+    vendor records of 7 days, BSI's 48 h), and the audit sweeps 170 h, so a
+    fixed span left the oldest part of the window unread. Feeds and sitemaps
+    carry no span and pass through."""
+    out = [str(a) for a in argv]
+    if not out or out[0] in ("feed", "sitemap"):
+        return out
+    for flag, unit in (("--days", 24), ("--hours", 1)):
+        if flag in out:
+            i = out.index(flag)
+            if i + 1 < len(out) and out[i + 1].isdigit():
+                need = -(-int(hours) // unit)
+                out[i + 1] = str(max(int(out[i + 1]), need))
+    return out
+
+
 # fetch_source.py listing recipes whose `--feed` prints `feed`'s item shape.
 FEED_LISTINGS = {
     "adobe": lambda n: ["adobe", n, "--feed"],
@@ -749,7 +767,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         listed = listed_links(run_id, now)
         cover = probe_cover(run_id, now, mem)
         known: dict = {}
-        targets = [(s, _probe_argv(s)) for s in pool if _probe_argv(s)]
+        targets = [(s, _span_argv(_probe_argv(s), lookback[s["id"]])) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
             results = list(ex.map(lambda t: probe_deep(t[1], now - timedelta(hours=lookback[t[0]["id"]])),
                                   targets))

@@ -212,6 +212,11 @@ def test_feedless_record_is_probed_through_its_sitemap():
     ev = ["enisa-euvd", "vendor", "VMware", "Broadcom", "--days", "7", "--feed"]
     assert ps._probe_argv({"id": "vmware", "health_cmd": ev}) == ev
     assert ps._probe_argv({"id": "euvd", "health_cmd": ["enisa-euvd", "window", "--hours", "24"]}) is None
+    # a recipe's own span widens to the lookback (the audit's 170 h), never narrows
+    assert ps._span_argv(ev, 170) == ["enisa-euvd", "vendor", "VMware", "Broadcom", "--days", "8", "--feed"]
+    assert ps._span_argv(ev, 24) == ev
+    assert ps._span_argv(["bsi-rss", "--hours", "48", "--feed"], 170)[2] == "170"
+    assert ps._span_argv(["feed", "https://x.example/feed", "60"], 500) == ["feed", "https://x.example/feed", "60"]
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
     feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
     assert ps.assess(rec, 48, NOW, {}, feed)["state"] == "quiet"
