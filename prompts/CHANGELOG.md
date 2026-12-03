@@ -16,6 +16,7 @@ The 23:29Z fire's TeamCity entry cites `euvdservices.enisa.europa.eu/api/enisaid
 - `tools/check_run.py`: `record-api-citation` (WARN) runs in the store sweep too, over entries discovered since 2026-12-02, so the next audit's zero-warning sweep moves the TeamCity citation to the record page through an internal improvement record. The 121 older citations are past content and stay.
 - `prompts/check-run-fixes.md`: the recipe for `record-api-citation`.
 - `plan_sweep.py`: a probe that failed on a host read timeout (sophos.com since 2026-12-02 11:00Z) gets the same slice hint as a refused one, read with `extract` once and then with `WebFetch`. The probe's own subprocess timeout still gets none.
+- `plan_sweep.py`: a sitemap probe asks for up to 400 pages, so a site-wide re-save is listed whole once, and in a later re-save the pages an earlier fire's probe of the last seven days listed are old posts, left out of the row (quiet when nothing else is unseen). KELA's blog sitemap re-saves daily and was handed to an agent as 48 to 56 "new" pages by the 18:23Z, 20:49Z and 23:29Z fires. A sitemap that listed every page it holds is never reported partial (pwn.ai was).
 
 ### What stays
 

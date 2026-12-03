@@ -188,8 +188,8 @@ def test_feedless_record_is_probed_through_its_sitemap():
     rec = {"id": "x", "health_cmd": ["sitemap", "https://x.example/sitemap.xml", "--prefix",
                                      "https://x.example/blog/"]}
     n = str(ps.PROBE_ITEMS)
-    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/sitemap.xml", n, "--prefix",
-                                   "https://x.example/blog/"], ps._probe_argv(rec)
+    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/sitemap.xml", str(ps.SITEMAP_PROBE_ITEMS),
+                                   "--prefix", "https://x.example/blog/"], ps._probe_argv(rec)
     assert ps._probe_argv({"id": "y", "rss_url": "https://y.example/feed"}) == \
         ["feed", "https://y.example/feed", n]
     assert ps._probe_argv({"id": "z", "url": "https://z.example/blog"}) is None
@@ -237,6 +237,36 @@ def test_a_site_wide_resave_is_flagged_not_listed():
     busy = _feed(*[(f"post {i}", f"https://x.example/blog/p{i}", f"2026-12-02T01:0{i}:00Z") for i in range(4)],
                  ("Old", "https://x.example/blog/o", "2026-11-20T03:00:00Z"))
     assert "bulk_rewrite" not in ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, busy))
+    # pages an earlier fire's probe listed are old posts re-saved, not new ones
+    links = {ps._norm_url(f"https://kela.example/blog/2022-post-{i}") for i in range(9)}
+    r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), links)
+    assert r["state"] == "quiet" and r["bulk_rewrite"]["relisted"] == 9 and "items" not in r, r
+    r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), set(list(links)[:5]))
+    assert r["state"] == "new" and len(r["items"]) == 4 and "5 listed by an earlier fire" in r["note"], r
+
+
+def test_listed_links_remember_every_probed_item_for_a_week():
+    import json as _json
+    import shutil as _sh
+    import tempfile as _tf
+    root = Path(_tf.mkdtemp())
+    try:
+        for name, link in (("2026-12-01T0355Z-intel", "https://kela.example/blog/a"),
+                           ("2026-11-20T0355Z-intel", "https://kela.example/blog/old")):
+            (root / name).mkdir()
+            (root / name / "probe.json").write_text(_json.dumps(
+                {"probes": {"kela": {"state": "new", "items": [{"link": link}]}}}), encoding="utf-8")
+        got = ps.listed_links("2026-12-02T0355Z-intel", NOW, work_root=root)
+        assert got == {"kela": {ps._norm_url("https://kela.example/blog/a")}}, got
+    finally:
+        _sh.rmtree(root)
+
+
+def test_a_sitemap_that_listed_every_page_is_never_partial():
+    res = _feed(("A", "https://x.example/a", "2026-12-02T01:00:00Z"), ("B", "https://x.example/b", "2026-12-02T02:00:00Z"))
+    assert ps.assess({}, 24, NOW, {}, res)["reaches_back_to"], "a feed of two in-window items may be short"
+    res["total_in_sitemap"] = 2
+    assert "reaches_back_to" not in ps.assess({}, 24, NOW, {}, res)
 
 
 def test_items_view_lists_what_the_slice_leaves_out():
@@ -375,7 +405,7 @@ def test_a_wordpress_feed_that_stops_short_is_paged_back_to_the_lookback():
 def test_a_news_sitemap_health_cmd_goes_ahead_of_the_feed():
     rec = {"id": "x", "rss_url": "https://x.example/feed/",
            "health_cmd": ["sitemap", "https://x.example/news-sitemap.xml"]}
-    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/news-sitemap.xml", str(ps.PROBE_ITEMS)]
+    assert ps._probe_argv(rec) == ["sitemap", "https://x.example/news-sitemap.xml", str(ps.SITEMAP_PROBE_ITEMS)]
     assert ps._probe_argv({"id": "y", "rss_url": "https://x.example/feed/"})[0] == "feed"
 
 

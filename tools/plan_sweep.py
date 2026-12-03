@@ -104,6 +104,11 @@ def _feed_url(s: dict) -> str | None:
 # reached back about three hours of a 26-hour window), so the probe reads
 # deeper and flags a feed that still falls short (`assess`, v4.40).
 PROBE_ITEMS = 60
+# A sitemap lists every page, and a normal day changes few lastmods, so the
+# probe asks for nearly all of them: in a site-wide re-save it then lists the
+# whole set once, and the next re-save finds every page already listed
+# (`bulk_rewrite`). KELA's blog sitemap holds 225 pages.
+SITEMAP_PROBE_ITEMS = 400
 
 
 def _probe_argv(s: dict) -> list | None:
@@ -123,7 +128,7 @@ def _probe_argv(s: dict) -> list | None:
         # about eight hours, and ignores paging; its news sitemap holds two
         # days, dated and titled), so it goes ahead of the feed
         argv = [str(a) for a in cmd]
-        return argv[:2] + [str(PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
+        return argv[:2] + [str(SITEMAP_PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
     url = _feed_url(s)
     if url:
         return ["feed", url, str(PROBE_ITEMS)]
@@ -385,6 +390,8 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
     # where the feed stops (v4.40).
     short = (oldest.strftime("%Y-%m-%dT%H:%MZ")
              if oldest is not None and oldest > since and len(items) >= 2 else None)
+    if short and result.get("total_in_sitemap") is not None and int(result["total_in_sitemap"]) <= len(items):
+        short = None  # the sitemap listed every page it holds: nothing lies beyond it
     fresh = []
     for ts, it in dated:
         if ts is None:
@@ -432,12 +439,19 @@ BULK_REWRITE_MIN = 8
 BULK_SHOWN = 3
 
 
-def bulk_rewrite(row: dict) -> dict:
+def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
     """A sitemap whose unseen in-window lastmods mostly fall on one day was
     re-saved site-wide, not written anew (2026-12-02: KELA's sitemap gave 60
     "new" pages with 2022 slugs, pwn.ai nine re-saved posts). The row stays in
     the slice with a note to take dates from the listing page, and the slice
-    shows only a few slugs."""
+    shows only a few slugs.
+
+    `listed` holds the pages an earlier fire's probe of the same sitemap
+    already listed: in a re-save they are old posts, not new ones (KELA
+    re-saves daily, and 18:23Z, 20:49Z and 23:29Z on 2026-12-02 each handed
+    its 48 to 56 pages to an agent). They leave the row, and a row with
+    nothing else unseen is quiet. Outside a re-save a relisted page stays: a
+    single advisory's new lastmod can be a revision worth reading."""
     unseen = [i for i in row.get("items") or [] if "seen_in" not in i and "triaged_in" not in i]
     if len(unseen) < BULK_REWRITE_MIN:
         return row
@@ -448,9 +462,53 @@ def bulk_rewrite(row: dict) -> dict:
     day, n = max(days.items(), key=lambda kv: kv[1])
     if n < BULK_REWRITE_MIN:
         return row
-    return {**row, "bulk_rewrite": {"date": day, "count": n},
-            "note": (f"{n} pages carry the lastmod {day}, a site-wide re-save rather than {n} new posts: "
-                     "take each post's date from the listing page before triaging")}
+    relisted = [i for i in unseen if _norm_url(i.get("link") or "") in (listed or set())]
+    if relisted:
+        drop = {id(i) for i in relisted}
+        items = [i for i in row.get("items") or [] if id(i) not in drop]
+        left = [i for i in items if "seen_in" not in i and "triaged_in" not in i]
+        if not left:
+            return {"feed": row.get("feed"), "via": row.get("via"), "state": "quiet",
+                    "bulk_rewrite": {"date": day, "count": n, "relisted": len(relisted)},
+                    "note": (f"{n} pages carry the lastmod {day}, a site-wide re-save, and an earlier "
+                             "fire's probe listed every one of them")}
+        row = {**row, "items": items}
+        unseen = left
+    return {**row, "bulk_rewrite": {"date": day, "count": n, **({"relisted": len(relisted)} if relisted else {})},
+            "note": (f"{n} pages carry the lastmod {day}, a site-wide re-save rather than {n} new posts"
+                     + (f" ({len(relisted)} listed by an earlier fire's probe and left out)" if relisted else "")
+                     + ": take each post's date from the listing page before triaging")}
+
+
+LISTED_MEMORY_HOURS = 7 * 24
+
+
+def listed_links(run_id: str, now: datetime, hours: int = LISTED_MEMORY_HOURS,
+                 work_root: Path | None = None) -> dict:
+    """{source id: {normalised link}} for every item an earlier intel fire's
+    probe of the last `hours` listed under that source, whatever its state."""
+    base = work_root or (ROOT / "work")
+    out: dict = {}
+    if not base.is_dir():
+        return out
+    since = now - timedelta(hours=hours)
+    for d in sorted(base.iterdir()):
+        m = _RUN_DIR_RE.match(d.name)
+        if not m or d.name == run_id or not (d / "probe.json").is_file():
+            continue
+        when = datetime.strptime(f"{m.group(1)} {m.group(2)}{m.group(3)}", "%Y-%m-%d %H%M").replace(
+            tzinfo=timezone.utc)
+        if not since <= when < now:
+            continue
+        try:
+            probes = json.loads((d / "probe.json").read_text(encoding="utf-8")).get("probes") or {}
+        except ValueError:
+            continue
+        for sid, row in probes.items():
+            for i in (row or {}).get("items") or []:
+                if i.get("link"):
+                    out.setdefault(sid, set()).add(_norm_url(i["link"]))
+    return out
 
 
 def slice_record(s: dict, lookback: int) -> dict:
@@ -497,6 +555,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     if probe:
         cited = cited_urls()
         triaged = triaged_links(run_id, now)
+        listed = listed_links(run_id, now)
         targets = [(s, _probe_argv(s)) for s in pool if _probe_argv(s)]
         with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
             results = list(ex.map(lambda t: probe_deep(t[1], now - timedelta(hours=lookback[t[0]["id"]])),
@@ -507,7 +566,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             if argv[0] == "sitemap":
                 row["via"] = ("news sitemap (publication dates)" if res.get("dated_by") == "news:publication_date"
                               else "sitemap lastmod (slug titles)")
-                row = bulk_rewrite(row)
+                row = bulk_rewrite(row, listed.get(s["id"]))
             probes[s["id"]] = row
     if euvd_job is not None:
         try:
