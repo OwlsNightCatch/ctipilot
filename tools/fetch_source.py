@@ -4975,6 +4975,28 @@ def grep_view(text: str, pattern: re.Pattern, context: int = 2, max_chars: int |
     return view
 
 
+_HEADING_RE = re.compile(r"^#{1,6}\s+\S")
+OUTLINE_LINES = 40
+
+
+def cut_outline(text: str, cut: int) -> str:
+    """The markdown headings past a truncation point, one `L<n>: <heading>`
+    line each, so a reader who saw only the head knows which sections it
+    missed and greps the one it needs (a Detection or Mitigation section
+    after the cut of a long research post was invisible before)."""
+    start = text.count("\n", 0, cut)
+    if cut and text[cut - 1] != "\n":
+        start += 1  # the line the cut fell in was printed in part
+    lines = text.splitlines()
+    heads = [f"L{i + 1}: {' '.join(lines[i].split())[:100]}" for i in range(start, len(lines))
+             if _HEADING_RE.match(lines[i])]
+    if not heads:
+        return ""
+    more = len(heads) - OUTLINE_LINES
+    shown = heads[:OUTLINE_LINES] + ([f"(+{more} more headings)"] if more > 0 else [])
+    return "# sections after the cut:\n" + "\n".join(shown) + "\n"
+
+
 def _emit(text: str, url: str, mode: str, max_chars: int | None) -> None:
     if _GREP is not None:
         sys.stdout.write(grep_view(text, _GREP, _GREP_CONTEXT, max_chars))
@@ -4986,6 +5008,7 @@ def _emit(text: str, url: str, mode: str, max_chars: int | None) -> None:
                  "for the passages you need" if path
                  else "rerun with --run <run-id> to keep the full body on disk")
         sys.stdout.write(f"\n… [truncated at {max_chars} of {len(text)} chars; {where}]\n")
+        sys.stdout.write(cut_outline(text, max_chars))
         return
     sys.stdout.write(text)
     if not text.endswith("\n"):

@@ -808,6 +808,21 @@ def test_the_reader_passing_a_feed_through_as_xml_parses_with_dates():
     assert items[0]["published"].startswith("Thu, 01 Oct 2026"), items
 
 
+def test_a_truncated_read_lists_the_headings_after_the_cut():
+    body = "intro line\n" * 10 + "# Overview\n" + "x" * 500 + "\n## Detection\nfoo\n### Mitigation steps\nbar\n"
+    out = io.StringIO()
+    old, sys.stdout = sys.stdout, out
+    try:
+        fs._emit(body, "https://example.org/post", "extract", 200)
+    finally:
+        sys.stdout = old
+    text = out.getvalue()
+    assert "[truncated at 200 of" in text, text
+    assert "# sections after the cut:\nL13: ## Detection\nL15: ### Mitigation steps\n" in text, text
+    assert "L11: # Overview" not in text, text  # printed above the cut
+    assert fs.cut_outline("no headings here\n" * 50, 100) == ""
+
+
 def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
     body = ("<urlset><url><loc>https://n.example/2026/12/02/a/</loc><news:news><news:publication>"
             "<news:name>N</news:name></news:publication><news:publication_date>2026-12-02T14:42:58+00:00"
