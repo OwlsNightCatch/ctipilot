@@ -887,5 +887,25 @@ def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
                        "title": "WhatsApp logs out older iPhones"}, rows
     assert rows[1] == {"loc": "https://n.example/2026/12/01/b-c/", "lastmod": "2026-12-01T05:00:00Z"}, rows
 
+def test_dirindex_rows_parse_apache_and_nginx_listings():
+    apache = ('<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/community/">Parent Directory</a>   -\n'
+              '<a href="?C=M;O=A">Last modified</a>\n'
+              '<img alt="[TXT]"> <a href="secadv_20261130.txt">secadv_20261130.txt</a>      2026-11-30 13:41  3.5K\n'
+              '<img alt="[TXT]"> <a href="secadv_20261202c.txt">secadv_20261202c.txt</a>   2026-12-02 18:14  4.0K\n'
+              '<img alt="[DIR]"> <a href="old/">old/</a>                                  2025-01-01 10:00    -\n')
+    rows = fs.dirindex_rows(apache, "https://shibboleth.net/community/advisories/")
+    assert [r["name"] for r in rows] == ["secadv_20261202c.txt", "secadv_20261130.txt"], rows
+    assert rows[0]["url"] == "https://shibboleth.net/community/advisories/secadv_20261202c.txt"
+    assert rows[0]["modified"] == "2026-12-02T18:14:00Z"
+    table = '<tr><td><a href="a.txt">a.txt</a></td><td align="right">2026-10-01 09:05  </td></tr>'
+    assert fs.dirindex_rows(table, "https://x.example/d/")[0]["modified"] == "2026-10-01T09:05:00Z"
+    nginx = '<a href="b%20c.txt">b c.txt</a>                02-Dec-2026 18:14    4096'
+    r = fs.dirindex_rows(nginx, "https://x.example/d/")[0]
+    assert r["name"] == "b c.txt" and r["modified"] == "2026-12-02T18:14:00Z", r
+    signed = ("-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\n"
+              "Shibboleth Service Provider Security Advisory [02 December 2026]\n\nbody")
+    assert fs.dirindex_heading(signed) == "Shibboleth Service Provider Security Advisory [02 December 2026]"
+
+
 if __name__ == "__main__":
     sys.exit(main())

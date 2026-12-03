@@ -37,6 +37,10 @@ After v4.63 the only records left unprobed were listing pages with no feed and s
 
 - `prompts/cti-run.md` Phase 5.7 fix sweep: a fourth class. A fix that changes what the run record's notes say about an entry (its rating, record type, a count, a version) updates the note in the same edit, and a fix that undoes the fire's change to a field drops the field from the record. The 2026-11-26 and 2026-12-03 fires each paid a verifier pass for a note or a record a fix had left stale (a note still saying B1 after the fix set B2, a record still naming `classification`).
 
+- `tools/fetch_source.py dirindex <URL> [N] [--peek K] [--feed]`: an Apache or nginx directory listing read as dated items, one per file, titled with the heading line of the K newest (past a PGP signature header). Shibboleth publishes its SP, IdP and OpenSAML advisories as signed text files in one, so the probe could not read the record and the 2026-12-02 SP flaw reached the fire only through CERT-FR. `tools/plan_sweep.py` probes it through a health_cmd that names the URL, the shibboleth-sp-advisories record carries one, and the source health check now finds it relevant. `.claude/agents/cti-research.md` and `CLAUDE.md` list the recipe.
+
+- `sources/sources.json`: vvsg-be demoted. Its news overview is general municipal news with no security vocabulary and VVSG has no security section, so the health check judged it irrelevant. Its one contribution stays citable by article URL.
+
 ### What stays
 
 `msrc recent` without `--feed` and the other MSRC subcommands, `sec-edgar 8k`'s JSON, the claim lines of `ransomware-live`, the S1 EUVD window at 9.0 and its triage folding, KEV through `kev_window_diff.py` and EUVD through the planner's own section, and the rule that a leak-site claim is a lead to corroborate, never a citation.

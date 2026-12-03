@@ -2662,6 +2662,58 @@ def broadcom_feed(rows: list[dict]) -> dict:
     return {"source": BROADCOM_SA_LIST, "items": items}
 
 
+# v4.64: an Apache or nginx autoindex listing, one row per file with its
+# last-modified stamp (Shibboleth publishes its advisories as PGP-signed text
+# files in one, and the 2026-12-02 SP flaw reached the fire only through
+# CERT-FR). Parent, sort and subdirectory links are left out.
+_DIRINDEX_ROW_RE = re.compile(
+    r'<a href="([^"?#/][^"]*)">[^<]*</a>\s*(?:</td>\s*<td[^>]*>\s*)?'
+    r'(\d{4}-\d{2}-\d{2} \d{2}:\d{2}|\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2})')
+
+
+def dirindex_rows(html: str, base: str) -> list[dict]:
+    """[{name, url, modified}] newest first. The stamp is the server's local
+    time read as UTC: a probe signal, never a citation date."""
+    rows = []
+    for href, stamp in _DIRINDEX_ROW_RE.findall(html or ""):
+        if href.endswith("/"):
+            continue
+        fmt = "%Y-%m-%d %H:%M" if stamp[4] == "-" else "%d-%b-%Y %H:%M"
+        try:
+            dt = datetime.strptime(stamp, fmt)
+        except ValueError:
+            continue
+        rows.append({"name": urllib.parse.unquote(href), "url": urllib.parse.urljoin(base, href),
+                     "modified": dt.strftime("%Y-%m-%dT%H:%M:00Z")})
+    rows.sort(key=lambda r: r["modified"], reverse=True)
+    return rows
+
+
+def dirindex_heading(text: str) -> str:
+    """A text file's first line of prose, past a PGP signature header."""
+    for line in (text or "").splitlines():
+        s = line.strip()
+        if not s or s.startswith("-----") or re.match(r"^(?:Hash|Version|Comment):", s):
+            continue
+        return s[:200]
+    return ""
+
+
+def dirindex_titles(rows: list[dict], peek: int) -> None:
+    """Title the `peek` newest files with their heading line, in place, so a
+    probe line says what the file is ("Shibboleth Service Provider Security
+    Advisory [02 December 2026]") rather than only its name."""
+    for r in rows[:max(0, peek)]:
+        try:
+            code, body, _ = fetch(r["url"], accept="text/plain, */*;q=0.5", max_bytes=65536)
+        except Exception:  # noqa: BLE001 — a title is optional
+            continue
+        if code == 200:
+            head = dirindex_heading(body.decode("utf-8", "replace") if isinstance(body, bytes) else body)
+            if head:
+                r["title"] = head
+
+
 def rl_feed(claims: list[dict], count: int) -> dict:
     """Leak-site claims in `feed`'s JSON shape, which the planner's probe
     reads (v4.64). A claim is a discovery lead, never a citation."""
@@ -5306,6 +5358,12 @@ def main(argv: list[str]) -> int:
     p_bc.add_argument("--segment", default=",".join(BROADCOM_DEFAULT_SEGMENTS),
                       help="comma list of " + ", ".join(f"{k} ({v})" for k, v in BROADCOM_SEGMENTS.items()))
     p_bc.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
+    p_di = sub.add_parser("dirindex", help="an Apache or nginx directory listing, one line per file, "
+                          "newest first (date | file | heading | url) (v4.64)")
+    p_di.add_argument("url")
+    p_di.add_argument("count", nargs="?", type=int, default=20)
+    p_di.add_argument("--peek", type=int, default=3, help="read the heading line of the N newest files")
+    p_di.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_rl = sub.add_parser("ransomware-live", help="ransomware.live leak-site claims and press-reported incidents, "
                           "one line each, newest first (v4.55)")
     p_rl.add_argument("view", choices=["claims", "attacks", "search"],
@@ -5642,6 +5700,26 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write("\n")
             else:
                 print("\n".join(broadcom_lines(rows, args.days)))
+            return 0
+        if args.cmd == "dirindex":
+            code, body, _ = fetch(args.url, accept="text/html, */*;q=0.5")
+            if code != 200:
+                print(_http_error(code, args.url, body), file=sys.stderr)
+                return 1
+            rows = dirindex_rows(body.decode("utf-8", "replace") if isinstance(body, bytes) else body, args.url)
+            if not rows:
+                print(f"dirindex: no dated file rows at {args.url} (not an autoindex page?)", file=sys.stderr)
+                return 1
+            rows = rows[:max(1, args.count)]
+            dirindex_titles(rows, args.peek)
+            if args.feed:
+                json.dump({"source": args.url, "items": [
+                    {"title": f"{r['title']} ({r['name']})" if r.get("title") else r["name"],
+                     "link": r["url"], "published": r["modified"]} for r in rows]}, sys.stdout, indent=1)
+                sys.stdout.write("\n")
+            else:
+                print("\n".join(f"{r['modified'][:16].replace('T', ' ')} | {r['name']} | "
+                                f"{r.get('title') or '-'} | {r['url']}" for r in rows))
             return 0
         if args.cmd == "ransomware-live":
             def rl_get(path: str):

@@ -198,6 +198,10 @@ def test_feedless_record_is_probed_through_its_sitemap():
     # v4.64: Broadcom's listing API through the record's own count
     assert ps._probe_argv({"id": "broadcom-vmware-security-advisories",
                            "health_cmd": ["broadcom", "20", "--feed"]}) == ["broadcom", "20", "--feed"]
+    # v4.64: a directory listing of advisory files, only through a health_cmd naming its URL
+    di = ["dirindex", "https://shibboleth.net/community/advisories/", "12", "--peek", "6", "--feed"]
+    assert ps._probe_argv({"id": "shibboleth-sp-advisories", "health_cmd": di}) == di
+    assert ps._probe_argv({"id": "x", "health_cmd": ["dirindex", "https://x.example/d/"]}) is None
     # v4.56: a listing that reads the whole span itself wins over the record's raw feed
     bsi = {"id": "bsi-de", "fetch_method": "rss", "url": "https://wid.cert-bund.de/content/public/securityAdvisory/rss",
            "health_cmd": ["bsi-rss", "--hours", "48", "--feed"]}

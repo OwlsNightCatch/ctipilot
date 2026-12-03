@@ -181,6 +181,9 @@ FEED_LISTINGS = {
     # v4.64: a feedless PSIRT through its EUVD records, only through a
     # health_cmd that names the vendor (`enisa-euvd vendor VMware … --feed`)
     "enisa-euvd": None,
+    # v4.64: a directory listing of advisory files, only through a health_cmd
+    # that names the URL (`dirindex <url> 20 --feed`)
+    "dirindex": None,
 }
 
 
