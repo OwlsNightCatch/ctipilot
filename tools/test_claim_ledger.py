@@ -450,6 +450,18 @@ def test_post_fix_shard_briefs_carry_their_own_deltas():
         assert any("spawn.verify.iter2.s1.md, spawn.verify.iter2.s2.md exist" in g for g in got), got
 
 
+def test_an_audit_brief_names_the_audit_report():
+    run = "2026-12-06T1405Z-audit"
+    first = cl.brief_text(run, 1, "first", "", None, [], {}, [])
+    assert "- Audit report: docs/audits/2026-12-06-quality-audit.md (yours:" in first
+    other = cl.brief_text(run, 1, "first", ".s2", {"2026-12-06/b"}, [], {}, [])
+    assert "Audit report: docs/audits/2026-12-06-quality-audit.md belongs to shard s1" in other
+    fix = cl.brief_text(run, 3, "fix-check", "", None, [], {}, [], [])
+    assert "only where a fix moved a fact it states" in fix
+    intel = cl.brief_text("2026-12-06T0355Z-intel", 1, "first", "", None, [], {}, [])
+    assert "Audit report" not in intel
+
+
 def test_notes_file_fills_every_brief_and_findings_print_numbered():
     import tempfile as _tf
     run = "2026-12-03T0355Z-intel"

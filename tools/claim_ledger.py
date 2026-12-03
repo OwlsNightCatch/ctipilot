@@ -797,6 +797,11 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
     name = f"verify.iter{n}{shard_tag}"
     date = run_id[:10]
     keep = (lambda i: True) if entries is None else (lambda i: i in entries)
+    # v4.64: an audit's closing loop also checks the audit report (quality-audit.md
+    # § Phases 5.5 → 7), which the generated brief left out: the 2026-11-29 audit's
+    # hand-written briefs named it, and its verifier found two count slips there.
+    audit = run_id.endswith("-audit")
+    report = f"docs/audits/{date}-quality-audit.md"
     lines = [f"# Brief {name}: cold-reader verification, iteration {n}, role {role}", "",
              "Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a "
              "post-fix pass and any note the gate cannot give, below.", "",
@@ -823,6 +828,8 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
         lines.append(f"- Run record: runs/{date}/{run_id}.md is yours only where a fix moved a fact its notes "
                      "state (a code, count, version or field a remediated finding changed). No whole-run "
                      "checks (19, 20) in a fix-check.")
+        if audit:
+            lines.append(f"- Audit report: {report} is yours only where a fix moved a fact it states.")
         mine_new, mine_upd = [], {}
     if mine_new:
         lines.append("- New entries:")
@@ -843,9 +850,16 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
     elif shard_tag in ("", ".s1"):
         lines.append(f"- Run record: runs/{date}/{run_id}.md (yours: the truth of its notes and the whole-run "
                      "checks 19 and 20)")
+        if audit:
+            lines.append(f"- Audit report: {report} (yours: every checkable claim it makes about entries, "
+                         "records, findings files and state holds on disk, its counts match the generated "
+                         "facts line, check 19)")
     else:
         lines.append(f"- Run record: runs/{date}/{run_id}.md belongs to shard s1 (its notes and the whole-run "
                      "checks 19 and 20). Open it only for a fact one of your claims rests on.")
+        if audit:
+            lines.append(f"- Audit report: {report} belongs to shard s1. Open it only for a fact one of your "
+                         "claims rests on.")
     if gate:
         lines.append(f"- Gate result ({gate[0]}):")
         lines += [f"  - {g}" for g in gate[1:]]
