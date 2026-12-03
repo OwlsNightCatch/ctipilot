@@ -129,7 +129,10 @@ def _probe_argv(s: dict) -> list | None:
         # about eight hours, and ignores paging; its news sitemap holds two
         # days, dated and titled), so it goes ahead of the feed
         argv = [str(a) for a in cmd]
-        return argv[:2] + [str(SITEMAP_PROBE_ITEMS)] + [a for a in argv[2:] if not a.isdigit()]
+        # a record may ask for more (a sitemap without dates is compared page
+        # by page with the last read, so the probe must read every page)
+        count = max([SITEMAP_PROBE_ITEMS] + [int(a) for a in argv[2:] if a.isdigit()])
+        return argv[:2] + [str(count)] + [a for a in argv[2:] if not a.isdigit()]
     url = _feed_url(s)
     if url:
         return ["feed", url, str(PROBE_ITEMS)]
@@ -182,11 +185,51 @@ def _norm_url(url: str) -> str:
     return u.split("#", 1)[0].rstrip("/").lower()
 
 
+URL_KEY_LEN = 8
+
+
 def _url_key(url: str) -> str:
-    """A short key for a normalised URL: probe.json keeps one per page of a
-    sitemap a fire read (`work/<run-id>/sitemap-known.json`, v4.62), kept out
-    of probe.json, which agents read."""
-    return hashlib.sha1(_norm_url(url).encode("utf-8")).hexdigest()[:12]
+    """A short key for a normalised URL: a fire keeps one per page of a sitemap
+    it read (`work/<run-id>/sitemap-known.json`, v4.62), kept out of
+    probe.json, which agents read. Eight hex digits since v4.63 (the file is
+    committed with every fire, and a sitemap of 1,500 pages leaves a one in
+    three million chance that a new page reads as known)."""
+    return hashlib.sha1(_norm_url(url).encode("utf-8")).hexdigest()[:URL_KEY_LEN]
+
+
+def pack_known(known: dict, feeds: dict) -> dict:
+    """sitemap-known.json's shape (v4.63): each source's keys joined into one
+    string, and a source that read the same sitemap as an earlier one
+    (ncsc-ch-focus and ncsc-ch-incidents share bacs.admin.ch's) stored as
+    "=<that source>"."""
+    out: dict = {}
+    first: dict = {}
+    for sid in sorted(known):
+        packed = "".join(sorted(known[sid]))
+        feed = feeds.get(sid)
+        if feed and feed in first and out[first[feed]] == packed:
+            out[sid] = "=" + first[feed]
+            continue
+        first.setdefault(feed, sid)
+        out[sid] = packed
+    return out
+
+
+def unpack_known(doc) -> dict:
+    """{source id: set of keys} from sitemap-known.json, packed (v4.63) or a
+    v4.62 list of 12-digit keys, cut to URL_KEY_LEN."""
+    out: dict = {}
+    if not isinstance(doc, dict):
+        return out
+    for sid, val in doc.items():
+        if isinstance(val, list):
+            out[sid] = {str(k)[:URL_KEY_LEN] for k in val}
+        elif isinstance(val, str) and not val.startswith("="):
+            out[sid] = {val[i:i + URL_KEY_LEN] for i in range(0, len(val), URL_KEY_LEN)}
+    for sid, val in doc.items():
+        if isinstance(val, str) and val.startswith("="):
+            out[sid] = set(out.get(val[1:]) or ())
+    return out
 
 
 def cited_urls() -> dict:
@@ -566,6 +609,45 @@ def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
                      + ": take each post's date from the listing page before triaging")}
 
 
+UNDATED_SITEMAP_VIA = "pages new to a sitemap without dates"
+
+
+def undated_sitemap(result: dict, listed: set, cited: dict, triaged: dict | None = None) -> dict:
+    """A sitemap with no lastmod (bacs.admin.ch, the national NCSC's own site,
+    hunt.io, Synacktiv) still shows what was added: a page no earlier fire's
+    read of the same sitemap held (`listed`, the last LISTED_MEMORY_HOURS) is
+    new (v4.63). A first read records the pages and lists nothing, so the
+    record stays a rotation candidate that fire."""
+    items = result.get("items") or []
+    total = int(result.get("total_in_sitemap") or len(items))
+    cap = (f". The sitemap holds {total} pages and the probe read {len(items)}: raise the count "
+           "in the record's health_cmd" if total > len(items) else "")
+    if not listed:
+        return {"state": "baseline", "via": UNDATED_SITEMAP_VIA,
+                "note": (f"first read of a sitemap without dates: its {len(items)} pages are recorded, "
+                         "and the next fire's probe lists the pages added since" + cap)}
+    rows = []
+    for it in items:
+        link = it.get("link") or ""
+        key = _norm_url(link)
+        if key in listed or _url_key(link) in listed:
+            continue
+        row = {"title": " ".join((it.get("title") or "").split())[:200], "link": link}
+        if cited.get(key):
+            row["seen_in"] = cited[key]
+        elif (triaged or {}).get(key):
+            row["triaged_in"] = triaged[key]
+        rows.append(row)
+    unseen = [r for r in rows if "seen_in" not in r and "triaged_in" not in r]
+    if not unseen:
+        return {"state": "quiet", "via": UNDATED_SITEMAP_VIA,
+                "note": "sitemap without dates: no page added since an earlier fire's read" + cap,
+                **({"items": rows} if rows else {})}
+    return {"state": "new", "via": UNDATED_SITEMAP_VIA, "items": rows,
+            "note": ("pages added since an earlier fire read this sitemap, which carries no dates: "
+                     "titles are URL slugs, so take each page's date from the page" + cap)}
+
+
 LISTED_MEMORY_HOURS = 7 * 24
 
 
@@ -598,11 +680,11 @@ def listed_links(run_id: str, now: datetime, hours: int = LISTED_MEMORY_HOURS,
         # window: KELA re-saves most of its 229 posts within a day, so the
         # in-window items alone left 56 old posts "new" on 2026-12-03.
         try:
-            known = json.loads((d / "sitemap-known.json").read_text(encoding="utf-8"))
+            known = unpack_known(json.loads((d / "sitemap-known.json").read_text(encoding="utf-8")))
         except (OSError, ValueError):
             known = {}
-        for sid, keys in (known if isinstance(known, dict) else {}).items():
-            out.setdefault(sid, set()).update(str(k) for k in keys or [])
+        for sid, keys in known.items():
+            out.setdefault(sid, set()).update(keys)
     return out
 
 
@@ -659,6 +741,12 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                                   targets))
         for (s, argv), res in zip(targets, results):
             feed = argv[1] if argv[0] in ("feed", "sitemap") else " ".join(argv[:-1])
+            if (argv[0] == "sitemap" and not res.get("error") and res.get("items")
+                    and not any(i.get("published") for i in res["items"])):
+                row = {"feed": feed, **undated_sitemap(res, listed.get(s["id"]) or set(), cited, triaged)}
+                known[s["id"]] = sorted({_url_key(i["link"]) for i in res["items"] if i.get("link")})
+                probes[s["id"]] = row
+                continue
             row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged, cover.get(s["id"]))}
             if argv[0] == "sitemap":
                 if not res.get("error") and res.get("dated_by") != "news:publication_date":
@@ -732,8 +820,9 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
     if probe:
-        (out_dir / "sitemap-known.json").write_text(json.dumps(known, separators=(",", ":")) + "\n",
-                                                    encoding="utf-8")
+        feeds = {sid: (probes.get(sid) or {}).get("feed") for sid in known}
+        (out_dir / "sitemap-known.json").write_text(
+            json.dumps(pack_known(known, feeds), separators=(",", ":")) + "\n", encoding="utf-8")
     doc = {"run_id": run_id, "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "window_hours": window_hours, "probed": len(probes),
            "plan": plan, "probes": probes,
@@ -833,7 +922,10 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 out.append(f"probe: {state}, "
                            + (f"{len(items)} item(s) with no date in the feed, so not known to be in the "
                               "window: take each one's date from its page before triaging"
-                              if state == "undated" else f"{len(items)} unseen in-window item(s)")
+                              if state == "undated" else
+                              f"{len(items)} page(s) new to the sitemap"
+                              if pr.get("via") == UNDATED_SITEMAP_VIA else
+                              f"{len(items)} unseen in-window item(s)")
                            + (f", {seen} already cited" if seen else "")
                            + (f", {tri} triaged and dropped by an earlier fire (`--items {r['id']}` lists them)"
                               if tri else "")
@@ -851,8 +943,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                     out.append(f"  - … {len(items) - shown} more: `python3 tools/plan_sweep.py "
                                f"<run-id> --items {r['id']}`")
             else:
-                out.append(f"probe: {state}" + (f" — {str(pr.get('error') or pr.get('newest') or '')[:240]}"
-                                                 if pr.get('error') or pr.get('newest') else ""))
+                detail = pr.get('error') or pr.get('newest') or pr.get('note')
+                out.append(f"probe: {state}" + (f" — {str(detail)[:240]}" if detail else ""))
                 if state == "failed" and re.search(r"HTTP 403|reset by peer|refus|timed out",
                                                    str(pr.get("error"))):
                     # a host read timeout too (from 2026-12-02 11:00Z every sophos.com

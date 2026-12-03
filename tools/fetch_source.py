@@ -3135,6 +3135,10 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
             if not re.match(r"upstream HTTP (406|415) ", str(e)):
                 raise
             body = fetch_text(feed_url, accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+        if re.match(r"\s*(?:<!DOCTYPE html|<html)", body[:300], re.I):
+            # an XML parser's "not well-formed (invalid token)" for a web page
+            # read as a broken feed (msrc.microsoft.com/blog/feed, 2026-12-03)
+            raise RuntimeError(f"{feed_url} serves an HTML page, not a feed")
         items = _parse_rss(body, limit=max(1, int(count)))
         cache_put(feed_url, "html", body)  # full item bodies stay greppable (`cached <feed URL>`)
     except Exception as e:  # noqa: BLE001 — try the reader before giving up

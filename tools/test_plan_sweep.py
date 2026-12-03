@@ -269,6 +269,17 @@ def test_listed_links_remember_every_probed_item_for_a_week():
         r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), got["kela"])
         assert r["state"] == "new" and [i["title"] for i in r["items"]] == ["Fresh"], r
         assert r["bulk_rewrite"]["relisted"] == 9, r
+        # v4.63: the packed form reads the same, a v4.62 twelve-digit list included
+        import hashlib as _h
+        legacy = [_h.sha1(ps._norm_url(u).encode()).hexdigest()[:12] for u in old]
+        packed = ps.pack_known({"kela": [ps._url_key(u) for u in old], "kela-2": [ps._url_key(u) for u in old],
+                                "other": [ps._url_key(old[0])]},
+                               {"kela": "https://kela.example/sm.xml", "kela-2": "https://kela.example/sm.xml",
+                                "other": "https://o.example/sm.xml"})
+        assert packed["kela-2"] == "=kela" and len(packed["kela"]) == 9 * ps.URL_KEY_LEN, packed
+        back = ps.unpack_known({**packed, "legacy": legacy})
+        assert back["kela"] == back["kela-2"] == back["legacy"] == {ps._url_key(u) for u in old}, back
+        assert back["other"] == {ps._url_key(old[0])}, back
     finally:
         _sh.rmtree(root)
 
@@ -463,6 +474,36 @@ def test_a_news_sitemap_health_cmd_goes_ahead_of_the_feed():
            "health_cmd": ["sitemap", "https://x.example/news-sitemap.xml"]}
     assert ps._probe_argv(rec) == ["sitemap", "https://x.example/news-sitemap.xml", str(ps.SITEMAP_PROBE_ITEMS)]
     assert ps._probe_argv({"id": "y", "rss_url": "https://x.example/feed/"})[0] == "feed"
+
+
+
+def test_a_sitemap_without_dates_lists_pages_added_since_the_last_read():
+    # v4.63: bacs.admin.ch's sitemap carries no lastmod. A record may ask the
+    # probe to read past the default count, since every page is compared.
+    rec = {"id": "ncsc-ch-focus", "health_cmd": ["sitemap", "https://b.example/sitemap/de.xml", "1500"]}
+    assert ps._probe_argv(rec) == ["sitemap", "https://b.example/sitemap/de.xml", "1500"], ps._probe_argv(rec)
+    pages = ["https://b.example/de/a", "https://b.example/de/b", "https://b.example/de/26w49-de",
+             "https://b.example/de/c"]
+    res = {"items": [{"title": u.rsplit("/", 1)[1], "link": u, "published": ""} for u in pages],
+           "total_in_sitemap": 4}
+    first = ps.undated_sitemap(res, set(), {})
+    assert first["state"] == "baseline" and "4 pages are recorded" in first["note"], first
+    listed = {ps._norm_url(pages[0]), ps._url_key(pages[1])}
+    cited = {ps._norm_url(pages[3]): "2026-12-01T0400Z-intel"}
+    row = ps.undated_sitemap(res, listed, cited)
+    assert row["state"] == "new", row
+    assert [i["link"] for i in row["items"]] == pages[2:], row
+    assert row["items"][1]["seen_in"] == "2026-12-01T0400Z-intel" and "seen_in" not in row["items"][0]
+    every = listed | {ps._url_key(pages[2]), ps._url_key(pages[3])}
+    assert ps.undated_sitemap(res, every, {})["state"] == "quiet"
+    capped = ps.undated_sitemap({**res, "total_in_sitemap": 900}, every, {})
+    assert "holds 900 pages and the probe read 4" in capped["note"], capped
+    slice_md = ps.render_slice("S2", [
+        {"id": "ncsc-ch-focus", "probe": {"feed": "x", **row}, "slice_reason": "new"},
+        {"id": "bacs-press", "probe": {"feed": "x", **first}, "slice_reason": "rotation"}], 24)
+    assert "probe: new, 1 page(s) new to the sitemap, 1 already cited" in slice_md, slice_md
+    assert "26w49-de <https://b.example/de/26w49-de>" in slice_md, slice_md
+    assert "probe: baseline — first read of a sitemap without dates" in slice_md, slice_md
 
 
 if __name__ == "__main__":

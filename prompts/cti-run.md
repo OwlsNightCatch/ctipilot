@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.62: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.63: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
 >

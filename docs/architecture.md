@@ -489,6 +489,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   source swept the hours before it, and every page of a sitemap a fire read
   is remembered as a short hash (`work/<run-id>/sitemap-known.json`, kept
   out of `probe.json`), so a site-wide re-save of old posts drops out.
+  Since v4.63 a sitemap without dates (bacs.admin.ch, the EDÖB, hunt.io,
+  Synacktiv) is compared with that memory: the probe lists the pages added
+  since an earlier fire's read, and a first read only records them
+  (`baseline`). The memory holds eight-digit keys joined per source, and a
+  source that read the same sitemap as another points at it.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot

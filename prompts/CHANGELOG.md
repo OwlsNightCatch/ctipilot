@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.63 — 2026-12-03 (feeds and sitemaps for the sources the probe could not read)
+
+### Why
+
+109 active and candidate records had no feed or sitemap the probe could read, so they reached agents only through rotation, and each one cost a listing read (S3 spent about ten calls of the 03:56Z fire on rotation listings such as dream-research, hunt-io and apiiro-research). A discovery pass over those 109 found a dated feed or a dated sitemap path for 27 of them. Several of the most relevant ones publish a sitemap without any lastmod, which the probe could not use: bacs.admin.ch (NCSC Switzerland's own site, whose warning and focus pages the two essential records ncsc-ch-incidents and ncsc-ch-focus read by hand on every fire), the EDÖB, hunt.io, Synacktiv and Netcraft. A feed address that serves a web page was reported as a broken XML token.
+
+### What changed
+
+- `sources/sources.json`: 13 records gain a dated `rss_url` (W/Labs through the lab_item post type, ZDI, elttam, oss-security through the seclists.org mirror, nginx's release feed, three GitHub commit feeds, Bitdefender Business Insights, Jamf, LeMagIT, Debian's DSA feed, Arista's advisory RSS). 14 gain a lastmod `sitemap` health_cmd scoped to their post path (Hadrian, Dream, Team Cymru, Searchlight's /research/, Kudelski, Anthropic research, Midnight Blue, SSD, Shadowserver news, ENISA news, ICO news, Apiiro, Danfoss advisories, Gambit). Six gain a sitemap without dates (ncsc-ch-focus and ncsc-ch-incidents on bacs.admin.ch's German sitemap, edoeb-ch-press, hunt-io, synacktiv, netcraft).
+- `tools/plan_sweep.py`: a sitemap whose pages carry no date is compared page by page with the pages an earlier fire of the last seven days read from it (`undated_sitemap`). The probe lists the pages added since, as slugs, and is quiet when none was added. Its first read records the pages and lists nothing (state `baseline`, so the record stays a rotation candidate that fire). A count in the record's `sitemap` health_cmd raises the probe's read above 400 pages (bacs.admin.ch holds about 980). `sitemap-known.json` stores eight-digit keys joined into one string per source, and a source that read the same sitemap as another points at it (a fire's file drops from about 120 KB to about 60 KB). Files in the v4.62 list form still read.
+- `tools/fetch_source.py feed`: an address that serves a web page says so instead of failing on an XML token (MSRC's blog feed, MikroTik, Omada, Zimbra).
+- `.claude/agents/cti-research.md`: what a `page(s) new to the sitemap` line and a `baseline` probe mean.
+- `docs/architecture.md` and `CLAUDE.md`: the plan_sweep description.
+
+### What stays
+
+The lastmod sitemap path and its re-save rule, the window and quiet rules for dated feeds, essential records in their slice on every fire, rotation for every record the probe cannot read, and the rule that a sitemap date is never a citation date.
+
+---
+
 ## 4.62 — 2026-12-03 (the first production fire on v4.61: lighter fix-check, probe memory, record hygiene)
 
 ### Why
