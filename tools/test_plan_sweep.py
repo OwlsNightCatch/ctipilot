@@ -195,6 +195,9 @@ def test_feedless_record_is_probed_through_its_sitemap():
     assert ps._probe_argv({"id": "z", "url": "https://z.example/blog"}) is None
     # v4.54: a parsed listing recipe with feed-shaped --json is probed like a feed
     assert ps._probe_argv({"id": "adobe-psirt", "health_cmd": ["adobe", "20"]}) == ["adobe", n, "--feed"]
+    # v4.64: Broadcom's listing API through the record's own count
+    assert ps._probe_argv({"id": "broadcom-vmware-security-advisories",
+                           "health_cmd": ["broadcom", "20", "--feed"]}) == ["broadcom", "20", "--feed"]
     # v4.56: a listing that reads the whole span itself wins over the record's raw feed
     bsi = {"id": "bsi-de", "fetch_method": "rss", "url": "https://wid.cert-bund.de/content/public/securityAdvisory/rss",
            "health_cmd": ["bsi-rss", "--hours", "48", "--feed"]}

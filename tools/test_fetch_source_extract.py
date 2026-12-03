@@ -791,6 +791,33 @@ def test_api_listings_print_feed_items_for_the_probe():
     assert per[0]["cves"] == ["CVE-2026-4", "CVE-2026-5", "CVE-2026-6"], per
 
 
+def test_broadcom_listing_rows_lines_and_feed():
+    from datetime import datetime, timezone
+    # v4.64: the portal's listing API, a revised advisory dated by its revision
+    doc = {"success": True, "data": {"list": [
+        {"affectedCve": "CVE-2026-123890, CVE-2026-123891", "documentId": "VCDSA39495",
+         "notificationUrl": "https://support.broadcom.com/x/39495", "published": "19 November 2026",
+         "severity": "CRITICAL", "title": "VMSA-2026-0009: VMware vCenter  updates",
+         "updated": "2026-12-02T08:01:22.974914"},
+        {"affectedCve": "", "documentId": "VTDSA39846", "notificationUrl": "https://support.broadcom.com/x/39846",
+         "published": "25 November 2026", "severity": "HIGH", "title": "Tanzu Advisory for GHSA-x",
+         "updated": "2026-11-25T10:00:00"}]}}
+    rows = fs.broadcom_rows(doc, "VC")
+    assert rows[0] == {"date": "2026-11-19", "updated": "2026-12-02", "id": "VCDSA39495", "segment": "VC",
+                       "severity": "Critical", "title": "VMSA-2026-0009: VMware vCenter updates",
+                       "cves": ["CVE-2026-123890", "CVE-2026-123891"],
+                       "url": "https://support.broadcom.com/x/39495"}, rows
+    feed = fs.broadcom_feed(rows)
+    assert feed["items"][0]["published"] == "2026-12-02T00:00:00Z", feed
+    assert feed["items"][0]["title"].endswith("(Critical, 2 CVEs, revised 2026-12-02, first published 2026-11-19)")
+    assert feed["items"][1]["title"] == "Tanzu Advisory for GHSA-x (High, 0 CVEs)", feed
+    assert feed["items"][1]["published"] == "2026-11-25T00:00:00Z"
+    now = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)
+    lines = fs.broadcom_lines(rows, days=2, now=now)
+    assert len(lines) == 2 and lines[1].startswith("2026-11-19 | 2026-12-02 | VCDSA39495 | VMware Cloud Foundation"), lines
+    assert "sign-in" in lines[0]
+
+
 def test_the_reader_passing_a_feed_through_as_xml_parses_with_dates():
     # 2026-12-03: lab52, Schneier and Sophos refuse this container, and the
     # reader returned their raw feed, which the heading scrape read as empty

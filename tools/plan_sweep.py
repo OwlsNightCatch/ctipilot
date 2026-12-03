@@ -172,6 +172,8 @@ FEED_LISTINGS = {
     # v4.64: Microsoft's own CVEs and 8-K Item 1.05 filings
     "msrc": lambda n: ["msrc", "recent", n, "--feed"],
     "sec-edgar": lambda n: ["sec-edgar", "8k", "--feed"],
+    # v4.64: Broadcom's advisory listing (VMware, Tanzu, Symantec, CA)
+    "broadcom": lambda n: ["broadcom", n, "--feed"],
     # ransomware.live's claims only through a health_cmd that names the
     # deployment's --country and --feed: the global list is about a hundred
     # claims a day

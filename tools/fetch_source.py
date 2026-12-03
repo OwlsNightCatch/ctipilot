@@ -2540,6 +2540,88 @@ def adobe_feed(rows: list[dict], count: int) -> dict:
         for r in rows[:count]]}
 
 
+BROADCOM_SA_LIST = ("https://support.broadcom.com/web/ecx/security-advisory/-/securityadvisory/"
+                    "getSecurityAdvisoryList")
+# The portal's divisions (`segment`). VMware's VMSAs are under VC, Tanzu's
+# advisories under VT, Symantec's under SE, SiteMinder's and the other CA
+# enterprise products' under ES, the mainframe products' under MF and CA.
+BROADCOM_SEGMENTS = {"VC": "VMware Cloud Foundation", "VT": "VMware Tanzu", "SE": "Symantec",
+                     "ES": "Enterprise Software", "MF": "Mainframe", "CA": "Mainframe Software"}
+BROADCOM_DEFAULT_SEGMENTS = ("VC", "VT", "SE", "ES")
+
+
+def broadcom_rows(doc: dict, segment: str) -> list[dict]:
+    """One segment's advisories from the portal's listing API:
+    {date, updated, id, segment, severity, title, cves, url}. The listing
+    page is a JavaScript shell, so it was never probed: the VMware record
+    pointed at one advisory and the probe read VMware's EUVD records instead,
+    which lag the VMSA (v4.64)."""
+    rows = []
+    for x in ((doc or {}).get("data") or {}).get("list") or []:
+        try:
+            date = datetime.strptime(str(x.get("published") or "").strip(), "%d %B %Y").strftime("%Y-%m-%d")
+        except ValueError:
+            date = ""
+        rows.append({"date": date, "updated": str(x.get("updated") or "")[:10],
+                     "id": str(x.get("documentId") or ""), "segment": segment,
+                     "severity": str(x.get("severity") or "").strip().title(),
+                     "title": " ".join(str(x.get("title") or "").split()),
+                     "cves": re.findall(r"CVE-\d{4}-\d{4,}", str(x.get("affectedCve") or "")),
+                     "url": str(x.get("notificationUrl") or "")})
+    return rows
+
+
+def broadcom_advisories(segments: list[str], size: int) -> tuple[list[dict], list[str]]:
+    """The newest `size` advisories of each segment, newest first, and the
+    segments that failed. The listing is a read-only POST with a filter body."""
+    rows, failed = [], []
+    for seg in segments:
+        try:
+            doc = _post_json(BROADCOM_SA_LIST, {"pageNumber": 0, "pageSize": size, "searchVal": "",
+                                                "segment": seg,
+                                                "sortInfo": {"column": "published", "order": "DESC"}})
+        except (RuntimeError, OSError, ValueError) as exc:
+            failed.append(f"{seg}: {exc}")
+            continue
+        rows += broadcom_rows(doc, seg)
+    rows.sort(key=lambda r: (max(r["date"], r["updated"]), r["id"]), reverse=True)
+    return rows, failed
+
+
+def broadcom_lines(rows: list[dict], days: int | None = None, now: datetime | None = None) -> list[str]:
+    now = now or datetime.now(timezone.utc)
+    cut = (now - timedelta(days=days)).strftime("%Y-%m-%d") if days else ""
+    keep = [r for r in rows if max(r["date"], r["updated"]) >= cut]
+    out = [f"# broadcom: {len(keep)} of {len(rows)} advisory(ies)"
+           + (f" published or revised in the last {days} day(s)" if days else "")
+           + ", newest activity first (published | revised | id | segment | severity | CVEs | title | "
+           "advisory). VMware and Tanzu advisory pages read with `extract`. Symantec's and some others "
+           "redirect to a Broadcom sign-in: then this line is the lead, and the CVE's EUVD record or the "
+           "product's knowledge-base article is what to read and cite."]
+    for r in keep:
+        cves = r["cves"]
+        shown = ", ".join(cves[:6]) + (f", … {len(cves) - 6} more" if len(cves) > 6 else "")
+        rev = r["updated"] if r["updated"] > r["date"] else "-"
+        out.append(f"{r['date']} | {rev} | {r['id']} | {BROADCOM_SEGMENTS.get(r['segment'], r['segment'])} | "
+                   f"{r['severity'] or '?'} | {len(cves)} CVE(s): {shown or 'none listed'} | {r['title']} | "
+                   f"{r['url']}")
+    return out
+
+
+def broadcom_feed(rows: list[dict]) -> dict:
+    """The advisories in `feed`'s JSON shape, which the planner's probe reads.
+    A revised advisory is dated by its revision, so an advisory revised in the
+    window (VMware notes confirmed exploitation in a revision) reaches the
+    probe. One whose entry cites it is the revision watch's, as for any page."""
+    items = []
+    for r in rows:
+        when = max(r["date"], r["updated"])
+        rev = f", revised {r['updated']}, first published {r['date']}" if r["updated"] > r["date"] else ""
+        items.append({"title": f"{r['title']} ({r['severity'] or '?'}, {len(r['cves'])} CVEs{rev})",
+                      "link": r["url"], "published": f"{when}T00:00:00Z" if when else "", "cves": r["cves"]})
+    return {"source": BROADCOM_SA_LIST, "items": items}
+
+
 def rl_feed(claims: list[dict], count: int) -> dict:
     """Leak-site claims in `feed`'s JSON shape, which the planner's probe
     reads (v4.64). A claim is a discovery lead, never a citation."""
@@ -4092,8 +4174,9 @@ _OSV_ID_RE = re.compile(
 def _post_json(url: str, payload: dict[str, Any], *, max_bytes: int = MAX_BODY_BYTES_JSON) -> Any:
     """POST a JSON body and parse the JSON response, under the same SSRF
     defences as `fetch` (`_check_url` + safe-redirect opener + body cap).
-    Kept minimal — the only POST endpoint the bridge uses is OSV's read-only
-    `/v1/query`, which takes no auth and mutates nothing."""
+    Kept minimal: the POST endpoints the bridge uses are OSV's read-only
+    `/v1/query` and Broadcom's advisory listing (v4.64), both filter queries
+    that take no auth and mutate nothing."""
     _check_url(url)
     data = json.dumps(payload).encode("utf-8")
     headers = {
@@ -5176,6 +5259,13 @@ def main(argv: list[str]) -> int:
     p_adobe.add_argument("count", nargs="?", type=int, default=20)
     p_adobe.add_argument("--days", type=int, default=None, help="only bulletins of the last N days")
     p_adobe.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
+    p_bc = sub.add_parser("broadcom", help="Broadcom security advisories (VMware, Tanzu, Symantec, CA "
+                          "enterprise software), one line each, newest activity first (v4.64)")
+    p_bc.add_argument("count", nargs="?", type=int, default=20, help="advisories per segment")
+    p_bc.add_argument("--days", type=int, default=None, help="only advisories published or revised in the last N days")
+    p_bc.add_argument("--segment", default=",".join(BROADCOM_DEFAULT_SEGMENTS),
+                      help="comma list of " + ", ".join(f"{k} ({v})" for k, v in BROADCOM_SEGMENTS.items()))
+    p_bc.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_rl = sub.add_parser("ransomware-live", help="ransomware.live leak-site claims and press-reported incidents, "
                           "one line each, newest first (v4.55)")
     p_rl.add_argument("view", choices=["claims", "attacks", "search"],
@@ -5499,6 +5589,19 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write("\n")
             else:
                 print("\n".join(adobe_lines(rows, args.count, args.days)))
+            return 0
+        if args.cmd == "broadcom":
+            segs = [x.strip().upper() for x in args.segment.split(",") if x.strip()]
+            rows, failed = broadcom_advisories(segs, max(1, args.count))
+            for f_ in failed:
+                print(f"broadcom: segment {f_}", file=sys.stderr)
+            if failed and not rows:
+                return 1
+            if args.feed:
+                json.dump(broadcom_feed(rows), sys.stdout, indent=1)
+                sys.stdout.write("\n")
+            else:
+                print("\n".join(broadcom_lines(rows, args.days)))
             return 0
         if args.cmd == "ransomware-live":
             def rl_get(path: str):
