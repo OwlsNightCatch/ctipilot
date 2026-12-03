@@ -136,7 +136,7 @@ def _probe_argv(s: dict) -> list | None:
     url = _feed_url(s)
     if url:
         return ["feed", url, str(PROBE_ITEMS)]
-    if isinstance(cmd, list) and cmd and str(cmd[0]) in FEED_LISTINGS:
+    if isinstance(cmd, list) and cmd and FEED_LISTINGS.get(str(cmd[0])):
         # a parsed listing recipe that prints feed-shaped JSON (v4.54: Adobe's
         # bulletin API was read by hand twice in the 2026-12-02 20:49Z fire,
         # and NCSC.ch's listing printed every post whole)
@@ -149,6 +149,13 @@ FEED_LISTINGS = {
     "adobe": lambda n: ["adobe", n, "--feed"],
     "ncsc-csh": lambda n: ["ncsc-csh", "recent", n, "--feed"],
     "bsi-rss": lambda n: ["bsi-rss", "--hours", "48", "--feed"],
+    # v4.64: Microsoft's own CVEs and 8-K Item 1.05 filings
+    "msrc": lambda n: ["msrc", "recent", n, "--feed"],
+    "sec-edgar": lambda n: ["sec-edgar", "8k", "--feed"],
+    # ransomware.live's claims only through a health_cmd that names the
+    # deployment's --country and --feed: the global list is about a hundred
+    # claims a day
+    "ransomware-live": None,
 }
 
 

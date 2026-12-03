@@ -2445,6 +2445,20 @@ def adobe_feed(rows: list[dict], count: int) -> dict:
         for r in rows[:count]]}
 
 
+def rl_feed(claims: list[dict], count: int) -> dict:
+    """Leak-site claims in `feed`'s JSON shape, which the planner's probe
+    reads (v4.64). A claim is a discovery lead, never a citation."""
+    items = []
+    for c in claims[:count]:
+        when = c["date"].replace(" ", "T")
+        items.append({"title": f"{c['group'] or '?'} claims {c['victim'] or '?'}"
+                               + (f" ({', '.join(x for x in (c['country'], c['sector']) if x)})"
+                                  if c["country"] or c["sector"] else "")
+                               + (", press-reported" if c["press"] else ""),
+                      "link": c["record"], "published": f"{when}:00Z" if len(when) == 16 else when})
+    return {"source": "ransomware-live", "items": items}
+
+
 RL_API = "https://api.ransomware.live/v2/"
 # Country names a claim's description uses when its country field is empty
 # (the 2026-12-02 Aurora claim on a Swiss consultancy carried none, so the
@@ -3043,6 +3057,19 @@ def sec_edgar_8k(start: str | None = None, end: str | None = None,
         "count":  len(hits),
         "hits":   hits,
     }
+
+
+def edgar_feed(doc: dict) -> dict:
+    """`sec-edgar 8k` in `feed`'s JSON shape, which the planner's probe reads
+    (v4.64). The filing date is a day, and the filing index the link. The
+    full-text search also matches filings that only mention the item in an
+    exhibit (2026-12-03: two hits, Items 5.03 and 8.01), so a hit counts
+    only where the filing itself reports the item."""
+    item = str((doc.get("query") or {}).get("item") or "1.05")
+    return {"source": "sec-edgar", "items": [
+        {"title": f"{h.get('display_name') or '?'}: {h.get('form') or '8-K'} Items {', '.join(h.get('items') or [])}",
+         "link": h.get("filing_url") or "", "published": str(h.get("file_date") or "")}
+        for h in doc.get("hits") or [] if item in (h.get("items") or [])]}
 
 
 # ── Generic RSS/Atom feed subcommand ──────────────────────────
@@ -3814,6 +3841,50 @@ def msrc_recent(top: int = 20) -> dict[str, Any]:
         for x in raw.get("value", []) or []
     ]
     return {"source": "msrc-recent", "count": len(items), "items": items}
+
+
+def msrc_feed(rows: list[dict]) -> dict:
+    """Microsoft's own CVEs, new or revised, in `feed`'s JSON shape, which the
+    planner's probe reads (v4.64). `rows` are SUG vulnerability records
+    (`msrc_own_changes`). A revision Microsoft calls "an informational change
+    only" (an FAQ wording, an acknowledgement) is left out, and any other
+    carries its revision text: the 2026-10-26 addition of Edge to an
+    exploited CVE was such a revision, and no fire saw it."""
+    items = []
+    for x in rows:
+        cve = str(x.get("cveNumber") or "")
+        revs = x.get("revisions") or []
+        last = revs[-1] if revs and isinstance(revs[-1], dict) else {}
+        note = " ".join(re.sub(r"<[^>]+>", " ", html.unescape(str(last.get("description") or ""))).split())
+        revised = str(x.get("latestRevisionDate") or "")[:10] > str(x.get("releaseDate") or "")[:10]
+        if revised and "informational change only" in note.lower():
+            continue
+        flags = [f for f, on in (("exploited", x.get("exploited") == "Yes"),
+                                 ("publicly disclosed", x.get("publiclyDisclosed") == "Yes")) if on]
+        items.append({"title": f"{cve} {x.get('cveTitle') or ''}".strip()
+                               + (f" [{', '.join(flags)}]" if flags else "")
+                               + (f" (CVSS {x['baseScore']})" if x.get("baseScore") else "")
+                               + (f" (revised: {note[:160]})" if revised else ""),
+                      "link": MSRC_CVE_PAGE + cve,
+                      "published": str(x.get("latestRevisionDate") or x.get("releaseDate") or "")})
+    return {"source": "msrc-recent", "items": items}
+
+
+def msrc_own_changes(days: int = 7, top: int = 200) -> list[dict]:
+    """Microsoft's own CVEs released or revised in the last `days`, newest
+    revision first. The guide also lists every Linux kernel CVE Azure Linux
+    ships and every Chromium CVE Edge takes (its 200 newest on 2026-12-03
+    reached back one day and held no Microsoft CVE): `isMariner eq false`
+    drops the first, and Microsoft's naming ("<product> <impact>
+    Vulnerability", or the exploited flag) the second."""
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    qs = urllib.parse.urlencode({
+        "$filter": (f"isMariner eq false and latestRevisionDate gt {since} and "
+                    "(endswith(cveTitle,'Vulnerability') or exploited eq 'Yes')"),
+        "$orderby": "latestRevisionDate desc",
+        "$top": str(max(1, min(int(top), 200))),
+    }, quote_via=urllib.parse.quote)
+    return _msrc_fetch_strict_json(f"{MSRC_SUG_BASE}/vulnerability?{qs}").get("value", []) or []
 
 
 def msrc_releases(top: int = 24) -> dict[str, Any]:
@@ -4976,6 +5047,7 @@ def main(argv: list[str]) -> int:
     p_rl.add_argument("--group", help="claims: one group's posts (its name as ransomware.live spells it)")
     p_rl.add_argument("--days", type=int, default=None, help="only the last N days")
     p_rl.add_argument("--count", type=int, default=40)
+    p_rl.add_argument("--feed", action="store_true", help="claims: feed-shaped JSON (the planner's probe)")
     p_bsi = sub.add_parser("bsi-rss", help="BSI cert-bund WID-SEC advisories, one line each (time | id | title)")
     p_bsi.add_argument("--hours", type=float, default=None, help="only the items of the last N hours")
     p_bsi.add_argument("--xml", action="store_true", help="the raw RSS XML instead")
@@ -5017,6 +5089,7 @@ def main(argv: list[str]) -> int:
     p_edgar_8k.add_argument("start", nargs="?", default=None, help="ISO date (default: today − 14 days)")
     p_edgar_8k.add_argument("end", nargs="?", default=None, help="ISO date (default: today)")
     p_edgar_8k.add_argument("item", nargs="?", default="1.05", help="8-K item code (default 1.05)")
+    p_edgar_8k.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
 
 
     # Generic RSS/Atom feed subcommand (covers most CTI blog publishers cleanly)
@@ -5069,6 +5142,8 @@ def main(argv: list[str]) -> int:
     p_msrc_rel.add_argument("count", type=int, nargs="?", default=50)
     p_msrc_recent = msrc_sub.add_parser("recent", help="newest N CVEs across all releases (sorted by releaseDate desc)")
     p_msrc_recent.add_argument("count", type=int, nargs="?", default=20)
+    p_msrc_recent.add_argument("--feed", action="store_true", help="feed-shaped JSON for the planner's probe: "
+                               "Microsoft's own CVEs released or revised in the last seven days")
     p_msrc_releases = msrc_sub.add_parser("releases", help="most-recent N monthly release tags from the CVRF index")
     p_msrc_releases.add_argument("count", type=int, nargs="?", default=24)
 
@@ -5294,6 +5369,10 @@ def main(argv: list[str]) -> int:
                     rows = rl_get(f"countryvictims/{args.country.upper()}") + rl_get("recentvictims")
                 else:
                     path, rows = "recentvictims", rl_get("recentvictims")
+                if args.feed:
+                    json.dump(rl_feed(rl_claims(rows, args.country), args.count), sys.stdout, indent=1)
+                    sys.stdout.write("\n")
+                    return 0
                 print("\n".join(rl_claim_lines(rl_claims(rows, args.country), args.count, args.days, path)))
                 return 0
             except (RuntimeError, ValueError) as exc:
@@ -5370,8 +5449,8 @@ def main(argv: list[str]) -> int:
             return 0
         if args.cmd == "sec-edgar":
             if args.edgar_cmd == "8k":
-                json.dump(sec_edgar_8k(args.start, args.end, args.item),
-                          sys.stdout, indent=2)
+                doc = sec_edgar_8k(args.start, args.end, args.item)
+                json.dump(edgar_feed(doc) if args.feed else doc, sys.stdout, indent=2)
                 sys.stdout.write("\n")
             return 0
         if args.cmd == "news-search":
@@ -5411,7 +5490,9 @@ def main(argv: list[str]) -> int:
             elif args.msrc_cmd == "release":
                 json.dump(msrc_release(args.release, args.count), sys.stdout, indent=2)
             elif args.msrc_cmd == "recent":
-                json.dump(msrc_recent(args.count), sys.stdout, indent=2)
+                # the feed: Microsoft's own CVEs released or revised in seven days
+                json.dump(msrc_feed(msrc_own_changes(7, max(args.count, 200))) if args.feed
+                          else msrc_recent(args.count), sys.stdout, indent=2)
             elif args.msrc_cmd == "releases":
                 json.dump(msrc_releases(args.count), sys.stdout, indent=2)
             sys.stdout.write("\n")

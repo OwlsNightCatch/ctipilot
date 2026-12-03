@@ -202,6 +202,12 @@ def test_feedless_record_is_probed_through_its_sitemap():
     assert ps._probe_argv({k: v for k, v in bsi.items() if k != "health_cmd"})[0] == "feed"
     assert ps._probe_argv({"id": "ncsc-ch-security-hub", "health_cmd": ["ncsc-csh", "recent", "1", "--json"]}) == \
         ["ncsc-csh", "recent", n, "--feed"]
+    # v4.64: MSRC's own CVEs and 8-K filings, ransomware.live only with its country named
+    assert ps._probe_argv({"id": "msrc", "health_cmd": ["msrc", "recent", "10"]}) == ["msrc", "recent", n, "--feed"]
+    assert ps._probe_argv({"id": "edgar", "health_cmd": ["sec-edgar", "8k"]}) == ["sec-edgar", "8k", "--feed"]
+    rl = ["ransomware-live", "claims", "--country", "CH", "--count", "60", "--feed"]
+    assert ps._probe_argv({"id": "rl", "health_cmd": rl}) == rl
+    assert ps._probe_argv({"id": "rl", "health_cmd": ["ransomware-live", "claims", "--count", "5"]}) is None
     # sitemap items are feed-shaped, so the window rule and the quiet verdict apply unchanged
     feed = _feed(("old post", "https://x.example/blog/old", "2026-11-20T08:00:00.521Z"))
     assert ps.assess(rec, 48, NOW, {}, feed)["state"] == "quiet"

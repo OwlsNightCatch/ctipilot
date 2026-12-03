@@ -494,6 +494,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   since an earlier fire's read, and a first read only records them
   (`baseline`). The memory holds eight-digit keys joined per source, and a
   source that read the same sitemap as another points at it.
+  Since v4.64 the probe also reads MSRC's own CVEs released or revised in
+  the last seven days (`msrc recent --feed`), 8-K filings that report Item 1.05
+  (`sec-edgar 8k --feed`) and the deployment country's ransomware.live
+  claims (`ransomware-live claims --country CH --feed`), so CERT-EU and
+  MSRC, both essential, cost S1 no call on a quiet day.
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot

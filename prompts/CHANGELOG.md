@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.64 — 2026-12-03 (the API records the probe could not read)
+
+### Why
+
+After v4.63 the only records left unprobed were listing pages with no feed and seven API records. Two of those, CERT-EU and the MSRC update guide, are essential, so S1 read them by hand on every fire. The MSRC guide's newest CVEs are almost all Azure Linux kernel and Chromium entries (its 200 newest on 2026-12-03 reached back one day and held no Microsoft CVE), so a plain read surfaces nothing an analyst wants, and it sorts by release date, so a revision never shows. The EDGAR 8-K search also matches filings that only mention Item 1.05 in an exhibit. And the 03:56Z fire's S4 asked for the Swiss ransomware.live claims in its slice, after finding the Roche claim by hand.
+
+### What changed
+
+- `tools/fetch_source.py`: `msrc recent --feed` reads Microsoft's own CVEs released or revised in the last seven days (`isMariner eq false`, titled "<product> <impact> Vulnerability" or flagged exploited, filtered by the API, newest revision first) as feed items with their flags and score. A revision carries its text, and one Microsoft calls "an informational change only" is left out. Revised CVEs were the blind spot the 2026-11-01 audit found (Edge added to an exploited CVE on 2026-10-26, seen by no fire). `sec-edgar 8k --feed` keeps only filings that report the item themselves. `ransomware-live claims --feed` prints the claims as feed items (group, victim, country, sector, the claim's page).
+- `tools/plan_sweep.py`: the probe reads `msrc` and `sec-edgar` records through those modes, and `ransomware-live` only through a health_cmd that names the country and `--feed` (the global list is about a hundred claims a day).
+- `sources/sources.json`: cert-eu gains the advisories RSS as `rss_url`, ransomware-live the CH claims feed as its health_cmd, and the MSRC and EDGAR records a note on what the probe reads.
+- `docs/architecture.md`: the plan_sweep description.
+
+### What stays
+
+`msrc recent` without `--feed` and the other MSRC subcommands, `sec-edgar 8k`'s JSON, the claim lines of `ransomware-live`, KEV through `kev_window_diff.py` and EUVD through the planner's own section, and the rule that a leak-site claim is a lead to corroborate, never a citation.
+
+---
+
 ## 4.63 — 2026-12-03 (feeds and sitemaps for the sources the probe could not read)
 
 ### Why

@@ -731,6 +731,43 @@ def test_euvd_and_msrc_record_pages_read_through_their_apis():
     assert asked == ["EUVD-2026-141890", "EUVD-2026-141890", "CVE-2026-1"], asked
 
 
+def test_api_listings_print_feed_items_for_the_probe():
+    # v4.64: MSRC, EDGAR 8-K and ransomware.live claims in feed's JSON shape
+    rows = [{"cveNumber": "CVE-2026-1", "cveTitle": "Windows SMB Remote Code Execution Vulnerability",
+             "releaseDate": "2026-12-02T08:00:00-08:00", "latestRevisionDate": "2026-12-02T08:00:00-08:00",
+             "exploited": "Yes", "publiclyDisclosed": "No", "baseScore": 9.8,
+             "revisions": [{"description": "<p>Information published.</p>"}]},
+            {"cveNumber": "CVE-2026-2", "cveTitle": "Microsoft Office Visio Remote Code Execution Vulnerability",
+             "releaseDate": "2026-11-24T08:00:00-08:00", "latestRevisionDate": "2026-12-01T08:00:00-08:00",
+             "exploited": "No", "revisions": [{"description": "<p>Information published.</p>"},
+                                              {"description": "<p>Updated FAQ information. This is an "
+                                                              "informational change only.</p>"}]},
+            {"cveNumber": "CVE-2026-3", "cveTitle": "Chromium Edge Remote Code Execution Vulnerability",
+             "releaseDate": "2026-10-20T08:00:00-08:00", "latestRevisionDate": "2026-12-01T09:00:00-08:00",
+             "exploited": "Yes", "revisions": [{"description": "<p>Information published.</p>"},
+                                               {"description": "<p>Added Microsoft Edge &amp; Exploited: Yes.</p>"}]}]
+    msrc = fs.msrc_feed(rows)
+    assert msrc["items"][0] == {"title": "CVE-2026-1 Windows SMB Remote Code Execution Vulnerability [exploited] "
+                                         "(CVSS 9.8)", "link": fs.MSRC_CVE_PAGE + "CVE-2026-1",
+                                "published": "2026-12-02T08:00:00-08:00"}, msrc
+    # an informational revision is left out, a substantive one carries its text
+    assert [i["link"].rsplit("/", 1)[1] for i in msrc["items"]] == ["CVE-2026-1", "CVE-2026-3"], msrc
+    assert msrc["items"][1]["title"].endswith("(revised: Added Microsoft Edge & Exploited: Yes.)"), msrc
+    assert msrc["items"][1]["published"] == "2026-12-01T09:00:00-08:00"
+    edgar = fs.edgar_feed({"query": {"item": "1.05"}, "hits": [
+        {"display_name": "Acme Corp (CIK 1)", "form": "8-K", "items": ["1.05", "9.01"], "file_date": "2026-12-01",
+         "filing_url": "https://www.sec.gov/Archives/edgar/data/1/1/"},
+        {"display_name": "Other (CIK 2)", "form": "8-K", "items": ["8.01"], "file_date": "2026-12-02",
+         "filing_url": "https://www.sec.gov/Archives/edgar/data/2/2/"}]})
+    assert [i["title"] for i in edgar["items"]] == ["Acme Corp (CIK 1): 8-K Items 1.05, 9.01"], edgar
+    assert edgar["items"][0]["published"] == "2026-12-01"
+    claims = [{"date": "2026-12-02 23:51", "group": "Inception", "victim": "Example AG", "country": "CH",
+               "sector": "Healthcare", "press": False, "record": "https://www.ransomware.live/id/x"}]
+    rl = fs.rl_feed(claims, 5)
+    assert rl["items"] == [{"title": "Inception claims Example AG (CH, Healthcare)",
+                            "link": "https://www.ransomware.live/id/x", "published": "2026-12-02T23:51:00Z"}], rl
+
+
 def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
     body = ("<urlset><url><loc>https://n.example/2026/12/02/a/</loc><news:news><news:publication>"
             "<news:name>N</news:name></news:publication><news:publication_date>2026-12-02T14:42:58+00:00"
