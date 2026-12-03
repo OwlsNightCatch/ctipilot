@@ -1879,6 +1879,37 @@ def _missed_story(extracted: str, page: str) -> str | None:
     return head + "\n".join(run) + "\n"
 
 
+# A reader that follows a login redirect renders the sign-in screen, which has
+# enough navigation text to pass as a page (2026-12-03: Broadcom's Symantec
+# advisories render "Title: Sign In" with "Final URL: access.broadcom.com/…/
+# signin/"). A path that is itself a sign-in page is what was asked for.
+_SIGNIN_PATH_RE = re.compile(
+    r"/(?:sign-?in|log-?in|logon|sso|oauth2?|authorize|auth/realms|saml2?)(?:[/?#.]|$)", re.IGNORECASE)
+_SIGNIN_TITLE_RE = re.compile(
+    r"^Title:\s*(?:sign\s*in|log\s*in|login|sign\s*on)\s*(?:[|:\u2013-].*)?$", re.IGNORECASE | re.MULTILINE)
+
+
+def reader_signin(rendered: str, url: str) -> str | None:
+    """The sign-in page the reader landed on in place of `url`, or None."""
+    if _SIGNIN_PATH_RE.search(urllib.parse.urlsplit(url).path):
+        return None
+    head = (rendered or "")[:2000]
+    m = re.search(r"^Final URL:\s*(\S+)", head, re.MULTILINE)
+    final = m.group(1) if m else ""
+    if final and _SIGNIN_PATH_RE.search(urllib.parse.urlsplit(final).path):
+        return final
+    if _SIGNIN_TITLE_RE.search(head):
+        return final or "a sign-in screen"
+    return None
+
+
+def _signin_error(url: str, where: str) -> RuntimeError:
+    return RuntimeError(
+        f"{url} redirects to a sign-in page ({where}): its content needs an account. Treat what "
+        "pointed you here as the lead and read the content elsewhere (the CVE's EUVD record, the "
+        "vendor's knowledge-base article, a national CERT's advisory).")
+
+
 def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
@@ -1971,8 +2002,13 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
         rendered = _jina_fetch(url)
         if shell and _reader_text_alnum(rendered) < SHELL_TEXT_MIN:
             raise RuntimeError("the rendered page is a loading or login screen too")
+        login = reader_signin(rendered, url)
+        if login:
+            raise _signin_error(url, login)
         return rendered, "jina"
     except Exception as e:  # noqa: BLE001
+        if str(e).startswith(f"{url} redirects to a sign-in page"):
+            raise
         if shell:
             raise RuntimeError(
                 f"{url} is {shell} and the reader could not render it ({str(e)[:120]}). "
@@ -2030,12 +2066,16 @@ def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
     except Exception as e:  # noqa: BLE001 — fall through to the reader
         direct_err = str(e)[:300]
     try:
-        return _jina_fetch(url), "jina"
+        rendered = _jina_fetch(url)
     except Exception as e:  # noqa: BLE001
         raise RuntimeError(
             f"both transports failed for {url}: direct=({direct_err}); "
             f"jina=({str(e)[:160]})"
         ) from None
+    login = reader_signin(rendered, url)
+    if login:
+        raise _signin_error(url, login)
+    return rendered, "jina"
 
 
 def cisa_page(url: str) -> str:

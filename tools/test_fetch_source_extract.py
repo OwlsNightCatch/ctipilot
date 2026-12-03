@@ -818,6 +818,32 @@ def test_broadcom_listing_rows_lines_and_feed():
     assert "sign-in" in lines[0]
 
 
+def test_a_reader_landing_on_a_sign_in_page_is_a_wall_not_content():
+    # 2026-12-03: Broadcom's Symantec advisories render Broadcom's sign-in screen
+    url = "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39897"
+    signin = ("Title: Sign In\n\nURL Source: " + url + "\n\nFinal URL: https://access.broadcom.com/default/ui/v1/signin/"
+              "\n\nMarkdown Content:\n" + "Products Solutions Support Company " * 40)
+    assert fs.reader_signin(signin, url) == "https://access.broadcom.com/default/ui/v1/signin/"
+    assert fs.reader_signin("Title: Login | Example\n\nbody " * 3, "https://x.example/a") == "a sign-in screen"
+    # an article about a sign-in flaw, or a page that is itself a login page, is content
+    assert fs.reader_signin("Title: Sign in with Apple flaw lets attackers\n\nbody", "https://x.example/a") is None
+    assert fs.reader_signin(signin, "https://access.broadcom.com/default/ui/v1/signin/") is None
+    saved = fs.fetch, fs._trafilatura_fetch, fs._jina_fetch
+    fs.fetch = lambda u, **k: (403, b"", {})  # the direct rungs fail, the reader renders the redirect
+    fs._trafilatura_fetch = lambda u: None
+    fs._jina_fetch = lambda u, **k: signin
+    try:
+        for call in (lambda: fs.extract_page(url), lambda: fs.smart_fetch(url)):
+            try:
+                call()
+                raise AssertionError("a sign-in page was returned as content")
+            except RuntimeError as e:
+                assert "redirects to a sign-in page (https://access.broadcom.com/" in str(e), e
+                assert "EUVD record" in str(e), e
+    finally:
+        fs.fetch, fs._trafilatura_fetch, fs._jina_fetch = saved
+
+
 def test_the_reader_passing_a_feed_through_as_xml_parses_with_dates():
     # 2026-12-03: lab52, Schneier and Sophos refuse this container, and the
     # reader returned their raw feed, which the heading scrape read as empty
