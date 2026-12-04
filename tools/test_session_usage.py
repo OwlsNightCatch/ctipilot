@@ -184,6 +184,37 @@ def test_heavy_results_are_weighted_by_later_calls_and_end_at_a_compaction():
                                                        "agents": [{"name": "main", **row}]})
 
 
+def test_the_context_mix_names_the_classes_that_fill_the_context():
+    def use(mid, ts, tid, name, inp, out=10):
+        return {"type": "assistant", "timestamp": ts,
+                "message": {"id": mid, "model": "claude-sonnet-5-5",
+                            "usage": {"input_tokens": 1, "output_tokens": out},
+                            "content": [{"type": "tool_use", "id": tid, "name": name, "input": inp}]}}
+    def result(tid, chars, ts):
+        return {"type": "user", "timestamp": ts,
+                "message": {"content": [{"type": "tool_result", "tool_use_id": tid, "content": "x" * chars}]}}
+    with tempfile.TemporaryDirectory() as t:
+        path = Path(t) / "a.jsonl"
+        _write(path, [
+            use("m1", "2026-12-02T18:00:00Z", "t1", "Read", {"file_path": "/r/prompts/cti-run.md"}, out=100),
+            result("t1", 4_000, "2026-12-02T18:00:01Z"),
+            use("m2", "2026-12-02T18:01:00Z", "t2", "Bash",
+                {"command": 'R=x && python3 tools/fetch_source.py --run "$R" --max-chars 0 extract https://a/b'}),
+            result("t2", 2_000, "2026-12-02T18:01:01Z"),
+            use("m3", "2026-12-02T18:02:00Z", "t3", "Bash",
+                {"command": "python3 tools/check_run.py 2026-12-02T1823Z-intel --fast"}),
+            result("t3", 500, "2026-12-02T18:02:01Z"),
+            use("m4", "2026-12-02T18:03:00Z", "t4", "Bash", {"command": "cd /r && grep -n x tools/plan_sweep.py prompts/a.md"}),
+            result("t4", 100, "2026-12-02T18:03:01Z"),
+            use("m5", "2026-12-02T18:04:00Z", "t5", "Bash", {"command": "ls work"})])
+        row = su.measure(path, None)
+    mix = row["context_mix"]["results"]
+    assert list(mix) == ["Read prompts", "Bash fetch_source extract", "Bash check_run", "Bash grep"], mix
+    assert mix["Read prompts"] == {"n": 1, "chars": 4_000, "token_reads_est": int(4_000 * 4 / su.CHARS_PER_TOKEN)}
+    assert row["context_mix"]["own_output_token_reads_est"] == 100 * 4 + 10 * 3 + 10 * 2 + 10 * 1, row["context_mix"]
+    assert row["telemetry"]["bridge_fetches"] == 1, row["telemetry"]
+
+
 def test_write_saves_usage_json_and_no_transcript_is_not_an_error():
     with tempfile.TemporaryDirectory() as t:
         projects, root = _fixture(Path(t))

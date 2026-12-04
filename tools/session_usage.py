@@ -61,6 +61,7 @@ PRICES = {"opus": (5.0, 5.0, 8.0, 0.20, 20.0), "sonnet": (2.5, 2.5, 4.0, 0.10, 1
 # context they added. Only the ranking of the heavy additions depends on it.
 CHARS_PER_TOKEN = 2.27
 HEAVY_SHOWN = 5
+HEAVY_STORED = 12
 PRICES_NOTE = ("estimate: USD per M tokens, write 5 min / 1 h / read / out: "
                "opus 5 / 8 / 0.20 / 20, sonnet 2.50 / 4 / 0.10 / 10, solved from billed totals 2026-12-03")
 NAME_RE = re.compile(r"^[A-Za-z][\w.\-#]{0,40}$")
@@ -135,6 +136,34 @@ def _what(block: dict) -> str:
     return f"{name}: {detail[:110]}" if detail else name
 
 
+TOOL_SCRIPT_RE = re.compile(r"python3?\s+(?:-\w+\s+)*(?:\S*/)?tools/(\w+)\.py(?:\s+(?:--?[\w-]+(?:[= ]\S+)?\s+)*([a-z][\w-]*)(?=\s|$))?")
+
+
+def _klass(block: dict) -> str:
+    """A tool call's class for the context mix: the tool, and for Bash the
+    pipeline script and subcommand it ran (`fetch_source extract`), else its
+    first word, and for Read the kind of file."""
+    name = str(block.get("name") or "?")
+    inp = block.get("input") if isinstance(block.get("input"), dict) else {}
+    if name == "Bash":
+        cmd = str(inp.get("command") or "")
+        m = TOOL_SCRIPT_RE.search(cmd)
+        if m:
+            return f"Bash {m.group(1)}" + (f" {m.group(2)}" if m.group(2) and not m.group(2).startswith("20") else "")
+        for segment in re.split(r"&&|\|\||[;|\n]", cmd):
+            words = [w for w in segment.replace("(", " ").split() if "=" not in w]
+            if words and words[0] not in ("cd", "export", "set"):
+                return f"Bash {words[0][:20]}"
+        return "Bash"
+    if name == "Read":
+        path = str(inp.get("file_path") or "")
+        for marker in ("prompts/", "/work/", "entries/", "runs/", ".claude/", "tools/"):
+            if marker in path:
+                return f"Read {marker.strip('/').lstrip('.')}"
+        return "Read other"
+    return name
+
+
 def measure(path: Path, since: datetime | None) -> dict:
     """One agent's calls from one transcript file."""
     calls: dict[str, dict] = {}
@@ -176,7 +205,8 @@ def measure(path: Path, since: datetime | None) -> dict:
                 uses[str(block.get("id") or "")] = _what(block)
                 inp = block.get("input") if isinstance(block.get("input"), dict) else {}
                 kinds[str(block.get("id") or len(kinds))] = (
-                    str(block.get("name") or ""), str(inp.get("command") or "").count("fetch_source.py"))
+                    str(block.get("name") or ""), str(inp.get("command") or "").count("fetch_source.py"),
+                    _klass(block))
     row = {"calls": len(order), "tool_calls": 0, "single_tool_share": None, "input": 0,
            "cache_write": 0, "cache_write_1h": 0, "cache_read": 0, "output": 0, "thinking": 0,
            "prefix": None, "peak": 0,
@@ -220,16 +250,37 @@ def measure(path: Path, since: datetime | None) -> dict:
     total = len(order)
     spans = [(tid, size, (total if left is None else left) - before) for tid, size, before, left in results]
     heavy = sorted(((size * later, size, later, uses.get(tid, "?"))
-                    for tid, size, later in spans if later > 0), reverse=True)[:HEAVY_SHOWN]
+                    for tid, size, later in spans if later > 0), reverse=True)[:HEAVY_STORED]
     row["heavy"] = [{"what": what, "chars": size, "later_calls": later,
                      "token_reads_est": int(weight / CHARS_PER_TOKEN)}
                     for weight, size, later, what in heavy]
+    # What fills the context, by tool (v4.65): the top additions name single
+    # reads, this names the classes (the 2026-12-04 main agent's five heaviest
+    # reads were 59K of its 506K conversation tokens, the rest went unnamed).
+    mix: dict[str, list] = {}
+    for tid, size, later in spans:
+        kind = kinds.get(tid)
+        slot = mix.setdefault((kind[2] if kind else uses.get(tid, "?").split(":")[0]) or "?", [0, 0, 0])
+        slot[0] += 1
+        slot[1] += size
+        slot[2] += size * max(later, 0)
+    def _visible(u: dict) -> int:
+        details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
+        return max(0, int(u.get("output_tokens") or 0) - int(details.get("thinking_tokens") or 0))
+    outs = [_visible(calls[mid]["usage"]) for mid in order]
+    row["context_mix"] = {
+        "results": {k: {"n": n, "chars": c, "token_reads_est": int(w / CHARS_PER_TOKEN)}
+                    for k, (n, c, w) in sorted(mix.items(), key=lambda kv: -kv[1][2])},
+        # The agent's own visible output (tool inputs such as a written entry,
+        # and text) is re-read by the calls after it. Thinking is left out: how
+        # long the harness keeps it is not in the transcript.
+        "own_output_token_reads_est": sum(o * (total - i - 1) for i, o in enumerate(outs))}
     row["cost_usd_est"] = None if unpriced and not row["cost_usd_est"] else round(row["cost_usd_est"], 2)
     # The agents' own telemetry line, measured (v4.64): the 2026-12-03 03:56Z
     # S3 and S4 reported bridge_fetches 0, and S2 called its 120 an estimate.
-    row["telemetry"] = {"webfetch_calls": sum(1 for k, _ in kinds.values() if k == "WebFetch"),
-                        "websearch_calls": sum(1 for k, _ in kinds.values() if k == "WebSearch"),
-                        "bridge_fetches": sum(n for k, n in kinds.values() if k == "Bash")}
+    row["telemetry"] = {"webfetch_calls": sum(1 for k, *_ in kinds.values() if k == "WebFetch"),
+                        "websearch_calls": sum(1 for k, *_ in kinds.values() if k == "WebSearch"),
+                        "bridge_fetches": sum(n for k, n, *_ in kinds.values() if k == "Bash")}
     return row
 
 
@@ -323,6 +374,12 @@ def render(doc: dict) -> str:
         for h in (a.get("heavy") or [])[:3 if a["name"] != "main" else HEAVY_SHOWN]:
             lines.append(f"  {a['name'][:18]:<18} {_k(h['token_reads_est']):>6}  {h['chars']:>7} chars x "
                          f"{h['later_calls']:>3} calls  {h['what']}")
+    main = next((a for a in doc["agents"] if a["name"] == "main" and a.get("context_mix")), None)
+    if main:
+        mix = main["context_mix"]
+        parts = [f"{k} {_k(v['token_reads_est'])} ({v['n']})" for k, v in list(mix["results"].items())[:8]]
+        lines.append("main re-reads by class, est. tokens (results): " + ", ".join(parts)
+                     + f", own output {_k(mix['own_output_token_reads_est'])}")
     return "\n".join(lines)
 
 
