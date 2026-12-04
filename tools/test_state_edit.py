@@ -92,6 +92,20 @@ def test_source_set_and_note_append():
         assert se.main(["source", "missing", "--set", "x=1"]) == 2
 
 
+def test_source_add_from_the_shape_defaults_the_counters():
+    with Sandbox() as sb:
+        rec = dict(se.SOURCE_SHAPE, id="new-src")
+        f = Path(sb.tmp.name) / "rec.json"
+        f.write_text(json.dumps(rec), encoding="utf-8")
+        assert se.main(["source-add", "--file", str(f)]) == 0
+        added = [s for s in json.loads(sb.src.read_text())["sources"] if s["id"] == "new-src"][0]
+        assert added["consecutive_quiet_periods"] == 0 and added["consecutive_fetch_failures"] == 0
+        assert added["last_successful_fetch"] and added["status"] == "candidate", added
+        assert se.main(["source-add", "--file", str(f)]) == 2, "an existing id is refused"
+        assert se.main(["source-add", "--shape"]) == 0
+        assert se.main(["source-add"]) == 2
+
+
 def test_promote_flips_only_due_candidates_with_a_note():
     import types
     src = {**SOURCES, "sources": SOURCES["sources"] + [

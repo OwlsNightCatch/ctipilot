@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.66 — 2026-12-04 (the main agent's high-context calls: compaction, a smaller triage view, the record keys in one call)
+
+### Why
+
+The 2026-12-04 03:55Z fire billed 34.58 USD, 9.88 of it the main agent. Its call-by-call table (174 calls, read from the routine session's own events) shows where the main agent's 62M cache reads went: 75 calls ran at 400 K to 568 K tokens and read 36M of them, the whole verifier loop and the close-out. Before that loop, the context grew by 29 K tokens in one read of the findings digest, half of it research summaries printed whole (median 1,600 characters an item), and eight calls at 405 K to 420 K looked up the shapes of the run-record keys and of a candidate `sources.json` record in earlier files. Thinking stays as it is (operator directive 2026-12-03, effort unchanged).
+
+### What changed
+
+- `.claude/settings.json`: `modelSettings.claude-sonnet-5-5.autoCompactWindow: 400000`, the window the Opus audit has run with since 2026-12-02. The intel main agent compacts near 367 K. Replayed on the 2026-12-04 table (a compaction at call 88 and a 90 K restart), the same calls read 24M fewer tokens, about 2.40 USD before the summary and the re-reads. Fires below the threshold never compact (2026-12-03 peaked at 315 K), and neither do the sub-agents at today's sizes (research 340 K, verifiers 190 K). The PreCompact hook and CLAUDE.md's re-read rule carry the main agent across, and the gate catches a skipped confirmation pass or a stale clock whatever the summary kept.
+- `.claude/agents/cti-research.md` and `.claude/agents/cti-verification.md`: a re-read rule after a compaction (the brief, the slice or scope, the agent's own findings or verdict rows), because both start without CLAUDE.md.
+- `tools/findings_digest.py`: the triage view prints the first 600 characters of each item's summary and the size of the rest. `--items` still prints an item whole, summary included, for a contested item and the will-publish set. The 2026-12-04 digest drops from 94 K to 62 K characters.
+- `tools/run_record.py keys <run-id> --file F` (and `--shape`): writes `deep_dive`, `entries_dropped_by_verification`, `fetch_failures`, `bridge_uses` and `sources_changed` from one YAML file, checks every row against the gate's required keys and writes nothing on a gap. `prompts/cti-run.md` Phase 4 shows the file's shape where the step asks for it.
+- `tools/state_edit.py source-add --shape` prints a candidate record, and a new record's counters and `last_successful_fetch` default when left out.
+- `docs/operating.md` (Compaction) and `CLAUDE.md`: the Sonnet window and what to watch.
+
+### What stays
+
+The verifier loop, its double-CLEAN gate, the cumulative class sweep (decided in 4.65), the reasoning effort of every agent, and the digest's other triage fields. A compaction that loses a decision shows up in the fire's retro and its verifier iterations (a repeated finding, a re-applied declined fix): remove the Sonnet key if one does.
+
 ## 4.65 — 2026-12-04 (the first 24-hour fire on v4.64: the reader copy, the press sweep, updates that stay in their section)
 
 ### Why

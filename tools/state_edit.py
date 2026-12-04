@@ -21,7 +21,8 @@ from the file, never assumed).
         numbers, null, lists; otherwise strings); --note appends
         " | <date> <TEXT>" to the append-only `notes`.
   source-add --file record.json  append a new (candidate) record; the id must
-        be new and the record carries publisher/url/category/status/tier.
+        be new and the record carries publisher/url/category/status/tier
+        (`source-add --shape` prints the shape, counters default to 0).
   promote --run-id <run-id> [--dry-run]
         flip every candidate cited by published entries from 3 or more
         distinct runs (run_summary's `promotion_due`) to `active`, each with
@@ -201,12 +202,33 @@ def cmd_promote(args) -> int:
 REQUIRED = ("id", "publisher", "url", "category", "status", "tier", "fetch_method", "reliability")
 
 
+# A candidate record's shape (v4.66): the 2026-12-04 03:55Z fire read earlier
+# records in two calls to learn it. The counters and last_successful_fetch
+# default when left out.
+SOURCE_SHAPE = {
+    "id": "publisher-short-id", "publisher": "Publisher (host)", "category": ["vendor-psirt"],
+    "language": ["en"], "url": "https://example.org/security/", "rss_url": "https://example.org/feed",
+    "fetch_method": "rss", "reliability": "B", "tier": "standard", "status": "candidate",
+    "notes": "Added <run-id>: why it is worth reading, and how it reads (feed, extract, reader)."}
+COUNTER_DEFAULTS = {"consecutive_fetch_failures": 0, "consecutive_failures": 0,
+                    "consecutive_quiet_periods": 0}
+
+
 def cmd_source_add(args) -> int:
+    if args.shape:
+        print(json.dumps(SOURCE_SHAPE, indent=1, ensure_ascii=False))
+        return 0
+    if not args.file:
+        print("state_edit: give --file record.json (the shape: source-add --shape)", file=sys.stderr)
+        return 2
     data, style = load(SOURCES)
     rec = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    rec.setdefault("last_successful_fetch", _today())
+    for key, value in COUNTER_DEFAULTS.items():
+        rec.setdefault(key, value)
     missing = [k for k in REQUIRED if k not in rec]
     if missing:
-        print(f"state_edit: new record lacks {missing}", file=sys.stderr)
+        print(f"state_edit: new record lacks {missing} (the shape: source-add --shape)", file=sys.stderr)
         return 2
     if "name" in rec:
         print("state_edit: the canonical field is `publisher`, never `name`", file=sys.stderr)
@@ -257,7 +279,8 @@ def main(argv=None) -> int:
     p.add_argument("--note")
     p.add_argument("--date")
     p = sub.add_parser("source-add")
-    p.add_argument("--file", required=True)
+    p.add_argument("--file")
+    p.add_argument("--shape", action="store_true", help="print a candidate record's shape and exit")
     p = sub.add_parser("promote")
     p.add_argument("--run-id", required=True)
     p.add_argument("--after", type=int, default=3, help="contributing runs that earn promotion")

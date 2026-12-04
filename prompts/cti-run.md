@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.65: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.66: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
 >
@@ -575,7 +575,7 @@ Both files are canonical JSON (indent 1, ASCII escapes, trailing newline). A re-
 python3 tools/state_edit.py cve CVE-2026-1234 --title "<Vendor Product — flaw>" --source <primary URL>   # add, or bump last_seen
 python3 tools/state_edit.py cve-remove CVE-2026-9999                     # an id that resolves nowhere
 python3 tools/state_edit.py source <id> --set consecutive_quiet_periods=2 --note "<what and why>"
-python3 tools/state_edit.py source-add --file work/<run-id>/new-source.json
+python3 tools/state_edit.py source-add --file work/<run-id>/new-source.json   # its shape: source-add --shape (counters default to 0)
 python3 tools/state_edit.py check                                        # both files canonical
 ```
 
@@ -599,7 +599,20 @@ python3 tools/run_record.py fill "$RUN_ID"      # entries_published, entries_upd
 python3 tools/run_record.py restamp "$RUN_ID"   # PROVISIONAL completed/duration: Phase 6 restamps after the verifier loop
 ```
 
-Complete what only you know (the skeleton from `run_record.py init` holds every other key): `deep_dive` (entry id or null), `fetch_failures[]` (rich shape, only real unrecovered failures, each `covered_anyway: false`, `id` a registered source id or `unregistered`), `bridge_uses[]`, `sources_changed[]` and `entries_dropped_by_verification`. `sub_agents` blocks were written in Phase 1, and Phase 7 amends the publish keys. A same-minute retry updates the existing record in place. Never a second record for one fire.
+Complete what only you know (the skeleton from `run_record.py init` holds every other key): `deep_dive` (entry id or null), `fetch_failures[]` (rich shape, only real unrecovered failures, each `covered_anyway: false`, `id` a registered source id or `unregistered`), `bridge_uses[]`, `sources_changed[]` and `entries_dropped_by_verification`. Write them to `work/<run-id>/record-keys.yaml` in the shape below and run `python3 tools/run_record.py keys "$RUN_ID" --file work/<run-id>/record-keys.yaml`, which checks every row and writes nothing on a gap (v4.66: the 2026-12-04 fire spent eight calls at 410 K context reading earlier records for these shapes):
+
+```yaml
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:     # [] when none
+  - {id: unregistered, url_tried: <URL>, fetch_method: bridge:extract, status_code: 403, error_class: transport-403, attempted_methods: [bridge:url, bridge:extract], mitigation_applied: <what you read instead>, covered_anyway: false}
+bridge_uses:
+  - {id: cisa-kev, method: tools/fetch_source.py cisa-kev, outcome: <what it returned and what it fed>}
+sources_changed:
+  - {id: <source id>, change: <what changed and why>}
+```
+
+The notes stay free text under the notes heading, below the generated facts line. `sub_agents` blocks were written in Phase 1, and Phase 7 amends the publish keys. A same-minute retry updates the existing record in place. Never a second record for one fire.
 
 ---
 

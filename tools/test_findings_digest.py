@@ -75,6 +75,14 @@ def test_digest_keeps_triage_facts_and_leaves_claims_behind():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_a_long_summary_shows_its_head_and_items_prints_it_whole():
+    long = "Vendor says the flaw is exploited. " + "Detail sentence about versions and scope. " * 40
+    head = fd._head(" ".join(long.split()))
+    assert len(head) < fd.SUMMARY_HEAD + 40, len(head)
+    assert head.startswith("Vendor says the flaw is exploited.") and "chars in --items)" in head, head
+    assert fd._head("short text") == "short text"
+
+
 def test_items_prints_the_whole_record_with_its_cve_rows():
     root = _store()
     try:

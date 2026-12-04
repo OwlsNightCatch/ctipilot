@@ -548,7 +548,90 @@ def cmd_init(args) -> int:
         stamp.write_text(args.started + "\n", encoding="utf-8")
     print(f"init: wrote {path.relative_to(ROOT)} ({kind}, {fm['prompt_version']}, window {fm['window_hours']} h, "
           f"gap {fm['gap_hours']} h). The tools fill the counters, probe, sub_agents, clock, verification and "
-          "publish keys. You write deep_dive, fetch_failures, bridge_uses, sources_changed and the notes.")
+          "publish keys. You write deep_dive, fetch_failures, bridge_uses, sources_changed "
+          "(run_record.py keys --file, shape: --shape) and the notes.")
+    return 0
+
+
+# The keys only the fire knows (v4.66). The 2026-12-04 03:55Z main agent spent
+# eight calls at 405-420 K context looking up their shapes in earlier records
+# and in sources.json before it wrote them by hand.
+HAND_KEYS = ("deep_dive", "entries_dropped_by_verification", "fetch_failures", "bridge_uses",
+             "sources_changed")
+FAILURE_KEYS = ("id", "url_tried", "fetch_method", "status_code", "error_class",
+                "attempted_methods", "mitigation_applied", "covered_anyway")
+LIST_KEYS = {"fetch_failures": FAILURE_KEYS, "bridge_uses": ("id", "method", "outcome"),
+             "sources_changed": ("id", "change")}
+KEYS_SHAPE = """\
+# run_record.py keys <run-id> --file <this file>: the record keys only the fire knows.
+# A key given replaces the record's value, a key left out keeps it. Lists are whole.
+deep_dive: null                      # or the deep-dive entry id
+entries_dropped_by_verification: 0
+fetch_failures:                      # real, unrecovered failures only, else []
+  - id: unregistered                 # a sources.json id, or unregistered
+    url_tried: https://example.org/advisory/1
+    fetch_method: bridge:extract
+    status_code: 403                 # null when nothing answered
+    error_class: transport-403
+    attempted_methods: [bridge:url, bridge:extract, jina]
+    mitigation_applied: the same statement read through another outlet
+    covered_anyway: false
+bridge_uses:                         # structured recipes the fire leaned on, else []
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: one addition in the window, published as a new entry
+sources_changed:                     # every sources.json edit this fire made, else []
+  - id: example-source
+    change: "candidate added (reliability A, rss): why it is worth reading"
+"""
+
+
+def cmd_keys(args) -> int:
+    if args.shape:
+        print(KEYS_SHAPE, end="")
+        return 0
+    if not args.file or not args.run_id:
+        print("keys: give <run-id> --file F (the shape: run_record.py keys --shape)", file=sys.stderr)
+        return 2
+    try:
+        values = load_yaml(Path(args.file))
+    except Exception as exc:  # noqa: BLE001
+        print(f"keys: {args.file} does not parse: {exc}", file=sys.stderr)
+        return 2
+    if not isinstance(values, dict) or not values:
+        print(f"keys: {args.file} holds no keys (the shape: run_record.py keys --shape)", file=sys.stderr)
+        return 2
+    problems = [f"{k!r} is not a key you write (the tools fill every other key)"
+                for k in values if k not in HAND_KEYS]
+    dd = values.get("deep_dive")
+    if "deep_dive" in values and dd is not None and not (ROOT / "entries" / f"{dd}.md").exists():
+        problems.append(f"deep_dive {dd!r} names no entry file")
+    if "entries_dropped_by_verification" in values and not (
+            isinstance(values["entries_dropped_by_verification"], int)
+            and values["entries_dropped_by_verification"] >= 0):
+        problems.append("entries_dropped_by_verification is a count (0 or more)")
+    for key, need in LIST_KEYS.items():
+        if key not in values:
+            continue
+        rows = values[key]
+        if rows is None:
+            rows = values[key] = []
+        if not isinstance(rows, list):
+            problems.append(f"{key} is a list ([] when none)")
+            continue
+        for i, row in enumerate(rows):
+            missing = [k for k in need if not isinstance(row, dict) or k not in row]
+            if missing:
+                problems.append(f"{key}[{i}] lacks {', '.join(missing)}")
+    if problems:
+        for msg in problems:
+            print(f"keys: {msg}", file=sys.stderr)
+        print("keys: nothing written (the shape: run_record.py keys --shape)", file=sys.stderr)
+        return 2
+    set_keys(args.run_id, {k: values[k] for k in HAND_KEYS if k in values})
+    summary = ", ".join(f"{k} {len(v)}" if isinstance(v, list) else f"{k} {v}"
+                        for k, v in ((k, values[k]) for k in HAND_KEYS if k in values))
+    print(f"keys: wrote {summary} to {record_path(args.run_id).relative_to(ROOT)}")
     return 0
 
 
@@ -982,6 +1065,10 @@ def main(argv=None) -> int:
     p.add_argument("--merge-entities", action="store_true",
                    help="keep entities_added keys already on the record (registry keys the gate "
                         "cannot see as new, e.g. a product upserted by an earlier step)")
+    p = sub.add_parser("keys", help="write the keys only the fire knows from a YAML file (v4.66)")
+    p.add_argument("run_id", nargs="?")
+    p.add_argument("--file", help="YAML with any of: " + ", ".join(HAND_KEYS))
+    p.add_argument("--shape", action="store_true", help="print the file's shape and exit")
     p = sub.add_parser("restamp")
     p.add_argument("run_id")
     p.add_argument("--now", help="UTC ISO 8601 Z (default: the container clock)")
@@ -1021,7 +1108,7 @@ def main(argv=None) -> int:
     if args.cmd == "verification":
         return cmd_ingest(args) if args.vcmd == "ingest" else cmd_render(args)
     return {"init": cmd_init, "facts": cmd_facts, "fill": cmd_fill, "restamp": cmd_restamp,
-            "subagent": cmd_subagent, "publish": cmd_publish}[args.cmd](args)
+            "subagent": cmd_subagent, "publish": cmd_publish, "keys": cmd_keys}[args.cmd](args)
 
 
 if __name__ == "__main__":

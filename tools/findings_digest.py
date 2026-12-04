@@ -62,6 +62,23 @@ def _one(v) -> str:
     return " ".join(str(v).split())
 
 
+# The triage view shows a summary's head (v4.65). Research summaries run to a
+# median of 1,600 characters (163 items, 2026-12-01 to 12-04) and were 50 K of
+# the 2026-12-04 digest's 94 K, re-read on each of the main agent's ~150 later
+# calls. Triage decides on the title, flags, ids, primary, nexus, borderline
+# reason and the summary's opening facts. `--items` prints the item whole,
+# summary included, for a contested item and for the will-publish set.
+SUMMARY_HEAD = 600
+
+
+def _head(text: str, limit: int = SUMMARY_HEAD) -> str:
+    if len(text) <= limit:
+        return text
+    cut = text.rfind(" ", 0, limit)
+    cut = cut if cut > limit // 2 else limit
+    return f"{text[:cut].rstrip(' ,;:')} … (+{len(text) - cut} chars in --items)"
+
+
 def _list(v) -> str:
     if not v:
         return ""
@@ -102,7 +119,7 @@ def digest_item(ref: str, it: dict) -> list[str]:
     if it.get("borderline_reason"):
         out.append(f"   borderline: {_one(it['borderline_reason'])}")
     if it.get("summary"):
-        out.append(f"   summary: {_one(it['summary'])}")
+        out.append(f"   summary: {_head(_one(it['summary']))}")
     rows = len(it.get("claims") or [])
     ev = len(it.get("evidence") or [])
     out.append(f"   full record: {rows} claim row(s), {ev} evidence quote(s)"

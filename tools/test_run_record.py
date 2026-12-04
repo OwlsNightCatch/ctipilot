@@ -353,6 +353,32 @@ def test_init_writes_a_skeleton_the_other_commands_fill():
                         "--gap-hours", "1", "--model", "x", "--model-id", "y", "--force"]) == 2
 
 
+def test_keys_writes_the_fires_own_keys_from_the_shape():
+    with Sandbox() as sb:
+        before = sb.body()
+        shape = sb.work / "keys.yaml"
+        shape.write_text(rr.KEYS_SHAPE, encoding="utf-8")
+        assert rr.main(["keys", RUN, "--file", str(shape)]) == 0
+        rec = sb.load()
+        assert rec["fetch_failures"][0]["status_code"] == 403, rec["fetch_failures"]
+        assert rec["fetch_failures"][0]["attempted_methods"] == ["bridge:url", "bridge:extract", "jina"]
+        assert rec["bridge_uses"][0]["id"] == "cisa-kev" and rec["sources_changed"][0]["id"] == "example-source"
+        assert rec["deep_dive"] is None and rec["entries_dropped_by_verification"] == 0, rec
+        assert sb.body() == before, "the notes are untouched"
+        bad = sb.work / "bad.yaml"
+        bad.write_text("fetch_failures:\n  - id: x\n    url_tried: https://a\nentries_published: 4\n"
+                       "deep_dive: 2026-12-03/nope\n", encoding="utf-8")
+        assert rr.main(["keys", RUN, "--file", str(bad)]) == 2
+        assert sb.load()["fetch_failures"][0]["id"] == "unregistered", "a rejected file writes nothing"
+        empty = sb.work / "empty.yaml"
+        empty.write_text("fetch_failures: []\nbridge_uses:\n", encoding="utf-8")
+        assert rr.main(["keys", RUN, "--file", str(empty)]) == 0
+        rec = sb.load()
+        assert rec["fetch_failures"] in ([], None) and rec["bridge_uses"] in ([], None), rec
+        assert rec["sources_changed"][0]["id"] == "example-source", "a key left out is kept"
+        assert rr.main(["keys", "--shape"]) == 0
+
+
 def test_model_and_timestamp_parsers():
     assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
     m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")
