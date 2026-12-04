@@ -593,13 +593,27 @@ def test_a_busy_feed_leads_with_its_security_headlines():
     items = [it(n, f"Verkehrsunfall {n}") for n in range(14)]
     items.append(it(14, "Cyberangriff auf Gemeindeverwaltung"))
     items.append(it(15, "Datenleck bei Spital"))
-    row = ps.security_first({"state": "new", "items": items})
+    row = ps.security_first({"state": "new", "items": items}, categories=["ch-eu", "news"])
     assert [i["title"] for i in row["items"][:2]] == ["Cyberangriff auf Gemeindeverwaltung", "Datenleck bei Spital"], row
     assert row["security_first"] == 2 and len(row["items"]) == 16
     assert row["items"][2]["title"] == "Verkehrsunfall 0"
+    # v4.65: a low-yield press feed shows its security headlines and three others
+    assert row["shown"] == 5 and ps.shown_count(row) == 5, row
+    # v4.65: general press with no security word in 15 or more unseen headlines is quiet
+    plain = [it(n, f"Verkehrsunfall {n}") for n in range(15)]
+    quiet = ps.security_first({"state": "new", "items": plain}, categories=["news"])
+    assert quiet["state"] == "quiet" and quiet["quiet_press"] == 15 and "security word" in quiet["note"], quiet
+    few = {"state": "new", "items": plain[:14]}
+    assert ps.security_first(few, categories=["news"])["state"] == "new"  # under 15 the agent reads the titles
+    # an authority's feed keeps every headline: a policy step can carry no security word
+    gov = ps.security_first({"state": "new", "items": plain}, categories=["gov", "ch-eu"])
+    assert gov["state"] == "new" and "shown" not in gov
+    assert "shown" not in ps.security_first({"state": "new", "items": items}, categories=["gov", "ch-eu"])
     # under the cap, all matching already in front, or a re-saved sitemap: unchanged
     short = {"state": "new", "items": items[:12]}
     assert ps.security_first(short) is short
+    assert ps.shown_count(short) == ps.MAX_ITEMS and ps.shown_count({"bulk_rewrite": {}}) == ps.MAX_ITEMS
+    assert ps.shown_count({"bulk_rewrite": {"count": 9}}) == ps.BULK_SHOWN
     sec = {"state": "new", "items": [it(n, f"Ransomware {n}") for n in range(15)]}
     assert ps.security_first(sec) is sec
     bulk = {"state": "new", "items": items, "bulk_rewrite": {"date": "2026-12-02", "count": 16}}
@@ -608,6 +622,9 @@ def test_a_busy_feed_leads_with_its_security_headlines():
     assert ps.security_first(psirt, categories=["vendor-psirt"]) is psirt
     assert not ps._SECURITY_TITLE_RE.search("Warren Buffett was inspiratiebron")
     assert ps._SECURITY_TITLE_RE.search("Des pirates visent une commune")
+    # v4.65: the two headlines a replay of every earlier fire found an agent had needed
+    assert ps._SECURITY_TITLE_RE.search("Des données clients des TPG compromises via leur boutique en ligne")
+    assert ps._SECURITY_TITLE_RE.search("Umweltamt legt vertrauliche Dokumente ins Altpapier")
     # a seen or triaged item never moves ahead and never counts
     seen = [dict(items[14], seen_in="x")] + items[:14] + [items[15]]
     row = ps.security_first({"state": "new", "items": seen})

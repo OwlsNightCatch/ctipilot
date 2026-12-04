@@ -457,8 +457,9 @@ def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
                     continue
                 items = [i for i in ((rec.get("probe") or {}).get("items") or [])
                          if "seen_in" not in i and "triaged_in" not in i]
-                # what the slice showed: a re-saved sitemap's row shows BULK_SHOWN
-                shown = BULK_SHOWN if (rec.get("probe") or {}).get("bulk_rewrite") else MAX_ITEMS
+                # what the slice showed: a re-saved sitemap's row shows BULK_SHOWN,
+                # a low-yield press feed its security headlines and three others
+                shown = shown_count(rec.get("probe") or {})
                 for i in items[:shown]:
                     if i.get("link"):
                         out[_norm_url(i["link"])] = d.name
@@ -507,7 +508,7 @@ def probe_cover(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
                 continue
             if state == "new":
                 unseen = [i for i in pr.get("items") or [] if "seen_in" not in i and "triaged_in" not in i]
-                if sid not in attempted or len(unseen) > MAX_ITEMS:
+                if sid not in attempted or len(unseen) > shown_count(pr):
                     continue
             elif state not in ("quiet", "partial"):
                 continue
@@ -645,6 +646,16 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
 
 BULK_REWRITE_MIN = 8
 BULK_SHOWN = 3
+PRESS_QUIET_MIN = 15   # unseen general-press headlines with no security word: quiet (v4.65)
+PRESS_OTHERS_SHOWN = 3  # headlines without a security word a low-yield press feed still shows
+
+
+def shown_count(pr: dict) -> int:
+    """How many unseen items the slice shows for a probe row: what the triage
+    memory marks and the probe cover counts must be the same number."""
+    if pr.get("shown"):
+        return int(pr["shown"])
+    return BULK_SHOWN if pr.get("bulk_rewrite") else MAX_ITEMS
 
 
 def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
@@ -698,9 +709,10 @@ _SECURITY_TITLE_RE = re.compile(
     r"exploit|zero.?day|vulnerab|sicherheitsl[üu]cke|schwachstelle|faille|vulnérab|vulnerabilit|"
     r"angriff|attacke|attaque|attacco|aanval|erpress|l[öo]segeld|rançon|riscatto|gijzel|"
     r"spionage|espionn|spionaggio|datenleck|datendiebstahl|datenabfluss|datenschutz|leak|fuite|"
-    r"datalek|donn[ée]es (?:vol|personn)|dati (?:rubat|personal)|"
+    r"datalek|donn[ée]es (?:vol|personn|client)|dati (?:rubat|personal|dei clienti)|kundendaten|"
+    r"compromi|kompromitt|vertraulich|confidenti|riservat|sabot|"
     r"\bpirat|informati(?:k|que|ca)|it-(?:ausfall|st[öo]rung|panne|sicherheit|system)|systemausfall|"
-    r"panne informatique|passw|zugangsdaten|mot de passe|password|"
+    r"panne informatique|passw|zugangsdaten|mot de passe|password|informationssicherheit|meldepflicht|"
     r"ncsc|bacs|\bcert\b|\bkev\b|\bcve-",
     re.I)
 
@@ -727,13 +739,34 @@ def security_first(row: dict, shown: int | None = None, categories=()) -> dict:
     shown = shown or MAX_ITEMS
     items = row.get("items") or []
     unseen = [i for i in items if "seen_in" not in i and "triaged_in" not in i]
+    hits = [i for i in unseen if _SECURITY_TITLE_RE.search(str(i.get("title") or ""))]
+    # the quiet and trim rules are for the press only: an authority's feed
+    # (news-admin-ch carries BACS releases and the Federal Council's ordinances)
+    # keeps every headline, since a policy step can carry no security word
+    press = "news" in (categories or ()) and not {"gov", "sanctions"} & set(categories or ())
+    if press and not hits and len(unseen) >= PRESS_QUIET_MIN and row.get("state") == "new":
+        # v4.65: general press with nothing security-related in the window.
+        # A security outlet never runs 15 unseen headlines without one word
+        # of the vocabulary, and the planner's press sweep (slice.S4.md)
+        # searches the home country's press by article text, not by title.
+        # The 2026-12-04 S2 read blick-ch, nl-times and the RTS regions line
+        # by line for nothing.
+        return {**row, "state": "quiet", "quiet_press": len(unseen),
+                "note": f"none of its {len(unseen)} unseen in-window headlines carries a security word "
+                        "(general press, the press sweep in slice.S4.md covers incident coverage)"}
     if len(unseen) <= shown:
         return row
-    hits = [i for i in unseen if _SECURITY_TITLE_RE.search(str(i.get("title") or ""))]
-    if not hits or unseen[:len(hits)] == hits:
+    if not hits:
         return row
     lead = {id(i) for i in hits}
-    return {**row, "items": hits + [i for i in items if id(i) not in lead], "security_first": len(hits)}
+    out = row if unseen[:len(hits)] == hits else {
+        **row, "items": hits + [i for i in items if id(i) not in lead], "security_first": len(hits)}
+    if press and len(hits) * 4 < len(unseen):
+        # a low-yield press feed: its security headlines and three others, the
+        # rest one `--items` call away (srf-news, tagesschau and vrt-nws
+        # showed 9 to 11 unrelated headlines each on 2026-12-04)
+        out = {**out, "shown": min(shown, len(hits) + PRESS_OTHERS_SHOWN)}
+    return out
 
 
 UNDATED_SITEMAP_VIA = "pages new to a sitemap without dates"
@@ -890,7 +923,10 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                                              if i.get("link")})
                 row["via"] = ("news sitemap (publication dates)" if res.get("dated_by") == "news:publication_date"
                               else "sitemap lastmod (slug titles)")
-                row = bulk_rewrite(row, listed.get(s["id"]))
+                if res.get("dated_by") != "news:publication_date":
+                    # a news sitemap's dates are publication dates: nine on one
+                    # day are nine articles, not a re-save (csa-labs, 2026-12-04)
+                    row = bulk_rewrite(row, listed.get(s["id"]))
             probes[s["id"]] = security_first(row, categories=s.get("category") or ())
     if euvd_job is not None:
         try:
@@ -1201,7 +1237,7 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                               if pr.get("reaches_back_to") else "")
                            + (f" · the {pr['security_first']} with a security word in the title lead, "
                               "newest first within each group" if pr.get("security_first") else ""))
-                shown = BULK_SHOWN if pr.get("bulk_rewrite") else MAX_ITEMS
+                shown = shown_count(pr)
                 for i in items[:shown]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
                 if len(items) > shown:
