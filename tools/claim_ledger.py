@@ -317,8 +317,13 @@ def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
                 text = json.loads(text).get("text") or ""
             except ValueError:
                 pass
-        if mode == "html":
-            text = re.sub(r"(?is)<(script|style|nav|footer|header)\b.*?</\1>", " ", text)
+        if mode == "html" or text.lstrip()[:15].lower().startswith(("<!doctype", "<html")):
+            # v4.65: an extract that fell back to the raw page is markup too. An
+            # empty single-page-app shell strips to its title and the noscript
+            # line, under the bound below, so the reader copy behind it is used
+            # (the Acronis advisory's passages were the shell's meta tags on
+            # every pass of the 2026-12-04 fire)
+            text = re.sub(r"(?is)<(script|style|nav|footer|header|noscript)\b.*?</\1>", " ", text)
             text = re.sub(r"<[^>]+>", " ", text)
         text = re.sub(r"\s+", " ", text)
         if len(text) > 200:

@@ -139,6 +139,18 @@ def test_malformed_suggestions_are_named():
             assert needle in text, (needle, errors)
 
 
+def test_suggestions_left_in_the_body_fail_check():
+    # v4.65: the 2026-12-04 03:55Z retro appended its suggestions below the
+    # body, so digest and dispose saw none
+    with store() as root:
+        call("template", RUN)
+        path = fill(root, [])
+        path.write_text(path.read_text(encoding="utf-8") + "\nsuggestions:\n  - id: R1\n    area: gate\n",
+                        encoding="utf-8")
+        errors, _ = rt.check_file(path)
+        assert any("suggestions written in the body" in e for e in errors), errors
+
+
 def test_facts_drift_is_reported_and_refresh_clears_it():
     with store() as root:
         call("template", RUN)

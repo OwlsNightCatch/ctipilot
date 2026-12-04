@@ -550,6 +550,42 @@ def test_a_sitemap_without_dates_lists_pages_added_since_the_last_read():
     assert "probe: baseline — first read of a sitemap without dates" in slice_md, slice_md
 
 
+def test_press_sweep_keeps_the_window_and_one_line_per_article():
+    # v4.65: one OR query per language on the home country's edition, the
+    # window only, a duplicate across languages once, newest first.
+    now = datetime(2026, 12, 4, 3, 55, tzinfo=timezone.utc)
+    calls = []
+
+    def search(query, langs, days, count, country, run_id):
+        calls.append((langs, days, country, " OR " in query))
+        rows = {"de": [("Roche offenbar von Cyberattacke getroffen", "https://www.derstandard.at", "Thu, 03 Dec 2026 22:16:00 GMT"),
+                       ("Alter Hackerangriff", "https://www.nzz.ch", "Mon, 01 Dec 2026 09:00:00 GMT"),
+                       ("Roche enquête\n\nLes hackers affirment", "https://www.facebook.com", "Thu, 03 Dec 2026 09:00:00 GMT")],
+                "fr": [("Cyberattaque contre une commune vaudoise", "https://www.24heures.ch", "Thu, 03 Dec 2026 10:00:00 GMT")],
+                "it": [("Roche offenbar von Cyberattacke getroffen", "https://www.derstandard.at", "Thu, 03 Dec 2026 22:16:00 GMT"),
+                       ("Attacco informatico alla clinica Moncucco", "https://www.rsi.ch", "Thu, 03 Dec 2026 18:00:00 GMT")]}[langs]
+        return {"items": [{"title": t, "publisher": "P", "publisher_site": site, "published": pub, "lang": langs}
+                          for t, site, pub in rows], "hidden_seen": 2 if langs == "de" else 0}
+
+    def resolve(items, budget):
+        for it in items:
+            if "rsi.ch" in it["publisher_site"]:
+                it["url"] = "https://www.rsi.ch/info/ticino/moncucco"
+
+    doc = ps.press_sweep("2026-12-04T0355Z-intel", now, 26, region="switzerland", search=search, resolve=resolve)
+    assert [c[0] for c in calls] == ["de", "fr", "it"] and all(c[1] == 2 and c[2] == "CH" and c[3] for c in calls), calls
+    titles = [i["title"] for i in doc["items"]]
+    assert titles == ["Attacco informatico alla clinica Moncucco", "Cyberattaque contre une commune vaudoise",
+                      "Roche offenbar von Cyberattacke getroffen", "Roche enquête Les hackers affirment"], titles
+    # .ch outlets first, then the rest newest first, and a multi-line title is one line
+    assert doc["older"] == 1 and doc["hidden_seen"] == 2
+    text = ps.render_press(doc)
+    assert "2026-12-03 18:00Z | P | rsi.ch | it | Attacco informatico alla clinica Moncucco → https://www.rsi.ch/info/ticino/moncucco" in text, text
+    assert "2 article(s) an earlier fire's agents already saw" in text
+    assert ps.press_sweep("2026-11-29T1307Z-audit", now, 170, region="switzerland", search=search) == {}
+    assert ps.press_sweep("r", now, 26, region="atlantis", search=search) == {}
+
+
 def test_a_busy_feed_leads_with_its_security_headlines():
     # v4.64: past the slice cap the titles with a security word come first
     def it(n, title):

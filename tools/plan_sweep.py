@@ -846,10 +846,13 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     watch: dict = {}
     watcher = euvd_job = None
     euvd: dict = {}
+    press_job = None
+    press: dict = {}
     if probe:
         # v4.46: the window's critical EUVD records, read once for S1.
-        eex = ThreadPoolExecutor(max_workers=1)
+        eex = ThreadPoolExecutor(max_workers=2)
         euvd_job = eex.submit(euvd_window, now, window_hours)
+        press_job = eex.submit(press_sweep, run_id, now, window_hours)
         eex.shutdown(wait=False)
     if probe and revisions:
         # v4.40: the cited advisories are re-read alongside the feed probes.
@@ -894,6 +897,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             euvd = euvd_job.result()
         except Exception as exc:  # noqa: BLE001 — the sweep never fails on EUVD
             euvd = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+    if press_job is not None:
+        try:
+            press = press_job.result() or {}
+        except Exception as exc:  # noqa: BLE001 (the sweep never fails on the press)
+            press = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     if watcher is not None:
         try:
             watch = watcher.result()
@@ -949,6 +957,13 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         extra = revision_watch.render(watch) if d == "S1" and watch and not watch.get("error") else ""
         if d == "S1" and euvd:
             extra = render_euvd(euvd, euvd_memory) + ("\n" + extra if extra else "")
+        if d == "S4" and press and not press.get("error"):
+            extra = render_press(press)
+        if d == "S2" and press and not press.get("error"):
+            extra = ("## Home-country press sweep\nThe planner's incident-headline sweep of the home "
+                     "country's press is in `slice.S4.md` § Home-country press sweep: read it for "
+                     "public-body, authority and policy stories before your own `news-search`, and claim "
+                     "a story before you drill it.\n")
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")
     if probe:
@@ -964,6 +979,9 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                      "truncated": euvd.get("truncated"),
                      "listed": euvd_listed,
                      "earlier": len([i for i in euvd_listed if i in euvd_memory])} if euvd else None),
+           "press": ({"error": press["error"]} if press.get("error") else
+                     {"items": len(press.get("items") or []), "hidden_seen": press.get("hidden_seen", 0),
+                      "older": press.get("older", 0), "errors": press.get("errors") or {}} if press else None),
            "revisions": ({"error": watch["error"]} if watch.get("error") else
                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
                           "seeded": len(watch.get("seeded") or []),
@@ -971,6 +989,117 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     (out_dir / "probe.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
                                         encoding="utf-8")
     return doc
+
+
+# v4.65: the home country's press, swept once by the planner for S4 (and S2).
+# Google News matches every word of a query, so each language is one OR list.
+# On 2026-12-04 the Swiss incidents that carried the fire (Roche, the Ticino
+# clinics) were in no probed feed and surfaced only through S4's improvised
+# queries, after zero-result multi-word ones.
+PRESS_SWEEP = {
+    # home_region (config/org-profile.yaml) -> (Google News edition, {language: query},
+    # the home press's host suffixes, listed first)
+    "switzerland": ("CH", {
+        "de": "Cyberangriff OR Hackerangriff OR Cyberattacke OR Ransomware OR Datenleck OR Datendiebstahl",
+        "fr": 'cyberattaque OR piratage OR rançongiciel OR ransomware OR "fuite de données" OR "attaque informatique"',
+        "it": '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati"',
+    }, (".ch", ".li")),
+}
+PRESS_MAX_WINDOW_H = 72   # an intel fire's window (the audit's G agents plan their own sweeps)
+PRESS_MAX_ITEMS = 45
+
+
+def _home_region() -> str:
+    try:
+        text = (ROOT / "config" / "org-profile.yaml").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    m = re.search(r"^\s*home_region:\s*[\"']?([a-z0-9-]+)", text, re.M)
+    return m.group(1) if m else ""
+
+
+def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | None = None,
+                search=None, resolve=None) -> dict:
+    """The window's incident headlines from the home country's Google News
+    edition, one OR query per language, articles an earlier intel fire's
+    agents saw left out (news-search's own 48 h memory), out-of-window
+    articles dropped, publisher URLs resolved where the feed or news sitemap
+    has them. {} when the region has no sweep or the window is an audit's."""
+    region = region if region is not None else _home_region()
+    if region not in PRESS_SWEEP or window_hours > PRESS_MAX_WINDOW_H:
+        return {}
+    import fetch_source as fs
+    search = search or fs.news_search
+    resolve = resolve or fs.resolve_items
+    country, queries, home_hosts = PRESS_SWEEP[region]
+    days = max(1, min(3, -(-int(window_hours) // 24)))
+    since = now - timedelta(hours=window_hours + 1)
+    items: list = []
+    hidden = 0
+    errors: dict = {}
+    seen: set = set()
+    old = 0
+    for lang, query in queries.items():
+        try:
+            out = search(query, langs=lang, days=days, count=30, country=country, run_id=run_id)
+        except Exception as exc:  # noqa: BLE001 (the sweep never fails the plan)
+            errors[lang] = f"{type(exc).__name__}: {exc}"[:160]
+            continue
+        hidden += int(out.get("hidden_seen") or 0)
+        errors.update(out.get("errors") or {})
+        for it in out.get("items") or []:
+            try:
+                when = parsedate_to_datetime(str(it.get("published") or ""))
+            except (TypeError, ValueError):
+                when = None
+            if when is not None and when.tzinfo and when < since:
+                old += 1
+                continue
+            # a social post's title can run several lines: one line, bounded
+            title = " ".join(str(it.get("title") or "").split())
+            it["title"] = title if len(title) <= 220 else title[:217].rstrip() + "..."
+            key = (it["title"].lower(), it.get("publisher_site"))
+            if key in seen:
+                continue
+            seen.add(key)
+            it["_when"] = when
+            host = re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0].lower()
+            it["_home"] = host.endswith(home_hosts)
+            items.append(it)
+    # the home press first, so foreign news never pushes it past the cap
+    items.sort(key=lambda i: (i["_home"], i["_when"] or now), reverse=True)
+    items = items[:PRESS_MAX_ITEMS]
+    if items:
+        try:
+            resolve(items, 90.0)
+        except Exception:  # noqa: BLE001
+            pass
+    return {"country": country, "langs": list(queries), "days": days, "items": items,
+            "hidden_seen": hidden, "older": old, "errors": errors}
+
+
+def render_press(doc: dict) -> str:
+    lines = [f"## Home-country press sweep (run by the planner: Google News {doc['country']} edition, "
+             f"{', '.join(doc['langs'])}, the window only)",
+             "Incident and leak headlines published in the window, the home country's outlets first, newest "
+             "first within each group. Triage the titles here "
+             "instead of re-running this sweep: claim a story before you drill it, read a line's → URL, "
+             "find the others with `news-resolve \"<title>\" <host>` or `WebSearch \"<title>\" site:<host>`. "
+             "Your own `news-search` is for a named lead, a term this list lacks or a neighbour "
+             "(`--country DE|AT|FR|IT`)."]
+    if doc.get("hidden_seen"):
+        lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
+    if not doc.get("items"):
+        lines.append("No in-window article" + (" (the search failed: run it yourself)" if doc.get("errors") else "")
+                     + ".")
+    for it in doc.get("items") or []:
+        when = it["_when"].astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ") if it.get("_when") else "?"
+        host = re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0])
+        lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('lang')} | "
+                     f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else ""))
+    if doc.get("errors"):
+        lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
+    return "\n".join(lines) + "\n"
 
 
 MAX_ITEMS = 12

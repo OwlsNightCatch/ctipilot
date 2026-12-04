@@ -2528,14 +2528,27 @@ def _page_text(raw: str, mode: str) -> str | None:
     the read carries no prose to compare (an image-only or near-empty PDF).
 
     `mode` is the transport that produced `raw`: `html` (the raw page),
-    `extract` (trafilatura's markdown) or `pdf` (the bridge's `pdf --json`
-    record). Pure function: the page checks' false positives live here and
+    `extract` (trafilatura's markdown), `pdf` (the bridge's `pdf --json`
+    record), `jina` (the reader's markdown) or `url` (the raw page or, after a
+    walled direct GET, the reader's markdown). Pure function: the page checks' false positives live here and
     tools/test_check_run.py pins each one."""
     import html as _html
     import json as _json
     # The quote-bodies cache prefixes each file with "<!-- url -->"; the URL is
     # not page text (a CVE id in it would vouch for a page that never names it).
     raw = re.sub(r"\A<!-- [^\n]* -->\n", "", raw)
+    if mode == "url":
+        # `url` caches whichever transport served the page: the raw page, or
+        # the reader's markdown when the direct GET was walled
+        mode = "jina" if "Markdown Content:" in raw[:4000] else "html"
+    if mode == "jina":
+        # v4.65: the reader's rendering of a page no direct transport reads (a
+        # single-page app such as security-advisory.acronis.com). Its header's
+        # `URL Source:` line is not page text, and the `Links/Buttons:` index
+        # after the content is navigation. The title and published-time lines
+        # stay (the date checks read them).
+        raw = re.sub(r"(?m)^URL Source: .*\n?", "", raw).split("\nLinks/Buttons:", 1)[0]
+        mode = "extract"
     if mode != "pdf" and (_CHALLENGE_TITLE_RE.search(raw[:4000])
                           or _JS_SHELL_RE.search(raw[:8000])):
         return None  # a challenge wall or an empty single-page-app shell carries no prose
@@ -2602,10 +2615,26 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
     fetcher = ROOT / "tools" / "fetch_source.py"
     env = {k: v for k, v in os.environ.items() if k not in ("JINA_API_KEYS", "JINA_API_KEY")}
 
+    def _reader_copy(key: str) -> list[str]:
+        # v4.65: a reader rendering an agent already paid for (`jina <URL>`, or
+        # `url <URL>` after a walled direct GET) is read from the cache, never
+        # fetched here: the gate spends no reader credit.
+        for mode in ("jina", "url"):
+            path = cache_dir / f"{key}.{mode}.txt" if cache_dir else None
+            if path is None or not path.is_file():
+                continue
+            raw = path.read_text(encoding="utf-8", errors="replace")
+            if "Markdown Content:" not in raw[:4000]:
+                continue  # a direct read, which the html mode below covers
+            text = _page_text(raw, "jina")
+            if text:
+                return [_quote_skeleton(text)]
+        return []
+
     def _one(url: str) -> list[str]:
-        if (urlsplit(url).hostname or "").lower() in _JS_RENDERED_HOSTS or "#/" in url:
-            return []
         key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        if (urlsplit(url).hostname or "").lower() in _JS_RENDERED_HOSTS or "#/" in url:
+            return [b for b in _reader_copy(key) if len(b) >= _MIN_PAGE_SKELETON]
         out: list[str] = []
         # A PDF (joint advisories, authority reports) is read with the bridge's
         # `pdf` text extraction, never compared as raw bytes.
@@ -2636,6 +2665,7 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
             text = _page_text(text, mode) if text else None
             if text:
                 out.append(_quote_skeleton(text))
+        out += _reader_copy(key)
         # A JS redirect or consent shell ("Redirecting... click here") reads as
         # a page with no content, which would turn every check into a false
         # mismatch. Below ~100 words of text a body counts as unread.
@@ -2825,14 +2855,16 @@ def _cached_text_names_cve(url: str, run_id: str, cve: str) -> bool:
     import hashlib
     key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     pat = re.compile(r"(?<![0-9A-Za-z])" + re.escape(cve) + r"(?!\d)", re.I)
-    for mode in ("html", "extract"):
+    for mode in ("html", "extract", "jina", "url"):
         path = WORK_DIR / run_id / "quote-bodies" / f"{key}.{mode}.txt"
         try:
             body = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
         body = re.sub(r"\A<!-- [^\n]* -->\n", "", body)  # the cache header is not page text
-        if mode == "html":
+        if mode in ("jina", "url") and "Markdown Content:" in body[:4000]:
+            body = _page_text(body, "jina") or ""  # the reader's header names the URL
+        elif mode == "html" or mode == "url":
             # v4.26: only rendered content vouches for an id — not a script
             # payload, a navigation menu, a related-articles footer, an HTML
             # comment, a hidden element or a tag attribute.
@@ -3024,7 +3056,7 @@ def _cached_page_texts(url: str, run_id: str) -> list[str]:
     import hashlib
     key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     out = []
-    for mode in ("html", "extract", "pdf"):
+    for mode in _CACHE_MODES:
         path = WORK_DIR / run_id / "quote-bodies" / f"{key}.{mode}.txt"
         try:
             raw = path.read_text(encoding="utf-8", errors="replace")
@@ -3037,6 +3069,12 @@ def _cached_page_texts(url: str, run_id: str) -> list[str]:
             out.append(re.sub(r"\A<!-- [^\n]* -->\n", "", raw).lower())
         out.append(" ".join(txt.split()).lower())
     return out
+
+
+# The cached transports the page checks read (v4.65: `jina` and `url` too, so
+# a page only the reader renders is checked against what the reader read
+# instead of failing as an empty shell or being skipped as unread).
+_CACHE_MODES = ("html", "extract", "pdf", "jina", "url")
 
 
 def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:

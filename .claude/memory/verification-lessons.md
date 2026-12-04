@@ -150,3 +150,7 @@ The FortiMail entry said Fortinet's second workaround was restricting the manage
 - **Every citation link counts toward the 550-word main-analysis bound (link text is counted).** Adding a citation adds about 3 words; trim in the same edit.
 - **Public record summaries state the development, never the edit** ("the entry also gives", "the Triage line now names", "headline and summary now say"). Nine of this audit's non-internal summaries needed rewriting after verifier iteration 6.
 - **This audit's loop took 7 iterations to a confirmed CLEAN.** Iteration 5 found an F4 in this fire's own Check Point section outside its quarter sample: an audit with 27 updated entries should expect the confirmation pass to be the first full re-read.
+
+## Keep the cumulative class sweep (2026-12-04)
+
+Measured before narrowing it: across the 14 post-fix passes on disk, a "previous pass's classes only" rule would have cut about 7 claims a pass (105 of 262 class-sweep claims) but dropped 1 of the 5 findings the class sweep made (the 12-04 iteration 5 APIM citation, a claim three earlier passes had read). A missed post-fix finding turns into a CLEAN and then a full confirmation pass, which costs more than the sweep saved. Why: the loop's cost driver is the double-CLEAN gate's full passes, not post-fix scope. Measure trajectory effects, not scope size, before trimming verifier scope.

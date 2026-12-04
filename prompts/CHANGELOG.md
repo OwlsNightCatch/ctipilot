@@ -4,6 +4,33 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.65 — 2026-12-04 (the first 24-hour fire on v4.64: the reader copy, the press sweep, updates that stay in their section)
+
+### Why
+
+The 2026-12-04 03:55Z fire was the first production run of v4.62 to v4.64 and the first with a full 24-hour gap (26 h window, 86 minutes, 3 new entries and 4 updates, billed 34.58 USD, of which the verifier loop was about 13 and the main agent about 10). Its retro and the verifier notes named three defects. (1) The Acronis advisory (security-advisory.acronis.com) is a single-page app: every direct transport returns the empty `<div id="app">` shell and only the reader renders it. The gate's page checks read the html, extract and pdf copies only, so they reported the advisory's quotes as missing until the fire taught `check_run.py` that a shell is unreadable, and then they skipped the page. The verifier's passages came from the shell's meta tags on every one of six passes, so each shard re-read the reader copy by hand. (2) The Swiss incidents that carried the fire (the Roche extortion claim, the Ticino clinics) were in no probed feed. S4 found them with improvised `news-search` queries after its multi-word ones returned nothing, because Google News matches every word. (3) Three of the four updated entries sat within 30 words of the 550-word bound. Each update was written into the main analysis and then cut to fit, and the cut-and-replace wording drew findings on iterations 2, 3 and 5.
+
+### What changed
+
+- `tools/check_run.py`: the page checks also read the reader's cached copy (`jina`, and `url` where the direct GET was walled and the reader served it), cache-only, so the gate spends no reader credit. Its `URL Source:` header line and the `Links/Buttons:` index are not page text. A page on a JS-rendered host is checked against that copy where an agent read one, and skipped as before where none did. The fire's own shell detector (an empty single-page-app shell is unreadable, not a page that lacks the passage) stays.
+- `tools/claim_ledger.py`: a cached extract that fell back to the raw page is stripped of markup like the html copy, `noscript` included, so an empty app shell drops under the readable bound and the verifier's passages come from the reader copy behind it.
+- `tools/plan_sweep.py`: on an intel fire (a window of 72 hours or less) the planner runs the home country's press sweep alongside the probes: one OR-joined incident query per home-region language on the home country's Google News edition (`PRESS_SWEEP`, keyed by the profile's `home_region`, for Switzerland the CH edition in de, fr and it), the window only, articles an earlier intel fire's agents saw left out by news-search's own memory, publisher URLs resolved within 90 seconds. Home outlets (.ch, .li) list first, so foreign news never pushes them past the 45-line cap, and a multi-line social-post title is one bounded line. The headlines close `slice.S4.md`, and `slice.S2.md` points at them. A live run for a 26-hour window took 60 seconds and returned 45 in-window headlines, the Roche coverage among them. `probe.json` counts it (`press`).
+- `prompts/cti-run.md` Phase 4 § Updating an existing entry step 3: a fact that supersedes nothing goes in the record's section, not the main analysis. The analysis changes where a stated fact is superseded and where a labelled line's decision changes. A second report of the same exploitation, another authority restating the advisory or a sharper figure for the same campaign stays in the section.
+- `tools/retro.py check`: suggestions written below the body FAIL. The 03:55Z retro appended its five there and left `suggestions: []` in the frontmatter, so `digest` and `dispose` saw none and the gate passed it. The file is repaired and its suggestions decided.
+- `prompts/cti-run.md` Phase 0, `.claude/agents/cti-research.md` (news-search), `CLAUDE.md` and `docs/architecture.md`: the press sweep.
+
+Decided against, with the evidence:
+
+- A narrower post-fix class sweep (only the classes the previous pass found). On this fire iterations 2, 3 and 5 all swept the classes of iteration 1, and the class sweep grew from 21 to 69 claims. Across the 14 post-fix passes on disk the narrower rule would have saved about 7 claims a pass (105 of 262 class-sweep claims), but 1 of the 5 findings those passes made from class-sweep claims sat in a class the rule would have dropped (this fire's iteration 5 APIM citation finding). Had that pass come back CLEAN, the double-CLEAN gate would have spent a full confirmation pass, which costs more than the sweep saved. The cumulative sweep stays.
+- The retro's R3 (the revision watch tracking a page's `dateModified`). Veeam KB4948 was never in the watch: the entry citing it dates from 2026-10-29, outside the 14-day horizon, and the EUVD window brought its new CVEs to S1 anyway.
+- The retro's R2 (a claim row for every `sources[].publisher` with a person name). Person names in publisher labels are rare in the store (labels carry the publisher and an advisory id or date), and the verifier reads the labels with the entry. The one byline slip came from an extractor reading related-post cards.
+
+### What stays
+
+The double-CLEAN gate, the cumulative class sweep, the 550-word bound and the supersession sweep (every superseded statement is rewritten where it stands), news-search's 48-hour memory and the agents' own `news-search` for leads and neighbours, the shell detector the fire added, and the rule that the gate never fetches through the reader.
+
+---
+
 ## 4.64 — 2026-12-03 (the API records the probe could not read)
 
 ### Why

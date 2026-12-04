@@ -303,6 +303,12 @@ def check_file(path: Path, root: Path | None = None) -> tuple[list[str], list[st
             errors.append(f"section `## {title}` missing")
         elif not text or text == PLACEHOLDER or re.search(rf"\b{PLACEHOLDER}\b", text):
             errors.append(f"section `## {title}` is unanswered ({PLACEHOLDER} left)")
+    if re.search(r"(?m)^suggestions:|^\s*- id: R\d+\s*$", body):
+        # v4.65: the 2026-12-04 03:55Z retro appended its five suggestions
+        # below the body and left `suggestions: []` in the frontmatter, so
+        # digest and dispose saw none and the check passed it
+        errors.append("suggestions written in the body: put them in the frontmatter's `suggestions:` "
+                      "list (replace `suggestions: []`), the only place digest and dispose read")
     sugg = fm.get("suggestions")
     if sugg is None:
         errors.append("frontmatter misses `suggestions` (an empty list is an answer)")

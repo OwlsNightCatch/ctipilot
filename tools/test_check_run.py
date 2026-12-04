@@ -143,6 +143,41 @@ def test_empty_single_page_app_shell_is_unreadable():
     assert "highseverityissue" in sk(cr._page_text(page, "html"))
 
 
+def test_reader_copy_is_page_checked():
+    # v4.65: a page only the reader renders (an empty single-page-app shell to
+    # every direct transport) is checked against the reader's cached markdown.
+    # Its `URL Source:` line and the `Links/Buttons:` index are not page text.
+    import hashlib
+    url = "https://security-advisory.acronis.com/advisories/SEC-12645"
+    reader = ("Title: SEC-12645 Acronis Backup plugin\n\nURL Source: " + url + "?CVE-2026-11111\n\n"
+              "Published Time: 2026-12-02\n\nMarkdown Content:\n"
+              + "The [Acronis Backup plugin](https://example.org/x) for cPanel lets a remote user run commands. " * 12
+              + "\nLinks/Buttons:\n- [CVE-2026-22222](https://example.org/cve)\n")
+    text = cr._page_text("<!-- " + url + " -->\n" + reader, "jina")
+    assert sk("backup plugin for cpanel lets a remote user") in sk(text), text[:200]
+    assert "2026-11111" not in text and "2026-22222" not in text and "2026-12-02" in text
+    assert cr._page_text(reader, "url") == text, "a reader body cached under url reads the same"
+    tmp = Path(tempfile.mkdtemp(prefix="check-run-test-"))
+    saved = (cr.WORK_DIR, cr._CACHE_ONLY)
+    try:
+        cr.WORK_DIR, cr._CACHE_ONLY = tmp, True
+        key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        cache = tmp / "2026-12-04T0355Z-intel" / "quote-bodies"
+        cache.mkdir(parents=True)
+        (cache / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n<html><body><noscript><strong>Please enable JavaScript to continue."
+            "</strong></noscript><div id=\"app\"></div></body></html>", encoding="utf-8")
+        (cache / f"{key}.jina.txt").write_text(f"<!-- {url} -->\n" + reader, encoding="utf-8")
+        skel = cr._page_skeletons([url], "2026-12-04T0355Z-intel")[url]
+        assert len(skel) == 1 and sk("lets a remote user run commands") in skel[0], skel
+        texts = cr._cached_page_texts(url, "2026-12-04T0355Z-intel")
+        assert any("for cpanel lets a remote user" in t for t in texts), texts
+        assert not cr._cached_text_names_cve(url, "2026-12-04T0355Z-intel", "CVE-2026-11111")
+    finally:
+        cr.WORK_DIR, cr._CACHE_ONLY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_citation_cve_counts_image_only_pdf_as_unreadable():
     tmp = Path(tempfile.mkdtemp(prefix="check-run-test-"))
     saved = (cr.WORK_DIR, subprocess.run, cr.warn, cr.ok)

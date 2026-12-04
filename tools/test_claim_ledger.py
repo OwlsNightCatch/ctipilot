@@ -319,6 +319,28 @@ def test_post_fix_scope_and_shards():
         _ = _json
 
 
+def test_cache_text_skips_an_empty_app_shell_for_the_reader_copy():
+    # v4.65: an extract that fell back to an empty single-page-app shell is
+    # markup, not the page. The verifier's passages come from the reader copy.
+    import hashlib
+    import tempfile as _tf
+    url = "https://security-advisory.acronis.com/advisories/SEC-12645"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        base = root / "work" / "2026-12-04T0355Z-intel" / "quote-bodies"
+        base.mkdir(parents=True)
+        key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        (base / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n<!DOCTYPE html><html><head><title>Acronis Advisory Database - Acronis</title>"
+            "<meta name=\"description\" content=\"x\"></head><body><noscript><strong>Please enable "
+            "JavaScript to continue.</strong></noscript><div id=\"app\"></div></body></html>", encoding="utf-8")
+        (base / f"{key}.jina.txt").write_text(
+            f"<!-- {url} -->\nTitle: SEC-12645\n\nMarkdown Content:\n" + "Remote command execution in the plugin. " * 10,
+            encoding="utf-8")
+        text = cl._cache_text(url, "2026-12-04T0355Z-intel", root)
+        assert text and "Remote command execution" in text and "enable JavaScript" not in text, text
+
+
 def test_finding_class_tag_feeds_sweep():
     import tempfile as _tf
     with _tf.TemporaryDirectory() as d:
