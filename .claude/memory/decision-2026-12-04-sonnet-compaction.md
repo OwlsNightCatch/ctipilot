@@ -10,6 +10,8 @@ type: project
 
 **Evidence:** the 2026-12-04 03:55Z fire's call table (174 main-agent calls, extracted from the routine session `cse_01L6RbRTQJmLvA36Nv2XbrHw` with `list_events kinds ["assistant"]` by a sub-agent, so the raw events stayed out of the reviewing context). 75 calls ran at 400K to 568K and read 36M of the 62M cache tokens, all of them in the verifier loop and the close-out. A replay with a compaction at the first call at or above 367K (call 88) and a 90K restart reads 24M fewer tokens, about 2.40 USD before the summary and re-reads (roughly 0.50 USD). The 2026-11-29 Opus audit compacted once at 784K and finished cleanly. Smaller fires never reach the threshold (2026-12-03 main peaked at 315K, research agents at 340K, verifiers at 190K).
 
+**Key confirmed (2026-12-04):** the installed Claude Code's settings schema defines `modelSettings.<model>.autoCompactWindow` (tokens, at least 100000, or "auto"), which replaces the top-level `autoCompactWindow` for that model, keyed by the canonical model name. A routine's first fire on it is still the proof that it engages.
+
 **Safety net:** PreCompact hook (`.claude/hooks/precompact.sh`), CLAUDE.md's re-read rule for the main agent, a re-read rule in both sub-agent definitions (they start without CLAUDE.md), and the mechanical gate (a skipped confirmation pass FAILs `verification-confirmation`, a stale clock FAILs `run-clock`).
 
 **Go back when:** a compacted fire's retro or verifier iterations show a lost decision (a repeated finding, a re-applied declined fix, a re-done step). Then remove the Sonnet key and note why here.
