@@ -6,7 +6,7 @@ type: project
 
 Two questions the platform review put to the operator on 2026-12-04, both answered with the recommended option.
 
-**Legacy entries: keep them labelled only.** The 306 pending entries in `state/legacy_review.json` carry the site's "not re-verified" label and the `legacy_unverified` flag in briefbook, alerts, actions and the STIX export (v4.66 build). The six ready repair waves (05 to 10) in `work/cleanup/plan.json` are NOT started. The weekly audit keeps working the queue at its normal pace (`tools/legacy_review.py --next 20`) inside the 2026-10-19 audit budget.
+**Legacy entries: keep them labelled only.** The 306 pending entries in `state/legacy_review.json` carry the site's "not re-verified" label and the `legacy_unverified` flag in briefbook, alerts, actions and the STIX export (v4.66 build). The six ready repair waves (05 to 10) in `work/cleanup/plan.json` are NOT started. The scheduled audit takes no legacy batch (`prompts/quality-audit.md` § Secondary work, v4.21, and the 2026-10-19 audit budget), so the queue moves only when the operator directs a partial audit or launches a wave. The question put to the operator wrongly said the weekly audit re-verifies about 20 a week. The operator was told the correct premise the same day and confirmed "keep labelled only".
 
 **Watchlist: keep it empty.** `config/org-profile.yaml` stays the generic demo profile with empty watchlists, so no sweep checks named products or suppliers. General coverage of the constituency is unchanged.
 
