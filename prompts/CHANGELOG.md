@@ -19,6 +19,8 @@ The 2026-12-04 03:55Z fire billed 34.58 USD, 9.88 of it the main agent. Its call
 - `tools/state_edit.py source-add --shape` prints a candidate record, and a new record's counters and `last_successful_fetch` default when left out.
 - `docs/operating.md` (Compaction) and `CLAUDE.md`: the Sonnet window and what to watch.
 
+- `prompts/cleanup-coordinator.md` § C1 (cleanup row W7-17): a wave session takes the next free minute when `work/<RUN_ID>/` already exists on `origin/main`. Waves 03 and 05 computed the same run id on 2026-10-21, and wave 05 ended with only its claim on disk. The row waited until no wave was in flight, which held from 2026-10-22. The same commit withdrew wave 05's dead claim in `work/cleanup/plan.json`, so the wave is ready again.
+
 ### What stays
 
 The verifier loop, its double-CLEAN gate, the cumulative class sweep (decided in 4.65), the reasoning effort of every agent, and the digest's other triage fields. A compaction that loses a decision shows up in the fire's retro and its verifier iterations (a repeated finding, a re-applied declined fix): remove the Sonnet key if one does.

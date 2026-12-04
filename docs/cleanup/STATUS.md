@@ -2,7 +2,7 @@
 
 Program: [`prompts/cleanup-coordinator.md`](../../prompts/cleanup-coordinator.md). Machine-readable plan with every row's entry ids: [`work/cleanup/plan.json`](../../work/cleanup/plan.json); this file is rendered from it (`python3 work/cleanup/render_status.py`). Inventory: `python3 work/cleanup/inventory.py`. Each cleanup session takes the next wave, updates the rows it touched in plan.json, re-renders, and names the next wave below.
 
-**Next wave:** Waves 02, 03 and 04 are done. In flight: 05 (lane C). Ready now, one session each and in parallel: 06, 07, 08, 09 and 10 (kickoff lines in work/cleanup/wave-<NN>/HANDOVER.md; 09 takes lane A, freed by wave 03, and 10 takes lane B, freed by wave 04). Planned: 12 (twins and links found by waves 03 and 04; waits for 05) and 11 (W7-08, W7-17, C9 retirement), which is last. Earliest start: any time, except Saturday 18:00Z until the Sunday audit's record lands on main.
+**Next wave:** Waves 02, 03 and 04 are done. Ready now, one session each and in parallel: 05, 06, 07, 08, 09 and 10 (kickoff lines in work/cleanup/wave-<NN>/HANDOVER.md; 05 takes lane C, whose 2026-10-21T1147Z-audit claim was abandoned and withdrawn on 2026-12-04; 09 takes lane A, freed by wave 03, and 10 takes lane B, freed by wave 04). Planned: 12 (twins and links found by waves 03 and 04; waits for 05) and 11 (W7-08, C9 retirement), which is last. Earliest start: any time, except Saturday 18:00Z until the Sunday audit's record lands on main.
 
 ## Definition of done (§ Mandate)
 
@@ -20,14 +20,14 @@ After every wave: `python3 tools/check_run.py --all` ends `0 warn · 0 fail`, `p
 
 | Measure | Baseline | Now |
 |---|---|---|
-| Entries in the store | 996 | 1006 |
+| Entries in the store | 996 | 1213 |
 | Legacy queue pending | 408 | 308 |
 | 2026-10-18 out-of-week verdicts not yet applied (factual error / imprecision / clean) | 77 / 63 / 42 (182 rows, 25 on entries since folded) | 61 / 6 / 37 (wave 01 closed W1-A's 16 factual-error rows, wave 02 W1-B's 57 imprecision and W1-C's 5 clean rows) |
 | Never-verified non-legacy entries (W3) | 71 | 71 |
 | Known duplicate groups open (W4) | 4 + scan | W4-01, W4-03 to W4-05 done (wave 03); open: W4-02, W4-06 to W4-11 |
 | Registry orphans (no entry key, no relation) | 179 non-product + 4 product | 183, none a duplicate (W5-04, W5-05) |
 | check_run.py --all | 0 fail, 1 warn, 25 acknowledged | 0 fail, 0 warn, 26 acknowledged |
-| Rows done / declined / in a wave / open | 69 rows | 36 / 2 / 1 / 30 |
+| Rows done / declined / in a wave / open | 69 rows | 37 / 2 / 0 / 30 |
 
 ## Waves
 
@@ -39,13 +39,13 @@ Waves marked `ready` can start now, each in its own session and in parallel; `af
 | 02 | - | W1-B (57), W1-C (5), W1-E (34 items), W1-F (8), W1-H; inputs in work/cleanup/wave-02/ | - | done 2026-10-21T0800Z-audit: 8 verifier iterations (cap, fail-open), residual 2, 72 records on 85 entries, 18 legacy entries reviewed, 19 of 20 spawns |
 | 03 | A | W4-01, W4-03, W4-04, W4-05, W1-D (33 entries); inputs in work/cleanup/wave-03/ | - | done 2026-10-21T1149Z-audit: 23 records, 1 fold, 4 links, 6 new W4 rows; 8 verifier iterations (cap), residual 4, 17 of 20 spawns |
 | 04 | B | W2-01 (76 legacy entries) | - | done 2026-10-21T1148Z-audit: 74 records on W2-01 (68 corrections, 6 improvements), 1 fold closing W4-09, 11 new rows; 2 verifier iterations, budget cut at 20 of 20 spawns, residual 12 |
-| 05 | C | W2-02 (76 legacy entries) | - | in-flight 2026-10-21T1147Z-audit |
+| 05 | C | W2-02 (76 legacy entries) | - | ready |
 | 06 | - | W4-02, W1-D2 (10 entries), W1-I (45 worker residuals and 7 verifier advisories), W4-15 (wave 04) | 02 | ready |
 | 07 | - | W2-03 (77 legacy entries), W4-13 (wave 04) | 02 | ready |
 | 08 | - | W2-04 (76 legacy entries), W4-06 (2) | 02 | ready |
 | 09 | A | W2-05 (76 legacy entries), W4-17 (wave 04) | - | ready |
 | 10 | B | W3-01 (71), W6-05 (4 entry-scoped acknowledgments) | - | ready |
-| 11 | - | W7-08, W7-17, C9 retirement | 03, 04, 05, 06, 07, 08, 09, 10, 12 | planned |
+| 11 | - | W7-08, C9 retirement | 03, 04, 05, 06, 07, 08, 09, 10, 12 | planned |
 | 12 | - | W4-07, W4-08, W4-09, W4-10, W4-11 (twins and a missing link found by wave 03 across waves 02, 03, 04 and 05); W4-12, W4-14, W4-16, W5-08 (wave 04) | 04, 05 | planned |
 
 W5, W6 and W7 rows marked `standalone` ship as small merges of their own between waves, the moment they are green. Inputs prepared for a wave live under `work/cleanup/wave-<NN>/`.
@@ -76,7 +76,7 @@ W5, W6 and W7 rows marked `standalone` ship as small merges of their own between
 | W4-10 | W4 | 2026-05-19 'Chaotic Eclipse Windows zero-days: MiniPlasma is third PoC' is an unfolded legacy 'UPDATE (originally covered 2026-05-15)' entry on the YellowKey thread (2026-05-15, re-verified by wave 03); fold it into 2026-05-15 or link it as the distinct MiniPlasma finding (now fixed through the 2026-06-09 re-release of CVE-2020-17103, which the entry lacks). Found by wave 03 repair-5; the entry sits in W2-01 (wave 04) | 2 | 12 | open |
 | W4-11 | W4 | Fragnesia (2026-05-15, CVE-2026-46300) builds on Dirty Frag (2026-05-09): Red Hat's RHSB-2026-003 counts it in the Dirty Frag set and the Dirty Frag entry calls it tracked in its own entry, but the Fragnesia entry's references[] is empty; add 2026-05-09 Dirty Frag to it (an internal record). Found by wave 03's confirmation pass; the Fragnesia entry sat in W1-B (wave 02) | 1 | 12 | open |
 | W2-01 | W2 | Legacy queue batch 1, oldest first (2026-05-10 to 2026-05-22) | 76 | 04 | done 2026-10-21T1148Z-audit |
-| W2-02 | W2 | Legacy queue batch 2, oldest first (2026-05-22 to 2026-05-31) | 76 | 05 | in-wave 05 (2026-10-21T1147Z-audit) |
+| W2-02 | W2 | Legacy queue batch 2, oldest first (2026-05-22 to 2026-05-31) | 76 | 05 | open |
 | W2-03 | W2 | Legacy queue batch 3, oldest first (2026-05-31 to 2026-06-10) | 77 | 07 | open |
 | W2-04 | W2 | Legacy queue batch 4, oldest first (2026-06-10 to 2026-06-21) | 76 | 08 | open |
 | W2-05 | W2 | Legacy queue batch 5, oldest first (2026-06-21 to 2026-07-03) | 76 | 09 | open |
@@ -111,7 +111,7 @@ W5, W6 and W7 rows marked `standalone` ship as small merges of their own between
 | W7-14 | W7 | tools/claim_ledger.py: claims for sentences a fire edits inside earlier ## <Type> — <at> sections are not listed (the ledger takes this fire's own sections plus declared fields), so a post-fix verifier pass can miss them; list changed sentences of earlier sections against base.sha and add a test | 1 | standalone | done 2026-10-21T0800Z-audit (commit 731706f) |
 | W7-15 | W7 | tools/check_run.py page checks: a bot-challenge interstitial (drupal.org 'Client Challenge', Cloudflare, Anubis) cleared the size floor and was compared as page text; treat it as unread, with a test | 1 | standalone | done 2026-10-21T0800Z-audit (commit 1f8d69e) |
 | W7-16 | W7 | tools/entry_record.py add stops with 'frontmatter has no updates: key' on the 581 entries without one; make add insert the key itself, with a test | 1 | standalone | open |
-| W7-17 | W7 | § C1 run-id collision: waves 03 and 05 both computed 2026-10-21T1147Z-audit in the same minute; add a uniqueness check (take the next free minute when work/<RUN_ID>/ exists on origin/main) to prompts/cleanup-coordinator.md | 1 | 11 | open |
+| W7-17 | W7 | § C1 run-id collision: waves 03 and 05 both computed 2026-10-21T1147Z-audit in the same minute; add a uniqueness check (take the next free minute when work/<RUN_ID>/ exists on origin/main) to prompts/cleanup-coordinator.md | 1 | 11 | done 2026-12-04 platform review (prompts 4.66) |
 | W4-12 | W4 | Tycoon 2FA after the March 2026 takedown, 2026-05-18 (OAuth device authorization) vs 2026-05-27 (two-tier AiTM operation): check whether they are one finding; fold or link through references[]. The 2026-05-18 member was re-verified by wave 04, the 2026-05-27 one sits in W2-02 (wave 05) | 2 | 12 | open |
 | W4-13 | W4 | Datadog Security Labs on the leaked TeamPCP Shai-Hulud framework (2026-05-15) vs TeamPCP open-sourcing its Mini Shai-Hulud framework (2026-06-09): check whether the later entry is a development of the same finding; fold, link or leave. The 2026-05-15 member was re-verified by wave 04 | 2 | 07 | open |
 | W4-14 | W4 | West Pharmaceutical Services 8-K Item 1.05 (2026-05-12) and its 8-K/A confirming full operational restoration (2026-05-22): one incident, the later filing a development of it; fold 2026-05-22 into 2026-05-12 carrying its verified facts. The 2026-05-12 member was re-verified by wave 04, the 2026-05-22 one sits in W2-02 (wave 05) | 2 | 12 | open |
@@ -137,3 +137,4 @@ W5, W6 and W7 rows marked `standalone` ship as small merges of their own between
 - 2026-10-21: wave 03 (2026-10-21T1149Z-audit) done: W1-D, W4-01, W4-03, W4-04 and W4-05 closed (23 records, one fold, four links); new rows W4-06 to W4-11, W7-16, W7-17 and wave 12; wave 09 marked ready on lane A. Report docs/audits/2026-10-21-cleanup-wave-03.md.
 - 2026-10-21: wave 02 (2026-10-21T0800Z-audit) claim landed; standalone merges W7-14 (claim ledger, 731706f) and W7-15 (challenge pages, 1f8d69e); 72 records on 85 entries (W1-B, W1-C, W1-E, W1-F, W1-H), 18 legacy entries reviewed (406 to 388 pending); report docs/audits/2026-10-21-cleanup-wave-02.md.
 - 2026-10-22: wave 04 (2026-10-21T1148Z-audit) done: W2-01 closed (74 records, one fold that closes W4-09); new rows W4-12, W4-13, W4-14, W4-15, W4-16, W4-17, W5-07, W5-08, W5-09, W6-08, W7-18; notes on W4-07, W4-08 and W4-10; wave 10 marked ready on lane B. Report docs/audits/2026-10-21-cleanup-wave-04.md.
+- 2026-12-04: wave 05's claim (2026-10-21T1147Z-audit) withdrawn: the session ended without a run record or a commit, and the weekly audits carried it as an open watch item for six weeks. Wave 05 and row W2-02 are ready again. No wave ran between 2026-10-22 and 2026-12-04, and the legacy queue stands at 308 pending. W7-17 shipped in the same commit (prompts 4.66, § C1 step 1: the next free minute when work/<RUN_ID>/ exists on origin/main).

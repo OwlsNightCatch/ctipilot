@@ -1,6 +1,6 @@
 # Store Cleanup Coordinator — One-Time Program
 
-> **Prompt version:** v4.23 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** open. The program ends by retiring itself (§ C9), after which no cleanup of old entries is needed again.
+> **Prompt version:** v4.66 (tracked in `prompts/CHANGELOG.md` with the master prompts). **Status:** open. The program ends by retiring itself (§ C9), after which no cleanup of old entries is needed again.
 >
 > **How it runs:** an interactive Claude Code session started with "Read `prompts/cleanup-coordinator.md` on `main` and continue the store cleanup program." The first such session is the **coordinator**: it plans the program, runs the first wave and hands each later wave to a fresh session. Every later session reads the same file and runs the wave its kickoff names ("… and run cleanup wave <NN>."), or, with none named, the lowest-numbered wave the tracker marks `ready`. **From v4.23 waves run in parallel, one session per wave, on lanes the tracker keeps disjoint** (§ Binding rules). The repository is the shared memory: `docs/cleanup/STATUS.md` (tracker) and `work/cleanup/plan.json` (machine-readable plan) on `main`.
 
@@ -90,7 +90,7 @@ Throughout: `python3 tools/check_run.py --all` ends `0 warn · 0 fail` after eve
 
 ## C1 — Wave preflight
 
-1. Run `prompts/cti-run.md` Phase 0 step 0 verbatim (verified clock, stale-clone check) with the run-id suffix `-audit`, so `RUN_ID` looks like `2026-10-21T0912Z-audit`.
+1. Run `prompts/cti-run.md` Phase 0 step 0 verbatim (verified clock, stale-clone check) with the run-id suffix `-audit`, so `RUN_ID` looks like `2026-10-21T0912Z-audit`. Waves start side by side, so two sessions can compute the same minute (waves 03 and 05 both took `2026-10-21T1147Z-audit`, W7-17): after `git fetch origin main`, while `git ls-tree -d origin/main work/${RUN_ID}` prints anything, add one minute to the id and check again, so each wave owns its `work/` directory and run record.
 2. Sync `main`, then write `work/${RUN_ID}/base.sha` and `work/${RUN_ID}/main.started_at`.
 3. Run the claim check from `prompts/quality-audit.md` Phase 0 step 2 and the Saturday/Sunday rule above. An open claim under 48 h old that names this wave (`wave=<NN>`) → stop and report. Open claims of other waves are expected. Then confirm on the synced `main` that the tracker marks this wave `ready`, every wave in its `after` list is `done`, and `python3 work/cleanup/render_status.py --check-lanes` passes. If any of these fails, stop and report.
 4. Write `partial $STARTED wave=<NN>` to `work/${RUN_ID}/audit.claim`. In `work/cleanup/plan.json`, set the wave to `in-flight ${RUN_ID}` and each of its rows to `in-wave <NN> (${RUN_ID})`, then re-render `docs/cleanup/STATUS.md`. Commit these three files alone on `claude/cleanup-wave-<NN>-<suffix>` and push. Once the claim is on `main`, re-run the check: if another session's claim for the same wave landed first, stand down and report. Re-run the check before every spawn batch.
