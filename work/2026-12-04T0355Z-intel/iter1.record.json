@@ -1,0 +1,188 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 3,
+ "started_at": "2026-12-04T04:36:00Z",
+ "ended_at": "2026-12-04T04:44:34Z",
+ "duration_seconds": 514,
+ "verdict": "NEEDS_FIXES",
+ "truth": 10,
+ "editorial": 4,
+ "advisory": 13,
+ "claims_in_scope": 93,
+ "claims_checked": 93,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "No cited page prints 2026-12-02. The primary page (vulnerabilities/CVE-2026-93643.md) prints \"publication_date | 2026-09-25 | cna | Rapid7\", the 93646 page and the tracker root print no date, and Zimbra's ZCS 10.1.21 release notes (fix shipped) read \"Release Date: Sept 24, 2026\". The 2026-12-02 date is true for the tracker's publication commit (https://github.com/jburgess-r7/zimbra-vulnerability-tracker/commits/main, read this iteration: \"Commits on Dec 2, 2026 > Publish April and August Zimbra findings, PoCs, attack chains, and detection tools\"), but that page is not cited. Cite the commits page for the 2026-12-02 claim, and say in one clause that the CVE records (2026-09-25) and the 10.1.21 fix (2026-09-24) predate the write-ups, so the 93643 page's own date does not silently contradict the label and event_date.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: 93643 page dated 2026-09-25 (its printed publication_date), the commit-history page added as source for the 2026-12-02 publication, CVE-record date stated in one clause"
+  },
+  {
+   "code": "F4",
+   "summary": "Zimbra's own ZCS 10.1.21 release notes (https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.21, \"Release Date: Sept 24, 2026\") state fixes for both flaws by description: \"Fixed a security issue in the OnlyOffice document editing integration that could allow unauthorized file writes and remote code execution under specific conditions.\" and \"Fixed a server-side JavaScript injection vulnerability in the OnlyOffice integration that could allow an authenticated user to execute commands on the server under specific conditions.\" The vendor is therefore a second source on fix status (no CVE ids printed), and Rapid7's 93643 page itself says \"The published CVE record identifies 10.1.21 as fixed.\" Replace \"only source\" with an accurate provenance sentence and cite the release notes.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: \"only source\" replaced by provenance naming Zimbra's 10.1.21 release notes (added as source, read in the cache) and the CVE record"
+  },
+  {
+   "code": "F9",
+   "summary": "Vendor and discoverer disagree and the entry resolves it silently. Zimbra's 10.1.21 release notes list an OnlyOffice \"unauthorized file writes and remote code execution\" fix, and Rapid7's own page records \"The published CVE record identifies 10.1.21 as fixed\" before concluding \"The ownership change is therefore an incomplete mitigation; a complete fixed release is not established.\" A reader who checks cve.org or the vendor notes sees \"fixed in 10.1.21\". Add one sentence naming the vendor and CVE-record fixed claim and Rapid7's counter-evidence (10.1.22 install with a writable converter directory, zmfixperms -e restoring write access), so the no-patch status is shown as Rapid7's finding against the vendor's statement.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: body, summary, cves[].fixed and sourcing_note now show the vendor and CVE-record 10.1.21 fix against Rapid7's incomplete-fix finding, with as-of 2026-12-04"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited page is the CVE-2026-93643 record only (cna Rapid7, cna_cvss_v3_1 9.8). The second flaw's score and CNA are on vulnerabilities/CVE-2026-93646.md (\"cna | Rapid7\", \"cvss_v3_1 | 9.8\"), and \"It lists two flaws\" is the tracker root. Cite the 93646 page (and the root) for the second half of the clause.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: clause split, CVE-2026-93643 cited to its page and CVE-2026-93646 to its own page"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited 93643 page states the prerequisite for CVE-2026-93643 only (\"OnlyOffice/Document Editing and the public /zdocument proxy must be enabled\"). \"Both flaws\" needs the 93646 page, which states it for its own flaw and describes \"the bundled ZCS 10.1.20 x86-64 converter layout\", not \"OnlyOffice 7.2.1\". Cite the 93646 page for CVE-2026-93646 or limit the clause to the first flaw.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: \"Both flaws\" clause split per CVE, converter-layout details dropped"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited 93646 page gives \"ZCS 10.1.16 through 10.1.20\" and a fix in 10.1.21; the 93643 page gives \"ZCS 10.1.16 through 10.1.22\". Neither carries an open-ended \"and later\". State the bounds as the pages give them (10.1.16 through 10.1.20 for CVE-2026-93646, 10.1.16 through 10.1.22 for CVE-2026-93643 as Rapid7 lists them) and cite the 93643 page for the second range.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: bounds stated per CVE as the pages give them (10.1.16 through 10.1.20 and through 10.1.22)"
+  },
+  {
+   "code": "F18",
+   "summary": "Rapid7 gives the docbuilder block as the alternative \"Where that is not immediately possible\" to installing 10.1.21, and its page says \"ZCS 10.1.21 adds an explicit case-insensitive proxy block before the catch-all OnlyOffice route. ZCS 10.1.22 retains the same proxy configuration.\" After the install the block already exists, and it covers the docbuilder route of the fixed CVE-2026-93646, not the downloadas route of the open CVE-2026-93643. Keep the install plus the non-writable-tree check after zmfixperms -e (the control that matters for the open flaw) and drop the redundant docbuilder block, or make it conditional on pre-10.1.21 servers.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: docbuilder block dropped from the action, kept in the takeaway for servers below 10.1.21; the action keeps the install and the non-writable tree"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited pages support sharper hunt specifics that dropped out: the planted file is a previously absent libpthread.so.0 beside x2t in /opt/zimbra/onlyoffice/documentserver/server/FileConverter/bin (\"origin libpthread.so.0: absent\" in stock), the write request is POST /zdocument/<server-id>/downloadas/...?cmd=<JSON> with savetype 3 and path traversal in the format field, and the docbuilder call is POST /zdocument/<server-id>/docbuilder?token=. Add the stock-absent library check and the request-shape discriminators (legitimate system library name and standard paths, so behaviour not IOCs).",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: Detection names the stock-absent library beside the converter and the two request routes, from the cited pages"
+  },
+  {
+   "code": "F11",
+   "summary": "The fix status is read from a living page (the commits page shows edits on 2026-12-02 and 2026-12-03 and the main page says \"Entries are updated as CVE assignments, affected-version information and fixes become available\"). A status that can change reads \"as of <date>\"; add \"as of 2026-12-04\" to the summary and the body clause.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: as of 2026-12-04 in summary, cves[].fixed and body"
+  },
+  {
+   "code": "F3",
+   "summary": "The clause terminating in the JetBrains citation carries watchTowr's exploitation report, which the JetBrains page does not state (it says \"At the time of publishing this advisory, we are not aware of any active exploitation of this vulnerability.\"). The relative clause \"which ... can install automatically\" also attaches to \"exploitation attempts\" instead of the plugin. Move the watchTowr clause into its own sentence cited to the watchTowr page and restore the JetBrains clause so \"which\" refers to the security patch.",
+   "entry": "2026-12-02/jetbrains-teamcity-on-premises-cve-2026-136858",
+   "remediation_applied": "TeamCity: watchTowr clause split into its own cited sentence, JetBrains clause restored"
+  },
+  {
+   "code": "F16",
+   "summary": "After this update the entry is a default-configuration, unauthenticated takeover of build agents on a widely deployed CI/CD server, all versions affected, with a fix and plugin available, and watchTowr's page labels it \"Exploited in the wild: Yes\" with \"December 3, 2026: watchTowr observed exploitation attempts via Attacker Eye\". The high bar asks for plausible exposure and a decision within 7 days beyond the regular cycle, not evidenced Swiss deployment; an exploited pre-auth flaw on a widely deployed supply-chain tool clears it. Raise to high (or justify notable against the bar, since the exploitation signal is a single vendor's honeypot).",
+   "entry": "2026-12-02/jetbrains-teamcity-on-premises-cve-2026-136858",
+   "remediation_applied": "TeamCity: priority raised to high (exploited pre-auth takeover of a widely deployed CI/CD server), run-record note updated, priority added to the record's fields"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) watchTowr's page lists several preconditions (\"must be reachable by the attacker over HTTP(S)\", \"needs no TeamCity user account\", \"needs to successfully guess a valid agent ID, such as 1\") and uses \"only\" for network access (\"needs only network access to the server over HTTP(S) and no user account\"). \"requiring only that the attacker guess a valid agent ID\" is not the page's wording; say \"needs network reach and a guessed valid agent ID, no account\".",
+   "entry": "2026-12-02/jetbrains-teamcity-on-premises-cve-2026-136858",
+   "remediation_applied": "TeamCity: record summary says network reach and a guessed valid agent ID, no account"
+  },
+  {
+   "code": "F11",
+   "summary": "Second sentence of the reader-facing record summary narrates the entry's own metadata (\"The entry now carries ...\") instead of stating a finding; the Detection line with the log check was already in the entry before this update. Drop the sentence or replace it with the action change (the log search and credential rotation now sit in the action).",
+   "entry": "2026-12-02/jetbrains-teamcity-on-premises-cve-2026-136858",
+   "remediation_applied": "TeamCity: narration sentence replaced by the priority and action change"
+  },
+  {
+   "code": "F10",
+   "summary": "(low confidence) The Acquia Cloud Platform incident (status page https://status.acquia.com/incidents/8kf9kzhr6p21, customer-actions page revised 2026-12-03, Risky Bulletin pickup 2026-12-04) has the vendor telling every Drupal customer to treat environment-stored credentials as at risk and rotate them, which is a supplier-compromise decision for any Swiss administration running Drupal on Acquia; the drop rests on no evidenced customer link rather than on a plausibility test. Reconsider as an entry; suggested query: \"Acquia Cloud Platform security incident customer actions rotate credentials Drupal Switzerland\".",
+   "entry": "run-record",
+   "remediation_applied": "Declined: Acquia Cloud Platform: no Swiss or European customer link is established, PD-11 resolves relevance doubt toward drop; the borderline-drop line keeps the reopen condition (a Swiss Acquia customer)"
+  },
+  {
+   "code": "F3",
+   "summary": "Microsoft's record conditions rotation on exposure: 'review the Azure Service Health notification ... for exposure criteria ... For exposed instances, rotate credentials and secrets stored in APIM'. Only NSM tells every APIM user 'må rullere alle tokens og secrets'. The headline gives the unconditional 'every' to Microsoft too. Reword, e.g. 'NSM: rotate every token and secret; Microsoft: rotate on exposed instances', cited to https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934 and the NSM page.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: headline says NSM tells everyone to rotate and Microsoft tells exposed instances"
+  },
+  {
+   "code": "F3",
+   "summary": "MSRC page: 'Customers using Azure API Management Classic Developer, Basic, Standard, or Premium should review the Azure Service Health notification ... for exposure criteria and immediate recommended actions. For exposed instances, rotate credentials and secrets stored in APIM, and rotate secrets stored in Azure Key Vault that are referenced by APIM.' The summary drops the 'exposed instances' bound (the body's Update section keeps it: 'tells exposed customers to rotate'). Say Microsoft tells customers with exposed instances to rotate.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: summary says customers with exposed instances"
+  },
+  {
+   "code": "F3",
+   "summary": "The update record's summary states an unconditional 'must rotate' for customers; the MSRC page says 'For exposed instances, rotate credentials and secrets stored in APIM' and sends customers to the notification for exposure criteria, and the Update section itself says 'tells exposed customers'. The summary says more than the section (check 10d). Add the exposed-instance bound.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: record summary carries the exposed-instance bound"
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) The entry binds CVE-2026-139934 to the NSM-reported attacks on Equinor and Skagerak Energi, but no cited page states that link. The MSRC record (https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934) says only 'Incorrect authorization in Azure API Management allows an unauthorized attacker to elevate privileges over a network ... Exploited: Yes' and never mentions NSM, Norway or the energy firms; NSM, SecurityWeek, Equinor and Skagerak print no CVE id. The match rests on Classic scope and the 2026-11-19 remediation date, an inference. State it as such in the body (for example: 'the record matches the NSM-reported exposure by tier scope and the 2026-11-19 remediation date; it does not name the Norwegian victims') or keep the title to what Microsoft's page states.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: update section says the record does not name NSM or the victims and the link rests on tier scope and the remediation date"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The update added cves[].fixed 'platform remediated by Microsoft on 2026-11-19, no update to install' from the MSRC page ('Why is there no downloadable security update? Microsoft remediated the platform issue on November 19, 2026'), while the Exposure line (NSM, https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management: 'Lavere nummere, forsatt sårbar') still tells readers to check the RuntimeVersion patch threshold, and the Defender takeaway still opens 'patching is not the end'. The entry never reconciles customer-side patch state with a platform-side fix. Add a sentence saying how the two readings fit (or that Microsoft's page does not mention the runtime check).",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: update section says Microsoft's record mentions no RuntimeVersion check and describes a platform-side fix"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Acronis: 'Exploitation of this vulnerability has been detected in the wild in limited, targeted attacks against Acronis Backup plugin for cPanel & WHM deployments.' It does not say the Plesk extension is exploited, and the entry's own body says the advisory does not say 'whether the Plesk extension is exploited'. The headline (and the title's 'improper authorization exploited') reads as covering both products. Name the exploited product ('the cPanel & WHM plugin is exploited') or say the Plesk extension is affected.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "Acronis: title and headline name the cPanel & WHM plugin as exploited and the Plesk extension as also affected"
+  },
+  {
+   "code": "F11",
+   "summary": "A status that can change (Acronis: 'If you are on version 1.9.4: we are currently preparing a fixed build') appears in the summary, cves[].fixed and the Fixes paragraph with no 'as of 2026-12-03' (the date the advisory was read is the only anchor). Write 'as of 2026-12-03, Acronis had no fixed build for 1.9.4'.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "Acronis: as of 2026-12-04 on the 1.9.4 no-fixed-build statement in summary, cves[].fixed and body"
+  },
+  {
+   "code": "F11",
+   "summary": "The update record's summary ends on composition narration (what the entry now carries, and a 'shortened action' the section never mentions). The changelog summary should state only what the section states.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: record summary trimmed to what the section states"
+  },
+  {
+   "code": "F3",
+   "summary": "The paragraph is dated 'as read on 2026-12-03', but the RHEL 6 'not affected' clause comes from the 2026-12-04 re-read (the Correction section says 'now lists', the record summary says 're-read on 2026-12-04, lists RHEL 6 as not affected, where the entry described it as affected'). Red Hat's JSON (package_state: Red Hat Enterprise Linux 6, fix_state 'Not affected') is a living page, so the clause about its current state must name the day it was read. Fix: state 'as read on 2026-12-04' for the Red Hat record (and keep 2026-12-03 only for the sources not re-read, such as Ubuntu and Debian), or split the RHEL 6 and OpenShift clause out with its own read date.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "NFS2ROOT: the paragraph names the 2026-12-04 re-read of Red Hat's record"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) 'redeems it' has the code as its antecedent. Huntress says the victim's approval hands tokens over and 'The threat actor immediately redeemed that token, targeting the device registration service' (and 'handing access and refresh tokens to the threat actor'). The code is not redeemed at the device registration service. Fix: 'redeems the resulting token against the device registration service'.",
+   "entry": "2026-11-05/vaud-m365-device-code-phishing-campaign-romandie",
+   "remediation_applied": "Vaud: body says the operator redeems the resulting token"
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) The sentence chains the Vaud campaign's lure to Huntress's registered-device step with 'operators'. Huntress describes a separate November campaign (305 organisations, Adobe-protected NDA lure, sign-ins mostly from US and UK broadband) and names no Swiss victim; neither the canton nor BACS reports any device registration. The body and sourcing_note say so, the frontmatter summary does not. Fix: attribute the step to Huntress's own campaign ('Huntress reports from a separate November campaign at 305 organisations that operators register...') so the summary does not imply Swiss victims had devices registered.",
+   "entry": "2026-11-05/vaud-m365-device-code-phishing-campaign-romandie",
+   "remediation_applied": "Vaud: summary attributes the registered-device step to Huntress's separate campaign"
+  },
+  {
+   "code": "F11",
+   "summary": "The last sentence of the update record's summary narrates the edit (the entry, 'a second action' is the actions[] field) instead of stating the finding; the section states no such thing (check 10d, 18). Fix: end the summary after the Primary Refresh Token sentence, or state the delta itself (e.g. the hunt: audit-log registrations with the stale ROADtools build and no hardware identifiers).",
+   "entry": "2026-11-05/vaud-m365-device-code-phishing-campaign-romandie",
+   "remediation_applied": "Vaud: record summary states the finding, not the edit"
+  },
+  {
+   "code": "F11",
+   "summary": "Title ('no update yet'), headline ('exploited with no update') and summary ('has no security update yet') state a status that can change without an as-of date. The advisory, read 2026-12-04, still prints Revision 1.0, Last Updated 2026-12-02 and 'Security updates are in development'. Fix: add 'as of 2026-12-04 the advisory is still revision 1.0 with no fixed release' once in the body or summary.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel: as of 2026-12-04 still revision 1.0, no security update, in summary and body"
+  }
+ ],
+ "subagent_tokens": 405926,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 0,
+  "bridge_fetches": 25
+ }
+}

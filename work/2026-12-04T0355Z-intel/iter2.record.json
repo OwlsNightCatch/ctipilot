@@ -1,0 +1,116 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 3,
+ "started_at": "2026-12-04T04:48:39Z",
+ "ended_at": "2026-12-04T04:56:38Z",
+ "duration_seconds": 479,
+ "verdict": "NEEDS_FIXES",
+ "truth": 5,
+ "editorial": 2,
+ "advisory": 8,
+ "claims_in_scope": 97,
+ "claims_checked": 97,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F13",
+   "summary": "Zimbra's 10.1.21 release notes carry no CVE id: they say \"Fixed a security issue in the OnlyOffice document editing integration that could allow unauthorized file writes and remote code execution under specific conditions\" and a separate \"server-side JavaScript injection\" line, and the entry's own sourcing_note says they \"list OnlyOffice fixes without CVE ids\". No cited page ties either line to CVE-2026-93643 (the 93643 page cites only \"The published CVE record identifies 10.1.21 as fixed\"). The summary therefore states a Zimbra naming of 10.1.21 as the fix for CVE-2026-93643 that no page makes. Say \"the CVE record names 10.1.21 as the fix and Zimbra's 10.1.21 release notes list an unnumbered OnlyOffice file-write and RCE fix\".",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: summary says the CVE record names 10.1.21 and Zimbra's release notes list an unnumbered OnlyOffice fix"
+  },
+  {
+   "code": "F13",
+   "summary": "Same link as the summary: Zimbra's release notes (https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.21) name no CVE id, so they do not \"name 10.1.21\" as the fix for CVE-2026-93643; only the CVE record does, as relayed by the Rapid7 page. Reword to the CVE record alone, or to \"Zimbra's release notes list an unnumbered OnlyOffice fix\".",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: cves[].fixed reworded the same way"
+  },
+  {
+   "code": "F3",
+   "summary": "The CVE-2026-93643 page hedges both halves. It says 10.1.21 \"normally makes the demonstrated `$ORIGIN` library destination non-writable by `zimbra`\" (the tracker row says \"10.1.21 normally blocks the loader write\"), and the 10.1.22 result is \"Both public-document-to-root operators also succeeded on a vendor-upgraded 10.1.22 installation where the converter directory remained writable\", which names the root-chain operators, not this flaw's exploits. The entry drops \"normally\" and turns the operators into \"its exploits\". Restore \"normally\" and name Rapid7's two public-document-to-root operators.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: \"normally\" restored and Rapid7's two public-document-to-root operators named, \"remained writable\" as the page words it"
+  },
+  {
+   "code": "F14",
+   "summary": "The tracker lists a third flaw in the same service. https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93644.md (CVSS 5.3, \"fixed_versions | No public fix\", ZCS 10.1.16 through 10.1.22) says \"Zimbra exposes OnlyOffice's `/downloadas` conversion handler through public HTTPS\" and \"OnlyOffice/Document Editing and the public `/zdocument` proxy must be enabled\", using the same editor-token routes. Neither cited page says only two flaws sit there. Say \"Two critical flaws\" (or \"the two 9.8-rated flaws\") and either mention CVE-2026-93644 as an unfixed sibling or leave the count out; the summary's \"lists two OnlyOffice document-service flaws\" needs the same bound.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: \"Two 9.8-rated flaws\" in body and \"two 9.8-rated\" in summary"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited CVE-2026-93646 page carries two supported specifics that dropped out: \"The editor tokens used by both routes have no expiry claim\" and, in the same sentence block as the quoted advice, \"If Document Editing is disabled, also verify that previously issued editor tokens can no longer reach the document-service handlers.\" The entry gates Exposure on Document Editing being enabled and quotes only the first half of Rapid7's operator advice, so a defender can read \"disable Document Editing\" as closing the exposure. Add the token-lifetime point and the verification step to the Defender takeaway (https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93646.md).",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: takeaway adds the no-expiry editor tokens and the verification step for a disabled Document Editing"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states two things the 2026-12-04T04:26:50Z section does not: \"no account\" (the section mentions only the guessed agent ID) and the priority and action change, which narrates the entry's own metadata. The iteration-1 fix swapped one metadata sentence for another. Trim the record summary to the exploitation observation and the JetBrains contrast, or add the account point to the section; leave priority and action edits out.",
+   "entry": "2026-12-02/jetbrains-teamcity-on-premises-cve-2026-136858",
+   "remediation_applied": "TeamCity: record summary trimmed to the exploitation observation, the agent-ID prerequisite and the JetBrains contrast"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The CVE-2026-93646 page describes planting \"a previously absent `libpthread.so.0` beside OnlyOffice's `x2t` converter\" that is loaded through the converter's library search path, a clearly described loader-hijack behaviour with no id. T1574.006 (Dynamic Linker Hijacking, resolved with attack_data.py) may fit; the mapping of an $ORIGIN search-path plant to it is arguable.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Declined: Zimbra T1574.006: the library plant through the converter's $ORIGIN search path is arguable as dynamic-linker hijacking and no source names it; T1190 stays (low confidence advisory)"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The 93643 page says \"The published CVE record identifies 10.1.21 as fixed\" and concludes \"a complete fixed release is not established\"; it never says Rapid7 disputes the record, and the page lists Rapid7 as the record's CNA (cna | Rapid7). \"Disputes\" is the entry's characterisation. \"Which Rapid7's tracker does not confirm as complete\" would carry the page's words.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: \"which Rapid7's tracker does not confirm as complete\" replaces \"disputes\""
+  },
+  {
+   "code": "F7",
+   "summary": "(low confidence) Check 10a asks whether the 2026-12-04 section is the same finding. The entry's own words call the Huntress material a separate campaign with no Swiss victim named, and Huntress says it has not tied the operations to a named actor, so it may belong as a distinct entry or a references[] link rather than an update that re-floats the Swiss Vaud entry at priority high. The section is labelled correctly and the delta (rogue device registration, PRT persistence, hunt recipe) is real and cited, so this is advisory only.",
+   "entry": "2026-11-05/vaud-m365-device-code-phishing-campaign-romandie",
+   "remediation_applied": "Declined: Vaud: the registered-device step is the missing post-takeover action of the entry's own campaign class and the entry already lists the earlier Huntress entry in references[]; kept as an update (low confidence advisory)"
+  },
+  {
+   "code": "F3",
+   "summary": "The Equinor page's metadata prints date_published 2026-11-17 (JSON-LD datePublished) and date_modified 2026-11-20, and the page body opens 'Original news item, 17 November 2026, 18.55 CET'. The label and sources[].date carry the revision date 2026-11-20, three days off the publication date; the old sourcing_note sentence that explained this ('its citation carries the last update date') was deleted in this update, so it is now unexplained. The clause already names 2026-11-20 in prose as the stop update, so relabel the citation and sources[].date 2026-11-17.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: Equinor citation and sources[].date relabelled 2026-11-17, the page's publication date"
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) The sentence compares the Microsoft record with what NSM reported, but cites only the Microsoft page. NSM's page (https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management) never says 'Classic' and gives no remediation date: it says 'Nå skal sårbarheten være lukket' and that 'V2 eller Consumption tier ... er ikke sårbar'. The Classic scope and the 2026-11-18/19 dates come from SecurityWeek's quotation of Microsoft's customer notice. Reword so each basis carries its source, for example: it fits the exposure NSM reported (secrets and named values in APIM, v2 and Consumption not vulnerable) and the 2026-11-19 closure Microsoft's notice gave SecurityWeek, with the NSM and SecurityWeek citations attached.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: update section gives each basis its source (NSM for the exposure, SecurityWeek for the 2026-11-19 closure)"
+  },
+  {
+   "code": "F9",
+   "summary": "Supersession (check 10h): the new state says Microsoft tells only customers with exposed Classic instances to rotate ('For exposed instances, rotate credentials and secrets stored in APIM'; 'Azure API Management v2 and Consumption tiers are not affected', MSRC record), and the headline and actions[0] were narrowed to Classic and to exposure, but the takeaway still says 'every APIM instance' lost its secrets. The body also says v2 tiers are not affected. Scope the line to Classic instances and name the Microsoft exposure condition beside NSM's blanket rotation advice, with the MSRC citation.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: takeaway scoped to Classic instances beside NSM's blanket advice, with the Microsoft citation; one sentence cut from Detection for the word bound"
+  },
+  {
+   "code": "F11",
+   "summary": "Delta 27 only half applied: the summary and body now carry 'as of 2026-12-04 ... still revision 1.0', but the title ('no update yet') and headline ('exploited with no update') still state a status that can change with no as-of date. The advisory page read fresh on 2026-12-04 still prints Revision 1.0, Last Updated 2026-12-02, so the text is true today; advisory only. Optional fix: 'no update as of 2026-12-04' in the title, or drop 'no update yet' from title and headline.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel: title and headline say no update as of 2026-12-04"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Mitel's advisory addresses all customers with the affected systems, with untrusted-network exposure as the priority: 'Partners and customers with MiCollab and MiVB SVI systems, particularly for systems accessible from untrusted networks, should apply the available mitigations to reduce exposure to exploitation without delay'. The takeaway narrows this to systems reachable from untrusted networks only, while the Exposure line says 'above all', which keeps the others in. Phrase it as every affected system, those reachable from untrusted networks first.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel: takeaway says every affected system, those reachable from untrusted networks first"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Same narrowing as the takeaway: the Mitel page says 'Partners and customers with MiCollab and MiVB SVI systems, particularly for systems accessible from untrusted networks, should apply the available mitigations', so 'particularly' prioritises rather than limits. Reword to every affected system, starting with those reachable from untrusted networks.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel: action says the same"
+  }
+ ],
+ "subagent_tokens": 420328,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 1,
+  "bridge_fetches": 27
+ }
+}

@@ -1,0 +1,10 @@
+# Spawn brief — S4 (Incidents & disclosures)
+
+1. **Run:** 2026-12-04T0355Z-intel · today is 2026-12-04, now 2026-12-04T03:55Z (UTC, clock verified against network date) · `window_hours` = 26 (gap 24 h; developing_window_hours = 72).
+2. **Domain:** S4 — Incidents & disclosures. Slice: `work/2026-12-04T0355Z-intel/slice.S4.md` (records with tier, lookback, recipe notes and the probe's unseen in-window items).
+3. **Dedup:** `work/2026-12-04T0355Z-intel/prior_coverage_brief.research.md` (read before fetching) and `python3 tools/coverage_lookup.py check 2026-12-04T0355Z-intel <CVE|name|URL> …` for any candidate; entity names through `python3 tools/coverage_lookup.py entity "<name>"`.
+4. **Ledgers:** `work/2026-12-04T0355Z-intel/url-liveness.tsv` (WebFetch reads only), `work/2026-12-04T0355Z-intel/claimed.tsv` via `python3 tools/claim.py 2026-12-04T0355Z-intel S4 …`. Body cache on through `fetch_source.py --run 2026-12-04T0355Z-intel`. Close with `python3 tools/findings_close.py 2026-12-04T0355Z-intel S4`.
+5. **Watchlist tasking:** suppliers (the profile configures no supplier watchlist: the sweep is a no-op, send the line anyway).
+6. **Extras for this fire:**
+- Open backlog row: AIM Consulting SA (Ticino managed-service provider, Canobbio) listed by the Aurora extortion group on 2026-11-26, held until 2026-12-12 awaiting a victim confirmation or public-body client confirmation. Run `python3 tools/fetch_source.py --run 2026-12-04T0355Z-intel ransomware-live search "AIM Consulting"` and one news-search (it, de, fr); report whether a victim statement, a named public-body client or a cantonal/BACS statement exists now.
+- Re-checks (reopen conditions): Swiss wastewater plant (20 Minuten 2026-12-03; reopen on stated access vector/technique/actor); n0n extortion brand and Italian Ministry of Culture (reopen on Swiss/DACH public-body victim); Ionos Public Cloud access (reopen on Swiss/public-body customer or data statement); Flemish TWS/BabidiGhost delta (reopen on Swiss victim).

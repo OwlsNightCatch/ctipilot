@@ -2503,7 +2503,10 @@ _JS_RENDERED_HOSTS = {"wid.cert-bund.de", "advisories.ncsc.nl", "msrc.microsoft.
                       "euvd.enisa.europa.eu", "git.kernel.org", "lore.kernel.org",
                       # Salesforce support portals: 600 to 740 K of markup and no
                       # text to every transport, WebFetch included (2026-12-02).
-                      "my.f5.com", "supportportal.juniper.net"}
+                      "my.f5.com", "supportportal.juniper.net",
+                      # Vue single-page app: every transport but the reader returns the
+                      # empty `<div id="app">` shell (2026-12-04, SEC-12645).
+                      "security-advisory.acronis.com"}
 
 
 # Bot-challenge interstitials served in place of the cited page. They clear the
@@ -2513,6 +2516,11 @@ _JS_RENDERED_HOSTS = {"wid.cert-bund.de", "advisories.ncsc.nl", "msrc.microsoft.
 _CHALLENGE_TITLE_RE = re.compile(
     r"<title>\s*(?:Client Challenge|Just a moment\.\.\.|Attention Required! \| Cloudflare"
     r"|Making sure you(?:'|&#39;|\u2019)re not a bot!?)\s*</title>", re.I)
+
+
+_JS_SHELL_RE = re.compile(
+    r'<noscript>\s*<strong>\s*Please enable JavaScript to continue\.?\s*</strong>\s*</noscript>'
+    r'\s*<div id="app">\s*</div>', re.I)
 
 
 def _page_text(raw: str, mode: str) -> str | None:
@@ -2528,8 +2536,9 @@ def _page_text(raw: str, mode: str) -> str | None:
     # The quote-bodies cache prefixes each file with "<!-- url -->"; the URL is
     # not page text (a CVE id in it would vouch for a page that never names it).
     raw = re.sub(r"\A<!-- [^\n]* -->\n", "", raw)
-    if mode != "pdf" and _CHALLENGE_TITLE_RE.search(raw[:4000]):
-        return None
+    if mode != "pdf" and (_CHALLENGE_TITLE_RE.search(raw[:4000])
+                          or _JS_SHELL_RE.search(raw[:8000])):
+        return None  # a challenge wall or an empty single-page-app shell carries no prose
     if mode == "pdf":
         try:
             rec = _json.loads(raw)

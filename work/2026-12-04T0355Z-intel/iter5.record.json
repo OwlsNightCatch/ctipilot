@@ -1,0 +1,38 @@
+{
+ "n": 5,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 3,
+ "started_at": "2026-12-04T05:13:32Z",
+ "ended_at": "2026-12-04T05:19:12Z",
+ "duration_seconds": 340,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 1,
+ "advisory": 0,
+ "claims_in_scope": 94,
+ "claims_checked": 94,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F8",
+   "summary": "Detection presents the planted libpthread.so.0 as the artefact to find but drops what the already cited pages say about it. The CVE-2026-93646 page: \"They remove the planted library and temporary command-output files. ... the generated task/result cache remains until normal OnlyOffice expiry\"; the CVE-2026-93643 page: \"The generated conversion key's cache, including the returned output, is left for OnlyOffice's normal expiry. Removing the planted library does not remove that cache.\" (Rapid7's investigation guide, detections/document_service.md, which I fetched, says the same: \"Absence of the library therefore does not rule out previous execution.\") A responder who checks the converter directory after the fact and finds no library would read the host as clean. Fix: add one cited clause that the public PoCs delete the library after running, so an absent file proves nothing, and name the evidence that remains: the request-log hits and the conversion cache beneath /opt/zimbra/onlyoffice/documentserver/App_Data/cache (the path is in the CVE-2026-93643 page package diff).",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: Detection says Rapid7's command PoCs remove the planted library afterwards, so an absent file proves nothing, and the generated conversion cache remains until OnlyOffice's normal expiry (cited to the CVE-2026-93643 page); the redundant exposure sentence and the uncited look-in clause were cut for the word bound"
+  },
+  {
+   "code": "F3",
+   "summary": "The only citation ending this clause is the MSRC record, read fresh this iteration: it carries the Microsoft half (\"For exposed instances, rotate credentials and secrets stored in APIM\"; \"Azure API Management v2 and Consumption tiers are not affected\") but never mentions NSM or treating all APIM secrets as lost. The NSM half (\"Alle som har Azure API Manager må ta utgangspunkt i at deres secrets og named values er på avveie\") is on the NSM page; the entry itself renders it \"exposed\" in the paragraph above and \"compromised\" in the evidence, so \"lost\" is also a third wording. Fix: cite the NSM page after the NSM clause (\"NSM says to treat every APIM instance's secrets and named values as exposed ([NSM, 2026-11-20](https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management))\") and keep the MSRC citation on the Microsoft clause.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "APIM: the takeaway cites NSM after the NSM clause (\"exposed\", the entry's wording above) and Microsoft after the Microsoft clause; the Norwegian contact-NSM clause was cut for the word bound"
+  }
+ ],
+ "subagent_tokens": 413656,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 0,
+  "bridge_fetches": 38
+ }
+}

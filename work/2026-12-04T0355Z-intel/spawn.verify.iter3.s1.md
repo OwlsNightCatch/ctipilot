@@ -1,0 +1,44 @@
+# Brief verify.iter3.s1: cold-reader verification, iteration 3, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-04T0355Z-intel
+- Iteration: 3, role: post-fix (the changed claims, the remediated entries, the earlier defect classes and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-04T0355Z-intel/scope.iter3.s1.yaml. Write verification.iter3.s1.claims.yaml, verification.iter3.s1.findings.yaml and verification.iter3.s1.notes.yaml under work/2026-12-04T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-04T0355Z-intel iter3.s1` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-04T0355Z-intel --diff --out work/2026-12-04T0355Z-intel/verify.iter3.s1.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-11-05/vaud-m365-device-code-phishing-campaign-romandie.md (update, fields actions, body, evidence, sources, sourcing_note, summary, techniques, title)
+- Run record: runs/2026-12-04/2026-12-04T0355Z-intel.md (yours: the truth of its notes and the whole-run checks 19 and 20)
+- Gate result (check_run.py 2026-12-04T0355Z-intel --pre-verify at 2026-12-04T04:58:07Z):
+  - PASS quote-literal: 2 quote(s) not machine-checkable, no direct transport read the page (e.g. https://security-advisory.acronis.com/advisories/SEC-12645), so the verifier checks these by hand
+  - PASS citation-cve: 1 CVE mention(s) not machine-checkable (no direct transport read the cited page, or it is an image-only PDF), left to the verifier
+  - PASS citation-tokens: 2 clause(s) cite a page the cache does not hold (not machine-checkable; left to the verifier)
+  - PASS field-tokens: 24 version(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 3 source date(s) match the publication date their page marks; 7 page(s) mark none; 4 not in the cache
+  - summary: 69 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-04T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-04T0355Z-intel/verification.iter2*.findings.yaml and work/2026-12-04T0355Z-intel/remediation.iter2.txt (check each fix first).
+
+## Deltas
+
+Iteration 2 findings on this brief's entries, numbered as in remediation.iter2.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 1. F13 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve: Zimbra's 10.1.21 release notes carry no CVE id: they say "Fixed a security issue in the OnlyOffice document editing integration that could allow unauthorized file writes and remote code execution under specific conditions" and a separate "… | applied: Zimbra: summary says the CVE record names 10.1.21 and Zimbra's release notes list an unnumbered OnlyOffice fix
+- 2. F13 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve: Same link as the summary: Zimbra's release notes (https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.21) name no CVE id, so they do not "name 10.1.21" as the fix for CVE-2026-93643; only the CVE record does, as relayed by the Rapid7 page. R… | applied: Zimbra: cves[].fixed reworded the same way
+- 3. F3 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve: The CVE-2026-93643 page hedges both halves. It says 10.1.21 "normally makes the demonstrated `$ORIGIN` library destination non-writable by `zimbra`" (the tracker row says "10.1.21 normally blocks the loader write"), and the 10.1.22 result… | applied: Zimbra: "normally" restored and Rapid7's two public-document-to-root operators named, "remained writable" as the page words it
+- 4. F14 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve: The tracker lists a third flaw in the same service. https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93644.md (CVSS 5.3, "fixed_versions | No public fix", ZCS 10.1.16 through 10.1.22) says "Zim… | applied: Zimbra: "Two 9.8-rated flaws" in body and "two 9.8-rated" in summary
+- 5. F8 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve: The cited CVE-2026-93646 page carries two supported specifics that dropped out: "The editor tokens used by both routes have no expiry claim" and, in the same sentence block as the quoted advice, "If Document Editing is disabled, also verif… | applied: Zimbra: takeaway adds the no-expiry editor tokens and the verification step for a disabled Document Editing
+- 7. F11 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve: (low confidence) The CVE-2026-93646 page describes planting "a previously absent `libpthread.so.0` beside OnlyOffice's `x2t` converter" that is loaded through the converter's library search path, a clearly described loader-hijack behaviour… | declined: Zimbra T1574.006: the library plant through the converter's $ORIGIN search path is arguable as dynamic-linker hijacking and no source names it; T1190 stays (low confidence advisory)
+- 8. F3 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve: (low confidence) The 93643 page says "The published CVE record identifies 10.1.21 as fixed" and concludes "a complete fixed release is not established"; it never says Rapid7 disputes the record, and the page lists Rapid7 as the record's CN… | applied: Zimbra: "which Rapid7's tracker does not confirm as complete" replaces "disputes"
+- 9. F7 2026-11-05/vaud-m365-device-code-phishing-campaign-romandie: (low confidence) Check 10a asks whether the 2026-12-04 section is the same finding. The entry's own words call the Huntress material a separate campaign with no Swiss victim named, and Huntress says it has not tied the operations to a name… | declined: Vaud: the registered-device step is the missing post-takeover action of the entry's own campaign class and the entry already lists the earlier Huntress entry in references[]; kept as an update (low confidence advisory)
+
+## Notes from the main agent
+
+- Acronis SEC-12645 (https://security-advisory.acronis.com/advisories/SEC-12645) is a JavaScript single-page app: the cached `.extract.txt` is an empty shell and the rendered text is in the jina copy `work/2026-12-04T0355Z-intel/quote-bodies/28e08a7ff1d3c51d.jina.txt` (grep it with `fetch_source.py --run 2026-12-04T0355Z-intel --grep '<regex>' cached <URL>`). The page prints no CVE id and no issue date: the id comes from the Acronis atom feed title ("[HIGH] CVE-2026-87887 ...", entry updated 2026-12-03) and the EUVD record EUVD-2026-143373, and the page's update links print "published December 3, 2026".
+- The CISA alert 2026-12-03 has no cached body (WebFetch read by S1); the KEV record itself reads through `fetch_source.py cisa-kev CVE-2026-87887`.
+- MSRC CVE-2026-139934 is cached as the structured extract of the Security Update Guide API (the page is JavaScript-rendered).
+- Mitel MISA-2026-0015 carries no date metadata; the page prints "First Issue Date: 2026-12-02, Last Updated: 2026-12-02, Revision: 1.0". CERT-FR AVI-1668 prints "03 décembre 2026" as its first-version date.
+- The updated TeamCity entry: JetBrains' "not aware of any active exploitation" sentence is still on the advisory as read 2026-12-04, watchTowr's page is dated 2026-12-04.
+- Zimbra OnlyOffice entry: the Rapid7 tracker page for CVE-2026-93643 prints "publication_date 2026-09-25" (dated so in sources[]); the CVE-2026-93646 page and the tracker root print no date and are dated 2026-12-02 by the commit-history page (https://github.com/jburgess-r7/zimbra-vulnerability-tracker/commits/main, "Commits on Dec 2, 2026"), which is cited. Zimbra's ZCS 10.1.21 release notes print "Release Date: Sept 24, 2026".
+- The TeamCity record's priority was raised to high and its fields now include priority; the Mitel and Acronis as-of clauses cite the pages as read on 2026-12-04 and keep the page's own publication date in the citation label.
+- Iteration 2 fixes: Zimbra wording on the CVE record, Zimbra's release notes and "normally"; APIM Equinor label 2026-11-17 and the Classic-scoped takeaway; Mitel as-of titles and the scope of the takeaway and action. verify_in_this_iteration: the APIM update section's new sentence (NSM for the exposure, SecurityWeek for the closure the day after the 2026-11-18 identification) and the Zimbra takeaway's new sentence (tokens without expiry, verification step).

@@ -129,6 +129,20 @@ def test_bot_challenge_page_is_unreadable():
     assert "fielduiallowsremotecodeexecution" in sk(cr._page_text(article, "html"))
 
 
+def test_empty_single_page_app_shell_is_unreadable():
+    # security-advisory.acronis.com serves this Vue shell on every transport but
+    # the reader; the page checks must treat it as unreadable, never as a page
+    # that lacks the quoted passage (2026-12-04, SEC-12645).
+    shell = ("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+             "<title>Acronis Advisory Database - Acronis</title></head><body><noscript>"
+             "<strong>Please enable JavaScript to continue.</strong></noscript>"
+             "<div id=\"app\"></div></body></html>")
+    for mode in ("html", "extract"):
+        assert cr._page_text("<!-- https://security-advisory.acronis.com/advisories/SEC-12645 -->\n" + shell, mode) is None, mode
+    page = "<html><body><noscript>Enable JavaScript.</noscript><div id=\"app\"><p>High severity issue</p></div></body></html>"
+    assert "highseverityissue" in sk(cr._page_text(page, "html"))
+
+
 def test_citation_cve_counts_image_only_pdf_as_unreadable():
     tmp = Path(tempfile.mkdtemp(prefix="check-run-test-"))
     saved = (cr.WORK_DIR, subprocess.run, cr.warn, cr.ok)
