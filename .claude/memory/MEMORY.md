@@ -39,3 +39,4 @@ Conventions: one topic per file, kebab-case filename, YAML front block (`name`, 
 - [Legacy corpus](legacy-corpus.md) — 478 v2-migrated entries were never verified and carry fabricated claims; repair queue, fold duplicates with tools/fold_entries.py (2026-09-30); 60/63 wrong on 2026-10-11, link from the compliant side
 - [KEV additions: read the CVE record](kev-additions-read-the-cve-record.md) — a detail-free KEV row hides its exploitation history in the CVE record's references (PolyShell, 2026-10-28); never cite cveawg/NVD/MITRE; restore earlier fires' sections after global replaces
 - [Composition traps 2026-11-25](composition-traps-2026-11-25.md) — 550-word bound counts link text; re-point each citation to the page that carries the fact; give deep-read spawns separate scratch dirs
+- [Unexploited critical bundles decided](decision-2026-12-04-unexploited-bundles.md): PD-11(b) since v4.26 settles the audit recommendation carried since 2026-10-11, close it
