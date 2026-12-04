@@ -1189,6 +1189,13 @@ is built entirely from `runs/**` frontmatter.
   `critical`/`high` entries with headline, summary, immediate_action,
   entities, CVEs, techniques, `updated_at` and compact `updates[]`: the
   notification-hook surface.
+- **The legacy flag**: an entry `state/legacy_review.json` lists as
+  `pending` (v2-migrated, no audit has re-verified it) renders the
+  verification label "not re-verified" on every card and a caveat on its
+  page, and carries `legacy_unverified: true` in `data/briefbook.json`,
+  `data/alerts.json`, `data/actions.json` and the STIX property extension.
+  The store text is untouched. The first build after an audit or a cleanup
+  wave marks the entry reviewed drops the flag.
 - **`/attack/` + `data/attack.json` + `entities/<key>/attack-layer.json`**
   — the ATT&CK coverage matrix, its client-side overlap dataset, and the
   per-entity Navigator layer exports (§ The ATT&CK layer).

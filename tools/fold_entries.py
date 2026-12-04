@@ -183,6 +183,22 @@ def _repoint_refs(text: str, mapping: dict[str, str], self_id: str, run_id: str)
     return fm + rest, True
 
 
+def _mark_folded_in_legacy_queue(dups: list[str], run_id: str) -> None:
+    """A folded id that the legacy re-verification queue still lists as
+    pending is marked folded, so the queue and the site's "not re-verified"
+    label never point at a removed file (two such rows stood from the
+    pre-v4.19 folds until 2026-12-04)."""
+    import legacy_review  # noqa: PLC0415 (tools/ is the script's directory)
+    d = legacy_review._load()
+    rows = d.get("entries") or {}
+    hit = [x for x in dups if (rows.get(x) or {}).get("status") == "pending"]
+    for x in hit:
+        rows[x] = {"status": "folded", "run_id": run_id}
+    if hit:
+        legacy_review._save(d)
+        print(f"legacy queue: {len(hit)} folded id(s) marked folded")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--run", required=True, help="the fire's run id (its record on the survivor carries merged_from)")
@@ -237,6 +253,7 @@ def main(argv=None) -> int:
         return 0
     for p, t in writes.items():
         p.write_text(t, encoding="utf-8")
+    _mark_folded_in_legacy_queue(a.dups, a.run)
     for d in a.dups:
         rel = str(_path(d).relative_to(ROOT))
         r = subprocess.run(["git", "rm", "-q", rel], cwd=ROOT, capture_output=True, text=True)

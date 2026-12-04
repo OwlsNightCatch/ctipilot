@@ -305,6 +305,9 @@ def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
         "priority": str(entry.get("priority") or ""),
         "verification": str(entry.get("verification") or ""),
     }
+    if entry.get("legacy_unverified"):
+        # v2-migrated, not yet re-verified (state/legacy_review.json)
+        payload["legacy_unverified"] = True
     if cls.get("reliability"):
         payload["reliability"] = str(cls["reliability"])
     if cls.get("credibility") is not None:
@@ -707,6 +710,9 @@ def extension_schema(ext_def_id: str) -> dict:
             "kind": prop,
             "priority": prop,
             "verification": prop,
+            "legacy_unverified": {"type": "boolean", "description":
+                                  "true on a v2-migrated entry no audit has re-verified "
+                                  "against its sources yet: treat its claims as unconfirmed"},
             "reliability": {**prop, "description": "NATO Admiralty source reliability A-F"},
             "credibility": {**prop, "description": "NATO Admiralty item credibility 1-6"},
             "original_type": {**prop, "description":

@@ -2608,6 +2608,17 @@ SECTION_SHORT: dict[str, str] = {
     "deep-dive": "Deep dive",
 }
 
+# A v2-migrated entry no audit has re-verified (state/legacy_review.json):
+# its sources were never checked against its claims under the current
+# standard, so its source count says nothing about how far to trust it.
+LEGACY_UNVERIFIED_LABEL = "not re-verified"
+LEGACY_UNVERIFIED_NOTE = (
+    "Migrated from the pipeline's first store and not yet re-verified against "
+    "its sources under the current standard. Spot checks of these entries found "
+    "most carried at least one wrong claim, so confirm anything you act on in "
+    "the linked primary source."
+)
+
 VERIFICATION_BADGE_LABEL = {
     "single-source": "single-source",
     "single-source-national-cert": "single-source · national CERT",
@@ -3272,6 +3283,8 @@ def _verif_meta(entry: dict[str, Any]) -> tuple[str, str]:
     ver = entry.get("verification")
     if ver == "contradicted":
         return ("p-crit", "contradicted")
+    if entry.get("legacy_unverified"):
+        return ("p-warn", LEGACY_UNVERIFIED_LABEL)
     if ver in VERIFICATION_BADGE_LABEL:
         return ("p-warn", VERIFICATION_BADGE_LABEL[ver])
     n = sum(1 for s in (entry.get("sources") or []) if isinstance(s, dict))
@@ -3341,6 +3354,20 @@ def render_prov_row(entry: dict[str, Any], *, prefix: str = "",
     parts.append(f'<span class="{v_class}">{_escape(v_label)}</span>')
     parts.append(f'<a class="refs" href="{_escape(url)}">{_escape(open_label)}</a>')
     return '<div class="prov">' + "".join(parts) + "</div>"
+
+
+def render_legacy_callout(entry: dict[str, Any]) -> str:
+    """The entry page's caveat for a v2-migrated entry no audit has
+    re-verified (empty for every other entry)."""
+    if not entry.get("legacy_unverified"):
+        return ""
+    return (
+        '<aside class="callout callout--caveat legacy-note" role="note" '
+        'aria-label="Not re-verified">'
+        '<span class="callout__label">Not re-verified</span>'
+        f'<div class="callout__body"><p>{_escape(LEGACY_UNVERIFIED_NOTE)}</p></div>'
+        "</aside>\n"
+    )
 
 
 def render_badges(entry: dict[str, Any], *, prefix: str = "", full: bool = False) -> str:
@@ -5219,7 +5246,7 @@ def render_entry_page(
 <div class="entry-layout entry-layout--rail">
 {head_html}
 <div class="entry-main">
-{render_immediate_action_callout(entry, prefix=prefix)}
+{render_legacy_callout(entry)}{render_immediate_action_callout(entry, prefix=prefix)}
 {actions_html}
 {analysis_html}
 {evidence_html}
@@ -5593,6 +5620,7 @@ def build_briefbook(
             "action_label": _short_entry_label(e),
             "watchlist_hit": bool(e.get("watchlist_hit")),
             "verification": e.get("verification"),
+            "legacy_unverified": bool(e.get("legacy_unverified")),
             "classification": content_model.classification_code(e) or None,
             # Server-rendered rating badges so the client timeline shows the
             # exact same Admiralty / org-triage pill as the server markup
@@ -5714,6 +5742,7 @@ def build_alerts(
             "sectors": list(e.get("sectors") or []),
             "regions": list(e.get("regions") or []),
             "verification": e.get("verification"),
+            "legacy_unverified": bool(e.get("legacy_unverified")),
             "classification": content_model.classification_code(e) or None,
             "org_triage": (
                 {"category": str(e["org_triage"].get("category") or ""),
@@ -5823,6 +5852,7 @@ def build_actions(
             "techniques": content_model.entry_technique_ids(e, ATTACK_TECHNIQUES),
             "classification": content_model.classification_code(e) or None,
             "verification": e.get("verification"),
+            "legacy_unverified": bool(e.get("legacy_unverified")),
         })
     # Priority first, then newest change first (stable id tiebreak).
     items.sort(key=lambda it: it["id"])
@@ -12902,6 +12932,29 @@ def self_check(
     return errors, warnings
 
 
+def load_legacy_pending(path: Path) -> set[str]:
+    """Ids of v2-migrated entries no audit has re-verified yet
+    (state/legacy_review.json `status: pending`, kept by
+    tools/legacy_review.py). The store's text stays as published; the site
+    labels these entries "not re-verified" on every surface and flags them
+    in the JSON and STIX exports, so neither an analyst nor a triage agent
+    takes an unchecked migration for a verified finding. Optional: a missing
+    or unreadable file flags nothing and is announced on stderr."""
+    if not path.exists():
+        return set()
+    try:
+        data = json.loads(_read_text_capped(path, MAX_STATE_BYTES))
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"warning: {path.name} not loaded ({exc}); no entry is labelled "
+              "not re-verified", file=sys.stderr)
+        return set()
+    rows = data.get("entries") if isinstance(data, dict) else None
+    if not isinstance(rows, dict):
+        return set()
+    return {str(k) for k, v in rows.items()
+            if isinstance(v, dict) and v.get("status") == "pending"}
+
+
 def load_source_health(path: Path) -> dict[str, Any] | None:
     """state/source_health.json, or None when it is absent or unreadable.
     The file is optional (the /ops/ source-health panel renders without
@@ -12999,6 +13052,10 @@ def main() -> int:
         _read_text_capped(ROOT / "sources" / "sources.json", MAX_STATE_BYTES)
     )
     source_health = load_source_health(ROOT / "state" / "source_health.json")
+    legacy_pending = load_legacy_pending(ROOT / "state" / "legacy_review.json")
+    for e in entries:
+        if e.get("id") in legacy_pending:
+            e["legacy_unverified"] = True
     # The state files carry rendered prose too (CVE titles on /cves/, source
     # notes on /sources/), so they take the same normalisation as entries.
     cves_raw = normalise_entry_text(cves_raw)

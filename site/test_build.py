@@ -2523,6 +2523,27 @@ assert_in("alarm stamp names a correction as the last change", "corrected 02 Jul
 assert_in("alarm stamp names an update", "updated 03 Jul 08:00Z", render_alarm([E_CRIT]))
 
 # ---------------------------------------------------------------------
+# The legacy flag: v2-migrated entries no audit has re-verified
+# ---------------------------------------------------------------------
+import tempfile as _tf  # noqa: E402
+_lg_dir = Path(_tf.mkdtemp())
+(_lg_dir / "legacy_review.json").write_text(json.dumps({"entries": {
+    "2026-06-01/a": {"status": "pending"}, "2026-06-01/b": {"status": "reviewed"},
+    "2026-06-01/c": {"status": "folded"}}}), encoding="utf-8")
+assert_eq("legacy pending ids", _b.load_legacy_pending(_lg_dir / "legacy_review.json"), {"2026-06-01/a"})
+assert_eq("legacy file absent flags nothing", _b.load_legacy_pending(_lg_dir / "missing.json"), set())
+_LG = {"id": "2026-06-01/a", "kind": "threat", "priority": "notable", "legacy_unverified": True,
+       "sources": [{"url": "https://a.example/1"}, {"url": "https://b.example/2"}]}
+assert_eq("legacy entry label beats its source count", _b._verif_meta(_LG), ("p-warn", "not re-verified"))
+assert_eq("contradicted still wins", _b._verif_meta(dict(_LG, verification="contradicted"))[1], "contradicted")
+assert_eq("a re-verified entry keeps multi-source",
+          _b._verif_meta({k: v for k, v in _LG.items() if k != "legacy_unverified"})[1], "multi-source")
+assert_in("legacy caveat on the entry page", "Not re-verified", _b.render_legacy_callout(_LG))
+assert_eq("no caveat on a verified entry", _b.render_legacy_callout({"id": "x"}), "")
+assert_true("STIX schema declares legacy_unverified",
+            "legacy_unverified" in stix_model.extension_schema("extension-definition--x")["properties"])
+
+# ---------------------------------------------------------------------
 # Result
 # ---------------------------------------------------------------------
 print()

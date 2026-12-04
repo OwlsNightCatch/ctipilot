@@ -385,7 +385,10 @@ history. These remain:
 - [`state/legacy_review.json`](../state/legacy_review.json): the legacy
   re-verification queue `tools/legacy_review.py` keeps for the v2-migrated
   entries; the store cleanup program (`prompts/cleanup-coordinator.md`)
-  works it down and removes both when it retires.
+  works it down and removes both when it retires. `site/build.py` reads
+  its `pending` rows to label those entries "not re-verified" and flag
+  them `legacy_unverified` in the JSON and STIX exports, and
+  `tools/fold_entries.py` marks a folded id `folded`.
 
 ### `sources/` — the curated source list
 
