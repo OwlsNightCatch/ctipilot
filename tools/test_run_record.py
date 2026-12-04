@@ -377,6 +377,16 @@ def test_keys_writes_the_fires_own_keys_from_the_shape():
         assert rec["fetch_failures"] in ([], None) and rec["bridge_uses"] in ([], None), rec
         assert rec["sources_changed"][0]["id"] == "example-source", "a key left out is kept"
         assert rr.main(["keys", "--shape"]) == 0
+        # a recovered read is no fetch failure, and an id must be a record's or the sentinel
+        (sb.root / "sources").mkdir()
+        (sb.root / "sources" / "sources.json").write_text('{"sources": [{"id": "bsi-de"}]}', encoding="utf-8")
+        row = ("fetch_failures:\n  - {id: %s, url_tried: https://a, fetch_method: bridge:extract, status_code: 403, "
+               "error_class: transport-403, attempted_methods: [bridge:url], mitigation_applied: x, covered_anyway: %s}\n")
+        for rid, covered, rc in (("unregistered", "true", 2), ("aargauerzeitung", "false", 2),
+                                 ("bsi-de", "false", 0), ("unregistered", "false", 0)):
+            f = sb.work / "ff.yaml"
+            f.write_text(row % (rid, covered), encoding="utf-8")
+            assert rr.main(["keys", RUN, "--file", str(f)]) == rc, (rid, covered)
 
 
 def test_model_and_timestamp_parsers():

@@ -586,6 +586,15 @@ sources_changed:                     # every sources.json edit this fire made, e
 """
 
 
+def _source_ids() -> set:
+    """Every sources.json id, or an empty set when the file is unreadable (no check then)."""
+    try:
+        doc = json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {s.get("id") for s in doc.get("sources") or [] if isinstance(s, dict)}
+
+
 def cmd_keys(args) -> int:
     if args.shape:
         print(KEYS_SHAPE, end="")
@@ -623,6 +632,20 @@ def cmd_keys(args) -> int:
             missing = [k for k in need if not isinstance(row, dict) or k not in row]
             if missing:
                 problems.append(f"{key}[{i}] lacks {', '.join(missing)}")
+    known = _source_ids()
+    for i, row in enumerate(values.get("fetch_failures") or []):
+        if not isinstance(row, dict):
+            continue
+        # The digest counts these rows as fetch gaps, so a recovered read or a
+        # loose id would send the next fires after a source that works
+        # (2026-12-04: a press article read through two other outlets was listed).
+        if row.get("covered_anyway") is not False:
+            problems.append(f"fetch_failures[{i}] covered_anyway is {row.get('covered_anyway')!r}: a read "
+                            "recovered elsewhere is no fetch failure, drop the row (name the workaround in "
+                            "bridge_uses or the notes)")
+        if known and row.get("id") not in known and row.get("id") != "unregistered":
+            problems.append(f"fetch_failures[{i}] id {row.get('id')!r} names no sources.json record: "
+                            "the record's id, or unregistered for a page no record covers")
     if problems:
         for msg in problems:
             print(f"keys: {msg}", file=sys.stderr)

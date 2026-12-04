@@ -24,6 +24,13 @@ def _run(rid: str, verdicts: str, **extra) -> dict:
     return rec
 
 
+def test_the_unregistered_sentinel_is_never_an_id_to_fix():
+    # Phase 6 prescribes `id: unregistered` for a failed page no record covers;
+    # the 2026-12-04 digest told the next fire to fix it.
+    got = rs._unregistered_ids(["unregistered", "baselland-ch", "bsi-de"], {"bsi-de"})
+    assert got == ["baselland-ch"], got
+
+
 def test_outcome_labels():
     assert rs.verification_outcome(_run("2026-12-01T0355Z-intel", "NNCC")) is None
     assert rs.verification_outcome({"run_id": "x"}) is None

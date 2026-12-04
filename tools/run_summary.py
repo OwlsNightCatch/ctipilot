@@ -59,6 +59,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "site"))
 import content_model as cm  # noqa: E402
 
+# cti-run.md Phase 6: the fetch_failures id of a failed page no record covers
+# (a press article), so the digest never asks a fire to fix it.
+UNREGISTERED_ID = "unregistered"
+
+
+def _unregistered_ids(failure_ids, known_ids: set) -> list:
+    """fetch_failures ids naming no sources.json record, the sentinel left out."""
+    return sorted(sid for sid in failure_ids if sid not in known_ids and sid != UNREGISTERED_ID)
+
 
 def _load_json(path: Path):
     try:
@@ -352,7 +361,7 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
         # (baselland-ch, f5-k-articles, juniper-support-portal circulated as
         # rotation priorities for a week). Listed so they can be fixed, never
         # allocated.
-        "unregistered_failure_ids": sorted(sid for sid in gap_counter if sid not in known_ids),
+        "unregistered_failure_ids": _unregistered_ids(gap_counter, known_ids),
         "recent_attempts": _recent_attempts(runs, attempt_runs),
     }
     # Needs `runs`, so it is filled in after the run collection above.
