@@ -1043,6 +1043,11 @@ PRESS_SWEEP = {
 }
 PRESS_MAX_WINDOW_H = 72   # an intel fire's window (the audit's G agents plan their own sweeps)
 PRESS_MAX_ITEMS = 45
+# Every article the edition returns (Google News caps a feed at 100). news-search
+# keeps the newest `count`, so a smaller fetch let one big foreign story push the
+# home press out before the home-first sort: a dry run on 2026-12-04 listed 45
+# headlines with no Swiss outlet while six Swiss articles were in the window.
+PRESS_FETCH = 100
 
 
 def _home_region() -> str:
@@ -1077,7 +1082,7 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     old = 0
     for lang, query in queries.items():
         try:
-            out = search(query, langs=lang, days=days, count=30, country=country, run_id=run_id)
+            out = search(query, langs=lang, days=days, count=PRESS_FETCH, country=country, run_id=run_id)
         except Exception as exc:  # noqa: BLE001 (the sweep never fails the plan)
             errors[lang] = f"{type(exc).__name__}: {exc}"[:160]
             continue

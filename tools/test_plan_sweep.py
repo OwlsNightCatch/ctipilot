@@ -586,6 +586,28 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     assert ps.press_sweep("r", now, 26, region="atlantis", search=search) == {}
 
 
+def test_press_sweep_fetches_deep_enough_to_keep_the_home_press():
+    # A big foreign story filled news-search's newest-first cut before the
+    # home-first sort (dry run 2026-12-04: 45 lines, no Swiss outlet, six in the window).
+    now = datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc)
+    asked = []
+
+    def search(query, langs, days, count, country, run_id):
+        asked.append(count)
+        rows = [(f"CHU story {langs} {n}", "https://www.lemonde.fr", f"Fri, 04 Dec 2026 14:{59 - n:02d}:00 GMT")
+                for n in range(40)]
+        if langs == "fr":
+            rows.append(("Un géant suisse de la pharma visé", "https://www.blick.ch", "Fri, 04 Dec 2026 12:29:00 GMT"))
+        return {"items": [{"title": t, "publisher": "P", "publisher_site": site, "published": pub, "lang": langs}
+                          for t, site, pub in rows[:count]], "hidden_seen": 0}
+
+    doc = ps.press_sweep("2026-12-04T1500Z-intel", now, 12, region="switzerland", search=search,
+                         resolve=lambda items, budget: None)
+    assert all(c >= 100 for c in asked), asked
+    assert doc["items"][0]["title"] == "Un géant suisse de la pharma visé", doc["items"][:2]
+    assert len(doc["items"]) == ps.PRESS_MAX_ITEMS
+
+
 def test_a_busy_feed_leads_with_its_security_headlines():
     # v4.64: past the slice cap the titles with a security word come first
     def it(n, title):
