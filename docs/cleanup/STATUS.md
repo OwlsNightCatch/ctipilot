@@ -2,7 +2,7 @@
 
 Program: [`prompts/cleanup-coordinator.md`](../../prompts/cleanup-coordinator.md). Machine-readable plan with every row's entry ids: [`work/cleanup/plan.json`](../../work/cleanup/plan.json); this file is rendered from it (`python3 work/cleanup/render_status.py`). Inventory: `python3 work/cleanup/inventory.py`. Each cleanup session takes the next wave, updates the rows it touched in plan.json, re-renders, and names the next wave below.
 
-**Next wave:** Waves 02, 03 and 04 are done. Ready now, one session each and in parallel: 05, 06, 07, 08, 09 and 10 (kickoff lines in work/cleanup/wave-<NN>/HANDOVER.md; 05 takes lane C, whose 2026-10-21T1147Z-audit claim was abandoned and withdrawn on 2026-12-04; 09 takes lane A, freed by wave 03, and 10 takes lane B, freed by wave 04). Planned: 12 (twins and links found by waves 03 and 04; waits for 05) and 11 (W7-08, C9 retirement), which is last. Earliest start: any time, except Saturday 18:00Z until the Sunday audit's record lands on main.
+**Next wave:** Operator hold (2026-12-04): no wave starts until the operator launches it. The unrepaired legacy entries carry the site's "not re-verified" label meanwhile, and the weekly audit keeps working the queue. Waves 02, 03 and 04 are done. Ready now, one session each and in parallel: 05, 06, 07, 08, 09 and 10 (kickoff lines in work/cleanup/wave-<NN>/HANDOVER.md; 05 takes lane C, whose 2026-10-21T1147Z-audit claim was abandoned and withdrawn on 2026-12-04; 09 takes lane A, freed by wave 03, and 10 takes lane B, freed by wave 04). Planned: 12 (twins and links found by waves 03 and 04; waits for 05) and 11 (W7-08, C9 retirement), which is last. Earliest start: any time, except Saturday 18:00Z until the Sunday audit's record lands on main.
 
 ## Definition of done (§ Mandate)
 
@@ -21,7 +21,7 @@ After every wave: `python3 tools/check_run.py --all` ends `0 warn · 0 fail`, `p
 | Measure | Baseline | Now |
 |---|---|---|
 | Entries in the store | 996 | 1213 |
-| Legacy queue pending | 408 | 308 |
+| Legacy queue pending | 408 | 306 |
 | 2026-10-18 out-of-week verdicts not yet applied (factual error / imprecision / clean) | 77 / 63 / 42 (182 rows, 25 on entries since folded) | 61 / 6 / 37 (wave 01 closed W1-A's 16 factual-error rows, wave 02 W1-B's 57 imprecision and W1-C's 5 clean rows) |
 | Never-verified non-legacy entries (W3) | 71 | 71 |
 | Known duplicate groups open (W4) | 4 + scan | W4-01, W4-03 to W4-05 done (wave 03); open: W4-02, W4-06 to W4-11 |
@@ -138,3 +138,4 @@ W5, W6 and W7 rows marked `standalone` ship as small merges of their own between
 - 2026-10-21: wave 02 (2026-10-21T0800Z-audit) claim landed; standalone merges W7-14 (claim ledger, 731706f) and W7-15 (challenge pages, 1f8d69e); 72 records on 85 entries (W1-B, W1-C, W1-E, W1-F, W1-H), 18 legacy entries reviewed (406 to 388 pending); report docs/audits/2026-10-21-cleanup-wave-02.md.
 - 2026-10-22: wave 04 (2026-10-21T1148Z-audit) done: W2-01 closed (74 records, one fold that closes W4-09); new rows W4-12, W4-13, W4-14, W4-15, W4-16, W4-17, W5-07, W5-08, W5-09, W6-08, W7-18; notes on W4-07, W4-08 and W4-10; wave 10 marked ready on lane B. Report docs/audits/2026-10-21-cleanup-wave-04.md.
 - 2026-12-04: wave 05's claim (2026-10-21T1147Z-audit) withdrawn: the session ended without a run record or a commit, and the weekly audits carried it as an open watch item for six weeks. Wave 05 and row W2-02 are ready again. No wave ran between 2026-10-22 and 2026-12-04, and the legacy queue stands at 308 pending. W7-17 shipped in the same commit (prompts 4.66, § C1 step 1: the next free minute when work/<RUN_ID>/ exists on origin/main).
+- 2026-12-04 platform review: operator chose to keep the legacy entries labelled only, so waves 05 to 10 stay ready but on hold until the operator launches one (memory: operator-directive-2026-12-04-legacy-and-watchlist).
