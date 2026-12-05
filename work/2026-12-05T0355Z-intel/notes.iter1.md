@@ -1,0 +1,4 @@
+- The CISA KEV rows (Ping pair added 2026-12-04, CVE-2025-54253 added 2025-10-15, CVE-2025-54254 absent as of the 2026-12-04 catalogue release) were read with `python3 tools/fetch_source.py --run 2026-12-05T0355Z-intel cisa-kev <ids>`; the catalogue JSON it cites is a data feed, not a page, so judge those clauses by that recipe's output.
+- Ping Identity's own advisory PingIDM-SECADV202607 is behind a customer sign-in on every transport; the Ping entry's mechanics, scores and versions rest on the CNA records served by ENISA EUVD, cited by page URL.
+- The AEM Forms bulletin APSB25-82 prints its table row as `| APSB25-82 | August 5, 2025 | 1 |`; read the Affected versions, Solution and Vulnerability details tables from the raw page if `extract` drops one.
+- Four existing entries carry this fire's changelog record; two of them (Zimbra, CODESYS) had wording fixed in place after the record was added, still inside this fire's one record.

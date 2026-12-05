@@ -1,0 +1,544 @@
+domain: S3
+run_id: 2026-12-05T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-05T03:58:04Z
+ended_at: 2026-12-05T04:09:45Z
+duration_seconds: 701
+self_telemetry: { webfetch_calls: 0, websearch_calls: 1, bridge_fetches: 70 }
+items:
+  - title: "Chrome will stop trusting CA keys that use ECDSA P-256 on 2027-03-15; sites whose chain contains one get a full-page warning, Let's Encrypt and Mozilla move to P-384"
+    sources:
+      - { url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/", publisher: "Google Chrome Security Team", date: "2026-12-03", role: "primary" }
+      - { url: "https://ctlogs.dev/blog/post-quantum-tls-certificates", publisher: "ctlogs.dev (French certificate-transparency search service)", date: "2026-12-03", role: "corroborating" }
+      - { url: "https://blog.mozilla.org/en/mozilla/post-quantum-transition/", publisher: "Mozilla", date: "2026-12-03", role: "corroborating" }
+      - { url: "https://letsencrypt.org/2026/12/03/crypto-algorithms", publisher: "Let's Encrypt", date: "2026-12-03", role: "corroborating" }
+      - { url: "https://status.pki.goog/incidents/VSQyEJ7pzBoGYGBAkbUG", publisher: "Google Trust Services status dashboard", date: "2026-12-03", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/12/google-chrome-to-distrust-p-256-ca-keys.html", publisher: "The Hacker News", date: "2026-12-04", role: "secondary" }
+      - { url: "https://www.helpnetsecurity.com/2026/12/04/google-chrome-ca-trust-changes/", publisher: "Help Net Security", date: "2026-12-04", role: "secondary" }
+    discovery_trace: "first seen at: hackernews, URL https://thehackernews.com/2026/12/google-chrome-to-distrust-p-256-ca-keys.html (also helpnetsecurity probe, URL https://www.helpnetsecurity.com/2026/12/04/google-chrome-ca-trust-changes/) → primary: Google Chrome Security Team, URL https://blog.google/security/keeping-https-connections-safe-in-chrome/ (link in the Hacker News article) → corroborating: Mozilla, URL https://blog.mozilla.org/en/mozilla/post-quantum-transition/; Let's Encrypt, URL https://letsencrypt.org/2026/12/03/crypto-algorithms; Google Trust Services, URL https://status.pki.goog/incidents/VSQyEJ7pzBoGYGBAkbUG; ctlogs.dev, URL https://ctlogs.dev/blog/post-quantum-tls-certificates (all linked from the Hacker News article)"
+    summary: |
+      Google's Chrome Security Team announced on 2026-12-03 (page revised 2026-12-04) that from 2027-03-15 Chrome will stop trusting certification-authority keys that use ECDSA P-256 (secp256r1): a site whose TLS chain contains such a CA key gets a full-page interstitial and needs a certificate from a CA without a P-256 key, ideally a CNSA 1.0 compliant one. The trigger is the CA key anywhere in the chain (intermediates included), not the site's own leaf key, which Google separately urges operators to move off P-256 and pair with hybrid X25519MLKEM768 key agreement. Google says it has contacted all affected CAs and has published no list of them. Google Trust Services moved the same day (RSA chain under GTS R1 becomes its default issuance, the P-256 intermediates are discouraged and being phased out by about 2026-12-11), Let's Encrypt states its roots and intermediates are 384-bit and recommends ACME clients default to P-384 or 3072-bit RSA, and Mozilla says it is evaluating interim mitigations against P-256 in the Web PKI without a date. ctlogs.dev (certificate counts, one month, a lower bound) reports that 64 issuing CAs with P-256 keys signed 27.5% of November's new TLS certificates and names Google Trust Services WE1, ZeroSSL ECC DV SSL CA 2, Cloudflare TLS Issuing ECC CA 3 and 4, Sectigo DV E36 and an Amazon ECDSA 256 intermediate. The backdrop is the NSA's 2026-12-02 advice to move to post-quantum cryptography after undisclosed AI-lab cryptanalysis findings. The Hacker News writes that none of the public statements establishes a practical attack on P-256 and that Chrome claims none exists, and the ONCD, NSA and CISA joint statement says the advances do not present an immediate and widespread threat. The decision for a defender is therefore an operational deadline for web operators, not an exploitation event: every public hostname whose chain contains a P-256 CA key (a common default for ECDSA certificates issued through Google, Cloudflare, ZeroSSL, Sectigo and Amazon) has 101 days.
+    claims:
+      - text: "Chrome intends to stop trusting CA keys using ECDSA P-256 as of 2027-03-15"
+        kind: fact
+        owner: "Google Chrome Security Team"
+        source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+        passage: "As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1)."
+      - text: "Affected sites get a full-page interstitial after that date"
+        kind: fact
+        owner: "Google Chrome Security Team"
+        source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+        passage: "After that date, Chrome will display a full-page interstitial to users visiting sites using TLS certificates that chain to an ECDSA P-256 CA."
+      - text: "A site whose certificates chain to a P-256 CA needs a new certificate"
+        kind: fact
+        owner: "Google Chrome Security Team"
+        source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+        passage: "Websites whose certificates chain to a P-256 CA will need a new certificate to stay trusted by default in Chrome."
+      - text: "Google has contacted all CAs that use the affected keys"
+        kind: claim
+        owner: "Google Chrome Security Team"
+        source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+        passage: "We’ve communicated with all CAs using impacted keys."
+      - text: "The trigger is the CA key in the chain, not the website's own P-256 key; Google has published no list of affected CAs"
+        kind: claim
+        owner: "The Hacker News (reading of Google's announcement)"
+        source_url: "https://thehackernews.com/2026/12/google-chrome-to-distrust-p-256-ca-keys.html"
+        passage: "The trigger is the CA's key in the chain, not a website's own P-256 certificate key."
+      - text: "ctlogs.dev lists the issuing intermediates whose customers need a new chain"
+        kind: claim
+        owner: "ctlogs.dev"
+        source_url: "https://ctlogs.dev/blog/post-quantum-tls-certificates"
+        passage: "If it is Google Trust Services WE1, ZeroSSL ECC DV SSL CA 2, Cloudflare TLS Issuing ECC CA 3 or 4, Sectigo Public Server Authentication CA DV E36 or an Amazon ECDSA 256 intermediate, you need a certificate from a CA without a P-256 key before then."
+      - text: "64 P-256 issuing CAs signed 27.5% of November's new TLS certificates (certificate counts, one month, direct signer only)"
+        kind: claim
+        owner: "ctlogs.dev, as reported by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/google-chrome-to-distrust-p-256-ca-keys.html"
+        passage: "Of those, 173.2 million, or 27.5%, were signed by the 64 issuing CAs whose keys use P-256."
+      - text: "Google Trust Services recommends RSA chains under GTS R1 and changes its default issuance profile"
+        kind: fact
+        owner: "Google Trust Services"
+        source_url: "https://status.pki.goog/incidents/VSQyEJ7pzBoGYGBAkbUG"
+        passage: "GTS is strongly recommending that clients migrate over to certificates using the RSA algorithm (GTS R1)."
+      - text: "Google Trust Services aims to stop issuing from the discouraged chains by the end of the following week"
+        kind: fact
+        owner: "Google Trust Services"
+        source_url: "https://status.pki.goog/incidents/VSQyEJ7pzBoGYGBAkbUG"
+        passage: "GTS will be limiting issuance from these chains with a goal of preventing further issuance by the end of next week."
+      - text: "Let's Encrypt roots and intermediates use 384-bit ECDSA keys"
+        kind: fact
+        owner: "Let's Encrypt"
+        source_url: "https://letsencrypt.org/2026/12/03/crypto-algorithms"
+        passage: "Let’s Encrypt’s ECDSA roots and intermediates use 384 bit keys."
+      - text: "Let's Encrypt recommends ACME clients default to 384-bit ECDSA certificates"
+        kind: fact
+        owner: "Let's Encrypt"
+        source_url: "https://letsencrypt.org/2026/12/03/crypto-algorithms"
+        passage: "We recommend that all ACME clients requesting ECDSA certificates default to requesting 384 bit certificates."
+      - text: "Mozilla is evaluating interim mitigations against P-256 in the Web PKI and will coordinate with affected CAs first"
+        kind: fact
+        owner: "Mozilla"
+        source_url: "https://blog.mozilla.org/en/mozilla/post-quantum-transition/"
+        passage: "In parallel, we are evaluating interim mitigations to move away from weaker cryptosystems like P-256 in the Web PKI."
+      - text: "Mozilla says the nature of the cryptanalytic advance was not disclosed to it"
+        kind: assessment
+        owner: "Mozilla"
+        source_url: "https://blog.mozilla.org/en/mozilla/post-quantum-transition/"
+        passage: "The nature of the discoveries has not been disclosed to Mozilla, but we understand there has been a substantial advance in classical cryptanalysis of at least one widely deployed public-key cryptosystem."
+      - text: "No public statement establishes a practical attack on P-256"
+        kind: assessment
+        owner: "The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/google-chrome-to-distrust-p-256-ca-keys.html"
+        passage: "None of the public statements so far establish a practical attack on P-256, and Chrome's announcement claims none exists."
+      - text: "ONCD, NSA and CISA assess the advances as not an immediate and widespread threat"
+        kind: assessment
+        owner: "ONCD, NSA and CISA joint statement, as relayed by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/google-chrome-to-distrust-p-256-ca-keys.html"
+        passage: "do not present an immediate and widespread threat"
+    evidence:
+      - quote: "As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1)."
+        attribution: "Google Chrome Security Team"
+        source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+      - quote: "Websites whose certificates chain to a P-256 CA will need a new certificate to stay trusted by default in Chrome."
+        attribution: "Google Chrome Security Team"
+        source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+    region_nexus: "Global browser policy. Applies to every public Swiss federal, cantonal and communal website and API whose served TLS chain contains an ECDSA P-256 CA key. Whether any Swiss public-sector CA (SwissSign, the federal PKI, hosting or CDN issuers) uses such a key was not checked this run."
+    primary_sector_nexus: "direct (conditional on the chain of each public hostname)"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: ["Google Chrome (certificate validation)", "TLS certificates chaining to ECDSA P-256 CA keys", "Google Trust Services WE1 intermediate", "ZeroSSL ECC DV SSL CA 2", "Cloudflare TLS Issuing ECC CA 3 and 4", "Sectigo DV E36", "Amazon ECDSA 256 intermediates"]
+    entity_keys: ["product:google-chrome", "product:mozilla-firefox"]
+    new_entities:
+      - { key: "trend:chrome-p-256-ca-key-distrust-2027-03", type: trend, name: "Chrome distrust of ECDSA P-256 CA keys (2027-03-15)", aliases: [], summary: "Chrome Security Team announcement of 2026-12-03 that Chrome stops trusting CA keys using ECDSA P-256 from 2027-03-15, issued the day after the NSA advice to move to post-quantum cryptography (Google, 2026-12-03)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Recency: the Google post is dated 2026-12-03 and was revised 2026-12-04; the ctlogs.dev analysis was also revised on 2026-12-04 and the trade-press pickup is 2026-12-04. Earlier drops of the NSA advisory, the BACS note and the BSI release (2026-12-02 and 2026-12-04 fires) set the reopen condition "a deadline or a named weakness in a deployed algorithm": a dated browser deadline is the first deadline that reaches web operators, though it names no weakness and none is established.
+      Hardening lever and hunt concept (mechanism, not from a source): for each public hostname, read the served chain (a TLS client that prints all certificates, or a CT-log issuer search such as ctlogs.dev) and check the public-key algorithm of every CA certificate in it, intermediates included; the check belongs in the certificate inventory of cloud load balancers, CDNs and managed-certificate services, because the issuer, not the operator, chooses the intermediate. The leaf key is a separate decision (Let's Encrypt and ctlogs.dev recommend P-384 or RSA 3072, Certbot defaults to P-256).
+      Unknowns: Google has published no list of affected CAs; Mozilla names no date; the underlying cryptanalysis is undisclosed, and Filippo Valsorda's reading that 256-bit curves are weaker is his inference from the NSA wording, not knowledge of the finding (as relayed by The Hacker News).
+  - title: "PLC2Shell: Limes Security demonstrates a reliable CODESYS Control RCE (CVE-2026-127148) on Windows, Linux, VxWorks and a Modicon M241, claims persistence that survives restart, counts 1,094 exposed controllers and none patched"
+    sources:
+      - { url: "https://plc2shell.com/en/plc2shell-vulnerability/", publisher: "Limes Security GmbH", date: "2026-12-02", role: "primary" }
+      - { url: "https://plc2shell.com/en/plc2shell-vulnerability/internet-exposure/", publisher: "Limes Security GmbH (scan data by AlphaStrike)", date: "2026-12-03", role: "primary" }
+      - { url: "https://www.certvde.com/en/advisories/VDE-2026-169/", publisher: "CERT@VDE (CODESYS GmbH advisory)", date: "2026-11-30", role: "corroborating" }
+      - { url: "https://www.darkreading.com/ics-ot-security/millions-plcs-risk-40-codesys-bugs", publisher: "Dark Reading", date: "2026-12-04", role: "secondary" }
+    discovery_trace: "first seen at: darkreading, URL https://www.darkreading.com/ics-ot-security/millions-plcs-risk-40-codesys-bugs → pivot: Limes Security PLC2Shell page, URL https://plc2shell.com/en/plc2shell-vulnerability/ (linked in the article) → primary: CERT@VDE advisory, URL https://www.certvde.com/en/advisories/VDE-2026-169/ (linked from the Limes page)"
+    summary: |
+      Dark Reading's 2026-12-04 article led to the discoverer's own page: Limes Security says its PLC2Shell research found about 40 vulnerabilities in CODESYS Control, CODESYS Visualization and the engineering components, of which eleven were published by CERT@VDE on 2026-11-24 and 2026-11-30. The covered entry already carries CVE-2026-127148 (CVSS 3.1 9.8, an unauthenticated out-of-bounds write in the CmpChannelMgr and CmpChannelMgrEmbedded components reached through the CODESYS online protocol, VDE-2026-169). New in the discoverer's account: Limes says it built a reliable exploit that works with ASLR enabled and demonstrated code execution on Windows, Linux and VxWorks runtimes and on a Schneider Electric Modicon M241, withholding the details while products are updated. Limes also claims that on its lab devices it established persistence that survives a restart and stays on the controller until the firmware is reflashed, and concludes that integrity checks of the controller and its application belong in the response because patching alone does not answer what a controller is running. Nozomi Networks' Luca Borzacchiello is credited with finding the CODESYS Control flaws independently. Limes' own internet scan found 1,094 confirmed CODESYS controllers in 43 countries, and of 417 with a readable runtime version none was on a fixed version. Fixes exist for the Windows-based runtimes (3.5.22.50), while CERT@VDE states the Linux, ARM and PLC-vendor runtimes (4.24.0.0) are planned for December 2026, so hardware PLCs wait for each manufacturer's firmware. Neither Limes nor VDE reports exploitation in the wild.
+    claims:
+      - text: "Limes Security found about 40 CODESYS vulnerabilities (project PLC2Shell); the first eleven were published by CERT@VDE on 2026-11-24 and 2026-11-30"
+        kind: claim
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "The first eleven vulnerabilities were published by CERT@VDE on November 24 and 30, 2026."
+      - text: "Limes demonstrated code execution on Windows, Linux, VxWorks and a Schneider Electric Modicon M241"
+        kind: claim
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "During our research, we demonstrated code execution on Windows, Linux and VxWorks runtimes, as well as on a Schneider Electric Modicon M241."
+      - text: "Limes built a reliable exploit that works with ASLR enabled and withholds the details"
+        kind: claim
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "We have developed a reliable exploit that works even when modern protections, including ASLR, are enabled."
+      - text: "Limes claims persistence on lab devices that survives a restart until the firmware is reflashed"
+        kind: claim
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "On the devices in our lab, we were able to establish persistence that survives a restart and remains on the controller until the firmware is reflashed."
+      - text: "Limes says integrity checks of the controller and its application belong in the response"
+        kind: assessment
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "Patching alone does not answer that question. Integrity checks of the controller and its application belong in the response."
+      - text: "Nozomi Networks' Luca Borzacchiello found the CODESYS Control flaws independently"
+        kind: claim
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "The CODESYS Control vulnerabilities were also found independently by Luca Borzacchiello (Nozomi Networks)."
+      - text: "Limes' scan found 1,094 CODESYS devices reachable from the internet"
+        kind: claim
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "Our own scan found **1,094 CODESYS devices** reachable directly from the internet."
+      - text: "Limes' exposure page reports confirmed CODESYS controllers, not just open ports"
+        kind: claim
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/internet-exposure/"
+        passage: "These are confirmed CODESYS controllers, not just open ports."
+      - text: "Fixed versions exist for the Windows-based products; the Linux runtimes are planned for December 2026"
+        kind: fact
+        owner: "Limes Security"
+        source_url: "https://plc2shell.com/en/plc2shell-vulnerability/"
+        passage: "Fixed versions are available for the Windows-based products and CODESYS Visualization; the update for the Linux-based runtimes is planned for December 2026."
+      - text: "CERT@VDE: the vulnerable components are CmpChannelMgr and CmpChannelMgrEmbedded, an out-of-bounds write on online service packets"
+        kind: fact
+        owner: "CERT@VDE / CODESYS GmbH"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-169/"
+        passage: "The CmpChannelMgr and CmpChannelMgrEmbedded components of the CODESYS Control runtime system performs improper length checking when handling online service packets, resulting in an out-of-bounds write."
+      - text: "CERT@VDE: the Linux, ARM and PLC-vendor runtimes update to 4.24.0.0, planned December 2026"
+        kind: fact
+        owner: "CERT@VDE / CODESYS GmbH"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-169/"
+        passage: "Update the following products to version 4.24.0.0. The release of this version is planned in December 2026."
+      - text: "CERT@VDE mitigation: restrict the online protocol services with firewalls and segmentation"
+        kind: fact
+        owner: "CERT@VDE / CODESYS GmbH"
+        source_url: "https://www.certvde.com/en/advisories/VDE-2026-169/"
+        passage: "Restrict network access to the CODESYS online protocol services using firewalls and network segmentation."
+      - text: "Dark Reading: more than 10 million devices run CODESYS"
+        kind: claim
+        owner: "Dark Reading"
+        source_url: "https://www.darkreading.com/ics-ot-security/millions-plcs-risk-40-codesys-bugs"
+        passage: "Overall, more than 10 million devices in the field today utilize CODESYS."
+    evidence: []
+    region_nexus: "Global OEM runtime; CODESYS controllers sit in Swiss building automation, water, energy and machine builders (embedded under many device brands, so operators may not know they run it). Limes counts 1,094 internet-reachable controllers in 43 countries, with no per-country figure readable in the cached page."
+    primary_sector_nexus: "indirect (OT in water, energy, building automation; no Swiss deployment named)"
+    sector: "public-sector OT and critical infrastructure"
+    cves: [CVE-2026-127148, CVE-2026-127149, CVE-2026-127147, CVE-2026-127150, CVE-2026-127146, CVE-2026-127167, CVE-2026-127168]
+    techniques: [T1190]
+    affected_products: ["CODESYS Control RTE (SL)", "CODESYS Control Win (SL)", "CODESYS Control for Linux SL", "CODESYS Control for PFC100/PFC200 SL", "CODESYS Control for PLCnext SL", "CODESYS Safety SIL2", "CODESYS Visualization"]
+    entity_keys: ["product:codesys-control-rte-sl", "product:codesys-control-win-sl", "product:codesys-control-for-linux-sl", "product:codesys-control-for-pfc200-sl", "product:codesys-control-for-plcnext-sl"]
+    new_entities:
+      - { key: "trend:plc2shell-codesys-control-pre-auth-rce", type: trend, name: "PLC2Shell", aliases: ["PLC2Shell research project"], summary: "Limes Security's name for its research that found about 40 CODESYS vulnerabilities, led by the pre-auth RCE CVE-2026-127148 (Limes Security, 2026-12-02)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: update-of:2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+    extended_notes: |
+      Delta over the covered entry: discoverer-side exploit reliability (ASLR on), the four demonstrated platforms, the persistence-until-reflash claim (Limes lab devices only, other devices "may be affected in the same way"), the second independent finder, the 1,094-controller scan with zero of 417 versioned devices fixed, and the further CVEs of VDE-2026-170. Everything about exploit and persistence is the discoverer's claim; no third party reproduces it and no source reports exploitation in the wild. Detection concept: PLC integrity (program checksum and firmware hash against a known-good baseline) and online-protocol traffic from hosts other than the engineering workstation; the protocol port and the firewall rule are in VDE-2026-169's mitigation.
+  - title: "VulnCheck: OpenEMR attacked within 24 hours of 100+ November CVEs, default-credential logins, webshells and a multi-persistence implant, none on CISA KEV; attacker infrastructure hosted in Switzerland"
+    sources:
+      - { url: "https://www.vulncheck.com/blog/openemr-under-siege", publisher: "VulnCheck", date: "2026-12-04", role: "primary" }
+      - { url: "https://github.com/openemr/openemr/security/advisories/GHSA-cg8c-2v5q-29g7", publisher: "OpenEMR project (GitHub advisory)", date: "2026-08-18", role: "corroborating" }
+      - { url: "https://cyberscoop.com/openemr-vulnerabilities-exploited-vulncheck-cisa-kev/", publisher: "CyberScoop", date: "2026-12-04", role: "secondary" }
+    discovery_trace: "first seen at: cyberscoop, URL https://cyberscoop.com/openemr-vulnerabilities-exploited-vulncheck-cisa-kev/ → primary: VulnCheck, URL https://www.vulncheck.com/blog/openemr-under-siege (linked in the article) → corroborating: OpenEMR GitHub advisory, URL https://github.com/openemr/openemr/security/advisories/GHSA-cg8c-2v5q-29g7 (reference of the OSV record for CVE-2026-124469)"
+    summary: |
+      VulnCheck (CVE numbering authority for the November OpenEMR batch) reports that its canary OpenEMR instances in seven countries (Spain, Italy, Canada, Japan, Australia, the United Kingdom, Brazil) recorded 1,053 OpenEMR-specific attacks from 12 IPs between 2026-11-09 and 2026-11-27, against eight CVEs, the first within 24 hours of the CVE batch of 2026-11-08. Three campaigns are described: a file read and write chain through the FaxSMS module's disposeDocument action (database credentials from sqlconf.php, then PHP test files and a command-executing webshell in the Smarty template cache), a time-based blind SQL injection in the fee sheet's warehouse parameter after login with the default admin:pass account (594 events, enumerating the users_secure table), and a command injection that fetched a dropper which installs a multi-architecture beacon with five persistence mechanisms (systemd unit, cron, profile.d script, shell-profile injection, XDG autostart) and an SSH key for root. VulnCheck believes the SQL injection traffic came from an LLM that was told it was running an authorised lab exercise, and says it observed purpose-built or AI-built tooling. All eight CVEs are fixed (the November ones before 8.3.0, CVE-2026-32238 before 8.0.0.2), the SQL injection needs a low-privilege login that default credentials supply, and none of the three checked CVEs is on CISA KEV (VulnCheck as of 2026-11-30; the KEV check run for this brief on 2026-12-04 agrees). VulnCheck's indicator table places the most active attacker address at a Swiss hosting provider.
+    claims:
+      - text: "VulnCheck's canaries saw exploitation of five OpenEMR vulnerabilities within 24 hours of CVE assignment on 2026-11-08"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "Attackers began exploiting five OpenEMR vulnerabilities in our canary network within 24 hours of their CVE assignments on November 8, 2026."
+      - text: "1,053 OpenEMR-specific attacks captured between 2026-11-09 and 2026-11-27"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "Between November 9 and November 27, 2026, our canary network captured 1,053 OpenEMR-specific attacks."
+      - text: "Canaries ran in seven countries, none of them Switzerland"
+        kind: fact
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "The canaries went out to seven countries: Spain, Italy, Canada, Japan, Australia, the United Kingdom, and Brazil."
+      - text: "No OpenEMR CVE was on CISA KEV as of 2026-11-30"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "As of November 30, 2026, not a single OpenEMR CVE appears in the CISA Known Exploited Vulnerabilities (KEV) catalog."
+      - text: "The file read/write flaw sits in the FaxSMS disposeDocument action and needs an authenticated user"
+        kind: fact
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "The `disposeDocument()` method accepts a user-controlled `file_path` parameter without adequate validation, allowing an authenticated attacker to read and write arbitrary files from the server."
+      - text: "The SQL injection chain logged in with default credentials admin:pass"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "They log in with default credentials (`admin:pass`) via a POST to `/interface/main/main_screen.php`."
+      - text: "VulnCheck believes an LLM drove the SQL injection traffic"
+        kind: assessment
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "We believe this to be an LLM that was convinced it was running an authorized lab exercise over the internet."
+      - text: "VulnCheck observed purpose-built or AI-built tooling by a small number of actors"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "We observed targeted exploitation by a small number of actors with purpose-built (or AI-built) tools."
+      - text: "The dropper installs five persistence mechanisms in order"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "The script tries five persistence mechanisms on the target, in order:"
+      - text: "When root, the script adds an SSH public key for persistent access"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "giving the attacker persistent SSH access independent of the beacon"
+      - text: "The same attacker address behind the SQL injection and command injection is hosted in Switzerland"
+        kind: claim
+        owner: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+        passage: "The same Swiss IP"
+      - text: "CVE-2026-124469 affects OpenEMR before 8.3.0 and is patched in 8.3.0"
+        kind: fact
+        owner: "OpenEMR project (GHSA-cg8c-2v5q-29g7)"
+        source_url: "https://github.com/openemr/openemr/security/advisories/GHSA-cg8c-2v5q-29g7"
+        passage: "affected <8.3.0 · patched 8.3.0"
+      - text: "CyberScoop: attacks began within 24 hours of disclosure, per VulnCheck"
+        kind: claim
+        owner: "VulnCheck, as reported by CyberScoop"
+        source_url: "https://cyberscoop.com/openemr-vulnerabilities-exploited-vulncheck-cisa-kev/"
+        passage: "Hackers began exploiting vulnerabilities in an open-source electronic health record and medical practice management platform that serves hundreds of millions of patients within 24 hours of the flaws’ disclosures, VulnCheck said Friday."
+    evidence:
+      - quote: "Attackers began exploiting five OpenEMR vulnerabilities in our canary network within 24 hours of their CVE assignments on November 8, 2026."
+        attribution: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+      - quote: "We observed targeted exploitation by a small number of actors with purpose-built (or AI-built) tools."
+        attribution: "VulnCheck"
+        source_url: "https://www.vulncheck.com/blog/openemr-under-siege"
+    region_nexus: "Global open-source EHR; no Swiss OpenEMR deployment established. The attacker address most active against the canaries is at a Swiss hosting provider (VulnCheck's own indicator table), which matters for egress and abuse reporting, not for exposure."
+    primary_sector_nexus: "indirect (health sector; cantonal hospitals and practices only if they run OpenEMR, which was not checked)"
+    sector: "healthcare"
+    cves: [CVE-2026-124469, CVE-2026-124450, CVE-2026-124490, CVE-2026-124446, CVE-2026-24849, CVE-2026-126443, CVE-2026-32238, CVE-2026-124488]
+    techniques: [T1190, T1078.001, T1552.001, T1505.003, T1059.004, T1105, T1543.002, T1053.003, T1546.004, T1098.004]
+    affected_products: ["OpenEMR before 8.3.0", "OpenEMR before 8.0.0.2 (CVE-2026-32238)"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:openemr", type: product, name: "OpenEMR", aliases: [], summary: "Free open-source electronic health record and practice management platform, about 100,000 providers by the project's estimate (VulnCheck, 2026-12-04)." }
+      - { key: "campaign:openemr-canary-exploitation-2026-11", type: campaign, name: "OpenEMR exploitation observed by VulnCheck canaries (November 2026)", aliases: ["OpenEMR Under Siege"], summary: "VulnCheck canary study of 2026-12-04: 1,053 attacks from 12 IPs against eight OpenEMR CVEs between 2026-11-09 and 2026-11-27, with default-credential logins, webshells and a multi-persistence implant (VulnCheck)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Exploitation is confirmed by the discoverer's honeypots with detailed behavior and fixes exist, but no Swiss OpenEMR deployment is established and the canaries ran in seven non-Swiss countries; the Swiss hosting of the attacker is the only nexus."
+    extended_notes: |
+      Exposure check: the running OpenEMR version is shown in the CHANGELOG file served by the web root (the attackers fetch it first, per VulnCheck) and in the admin About page; anything before 8.3.0 is in scope. The default admin:pass account and any internet reachability of the login page are the two levers that matter most for the SQL injection (low-privilege login required per the project's advisory).
+      Post-patch compromise check (VulnCheck's observed behavior, not a vendor statement): web server writes of PHP files into interface/, sites/default/documents/, sites/default/edi/ and the Smarty template cache; reads of sqlconf.php through traversal paths in the web access log of the FaxSMS module; shell child processes of the web-server user fetching scripts with curl, wget or similar; new systemd units, cron @reboot entries, profile.d scripts and unexpected root authorized_keys entries on the host. Rotate the database credentials in sqlconf.php if the host was reachable.
+  - title: "Cato AI Labs ReLeak: three zero-click Microsoft 365 Copilot data-exfiltration chains from one attacker e-mail, patched by Microsoft between 2026-09-17 and 2026-11-15"
+    sources:
+      - { url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/", publisher: "Cato Networks (Cato AI Labs)", date: "2026-12-03", role: "primary" }
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78501", publisher: "Microsoft Security Response Center", date: "2026-09-17", role: "corroborating" }
+      - { url: "https://www.infosecurity-magazine.com/news/releak-vulnerabilities-microsoft/", publisher: "Infosecurity Magazine", date: "2026-12-04", role: "secondary" }
+    discovery_trace: "first seen at: infosec-magazine, URL https://www.infosecurity-magazine.com/news/releak-vulnerabilities-microsoft/ → primary: Cato Networks, URL https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/ (linked in the article) → corroborating: MSRC record for CVE-2026-78501, URL https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78501 (MSRC API via fetch_source msrc cve; the records of CVE-2026-124115 and CVE-2026-124132 returned HTTP 404 this run)"
+    summary: |
+      Cato AI Labs (the former Aim Labs, authors of EchoLeak in 2025) published ReLeak on 2026-12-03: three chains in which an attacker-controlled e-mail, never opened by the user, is retrieved by Microsoft 365 Copilot during a legitimate request, bypasses Microsoft's cross-prompt-injection (XPIA) classifiers when framed as a routine business requirement, and sends mailbox or file content out of the tenant. Chain 1 wraps an attacker URL carrying the data inside a Bing search-by-image URL used as a Markdown image, so that Bing, which Copilot's image policy still allowed, fetches it server-side (CVE-2026-124115, patch released 2026-11-15). Chain 2 has Copilot write the data into a URL inside a generated Word, Excel, PowerPoint or PDF file that Microsoft's background processing then fetches one to eight minutes after the conversation ended, with browser-like headers and an inconsistent device identity (CVE-2026-124132, patch 2026-11-11). Chain 3 has the code-interpreter sandbox unset its proxy environment variables, or use a Python HTTP client, to reach an external server despite documented network isolation (CVE-2026-78501, patch 2026-09-17). Cato says it knows of no affected customer. Microsoft's record for CVE-2026-78501 rates it Critical, CVSS 3.1 8.6, publicly disclosed no, exploited no, and states no customer action is required; the records for the other two CVEs could not be retrieved this run.
+    claims:
+      - text: "All three chains bypassed Copilot's XPIA prompt-injection protections"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "All three chains bypassed Copilot’s cross-prompt injection attack (**XPIA**) protections."
+      - text: "The user did not need to open the malicious e-mail or click its links"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "The user did not need to open the malicious email or click its links."
+      - text: "Chain 1 uses Bing's search-by-image function to carry the data out"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "ReLeak uses Bing’s search-by-image functionality to achieve the same result."
+      - text: "Chain 2: Microsoft backend fetched the embedded URL one to eight minutes after the conversation ended"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "We observed these requests one to eight minutes after the conversation ended, without the user opening the generated file or clicking its links."
+      - text: "Chain 3: removing the proxy environment variables let the sandbox reach an external server"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "One method of bypassing network isolation is removing the process’s proxy-related environment variables before making an outbound request (HTTP_PROXY and HTTPS_PROXY)."
+      - text: "Cato knows of no affected customer"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "Cato AI Labs is not aware of any customers **affected by these attacks** to date."
+      - text: "CVE-2026-124115 patch released 2026-11-15"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "November 15, 2026 – Patch released"
+      - text: "CVE-2026-124132 patch released 2026-11-11"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "November 11, 2026 – Patch released"
+      - text: "CVE-2026-78501 patch released 2026-09-17"
+        kind: claim
+        owner: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+        passage: "September 17, 2026 – Patch released"
+      - text: "MSRC lists CVE-2026-78501 as not publicly disclosed and not exploited"
+        kind: fact
+        owner: "Microsoft Security Response Center"
+        source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78501"
+        passage: "Publicly disclosed: No. Exploited: No."
+      - text: "MSRC states no customer action is required for CVE-2026-78501"
+        kind: fact
+        owner: "Microsoft Security Response Center"
+        source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78501"
+        passage: "The CVSS base score has increased to 8.6. This is an informational change only. No customer action is required."
+      - text: "Infosecurity Magazine: an attacker-controlled e-mail turns Copilot into an exfiltration channel"
+        kind: claim
+        owner: "Infosecurity Magazine, relaying Cato AI Labs"
+        source_url: "https://www.infosecurity-magazine.com/news/releak-vulnerabilities-microsoft/"
+        passage: "Three newly discovered zero-click data exfiltration chains in Microsoft 365 Copilot could enable an attacker-controlled email to turn the assistant into a channel for stealing confidential data."
+    evidence:
+      - quote: "All three chains bypassed Copilot’s cross-prompt injection attack (**XPIA**) protections."
+        attribution: "Cato AI Labs"
+        source_url: "https://www.catonetworks.com/blog/releak-three-zero-click-data-exfiltration-chains-in-microsoft-365-copilot/"
+      - quote: "Publicly disclosed: No. Exploited: No."
+        attribution: "Microsoft Security Response Center (CVE-2026-78501)"
+        source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78501"
+    region_nexus: "Global cloud service; relevant wherever Microsoft 365 Copilot is licensed, including Swiss public bodies that roll out M365. No Swiss customer or deployment is named."
+    primary_sector_nexus: "indirect (public-sector M365 tenants with Copilot)"
+    sector: "cross-sector (Microsoft 365 tenants)"
+    cves: [CVE-2026-124115, CVE-2026-124132, CVE-2026-78501]
+    techniques: [T1567, T1048]
+    affected_products: ["Microsoft 365 Copilot (Business Chat, code interpreter, generated-file processing)"]
+    entity_keys: []
+    new_entities:
+      - { key: "trend:releak-microsoft-365-copilot-zero-click-exfiltration", type: trend, name: "ReLeak", aliases: ["ReLeak Copilot chains"], summary: "Cato AI Labs name (2026-12-03) for three zero-click Microsoft 365 Copilot exfiltration chains: Bing image relay, background fetch of generated files, code-interpreter proxy bypass (Cato AI Labs)." }
+      - { key: "product:microsoft-365-copilot", type: product, name: "Microsoft 365 Copilot", aliases: ["M365 Copilot"], summary: "Microsoft's AI assistant over a tenant's mail, files and chats." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Vendor-researcher report with no exploitation and fixes already applied by Microsoft in the service; the transferable value is the technique class (trusted-service fetches as exfiltration relays for prompt-injected agents), not a patch action."
+    extended_notes: |
+      Single discoverer (a vendor with an AI-agent guardrail product launched on these findings), corroborated only by Microsoft's CVE record for one of three flaws; the other two Microsoft records were not retrievable (HTTP 404 from the MSRC API this run). Detection concept for a tenant: mail-flow and Copilot audit-log review for inbound external messages that carry instruction-like business-requirement text, and egress or proxy logs for Microsoft-address-space fetches of attacker-controlled URLs shortly after a Copilot session (the background-processing chain arrived from Microsoft address space with an inconsistent device identity per Cato). Hardening lever: restrict which external senders' content Copilot can retrieve, and treat Copilot-generated files as untrusted until link-scanned. Both are mechanism-derived suggestions, not vendor statements.
+  - title: "JPCERT/CC: CJDoor, a passive MIPS backdoor that joins an attacker cjdns mesh, found on servers used to distribute UAT-7810 (LapDogs ORB) malware"
+    sources:
+      - { url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html", publisher: "JPCERT/CC Eyes", date: "2026-12-04", role: "primary" }
+    discovery_trace: "first seen at: jpcert-eyes, URL https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html → primary (no pivot needed)"
+    summary: |
+      JPCERT/CC analysed an ELF backdoor for 64-bit MIPS that it found in two open directories on servers Cisco Talos tied to UAT-7810's ORB network (LapDogs), and named it CJDoor. Instead of beaconing to a C2 server, CJDoor generates a cjdns key pair, picks a random UDP listening port, reports its node data once by HTTP GET to a hard-coded IP address (--init mode), then in --conf mode deletes its own executable and config files, listens for inbound cjdns peering and joins the operator's encrypted IPv6 mesh. It is built on cjdns v20 with a modified packet format (an extra 16-byte prefix) and adds a LinkCommandSender module with 14 commands (arbitrary shell, reverse shell, peer and interface control) carried under control-header type 0x1F, plus 24 commands added to existing modules. It creates a TUN interface named pp1000, creating the device node with mknod (major 10, minor 200) if none exists, enables IPv6 and lists the iptables NAT table, and can launch port-forwarding and tunnelling tools. The same directories held a Rekoobe backdoor and a TUN/TAP kernel module for the same architecture. JPCERT/CC states it does not know the scale of infections or the extent of use in attacks, and that content-based network detection may be difficult because the port is random and the traffic encrypted; it points to on-device artifacts (the TUN interface, tool files) instead.
+    claims:
+      - text: "JPCERT/CC found CJDoor while investigating servers used to distribute malware associated with UAT-7810"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "While investigating servers used to distribute malware associated with UAT-7810, JPCERT/CC identified a distinctive Linux malware sample."
+      - text: "CJDoor is a 64-bit MIPS ELF passive backdoor over an encrypted overlay network"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "The CJDoor sample identified by JPCERT/CC is an ELF file for **the 64-bit MIPS** architecture."
+      - text: "CJDoor listens for inbound connections instead of calling out to a C2 server"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "CJDoor, by contrast, listens for inbound connections to join the cjdns network."
+      - text: "After init, CJDoor deletes its config files and its own executable and listens on a random UDP port"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "CJDoor first reads the configuration generated during initialization from netd.dat, then deletes sys.dat, netd.dat, and its own executable file."
+      - text: "It configures a TUN interface named pp1000 and creates a device node with mknod if none exists"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "It then configures a TUN network interface named **pp1000**."
+      - text: "CJDoor-specific commands use control-header type 0x1F, unused by standard cjdns"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "Traffic associated with the 14 commands also uses **0x1F** as the value of the cjdns **Control\\_Header.type** field."
+      - text: "The sample is based on cjdns v20 although v22 is current"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "Analysis of CJDoor's code confirmed that it is based on cjdns **v20**."
+      - text: "Content-based network detection may be difficult; on-device artifacts such as the TUN interface give clues"
+        kind: assessment
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "Because the listening port is randomly selected and cjdns traffic is encrypted, detecting the malware from traffic content alone may be difficult."
+      - text: "The scale of infections and the extent of use in attacks are unclear"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "The scale of CJDoor infections and the extent of its use in actual attacks remain unclear."
+      - text: "Rekoobe and a TUN/TAP kernel module for the same architecture sat in the same directories"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html"
+        passage: "CJDoor, Rekoobe, and the TUN/TAP kernel module were the only three files in the open directories built for 64-bit MIPS."
+    evidence: []
+    region_nexus: "Cisco Talos and SecurityScorecard place LapDogs-related infections mainly in the United States and Southeast Asia, with Japan, South Korea, Hong Kong and Taiwan (as summarised by JPCERT/CC); no Swiss or European victim is named."
+    primary_sector_nexus: "indirect (edge and SOHO devices used as relay boxes against third parties)"
+    sector: "telecom and edge-device infrastructure"
+    cves: []
+    techniques: [T1572, T1573.002, T1070.004, T1059.004, T1090]
+    affected_products: ["Linux MIPS64 edge devices (routers and similar), device models not named"]
+    entity_keys: ["actor:uat-7810"]
+    new_entities:
+      - { key: "malware:cjdoor", type: malware, name: "CJDoor", aliases: [], summary: "Passive 64-bit MIPS Linux backdoor that joins an attacker-run cjdns encrypted mesh, named by JPCERT/CC (2026-12-04) after finding it on servers used to distribute UAT-7810 malware." }
+    relation_suggestions:
+      - { subject: "malware:cjdoor", object: "actor:uat-7810", basis: "JPCERT/CC found CJDoor in open directories of servers used to distribute malware associated with UAT-7810 (reported by Cisco Talos); JPCERT/CC does not state that the actor operates CJDoor (JPCERT/CC, 2026-12-04)" }
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Detailed analysis from a national CERT with concrete host-side behavior, but no European or Swiss victim, no vulnerability or patch action and no stated scale; value is for defenders of edge and SOHO devices and relay-box hunting."
+    extended_notes: |
+      Related store coverage: entries/2026-07-08/talos-uat-7810-china-nexus-orb-network-longleash.md (Talos on UAT-7810 via unpatched Ruckus and ASUS routers). Detection concepts from the source: a Linux edge device with an unexpected TUN interface (pp1000), an unexplained mknod of a tun device node, UDP listeners on a random high port with no matching service, and port-forwarding or tunnelling tool binaries dropped under /tmp; the sample erases its own executable after start, so an image of memory or the running process is the evidence. Benign lookalikes: legitimate VPN daemons also create TUN interfaces, so the name, the missing owning package and the self-deleted binary are the discriminators.
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no watchlist configured" }
+candidate_sources:
+  - { id: cato-ai-labs, publisher: "Cato Networks (Cato AI Labs research blog)", url: "https://www.catonetworks.com/blog/", category: research, why: "Primary for ReLeak (three Microsoft 365 Copilot zero-click chains with CVE numbers and a disclosure timeline); same team as EchoLeak" }
+  - { id: ctlogs-dev, publisher: "ctlogs.dev (certificate-transparency search and issuance analysis)", url: "https://ctlogs.dev/blog/post-quantum-tls-certificates", category: research, why: "Issuer-level counts and the named intermediates for the Chrome P-256 CA-key distrust; likely to track the CA transition week by week" }
+coverage_gaps:
+  - { source_id: malware-news, reason: "feed reaches back only to 2026-12-04T11:45Z; recipe that covers the lookback start: `fetch_source.py feed 'https://malware.news/latest.rss?page=1' 30` (JSON items with title, link, summary). It carried a leak-site relay worth S4's check: 'Bravox Targets CsBe Bern in Ransomware Attack' https://malware.news/t/bravox-targets-csbe-bern-in-ransomware-attack/127920 (2026-12-03 claim against CsBe, ICT-Ausbildungszentrum Bern, csbe.ch; unverified leak-site claim, ransomware-live search returned no claim for Bravox)" }
+  - { source_id: ibm-xforce, reason: "listing recipe returns no post hrefs (`url https://www.ibm.com/think/x-force` grep for /think/x-force/<slug> found none; the page is a Think landing shell), so no dated post was readable; recipe missing" }
+  - { source_id: lumen-black-lotus-labs, reason: "query-index.json blogPublishedDate is a 'Month D, YYYY' string (sorts wrongly as text; parse it as a date); newest posts 2026-12-04 (post-quantum crypto-agility) and 2026-12-03 (a Lumen Defender impact report about ARTEX), but the path in the index (/en-us/defender-impact-artex-ai-pentest-dec26) returns 404 under www.lumen.com, so the ARTEX post could not be read" }
+  - { source_id: f6-press-releases, reason: "extract is served through the metered reader (several reader keys answered HTTP 402 while the fetch rotated); the listing's newest item is a 2026-12-03 fraud press release (RuStore and F6), nothing relevant" }
+  - { source_id: nict-cynex-lettice, reason: "recipe `url https://cynex.nict.go.jp/js/data/library-results.json --direct` works; the list is oldest first, so sort by date: newest item 2026-10-13, nothing new" }
+fetch_failures: []
+source_ledger:
+  - { id: acronis-tru, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 74, in_horizon_items: 1, returned: 0, note: "The exceptions that never expire (2026-12-03) read in full: fleet telemetry on disabled protections and exclusions (Q3 2026, 120,000 tenants), no technique or Swiss nexus, vendor statistics like the dropped Sophos survey" }
+  - { id: checkpoint-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 66, in_horizon_items: 1, returned: 0, note: "Roblox browser-extension infostealer campaign dropped on title: consumer gaming" }
+  - { id: crowdstrike, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "product post (Falcon Exposure Management), dropped on title" }
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "rel-C syntheses of other sources: daily briefings, EDK II PXE (covered as PXECUTE), Canada NEXCOL (covered), UK AISI risk register (dropped 12-02), supervisors AI note; WhatsApp forced-iOS-update note read: already on the DeadTag entry, claim released" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 1, note: "OpenEMR item kept (VulnCheck primary); NIST PQC timeline and F5-Zenity deal dropped on title" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "CODESYS item kept as update-of through the Limes primary; outages, AI-agent accountability and PQC opinion pieces dropped on title" }
+  - { id: elastic-seclabs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "AWS containment workflows is a product how-to, dropped on title" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "Chrome P-256 item kept (counted under helpnetsecurity as first read); Zimbra loginAs covered (Rapid7 entry); Acronis covered; GitDoor 80,409 commands dropped again (relay of Apiiro, reopen conditions of 12-02 drop not met); EAGERBEE HiveMind (Kaspersky, Russia and Belarus targets, vector unknown, no nexus); ARTEX 7,596 consoles (Intezer dated 2026-11-25, claim released); Alibaba Cloud prompt-injection countermeasure (no constituency decision); UK ransom ban (S2, dropped 12-04)" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 11, returned: 1, note: "Chrome P-256 item kept; Entra device-code 305 organisations is the Huntress report already cited by the Vaud entry; DoorDash AI-assisted breach (no vector or technique, Wolt and Deliveroo unaffected, claim released); SANS 2026 OT AI survey (OPSWAT-sponsored respondent statistics, not kept); rest vendor, funding or opinion" }
+  - { id: huntress, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "ClickFix incident-response playbook read: awareness playbook with fleet counts (25,000 hosts since April 2026) and one fake-Docker lure (winget installs Deno, Deno runs a backdoor), no new technique class; dropped" }
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "ReLeak kept (Cato primary); DoorDash, Woolworths (Australia) and ENISA CVE root (S2) not S3" }
+  - { id: krebs, tier: standard, attempted: true, transport: "probe", horizon_hours: 61, in_horizon_items: 1, returned: 0, note: "lawmakers probe of ID-verification firms (2026-12-02), US policy, dropped on title" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+feed page=1", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "read the 30 probe titles plus latest.rss?page=1 for the gap before 2026-12-04T11:45Z: relays of items covered elsewhere, ransomware leak-site relays (CsBe Bern lead in coverage_gaps for S4), PQC commentary, a vendor opinion piece on agentic infrastructure, PartisanDNS DGA reverse engineering (Russia, no nexus), CERT Polska proCertum SmartSign XXE (niche)" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "LifeStance patient extortion (US healthcare) and AI toys, dropped on title" }
+  - { id: netcraft, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "fake GTA VI download ClickFix to HijackLoader (consumer lure; ReversingLabs MoggyDay Hub read on the same story, no Swiss or public-sector nexus), dropped" }
+  - { id: push-security, tier: standard, attempted: true, transport: "probe", horizon_hours: 59, in_horizon_items: 1, returned: 0, note: "CrowdStrike-Zscaler acquisition commentary, dropped on title" }
+  - { id: redcanary, tier: standard, attempted: true, transport: "probe", horizon_hours: 59, in_horizon_items: 1, returned: 0, note: "NGINX HTTP/2 risk commentary on the nginx2root disclosure, covered by the nginx2root entry, dropped" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Keycloak honeypot diary read: no Java4Shell exploit among about 30,000 requests, most traffic ASUS router probes; a honeypot's absence is no evidence against GreyNoise's attempts on the covered entry, dropped like the 12-02 SSH-bot diary" }
+  - { id: schneier, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "squid blog and police-car Wi-Fi and Bluetooth detection (privacy research), dropped on title" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Kaspersky HiveMind (no nexus), Acronis KEV and Zimbra (covered), Operation Silent Payout (Hunt.io, Latin America) dropped" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "DoorDash (no technique), TeamCity and Acronis exploitation (covered entries), Veeam and PLC2Shell roundup (covered), Acquia (dropped 12-04), UK payment ban (S2), PQC reactions and F5-Zenity dropped on title" }
+  - { id: sentinellabs, tier: standard, attempted: true, transport: "probe", horizon_hours: 62, in_horizon_items: 1, returned: 0, note: "LABScon26 replay (export controls), dropped on title" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "TeamCity CVE-2026-136858 covered by the existing entry, dropped" }
+  - { id: sysdig, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "PQC inventory post and the November 2026 monthly briefing, dropped on title" }
+  - { id: therecord, tier: standard, attempted: true, transport: "probe (sitemap slugs)", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "slugs: Texas environmental outage, Polish public health institute disruption, American Bar outage, DoorDash, Chrome crypto, DOJ AI, China hackers Russia Belarus: S4 incident stories or covered, not read" }
+  - { id: zimperium-zlabs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "CyberDakait seven Android trojan families targets Indian bank customers (no nexus); PQC mobile post dropped" }
+  - { id: zscaler-threatlabz, tier: standard, attempted: true, transport: "probe", horizon_hours: 66, in_horizon_items: 1, returned: 0, note: "post-quantum executive roadmap (same text relayed on malware.news), dropped on title" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "P-256 article is a relay of the Chrome announcement (primary and corroboration read elsewhere); OpenEMR, DoorDash, Entra phishing, Woolworths covered or dropped as above; Eurocops cash-cleaning platform is S4; Gutenberg and PQC FUD dropped on title" }
+  - { id: opensourcemalware, tier: standard, attempted: true, transport: "probe", horizon_hours: 49, in_horizon_items: 1, returned: 0, note: "OpenSourceMalware Show #32 is a podcast episode, dropped on title" }
+  - { id: jpcert-eyes, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 168, in_horizon_items: 1, returned: 1, note: "CJDoor kept (JPCERT/CC primary, 2026-12-04)" }
+  - { id: gitguardian, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "agentic insider-threat product post, dropped on title" }
+  - { id: apiiro-research, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 49, in_horizon_items: 2, returned: 0, note: "webhook authentication risks read: product-oriented post with ToolJet, Hyperswitch and n8n webhook cases, niche; NSA PQC inventory post dropped on title" }
+  - { id: arctic-wolf-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 57, in_horizon_items: 1, returned: 0, note: "Aurora product launch, dropped on title" }
+  - { id: ohey-ca, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 59, in_horizon_items: 1, returned: 0, note: "IOS-Manager and REC ADM consoles read (2026-12-02): operator-console infrastructure behind Coruna and DarkSword with crypto-wallet drains and indicator-heavy; no constituency decision beyond the covered DeadTag and OptimJack entries, dropped" }
+  - { id: aws-security-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 49, in_horizon_items: 2, returned: 0, note: "AWS Credential Daemon and per-agent IAM identity (preview) are product features, dropped on title" }
+  - { id: reversinglabs-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 59, in_horizon_items: 2, returned: 0, note: "MoggyDay Hub (fake GTA VI launchers, consumer) and the RubyGems 2026 almanac (2026-12-02, revised 12-04: annual-style retrospective with one new analysis, a Shai-Hulud-descendant gem that wipes the home directory when the stolen token is revoked, dated early November) read and dropped; the ARTEX detection notebook is dated 2026-11-18 (claim released)" }
+  - { id: dfirreport, tier: standard, attempted: true, transport: "feed", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "feed newest item BengalSEO Part 1 of 2026-08-24; nothing in window" }
+  - { id: elttam-blog, tier: standard, attempted: true, transport: "feed", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "feed newest item 2026-09-23 (TACACS+ pre-auth RCE); nothing in window" }
+  - { id: f6-press-releases, tier: standard, attempted: true, transport: "extract (reader)", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest press release 2026-12-03 is a fraud and APK scam warning with RuStore; nothing relevant" }
+  - { id: ibm-xforce, tier: standard, attempted: true, transport: "url+extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "no post hrefs readable on the listing (see coverage_gaps); no in-window post found" }
+  - { id: accenture-apex-labs, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing shows seven reports; the ARTEX intrusion (2026-12-02) and MiCollab reports are covered, the APT43 DimsHost, stolen-source-code AI agents, trusted-infrastructure, RustyRocket and Settra Blinder pages print only month dates 2026-07 to 2026-11, nothing new in window" }
+  - { id: lumen-black-lotus-labs, tier: standard, attempted: true, transport: "url --direct query-index.json", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "newest posts 2026-12-04 (crypto-agility) and 2026-12-03 (Defender impact report with ARTEX, page 404 at the index path); marketing-style titles, not returned" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: standard, attempted: true, transport: "url (REST)", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "10 changed bugs read; DigiCert incident 2084460 (unauthorised access to an archive of customer contact and validation documents, access 2026-06-25 to 2026-07-02, filed 2026-10-21) got a 2026-12-04 response to a community question: no new action for relying parties, dropped; other rows are routine audit and revocation bugs" }
+  - { id: nau-ch, tier: standard, attempted: true, transport: "url listing grep", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "digital listing shows Ionos attack, PHP vulnerability and websites taken offline (covered entries), Binance hack; nothing new for S3" }
+  - { id: nict-cynex-lettice, tier: standard, attempted: true, transport: "url --direct library-results.json", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-10-13; nothing in window" }
+  - { id: previdian, tier: standard, attempted: true, transport: "extract homepage", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "homepage lists recent CISA-listed items (Acronis Backup, Rejetto HFS, Drupal), all covered; no new per-CVE page worth reading" }
+retro:
+  friction: "Probe titles for the slice were mostly relays of stories S1 and S2 already own; the useful S3 items (Chrome P-256, Limes PLC2Shell, VulnCheck, Cato, JPCERT) only surfaced by reading the news-coverage pages and pivoting to their primaries. The Lumen query-index path 404s and the IBM X-Force listing returns no hrefs, so two rotation records could not be swept; the metered reader pool answered 402 on several rotations."
+  cost: "About 70 fetch calls: roughly 25 went to rotation records that returned nothing (Accenture date reads, IBM, Lumen, F6, NICT, Mozilla bug comments) and about 12 to the Chrome P-256 chain, which was the only high-value find."
+  suggestion: "Give rotation records with dateless or JS listings (accenture-apex-labs, ibm-xforce, lumen) a probe that parses dates once per fire, as the sitemap probe does, so S3 does not spend calls rediscovering they are stale; and let the slice mark a story the S1/S2 slice already claimed (the nginx2root, TeamCity, Acronis relays) to skip its title in S3's probe."
