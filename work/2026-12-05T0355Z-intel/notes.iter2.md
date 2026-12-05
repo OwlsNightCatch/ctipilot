@@ -1,0 +1,3 @@
+- Fixes applied after iteration 1 are listed in remediation.iter1.txt with decisions. Declined: the Zimbra README date label (7), the Ping advisory URL as a source (17), CODESYS priority (25) and CODESYS epss (26, EUVD prints 0.97 with no unit, FIRST.org returns 0.01994 for 2026-12-04).
+- The Ping entry no longer states that the vendor advisory is login-walled in any reader text: a fetch result is not a claim about a source. Judge its new wording against the CISA alert and the two EUVD records.
+- Zimbra: the added section paragraph rests on the cached per-CVE page https://raw.githubusercontent.com/jburgess-r7/zimbra-vulnerability-tracker/main/vulnerabilities/CVE-2026-137848.md and the README index counts (44 "No confirmed fix" rows, counted on the cached README).

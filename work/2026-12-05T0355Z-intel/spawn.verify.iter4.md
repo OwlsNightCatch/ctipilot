@@ -1,0 +1,45 @@
+# Brief verify.iter4: cold-reader verification, iteration 4, role fix-check
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-05T0355Z-intel
+- Iteration: 4, role: fix-check (only the claims the early-exit fixes changed and the sentences that restate them: is each fix right, and did it add nothing new). Scope file: work/2026-12-05T0355Z-intel/scope.iter4.yaml. Write verification.iter4.claims.yaml, verification.iter4.findings.yaml and verification.iter4.notes.yaml under work/2026-12-05T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-05T0355Z-intel iter4` in the same call: it renders the report and prints the lines you return.
+- Entries holding a changed claim. Read no review file: the scope file carries each changed claim with its passages and the deltas say what each fix did. Open an entry only for the context a claim needs (the section a record summary must match, the sentence around a changed clause), with `grep -n` or a ranged Read:
+  - entries/2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm.md
+  - entries/2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily.md
+  - entries/2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce.md
+  - entries/2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol.md
+  - entries/2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws.md
+- Run record: runs/2026-12-05/2026-12-05T0355Z-intel.md is yours only where a fix moved a fact its notes state (a code, count, version or field a remediated finding changed). No whole-run checks (19, 20) in a fix-check.
+- Gate result (check_run.py 2026-12-05T0355Z-intel --pre-verify at 2026-12-05T05:36:38Z):
+  - PASS quote-literal: 6 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 8 CVE mention(s) not machine-checkable (no direct transport read the cited page, or it is an image-only PDF), left to the verifier
+  - PASS citation-tokens: 72 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 89 version(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 8 source date(s) match the publication date their page marks; 10 page(s) mark none; 5 not in the cache
+  - summary: 67 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-05T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-05T0355Z-intel/verification.iter3*.findings.yaml and work/2026-12-05T0355Z-intel/remediation.iter3.txt (check each fix first).
+
+## Deltas
+
+Iteration 3 findings on this brief's entries, numbered as in remediation.iter3.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 1. F3 2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws: (low confidence) The cited page https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1675/ lists under Documentation 'Reference CVE CVE-2026-93641', 'CVE-2026-93642' and 'CVE-2026-93647', which are three of the entry's own 32 ids (they are… | applied: Zimbra: CERT-FR clause now says it references none of the 23 further ids (the page lists three of the original ids, confirmed).
+- 2. F3 2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws: (low confidence) The primary page https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2 carries JSON-LD datePublished 2026-11-30 and dateModified 2026-12-02; its disclosure timeline supports 2026-12-02 as the… | applied: Zimbra sourcing_note restores the metadata-versus-timeline date clause (page metadata 2026-11-30, timeline 2026-12-02, which is used).
+- 3. F11 2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws: Reader-facing changelog summary uses composition language ('the entry's unfixed count', 'The section adds'), the check 18 pattern iteration 2 flagged for the title and headline and fixed there but not here. Restate in the reader's terms, f… | applied: Zimbra record summary restated in reader terms (unfixed count among the 32 Rapid7-disclosed flaws, prerequisites and check for CVE-2026-137848).
+- 4. F11 2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws: The unfixed counts are a status of a living page (the tracker README prints no date and 'No confirmed fix' rows change as Rapid7 updates them). Canonical phrasing wants 'as of <date>' on a status that can change; 'now lists' and the bare p… | applied: "As of 2026-12-05" added to the unfixed counts in the summary, the section and the record summary.
+- 5. F11 2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws: (low confidence) The tracker row for CVE-2026-137848 (https://raw.githubusercontent.com/jburgess-r7/zimbra-vulnerability-tracker/main/README.md: 'Create a chosen-password global administrator') describes account creation, which has no tech… | applied: T1136.001 added to Zimbra techniques (lookup: active, Local Account).
+- 6. F3 2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce: (low confidence) The prose names the revision marker but not its date. BSI CSAF for WID-SEC-2026-4427 (bsi-csaf recipe; the portal URL is a JS shell) lists revision 2, date 2026-11-16T23:00:00Z, summary "Exploit aufgenommen", while the lab… | applied: BSI revision 2 dated 2026-11-16 from the CSAF revision history (read through the bsi-csaf recipe); the clause now cites the CSAF URL, which replaces the portal page in sources[] and inline.
+- 7. F5 2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce: (low confidence) Rapid7 (ETR post) and Atlassian name only the soap-axis1/confluenceservice-v2 servlet path and Bash/curl child processes of the Java process. No cited page names an XML-RPC endpoint as an exploitation path, and the iterati… | applied: Confluence Detection no longer names the XML-RPC endpoint.
+- 8. F14 2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce: (low confidence) Atlassian: "This feature was fully removed in Confluence 10.0" and "Confluence 10.x and above are not impacted", so on 10.x there is no checkbox to clear. Scope the action to instances on 9.x or earlier (the body Exposure… | applied: Confluence action scoped to instances on 9.x or earlier.
+- 9. F11 2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce: The new section documents behaviors with no id: Bash and curl launched by the Java process (T1059.004 Unix Shell), a failed AS-REP roast against a domain controller (T1558.004), reads of credential-named attachments and Confluence database… | applied: Confluence techniques extended with T1059.004, T1552.001, T1558.004 and T1078.004 (all active on lookup); `techniques` added to the record's fields.
+- 10. F11 2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce: (low confidence) Two imprecisions. The module date (2026-11-17) comes from Rapid7's emergent-threat post, not an MDR statement (MDR is the team that observed the intrusion). And the same Rapid7 post says "on November 13, 2026, N-able repor… | applied: Confluence sourcing_note credits Rapid7 for the module date and adds N-able's notice as relayed by Rapid7.
+- 11. F14 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol: (low confidence) 'only source' still sits beside cited pages that state the same score as their own text: CSIRT Italia (https://www.acn.gov.it/portale/w/codesys-disponibile-poc-per-lo-sfruttamento-della-cve-2026-127148) prints 'con score C… | applied: CODESYS sourcing_note: CERT@VDE is the origin of the CVSS 3.1 9.8 score, which CSIRT Italia, Limes and Ostorlab restate.
+- 12. F3 2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm: EUVD-2026-141867 (https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141867) says: 'allows a lower privileged user to bypass field-level access controls through managed object copying. This could allow a user to obtain elevated privilege… | applied: Ping body clause restores the record's hedge ("could let a user obtain elevated privileges or gain unauthorized control").
+- 13. F3 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily: (low confidence) French Breaches (https://frenchbreaches.com/alertes/infomaniak-mx9jj4pp8u8nknjb2oj) says of the company: 'L'entreprise compte environ 300 000 clients et propose ses services à des particuliers, entreprises, associations, m… | applied: Infomaniak Exposure line: French Breaches says the company offers its services to public institutions.
+- 14. F3 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily: (low confidence) French Breaches (https://frenchbreaches.com/alertes/infomaniak-mx9jj4pp8u8nknjb2oj) prints 'Date de l'incident 04/12/2026' in its L'essentiel box, and its body says Infomaniak 'confirme, ce vendredi 4 décembre 2026, avoir… | applied: Infomaniak sourcing_note: neither outlet dates the intrusion itself, both give 2026-12-04 as the detection and notification day.
+
+## Notes from the main agent
+
+None.

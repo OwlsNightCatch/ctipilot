@@ -1,0 +1,122 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 3,
+ "started_at": "2026-12-05T05:18:53Z",
+ "ended_at": "2026-12-05T05:25:46Z",
+ "duration_seconds": 413,
+ "verdict": "NEEDS_FIXES",
+ "truth": 4,
+ "editorial": 2,
+ "advisory": 10,
+ "claims_in_scope": 114,
+ "claims_checked": 114,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F4",
+   "summary": "Rapid7 ETR post https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/ says \"CVE-2026-90436 is now being actively exploited in the wild against both known affected products. On November 13, 2026, Rapid7 MDR detected exploitation of CVE-2026-90436 against Atlassian Confluence Data Center in a customer environment.\" (Rapid7 ETR post, JSON-LD datePublished 2026-11-16, dateModified 2026-11-19). It also says the Metasploit module was released 2026-11-17 and that CISA listed the CVE on 2026-11-18 on \"evidence of active exploitation\". BSI WID-SEC-2026-4427 (cited in the entry) lists this same URL under summary \"Exploit\" at revision 2 (\"Exploit aufgenommen\"), so the cited BSI bulletin points to it. The universal negative is false. Fix: add the Rapid7 ETR post as a corroborating source, state Rapid7 MDR's observed Confluence exploitation (2026-11-13, in the body, summary and the update section), and drop \"no source reports exploitation of Confluence\" everywhere it appears (summary, body paragraph, sourcing_note). The headline \"exploited in N-central, now a Metasploit module\" also then understates: name Confluence exploitation.",
+   "entry": "2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce",
+   "remediation_applied": "Rapid7's ETR post read fresh (cached body): MDR detected exploitation against Confluence Data Center on 2026-11-13. Added as a primary source and evidence quote; summary, body, sourcing_note and headline rewritten; the two older sections that said no source reports exploitation of Confluence corrected where they stand; record summary amended and `priority`, `actions`, `verification` added to the record's fields."
+  },
+  {
+   "code": "F4",
+   "summary": "Same defect as the summary: https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/ reports Rapid7 MDR detecting exploitation against Atlassian Confluence Data Center on 2026-11-13 (customer environment, POSTs to /plugins/servlet/soap-axis1/confluenceservice-v2 answered HTTP 500 followed by Bash and curl launched by the Confluence Java process). The KEV half is true (the KEV row reads \"Apache Axis Unsafe Reflection Vulnerability\"), the Confluence half is not. Rewrite the sourcing_note to say Rapid7 MDR is the source for the Confluence exploitation and that Atlassian's advisory itself says nothing about exploitation.",
+   "entry": "2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce",
+   "remediation_applied": "Confluence sourcing_note now names Rapid7 MDR as the only source for the observed Confluence intrusion and the module's date, and keeps the KEV clause."
+  },
+  {
+   "code": "F8",
+   "summary": "The disclaimer is now wrong and the entry misses the primary exploitation report: https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/ gives observed Confluence telemetry (unauthenticated POSTs to /plugins/servlet/soap-axis1/confluenceservice-v2 each returning HTTP 500; Confluence's Java process launching Bash and curl as the confluence service account; hex-encoded shell commands fetched from tunnel domains; then database reads with Confluence's own credentials, Crowd API queries, an AS-REP roasting attempt against a domain controller, and a Microsoft 365 sign-in with legacy authentication roughly twelve hours in) and says to investigate exposed systems for compromise. Replace the inference with the source-stated telemetry (behaviour only, no IOCs), add the post-exploitation checks (credentials stored in Confluence, database and Crowd access, service-account sign-ins) to Detection and the Defender takeaway, and drop the \"another product's embedded Axis\" rationale (\"because the flaw is already exploited against another product's embedded Axis\").",
+   "entry": "2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce",
+   "remediation_applied": "Detection now carries the observed behavior (unauthenticated requests answered HTTP 500, Bash and curl children of the Java process, credential and data-store access, Crowd, AS-REP attempt, legacy-authentication sign-in) and the takeaway drops the other-product rationale; no IOCs."
+  },
+  {
+   "code": "F16",
+   "summary": "Once the Confluence exploitation in https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/ is recorded, the entry is a pre-authentication RCE on a widely deployed on-premises product with in-the-wild compromise of a Confluence server (Rapid7 MDR, 2026-11-13), CISA KEV listing (2026-11-18, confirmed by tools/fetch_source.py cisa-kev: added 2026-11-18), a public Metasploit module, and a no-restart workaround, with Rapid7 recommending emergency remediation outside normal patching cycles. That clears the high bar (plausible constituency exposure and a decision inside 7 days beyond the regular cycle); notable understates it. The non-default Remote API setting limits exposure but did not prevent an observed compromise. Recalibrate to at least high.",
+   "entry": "2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce",
+   "remediation_applied": "Priority set to high, not critical: the observed exploitation is dated 2026-11-13, outside this window, the fix is four weeks old, and unsure means high. The action line now cites the Rapid7 intrusion."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The wrap-up lists pull request #22153 as a new module, while Rapid7's ETR post (https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/) says \"On November 17, 2026, a Metasploit exploit module was released\" and, in its updates list, \"November 19, 2026: ... linked the Metasploit module\" with the same pull request. The two Rapid7 pages date the module differently and the section reports only the 2026-12-04 wrap-up. If the wrap-up is the merge into the framework release, say so and give the 2026-11-17 availability; if the module was public since 2026-11-17, the 2026-12-04 \"adds\" framing overstates what is new.",
+   "entry": "2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce",
+   "remediation_applied": "Section says the post dates the module to 2026-11-17 (pull request 22153) and that the 2026-12-04 wrap-up lists the same pull request; the summary says the same."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Read against the entry's own 26 unfixed flaws, the cited README index (https://raw.githubusercontent.com/jburgess-r7/zimbra-vulnerability-tracker/main/README.md) also lists CVE-2026-93648 as \"9.3 Critical ... No confirmed fix\" (the entry's main analysis says it \"has no public fix listed\"), so five unfixed flaws are rated 9.3, not four. The sentence is true only of the 21 further unfixed findings; scope it (\"Four of the 21 further unfixed flaws\") or say five.",
+   "entry": "2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws",
+   "remediation_applied": "Zimbra: \"Four of the 21 further unfixed flaws are rated 9.3\"."
+  },
+  {
+   "code": "F11",
+   "summary": "\"covered here\" and \"the main analysis\" describe the entry's own composition (the check 18 pattern \"tracked here\", \"this entry\"). State the scope in the reader's terms instead, for example \"26 of the 32 Rapid7-tracked Zimbra flaws named in this brief\" is still self-referential, so prefer \"26 of 32 Rapid7-tracked Zimbra flaws have no confirmed fix in ZCS 10.1.22\" in the title and \"the upgrade advised above\" in the section.",
+   "entry": "2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws",
+   "remediation_applied": "Zimbra title and headline restated without \"covered here\"; the section and summary say \"18 of them outside these 32 ids\" (44 index rows minus 26)."
+  },
+  {
+   "code": "F3",
+   "summary": "A clause about a page's current state must name the revision or day it was read. The Adobe page prints 'Last updated on Oct 16, 2025' (published August 5, 2025) and 'Adobe is not aware of these issues being exploited in the wild', but the body says only 'still says', and the summary ('although Adobe's bulletin still says it is not aware of exploitation', claim ade2114b34) and sourcing_note ('Adobe's bulletin still says it knows of no exploitation', claim 4a0275c0c3) carry the same undated present-tense. Fix: name the marker, for example 'Adobe's bulletin, last updated 2025-10-16, still says ...', in the body at least and in the two frontmatter sentences.",
+   "entry": "2026-12-05/cve-2025-54253-adobe-experience-manager-forms-on-jee",
+   "remediation_applied": "AEM summary, sourcing_note and body now say Adobe's bulletin, last updated 2025-10-16 (printed on the cached page), still says it is not aware of exploitation."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The Adobe page prints 'Date Published August 5, 2025' and 'Last updated on Oct 16, 2025', and its Summary says 'Adobe is aware that CVE-2025-54253 and CVE-2025-54254 have a publicly available proof-of-concept' without saying when that sentence was added; I could not read an earlier revision (the archive is walled out). If the sentence arrived in the 16 October update, the hunt window would start from an unsupported date. Re-read before acting: either state 'the bulletin, published 2025-08-05 and last updated 2025-10-16, says a public proof of concept exists' or start the window at 2025-08-05 as the publication date of the fix, without tying it to when the PoC statement was made.",
+   "entry": "2026-12-05/cve-2025-54253-adobe-experience-manager-forms-on-jee",
+   "remediation_applied": "Detection window now starts at the bulletin's publication date 2025-08-05 without tying it to when the proof-of-concept sentence was written."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) 'only assessor' sits beside sources this update added: Limes Security (https://plc2shell.com/en/plc2shell-vulnerability/) lists CVE-2026-127148 as '9.8 Critical' with its own CVSS 3.1 vector, says 'We have developed a reliable exploit', and says it demonstrated code execution on three runtimes. The discoverer is also an assessor of the flaw. Narrow to 'CERT@VDE's advisory is the only source of the CVSS 3.1 9.8 score, which CSIRT Italia, Limes and Ostorlab restate'.",
+   "entry": "2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol",
+   "remediation_applied": "CODESYS sourcing_note: CERT@VDE is the only source of the CVSS 3.1 9.8 score, which Limes also lists."
+  },
+  {
+   "code": "F4",
+   "summary": "The summary's closing clause contradicts the entry's own first sentence, its cves[] status (both exploited, cisa-kev) and actions[0] ('CISA lists both flaws as exploited'). The CISA alert (https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog) says 'CISA has added three new vulnerabilities to its KEV Catalog, based on evidence of active exploitation' and lists CVE-2026-80325 and CVE-2026-80326 among them, and both EUVD records print 'Exploited since Dec 4, 2026'. So the sources do say which flaws are exploited (both). What no source gives is how, by whom or against whom. Reword to: 'none of the cited sources says how, by whom or against whom either flaw was exploited'.",
+   "entry": "2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm",
+   "remediation_applied": "Ping summary now says no cited source says how, by whom or against whom either flaw was exploited."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) Same defect as the summary in the body clause: the CISA alert and both EUVD records ('Exploited since Dec 4, 2026') name both flaws as exploited, so 'which flaw' is stated; the 'or chain' hedge softens it but the clause still reads as if the exploited flaw is unknown. Align with the corrected summary wording: no cited source says how (single flaw or chain), by whom or against which deployments.",
+   "entry": "2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm",
+   "remediation_applied": "Ping body clause aligned."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) The EUVD records print only 'Exploited since Dec 4, 2026, 12:00:00 AM' and name no source for the marker, so the page does not say it mirrors CISA's KEV listing; that provenance is the composer's inference. Say 'ENISA's records carry an exploited-since marker of the same date and name no source for it' (or drop the clause).",
+   "entry": "2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm",
+   "remediation_applied": "Ping sourcing_note: CISA states the exploitation; ENISA's records carry a marker of the same date and name no source."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Fuites Infos (https://fuitesinfos.fr/article/2026-12-04-infomaniak) says only 'La partie de la notification consultée ne date pas l'intrusion' (a bound on the part it consulted) and 'Infomaniak ne communique pas le nombre de clients'; French Breaches says the author's identity and customer count 'restent inconnus'. No page says the vector is undisclosed. 'Undisclosed' drops the 'part consulted' hedge and asserts a vector fact no page states. The summary was narrowed to what Fuites Infos says; do the same here (for example 'neither outlet reports an access vector, the actor, a customer count or an intrusion date').",
+   "entry": "2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily",
+   "remediation_applied": "Infomaniak sourcing_note: neither outlet reports a vector, the actor, a customer count or an intrusion date."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cited Fuites Infos page says only 'Le courriel reçu par chaque client liste les bases de données qui le concernent'; it says nothing about a spam folder or about where the e-mail lands. 'Spam folder included' is advice presented under the page's citation. Cut the phrase, or state it as a recommendation outside the cited clause.",
+   "entry": "2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily",
+   "remediation_applied": "\"spam folder included\" removed from the Exposure line."
+  },
+  {
+   "code": "F11",
+   "summary": "An incident with no access vector, actor or behaviour beyond impact is routine and 'two sentences at most'; the main paragraph is still three sentences before Exposure and Defender takeaway. The French Breaches sentence (public institutions in France, Switzerland and Belgium) is the relevance ground and could merge into the Exposure line.",
+   "entry": "2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily",
+   "remediation_applied": "The French Breaches sentence moved into the Exposure line; the main paragraph is two sentences."
+  }
+ ],
+ "subagent_tokens": 447971,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 1,
+  "bridge_fetches": 39
+ }
+}

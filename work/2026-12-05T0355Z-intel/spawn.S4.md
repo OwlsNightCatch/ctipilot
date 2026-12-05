@@ -1,0 +1,8 @@
+# Brief S4 — run 2026-12-05T0355Z-intel
+
+- Run id: 2026-12-05T0355Z-intel. Today is 2026-12-05, now 2026-12-05T03:55:54Z (UTC). window_hours = 26 (gap 24 h, intel fire), developing_window_hours = 72.
+- Domain: S4 (see your definition). Slice: work/2026-12-05T0355Z-intel/slice.S4.md (records, lookbacks, the probe's unseen in-window items).
+- Dedup: work/2026-12-05T0355Z-intel/prior_coverage_brief.research.md first; then `python3 tools/coverage_lookup.py check 2026-12-05T0355Z-intel <CVE|name|URL>` for any candidate; names through `coverage_lookup.py entity`. Never the full prior_coverage.json or entities/registry.yaml.
+- Ledgers: work/2026-12-05T0355Z-intel/url-liveness.tsv (WebFetch reads only), work/2026-12-05T0355Z-intel/claimed.tsv via `python3 tools/claim.py 2026-12-05T0355Z-intel S4 "<key>" "<title>"`. Body cache on through `fetch_source.py --run 2026-12-05T0355Z-intel`. Close with `python3 tools/findings_close.py 2026-12-05T0355Z-intel S4`.
+- Watchlist tasking: suppliers (none configured: sweep is a no-op)
+- Extras for this fire: Backlog row held until 2026-12-12: AIM Consulting SA (Ticino MSP, Canobbio), listed by the Aurora extortion group on 2026-11-26 with a client list said to name a cantonal bank and public bodies. Re-check with `python3 tools/fetch_source.py --run 2026-12-05T0355Z-intel ransomware-live search "AIM Consulting"` and one `news-search "AIM Consulting Canobbio" --langs it,de,fr --days 14`: report only a victim confirmation, a named public body or a stated vector. Reopen conditions of the 2026-12-04 borderline drops (Roche, Ticino clinics Moncucco and Santa Chiara, BCV) are in prior_coverage_brief.md; check whether any condition fired.
