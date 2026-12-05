@@ -16,13 +16,14 @@ The 2026-12-05 03:55Z fire, the first on v4.66, named four defects in its retro.
 - `tools/check_run.py`: the page checks compare a JS-rendered page that has a structured read with that text, instead of skipping it. Replayed on every evidence quote cited to a BSI or NCSC-NL portal page, all five verify.
 - `tools/claim.py`: keys compare by their content words with accents and case folded (two or more equal words hold the story, so "CHU de Bordeaux" holds "CHU Bordeaux"), a URL's path slug counts as words, and a short word set needs two shared words to ask. Replayed on the 142 claims of every fire's ledger, it flags two more real duplicate pairs from 2026-12-04 (the device-code phishing and the UK ransomware payment ban stories) and refuses nothing new.
 - `prompts/cti-run.md` Phase 4 § Updating an existing entry step 1: a negative the entry already carries is re-checked like a new one when an update keeps it, against the primary's reference list and revision history and one search for the product with the CVE id.
+- `prompts/cti-run.md` Phase 4 § Canonical phrasing: counts and ages in a title, headline or summary are the source's own number, a derived number names its scope in the same clause and an age is written as its date, and an incident date names the event the source dates (detection is not intrusion). Four of the fire's 31 first-pass findings were derived counts or ages and two were a detection date written as the intrusion's (R5, the part a composer rule covers).
 - `.claude/agents/cti-research.md`: a progress file, one line per record appended with each wave, re-read after a compaction. The structured recipes line names the portal `extract`.
 - `.claude/agents/cti-verification.md`: a BSI or NCSC-NL advisory URL reads with `extract` through its CSAF, reference list and revision history included.
 - `sources/sources.json`: `bsi-de` and `advisories-ncsc-nl` notes name the portal read.
 
 ### What stays
 
-The verifier loop and its scope, the compaction window (4.66, under review on this fire's usage), every agent's reasoning effort, and the claim tool's exit codes. R1 (reference lists and row counts in the verifier's scope) is met for CSAF pages by the text above. R5 (composer class sweeps before the first spawn) stays open: self-reference is already a gate check, and a second composer pass would add main-agent tokens with no evidence yet that it cuts passes.
+The verifier loop and its scope, the compaction window (4.66, under review on this fire's usage), every agent's reasoning effort, and the claim tool's exit codes. R1 (reference lists and row counts in the verifier's scope) is met for CSAF pages by the text above. The rest of R5 (a composer sweep before the first spawn) stays open: self-reference is already a gate check, and a second composer pass would add main-agent tokens with no evidence yet that it cuts passes.
 
 ## 4.66 — 2026-12-04 (the main agent's high-context calls: compaction, a smaller triage view, the record keys in one call)
 
