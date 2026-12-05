@@ -114,6 +114,31 @@ def test_the_cli_parses_both_forms():
         assert cl.main([RUN, "S1", "--release", "CVE-2026-1", "dropped"]) == 0
 
 
+def test_spelling_variants_of_one_key_are_held():
+    _fresh()
+    _claim("S4", "CHU de Bordeaux", "Bordeaux university hospital cyberattack, emergency mode")
+    rc, out = _claim("S2", "CHU Bordeaux", "French hospital ransomware, Bordeaux")
+    assert rc == 3 and "held by S4" in out and "same key" in out, out
+    _claim("S1", "Hôpital de Genève HUG", "HUG outage")
+    rc, out = _claim("S3", "hopital geneve HUG", "Geneva hospital IT outage")
+    assert rc == 3 and "held by S1" in out, out
+
+
+def test_a_one_word_key_alone_is_never_a_refusal():
+    _fresh()
+    _claim("S1", "Ivanti campaign", "Ivanti EPMM exploitation wave")
+    rc, out = _claim("S2", "Ivanti vulnerability", "Ivanti Connect Secure new advisory")
+    assert rc != 3, out
+
+
+def test_a_url_slug_matches_its_entity_string_twin():
+    _fresh()
+    _claim("S2", "Chrome P-256 certificate policy", "Chrome distrusts P-256 certificates in 2027")
+    rc, out = _claim("S3", "https://security.googleblog.com/2026/12/chrome-p-256-certificate-policy-change.html",
+                     "Google root program change")
+    assert rc == 2 and "S2" in out, out
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

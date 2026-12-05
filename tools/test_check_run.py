@@ -178,6 +178,35 @@ def test_reader_copy_is_page_checked():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_a_structured_read_of_a_browser_only_page_is_page_checked():
+    # v4.67: `extract` reads a BSI WID portal page through its CSAF document, so
+    # the cached extract body is compared instead of skipping the page.
+    import hashlib
+    url = "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4427"
+    body = ("# Atlassian Confluence: Schwachstelle ermöglicht Codeausführung (WID-SEC-W-2026-4427)\n"
+            "published 2026-11-11 · current release 2026-11-14 · version 3\n\n## Angriff\n"
+            + "Ein entfernter, anonymer Angreifer kann eine Schwachstelle in Atlassian Confluence ausnutzen. " * 10
+            + "\n\n## Vulnerabilities\n- CVE-2026-90436 · CVSS 9.8\n")
+    tmp = Path(tempfile.mkdtemp(prefix="check-run-test-"))
+    saved = (cr.WORK_DIR, cr._CACHE_ONLY)
+    try:
+        cr.WORK_DIR, cr._CACHE_ONLY = tmp, True
+        key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        cache = tmp / "2026-12-05T0355Z-intel" / "quote-bodies"
+        cache.mkdir(parents=True)
+        (cache / f"{key}.extract.txt").write_text(f"<!-- {url} -->\n{body}", encoding="utf-8")
+        skel = cr._page_skeletons([url], "2026-12-05T0355Z-intel")[url]
+        assert len(skel) == 1 and sk("anonymer Angreifer kann eine Schwachstelle") in skel[0], skel
+        other = "https://wid.cert-bund.de/portal/wid/kurzinformationen"
+        okey = hashlib.sha1(other.encode("utf-8")).hexdigest()[:16]
+        (cache / f"{okey}.extract.txt").write_text(f"<!-- {other} -->\n{body}", encoding="utf-8")
+        assert cr._page_skeletons([other], "2026-12-05T0355Z-intel")[other] == [], \
+            "a portal page with no API record is still left to the verifier"
+    finally:
+        cr.WORK_DIR, cr._CACHE_ONLY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_citation_cve_counts_image_only_pdf_as_unreadable():
     tmp = Path(tempfile.mkdtemp(prefix="check-run-test-"))
     saved = (cr.WORK_DIR, subprocess.run, cr.warn, cr.ok)

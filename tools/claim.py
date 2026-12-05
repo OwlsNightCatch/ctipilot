@@ -11,7 +11,8 @@ id, primary URL or entity key; the title says what the story is.
 Exit codes and what the agent does with them:
 
   0  claimed (or the agent's own claim already): drill it.
-  3  held: another agent's live claim shares a CVE id, a URL or the key. Do not
+  3  held: another agent's live claim shares a CVE id, a URL or the key (the key's
+     words, two or more, compared without case, accents or filler words). Do not
      drill. Add `claimed_by: <agent>` to the ledger row and hand any source URL
      the holder may lack in coverage_gaps.
   2  possible: no shared identifier, but another agent's live claim reads like
@@ -23,6 +24,12 @@ citizen-portal defacement (about eight duplicate fetches, retro R1), because
 their free-text keys ("…defacement root cause", "…editorial system intrusion")
 never matched under `grep -F`. The check and the append happen under one file
 lock, so two agents claiming at the same moment cannot both win.
+
+On the 2026-12-05 03:55Z fire two pairs still slipped through (retro R3): "CHU de
+Bordeaux" and "CHU Bordeaux" were different strings, and a URL key for the Chrome
+P-256 story shared no word with its entity-string twin because URLs were left out
+of the word sets. Keys are now compared by their content words, accents folded,
+and a URL's path slug counts as words.
 """
 from __future__ import annotations
 
@@ -30,6 +37,7 @@ import argparse
 import fcntl
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,6 +56,11 @@ actively wild campaign campaigns threat threats actor actors group malware data 
 execution rce authentication bypass unauthenticated root admin user users customers released
 release version versions affected product products vendor vendors server servers cloud public
 """.split())
+# URL path parts that say where a page sits, not which story it is.
+URL_STOP = set("""
+html htm php aspx asp jsp index blog blogs news post posts article articles story stories item items
+page pages detail details content contents view www com org net amp feed category tag tags
+""".split())
 OVERLAP = 0.6
 MIN_SHARED = 3
 
@@ -64,30 +77,55 @@ def _norm_url(u: str) -> str:
     return f"{host.lower()}/{path}"
 
 
+def _fold(text: str) -> str:
+    """Lower case without accents, so "Genève" and "Geneve" are one word."""
+    nfkd = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch)).lower()
+
+
+def _url_words(urls) -> set:
+    """The story words in a URL's path (slugs name the story: chrome-p-256-certificates)."""
+    out = set()
+    for u in urls:
+        path = _norm_url(u).partition("/")[2]
+        out |= {w for w in WORD_RE.findall(_fold(path)) if w not in URL_STOP}
+    return out
+
+
+def _stem(w: str) -> str:
+    return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+
+
 def identifiers(key: str, title: str) -> dict:
     text = f"{key} {title}"
-    urls = {_norm_url(u) for u in URL_RE.findall(text)}
-    plain = URL_RE.sub(" ", text)
-    words = {w.lower() for w in WORD_RE.findall(plain)}
+    raw_urls = URL_RE.findall(text)
+    urls = {_norm_url(u) for u in raw_urls}
+    words = set(WORD_RE.findall(_fold(URL_RE.sub(" ", text)))) | _url_words(raw_urls)
+    key_words = set(WORD_RE.findall(_fold(URL_RE.sub(" ", key)))) | _url_words(URL_RE.findall(key))
+    plain_key = _content_words(set(WORD_RE.findall(_fold(URL_RE.sub(" ", key)))))
     return {
         "cves": {c.upper() for c in CVE_RE.findall(text)},
         "urls": urls,
         "key": " ".join(key.lower().split()),
+        # The key's own words, without URLs: "CHU de Bordeaux" and "CHU Bordeaux" are one key.
+        "key_set": plain_key if not URL_RE.search(key) else set(),
         "words": _content_words(words),
-        "key_words": _content_words({w.lower() for w in WORD_RE.findall(URL_RE.sub(" ", key))}),
+        "key_words": _content_words(key_words),
     }
 
 
 def _content_words(words: set) -> set:
-    return {w for w in words if len(w) >= 3 and w not in STOP and not w.startswith("cve")
+    return {_stem(w) for w in words if len(w) >= 3 and w not in STOP and not w.startswith("cve")
             and not w.isdigit()}
 
 
 def _alike(a: set, b: set) -> set:
-    """The shared words when they make up most of the shorter set, else empty."""
+    """The shared words when they make up most of the shorter set, else empty. A short
+    set (an entity name, a URL slug) needs two shared words, a longer one three."""
     common = a & b
     small = min(len(a), len(b)) or 1
-    return common if len(common) >= MIN_SHARED and len(common) / small >= OVERLAP else set()
+    need = 2 if small <= 3 else MIN_SHARED
+    return common if len(common) >= need and len(common) / small >= OVERLAP else set()
 
 
 def read_claims(path: Path) -> list[dict]:
@@ -119,7 +157,8 @@ def match(agent: str, key: str, title: str, claims: list[dict]) -> tuple[str, li
     for c in claims:
         them = identifiers(c["key"], c["title"])
         shared = (me["cves"] & them["cves"]) | (me["urls"] & them["urls"])
-        same_key = bool(me["key"]) and me["key"] == them["key"]
+        same_key = (bool(me["key"]) and me["key"] == them["key"]) or (
+            len(me["key_set"]) >= 2 and me["key_set"] == them["key_set"])
         if c["agent"] == agent:
             own = own or bool(shared) or same_key
             continue

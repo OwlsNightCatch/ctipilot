@@ -2495,7 +2495,9 @@ _MIN_PAGE_SKELETON = 600
 # Hosts whose article text is rendered client-side, so both direct transports
 # see navigation chrome that clears the size floor but none of the content.
 # Their structured recipes (`bsi-csaf`, `ncsc-nl csaf`, `msrc cve`) are the
-# real read, and the verifier checks quotes from them by hand.
+# real read: where `extract` serves the page through one (fetch_source
+# `has_structured_read`, v4.67) the page checks compare against that text, and
+# the verifier checks quotes from the other hosts by hand.
 _JS_RENDERED_HOSTS = {"wid.cert-bund.de", "advisories.ncsc.nl", "msrc.microsoft.com",
                       "security-hub.ncsc.admin.ch", "psirt.global.sonicwall.com",
                       # EUVD is an Angular app; git.kernel.org and lore.kernel.org
@@ -2633,13 +2635,20 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
 
     def _one(url: str) -> list[str]:
         key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        structured = False
         if (urlsplit(url).hostname or "").lower() in _JS_RENDERED_HOSTS or "#/" in url:
-            return [b for b in _reader_copy(key) if len(b) >= _MIN_PAGE_SKELETON]
+            # v4.67: a page `extract` reads through its API record (a BSI WID or
+            # NCSC-NL advisory's CSAF, an EUVD or MSRC record) is compared with
+            # that text; any other browser-only page only with a reader copy.
+            structured = "#/" not in url and _fetch_source_tool().has_structured_read(url)
+            if not structured:
+                return [b for b in _reader_copy(key) if len(b) >= _MIN_PAGE_SKELETON]
         out: list[str] = []
         # A PDF (joint advisories, authority reports) is read with the bridge's
         # `pdf` text extraction, never compared as raw bytes.
         is_pdf = urlsplit(url).path.lower().endswith(".pdf")
-        modes = ((("pdf", ["pdf", url, "--json"]),) if is_pdf else
+        modes = ((("extract", ["extract", url]),) if structured else
+                 (("pdf", ["pdf", url, "--json"]),) if is_pdf else
                  (("html", ["url", url, "--direct"]), ("extract", ["extract", url])))
         for mode, args in modes:
             path = cache_dir / f"{key}.{mode}.txt" if cache_dir else None

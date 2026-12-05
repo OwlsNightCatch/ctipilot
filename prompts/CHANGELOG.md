@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.67 — 2026-12-05 (the 2026-12-05 03:55Z fire's retro: CSAF portal reads, claim keys, inherited negatives, a progress trail)
+
+### Why
+
+The 2026-12-05 03:55Z fire, the first on v4.66, named four defects in its retro. (1) A BSI WID portal page and an NCSC-NL advisory page are Angular shells to every transport. Their CSAF documents are the real read, but `bsi-csaf` and `ncsc-nl csaf` cached the body under the CSAF URL while entries cite the portal URL, so S1 spent several lookups finding cached bodies, a verifier reached the BSI revision history only through `bsi-csaf`, and the gate skipped quote and CVE checks on the 80 entries that cite those pages (R4). (2) Two pairs of agents drilled one story each: "CHU de Bordeaux" and "CHU Bordeaux" were different keys, and a URL key for the Chrome P-256 story shared no word with its entity-string twin because URLs were left out of the word sets (R3). (3) An update repeated "no source reports exploitation" of a Confluence flaw three weeks after Rapid7 reported it, in a post the entry's own BSI advisory linked (R2). (4) S1 compacted mid-sweep and rebuilt its ledger from the transcript, since nothing per record was on disk before the findings file (R4).
+
+### What changed
+
+- `tools/fetch_source.py`: `extract` reads a BSI WID portal URL and an NCSC-NL advisory URL through the advisory's CSAF document (`structured_page`, as for EUVD and MSRC since v4.56) and prints it as the page's text: title, dates and severity, the advisory's notes, products, CVEs with scores and summaries, its reference list and its revision history (`csaf_text`). `bsi-csaf` and `ncsc-nl csaf` also cache that text under the portal URL. `has_structured_read` names the pages read this way.
+- `tools/check_run.py`: the page checks compare a JS-rendered page that has a structured read with that text, instead of skipping it. Replayed on every evidence quote cited to a BSI or NCSC-NL portal page, all five verify.
+- `tools/claim.py`: keys compare by their content words with accents and case folded (two or more equal words hold the story, so "CHU de Bordeaux" holds "CHU Bordeaux"), a URL's path slug counts as words, and a short word set needs two shared words to ask. Replayed on the 142 claims of every fire's ledger, it flags two more real duplicate pairs from 2026-12-04 (the device-code phishing and the UK ransomware payment ban stories) and refuses nothing new.
+- `prompts/cti-run.md` Phase 4 § Updating an existing entry step 1: a negative the entry already carries is re-checked like a new one when an update keeps it, against the primary's reference list and revision history and one search for the product with the CVE id.
+- `.claude/agents/cti-research.md`: a progress file, one line per record appended with each wave, re-read after a compaction. The structured recipes line names the portal `extract`.
+- `.claude/agents/cti-verification.md`: a BSI or NCSC-NL advisory URL reads with `extract` through its CSAF, reference list and revision history included.
+- `sources/sources.json`: `bsi-de` and `advisories-ncsc-nl` notes name the portal read.
+
+### What stays
+
+The verifier loop and its scope, the compaction window (4.66, under review on this fire's usage), every agent's reasoning effort, and the claim tool's exit codes. R1 (reference lists and row counts in the verifier's scope) is met for CSAF pages by the text above. R5 (composer class sweeps before the first spawn) stays open: self-reference is already a gate check, and a second composer pass would add main-agent tokens with no evidence yet that it cuts passes.
+
 ## 4.66 — 2026-12-04 (the main agent's high-context calls: compaction, a smaller triage view, the record keys in one call)
 
 ### Why

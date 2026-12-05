@@ -2475,14 +2475,122 @@ def euvd_record_text(rec: dict) -> str:
 def structured_page(url: str) -> tuple[str, str] | None:
     """`(text, method)` for a cited page that renders only in a browser but
     whose record an API serves: an EUVD record page and an MSRC Security
-    Update Guide page (v4.56). None for any other URL."""
+    Update Guide page (v4.56), a BSI WID portal advisory and an NCSC-NL
+    advisory page (v4.67, their CSAF documents). None for any other URL."""
     m = EUVD_PAGE_RE.match(url.strip())
     if m:
         return euvd_record_text(enisa_euvd_advisory(m.group(1).upper())), "euvd-api"
     m = MSRC_PAGE_RE.match(url.strip())
     if m:
         return msrc_cve_text(msrc_cve(m.group(1).upper())), "msrc-api"
+    # v4.67: the BSI WID portal and the NCSC-NL advisory page are Angular shells in
+    # every transport, and the CSAF body their recipes read was cached under the
+    # CSAF URL, not the portal URL entries cite (2026-12-05 retro R4: S1 spent several
+    # lookups finding the cached bodies, a verifier found the BSI revision history
+    # only through `bsi-csaf`).
+    m = BSI_PORTAL_RE.match(url.strip())
+    if m:
+        return csaf_text(bsi_csaf(m.group(1).upper())), "bsi-csaf"
+    m = NCSC_NL_PAGE_RE.match(url.strip())
+    if m:
+        return csaf_text(ncsc_nl_csaf(m.group(1).upper())), "ncsc-nl-csaf"
     return None
+
+
+def has_structured_read(url: str) -> bool:
+    """Whether `extract <url>` reads this browser-only page through its API record
+    (`structured_page`), so the gate's page checks can compare against it."""
+    u = url.strip()
+    return any(r.match(u) for r in (EUVD_PAGE_RE, MSRC_PAGE_RE, BSI_PORTAL_RE, NCSC_NL_PAGE_RE))
+
+
+BSI_PORTAL_RE = re.compile(r"^https://wid\.cert-bund\.de/portal/wid/securityadvisory\?name=(WID-SEC-\d{4}-\d{1,5})\b",
+                           re.I)
+NCSC_NL_PAGE_RE = re.compile(r"^https://advisories\.ncsc\.nl/advisory(?:\?id=|/)(NCSC-\d{4}-\d{3,5})\b", re.I)
+_CSAF_PRODUCTS_MAX = 120
+
+
+def _csaf_products(tree: Any) -> list[str]:
+    """Every product name in a CSAF product tree, branches walked depth first."""
+    out: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            prod = node.get("product")
+            if isinstance(prod, dict) and prod.get("name"):
+                out.append(str(prod["name"]))
+            for fp in node.get("full_product_names") or []:
+                if isinstance(fp, dict) and fp.get("name"):
+                    out.append(str(fp["name"]))
+            for b in node.get("branches") or []:
+                walk(b)
+    walk(tree or {})
+    return list(dict.fromkeys(out))
+
+
+def csaf_text(doc: dict[str, Any]) -> str:
+    """A CSAF 2.0 advisory as the reader's text: what the portal page shows (title,
+    dates, the advisory's notes, products, CVEs with scores and summaries, its
+    reference list and revision history). Cached under the portal URL an entry
+    cites, so `cached <URL>`, `--grep` and the verifier read it like any page."""
+    d = doc.get("document") or {}
+    tr = d.get("tracking") or {}
+    head = [f"# {d.get('title') or ''} ({tr.get('id') or ''})".strip()]
+    meta = [f"published {str(tr.get('initial_release_date') or '')[:10]}",
+            f"current release {str(tr.get('current_release_date') or '')[:10]}",
+            f"version {tr.get('version') or ''}"]
+    sev = (d.get("aggregate_severity") or {}).get("text")
+    if sev:
+        meta.append(f"severity {sev}")
+    pub = (d.get("publisher") or {}).get("name")
+    if pub:
+        meta.append(str(pub))
+    head.append(" · ".join(meta))
+    out = ["\n".join(head)]
+    cwes = []
+    for n in d.get("notes") or []:
+        if n.get("category") == "legal_disclaimer" or not n.get("text"):
+            continue
+        if re.match(r"CWE-\d+$", str(n.get("title") or "")):
+            cwes.append(f"{n['title']} {' '.join(str(n['text']).split())}")
+            continue
+        out.append(f"## {n.get('title') or n.get('category')}\n{n['text']}")
+    if cwes:
+        out.append("## Weaknesses\n" + "; ".join(cwes))
+    prods = _csaf_products(doc.get("product_tree"))
+    if prods:
+        more = f"\n- … {len(prods) - _CSAF_PRODUCTS_MAX} more" if len(prods) > _CSAF_PRODUCTS_MAX else ""
+        out.append("## Products\n" + "\n".join(f"- {p}" for p in prods[:_CSAF_PRODUCTS_MAX]) + more)
+    vulns = []
+    for v in doc.get("vulnerabilities") or []:
+        if not (v.get("cve") or v.get("title") or v.get("notes")):
+            continue  # BSI lists a CVE-less flaw as a bare product status
+        bits = [v.get("cve") or v.get("title") or "(no CVE id)"]
+        for sc in v.get("scores") or []:
+            cv = sc.get("cvss_v3") or sc.get("cvss_v4") or {}
+            if cv.get("baseScore") is not None:
+                bits.append(f"CVSS {cv.get('baseScore')} {cv.get('vectorString') or ''}".strip())
+                break
+        summ = next((n.get("text") for n in v.get("notes") or []
+                     if n.get("category") in ("description", "summary") and n.get("text")), "")
+        if summ:
+            bits.append(" ".join(str(summ).split())[:400])
+        for r in v.get("remediations") or []:
+            if r.get("details"):
+                bits.append(f"{r.get('category') or 'remediation'}: {' '.join(str(r['details']).split())[:200]}")
+                break
+        vulns.append("- " + " · ".join(bits))
+    if vulns:
+        out.append("## Vulnerabilities\n" + "\n".join(vulns))
+    refs = [f"- {r.get('summary') or r.get('category') or ''} <{r.get('url')}>"
+            for r in d.get("references") or [] if r.get("url")]
+    if refs:
+        out.append("## References\n" + "\n".join(refs))
+    revs = [f"- {str(r.get('date') or '')[:10]} v{r.get('number')}: {r.get('summary') or ''}"
+            for r in tr.get("revision_history") or []]
+    if revs:
+        out.append("## Revision history\n" + "\n".join(revs))
+    return "\n\n".join(out) + "\n"
 
 
 def enisa_euvd_advisory(advisory_id: str) -> Any:
@@ -5854,12 +5962,19 @@ def main(argv: list[str]) -> int:
                     print("\n".join(lines))
             return 0
         if args.cmd == "bsi-csaf":
-            json.dump(bsi_csaf(args.id), sys.stdout, indent=2)
+            doc = bsi_csaf(args.id)
+            # the portal URL is what an entry cites (v4.67): keep the reader's text there too
+            cache_put(f"https://wid.cert-bund.de/portal/wid/securityadvisory?name={args.id.strip().upper()}",
+                      "extract", csaf_text(doc))
+            json.dump(doc, sys.stdout, indent=2)
             sys.stdout.write("\n")
             return 0
         if args.cmd == "ncsc-nl":
             if args.ncscnl_cmd == "csaf":
-                json.dump(ncsc_nl_csaf(args.id), sys.stdout, indent=2)
+                doc = ncsc_nl_csaf(args.id)
+                cache_put(f"https://advisories.ncsc.nl/advisory?id={args.id.strip().upper()}",
+                          "extract", csaf_text(doc))
+                json.dump(doc, sys.stdout, indent=2)
                 sys.stdout.write("\n")
             elif args.ncscnl_cmd == "recent":
                 json.dump(ncsc_nl_recent(args.count), sys.stdout, indent=2)

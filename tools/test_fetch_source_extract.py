@@ -731,6 +731,54 @@ def test_euvd_and_msrc_record_pages_read_through_their_apis():
     assert asked == ["EUVD-2026-141890", "EUVD-2026-141890", "CVE-2026-1"], asked
 
 
+def test_bsi_and_ncsc_nl_portal_pages_read_through_their_csaf():
+    # v4.67 (2026-12-05 retro R4): both portals are Angular shells in every
+    # transport; `extract` reads the CSAF document and prints the page's text.
+    doc = {"document": {"title": "Atlassian Confluence: Schwachstelle ermöglicht Codeausführung",
+                        "aggregate_severity": {"text": "kritisch"},
+                        "publisher": {"name": "Bundesamt für Sicherheit in der Informationstechnik"},
+                        "notes": [{"category": "legal_disclaimer", "text": "Haftung …"},
+                                  {"category": "summary", "title": "Angriff", "text": "Ein entfernter Angreifer kann Code ausführen."},
+                                  {"category": "other", "title": "CWE-502", "text": "Deserialization of Untrusted Data"}],
+                        "references": [{"category": "external", "summary": "Rapid7 ETR",
+                                        "url": "https://www.rapid7.com/blog/post/etr-x/"}],
+                        "tracking": {"id": "WID-SEC-W-2026-4427", "version": "3",
+                                     "initial_release_date": "2026-11-11T23:00:00.000+00:00",
+                                     "current_release_date": "2026-11-14T23:00:00.000+00:00",
+                                     "revision_history": [{"date": "2026-11-11T23:00:00.000+00:00", "number": "1",
+                                                           "summary": "Initiale Fassung"},
+                                                          {"date": "2026-11-14T23:00:00.000+00:00", "number": "3",
+                                                           "summary": "Exploit-Status aktualisiert"}]}},
+           "product_tree": {"branches": [{"name": "Atlassian", "branches": [
+               {"name": "Confluence", "product": {"name": "Atlassian Confluence <9.2.9", "product_id": "T1"}}]}]},
+           "vulnerabilities": [{"product_status": {"known_affected": ["T1"]}},
+                               {"cve": "CVE-2026-90436", "scores": [{"cvss_v3": {"baseScore": 9.8,
+                                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}}]}]}
+    text = fs.csaf_text(doc)
+    assert text.startswith("# Atlassian Confluence: Schwachstelle ermöglicht Codeausführung (WID-SEC-W-2026-4427)\n"
+                           "published 2026-11-11 · current release 2026-11-14 · version 3 · severity kritisch"), text
+    assert "Haftung" not in text and "## Angriff\nEin entfernter Angreifer" in text, text
+    assert "## Weaknesses\nCWE-502 Deserialization of Untrusted Data" in text, text
+    assert "- Atlassian Confluence <9.2.9" in text and "(no CVE id)" not in text, text
+    assert "- CVE-2026-90436 · CVSS 9.8 CVSS:3.1/AV:N" in text, text
+    assert "- Rapid7 ETR <https://www.rapid7.com/blog/post/etr-x/>" in text, text
+    assert "- 2026-11-14 v3: Exploit-Status aktualisiert" in text, text
+    asked = []
+    old = fs.bsi_csaf, fs.ncsc_nl_csaf
+    fs.bsi_csaf = lambda i: asked.append(i) or doc
+    fs.ncsc_nl_csaf = lambda i: asked.append(i) or doc
+    try:
+        assert fs.structured_page("https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4427")[1] \
+            == "bsi-csaf"
+        assert fs.structured_page("https://advisories.ncsc.nl/advisory?id=NCSC-2026-0530")[1] == "ncsc-nl-csaf"
+        assert fs.structured_page("https://wid.cert-bund.de/portal/wid/kurzinformationen") is None
+        assert fs.has_structured_read("https://advisories.ncsc.nl/advisory?id=NCSC-2026-0530")
+        assert not fs.has_structured_read("https://advisories.ncsc.nl/advisories")
+    finally:
+        fs.bsi_csaf, fs.ncsc_nl_csaf = old
+    assert asked == ["WID-SEC-2026-4427", "NCSC-2026-0530"], asked
+
+
 def test_api_listings_print_feed_items_for_the_probe():
     # v4.64: MSRC, EDGAR 8-K and ransomware.live claims in feed's JSON shape
     rows = [{"cveNumber": "CVE-2026-1", "cveTitle": "Windows SMB Remote Code Execution Vulnerability",
