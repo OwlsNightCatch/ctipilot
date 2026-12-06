@@ -224,19 +224,22 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     entries a probe item's title or link points at: a CVE id, a whole
     registry name or alias of an entry's entity key, or a distinctive single
     word of one (v4.69). A single word counts only when few registry records
-    carry it (a product family, never a vendor every record names), the
-    entry store writes it capitalized nearly every time and in few entries
-    (about one in a hundred), so a product name (TeamCity, PingIDM, Acronis)
-    counts and a word that merely sits in an alias ("government", "fuite")
-    or names a platform (Kubernetes, macOS) does not. Product, tool and
-    malware names lend any such word. Actor, campaign, incident, report,
-    trend and policy names are descriptive ("attack on French supermarkets",
-    "BRONZE SANDCASTLE"), so they lend only a coined token (pCloud,
-    CyberAv3ngers) that no product, tool or malware name carries, and
-    otherwise count only as whole names. A product, tool, malware or actor
-    term points at an entry only when that entry's title or headline names
-    it, so an entry that lists Red Hat Enterprise Linux among the affected
-    platforms is not the story of every RHEL advisory (v4.71). A pointer for
+    carry it (a product family, never a vendor every record names) and the
+    entry store writes it capitalized nearly every time, so a product name
+    (TeamCity, PingIDM, Acronis) counts and a word that merely sits in an
+    alias ("government", "fuite") does not. Product, tool and malware names
+    lend any such word. Actor, campaign, incident, report, trend and policy
+    names are descriptive ("attack on French supermarkets", "BRONZE
+    SANDCASTLE"), so they lend only a coined token (pCloud, CyberAv3ngers),
+    held to the entry's title when a product, tool or malware name carries it
+    too, and otherwise count only as whole names. Any single word must be
+    rare in the entries older than the window (about one in a hundred), which
+    keeps platforms out (PowerShell, Kubernetes) and lets a story the
+    window's entries carry many times (ARTEX) through. A
+    product, tool, malware or actor term points at an entry only when that
+    entry's title or headline names it, so an entry that lists Red Hat
+    Enterprise Linux among the affected platforms is not the story of every
+    RHEL headline (v4.71, refined in v4.73). A pointer for
     the agent, never a
     verdict: a covered story can carry a development the entry lacks. On the
     2026-12-06 fire S3 spent most of its calls proving that seven of eight
@@ -267,12 +270,11 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
             product_words |= singles[key]
         else:
             singles[key] = {t.lower() for x in raw for t in _coined(x)}
-    singles = {k: v - product_words if k.split(":", 1)[0] not in _BRAND_KINDS else v
-               for k, v in singles.items()}
     cap: dict[str, int] = {}
     low: dict[str, int] = {}
     docs: dict[str, int] = {}
     n_entries = 0
+    in_window = {r.get("id") for r in coverage.get("records") or []}
     for path in (root / "entries").glob("*/*.md"):
         n_entries += 1
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -284,14 +286,17 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
             bucket = cap if any(ch.isupper() for ch in w) else low
             bucket[w.lower()] = bucket.get(w.lower(), 0) + 1
             here.add(w.lower())
-        for w in here:
-            docs[w] = docs.get(w, 0) + 1
+        # a word many older entries use is a platform (PowerShell, Kubernetes);
+        # the window's own entries do not count, so a story many recent
+        # entries carry (ARTEX) is not mistaken for one
+        if f"{path.parent.name}/{path.stem}" not in in_window:
+            for w in here:
+                docs[w] = docs.get(w, 0) + 1
     max_docs = max(8, n_entries // 100)
 
     def name_like(w: str) -> bool:
         c, lo = cap.get(w, 0), low.get(w, 0)
-        return (c >= 2 and lo <= 0.1 * (c + lo) and docs.get(w, 0) <= max_docs
-                and w not in _MONTHS_DAYS)
+        return c >= 2 and lo <= 0.1 * (c + lo) and w not in _MONTHS_DAYS
 
     cves: dict[str, set] = {}
     terms: dict[str, set] = {}
@@ -303,24 +308,37 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
             story = key.split(":", 1)[0] not in _BRAND_KINDS | {"actor"}
             for name in labels.get(key, ()):
                 words = name.split()
-                found = []
+                found = []  # (term, needs the entry's title or headline to name it)
                 if len(name) >= 5 and (len(words) >= 3 or any(word_records.get(w, 0) < 3 for w in words)):
-                    found.append(name)
-                found += [w for w in words
-                          if w in singles.get(key, ()) and len(w) >= 5 and not w.isdigit()
-                          and word_records.get(w, 0) <= 6 and name_like(w)]
-                for term in found:
-                    if story or f" {term} " in ident:
+                    found.append((name, not story))
+                for w in words:
+                    if not (w in singles.get(key, ()) and len(w) >= 5 and not w.isdigit()
+                            and word_records.get(w, 0) <= 6 and name_like(w)):
+                        continue
+                    # a coined token of a descriptive name that a product
+                    # carries too (pCloud, SoftwareOK, ARTEX) is held to the
+                    # title like the product's own word
+                    if docs.get(w, 0) <= max_docs:
+                        found.append((w, not story or w in product_words))
+                for term, gated in found:
+                    if not gated or f" {term} " in ident:
                         terms.setdefault(term, set()).add(r["id"])
+
+    # the coverage records run newest activity first: a term several entries
+    # carry names the most recently active ones first
+    order = {r.get("id"): i for i, r in enumerate(coverage.get("records") or [])}
+
+    def recency(entry_id: str) -> tuple:
+        return (order.get(entry_id, len(order)), entry_id)
 
     def match(title: str, link: str = "") -> list[tuple[str, str]]:
         out: list[tuple[str, str]] = []
         for c in sorted({m.upper() for m in CVE_ANY_RE.findall(f"{title} {link}")}):
-            out += [(c, e) for e in sorted(cves.get(c, ()))]
+            out += [(c, e) for e in sorted(cves.get(c, ()), key=recency)]
         padded = f" {_norm(title)} "
         for term in sorted(terms, key=len, reverse=True):
             if f" {term} " in padded:
-                out += [(term, e) for e in sorted(terms[term])]
+                out += [(term, e) for e in sorted(terms[term], key=recency)]
         seen, uniq = set(), []
         for term, e in out:
             if e not in seen:

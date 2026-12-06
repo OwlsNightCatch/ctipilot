@@ -187,6 +187,37 @@ def test_title_matcher_keeps_descriptive_names_and_platforms_out():
         assert m("Red Hat Enterprise Linux (libfontenc): Schwachstelle") == []
 
 
+def test_title_matcher_counts_platform_words_outside_the_window_only():
+    """v4.73: a word many older entries use is a platform (PowerShell) and
+    marks nothing, while a story the window's own entries carry many times
+    (ARTEX) still marks them, newest activity first."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        day = root / "entries" / "2026-12-01"
+        day.mkdir(parents=True)
+        old = root / "entries" / "2026-10-01"
+        old.mkdir(parents=True)
+        recs = []
+        for n in range(10):
+            (day / f"artex-{n}.md").write_text(
+                f"---\nid: x\n---\nThe actor ran ARTEX against target {n}. Patch the ARTEX consoles.\n",
+                encoding="utf-8")
+            recs.append({"id": f"2026-12-01/artex-{n}", "title": f"ARTEX campaign {n}",
+                         "entities": ["tool:artex"]})
+            (old / f"ps-{n}.md").write_text(
+                "---\nid: x\n---\nThe loader ran PowerShell twice. Block the PowerShell downloads.\n",
+                encoding="utf-8")
+        recs.append({"id": "2026-12-01/ps-toolkit", "title": "A PowerShell toolkit",
+                     "entities": ["tool:windows-powershell"]})
+        reg = {"tool:artex": {"name": "ARTEX"},
+               "tool:windows-powershell": {"name": "Windows PowerShell"}}
+        m = cl.title_matcher("r", root, coverage={"records": recs}, registry=reg)
+        got = m("ARTEX Was Taken Down But New Consoles Showed Up")
+        assert got[:2] == [("artex", "2026-12-01/artex-0"), ("artex", "2026-12-01/artex-1")], got
+        assert m("PowerShell script to scan Active Directory") == []
+
+
 def test_research_drops_keep_the_subject_and_check_prints_the_reason():
     text = ("SimpleSAMLphp saml2 — the impact is forged logout messages for CVE-2026-142239. "
             "Reopen on an assertion-forgery path.")

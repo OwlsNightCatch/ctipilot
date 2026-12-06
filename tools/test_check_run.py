@@ -801,7 +801,12 @@ def test_composition_narration_warns_on_this_fires_text_and_summaries():
            "body": ("The first action after tunnelling through the controller was a scan. Europol "
                     "announced a new action against the botnet."), "updates": []},
           {"id": "n2", "run_id": run_id, "title": "t", "summary": "x",
-           "body": "The detection text and the second action now describe the artifact.", "updates": []}]
+           "body": "The detection text and the second action now describe the artifact.", "updates": []},
+          {"id": "n3", "run_id": run_id, "title": "t", "summary": "Huntress's hunt for it and a second action.",
+           "body": "The first action and the triage advice in this entry still said no fix existed.",
+           "updates": []},
+          {"id": "n4", "run_id": run_id, "title": "t", "summary": "Removes the old action.",
+           "body": "The first action string was a quoted scalar.", "updates": []}]
     cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
     try:
         cr.check_reader_text_internals(es, run_id, enforce_v417=True)
@@ -810,6 +815,10 @@ def test_composition_narration_warns_on_this_fires_text_and_summaries():
         assert "u1: updates[2026-12-07T04:30:00Z].summary says 'The entry now carries'" in joined, joined
         assert "u1: body section 2026-12-07T04:30:00Z says 'The section adds'" in joined, joined
         assert "n2: body says 'the second action now'" in joined, joined
+        assert "n3: summary says 'a second action'" in joined, joined
+        assert "n3: body says 'The first action and the triage advice'" in joined, joined
+        assert "n4: summary says 'Removes the old action'" in joined, joined
+        assert "n4: body says 'The first action string'" in joined, joined
         assert "covered here" not in joined, "an updated entry's older main text is not this fire's"
         assert "2026-12-01T04:30:00Z" not in joined and "ok:" not in joined, joined
     finally:

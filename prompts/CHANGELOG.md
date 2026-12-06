@@ -4,6 +4,31 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.73 — 2026-12-06 (a second cold review: ARTEX marks restored, composition check widened, 4.71 figures corrected)
+
+### Why
+
+A second cold review, of the 4.71 and 4.72 diff, found three defects, each confirmed by replay.
+
+The 4.71 entry cap (a single word used in at most about one entry in a hundred) also counted the window's own entries, so a story the window carries many times lost its marks. ARTEX appears in 16 entries, eight of them in the 12-06 window, and twelve distinct ARTEX headlines of 12-02 to 12-06 lost every mark, among them "ARTEX Was Taken Down But 7,596 New Consoles Showed Up Anyway". The same rule dropped the SoftwareOK headline of 12-03, because a coined token a product name also carries was removed from the incident's words while the entry linked only the incident.
+
+The 4.71 narrowing of the composition check missed the narration the store actually holds. Of the four narration phrases with an ordinal action, it kept one ("the second action now"). "The first action string was", "The first action and the triage advice in this entry still said", "the first action and the hotfix sentences in the text are updated" and the verifier's own 12-04 finding "Huntress's hunt for it and a second action." all passed.
+
+The 4.71 figures counted seen and triaged probe items, which never get marks, and named one homonym where there are two.
+
+### What changed
+
+- `tools/coverage_lookup.py` `title_matcher()`: the entry cap counts only entries older than the coverage window, so a platform word many older entries use (PowerShell, Kubernetes) stays out and a story the window carries many times (ARTEX) marks its entries. A coined token of a descriptive name that a product, tool or malware name also carries (pCloud, SoftwareOK, ARTEX) is held to the entry's title or headline instead of being dropped. Entries a term matches are listed by latest activity, so the newest ARTEX entries come first. Over the 3,749 unseen probe items of the eleven intel fires of 12-02 to 12-06, the name-based marks go from 187 (4.69) and 101 (4.71) to 115, every one of them a mark 4.69 also made, so the tightening adds no new false match. ARTEX gets 13. Test: `test_title_matcher_counts_platform_words_outside_the_window_only`.
+- `tools/check_run.py` reader-text-internals: an ordinal action counts as composition narration after an edit verb in any form ("Removes the old action", "updates the first action"), before "now", "item", "line" or "string", before "and the <word> advice, text, sentences, paragraph, guidance, section, note or wording", or when an ordinal ends its clause ("and a second action."). Replayed over every entry: all five store phrases with this shape are narration and all are caught, and the WAGO kill-chain sentence is not. Tests: the extended `test_composition_narration_warns_on_this_fires_text_and_summaries`.
+- `prompts/CHANGELOG.md` 4.71: the figures and the homonym count corrected in place, marked as corrected here.
+- `CLAUDE.md`: a missing space in the plan_sweep row.
+
+### What stays
+
+The marks stay pointers. The composition check still runs only on text the fire wrote, so the store's old narration phrases raise nothing.
+
+---
+
 ## 4.72 — 2026-12-06 (covered-story marks on the press sweep and on the agents' own news searches)
 
 ### Why
@@ -28,7 +53,7 @@ A mark never hides a line. The agent still opens a covered story's article when 
 
 A cold review of the 4.68 to 4.70 diff found three defects, each confirmed by replay.
 
-The 4.69 covered-story marks let ordinary words through when they sat in a descriptive registry name. The Danfoss incident's alias "attaque des frigos Intermarché Super U Leclerc" lent "super", which the entry store writes capitalized, so four Super League and Super-G headlines and the FBI "Super Intelligence" alert pointed at the Danfoss entry on the 12-06 slices. The incident's own name lent "French" the same way, and other names lent "European", "African", "Basel" and "Bronze" (BRONZE SANDCASTLE). A product an entry merely lists among the affected platforms had the same effect: every Red Hat Enterprise Linux advisory pointed at the NFS2ROOT entry, every Synology and Zimbra advisory at the nginx entry. Over the unseen probe items of the eight intel fires of 2026-12-02 to 2026-12-06 (7,360 items), the name-based marks numbered 393, and many pointed at an entry that is not about the thing the title names. The 4.69 figure (8 of 192, 7 right) was measured on the rendered slices and missed these.
+The 4.69 covered-story marks let ordinary words through when they sat in a descriptive registry name. The Danfoss incident's alias "attaque des frigos Intermarché Super U Leclerc" lent "super", which the entry store writes capitalized, so four Super League and Super-G headlines and the FBI "Super Intelligence" alert pointed at the Danfoss entry on the 12-06 slices. The incident's own name lent "French" the same way, and other names lent "European", "African", "Basel" and "Bronze" (BRONZE SANDCASTLE). A product an entry merely lists among the affected platforms had the same effect: every Red Hat Enterprise Linux advisory pointed at the NFS2ROOT entry, every Synology and Zimbra advisory at the nginx entry. Over the 3,749 unseen probe items of the eleven intel fires of 2026-12-02 to 2026-12-06, the 4.69 matcher made 187 name-based marks, and many pointed at an entry that is not about the thing the title names. The 4.69 figure (8 of 192, 7 right) was measured on one fire's rendered slices and missed these. (Figures corrected in 4.73: the first count took in seen and triaged items, which never get marks.)
 
 The 4.68 composition check matched "the first action" in attacker prose: an entry of 2026-08-09 reads "The first action after tunnelling through the WAGO controller was to open the SCADA server's" and a takedown reads "a new action against the botnet". A new entry written that way would have carried a warning the fire must clear by rewriting correct prose. The 4.68 replay covered entries since November only.
 
@@ -36,7 +61,7 @@ The 4.69 listing fallback did not fire when the probe subprocess itself ran past
 
 ### What changed
 
-- `tools/coverage_lookup.py` `title_matcher()`: product, tool and malware names lend any distinctive word as before. Actor, campaign, incident, report, trend and policy names lend only a coined token (an inner capital as in pCloud, letters with digits as in CyberAv3ngers, capitals inside a name that is not all capitals) that no product, tool or malware name carries, and otherwise count as whole names only. A single word also needs the entry store to write it in at most about one entry in a hundred, which keeps platforms out (Kubernetes, macOS). A product, tool, malware or actor term points at an entry only when that entry's title or headline names it. Over the same 7,360 items the name-based marks drop from 393 to 207. The remaining ones name the entry's own product, vendor or story, and the one homonym left is Comet (Perplexity's browser against GL.iNet's Comet KVM). On the 12-06 items they drop from 11 to 4, all four right. Test: `test_title_matcher_keeps_descriptive_names_and_platforms_out`.
+- `tools/coverage_lookup.py` `title_matcher()`: product, tool and malware names lend any distinctive word as before. Actor, campaign, incident, report, trend and policy names lend only a coined token (an inner capital as in pCloud, letters with digits as in CyberAv3ngers, capitals inside a name that is not all capitals) that no product, tool or malware name carries, and otherwise count as whole names only. A single word also needs the entry store to write it in at most about one entry in a hundred, which keeps platforms out (Kubernetes, macOS). A product, tool, malware or actor term points at an entry only when that entry's title or headline names it. Over the same items the name-based marks drop from 187 to 101. The remaining ones name the entry's own product, vendor or story, apart from two homonyms, Comet (Perplexity's browser against GL.iNet's Comet KVM) and Conductor (an Android malware post against Juniper's Session Smart Conductor). On the 12-06 unseen items they drop from 9 to 3, all three right. (4.73 found the entry cap also dropped ARTEX and restored it.) Test: `test_title_matcher_keeps_descriptive_names_and_platforms_out`.
 - `tools/check_run.py` reader-text-internals: an ordinal action ("the first action", "a new action") counts as composition narration only beside an edit verb ("adds a second action") or followed by "now", "item" or "line", and "the shortened action" or "the replaced action" stays. Replayed over every entry in the store: no hit is threat prose.
 - `tools/plan_sweep.py` `listing_fallback`: a probe that runs out of its own time budget reads the listing page too.
 
