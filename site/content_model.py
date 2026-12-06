@@ -480,6 +480,50 @@ def _parse_list(lines: _Lines, indent: int) -> list:
     return out
 
 
+_DUP_KEY_RE = re.compile(r"([A-Za-z_][\w.-]*)\s*:(?:\s|$)")
+_DUP_BLOCK_RE = re.compile(r"^[>|][+-]?\d*$")
+
+
+def duplicate_keys(fm_text: str) -> list[tuple[int, str]]:
+    """(line, key) for every key that repeats inside one mapping of a YAML
+    block (frontmatter, a keys file), which parse_yaml_subset and PyYAML both
+    read as the last value alone. Indentation and list items open mappings,
+    block-scalar continuation lines are skipped, quoted and flow scalars are
+    never keys."""
+    dups: list[tuple[int, str]] = []
+    stack: list[tuple[int, set]] = []
+    block: int | None = None
+    for n, line in enumerate(fm_text.splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        ind = len(line) - len(line.lstrip(" "))
+        if block is not None:
+            if ind > block:
+                continue
+            block = None
+        body = line[ind:]
+        if body.startswith("- ") or body == "-":
+            body = body[2:]
+            ind += 2
+            while stack and stack[-1][0] >= ind:
+                stack.pop()
+            stack.append((ind, set()))
+        while stack and stack[-1][0] > ind:
+            stack.pop()
+        m = _DUP_KEY_RE.match(body)
+        if not m or body.startswith(("'", '"', "{", "[")):
+            continue
+        if not stack or stack[-1][0] < ind:
+            stack.append((ind, set()))
+        keys = stack[-1][1]
+        if m.group(1) in keys:
+            dups.append((n, m.group(1)))
+        keys.add(m.group(1))
+        if _DUP_BLOCK_RE.match(body[m.end():].strip()):
+            block = ind
+    return dups
+
+
 def parse_yaml_subset(text: str):
     """Parse a strict-subset YAML document into Python primitives."""
     lines = _Lines(text)

@@ -106,6 +106,52 @@ def test_a_page_re_rendered_by_another_reader_is_reseeded_not_a_revision():
     assert not _check("2026-12-03T0400Z-intel", other)["changed"]
 
 
+def test_victim_channels_of_incident_entries_are_watched_and_rendered_for_s4():
+    root = _store()
+    d = root / "entries" / "2026-11-30"
+    d.mkdir(parents=True, exist_ok=True)
+    status = "https://hosterstatus.example/fr/incident-42"
+    news = "https://press.example/hoster-breach"
+    pdf = "https://www.hoster.example/files/notice.pdf"
+    (d / "hoster-breach.md").write_text(
+        "---\ntitle: Hoster breach\nkind: incident\npriority: medium\n"
+        "discovered_at: 2026-11-30T04:00:00Z\nupdated_at: 2026-11-30T04:00:00Z\n"
+        "run_id: 2026-11-30T0400Z-intel\nentities:\n  - incident:hoster-webhosting-backup-download-2026-11\n"
+        "  - product:hoster-web-hosting\nsources:\n"
+        f"  - url: {status}\n    role: primary\n  - url: {news}\n    role: corroborating\n"
+        f"  - url: {pdf}\n    role: corroborating\n---\n\nBody.\n", encoding="utf-8")
+    now = datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc)
+    pages, victim = rw.watched_pages(now, 14)
+    assert victim == {status}, victim
+    assert sorted(pages) == sorted([ADV, status]), pages
+    assert rw.victim_tokens(["incident:gl-inet-goodcloud-2026", "actor:x"]) >= {"glinet", "goodcloud"}
+    page = BASE.replace("SA-2026-01", "Incident 42")
+    _check("2026-12-01T0400Z-intel", page)
+    doc = _check("2026-12-02T0400Z-intel", page + "\nUpdate 2 December: customer passwords were reset.")
+    assert len(doc["changed"]) == 2 and {c["victim"] for c in doc["changed"]} == {True, False}
+    s1, s4 = rw.render(doc), rw.render(doc, victim=True)
+    assert status not in s1 and ADV in s1 and "1 changed of 1 watched" in s1, s1
+    assert status in s4 and ADV not in s4 and "revision-watch-victim" in s4, s4
+    assert "+ Update 2 December" in s4
+    assert rw.render({"changed": [], "pages": 1}, victim=True) == "", "no incident pages, no S4 section"
+
+
+def test_in_place_advisories_beyond_the_living_pattern_are_watched():
+    for u in ("https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-1",
+              "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0512",
+              "https://cert.europa.eu/publications/security-advisories/2026-022/",
+              "https://cyber.gc.ca/en/alerts-advisories/veeam-security-advisory-av26-777",
+              "https://www.solarwinds.com/trust-center/security-advisories/CVE-2026-1",
+              "https://support.citrix.com/external/article/CTX697367/x.html"):
+        assert rw.watched(u), u
+    for u in ("https://api.github.com/repos/a/b/security-advisories?per_page=100",
+              "https://www.bleepingcomputer.com/news/security/x/"):
+        assert not rw.watched(u), u
+    short = "---\ntitle: EUVD-2026-1\n---\n" + "Base score 9.8, exploited: yes. " * 10
+    assert rw.readable(short, "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-1") is None
+    assert rw.readable(short, ADV), "a short read of an ordinary page stays unreadable"
+
+
 def test_distribution_cve_pages_are_living():
     for u in ("https://access.redhat.com/security/cve/cve-2026-99362",
               "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-99362.json",

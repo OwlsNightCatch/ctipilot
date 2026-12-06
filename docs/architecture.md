@@ -530,7 +530,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   Since v4.53 a GitHub advisory read without GitHub's API record is kept
   out of the comparison (partial), and since v4.54 cited NCSC.ch hub posts
   are watched through their API record, with multi-line JSON fields
-  compared line by line.
+  compared line by line. Since v4.68 it also watches advisories that revise
+  in place outside the verifier's living-page pattern (`WATCH_RE`: EUVD,
+  NCSC-NL, CERT-EU, Cyber Centre, hyphenated security-advisories paths) and
+  the first-party pages of active incident entries (status pages, newsroom
+  notices), whose changes close `slice.S4.md`.
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses

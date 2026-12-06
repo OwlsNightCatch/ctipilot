@@ -377,6 +377,12 @@ def test_keys_writes_the_fires_own_keys_from_the_shape():
         assert rec["fetch_failures"] in ([], None) and rec["bridge_uses"] in ([], None), rec
         assert rec["sources_changed"][0]["id"] == "example-source", "a key left out is kept"
         assert rr.main(["keys", "--shape"]) == 0
+        # a row missing its "- id:" line repeats a key inside one mapping and is refused
+        folded = sb.work / "folded.yaml"
+        folded.write_text("sources_changed:\n  - id: censys-advisories\n    change: a\n    change: b\n",
+                          encoding="utf-8")
+        assert rr.main(["keys", RUN, "--file", str(folded)]) == 2
+        assert sb.load()["sources_changed"][0]["id"] == "example-source", "a refused file writes nothing"
         # a recovered read is no fetch failure, and an id must be a record's or the sentinel
         (sb.root / "sources").mkdir()
         (sb.root / "sources" / "sources.json").write_text('{"sources": [{"id": "bsi-de"}]}', encoding="utf-8")

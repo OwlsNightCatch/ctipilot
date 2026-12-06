@@ -5078,6 +5078,34 @@ def check_frontmatter_yaml_portability(targets: list[tuple[str, Path]]) -> None:
            f"{len(targets)} file(s) parse under a standards-compliant YAML parser")
 
 
+def check_frontmatter_duplicate_keys(targets: list[tuple[str, Path]]) -> None:
+    """v4.68: no key repeats inside one mapping of a frontmatter block.
+
+    Every parser this store meets (content_model.parse_yaml_subset, PyYAML's
+    safe_load) keeps the LAST value of a repeated key without a word, so a
+    hand edit that adds `change:` to a `sources_changed` item already carrying
+    one silently drops the first value. The 2026-12-06 fire's record held
+    exactly that and only the verifier, reading the file by eye, saw it.
+    FAIL: the file on disk says two things and the reader gets one."""
+    bad: list[str] = []
+    for label, path in targets:
+        try:
+            front, _ = cm.split_frontmatter(path.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        if front is None:
+            continue
+        for line, key in cm.duplicate_keys(front):
+            bad.append(f"{label}: frontmatter line {line} repeats the key {key!r} "
+                       "inside one mapping (every parser keeps only the last value). "
+                       "Merge the two into one key")
+    if bad:
+        for b in bad:
+            fail("frontmatter-keys", b)
+    else:
+        ok("frontmatter-keys", f"{len(targets)} file(s) carry no repeated frontmatter key")
+
+
 def check_product_sync(entries: list[dict], registry: dict) -> None:
     """Every `affected_products[]` string resolves to a registry `product:`
     record, so a reader landing on the product entity sees every release of
@@ -5893,6 +5921,10 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     if all_mode:
         run_all_checks(entries, runs, taxonomy, registry, parsed_state,
                        skip_build_tests=skip_build_tests, content_root=content_root)
+        print("\n== store: repeated frontmatter keys ==")
+        check_frontmatter_duplicate_keys(
+            [(str(p.relative_to(content_root)), p)
+             for d in (entries_dir, runs_dir) for p in sorted(d.glob("*/*.md"))])
         print("\n== acknowledgment ledger hygiene ==")
         report_dead_ack_rows(store_mode=True)
         return _summary()
@@ -5955,6 +5987,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
         if _rec.is_file():
             _yaml_targets.append((f"runs/{run_id}", _rec))
     check_frontmatter_yaml_portability(_yaml_targets)
+    check_frontmatter_duplicate_keys(_yaml_targets)
 
     print("\n== entry schema ==")
     check_entry_schema(run_entries, taxonomy, set(registry.keys()))

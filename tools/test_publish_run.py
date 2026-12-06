@@ -107,6 +107,40 @@ def test_warnings_stop_the_commit_until_accepted():
         r.close()
 
 
+def test_post_sync_gate_drops_its_own_link_skip_and_prints_real_warnings():
+    # v4.67: the re-check after the sync runs --no-link-check, and its "skipped" line
+    # is no warning; any other one is printed so the fire can name it.
+    import io
+    from contextlib import redirect_stdout
+    for extra, expect in (("", None), ("  - entry-shape: a merged entry grew past its bound\n", "entry-shape")):
+        r = Repo()
+        try:
+            (r.root / "tools" / "check_run.py").write_text(
+                "import sys\n"
+                "if '--no-link-check' in sys.argv:\n"
+                f"    print('summary: 5 pass · 1 warn · 0 fail\\n\\nWARNINGS (x):\\n"
+                f"  - source-urls: skipped (--no-link-check)\\n{extra.replace(chr(10), chr(92) + 'n')}')\n"
+                "else:\n    print('summary: 6 pass · 0 warn · 0 fail')\n", encoding="utf-8")
+            other = r.tmp / "other"
+            subprocess.run(["git", "clone", "-q", str(r.remote), str(other)], check=True, env=ENV)
+            (other / "NEWS").write_text("y\n", encoding="utf-8")
+            git(other, "add", "NEWS")
+            git(other, "commit", "-qm", "another fire")
+            git(other, "push", "-q", "origin", "main")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = r.push()
+            text = out.getvalue()
+            assert rc == 0, text
+            assert "post-sync gate exit 0" in text and "source-urls: skipped" not in text, text
+            if expect:
+                assert "1 warning(s)" in text and expect in text, text
+            else:
+                assert "0 warning(s)" in text, text
+        finally:
+            r.close()
+
+
 def test_push_commits_the_fire_and_what_was_staged_before():
     r = Repo()
     try:

@@ -607,6 +607,15 @@ def cmd_keys(args) -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"keys: {args.file} does not parse: {exc}", file=sys.stderr)
         return 2
+    dups = cm.duplicate_keys(Path(args.file).read_text(encoding="utf-8"))
+    if dups:
+        # A row missing its "- id:" line folds two rows into one and keeps the
+        # second value only (2026-12-06: a censys-advisories note was lost so).
+        for line, key in dups:
+            print(f"keys: {args.file} line {line} repeats {key!r} inside one mapping "
+                  "(a list row missing its '- id:' line?): every parser keeps only the last value",
+                  file=sys.stderr)
+        return 2
     if not isinstance(values, dict) or not values:
         print(f"keys: {args.file} holds no keys (the shape: run_record.py keys --shape)", file=sys.stderr)
         return 2

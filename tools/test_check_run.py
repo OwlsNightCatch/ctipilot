@@ -758,5 +758,32 @@ def test_a_long_or_cross_referencing_sourcing_note_warns_on_this_fires_entries()
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_repeated_frontmatter_keys_fail_and_lookalikes_pass():
+    dup = ("sources_changed:\n  - id: censys-advisories\n    change: a\n    change: b\n"
+           "  - id: x\n    change: c\n")
+    assert cr.cm.duplicate_keys(dup) == [(4, "change")]
+    assert cr.cm.duplicate_keys("a: 1\nb: 2\na: 3\n") == [(3, "a")]
+    assert cr.cm.duplicate_keys("u:\n  - at: 1\n    f:\n      k: 1\n      k: 2\n") == [(5, "k")]
+    clean = ("summary: >\n  change: a\n  change: b\nother: 1\n"
+             "x:\n  a: 1\ny:\n  a: 2\n"
+             "u:\n  - at: 1\n    run_id: r\n  - at: 2\n    run_id: s\n"
+             "notes:\n  - 'a: b'\n  - 'a: c'\nt:\n  - T1\n  - T2\n")
+    assert cr.cm.duplicate_keys(clean) == []
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        bad = Path(d) / "r.md"
+        bad.write_text("---\n" + dup + "---\nbody\n", encoding="utf-8")
+        good = Path(d) / "g.md"
+        good.write_text("---\n" + clean + "---\nbody\n", encoding="utf-8")
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        try:
+            cr.check_frontmatter_duplicate_keys([("runs/r", bad), ("entries/g", good)])
+            joined = " | ".join(cr.FAILS)
+            assert "runs/r: frontmatter line 4 repeats the key 'change'" in joined, joined
+            assert "entries/g" not in joined, joined
+        finally:
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 if __name__ == "__main__":
     sys.exit(main())

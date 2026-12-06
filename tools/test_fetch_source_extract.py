@@ -935,6 +935,27 @@ def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
                        "title": "WhatsApp logs out older iPhones"}, rows
     assert rows[1] == {"loc": "https://n.example/2026/12/01/b-c/", "lastmod": "2026-12-01T05:00:00Z"}, rows
 
+def test_an_html_listing_reads_as_an_undated_sitemap():
+    page = ('<html><body><a href="/blog/">Blog</a><a href="/blog/vigilo-open-source">'
+            'CERT-EU open-sourced its harness for code review</a>'
+            '<a href="/blog/vigilo-open-source"><img src="x.png"></a>'
+            '<a href="https://cert.example/blog/artex#top">Read more</a>'
+            '<a href="/about">About</a></body></html>')
+    rows = fs.listing_links(page, "https://cert.example/blog", "https://cert.example/blog/")
+    assert [r["loc"] for r in rows] == ["https://cert.example/blog/vigilo-open-source",
+                                        "https://cert.example/blog/artex"], rows
+    assert rows[0]["title"] == "CERT-EU open-sourced its harness for code review"
+    saved = fs.fetch_text
+    try:
+        fs.fetch_text = lambda *a, **k: page
+        res = fs.sitemap_recent("https://cert.example/blog", 10, "https://cert.example/blog/")
+    finally:
+        fs.fetch_text = saved
+    assert res["count"] == 2 and res["dated_by"].startswith("none"), res
+    assert not any(i["published"] for i in res["items"]), "an HTML listing carries no dates"
+    assert res["items"][1]["title"] == "artex", "a generic link text falls back to the slug"
+
+
 def test_dirindex_rows_parse_apache_and_nginx_listings():
     apache = ('<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/community/">Parent Directory</a>   -\n'
               '<a href="?C=M;O=A">Last modified</a>\n'

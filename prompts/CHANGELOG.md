@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.68 — 2026-12-06 (the 2026-12-06 03:55Z fire's retro: victim channels and in-place advisories watched, repeated keys refused, a page's older statements re-read)
+
+### Why
+
+The 2026-12-06 03:55Z fire, the first on v4.67, named five defects in its retro. (1) Three of S4's items were revisions of a victim's own page (Infomaniak's status page, GL.iNet's notices) that an agent found only by re-reading the primary by hand, because the revision watch read advisory pages alone. Checking the watch's pattern against every cited URL showed a wider gap: 25 pages behind entries active that day revise in place and were never watched, among them NCSC-NL advisories (versioned, an exploitation line arrives as a new version), EUVD records, CERT-EU and Cyber Centre advisories and every hyphenated "security-advisories" path. (2) A post-fix pass found a widened date boundary on a living page that the located passage did not show. (3) The GL.iNet update cited a researcher's page whose dated revision notes had changed two of the entry's older statements, and the entry's other sentences from that page were not re-read: four first-pass findings and one post-fix finding. (4) A hand edit folded two `sources_changed` rows into one mapping with two `change:` keys, every parser kept the second, and only the verifier saw it. (5) ncc-research and cert-eu-blog list no dates on any transport and censys-advisories had no listing, so a rotation sweep read them article by article. The fire's own close-out also reported "1 warning, not looked into", which was the post-sync gate's own link-skip line.
+
+### What changed
+
+- `tools/revision_watch.py`: the watch also reads every first-party page an active `incident` entry cites (its host carries a distinctive word of the entry's incident or product keys, so gl-inet.com for incident:glinet-goodcloud-…, PDFs left out) and renders their changes for S4 (`victim_pages` in `revisions.json`, and `revision_watch.py render` prints both sections). A watch-only pattern `WATCH_RE` adds the in-place advisories above without making the verifier re-read them fresh (`claim_ledger.LIVING_RE` stays narrow), GitHub's listing API is left out, and a structured read (EUVD, NCSC-NL) counts as readable from 250 characters. On the store of 2026-12-06 the watch covers 137 pages instead of 97 (25 in-place advisories and 15 victim pages, every one read cleanly through the bridge). The first fire seeds the new pages silently.
+- `tools/plan_sweep.py`: `slice.S4.md` closes with the victim-channel section after the press sweep.
+- `site/content_model.py` `duplicate_keys`, `tools/check_run.py` `frontmatter-keys`: a key repeated inside one mapping of a run record's or a run entry's frontmatter FAILs, and `--all` checks the whole store (none today). `tools/run_record.py keys` refuses such a file before writing anything.
+- `tools/fetch_source.py sitemap`: an HTML listing page reads as an undated sitemap of its links under `--prefix` (link text as title, a slug for "Read more"), which the probe compares with the last fire's read like any sitemap without dates. `sources/sources.json`: health_cmds for ncc-research and cert-eu-blog (their listing pages) and censys-advisories (its advisory sitemap, 184 dated pages).
+- `prompts/cti-run.md` Phase 4 § Updating step 1: every statement the entry draws from a page the update cites is re-read against the page as it reads today, its dated revision notes included, and a characterization keeps the name of the source that made it.
+- `prompts/quality-audit.md` item 15: the watch defect classes name the victim pages and `WATCH_RE`.
+- `tools/publish_run.py`: the post-sync gate's own "source-urls: skipped (--no-link-check)" line is not counted as a warning, and a real post-sync warning is printed with what to do about it.
+
+### What stays
+
+The verifier loop and its scope, `claim_ledger.LIVING_RE` (the fresh-read rule for verifiers), every agent's reasoning effort and the compaction window. R2 (extra passages of a living page in the claim scope) is deferred: the composer-side re-read of a cited page's revision notes addresses its cause, and a term match in the scope would grow every pass.
+
 ## 4.67 — 2026-12-05 (the 2026-12-05 03:55Z fire's retro: CSAF portal reads, claim keys, inherited negatives, a progress trail)
 
 ### Why

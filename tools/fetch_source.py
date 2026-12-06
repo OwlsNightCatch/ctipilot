@@ -3362,6 +3362,31 @@ def sitemap_entries(body: str, prefix: str = "") -> list[dict[str, str]]:
     return rows
 
 
+_GENERIC_LINK_RE = re.compile(r"^(?:read|learn|see|view|find out|discover)(?: (?:the )?(?:more|article|post|"
+                              r"report|blog|story))?\W*$|^(?:more|continue reading|download.*)$", re.I)
+_LISTING_A_RE = re.compile(r"<a\s[^>]*?href=[\"']([^\"'#]+)[^\"']*[\"'][^>]*>(.*?)</a>", re.I | re.S)
+
+
+def listing_links(body: str, page_url: str, prefix: str) -> list[dict]:
+    """[{loc, title}] for every link of an HTML page that lies under `prefix`
+    (the prefix page itself excluded), in page order, first occurrence kept,
+    the title the longest link text the page gives it."""
+    norm_prefix = prefix.rstrip("/")
+    order: list[str] = []
+    titles: dict[str, str] = {}
+    for href, inner in _LISTING_A_RE.findall(body):
+        url = urllib.parse.urljoin(page_url, html.unescape(href.strip()))
+        if prefix and (not url.startswith(prefix) or url.rstrip("/") == norm_prefix):
+            continue
+        text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", inner)).split())[:200]
+        if url not in titles:
+            order.append(url)
+            titles[url] = text
+        elif len(text) > len(titles[url]):
+            titles[url] = text
+    return [{"loc": u, "title": titles[u]} for u in order]
+
+
 def _slug_title(url: str) -> str:
     slug = urllib.parse.urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
     slug = re.sub(r"\.(html?|php|aspx?)$", "", slug)
@@ -3375,6 +3400,20 @@ def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[
         raise RuntimeError(f"{sitemap_url} is a sitemap index: point at the child that holds the "
                            f"posts, one of {children[:12]}")
     rows = sitemap_entries(body, prefix)
+    if not rows and "<urlset" not in body[:4000] and re.search(r"<a\s", body, re.I):
+        # v4.68: a feedless blog whose sitemap omits its posts (NCC Group) or
+        # that has none (CERT-EU's blog) still lists them on an HTML page:
+        # its links under the prefix, in page order and undated, are compared
+        # with the last fire's read exactly like a sitemap without dates.
+        rows = listing_links(body, sitemap_url, prefix)
+        items = [{"title": (r["title"] if len(r["title"]) >= 16 and not _GENERIC_LINK_RE.match(r["title"])
+                            else _slug_title(r["loc"])), "link": r["loc"], "published": ""}
+                 for r in rows[:max(1, int(count))]]
+        return {"source": "sitemap", "feed": sitemap_url, "method": "direct", "prefix": prefix,
+                "count": len(items), "total_in_sitemap": len(rows), "items": items,
+                "dated_by": "none (an HTML listing)",
+                "note": ("an HTML listing page read as an undated sitemap: titles are the link texts, "
+                         "no dates, page order: a listing signal, cite the article's page for its date")}
     items = [{"title": r.get("title") or _slug_title(r["loc"]), "link": r["loc"], "published": r["lastmod"]}
              for r in rows[:max(1, int(count))]]
     news = bool(_NEWS_DATE_RE.search(body))
@@ -5579,8 +5618,10 @@ def main(argv: list[str]) -> int:
     p_feed.add_argument("count", type=int, nargs="?", default=20)
 
     p_sitemap = sub.add_parser("sitemap", help="a feedless blog's sitemap as feed-shaped items: "
-                               "slug titles, lastmod dates (a listing signal, never a citation date)")
-    p_sitemap.add_argument("sitemap_url", help="a urlset sitemap, e.g. https://www.air.security/sitemap.xml")
+                               "slug titles, lastmod dates (a listing signal, never a citation date). "
+                               "An HTML listing page reads as an undated sitemap of its links under --prefix")
+    p_sitemap.add_argument("sitemap_url", help="a urlset sitemap, e.g. https://www.air.security/sitemap.xml, "
+                           "or a blog's HTML listing page")
     p_sitemap.add_argument("count", type=int, nargs="?", default=20)
     p_sitemap.add_argument("--prefix", default="", help="keep only URLs under this prefix, "
                            "e.g. https://www.air.security/blog-posts/")

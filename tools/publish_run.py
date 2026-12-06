@@ -242,6 +242,9 @@ def push(root: Path, branch: str, tries: int = 3, wait: int = 5) -> bool:
     return False
 
 
+LINK_SKIP = "source-urls: skipped (--no-link-check)"
+
+
 def gate_warnings(out: str) -> list[str]:
     """The WARNINGS block of the gate's summary, one line per warning."""
     lines, on = [], False
@@ -307,11 +310,18 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
     print(f"push: sync {state}")
     if state.startswith("merged") and not skip_checks:
         post = tool(root, "check_run.py", run_id, "--no-link-check")
-        summary = next((ln for ln in post.stdout.splitlines() if ln.startswith("summary:")), "")
-        print(f"push: post-sync gate exit {post.returncode} {summary}".rstrip()
+        # The re-check skips the link check on purpose (the full gate ran it before the
+        # commit), so its own "skipped" line is no warning (v4.67: the 2026-12-06 fire
+        # reported "1 warning, not looked into", and it was that line).
+        warns = [w for w in gate_warnings(post.stdout) if not w.startswith(LINK_SKIP)]
+        print(f"push: post-sync gate exit {post.returncode}, {len(warns)} warning(s)"
               + ("" if post.returncode == 0 else
                  "\n" + _tail(post.stdout, 15) + "\npush: a concurrent fire changed what this one "
                  "published (guard #9): fix, commit, re-run push"))
+        if warns and post.returncode == 0:
+            print("push: the post-sync gate warns: fix one this fire caused with a commit and a "
+                  "second push, and leave one another run's files carry to the audit:")
+            print("\n".join(f"  - {w}" for w in warns))
     if push(root, branch):
         print(f"push: pushed {branch} at {sh(['git', 'rev-parse', '--short', 'HEAD'], root).stdout.strip()}")
         return 0

@@ -11,8 +11,10 @@ worth of tokens; this tool reads them mechanically and hands an agent only
 the pages that changed, with the lines that were added.
 
   check <run-id> [--now STARTED] [--days 14] [--workers 8] [--dry-run]
-      Phase 0 (plan_sweep runs it): every living advisory page
-      (claim_ledger.LIVING_RE) an entry active in the last DAYS cites is read
+      Phase 0 (plan_sweep runs it): every advisory page that revises in place
+      (claim_ledger.LIVING_RE plus WATCH_RE, v4.68) and every first-party page
+      of an incident entry (its victim channel, v4.68, rendered for S4) an
+      entry active in the last DAYS cites is read
       fresh through the bridge into this run's body cache, normalised, and
       compared with the newest earlier snapshot (work/*/advisory-watch.json).
       Writes work/<run-id>/revisions.json (the leads) and snapshot rows for
@@ -190,12 +192,12 @@ def fingerprint_sha(text: str, norm: int) -> str:
     return hashlib.sha256("\n".join(normalise(text, norm)).encode("utf-8")).hexdigest()[:16]
 
 
-def readable(text: str | None) -> str | None:
+def readable(text: str | None, url: str = "") -> str | None:
     """None when the read is usable, else why it is not."""
     if not text:
         return "empty read"
     body = "\n".join(normalise(text))
-    if len(body) < MIN_CHARS:
+    if len(body) < (STRUCTURED_MIN_CHARS if _STRUCTURED.match(url) else MIN_CHARS):
         return f"{len(body)} characters"
     if _SHELL.search(body[:3000]) and len(body) < 4000:
         return "script shell"
@@ -257,12 +259,77 @@ def rank(added: list[str]) -> list[str]:
 
 # ── store side ─────────────────────────────────────────────────
 
-def active_pages(now: datetime, days: int) -> dict:
-    """{url: [entry ids]} for every living page cited by an entry whose
-    latest activity (updated_at, else discovered_at) is within DAYS."""
+# Pages that revise in place but the verifier need not re-read fresh within a
+# fire (claim_ledger.LIVING_RE stays narrow for that). v4.68: 25 such pages
+# behind entries active on 2026-12-06 were never watched, among them NCSC-NL
+# advisories (versioned, an exploitation line is added as a new version),
+# EUVD records (exploitation fields), CERT-EU and Cyber Centre advisories and
+# every hyphenated "security-advisories" path. GitHub's listing API is left
+# out: one read is a whole repository's advisory list.
+WATCH_RE = re.compile(
+    r"euvd\.enisa\.europa\.eu/vulnerability/|advisories\.ncsc\.nl/advisory|"
+    r"cert\.europa\.eu/publications/security-advisories/|cyber\.gc\.ca/[a-z]{2}/alerts-advisories/|"
+    r"security[-_]advisor|/advisory-center/|/xsa/advisory-|support\.citrix\.com/external/article/|"
+    r"/security-advisory/|/security[-_]notice", re.I)
+_NOT_WATCHED = re.compile(r"^https://api\.github\.com/", re.I)
+# Structured reads (fetch_source.structured_page) are short by nature: an EUVD
+# record of one CVE is 500 characters and complete.
+_STRUCTURED = re.compile(r"^https://(?:euvd\.enisa\.europa\.eu/vulnerability/|advisories\.ncsc\.nl/advisory)", re.I)
+STRUCTURED_MIN_CHARS = 250
+
+
+def watched(url: str) -> bool:
+    return bool((LIVING_RE.search(url) or WATCH_RE.search(url)) and not _NOT_WATCHED.match(url))
+
+
+# Victim channels (v4.68): a first-party page an incident entry cites (status
+# page, newsroom notice, customer communique) is revised in place as the
+# victim learns more, and on 2026-12-06 three of S4's four items were such
+# revisions an agent found only by re-reading the primary by hand. A source
+# is first party when its host carries a distinctive word of the entry's
+# incident or product keys (gl-inet.com for incident:glinet-goodcloud-…).
+_KEY_STOP = {
+    "security", "incident", "incidents", "data", "breach", "leak", "attack", "cyber", "update",
+    "compromise", "intrusion", "github", "account", "customer", "customers", "service", "services",
+    "access", "employee", "phishing", "wave", "campaign", "malware", "tampered", "installer",
+    "installers", "windows", "backend", "environment", "project", "cloud", "hosting", "daily",
+    "news", "blog", "research", "group", "systems", "system", "users", "user", "exposed",
+    "stealer", "credential", "package", "exploited", "download", "database", "backup", "server",
+    "portal", "online", "network", "devices", "device", "personal", "edition", "software",
+}
+
+
+def victim_tokens(entities) -> set:
+    """Distinctive words of an entry's incident and product keys, plus each
+    adjacent pair joined (gl-inet → glinet) for hyphenated brand names."""
+    toks: set = set()
+    for key in entities or []:
+        typ, _, name = str(key).partition(":")
+        if typ not in ("incident", "product"):
+            continue
+        words = [w for w in re.split(r"[^a-z0-9]+", name.lower()) if w]
+        toks.update(w for w in words if len(w) >= 4 and not w.isdigit() and w not in _KEY_STOP)
+        toks.update(a + b for a, b in zip(words, words[1:])
+                    if len(a + b) >= 5 and not (a + b).isdigit() and (a + b) not in _KEY_STOP
+                    and not (a.isdigit() or b.isdigit()))
+    return toks
+
+
+def first_party(url: str, toks: set) -> bool:
+    from urllib.parse import urlsplit
+    host = re.sub(r"[^a-z0-9]", "", (urlsplit(url).hostname or "").lower())
+    return bool(host) and any(t in host for t in toks)
+
+
+def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
+    """({url: [entry ids]}, victim urls): every advisory page that revises in
+    place (`watched`) cited by an entry whose latest activity (updated_at,
+    else discovered_at) is within DAYS, plus every first-party page an active
+    `incident` entry cites."""
     from content_model import load_entry  # site/content_model.py
     cutoff = now - timedelta(days=days)
     pages: dict = {}
+    victim: set = set()
     for path in sorted((ROOT / "entries").glob("*/*.md")):
         try:
             fm = load_entry(path)
@@ -272,13 +339,26 @@ def active_pages(now: datetime, days: int) -> dict:
         if act is None or act < cutoff or act > now + timedelta(hours=1):
             continue
         eid = fm.get("id") or path.stem
+        toks = victim_tokens(fm.get("entities")) if fm.get("kind") == "incident" else set()
         for s in fm.get("sources") or []:
             url = s.get("url") if isinstance(s, dict) else s
-            if isinstance(url, str) and url.startswith("http") and LIVING_RE.search(url):
-                ids = pages.setdefault(url, [])
-                if eid not in ids:
-                    ids.append(eid)
-    return pages
+            if not (isinstance(url, str) and url.startswith("http")):
+                continue
+            if watched(url):
+                pass
+            elif toks and first_party(url, toks) and not url.lower().split("?")[0].endswith(".pdf"):
+                victim.add(url)
+            else:
+                continue
+            ids = pages.setdefault(url, [])
+            if eid not in ids:
+                ids.append(eid)
+    return pages, victim
+
+
+def active_pages(now: datetime, days: int) -> dict:
+    """{url: [entry ids]} for every watched page (watched_pages)."""
+    return watched_pages(now, days)[0]
 
 
 def prior_snapshots(run_id: str) -> dict:
@@ -369,7 +449,7 @@ def fetch(run_id: str, url: str, timeout: int = 75) -> tuple[str | None, str | N
 
 def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run: bool = False,
           fetcher=None) -> dict:
-    pages = active_pages(now, days)
+    pages, victim = watched_pages(now, days)
     prior = prior_snapshots(run_id)
     fetcher = fetcher or (lambda u: fetch(run_id, u))
     urls = sorted(pages)
@@ -377,11 +457,11 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
         reads = list(ex.map(fetcher, urls))
     at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     changed, seeded, unreadable, rerendered, partial_reads, rows = [], [], [], [], [], {}
-    unchanged = 0
+    unchanged = unchanged_victim = 0
     for url, (text, err) in zip(urls, reads):
-        why = err or readable(text)
+        why = err or readable(text, url)
         if why:
-            unreadable.append({"url": url, "entries": pages[url], "why": why})
+            unreadable.append({"url": url, "entries": pages[url], "why": why, "victim": url in victim})
             continue
         old = prior.get(url)
         if partial(url, text, old):
@@ -394,26 +474,31 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
             continue
         if old.get("sha") == fp["sha"] or (int(old.get("norm") or 1) < NORM and old.get("sha") == fingerprint_sha(text, int(old.get("norm") or 1))):
             unchanged += 1
+            unchanged_victim += url in victim
             continue
         d = diff(old, text)
         rows[url] = fp
         if not d["added"] and not d["removed"]:
             unchanged += 1
+            unchanged_victim += url in victim
             continue
         if d["overlap"] < RERENDER_OVERLAP and len((old.get("lines") or "").split()) >= RERENDER_MIN_LINES:
             # Almost no line survives: a different reader or a new page layout,
             # not a revision (2026-12-02: a Quest KB page through the reader,
             # +314/-314). Re-seeded, listed once, no lines shown.
-            rerendered.append({"url": url, "entries": pages[url], "since": old.get("run_id")})
+            rerendered.append({"url": url, "entries": pages[url], "since": old.get("run_id"),
+                               "victim": url in victim})
             continue
         ranked = rank(d["added"])
         changed.append({"url": url, "entries": pages[url], "since": old.get("run_id"),
                         "since_at": old.get("at"), "added_count": len(d["added"]),
                         "removed_count": d["removed"],
                         "signal": any(SIGNAL.search(x) for x in d["added"]),
+                        "victim": url in victim,
                         "added": [x[:LINE_CHARS] for x in ranked[:SHOWN_LINES]]})
     changed.sort(key=lambda c: (not c["signal"], c["url"]))
     doc = {"run_id": run_id, "now": at, "days": days, "pages": len(urls),
+           "victim_pages": sorted(victim), "unchanged_victim": unchanged_victim,
            "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable,
            "rerendered": rerendered, "partial": partial_reads}
     if not dry_run:
@@ -440,7 +525,7 @@ def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
                 at = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
                 break
         old = prior.get(url)
-        if text is None or readable(text) or partial(url, text, old):
+        if text is None or readable(text, url) or partial(url, text, old):
             missing += 1
             continue
         fp = fingerprint(text, at.strftime("%Y-%m-%dT%H:%M:%SZ"))
@@ -454,22 +539,28 @@ def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
             "pages": len(pages)}
 
 
-def render(doc: dict) -> str:
-    """The slice section for S1 (and G1 in the audit)."""
+def render(doc: dict, victim: bool = False) -> str:
+    """The slice section for S1 (and G1 in the audit): the cited advisories.
+    With `victim`, the section for S4: the incident entries' own channels."""
     if not doc:
         return ""
-    ch = doc.get("changed") or []
-    head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0)} "
-            f"watched ({len(doc.get('seeded') or [])} seeded, {len(doc.get('unreadable') or [])} unreadable, "
+    if victim:
+        return render_victim(doc)
+    mine = lambda rows: [r for r in rows or [] if not r.get("victim")]  # noqa: E731
+    ch = mine(doc.get("changed"))
+    nv = len(doc.get("victim_pages") or [])
+    head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0) - nv} "
+            f"watched ({len([u for u in doc.get('seeded') or [] if u not in (doc.get('victim_pages') or [])])} seeded, "
+            f"{len(mine(doc.get('unreadable')))} unreadable, "
             + (f"{len(doc.get('partial') or [])} partial, " if doc.get("partial") else "") + 
-            f"{doc.get('unchanged', 0)} unchanged)")
+            f"{doc.get('unchanged', 0) - doc.get('unchanged_victim', 0)} unchanged)")
     out = [head, ""]
-    bad = doc.get("unreadable") or []
+    bad = mine(doc.get("unreadable"))
     tail = ([f"Unreadable this fire (the snapshot keeps the last good read; open one by hand only when "
              f"its entry's exploitation or fix status rests on it): "
              + "; ".join(f"{u['url']} ({u['why']})" for u in bad[:10])
              + (f"; … {len(bad) - 10} more" if len(bad) > 10 else ""), ""] if bad else [])
-    rer = doc.get("rerendered") or []
+    rer = mine(doc.get("rerendered"))
     if rer:
         tail += [f"Re-rendered (almost no line matches the last read: a new layout or reader, re-seeded, not "
                  f"compared; open one by hand only when its entry's fix or exploitation status rests on it): "
@@ -509,6 +600,50 @@ def render(doc: dict) -> str:
     return "\n".join(out + tail).rstrip() + "\n"
 
 
+def render_victim(doc: dict) -> str:
+    """The S4 section: first-party pages of active incident entries (status
+    pages, newsroom notices, communiques) that changed since a fire read them."""
+    vp = doc.get("victim_pages") or []
+    if not vp:
+        return ""
+    ch = [c for c in doc.get("changed") or [] if c.get("victim")]
+    bad = [u for u in doc.get("unreadable") or [] if u.get("victim")]
+    rer = [r for r in doc.get("rerendered") or [] if r.get("victim")]
+    seeded = [u for u in doc.get("seeded") or [] if u in vp]
+    out = [f"# Victim channels behind covered incidents — {len(ch)} changed of {len(vp)} watched "
+           f"({len(seeded)} seeded, {len(bad)} unreadable, {doc.get('unchanged_victim', 0)} unchanged)", ""]
+    if ch:
+        out.append(
+            "Each page below is the victim's or vendor's own page an incident entry cites (status page, "
+            "newsroom notice, customer communique), changed since the fire named read it. The fresh read "
+            "is in this run's cache (`fetch_source.py --run <run-id> extract <URL>`). Return an "
+            "`update-of:<entry-id>` item only when the change moves what a defender does (a new vector, "
+            "scope or data class, an attribution, a containment or reset instruction, a closed or reopened "
+            "incident), after checking the entry does not already carry it, and quote the page's own dated "
+            "line. A victim's follow-up published as a new page is not here: the press sweep and the "
+            "newsroom reads find those. Record the outcome in one source_ledger row "
+            "`{ id: revision-watch-victim, attempted: true, in_horizon_items: <changed>, "
+            "returned: <items>, note: \"<host>: <one-word reason>; …\" }`.")
+        out.append("")
+        for c in ch:
+            out.append(f"## {c['url']}")
+            out.append(f"entries {', '.join(c['entries'])} · +{c['added_count']}/−{c['removed_count']} lines "
+                       f"since {c.get('since')} ({str(c.get('since_at') or '')[:10]})")
+            out.extend(f"  + {line}" for line in c.get("added") or [])
+            if c["added_count"] > len(c.get("added") or []):
+                out.append(f"  + … {c['added_count'] - len(c['added'])} more added lines (read the cached page)")
+            out.append("")
+    else:
+        out += ["No victim page changed since an earlier fire read it. Nothing to triage here.", ""]
+    if bad:
+        out += ["Unreadable this fire (open one by hand only when its incident is still developing): "
+                + "; ".join(f"{u['url']} ({u['why']})" for u in bad[:10]), ""]
+    if rer:
+        out += ["Re-rendered (re-seeded, not compared): "
+                + "; ".join(f"{r['url']} ({', '.join(r['entries'])})" for r in rer[:10]), ""]
+    return "\n".join(out).rstrip() + "\n"
+
+
 def load_leads(run_id: str) -> dict:
     path = ROOT / "work" / run_id / LEADS
     try:
@@ -526,7 +661,9 @@ def summary_line(doc: dict) -> str:
             f"({sig} with signal words), {len(doc.get('seeded') or [])} seeded, "
             f"{len(doc.get('unreadable') or [])} unreadable"
             + (f", {len(doc['partial'])} partial" if doc.get("partial") else "") + f" → work/{doc.get('run_id')}/{LEADS} "
-            "(listed in slice.S1.md)")
+            "(listed in slice.S1.md"
+            + (f", {len(doc['victim_pages'])} incident victim pages among them in slice.S4.md"
+               if doc.get("victim_pages") else "") + ")")
 
 
 def main(argv=None) -> int:
@@ -562,7 +699,8 @@ def main(argv=None) -> int:
               f"{res['unchanged']} unchanged, {res['not_cached']} of {res['pages']} active pages "
               "not read by this fire (the next fire's check reads them)")
         return 0
-    sys.stdout.write(render(load_leads(args.run_id)))
+    leads = load_leads(args.run_id)
+    sys.stdout.write(render(leads) + ("\n" + render(leads, victim=True) if leads.get("victim_pages") else ""))
     return 0
 
 
