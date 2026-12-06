@@ -645,11 +645,11 @@ def _render_triage(profile: dict[str, Any]) -> list[str]:
     vt = profile["vulnerability_triage"]
     org = profile["organization"]
     if not vt["categories"]:
-        return ["**Vulnerability-triage scheme:** none configured — leave "
-                "`org_triage: null` everywhere; do not invent a rating. "
-                "Vulnerability-kind entries instead carry the Admiralty "
-                "`classification` block like every other kind (see § Classification "
-                "above) — **no entry ships unrated**; `tools/check_run.py` FAILs a "
+        return ["**Vulnerability-triage scheme:** none configured. Leave "
+                "`org_triage: null` everywhere and do not invent a rating. "
+                "Vulnerability-kind entries carry the Admiralty `classification` "
+                "block like every other kind (§ Intel classification below): "
+                "**no entry ships unrated**, and `tools/check_run.py` FAILs a "
                 "missing rating."]
     out = [f"**Vulnerability-triage scheme ({org['short_name']}):**"
            + (f" {_flow(vt['intro'])}" if vt["intro"] else ""), ""]

@@ -370,6 +370,17 @@ def test_post_fix_scope_and_shards():
         older, info3 = cl.build_scope([dict(living[0])], run_id=run, iteration=2, role="confirmation",
                                       work=work, root=root)
         assert older[0]["fetch"] == "fresh" and info3["reread"] == [], older
+        # v4.86: a re-read living page behind a claim's first, uncached page
+        # is still known as re-read, so the pages block reads it from the cache
+        _os.utime(abody, (1_800_000_000, 1_800_000_000))
+        both = _claim("h" * 10, "E5", "body", "Fixed in 9.1 and seen in the wild.",
+                      ["https://news.example/uncached", adv])
+        mixed, info4 = cl.build_scope([both], run_id=run, iteration=2, role="confirmation",
+                                      work=work, root=root)
+        assert mixed[0]["fetch"] == "fresh" and info4["reread"] == [adv], info4
+        row = [ln for ln in cl._dump(mixed, {"run_id": run}, info4["bodies"], info4["reread"]).splitlines()
+               if ln.startswith(f'  "{adv}"')]
+        assert row and "fetch: cache" in row[0], row
         stamp.unlink()
         parts = cl.shard(full, 2)
         assert sum(len(p) for p in parts) == len(full)
@@ -428,6 +439,67 @@ def test_advisory_findings_and_declined_fixes_add_no_class():
             "3 | partial | revision | reworded\n", encoding="utf-8")
         assert cl._previous_defect_classes(work, 2) == ["count", "revision", "version"], \
             cl._previous_defect_classes(work, 2)
+
+
+def test_gate_lines_keep_every_summary_behind_item_warnings():
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        work = Path(d)
+        warns = "".join(f"  WARN quote-literal: 2026-12-03/a: quote {i} not on its page\n" for i in range(6))
+        (work / "gate.log").write_text(
+            "\n=== check_run.py r --pre-verify at 2026-12-03T05:20:00Z ===\n" + warns +
+            "  PASS quote-literal: 4 evidence quote(s) found verbatim\n"
+            "  PASS quote-literal: 1 quote(s) not machine-checkable (2026-12-03/a: https://x.example/a)\n"
+            "summary: 51 pass · 6 warn · 0 fail\n", encoding="utf-8")
+        gate = cl.gate_lines(work)
+        assert gate[1:3] == ["PASS quote-literal: 4 evidence quote(s) found verbatim",
+                             "PASS quote-literal: 1 quote(s) not machine-checkable (2026-12-03/a: https://x.example/a)"], gate
+        assert sum(1 for ln in gate if ln.startswith("WARN")) == 4, gate
+        assert "and 2 more WARN or FAIL line(s)" in gate[-2] and gate[-1].startswith("summary:"), gate
+
+
+def test_cache_text_drops_the_metadata_head_but_keeps_stated_dates():
+    head = ("---\ntitle: Acme Gateway 9 advisory\nurl: https://acme.example/a\nhostname: acme.example\n"
+            "description: Acme Gateway 9 flaw\nfingerprint: ab\ndate_guess: \"2022-05-03\"\n"
+            "date_published: \"2026-12-01\"\ndates_in_text:  # printed in the page\n"
+            "  - \"2026-12-02: Update › fixed in 9.1\"\nfetched: \"2026-12-06\"\n---\n## Summary\nThe flaw is fixed in 9.1.\n")
+    out = cl._strip_meta_head(head)
+    assert out.startswith('date_published: "2026-12-01"\ndates_in_text:  # printed in the page\n'
+                          '  - "2026-12-02: Update › fixed in 9.1"\n## Summary'), out
+    assert "fetched" not in out, out
+    assert "hostname" not in out and "date_guess" not in out and "Acme Gateway 9 advisory" not in out, out
+    reader = ("Title: Acme\n\nURL Source: https://acme.example/a\n\nPublished Time: 2026-12-01T00:00:00Z\n\n"
+              "Markdown Content:\nThe flaw is fixed in 9.1.")
+    assert cl._strip_meta_head(reader) == "Published Time: 2026-12-01T00:00:00Z\nThe flaw is fixed in 9.1."
+    assert cl._strip_meta_head("Plain body text.") == "Plain body text."
+    assert cl._strip_meta_head("---\nno closing fence") == "---\nno closing fence"
+
+
+def test_uncited_claims_fall_back_to_the_entry_sources():
+    import hashlib
+    import tempfile as _tf
+    run = "2026-12-06T1406Z-audit"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        src = "https://acme.example/blog/gateway-flaw"
+        (root / "entries" / "2026-12-01").mkdir(parents=True)
+        (root / "entries" / "2026-12-01" / "acme.md").write_text(
+            "---\ntitle: \"Acme\"\nsources:\n  - url: \"" + src + "\"\n    role: primary\n---\n"
+            "Body with [another](https://other.example/post).\n", encoding="utf-8")
+        assert cl._entry_pages("2026-12-01/acme", root) == [src, "https://other.example/post"]
+        assert cl._entry_pages("2026-12-01/missing", root) == []
+        work = root / "work" / run
+        (work / "quote-bodies").mkdir(parents=True)
+        key = hashlib.sha1(src.encode("utf-8")).hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {src} -->\n" + "Unrelated filler about routers. " * 20 +
+            "Acme confirmed exploitation of the Gateway 9 flaw on 2026-11-28 and shipped 9.1. " +
+            "More filler text follows here. " * 20, encoding="utf-8")
+        rec = _claim("r" * 10, "2026-12-01/acme", "record 2026-12-06T15:00:00Z",
+                     "Acme confirmed exploitation on 2026-11-28 and shipped 9.1.", kind="record-summary")
+        scope, _ = cl.build_scope([rec], run_id=run, iteration=1, role="first", work=work, root=root)
+        assert scope[0].get("passages") and scope[0]["passages"][0].startswith(src + " :: "), scope
+        assert "2026-11-28" in scope[0]["passages"][0], scope
 
 
 def test_brief_is_written_from_disk_and_never_overwritten():

@@ -968,6 +968,13 @@ def test_an_html_listing_reads_as_an_undated_sitemap():
     assert res["count"] == 2 and res["dated_by"].startswith("none"), res
     assert not any(i["published"] for i in res["items"]), "an HTML listing carries no dates"
     assert res["items"][1]["title"] == "artex", "a generic link text falls back to the slug"
+    # v4.86: a path prefix is read against the listing's host
+    try:
+        fs.fetch_text = lambda *a, **k: page
+        rel = fs.sitemap_recent("https://cert.example/blog", 10, "/blog/")
+    finally:
+        fs.fetch_text = saved
+    assert rel["count"] == 2 and rel["prefix"] == "https://cert.example/blog/", rel
 
 
 def test_dirindex_rows_parse_apache_and_nginx_listings():

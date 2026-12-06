@@ -4,6 +4,43 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.86 — 2026-12-06 (a cold review of v4.84 and v4.85, and scope passages that skip the page's metadata head)
+
+### Why
+
+A read-only review of the v4.84 and v4.85 commits against the files they touch found eleven defects, every one confirmed against the files before this change:
+
+- The verifier's check 6 said an empty `techniques[]` reaches it only on a routine constituency incident, but the gate only WARNs an empty mapping on a `research` or `annual-report` entry, so those reach it too.
+- Check 14 said the gate FAILs homepages, landings and slug-less URLs everywhere, "so a citation that reached you passed it". The gate blocks the per-CVE databases, the KEV catalogue page and the landings of about twenty named hosts only. Check 1 still asks the verifier to flag every other landing.
+- Check 7 said the brief names every quote the gate could not read, but the gate named eight and counted the rest.
+- Check 10's pointer still named item (i), which v4.85 renumbered to (h).
+- Quality gate 11 in `cti-run.md` and the Phase 5.7 diagram in `docs/architecture.md` still said every pass reads living advisories fresh.
+- `research-missions.md` S1 and the EUVD header of `plan_sweep.py` stated the imminent-exploitation profile as "pre-auth on an internet-exposed class plus a public PoC plus scanning", looser than PD-11(b) ("pre-auth RCE on exposed edge plus public PoC plus verified scanning").
+- `cti-research.md` told agents to pass `sitemap --prefix <post-path>`, but the tool compares whole URLs, so a path prefix returned nothing.
+- `cti-research.md` let a developing story reach back to the brief's `developing_window_hours`, which the brief contract never required.
+- `claim_ledger.py` learned whether a living page had been re-read only through the check that `any()` stops at a claim's first fresh page, so a re-read advisory behind an uncached page, or one reached only through an uncited claim's passage, was still marked `fetch: fresh`.
+- `gate_lines` kept the first four lines of each page check. A check prints its per-item WARN lines first, so three quote WARNs pushed out the summary line check 7 relies on.
+- The `cvss` field-token check needed the literal "10.0", so a page printing "CVSS 10" drew a false WARN.
+
+Separately, the audit's verifier passes reported, in five of nine passes, that scope passages pointed at page metadata and that record-summary and frontmatter rows carried none. Over the 2026-12-04 to 12-06 first-pass scopes, about one passage in thirty sat on an extract's metadata head (title, hostname, description, fingerprint), which repeats the product name and the headline and so out-scored the sentence a claim rests on. In the audit, 21 of 137 claims had no passage, because a claim with no link of its own looked only at the pages the scope's other claims of that entry cited, and an updated entry's scope holds only its changed claims.
+
+### What changed
+
+- `.claude/agents/cti-verification.md`: check 6 scopes the empty-mapping rule to `threat`, `incident` and `vulnerability` entries. Check 14 says which patterns the gate knows and that a landing on any other host is still the verifier's to flag. Check 10's pointer names (h).
+- `tools/check_run.py`: the unreadable-quote line names every such quote. A whole CVSS score also matches its integer form in a score context ("CVSS 10", "base score of 10", "10/10"), never a bare number elsewhere on the page. The unverifiable line says "version(s) or score(s)".
+- `tools/claim_ledger.py`: every living page in the scope's page cache gets its re-read status. `gate_lines` keeps every PASS summary line of a check and up to four of its WARN or FAIL lines. Passage scoring reads the cached body without its metadata head, keeping the dates the page states and its `dates_in_text` lines, which are visible page text the extract may drop. A claim with no link of its own falls back to the entry's whole `sources[]` and body links.
+- `tools/fetch_source.py`: `sitemap --prefix /path/` is read against the sitemap's host.
+- `prompts/cti-run.md`: the brief contract and PD-7 pass `developing_window_hours` with `window_hours`. Quality gate 11 states the read-once rule. The composed triage line points at § Intel classification below (it named a heading that does not exist, "above").
+- `prompts/research-missions.md`, `tools/plan_sweep.py`: the imminent-exploitation profile in PD-11(b)'s words.
+- `.claude/agents/cti-research.md`: `--prefix <post-URL-prefix>`, and 72 hours when a brief gives no `developing_window_hours`.
+- `docs/architecture.md`: the Phase 5.7 diagram.
+
+Replayed over the 2026-12-06 03:55Z fire's cached bodies, the scope pointed no passage at a metadata head (four before). The first passage of 21 claims moved off the head onto the page text (table rows, the status page's dated lines, the sentence itself), and one negative claim ("names no access vector") lost an arbitrary pointer. `build_scope` runs in under a second per fire.
+
+### What stays
+
+The verifier's scope, roles, double-CLEAN gate and cap are unchanged. A passage is still a pointer the verifier checks against the page, never evidence. The gate's blocked patterns are unchanged: a generic root-path rule was measured and rejected, because 82 store citations of a bare domain include single-page disclosure sites (badhost.org, rubyhack.ai, collusion.wiki) that are the primary source.
+
 ## 4.85 — 2026-12-06 (the verifier stops re-doing what the gate and earlier passes already did)
 
 ### Why

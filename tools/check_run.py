@@ -2834,11 +2834,12 @@ def check_evidence_quotes_literal(run_entries: list[dict], run_id: str, *, skip:
         # v4.85: every such quote by entry and page, so the verifier's brief
         # names exactly the quotes it must check by hand (one example sent it
         # back over every quote of the fire)
-        named = "; ".join(f"{eid}: {u}" for eid, u in unreadable[:8])
-        more = f"; and {len(unreadable) - 8} more" if len(unreadable) > 8 else ""
+        # every one, not the first eight: the verifier brief carries this line
+        # as its list of the quotes to check by hand (v4.86)
+        named = "; ".join(f"{eid}: {u}" for eid, u in unreadable)
         ok("quote-literal",
            f"{len(unreadable)} quote(s) not machine-checkable, no direct transport read "
-           f"the page ({named}{more}), so the verifier checks these by hand")
+           f"the page ({named}), so the verifier checks these by hand")
 
 
 _CITE_LINK_RE = re.compile(r"\[[^\]\n]+\]\((https?://[^)\s]+)\)")
@@ -3123,7 +3124,17 @@ def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:
         # A digit, or a digit and a dot, before the token makes it part of a longer
         # number; a letter prefix does not (F5 prints NGINX Plus as `PLS.37.3.1.1`).
         pat = re.compile(r"(?<![\d])(?<!\d\.)" + re.escape(str(payload)) + r"(?![\d])")
-        return any(pat.search(t) for t in texts)
+        if any(pat.search(t) for t in texts):
+            return True
+        if kind == "cvss" and str(payload).endswith(".0"):
+            # a page may print a whole score without its decimal ("CVSS 10",
+            # "score of 9", "10/10"): the integer counts in a score context
+            # unless a decimal follows it (v4.86)
+            n = re.escape(str(payload)[:-2])
+            whole = re.compile(r"(?i)(?:\b(?:cvss(?:v[234](?:\.\d)?)?|score[ds]?|rated|severity)\b[^.\d\n]{0,24}"
+                               r"(?<![\d.])" + n + r"(?![\d]|\.\d)|(?<![\d.])" + n + r"\s*/\s*10\b)")
+            return any(whole.search(t) for t in texts)
+        return False
     return True
 
 
@@ -3350,7 +3361,7 @@ def check_field_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
     if checked and not missing:
         ok("field-tokens", f"{checked} version(s) and score(s) in fix fields found on the entry's cited pages")
     if unverifiable:
-        ok("field-tokens", f"{unverifiable} version(s) not on the readable pages of an entry with an "
+        ok("field-tokens", f"{unverifiable} version(s) or score(s) not on the readable pages of an entry with an "
            "unreadable cited page (not machine-checkable; left to the verifier)")
 
 

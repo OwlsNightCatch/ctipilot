@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.85: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.86: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
 >
@@ -59,7 +59,7 @@ Anti-crash guards (priority order):
 
 6. **Fake-news guard.** Extra scrutiny for leak-site claims (require a victim disclosure or A/B journalism), hallucinated CVEs (verify the id on a primary), AI blogspam, press releases dressed as research, months-old news as new (`event_date` records the real date), sweeping attribution from non-research outfits (attribute the claim, not the actor), Telegram/X-only sourcing (never include). Full policy: `prompts/verification.md`.
 
-7. **Recency: gap-derived, 24 h floor, self-healing.** `gap_hours` = hours since the `started` of the previous intel run that actually swept (`runs.last_intel_run` in the state digest: kind `intel`, not `stood_down`, none means 24). An audit record never anchors the window. `window_hours = max(24, gap_hours + 2)`. `developing_window_hours = max(72, gap_hours + 24)` for actively developing stories. Pass `window_hours` to every sub-agent. A missed fire simply widens the next window, and sub-daily fires re-scan the same 24 h and rely on dedup (PD-8) to publish only the new delta.
+7. **Recency: gap-derived, 24 h floor, self-healing.** `gap_hours` = hours since the `started` of the previous intel run that actually swept (`runs.last_intel_run` in the state digest: kind `intel`, not `stood_down`, none means 24). An audit record never anchors the window. `window_hours = max(24, gap_hours + 2)`. `developing_window_hours = max(72, gap_hours + 24)` for actively developing stories. Pass `window_hours` and `developing_window_hours` to every sub-agent. A missed fire simply widens the next window, and sub-daily fires re-scan the same 24 h and rely on dedup (PD-8) to publish only the new delta.
 
    **Enforcement.** Sub-agents drop items whose freshest source is outside `window_hours` (or outside a slice record's longer `lookback_hours`): the filter is the source's publication date, not the CVE year. In Phase 2 an out-of-window item survives only as (a) a changelog record on the existing entry citing a fresh in-window delta, (b) deep-dive Background (PD-10), (c) the fixed-version reference of an advisory whose exploitation is in-window news, (d) first coverage from a rotational source's lookback (a standard or candidate record is swept every one to six days, so what it published between sweeps was never in front of a fire), or (e) **late coverage of a critical/high miss**: an exploited or imminently exploitable exposure touching the constituency that the store never covered (a `kev_window_diff.py` NOT COVERED row, an open coverage-backlog row, an in-window report of exploitation of an older disclosure). PD-11's completeness rule outranks the window for that class. It ships as a new entry with `event_date` at its real date and a run-record line `late coverage: <title> — <why it was missed>`. (d) and (e) pass every other gate unchanged.
 
@@ -150,7 +150,7 @@ Weight original / primary sources over news and aggregators: a first-party autho
 
 Conservative fallback when an item cannot be assessed further: **C3** (state why in the entry's sourcing note).
 
-**Vulnerability-triage scheme:** none configured — leave `org_triage: null` everywhere; do not invent a rating. Vulnerability-kind entries instead carry the Admiralty `classification` block like every other kind (see § Classification above) — **no entry ships unrated**; `tools/check_run.py` FAILs a missing rating.
+**Vulnerability-triage scheme:** none configured. Leave `org_triage: null` everywhere and do not invent a rating. Vulnerability-kind entries carry the Admiralty `classification` block like every other kind (§ Intel classification below): **no entry ships unrated**, and `tools/check_run.py` FAILs a missing rating.
 <!-- ORG-PROFILE:END org-data -->
 
 ### Watchlist policy (static: how the data above shapes the run)
@@ -327,7 +327,7 @@ If any Phase 0 script fails, surface the error and stop.
 
 ### What each brief contains
 
-1. Run id, today's UTC date and time, `window_hours`.
+1. Run id, today's UTC date and time, `window_hours` and `developing_window_hours`.
 2. Domain (table below) and its slice: `work/<run-id>/slice.<Sn>.md` (records with tier, lookback, recipe notes and the probe's unseen in-window items).
 3. Dedup: `work/<run-id>/prior_coverage_brief.research.md` (the slim view `coverage_lookup.py brief` writes beside the full brief: headline, CVEs and entity keys per entry, read before fetching) and `python3 tools/coverage_lookup.py check <run-id> …` for any candidate. Entity names through `coverage_lookup.py entity`. Never the full `prior_coverage.json` or `entities/registry.yaml`.
 4. Shared ledgers: `work/<run-id>/url-liveness.tsv` (`WebFetch` reads only, the body cache vouches for the rest) and `work/<run-id>/claimed.tsv` (below). The body cache is on through `fetch_source.py --run <run-id>`. The agent closes with `python3 tools/findings_close.py <run-id> <name>` (v4.55).
@@ -805,7 +805,7 @@ The agent has full authority to modify this prompt, the source list, documentati
 8. No workflow-internal language in published content.
 9. Publishing chain: feature-branch-only push → auto-merge promotes → Phase 7 verification. No direct pushes to main.
 10. Phase 5.5 mechanical gate (`python3 tools/check_run.py` exits 0) before Phase 5.7 and between fix iterations.
-11. Phase 5.7 verification loop (≤8 iterations, double-CLEAN publish gate: two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, each pass complete over its scope, iteration 1 and every confirmation over every claim, each claim read against its cited page in that pass (the fire's cached body, fetched fresh for living advisories and uncached pages, while a claim a fix changed reads its static page from the cache: the fix changed the entry, not the page), follow-up sub-agents scoped to the findings, the iteration cap is the fail-open termination guarantee, not the goal).
+11. Phase 5.7 verification loop (≤8 iterations, double-CLEAN publish gate: two consecutive CLEAN verdicts from independent cold passes of the single `cti-verification` definition, each pass complete over its scope, iteration 1 and every confirmation over every claim, each claim read against its cited page in that pass (the fire's cached body, fetched fresh for uncached pages and for a living advisory no earlier pass of the fire re-read, while a claim a fix changed reads its static page from the cache: the fix changed the entry, not the page), follow-up sub-agents scoped to the findings, the iteration cap is the fail-open termination guarantee, not the goal).
 12. Entry frontmatter is the complete metadata contract (docs/pipeline.md). Taxonomy values from `site/taxonomy.yaml`. Entity keys from `entities/registry.yaml`.
 13. Strict CSP + vendored-library integrity in the site build.
 14. CISA + NCSC.ch every run through their working readers (`cisa-kev`, `cisa csaf-recent`, `ncsc-csh` on the bridge, `WebFetch` for the cisa.gov pages the container is walled out of, v4.18). Never let 403/429 go unmitigated.

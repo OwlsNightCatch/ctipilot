@@ -300,6 +300,23 @@ def _cache_file(url: str, run_id: str, root: Path = ROOT) -> str | None:
     return found[0] + (f"  # also {', '.join(found[1:])}" if len(found) > 1 else "")
 
 
+def _entry_pages(entry_id: str, root: Path = ROOT) -> list[str]:
+    """Every page an entry cites, in order: its sources[], then its body links."""
+    try:
+        e = cm.load_entry(root / "entries" / f"{entry_id}.md", root)
+    except Exception:  # noqa: BLE001 — a missing or unparsable entry has no pages to offer
+        return []
+    out: list[str] = []
+    for s in e.get("sources") or []:
+        u = s.get("url") if isinstance(s, dict) else None
+        if isinstance(u, str) and u.startswith("http") and u not in out:
+            out.append(u)
+    for u in _LINK_RE.findall(e.get("body") or ""):
+        if u not in out:
+            out.append(u)
+    return out
+
+
 def _verify_began(work: Path) -> float | None:
     """v4.85: when this fire's verification began (the earliest stamp of its
     first pass, `verify.iter1[.sK].started_at`), or None before it."""
@@ -329,6 +346,40 @@ def reread_this_fire(url: str, run_id: str, since: float | None, root: Path = RO
                for mode in _CACHE_MODES)
 
 
+_META_KEEP = ("date:", "date_published:", "date_modified:", "date_printed:")
+_READER_HEAD_RE = re.compile(r"\ATitle: [^\n]{0,400}\n(?:[^\n]*\n){0,8}?Markdown Content:\n")
+
+
+def _strip_meta_head(text: str) -> str:
+    """The cached body without its metadata head (title, url, hostname,
+    description, fingerprint, image), keeping only the dates the page itself
+    states and the dated lines of its visible text (`dates_in_text`). The head repeats the product name and the headline, so its window
+    out-scored the sentence a claim rests on: the 2026-12-04 to 12-06 scopes
+    pointed about one passage in thirty at a head, and the audit's verifiers
+    re-derived those by hand (v4.86)."""
+    if text.startswith("---\n"):
+        end = text.find("\n---\n", 4, 8000)
+        if end > 0:
+            # `dates_in_text` lists dated lines of the visible page that the
+            # extract may drop (a status page's own entries): page text, kept
+            kept, in_list = [], False
+            for ln in text[4:end].splitlines():
+                if ln.startswith((" ", "-")):
+                    if in_list:
+                        kept.append(ln)
+                    continue
+                in_list = ln.startswith("dates_in_text:")
+                if in_list or ln.startswith(_META_KEEP):
+                    kept.append(ln)
+            return "\n".join(kept + [text[end + 5:]])
+        return text
+    m = _READER_HEAD_RE.match(text)
+    if m:
+        kept = [ln for ln in m.group(0).splitlines() if ln.startswith("Published Time:")]
+        return "\n".join(kept + [text[m.end():]])
+    return text
+
+
 def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
     """The run's cached body for `url` (tools/fetch_source.py --run cache):
     the extract first, then raw html (tags stripped), url, jina, pdf."""
@@ -341,6 +392,7 @@ def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
         text = path.read_text(encoding="utf-8", errors="replace")
         first, _, rest = text.partition("\n")
         text = rest if first.startswith("<!--") else text
+        text = _strip_meta_head(text)
         if mode == "pdf":
             try:
                 text = json.loads(text).get("text") or ""
@@ -643,12 +695,20 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             reread[u] = reread_this_fire(u, run_id, began, root)
         return not reread[u]
 
-    # the pages each entry cites, for claims that carry no link of their own
+    # the pages each entry cites, for claims that carry no link of their own:
+    # the scope's own citations first, then the rest of the entry's sources[]
+    # and body links (v4.86: an updated entry's scope holds only its changed
+    # claims, so its record summaries and frontmatter rows found no passage
+    # on the pages the entry already cited)
     entry_urls: dict[str, list[str]] = {}
     for c in claims:
         for u in c["urls"]:
             if u not in entry_urls.setdefault(c["entry"], []):
                 entry_urls[c["entry"]].append(u)
+    for eid in {c["entry"] for c in scope if not c["urls"]}:
+        for u in _entry_pages(eid, root):
+            if u not in entry_urls.setdefault(eid, []):
+                entry_urls[eid].append(u)
     for c in scope:
         for u in c["urls"]:
             if u not in page_cache:
@@ -674,13 +734,19 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             # a summary, headline or record sentence restates the body: point
             # at the best window across the pages its entry cites (v4.48)
             ranked = []
-            for u in entry_urls.get(c["entry"], [])[:12]:
+            for u in entry_urls.get(c["entry"], [])[:16]:
                 if u not in page_cache:
                     page_cache[u] = _cache_text(u, run_id, root)
                 ranked += [(sc, f"{u} :: {p}") for sc, p in scored_passages(c["text"], page_cache[u] or "")]
             found = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
         if found or notes:
             c["passages"] = found[:2] + notes[:3 if bound else 1]
+    # every living page the scope reaches, not only those `living` happened to
+    # test: `any` stops at a claim's first fresh page, and a page reached only
+    # through an uncited claim's passage is never tested (v4.86)
+    for u in page_cache:
+        if u not in reread and LIVING_RE.search(u):
+            reread[u] = reread_this_fire(u, run_id, began, root)
     info["bodies"] = {u: f for u in sorted(page_cache) if page_cache[u]
                       and (f := _cache_file(u, run_id, root))}
     info["cached_pages"] = sum(1 for v in page_cache.values() if v)
@@ -846,16 +912,19 @@ def gate_lines(work: Path) -> list[str]:
         label = "check_run.py, last run in gate.log"
     out = [label]
     pat = re.compile(r"^\s+(?:PASS|WARN|FAIL) (?:" + "|".join(PAGE_CHECKS) + r"):")
-    # v4.85: every line of each check (up to four), not the last: quote-literal
+    # v4.85: every summary line of each check, not the last: quote-literal
     # prints a verified count and a list of quotes it could not read, and the
-    # brief kept only one of them
+    # brief kept only one of them. v4.86: the PASS summaries whole and up to
+    # four of the per-item WARN or FAIL lines, which a check prints first
     checks: dict[str, list[str]] = {}
     for ln in last:
         if pat.match(ln):
             checks.setdefault(ln.split(":", 1)[0].split()[-1], []).append(ln.strip())
     for lines in checks.values():
-        out += lines[:4] + ([f"  ... and {len(lines) - 4} more line(s) of this check in gate.log"]
-                            if len(lines) > 4 else [])
+        items = [ln for ln in lines if not ln.startswith("PASS")]
+        out += [ln for ln in lines if ln.startswith("PASS")] + items[:4]
+        if len(items) > 4:
+            out.append(f"  ... and {len(items) - 4} more WARN or FAIL line(s) of this check in gate.log")
     out += [ln.strip() for ln in last if ln.startswith("summary:")][-1:]
     return out
 

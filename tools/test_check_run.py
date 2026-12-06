@@ -428,6 +428,18 @@ def test_citation_tokens_extracts_dates_versions_cvss_and_skips_own_reads():
     assert not cr._clause_tokens("Operators may 5 times retry"), "lower-case 'may' is not a month"
 
 
+def test_cvss_whole_score_matches_its_integer_form():
+    # v4.86: a page that prints a whole score without its decimal still carries it
+    assert cr._token_on_pages("cvss", "10.0", ["rated cvss 10 by the vendor"])
+    assert cr._token_on_pages("cvss", "9.0", ["scored 9/10"])
+    assert not cr._token_on_pages("cvss", "10.0", ["cvss 10.1 per the cna"])
+    assert not cr._token_on_pages("cvss", "9.8", ["cvss 9 overall"])
+    assert not cr._token_on_pages("cvss", "10.0", ["version 110 ships"])
+    assert not cr._token_on_pages("cvss", "9.0", ["9 vulnerabilities fixed in release 9"])
+    assert cr._token_on_pages("cvss", "10.0", ["a base score of 10 (critical)"])
+    assert cr._token_on_pages("cvss", "10.0", ["CVSSv3.1: 10 critical"])
+
+
 def test_citation_tokens_date_renderings_match_page_forms():
     # HPE CSAF text prints "2026-Dec-1"; Atlassian prints "December 1"; CERTs print 01.12.2026.
     payload = ("2026", 12, 1, 0)

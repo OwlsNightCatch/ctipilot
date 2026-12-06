@@ -921,7 +921,7 @@ entries.
  │    first/confirmation: every claim;                 │
  │    post-fix: changed claims + earlier defect        │
  │    classes + seeded quarter; all from cached bodies │
- │    (fresh: living advisories, uncached pages)       │
+ │    (fresh: uncached pages, living pages once/fire)  │
  │    fix-check (rule-5 early exit): changed claims    │
  │    + title/headline/summary, then publish           │
  │  run: this run's new + updated entries + record     │

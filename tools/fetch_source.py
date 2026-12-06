@@ -3429,6 +3429,10 @@ def _slug_title(url: str) -> str:
 
 
 def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[str, Any]:
+    if prefix.startswith("/"):
+        # a path prefix ("/blog/") is read against the sitemap's host (v4.86:
+        # the matcher compares whole URLs, so a bare path matched nothing)
+        prefix = urllib.parse.urljoin(sitemap_url, prefix)
     body = fetch_text(sitemap_url, accept="application/xml, text/xml, */*;q=0.5")
     if "<sitemapindex" in body[:2000]:
         children = [html.unescape(c) for c in re.findall(r"<sitemap>\s*<loc>\s*([^<]+?)\s*</loc>", body)]
