@@ -2673,6 +2673,8 @@ assert_in("hunt page shows the Detection callout", '<span class="callout__label"
 assert_in("hunt page shows the Triage callout", '<span class="callout__label">Triage</span>', _h_page)
 assert_in("hunt page links the entry", 'href="../entries/2026-07-01/hunt-hi-old/"', _h_page)
 assert_in("hunt page links the JSON twin", 'href="../data/hunts.json"', _h_page)
+assert_in("hunt page carries its filter bar, hidden until app.js wires it",
+          '<div class="toolbar hunt-filter" data-hunt-filter hidden>', _h_page)
 assert_in("hunt item carries its watch keys for the watched badge",
           'data-entities="' + " ".join(build.entry_watch_keys(_h_hi_old)), _h_page)
 assert_in("hunt page marks its nav link active", 'href="../hunt/" aria-current="page"', _h_page)

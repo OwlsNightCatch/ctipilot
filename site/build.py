@@ -6575,6 +6575,11 @@ def render_hunt_page(hunts: dict[str, Any], entries_by_id: dict[str, dict[str, A
   JSON: <a class="mono" href="{prefix}data/hunts.json">data/hunts.json</a> ·
   ATT&amp;CK layers of the same windows: <a href="{prefix}attack/layer-7d.json" download>7 days</a>,
   <a href="{prefix}attack/layer-30d.json" download>30 days</a></p>
+<div class="toolbar hunt-filter" data-hunt-filter hidden>
+  <input class="input" id="hunt-q" type="search" placeholder="Filter by product, technique, CVE or word…" autocomplete="off" spellcheck="false" data-hunt-q />
+  <button class="fchip" type="button" data-hunt-watched hidden>Watched only</button>
+  <span class="muted" data-hunt-count aria-live="polite"></span>
+</div>
 {empty}{"".join(sections)}
 """
     return base_template(

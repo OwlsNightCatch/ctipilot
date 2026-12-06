@@ -30,6 +30,7 @@
     wireAiBar();
     wireCopyLink();
     wireWatch();
+    wireHuntFilter();
     wireFindingFilters();
     wireOpsRunPicker();
     wireOpsPagers();
@@ -298,6 +299,52 @@
       b.textContent = 'watched';
       badges.appendChild(b);
     });
+  }
+
+  // ── /hunt/ filter: a text filter over each item's text and keys, and a
+  // watched-only toggle when the reader has a watch list. Groups that
+  // empty out hide with their heading, and their counts follow.
+  function wireHuntFilter() {
+    var bar = document.querySelector('[data-hunt-filter]');
+    if (!bar) return;
+    var items = Array.prototype.slice.call(document.querySelectorAll('.hunt-item'));
+    if (!items.length) return;
+    var q = bar.querySelector('[data-hunt-q]');
+    var wbtn = bar.querySelector('[data-hunt-watched]');
+    var countEl = bar.querySelector('[data-hunt-count]');
+    var keys = watchKeySet();
+    var watchedOnly = false;
+    var hay = items.map(function (el) {
+      return (el.textContent + ' ' + (el.getAttribute('data-entities') || '')).toLowerCase();
+    });
+    if (wbtn && Object.keys(keys).length) {
+      wbtn.hidden = false;
+      wbtn.addEventListener('click', function () {
+        watchedOnly = !watchedOnly;
+        wbtn.classList.toggle('on', watchedOnly);
+        wbtn.setAttribute('aria-pressed', watchedOnly ? 'true' : 'false');
+        apply();
+      });
+    }
+    function apply() {
+      var terms = (q.value || '').toLowerCase().split(/\s+/).filter(Boolean);
+      var shown = 0;
+      items.forEach(function (el, i) {
+        var ok = terms.every(function (t) { return hay[i].indexOf(t) >= 0; });
+        if (ok && watchedOnly) ok = watchedLabels(el, keys).length > 0;
+        el.hidden = !ok;
+        if (ok) shown++;
+      });
+      document.querySelectorAll('.hunt-group').forEach(function (g) {
+        var n = g.querySelectorAll('.hunt-item:not([hidden])').length;
+        g.hidden = n === 0;
+        var c = g.querySelector('.verif-count');
+        if (c) c.textContent = '(' + n + ')';
+      });
+      countEl.textContent = (terms.length || watchedOnly) ? shown + ' of ' + items.length + ' shown' : '';
+    }
+    q.addEventListener('input', apply);
+    bar.hidden = false;
   }
 
   function renderWatchPanel() {
