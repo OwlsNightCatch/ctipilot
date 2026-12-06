@@ -539,7 +539,7 @@
     // Keyboard: j / k move between findings, o opens the focused one (Enter
     // on its title works too). Focus lands on the row's title link, so the
     // row's own focus plate, the browser's focus ring and screen readers
-    // follow; typing in a field or the search modal is never intercepted.
+    // follow. Typing in a field or the search modal is never intercepted.
     document.addEventListener('keydown', function (ev) {
       if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
       if (ev.key !== 'j' && ev.key !== 'k' && ev.key !== 'o') return;

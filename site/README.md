@@ -134,8 +134,8 @@ _site/
 ├── attack/{index.html,layer-*.json}     # ATT&CK coverage matrix + entity overlap picker, and the
 │                                         #   brief's coverage as Navigator layers (7d, 30d, all)
 ├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority
-│                                         #   (items carry data-entities, so the watch list marks them; app.js
-│                                         #   filters them by text and by watched-only)
+│                                         #   (items carry data-entities, so the watch list marks them, and
+│                                         #   app.js filters them by text and by watched-only)
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
 ├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)

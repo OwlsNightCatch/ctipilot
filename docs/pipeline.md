@@ -1210,7 +1210,7 @@ is built entirely from `runs/**` frontmatter.
   triage agent reads them field by field): the notification-hook surface.
   The STIX property extension carries the same four lines on each report
   that has them.
-- **`/hunt/` + `data/hunts.json`** — the hunt backlog: every entry with a
+- **`/hunt/` + `data/hunts.json`**: the hunt backlog, every entry with a
   Detection line whose last reader-facing change falls in the last 30
   days, by priority then newest first, with its Detection and Triage
   lines (Triage null where the entry has no honest discriminator), the
