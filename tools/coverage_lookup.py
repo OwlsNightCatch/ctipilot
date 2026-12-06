@@ -239,7 +239,9 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     product, tool, malware or actor term points at an entry only when that
     entry's title or headline names it, so an entry that lists Red Hat
     Enterprise Linux among the affected platforms is not the story of every
-    RHEL headline (v4.71, refined in v4.73). A pointer for
+    RHEL headline (v4.71, refined in v4.73). A plain word that only follows
+    a vendor in its names (Comet of GL.iNet Comet KVM) marks only beside
+    another word of such a name (v4.75). A pointer for
     the agent, never a
     verdict: a covered story can carry a development the entry lacks. On the
     2026-12-06 fire S3 spent most of its calls proving that seven of eight
@@ -256,6 +258,9 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     word_records: dict[str, int] = {}
     singles: dict[str, set] = {}
     product_words: set = set()
+    whole_names: set = set()
+    coined_words: set = set()
+    lead_words: set = set()
     for key, ent in registry.items():
         if not isinstance(ent, dict) or ent.get("merged_into"):
             continue
@@ -263,6 +268,9 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
         names = {_norm(x) for x in raw}
         names.discard("")
         labels[key] = names
+        whole_names |= names
+        lead_words |= {n.split()[0] for n in names}
+        coined_words |= {t.lower() for x in raw for t in _coined(x)}
         for w in {w for n in names for w in n.split()}:
             word_records[w] = word_records.get(w, 0) + 1
         if key.split(":", 1)[0] in _BRAND_KINDS:
@@ -300,6 +308,8 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
 
     cves: dict[str, set] = {}
     terms: dict[str, set] = {}
+    # a word lent by a longer name -> the other words of each name that lent it
+    cowords: dict[str, list] = {}
     for r in coverage.get("records") or []:
         for c in _as_list(r.get("cves")):
             cves.setdefault(c.upper(), set()).add(r["id"])
@@ -323,6 +333,8 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
                 for term, gated in found:
                     if not gated or f" {term} " in ident:
                         terms.setdefault(term, set()).add(r["id"])
+                        if term != name:
+                            cowords.setdefault(term, []).append(set(words) - {term})
 
     # the coverage records run newest activity first: a term several entries
     # carry names the most recently active ones first
@@ -337,8 +349,19 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
             out += [(c, e) for e in sorted(cves.get(c, ()), key=recency)]
         padded = f" {_norm(title)} "
         for term in sorted(terms, key=len, reverse=True):
-            if f" {term} " in padded:
-                out += [(term, e) for e in sorted(terms[term], key=recency)]
+            if f" {term} " not in padded:
+                continue
+            # a plain word that only ever follows a vendor in its names
+            # ("Comet" of "GL.iNet Comet KVM", "Conductor" of "Juniper Session
+            # Smart Conductor") is an ordinary word or another vendor's product
+            # on its own, so it needs another word of such a name beside it.
+            # A leading word (Acronis, Synology), a coined one (vCenter) and a
+            # one-word name stand alone (v4.75)
+            if (term in cowords and term not in whole_names and term not in coined_words
+                    and term not in lead_words
+                    and not any(f" {c} " in padded for cw in cowords[term] for c in cw)):
+                continue
+            out += [(term, e) for e in sorted(terms[term], key=recency)]
         seen, uniq = set(), []
         for term, e in out:
             if e not in seen:

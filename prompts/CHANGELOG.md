@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.75 — 2026-12-06 (covered-story marks: a trailing product word needs its name beside it)
+
+### Why
+
+The second cold review left two homonyms in the covered-story marks: "conductor" in a slug title about Android malware ("coper octo a conductor for mobile mayhem") pointed at the Juniper Session Smart Conductor entry, and "Comet" in a headline about Perplexity's Comet browser pointed at the GL.iNet Comet KVM entry. A false mark is the costlier error, because it tells the agent to drill the item only for a development the entry lacks and so can hide a new story, while a missing mark costs one lookup.
+
+### What changed
+
+- `coverage_lookup.title_matcher`: a plain word that only ever follows another word in the registry names that lend it (the product word after a vendor) marks only when another word of such a name is in the headline. A leading word (Acronis, Synology, Juniper), a coined word (vCenter, TeamCity, DeepSeek) and a one-word name still stand alone.
+- Measured over the unseen probe items of every fire with a coverage index: the two false marks go and no true mark is lost (a rule for every non-coined word would have dropped 11 true vendor marks).
+- New test `test_title_matcher_needs_a_second_name_word_for_a_trailing_word`. Both banners move to v4.75.
+
+### What stays
+
+The v4.71 and v4.73 rules, the CVE path and the whole-name path are unchanged. A mark is still a pointer, never a verdict.
+
+---
+
 ## 4.74 — 2026-12-06 (the audit's G2 re-checks the open backlog rows from the generated summary)
 
 ### Why

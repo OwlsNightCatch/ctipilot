@@ -521,8 +521,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   an unseen probe item whose title or link names a story an in-window entry
   carries is marked `[covered? <term> → <entry>]`
   (`coverage_lookup.title_matcher`: a CVE id, a whole registry name or
-  alias, or a distinctive product word, with the v4.71 rules that keep
-  ordinary words, platforms and descriptive names out), and since v4.72 the
+  alias, or a distinctive product word, with the v4.71 to v4.75 rules that keep
+  ordinary words, platforms, descriptive names and another vendor's
+  same-named product out), and since v4.72 the
   press sweep's lines and `news-search --run` carry the same marks. A mark
   is a pointer and never hides a line. A press or news lead missing from a
   full publisher news sitemap whose span covers its Google date is marked

@@ -187,6 +187,39 @@ def test_title_matcher_keeps_descriptive_names_and_platforms_out():
         assert m("Red Hat Enterprise Linux (libfontenc): Schwachstelle") == []
 
 
+def test_title_matcher_needs_a_second_name_word_for_a_trailing_word():
+    """v4.75: a plain word that only follows a vendor in its names
+    ("Conductor" of "Juniper Session Smart Conductor", "Comet" of "GL.iNet
+    Comet KVM") marks only beside another word of that name, while a coined
+    word (vCenter) and a leading vendor word (Juniper) still stand alone."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries" / "2026-12-01").mkdir(parents=True)
+        (root / "entries" / "2026-12-01" / "a.md").write_text(
+            "---\nid: x\n---\nJuniper ships the Session Smart Conductor and the Juniper Conductor web UI. "
+            "VMware vCenter Server and the vCenter appliance. The GL.iNet Comet KVM and "
+            "the Comet firmware.\n", encoding="utf-8")
+        cov = {"records": [
+            {"id": "2026-11-26/juniper", "title": "Juniper Session Smart Conductor root RCE",
+             "entities": ["product:session-smart-conductor"]},
+            {"id": "2026-11-20/vcenter", "title": "VMware vCenter auth bypass exploited",
+             "entities": ["product:vcenter-server"]},
+            {"id": "2026-11-23/glinet", "title": "GL.iNet Comet KVM devices infected",
+             "entities": ["product:gl-inet-comet-kvm"]}]}
+        reg = {"product:session-smart-conductor": {"name": "Juniper Session Smart Conductor"},
+               "product:vcenter-server": {"name": "VMware vCenter Server"},
+               "product:gl-inet-comet-kvm": {"name": "GL.iNet Comet KVM"}}
+        m = cl.title_matcher("r", root, coverage=cov, registry=reg)
+        assert m("coper octo a conductor for mobile mayhem") == []
+        assert m("session smart conductor hotfix released") == [("conductor", "2026-11-26/juniper")]
+        assert m("Juniper patches the Conductor again") == [("conductor", "2026-11-26/juniper")]
+        assert m("vcenter authentication bypass critical") == [("vcenter", "2026-11-20/vcenter")]
+        assert m("Comet users say their private searches went to Perplexity") == []
+        assert m("New Comet KVM firmware closes the hole") == [("comet", "2026-11-23/glinet")]
+        assert m("Juniper Networks security advisory") == [("juniper", "2026-11-26/juniper")]
+
+
 def test_title_matcher_counts_platform_words_outside_the_window_only():
     """v4.73: a word many older entries use is a platform (PowerShell) and
     marks nothing, while a story the window's own entries carry many times
