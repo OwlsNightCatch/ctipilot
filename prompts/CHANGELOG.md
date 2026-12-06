@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.77 — 2026-12-06 (Admiralty rating: a victim's own incident statement is B)
+
+### Why
+
+The 2026-12-06 fire raised Infomaniak's rating from C to B on the strength of its own status page and asked whether the audit would rather keep victim statements at C. The composition rule named national CERTs, vendor PSIRTs, labs and outlets but not victims, so fires guessed. Of the 23 entries since October verified on a victim's own disclosure, 12 carry A2 and 11 carry B2 with no pattern behind it: Basel-Landschaft A and TPG B, TUM A and USI B, Barracuda A and 1Password B. The verifier's F17 example ("`A` on a source not in the A tier of sources.json") already counts half of them as wrong, because a victim's page is not a sources.json record.
+
+### What changed
+
+- `prompts/cti-run.md` § Intel classification: a victim's own statement about an intrusion into its own systems (press statement, regulatory filing, notice to those affected, status page) is `B`, whoever the victim is. A public body reporting its own incident is a victim, not an authority for its jurisdiction. A vendor's advisory that its own product or update channel was tampered with is its PSIRT speaking for its own product and stays `A`. Press repeating the victim is no corroboration, so credibility stays `2` until a party that looked on its own confirms it.
+- `tools/compose_prompts.py`: the verifier's F17 examples add the same split, re-rendered into `.claude/agents/cti-verification.md`. Both banners move to v4.77.
+
+### What stays
+
+The single-source-victim verification carve-out, the national-CERT carve-out and every other rating rule are unchanged. Published ratings are not swept: an A2 victim entry is corrected only when a later fire updates it for another reason, inside that fire's own record.
+
+---
+
 ## 4.76 — 2026-12-06 (coverage check: a busy name prints its own entry whole, each entry once per call)
 
 ### Why
