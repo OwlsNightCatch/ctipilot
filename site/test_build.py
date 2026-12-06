@@ -756,7 +756,9 @@ _same_page = render_entry_page(
 )
 assert_not_in("a headline that restates the title is not printed twice",
               'class="elede"', _same_page)
-assert_not_in("summary is not repeated on the permalink", "Summary coolify-rce.", epage.split("</head>")[-1])
+_visible = re.sub(r"<textarea[^>]*data-ticket>.*?</textarea>", "", epage.split("</head>")[-1], flags=re.S)
+assert_not_in("summary is not repeated on the permalink", "Summary coolify-rce.", _visible)
+assert_match("the permalink carries the hidden ticket text", r"<textarea hidden[^>]*data-ticket>\*\*\[", epage)
 assert_in("body renders inside a titled Analysis section",
           '<section class="esec esec--analysis"><h2 class="esec-h">Analysis</h2>', epage)
 assert_in("rail CVE type", '<span class="frow__l">Type</span><span class="frow__v">rce</span>', epage)
@@ -1159,6 +1161,19 @@ assert_in("feed item carries the takeaway", "<strong>Defender takeaway:</strong>
 assert_not_in("feed item invents no Triage line", "Triage:", _fi)
 _cats = re.findall(r"<category>(.*?)</category>", _fi)
 assert_eq("feed item categories each once", len(_cats), len(set(_cats)))
+_tk = _b.entry_ticket_md(dict(_g_entry, title="CVE-2026-1 Example appliance RCE", headline="Example appliance exploited",
+                              priority="high", classification={"reliability": "A", "credibility": 2},
+                              cves=[{"id": "CVE-2026-1", "cvss": "9.8", "status": ["exploited"], "fixed": "2.0"}],
+                              techniques=["T1190"], actions=["Patch every exposed appliance to 2.0."],
+                              sources=[{"url": "https://v.example/a", "publisher": "Vendor PSIRT", "date": "2026-07-01"}]),
+                         "https://x.example/")
+assert_true("ticket opens with priority and title", _tk.startswith("**[HIGH] CVE-2026-1 Example appliance RCE**\nExample appliance exploited\nhttps://x.example/entries/"))
+assert_in("ticket carries the rating", "NATO A2", _tk)
+assert_in("ticket carries the CVE line", "- CVE-2026-1 (CVSS 9.8 · exploited · fixed 2.0)", _tk)
+assert_in("ticket carries the actions", "**Defender actions:**\n- Patch every exposed appliance to 2.0.", _tk)
+assert_in("ticket carries the detection line", "**Detection:** Web-server logs for the crafted path.", _tk)
+assert_in("ticket carries the sources", "- [Vendor PSIRT, 2026-07-01](https://v.example/a)", _tk)
+assert_not_in("ticket invents no Triage line", "Triage:", _tk)
 
 # ---------------------------------------------------------------------
 # feeds from fixture entries

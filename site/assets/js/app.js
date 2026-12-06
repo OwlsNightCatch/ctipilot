@@ -3,7 +3,7 @@
  * The site is fully readable without this script. Everything below is
  * progressive enhancement: the More / display menus, the mobile drawer,
  * the search modal + autocomplete, the AI-provenance bar dismiss, the
- * copy-link button, the finding chip filters, list-page filters, and the
+ * copy-link and copy-for-ticket buttons, the finding chip filters, list-page filters, and the
  * Ops dashboard pagers / run picker.
  *
  * No SPA: every page is a real HTML document. The script reads
@@ -184,6 +184,22 @@
           navigator.clipboard.writeText(url).then(function () { toast('Link copied'); });
         } else {
           toast(url);
+        }
+      });
+    });
+    // "Copy for ticket": the build writes a case-ready Markdown summary of
+    // the finding into a hidden textarea beside the button.
+    document.querySelectorAll('[data-copy-ticket]').forEach(function (btn) {
+      var src = btn.parentNode && btn.parentNode.querySelector('textarea[data-ticket]');
+      if (!src) { btn.hidden = true; return; }
+      btn.addEventListener('click', function () {
+        var text = src.value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            function () { toast('Ticket text copied (Markdown)'); },
+            function () { toast('Copy failed: clipboard blocked'); });
+        } else {
+          toast('Copy failed: clipboard unavailable');
         }
       });
     });

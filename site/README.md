@@ -40,8 +40,11 @@ left, Feeds · About right-aligned — with the active surface highlighted
 (there is no desktop "More" menu; the mobile drawer carries the same
 links); the footer is a single minimal row. JavaScript is progressive enhancement only
 (search modal + autocomplete, GitHub-stars fetch, finding chip filters,
-theme / accessibility toggles, AI-bar dismiss, copy-link, and the landing
-page's window selector + load-older). With JS disabled the site is fully
+theme / accessibility toggles, AI-bar dismiss, copy-link, an entry page's
+"Copy for ticket" (a case-ready Markdown summary the build writes into a
+hidden textarea: priority, title, permalink, rating, CVEs, products, ATT&CK
+ids, actions, the four guidance lines, sources), and the landing page's
+window selector + load-older and "since your last visit" marks). With JS disabled the site is fully
 readable: the landing page serves its server-rendered default 24 h
 timeline; only re-windowing and the chip filters need JS.
 
@@ -74,7 +77,7 @@ site/
     │   │                  # + data-density (comfortable); applied before paint
     │   ├── search.js      # Token-prefix scoring across data/search.json
     │   ├── app.js         # Topbar menus/drawer/display popover, search modal,
-    │   │                  # AI-bar dismiss, copy-link, finding chip filters
+    │   │                  # AI-bar dismiss, copy-link, copy-for-ticket, finding chip filters
     │   └── brief.js       # landing-page window selector + load-older: re-renders
     │                      # the run-grouped timeline, the critical alarm and the
     │                      # count line from data/briefbook.json; whole-row click

@@ -4945,7 +4945,12 @@ def render_entry_page(
         + '<div class="emeta__stamps">' + "".join(meta_bits) + "</div>"
         + '<button class="share" type="button" data-copy-link aria-label="Copy link to this finding">'
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-        '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"></path></svg>Copy link</button></div>'
+        '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"></path></svg>Copy link</button>'
+        + '<button class="share" type="button" data-copy-ticket aria-label="Copy this finding as Markdown for a ticket or case">'
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
+        '<rect x="8" y="8" width="12" height="12" rx="1"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>Copy for ticket</button>'
+        + f'<textarea hidden readonly aria-hidden="true" data-nosnippet data-ticket>{_escape(entry_ticket_md(entry, site_url))}</textarea>'
+        + "</div>"
     )
 
     # The headline is the entry's own one-line lede. The `summary` is NOT
@@ -10780,6 +10785,81 @@ def entry_insights(entry: dict[str, Any]) -> dict[str, Any]:
         found["takeaway"] = found["update_takeaway"]["md"]
         found["update_takeaway"] = None
     return found
+
+
+def _ticket_action_text(a: Any) -> str:
+    if isinstance(a, dict):
+        return str(a.get("text") or a.get("action") or "").strip()
+    return str(a or "").strip()
+
+
+def entry_ticket_md(entry: dict[str, Any], site_url: str) -> str:
+    """A case-ready Markdown summary of one entry for an analyst's ticket
+    or case system: priority and headline, the permalink, rating and dates,
+    the immediate action, the summary, CVEs, affected products, ATT&CK ids,
+    the defender actions, the Exposure / Detection / Triage / takeaway lines
+    and the sources. Only what the entry states, links kept as Markdown."""
+    url = site_url + entry_url_path(entry)
+    pri = str(entry.get("priority") or "").upper() or "UNRATED"
+    title = _strip_md_emphasis(str(entry.get("title") or entry.get("headline") or entry.get("id") or ""))
+    lede = _strip_md_emphasis(str(entry.get("headline") or ""))
+    rating = []
+    cls = entry.get("classification") or {}
+    if isinstance(cls, dict) and cls.get("reliability"):
+        rating.append(f"NATO {cls.get('reliability')}{cls.get('credibility') or ''}")
+    tri = entry.get("org_triage")
+    if isinstance(tri, dict) and (tri.get("code") or tri.get("category")):
+        rating.append(str(tri.get("code") or tri.get("category")))
+    rating.append(_verif_meta(entry)[1])
+    if entry.get("discovered_at"):
+        rating.append(f"first published {_fmt_long_stamp(str(entry.get('discovered_at')))}")
+    if entry.get("updated_at"):
+        rating.append(f"updated {_fmt_long_stamp(str(entry.get('updated_at')))}")
+    out = [f"**[{pri}] {title}**"]
+    if lede and _text_key(lede) != _text_key(title):
+        out.append(lede)
+    out += [url, " · ".join(x for x in rating if x), ""]
+    if entry.get("immediate_action"):
+        out += [f"**Immediate action:** {str(entry['immediate_action']).strip()}", ""]
+    if entry.get("summary"):
+        out += [str(entry["summary"]).strip(), ""]
+    facts = []
+    for cv in entry.get("cves") or []:
+        if not isinstance(cv, dict) or not cv.get("id"):
+            continue
+        bits = []
+        if cv.get("cvss"):
+            bits.append(f"CVSS {cv['cvss']}")
+        status = cv.get("status") or []
+        if isinstance(status, list) and status:
+            bits.append(", ".join(str(x) for x in status))
+        if cv.get("fixed"):
+            bits.append(f"fixed {cv['fixed']}")
+        facts.append(f"- {cv['id']}" + (f" ({' · '.join(bits)})" if bits else ""))
+    prods = [str(p) for p in (entry.get("affected_products") or []) if p]
+    if prods:
+        facts.append("- Affected: " + ", ".join(prods))
+    techs = [str(t) for t in (entry.get("techniques") or []) if isinstance(t, str)]
+    if techs:
+        facts.append("- ATT&CK: " + ", ".join(techs))
+    if facts:
+        out += facts + [""]
+    acts = [t for t in (_ticket_action_text(a) for a in (entry.get("actions") or [])) if t]
+    if acts:
+        out += ["**Defender actions:**"] + [f"- {t}" for t in acts] + [""]
+    ins = entry_insights(entry)
+    for kind, label in _FEED_GUIDANCE:
+        if ins.get(kind):
+            out += [f"**{label}:** {ins[kind]}", ""]
+    srcs = [x for x in (entry.get("sources") or []) if isinstance(x, dict) and x.get("url")]
+    if srcs:
+        out.append("**Sources:**")
+        for x in srcs:
+            who = str(x.get("publisher") or "").strip()
+            when = str(x.get("date") or "").strip()
+            label = ", ".join(b for b in (who, when) if b) or x["url"]
+            out.append(f"- [{label}]({x['url']})")
+    return "\n".join(out).strip() + "\n"
 
 
 def _entity_subject_entries(entity: dict[str, Any],
