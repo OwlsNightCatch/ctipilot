@@ -21,7 +21,7 @@
   "rss": "PREFERRED where a feed exists. Use the documented RSS/Atom URL (`rss_url`, else the record's notes) via `python3 tools/fetch_source.py feed <URL> [N]` \u2014 many sites are JS-rendered SPAs whose listing page is empty to WebFetch but whose feed is plain XML. `feed` auto-falls-back to the reader if the direct feed GET is WAF-blocked. Then drill each item `link` for the body.",
   "webfetch": "Claude Code's WebFetch tool (routine User-Agent, small-model summarisation; always append the outbound-links template). It runs outside the container, so it is the working reader on hosts that refuse every in-container transport but answer it (cisa.gov pages without a structured recipe; v4.18, operator directive 2026-09-30), and it is the tool for link discovery. Where `fetch_source.py extract <URL>` reads a page, that is the body read. On a webfetch record, ask for verbatim load-bearing quotes and full version tables and treat anything the summary may have dropped as unconfirmed. source_health.py reports such a record `webfetch-only` when the container is walled out."
  },
- "last_updated": "2026-12-05",
+ "last_updated": "2026-12-06",
  "reliability_codes": {
   "A": "Completely reliable \u2014 authoritative primary / first-party source (a national CERT for its own jurisdiction, a vendor PSIRT for its own products); no history of error.",
   "B": "Usually reliable \u2014 original research or reporting with consistent editorial standards and only minor, infrequent issues (most reputable research labs; large corroborating outlets).",
@@ -110,7 +110,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "advisories-ncsc-nl",
    "language": [
@@ -198,7 +198,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "api",
    "id": "anssi-fr",
    "language": [
@@ -281,7 +281,7 @@
     "en"
    ],
    "last_covered_in_brief": "2026-07-03",
-   "last_successful_fetch": "2026-12-05",
+   "last_successful_fetch": "2026-12-06",
    "notes": "Strong on breaking incidents; occasionally rushes early reports \u2014 corroborate. The /tag/data-breach/ archive page lags by several days \u2014 prefer the security index for fresh items. CRITICAL anti-pattern: do NOT guess article slugs from headlines \u2014 always start from the listing and follow real links. RSS at /feed/ has been observed 403'd; the HTML index is the reliable path. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch https://www.bleepingcomputer.com/news/security/ (listing, with outbound-links template) then webfetch per-article URL for body. AVOID: Do NOT guess article slugs from headlines \u2014 start from the listing and follow real links. RSS at /feed/ has been observed 403'd; the /tag/data-breach/ archive lags days \u2014 use the security index.. | 2026-07-05 admiralty audit: B (MEDIUM->B) \u2014 established security journalism with original scoops + editorial process; keep active. Start from the HTML listing (never guess slugs); RSS /feed/ has 403'd. | 2026-07-14 intel run: contributed corroboration for CrashStealer (macOS infostealer). | 2026-10-03 S4: `feed https://www.bleepingcomputer.com/feed/ 15` now returns 15 dated items on the direct transport (the earlier 403 note no longer holds); `extract <article>` reads cleanly. (2026-10-03T0404Z-intel) | 2026-11-18 run: the feed stops at 15 items; read the `/news/security/` listing for older posts. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (15 dated items, newest 2026-12-02). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts. | 2026-12-03 (platform review, v4.64): fetch_method webfetch -> rss: its feed reads directly and the health check reads the source inside the container, and WebFetch's summariser drops detail where extract reads the page whole. WebFetch stays the fallback for a page that comes back walled.",
    "publisher": "BleepingComputer",
    "reliability": "B",
@@ -299,7 +299,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "bsi-de",
    "language": [
@@ -353,7 +353,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 3,
    "fetch_method": "bridge",
    "id": "ccb-belgium",
    "language": [
@@ -363,7 +363,7 @@
    ],
    "last_covered_in_brief": "2026-06-12",
    "last_successful_fetch": "2026-12-05",
-   "notes": "Belgian national cybersecurity authority; publishes EN advisories on EU-relevant CVEs. Discovered 2026-05-24 via its corroborating Unbound 1.25.1 advisory (CVE-2026-33278 et al.) which carried technical detail beyond the NLnet Labs primary. Candidate \u2014 promote to active after 3 runs with content contribution. | 2026-06-02: contributed corroborating content (CVE-2026-41089 exploitation confirmation). | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://ccb.belgium.be/advisories (listing, 72KB, dated advisories) then bridge url https://ccb.belgium.be/advisories/<slug> for the advisory body (48KB). AVOID: WebFetch listing works but its summariser rewrites article hosts to www.ccb.be \u2014 the canonical host is ccb.belgium.be; per-article WebFetch on www.ccb.be 503s. Use the bridge against ccb.belgium.be for the real hrefs and body.. | 2026-07-05 admiralty audit: A \u2014 Belgium's national cyber authority (CERT.be) publishing its own jurisdiction's official advisories; primary authority. No status change (active). Justified A: national CSIRT per rubric. | 2026-07-26 weekly quality audit: fetch_method bridge \u2192 jina: plain WebFetch and the generic `url` bridge both return only cookie-consent boilerplate for the advisory listing, while the jina reader returned the full paginated listing with dates. This is a reader-required host, so it is pinned rather than left to the auto-fallback. | 2026-08-17: unreachable again \u2014 direct transport refused and the jina reader pool returned HTTP 402 on every rotating key, so the documented ladder had no last rung. Transport blocking plus an exhausted reader quota; NOT demoted. | 2026-08-18: pinned to the reader, credit-exhausted for the fourth consecutive fire; the direct bridge returns only cookie-consent and navigation shell, exactly as the recipe note predicts. A quota condition never demotes. | 2026-08-19: reader-pinned recipe and the reader pool is credit-exhausted; a quota condition never demotes. Needs a direct transport or a structured feed \u2014 standing repair item. | 2026-08-20: recipe moved off the jina-only pin. `tools/fetch_source.py url https://ccb.belgium.be/advisories --direct` returns a clean 200 Drupal-rendered page with dated advisory rows (article-search--date, DD/MM/YYYY); verified this run after five consecutive fires lost this source to the exhausted reader pool. Direct transport is now the documented first rung. | 2026-09-10 (S1): full page HTML (Drupal) fetched successfully but no advisory list surfaced within the fetched portion \u2014 flagged as ambiguous (not confirmed empty vs. not extracted), not counted as a fetch failure or a quiet period this run. | 2026-10-12: recipe fixed by S1: `python3 tools/fetch_source.py url https://ccb.belgium.be/advisories` returns the server-rendered listing with /advisories/<slug> hrefs and dd/mm/yyyy dates, and `extract <advisory URL>` reads each warning (title, last update, affected versions, CVSS, vendor link). WebFetch returns 403. The earlier \"no advisory list surfaced\" note is obsolete. | 2026-10-11 quality audit: extract https://ccb.belgium.be/advisories returns the ten latest warning titles and each warning page reads fully with extract. | 2026-10-25 (S1): `extract https://ccb.belgium.be/advisories` returns only date lines without titles or hrefs; the raw `url` fetch exposes /advisories/<slug> hrefs and each warning page then reads with `extract`.",
+   "notes": "Belgian national cybersecurity authority; publishes EN advisories on EU-relevant CVEs. Discovered 2026-05-24 via its corroborating Unbound 1.25.1 advisory (CVE-2026-33278 et al.) which carried technical detail beyond the NLnet Labs primary. Candidate \u2014 promote to active after 3 runs with content contribution. | 2026-06-02: contributed corroborating content (CVE-2026-41089 exploitation confirmation). | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://ccb.belgium.be/advisories (listing, 72KB, dated advisories) then bridge url https://ccb.belgium.be/advisories/<slug> for the advisory body (48KB). AVOID: WebFetch listing works but its summariser rewrites article hosts to www.ccb.be \u2014 the canonical host is ccb.belgium.be; per-article WebFetch on www.ccb.be 503s. Use the bridge against ccb.belgium.be for the real hrefs and body.. | 2026-07-05 admiralty audit: A \u2014 Belgium's national cyber authority (CERT.be) publishing its own jurisdiction's official advisories; primary authority. No status change (active). Justified A: national CSIRT per rubric. | 2026-07-26 weekly quality audit: fetch_method bridge \u2192 jina: plain WebFetch and the generic `url` bridge both return only cookie-consent boilerplate for the advisory listing, while the jina reader returned the full paginated listing with dates. This is a reader-required host, so it is pinned rather than left to the auto-fallback. | 2026-08-17: unreachable again \u2014 direct transport refused and the jina reader pool returned HTTP 402 on every rotating key, so the documented ladder had no last rung. Transport blocking plus an exhausted reader quota; NOT demoted. | 2026-08-18: pinned to the reader, credit-exhausted for the fourth consecutive fire; the direct bridge returns only cookie-consent and navigation shell, exactly as the recipe note predicts. A quota condition never demotes. | 2026-08-19: reader-pinned recipe and the reader pool is credit-exhausted; a quota condition never demotes. Needs a direct transport or a structured feed \u2014 standing repair item. | 2026-08-20: recipe moved off the jina-only pin. `tools/fetch_source.py url https://ccb.belgium.be/advisories --direct` returns a clean 200 Drupal-rendered page with dated advisory rows (article-search--date, DD/MM/YYYY); verified this run after five consecutive fires lost this source to the exhausted reader pool. Direct transport is now the documented first rung. | 2026-09-10 (S1): full page HTML (Drupal) fetched successfully but no advisory list surfaced within the fetched portion \u2014 flagged as ambiguous (not confirmed empty vs. not extracted), not counted as a fetch failure or a quiet period this run. | 2026-10-12: recipe fixed by S1: `python3 tools/fetch_source.py url https://ccb.belgium.be/advisories` returns the server-rendered listing with /advisories/<slug> hrefs and dd/mm/yyyy dates, and `extract <advisory URL>` reads each warning (title, last update, affected versions, CVSS, vendor link). WebFetch returns 403. The earlier \"no advisory list surfaced\" note is obsolete. | 2026-10-11 quality audit: extract https://ccb.belgium.be/advisories returns the ten latest warning titles and each warning page reads fully with extract. | 2026-10-25 (S1): `extract https://ccb.belgium.be/advisories` returns only date lines without titles or hrefs; the raw `url` fetch exposes /advisories/<slug> hrefs and each warning page then reads with `extract`. | 2026-12-06 extract and url --direct 403 (Akamai), WebFetch 403; `fetch_source.py url <advisories URL>` without --direct (reader fallback) lists /advisories/<slug> hrefs with dates.",
    "publisher": "Centre for Cybersecurity Belgium (CCB)",
    "reliability": "A",
    "status": "active",
@@ -422,7 +422,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 6,
+   "consecutive_quiet_periods": 7,
    "fetch_method": "rss",
    "id": "cert-at",
    "language": [
@@ -447,7 +447,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 6,
+   "consecutive_quiet_periods": 7,
    "fetch_method": "api",
    "id": "cert-eu",
    "language": [
@@ -471,7 +471,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "cert-pl",
    "language": [
@@ -573,7 +573,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "cisa-advisories",
    "language": [
@@ -601,7 +601,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 11,
+   "consecutive_quiet_periods": 12,
    "fetch_method": "webfetch",
    "id": "cisa-directives",
    "language": [
@@ -630,7 +630,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "api",
    "id": "cisa-kev",
    "language": [
@@ -817,7 +817,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "csa-labs",
    "language": [
@@ -869,7 +869,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "health_cmd": [
     "url",
@@ -896,7 +896,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "cyberinsider",
    "language": [
@@ -961,7 +961,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "databreaches-net",
    "language": [
@@ -984,7 +984,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "dcod-ch",
    "language": [
@@ -1027,7 +1027,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 8,
+   "consecutive_quiet_periods": 9,
    "fetch_method": "rss",
    "id": "dfirreport",
    "language": [
@@ -1119,7 +1119,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 34,
+   "consecutive_quiet_periods": 35,
    "fetch_method": "bridge",
    "id": "enisa",
    "language": [
@@ -1147,7 +1147,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "api",
    "health_cmd": [
     "enisa-euvd",
@@ -1219,7 +1219,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 9,
+   "consecutive_quiet_periods": 10,
    "fetch_method": "rss",
    "id": "exodus-intelligence",
    "language": [
@@ -1242,13 +1242,13 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 0,
    "fetch_method": "bridge",
    "id": "fbi-cyber-alerts",
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-10-09",
+   "last_successful_fetch": "2026-12-06",
    "notes": "FBI Cyber Division public-service announcements and joint alerts (often co-sealed with EPA, CISA, DOE or NCSC-UK), the first-party record for FBI-observed victim reporting. Added 2026-08-01 as this run's single new candidate: its joint FBI/EPA announcement was the only source for the seven-state victim count, the naming of the MicroLogix 1100 series alongside the 1400, and the modified-ladder-logic finding in the water-sector PLC campaign; the parallel CISA alert names vendor equipment but carries none of those three facts. FETCH -> python3 tools/fetch_source.py url https://www.fbi.gov/investigate/cyber/alerts/<year>/<slug> (direct WebFetch 403s the routine UA; the bridge auto-fell back to the jina reader and returned the full body). Listing index: https://www.fbi.gov/investigate/cyber/alerts/<year>. Candidate - promote to active after 3 contributing runs. | 2026-08-02: flagged needs-demote by the sweep, diagnosed as the reader-credential outage, NOT a recipe break. The documented recipe reaches content by having the bridge auto-fall back to the jina reader (direct fetch 403s the routine UA); all four pooled keys are exhausted (HTTP 402) this run. Re-probed direct with a browser UA: https://www.fbi.gov/investigate/cyber/alerts and /investigate/cyber/news both 403. Recipe verified working on the 2026-08-01 run. No demotion \u2014 a 403 plus a credential-quota outage is a transport block, not source death. | 2026-08-03: candidate -> active: met the three-contributing-run promotion bar reported by the state digest. | 2026-08-15: bridge url subcommand fell through to the reader (the host refuses the direct transport) and the reader pool was exhausted, so no transport was available this run. Not demoted \u2014 an access wall, not content death. | 2026-08-16: source_health flagged needs-demote, but a serial re-probe returned 45 KB through the generic `url` bridge \u2014 which supersedes the 2026-08-15 note recording no transport available (that assessment was made while the reader pool was the only path tried). Metadata-drift correction: the generic bridge reaches this host directly. NOT demoted. | 2026-08-16 weekly (RECIPE FIX): url https://www.fbi.gov/investigate/cyber/alerts -> https://www.ic3.gov/PSA. The fbi.gov/investigate/cyber/alerts path now fails on the direct transport and falls through to the exhausted reader, so it was returning nothing; the IC3 public service announcement listing is the actual publication surface for FBI cyber alerts and returned 43 KB through the generic `url` bridge on a serial probe this run. Drill per-PSA pages from that listing. | 2026-10-04: `extract https://www.ic3.gov/PSA` returns the complaint-terms modal; WebFetch of /PSA returns the dated list of PSAs with URLs. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (5 dated items, newest 2026-12-01). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts.",
    "publisher": "Federal Bureau of Investigation (Cyber Division)",
    "reliability": "A",
@@ -1359,7 +1359,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "github-advisory",
    "language": [
@@ -1403,7 +1403,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 9,
+   "consecutive_quiet_periods": 10,
    "fetch_method": "bridge",
    "id": "govcert-at",
    "language": [
@@ -1467,7 +1467,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "hackernews",
    "language": [
@@ -1518,7 +1518,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "heise-sec",
    "language": [
@@ -1639,14 +1639,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 8,
+   "consecutive_quiet_periods": 9,
    "fetch_method": "bridge",
    "id": "ibm-xforce",
    "language": [
     "en"
    ],
    "last_successful_fetch": "2026-12-05",
-   "notes": "IBM X-Force Threat Intelligence; annual X-Force Threat Index. URL CORRECTED 2026-05-08: legacy securityintelligence.com 301-redirects to www.ibm.com/think/security; the X-Force-specific sub-page is /think/x-force. The hub is a marketing portal rather than a dated blog \u2014 sub-agents reliably mis-report 'no items' because per-post dates are sparse in the listing. Drill into the X-Force Threat Intelligence Index (annual) and any podcast/webinar entries with explicit dates. Reliability MEDIUM until IBM publishes a clean dated archive again. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://www.ibm.com/think/x-force (listing) then bridge url <article /think/x-force/<slug>> for body. AVOID: WebFetch now 403s on BOTH the /think/x-force index AND article pages \u2014 skip WebFetch, go straight to the bridge. Listing has no inline per-post dates; read dateModified from the article HTML.. | 2026-07-05 admiralty audit: B \u2014 original vendor threat research; listing lacks inline dates so read dateModified from the article HTML via bridge. MEDIUM->B, stays active. | 2026-09-13 quality audit (G3 broken-recipe duty, closing 2026-09-06 recommendation 3): STILL BROKEN, same diagnosis as reliaquest: extract, jina and bridge url all return a marketing/nav shell with no drillable dated listing. Not a 403. Left active and NOT demoted; raised as an audit recommendation. At 3 consecutive quiet periods. | 2026-09-20 quality audit (G3 re-probe): still dark. url / extract / sitemap guesses / two RSS candidates all return a content-free template shell or pre-window content only. Not demoted (a 403 or a shell is not death, and demoting a vendor research feed widens the blind spot it exists to close); carried as a known gap. | 2026-09-29: RECIPE WORKS, prior \"shell\" diagnosis superseded. `url https://www.ibm.com/think/x-force` returns 145 KB server-rendered HTML with a Latest/Featured spotlight of 6 post links (href=\"https://www.ibm.com/think/x-force/<slug>\"); dates are NOT on the listing - drill each with `extract <post URL>` (frontmatter `date:` / \"Published DD Month YYYY\" line). Newest seen 2026-09-02 (Shodan/OT loca (2026-09-29T2134Z-audit) | IBM X-Force Threat Intelligence; annual X-Force Threat Index. URL CORRECTED 2026-05-08: legacy securityintelligence.com 301-redirects to www.ibm.com/think/security; the X-Force-specific sub-page is /think/x-force. The hub is a marketing portal rather than a dated blog \u2014 sub-agents reliably mis-report 'no items' because per-post dates are sparse in the listing. Drill into the X-Force Threat Intelligence Index (annual) and any podcast/webinar entries with explicit dates. Reliability MEDIUM until IBM publishes a clean dated archive again. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://www.ibm.com/think/x-force (listing) then bridge url <article /think/x-force/<slug>> for body. AVOID: WebFetch now 403s on BOTH the /think/x-force index AND article pages \u2014 skip WebFetch, go straight to the bridge. Listing has no inline per-post dates; read dateModified from the article HTML.. | 2026-07-05 admiralty audit: B \u2014 original vendor threat research; listing lacks inline dates so read dateModified from the article HTML via bridge. MEDIUM->B, stays active. | 2026-09-13 quality audit (G3 broken-recipe duty, closing 2026-09-06 recommendation 3): STILL BROKEN, same diagnosis as reliaquest: extract, jina and bridge url all return a marketing/nav shell with no drillable dated listing. Not a 403. Left active and NOT demoted; raised as an audit recommendation. At 3 consecutive quiet periods. | 2026-09-20 quality audit (G3 re-probe): still dark. url / extract / sitemap guesses / two RSS candidates all return a content-free template shell or pre-window content only. Not demoted (a 403 or a shell is not death, and demoting a vendor research feed widens the blind spot it exists to close); carried as a known gap. | 2026-09-29: RECIPE WORKS, prior \"shell\" diagnosis superseded. `url https://www.ibm.com/think/x-force` returns 145 KB server-rendered HTML with a Latest/Featured spotlight of 6 post links (href=\"https://www.ibm.com/think/x-force/<slug>\"); dates are NOT on the listing - drill each with `extract <post URL>` (frontmatter `date:` / \"Published DD Month YYYY\" line). Newest seen 2026-09-02 (Shodan/OT local-government), then 2026-08-20, 2026-07-29 x2, 2026-06-12, 2026-05-21. No RSS. Health probe flags stale only because the hub page's own metadata date is 2025-03-27 (tool false positive; do not raise max_staleness_days to mask it). (2026-09-29T2134Z-audit) | 2026-10-19 intel run S3: `url` listing gives six post links, `extract` per post gives the date; newest post 2026-10-14. | 2026-12-03 2026-12-03: listing recipe: url https://www.ibm.com/think/x-force then grep hrefs /think/x-force/<slug>; extract <post> gives date_published (newest 2026-10-15).",
+   "notes": "IBM X-Force Threat Intelligence; annual X-Force Threat Index. URL CORRECTED 2026-05-08: legacy securityintelligence.com 301-redirects to www.ibm.com/think/security; the X-Force-specific sub-page is /think/x-force. The hub is a marketing portal rather than a dated blog \u2014 sub-agents reliably mis-report 'no items' because per-post dates are sparse in the listing. Drill into the X-Force Threat Intelligence Index (annual) and any podcast/webinar entries with explicit dates. Reliability MEDIUM until IBM publishes a clean dated archive again. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://www.ibm.com/think/x-force (listing) then bridge url <article /think/x-force/<slug>> for body. AVOID: WebFetch now 403s on BOTH the /think/x-force index AND article pages \u2014 skip WebFetch, go straight to the bridge. Listing has no inline per-post dates; read dateModified from the article HTML.. | 2026-07-05 admiralty audit: B \u2014 original vendor threat research; listing lacks inline dates so read dateModified from the article HTML via bridge. MEDIUM->B, stays active. | 2026-09-13 quality audit (G3 broken-recipe duty, closing 2026-09-06 recommendation 3): STILL BROKEN, same diagnosis as reliaquest: extract, jina and bridge url all return a marketing/nav shell with no drillable dated listing. Not a 403. Left active and NOT demoted; raised as an audit recommendation. At 3 consecutive quiet periods. | 2026-09-20 quality audit (G3 re-probe): still dark. url / extract / sitemap guesses / two RSS candidates all return a content-free template shell or pre-window content only. Not demoted (a 403 or a shell is not death, and demoting a vendor research feed widens the blind spot it exists to close); carried as a known gap. | 2026-09-29: RECIPE WORKS, prior \"shell\" diagnosis superseded. `url https://www.ibm.com/think/x-force` returns 145 KB server-rendered HTML with a Latest/Featured spotlight of 6 post links (href=\"https://www.ibm.com/think/x-force/<slug>\"); dates are NOT on the listing - drill each with `extract <post URL>` (frontmatter `date:` / \"Published DD Month YYYY\" line). Newest seen 2026-09-02 (Shodan/OT loca (2026-09-29T2134Z-audit) | IBM X-Force Threat Intelligence; annual X-Force Threat Index. URL CORRECTED 2026-05-08: legacy securityintelligence.com 301-redirects to www.ibm.com/think/security; the X-Force-specific sub-page is /think/x-force. The hub is a marketing portal rather than a dated blog \u2014 sub-agents reliably mis-report 'no items' because per-post dates are sparse in the listing. Drill into the X-Force Threat Intelligence Index (annual) and any podcast/webinar entries with explicit dates. Reliability MEDIUM until IBM publishes a clean dated archive again. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://www.ibm.com/think/x-force (listing) then bridge url <article /think/x-force/<slug>> for body. AVOID: WebFetch now 403s on BOTH the /think/x-force index AND article pages \u2014 skip WebFetch, go straight to the bridge. Listing has no inline per-post dates; read dateModified from the article HTML.. | 2026-07-05 admiralty audit: B \u2014 original vendor threat research; listing lacks inline dates so read dateModified from the article HTML via bridge. MEDIUM->B, stays active. | 2026-09-13 quality audit (G3 broken-recipe duty, closing 2026-09-06 recommendation 3): STILL BROKEN, same diagnosis as reliaquest: extract, jina and bridge url all return a marketing/nav shell with no drillable dated listing. Not a 403. Left active and NOT demoted; raised as an audit recommendation. At 3 consecutive quiet periods. | 2026-09-20 quality audit (G3 re-probe): still dark. url / extract / sitemap guesses / two RSS candidates all return a content-free template shell or pre-window content only. Not demoted (a 403 or a shell is not death, and demoting a vendor research feed widens the blind spot it exists to close); carried as a known gap. | 2026-09-29: RECIPE WORKS, prior \"shell\" diagnosis superseded. `url https://www.ibm.com/think/x-force` returns 145 KB server-rendered HTML with a Latest/Featured spotlight of 6 post links (href=\"https://www.ibm.com/think/x-force/<slug>\"); dates are NOT on the listing - drill each with `extract <post URL>` (frontmatter `date:` / \"Published DD Month YYYY\" line). Newest seen 2026-09-02 (Shodan/OT local-government), then 2026-08-20, 2026-07-29 x2, 2026-06-12, 2026-05-21. No RSS. Health probe flags stale only because the hub page's own metadata date is 2025-03-27 (tool false positive; do not raise max_staleness_days to mask it). (2026-09-29T2134Z-audit) | 2026-10-19 intel run S3: `url` listing gives six post links, `extract` per post gives the date; newest post 2026-10-14. | 2026-12-03 2026-12-03: listing recipe: url https://www.ibm.com/think/x-force then grep hrefs /think/x-force/<slug>; extract <post> gives date_published (newest 2026-10-15). | 2026-12-06 `url https://www.ibm.com/think/x-force --max-chars 0`, grep /think/x-force/<slug> hrefs, then `extract <post>` for date_published; newest post 2026-12-04.",
    "publisher": "IBM X-Force",
    "reliability": "B",
    "status": "active",
@@ -1722,7 +1722,7 @@
     "en"
    ],
    "last_covered_in_brief": "2026-06-25",
-   "last_successful_fetch": "2026-12-05",
+   "last_successful_fetch": "2026-12-06",
    "notes": "Swiss security research lab; discovered via the 'Ghost-Sender' Exchange Online spoofing disclosure surfaced in NCSC-CH post 12619 (2026-06-10). Strong CH/EU public-sector relevance. Candidate \u2014 promote to active after 3 runs with content contribution. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch https://labs.infoguard.ch/ (listing has titles+dates), then fetch the article at https://labs.infoguard.ch/posts/<slug>/ \u2014 bridge 'url' works; the WebFetch summariser strips the 'labs.' subdomain (infoguard.ch/posts/<slug>/ 404s), so keep the labs. host for the drill.. AVOID: No feed and the listing post-cards are JS-rendered (raw HTML exposes only category/tag archive links). Don't drop the 'labs.' subdomain on article URLs \u2014 bare infoguard.ch/posts/<slug>/ 404s.. | 2026-07-05 admiralty audit: B \u2014 original Swiss vuln/malware research, strong CH/EU relevance; stays active. Keep the 'labs.' subdomain on drill URLs (bare infoguard.ch/posts/<slug>/ 404s). | 2026-08-05: RECIPE GAP \u2014 https://labs.infoguard.ch/ returns HTTP 200 but the post cards are JS-rendered and the raw body exposed no article links at all; no dated items could be enumerated by any transport tried. Needs a feed or sitemap probe before it can contribute. Not a demotion candidate (200, not a block). | 2026-08-09 RECIPE FIX: the standing 'JS-rendered listing, no extractable dates' gap is resolved \u2014 a working dated Atom/RSS feed exists at https://labs.infoguard.ch/rss.xml, returning full items with pubDate and article links. fetch_method switched webfetch -> rss. Consequence worth recording: the recipe gap had hidden this source's output from every prior run, and the first fetch through the fixed recipe surfaced a 22-CVE Swiss original-research disclosure (TeamDavid) that the pipeline had never covered. | 2026-11-28 intel fire (v4.25): source_health flagged stale-content (newest post 2026-09-28, 61 d against the 60 d default); the blog has not moved, its listing shows eight posts at gaps of 6 to 53 days (2026-04-09 to 2026-09-28), so max_staleness_days is set to 110 for a low-cadence lab.",
    "publisher": "InfoGuard Labs (Switzerland)",
    "reliability": "B",
@@ -1760,7 +1760,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "inside-it-ch",
    "language": [
@@ -2062,7 +2062,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "malware-news",
    "language": [
@@ -2195,7 +2195,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 6,
+   "consecutive_quiet_periods": 7,
    "fetch_method": "bridge",
    "id": "msrc-blog",
    "language": [
@@ -2217,7 +2217,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "mysites-guru",
    "language": [
@@ -2239,14 +2239,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 9,
+   "consecutive_quiet_periods": 10,
    "fetch_method": "bridge",
    "id": "ncc-research",
    "language": [
     "en"
    ],
    "last_successful_fetch": "2026-09-14",
-   "notes": "NCC Group / Fox-IT research blog; quarterly Threat Pulse. URL CORRECTED 2026-05-08: legacy https://research.nccgroup.com/ 307-redirects to www.nccgroup.com/research/ which is a CURATED LANDING. Use /research-blog/ for the dated post listing. WebFetch returned HTTP 403 on 2026-05-08 (new finding) \u2014 the Akamai edge filters the routine UA. REQUIRED FETCH METHOD: `python3 tools/fetch_source.py url https://www.nccgroup.com/research-blog/` (host added to bridge allowlist 2026-05-08). RSS at https://www.nccgroup.com/research/feed/ is also viable. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://www.nccgroup.com/research-blog/ (listing \u2014 post links are /research/<slug>/) then bridge url <article_url> for body. AVOID: WebFetch HTTP 403 (Akamai edge filters routine UA) \u2014 skip it. RSS at /research/feed/ is now HTTP 404 \u2014 do NOT use it (notes are stale on this). Legacy research.nccgroup.com 307-redirects to a curated landing \u2014 use /research-blog/.. | 2026-07-05 admiralty audit: B (HIGH->B) status active->active \u2014 original consultancy research lab, first-hand technical research; bridge listing live and drillable, WebFetch still 403s (Akamai). No change to status. | 2026-10-17 (2026-10-17T0256Z-intel): S2: `url https://www.nccgroup.com/research-blog/` lists /research/<slug>/ links without dates; extract of each item carries the date.",
+   "notes": "NCC Group / Fox-IT research blog; quarterly Threat Pulse. URL CORRECTED 2026-05-08: legacy https://research.nccgroup.com/ 307-redirects to www.nccgroup.com/research/ which is a CURATED LANDING. Use /research-blog/ for the dated post listing. WebFetch returned HTTP 403 on 2026-05-08 (new finding) \u2014 the Akamai edge filters the routine UA. REQUIRED FETCH METHOD: `python3 tools/fetch_source.py url https://www.nccgroup.com/research-blog/` (host added to bridge allowlist 2026-05-08). RSS at https://www.nccgroup.com/research/feed/ is also viable. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: python3 tools/fetch_source.py url https://www.nccgroup.com/research-blog/ (listing \u2014 post links are /research/<slug>/) then bridge url <article_url> for body. AVOID: WebFetch HTTP 403 (Akamai edge filters routine UA) \u2014 skip it. RSS at /research/feed/ is now HTTP 404 \u2014 do NOT use it (notes are stale on this). Legacy research.nccgroup.com 307-redirects to a curated landing \u2014 use /research-blog/.. | 2026-07-05 admiralty audit: B (HIGH->B) status active->active \u2014 original consultancy research lab, first-hand technical research; bridge listing live and drillable, WebFetch still 403s (Akamai). No change to status. | 2026-10-17 (2026-10-17T0256Z-intel): S2: `url https://www.nccgroup.com/research-blog/` lists /research/<slug>/ links without dates; extract of each item carries the date. | 2026-12-06 listing carries no dates on any transport; per-article extract gives only date_guess for most posts.",
    "publisher": "NCC Group Research",
    "reliability": "B",
    "status": "active",
@@ -2260,7 +2260,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "bridge",
    "id": "ncsc-ch-focus",
    "language": [
@@ -2287,7 +2287,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 14,
+   "consecutive_quiet_periods": 15,
    "fetch_method": "bridge",
    "id": "ncsc-ch-incidents",
    "language": [
@@ -2317,7 +2317,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "api",
    "id": "ncsc-ch-security-hub",
    "language": [
@@ -2370,7 +2370,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 24,
+   "consecutive_quiet_periods": 25,
    "fetch_method": "bridge",
    "id": "ncsc-uk",
    "language": [
@@ -2445,7 +2445,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 8,
+   "consecutive_quiet_periods": 9,
    "fetch_method": "bridge",
    "id": "nl-times",
    "language": [
@@ -2628,7 +2628,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 11,
+   "consecutive_quiet_periods": 12,
    "fetch_method": "bridge",
    "id": "prodaft",
    "language": [
@@ -3011,7 +3011,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 4,
+   "consecutive_quiet_periods": 5,
    "fetch_method": "bridge",
    "id": "sans-newsbites",
    "language": [
@@ -3154,7 +3154,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "securityaffairs",
    "language": [
@@ -3176,7 +3176,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "securityweek",
    "language": [
@@ -3494,7 +3494,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 9,
+   "consecutive_quiet_periods": 10,
    "fetch_method": "rss",
    "id": "swisspost-cybersecurity",
    "language": [
@@ -3754,14 +3754,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 8,
+   "consecutive_quiet_periods": 9,
    "fetch_method": "bridge",
    "id": "trellix",
    "language": [
     "en"
    ],
    "last_successful_fetch": "2026-10-29",
-   "notes": "Trellix research/perspectives/platform blogs. NO RSS feed. Recipe: `url https://www.trellix.com/blogs/` then scrape /blogs/(research|perspectives|platform)/<slug>/ hrefs; drill via `url <full>`. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: `python3 tools/fetch_source.py url https://www.trellix.com/blogs/` then scrape /blogs/(research|perspectives|platform)/<slug>/ hrefs and `url <full>` each for the body (no RSS feed). AVOID: WebFetch 403s the whole host \u2014 skip WebFetch entirely, go straight to the bridge. No RSS feed exists.. | 2026-07-05 admiralty audit: B \u2014 original vendor malware/detection research; live via bridge (WebFetch 403s the host). Keep active. | 2026-07-27 intel run: S3 reports the bridge fetch returns header/nav markup only and WebFetch's listing shows posts no newer than April-May 2026, suggesting a stale/cached index rather than the true latest list. Host reachable; recipe needs a deeper fetch or RSS discovery. Not a demotion. | 2026-09-15 intel run: trellix.com/blogs/ returned a JS-rendered shell with no article listing via direct/bridge fetch; located September SecondSight report via WebSearch instead (2026-09-08, outside window). | 2026-10-02 (2026-10-02T0404Z-intel): `extract https://www.trellix.com/blogs/` now returns a dated listing (posts with dates and per-post URLs, newest 2026-09-24), no longer the JS shell. | 2026-11-05 (S3): reports sit at /advanced-research-center/threat-reports/<month>-<year>/ and `extract` reads them in full | 2026-12-03 Direct reads from the fire container time out (listing, sitemap.xml, robots.txt), and `extract` reads the listing through its keyless reader rung. Not dead, quiet: /blogs/research/ newest post 2026-10-13. The monthly CyberThreat Report lives at /advanced-research-center/threat-reports/<month>-<year>/ and the listing links the newest edition, so check that link for a new month. | 2026-12-05 (2026-12-05T0355Z-intel) the sweep's reads of the listing returned no content (direct reads time out from the container, as recorded 2026-12-03); transport block, never demotes; extract's reader rung and the monthly threat-report path remain the recipe.",
+   "notes": "Trellix research/perspectives/platform blogs. NO RSS feed. Recipe: `url https://www.trellix.com/blogs/` then scrape /blogs/(research|perspectives|platform)/<slug>/ hrefs; drill via `url <full>`. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 bridge: `python3 tools/fetch_source.py url https://www.trellix.com/blogs/` then scrape /blogs/(research|perspectives|platform)/<slug>/ hrefs and `url <full>` each for the body (no RSS feed). AVOID: WebFetch 403s the whole host \u2014 skip WebFetch entirely, go straight to the bridge. No RSS feed exists.. | 2026-07-05 admiralty audit: B \u2014 original vendor malware/detection research; live via bridge (WebFetch 403s the host). Keep active. | 2026-07-27 intel run: S3 reports the bridge fetch returns header/nav markup only and WebFetch's listing shows posts no newer than April-May 2026, suggesting a stale/cached index rather than the true latest list. Host reachable; recipe needs a deeper fetch or RSS discovery. Not a demotion. | 2026-09-15 intel run: trellix.com/blogs/ returned a JS-rendered shell with no article listing via direct/bridge fetch; located September SecondSight report via WebSearch instead (2026-09-08, outside window). | 2026-10-02 (2026-10-02T0404Z-intel): `extract https://www.trellix.com/blogs/` now returns a dated listing (posts with dates and per-post URLs, newest 2026-09-24), no longer the JS shell. | 2026-11-05 (S3): reports sit at /advanced-research-center/threat-reports/<month>-<year>/ and `extract` reads them in full | 2026-12-03 Direct reads from the fire container time out (listing, sitemap.xml, robots.txt), and `extract` reads the listing through its keyless reader rung. Not dead, quiet: /blogs/research/ newest post 2026-10-13. The monthly CyberThreat Report lives at /advanced-research-center/threat-reports/<month>-<year>/ and the listing links the newest edition, so check that link for a new month. | 2026-12-05 (2026-12-05T0355Z-intel) the sweep's reads of the listing returned no content (direct reads time out from the container, as recorded 2026-12-03); transport block, never demotes; extract's reader rung and the monthly threat-report path remain the recipe. | 2026-12-06 `extract https://www.trellix.com/blogs/` (jina) prints dated cards; per-post pages carry no date.",
    "publisher": "Trellix Blogs",
    "reliability": "B",
    "rss_url": null,
@@ -3910,7 +3910,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 16,
+   "consecutive_quiet_periods": 17,
    "fetch_method": "bridge",
    "id": "venarix",
    "language": [
@@ -3977,7 +3977,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "rss",
    "id": "watchtowr",
    "language": [
@@ -4115,7 +4115,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "zataz",
    "language": [
@@ -4137,7 +4137,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 12,
+   "consecutive_quiet_periods": 13,
    "fetch_method": "bridge",
    "id": "zaufana-trzecia-strona",
    "language": [
@@ -4383,7 +4383,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "frenchbreaches",
    "language": [
@@ -4445,7 +4445,7 @@
    "last_successful_fetch": "2026-10-29",
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 1,
-   "consecutive_quiet_periods": 4,
+   "consecutive_quiet_periods": 5,
    "notes": "Added 2026-09-19 as this run's ONE new candidate source (S2). Germany's domestic security service (BfV) co-issues joint international cybersecurity advisories with its own authoritative German-language notice and technical detail (e.g. the 2026-09-18 DPRK WaterPlum/Contagious Interview advisory jointly issued with FBI/NPA-Japan/NCO-Japan/DC3/ASD-ACSC/BND) not otherwise available from Swiss-facing sources -- DACH-region relevance for the home-region/sector-lens mission. FETCH -> python3 tools/fetch_source.py extract <kurzmeldung-URL> (trafilatura-direct, confirmed clean 2026-09-19). Candidate -> promote to active after 3 contributing runs. | 2026-09-29: working recipe is the RSS feed https://www.verfassungsschutz.de/SiteGlobals/Functions/RSSNewsFeed/AlleMeldungen.xml (30 items direct, newest same week); drill each item with `extract <link>`. The feed is BfV-wide (extremism, reports, press), so filter to /praevention_wirtschafts-und_wissenschaftsschutz/, /spionage-und-proliferationsabwehr/, /cyberabwehr/ paths and titles containing Cyber / Sicherheitshinweis / Joint Cybersecurity Advisory; cyber-relevant cadence is roughly one item per 4-8 weeks (18 Sep, 23 Jul, 24 Jun, 9 Jun 2026). The year-bound /SharedDocs/kurzmeldungen/DE/2026/ URL serves the homepage, not a listing. (2026-09-29T2134Z-audit) | 2026-10-28: the health probe of the landing page answered HTTP 400 although `extract` of it and the `feed` command of the RSS URL both read cleanly (newest item 2026-10-19), so the check now runs the feed recipe through health_cmd. | 2026-10-29 (health sweep): the feed recipe fails intermittently with an SSL EOF on the direct transport (the first call of a pair worked, the retry failed) and the landing page answers HTTP 400; transport flakiness, not content death. Retry the `feed` call once before treating it as down. | 2026-10-31 (2026-10-31T0256Z-intel health sweep): the landing page answers 400 or fails with an SSL EOF while the feed reads cleanly (newest item dated 2026-10-2x); probe_url now points at the feed so the reachability probe tests the transport the source is read through. | 2026-10-31 (re-probe): the probe answers HTTP 400 for the feed URL as it did for the landing page while `fetch_source.py feed` reads the feed cleanly, so fetch_method is bridge (the health_cmd feed recipe is the check) and probe_url is removed. | 2026-10-31 (re-probe): the direct `feed` read fails with an SSL EOF on 3 of 4 tries (the host drops the in-container TLS client) while `fetch_source.py extract <feed URL>` reads the feed reliably through the reader (dated items, newest 2026-10-19); health_cmd now runs that extract, which spends one reader call per sweep, and agents read the source with `extract` on the feed URL, not `feed`. | 2026-11-02 intel run (health sweep): the probe, `extract` of the feed (timed out at 120 s) and WebFetch (HTTP 503) all failed; the host dropped the in-container TLS client the same way on 2026-10-31 and the feed read through the reader then. A 503 is transport blocking, so the record stays a candidate; mark fetch_method blocked only if every transport still fails on a later sweep. | 2026-11-15 (2026-11-15T1407Z-audit): health_cmd extract -> `url --direct` on the RSS feed: extract timed out again and `feed` failed, while `url --direct` returned the full feed (305 KB, newest item 2026-10-19). Agents read the feed the same way. | 2026-11-26 intel run: two source_health sweeps in one fire, the first read the landing page ok and the second returned bridge-fail on it while health_cmd read the feed (about 213 KB, relevant). That is the intermittent in-container TLS drop recorded on 2026-10-31, a transport block that never demotes; no recipe change. | 2026-11-27 (2026-11-27T0355Z-intel): `url --direct` on the RSS feed failed again with a connection-level TLS error from the container; the same intermittent in-container drop recorded on 2026-10-31 and 2026-11-26, a transport block that never demotes; no recipe change. | 2026-11-28 intel fire (v4.25): a health sweep again met the intermittent in-container connection-level TLS drop on the RSS feed (also recorded 2026-10-31, 2026-11-26, 2026-11-27); a transport block that never demotes; no recipe change. | 2026-11-28 intel fire (v4.25): WebFetch with the outbound-links template reads the RSS feed (its three newest items, 18 and 19 Nov 2026, with full outbound links) while `url --direct`, `feed` and `extract` still fail with the connection-level TLS drop and the jina keys answer HTTP 402; fetch_method set to webfetch (feed listing only, per-item pages unverified). One success only, so the next fire should confirm it before relying on it. | health_cmd removed 2026-11-28: it ran `url --direct` on the feed, which the in-container TLS drop refuses, so the probe could not verify a webfetch record. | 2026-11-28 reverted: fetch_method back to bridge with the original health_cmd, because without it the probe reads the landing page (newest item 2025-05-21) and reports stale; the standing condition stays the documented transport block that never demotes, and WebFetch with the outbound-links template does read the feed (its three newest items are dated 18 and 19 Nov 2026), which a later fire can use if the drop persists. | 2026-11-29 intel fire (v4.25): the health sweep and a `feed` read both hit a connection reset, while S2 read the same feed directly minutes earlier (newest item 2026-11-19); the intermittent in-container TLS drop, a transport block that never demotes; no recipe change. | 2026-11-29 (2026-11-29T1406Z-audit): the health snapshot marked the feed recipe failing; the direct transports reset and WebFetch received HTTP 503 Service Unavailable, a server-side or transport outage that never demotes. Recipe unchanged; the 2026-11-29 S2 read succeeded hours earlier. | 2026-11-30 intel fire (v4.25): the direct transports reset the connection (and extract falls to the empty jina pool), but WebFetch with the outbound-links template reads the feed https://www.verfassungsschutz.de/SiteGlobals/Functions/RSSNewsFeed/AlleMeldungen.xml (newest item 2026-11-19, 122 items, the feed is 300 KB so ask for the newest items); fetch_method moved to webfetch and the health_cmd removed so the health check classes it webfetch-only, handled. A transport block never demotes. | 2026-11-30 (same fire, corrected): the topic page cyberabwehr_node.html lists only items up to 2025-08-26 and resets the container's connection, so the record now points `url` at the dated feed, which the direct transport and the health check read (newest item 2026-11-19); fetch_method stays bridge with the feed recipe, and WebFetch with the outbound-links template reads the same feed when the in-container transport resets. | 2026-11-30 (same fire, final): fetch_method webfetch (its reader is the agent-side WebFetch, which reads the feed when the container's connection resets); tools/source_health.py now counts a TCP reset on the direct transport as the same wall as a 403, so the check classes it webfetch-only, handled, and reads it normally when the direct transport answers. | 2026-12-02 2026-12-02 (2026-12-02T2329Z-intel, S2): extract and url --direct reset the connection and the jina pool answered 402; WebFetch of the feed URL returns the newest 10 items. | 2026-12-03 fetch_method webfetch \u2192 rss: the feed and its article pages read directly from the container (feed 3 items dated 2026-11-18/19, extract trafilatura-direct on the newest article). The 2026-12-03 HTTP 400 was transient. | 2026-12-05 (2026-12-05T0355Z-intel) sweep and re-probe: the tunnel to verfassungsschutz.de closed mid-exchange 8 times; the intermittent in-container TLS drop recorded since 2026-10-31, a transport block that never demotes; no recipe change.",
    "health_cmd": [
     "url",
@@ -4496,7 +4496,7 @@
    ],
    "last_successful_fetch": "2026-09-28",
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "notes": "Independent AI-agent-security researcher; original technical analysis of OpenAI agent misbehavior, drawing on Transluce's dataset. 2026-09-28: surfaced the UNCTADstat agent-scanning campaign (double-URL-encoding filter bypass, proxy-chain SSRF-like technique), composed as entries/2026-09-28/openai-agents-unctad-double-encoding-proxy-chain-scan.md. Candidate \u2014 promote to active after 3 contributing runs. | 2026-09-29: content check flagged 'shell' (407 alnum) - false positive: swarmcha.se is a hand-rolled static blog whose whole index is 3 dated links (896 B HTML). Recipe unchanged and working: WebFetch/extract https://swarmcha.se/ for the dated post list, then extract each /posts/<slug> or /<slug> (10-26 KB of full analysis each). No RSS/Atom/sitemap (all 404). Health-check suggestion: do not fire  (2026-09-29T2134Z-audit) | Independent AI-agent-security researcher; original technical analysis of OpenAI agent misbehavior, drawing on Transluce's dataset. 2026-09-28: surfaced the UNCTADstat agent-scanning campaign (double-URL-encoding filter bypass, proxy-chain SSRF-like technique), composed as entries/2026-09-28/openai-agents-unctad-double-encoding-proxy-chain-scan.md. Candidate \u2014 promote to active after 3 contributing runs. | 2026-09-29: content check flagged 'shell' (407 alnum) - false positive: swarmcha.se is a hand-rolled static blog whose whole index is 3 dated links (896 B HTML). Recipe unchanged and working: extract https://swarmcha.se/ for the dated post list, then extract each /posts/<slug> or /<slug> (10-26 KB of full analysis each). No RSS/Atom/sitemap (all 404). The content check now accepts a tiny listing that is dated, current and on topic. (2026-09-29T2134Z-audit) | 2026-09-30: with the reader pool refilled, `extract` fell back to the reader on this tiny index and padded it with the reader's link list, so the 12:31Z sweep read it as irrelevant (one security term in three titles). health_cmd url --direct https://swarmcha.se/ reads the page's own HTML (three dated posts, newest 2026-09-26), which the small-index rule accepts, and spends no reader credit. The research recipe is unchanged. (2026-09-30T0634Z-audit) | 2026-10-10: use `url --direct https://swarmcha.se/` for the listing; `extract` of the listing spends reader credit. | 2026-12-03 (platform review, v4.64): fetch_method webfetch -> bridge: the health check reads it inside the container (health_cmd), and WebFetch's summariser drops detail where extract reads the page whole. WebFetch stays the fallback for a page that comes back walled.",
    "consecutive_failures": 0,
    "health_cmd": [
@@ -4539,14 +4539,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "fuitesinfos",
    "language": [
     "fr"
    ],
    "last_successful_fetch": "2026-12-05",
-   "notes": "2026-09-30 intel run (S4): French breach tracker with per-incident dated write-ups that quote the victim's notice and separate claim from fact; already cited in standing backlog rows but absent from this list. `extract` reads articles cleanly (trafilatura direct). Candidate: promote to active after 3 contributing runs. | 2026-10-02 (2026-10-02T0404Z-intel): `extract` of the homepage returns undated teasers without hrefs; WebFetch on the homepage returns dated entries with /article/<date>-<slug> hrefs, which `extract` then reads cleanly. Recipe: WebFetch listing, then `extract` the article. | 2026-10-17 (2026-10-17T0256Z-intel): S4: WebFetch on the homepage returned only 4 entries because the list loads dynamically. | 2026-10-18 (S4): WebFetch of the homepage returns only 4 entries because the list loads dynamically; the full daily list is not reachable on any transport tried. | 2026-10-25 (S4): the homepage list is dynamic (4 items) but `url https://fuitesinfos.fr/articles` returns a dated listing with article hrefs /article/YYYY-MM-DD-slug; `extract <article URL>` reads cleanly and carries a 'Statut Fuites Infos' field (Confirm\u00e9e par l'entreprise / Revendiqu\u00e9e). | 2026-11-05 (S4): `url https://fuitesinfos.fr/articles` now prints markdown-link hrefs, so the older href regex finds nothing | 2026-11-08 run 2026-11-08T0256Z-intel: recipe update: `url https://fuitesinfos.fr/articles` returns markdown links [title ... date](https://fuitesinfos.fr/article/YYYY-MM-DD-slug), so parse markdown links, not href=; `extract` of each article reads cleanly (replaces the 2026-11-05 note that nothing is found). | 2026-11-10: parse `/article/YYYY-MM-DD-slug` markdown links from the `url` listing output for dated items. | 2026-11-15: `url https://fuitesinfos.fr/articles` now ends in HTTP 301; `url --direct https://fuitesinfos.fr/articles/` (trailing slash) returns the listing and `extract <article>` reads each article. | 2026-11-17 intel run: `url --direct https://fuitesinfos.fr/articles/` (trailing slash) lists /article/<date>-<slug> hrefs; `extract` reads each article. | 2026-11-29 (S4): the listing from `url --direct https://fuitesinfos.fr/articles/` now carries dated entries as JSON-LD with escaped slashes; the regex article\\/(\\d{4}-\\d{2}-\\d{2}-[a-z0-9-]+)\",\"name\":\"([^\"]+)\" returns about 26 dated items with titles. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (10 dated items, newest 2026-12-02). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts.",
+   "notes": "2026-09-30 intel run (S4): French breach tracker with per-incident dated write-ups that quote the victim's notice and separate claim from fact; already cited in standing backlog rows but absent from this list. `extract` reads articles cleanly (trafilatura direct). Candidate: promote to active after 3 contributing runs. | 2026-10-02 (2026-10-02T0404Z-intel): `extract` of the homepage returns undated teasers without hrefs; WebFetch on the homepage returns dated entries with /article/<date>-<slug> hrefs, which `extract` then reads cleanly. Recipe: WebFetch listing, then `extract` the article. | 2026-10-17 (2026-10-17T0256Z-intel): S4: WebFetch on the homepage returned only 4 entries because the list loads dynamically. | 2026-10-18 (S4): WebFetch of the homepage returns only 4 entries because the list loads dynamically; the full daily list is not reachable on any transport tried. | 2026-10-25 (S4): the homepage list is dynamic (4 items) but `url https://fuitesinfos.fr/articles` returns a dated listing with article hrefs /article/YYYY-MM-DD-slug; `extract <article URL>` reads cleanly and carries a 'Statut Fuites Infos' field (Confirm\u00e9e par l'entreprise / Revendiqu\u00e9e). | 2026-11-05 (S4): `url https://fuitesinfos.fr/articles` now prints markdown-link hrefs, so the older href regex finds nothing | 2026-11-08 run 2026-11-08T0256Z-intel: recipe update: `url https://fuitesinfos.fr/articles` returns markdown links [title ... date](https://fuitesinfos.fr/article/YYYY-MM-DD-slug), so parse markdown links, not href=; `extract` of each article reads cleanly (replaces the 2026-11-05 note that nothing is found). | 2026-11-10: parse `/article/YYYY-MM-DD-slug` markdown links from the `url` listing output for dated items. | 2026-11-15: `url https://fuitesinfos.fr/articles` now ends in HTTP 301; `url --direct https://fuitesinfos.fr/articles/` (trailing slash) returns the listing and `extract <article>` reads each article. | 2026-11-17 intel run: `url --direct https://fuitesinfos.fr/articles/` (trailing slash) lists /article/<date>-<slug> hrefs; `extract` reads each article. | 2026-11-29 (S4): the listing from `url --direct https://fuitesinfos.fr/articles/` now carries dated entries as JSON-LD with escaped slashes; the regex article\\/(\\d{4}-\\d{2}-\\d{2}-[a-z0-9-]+)\",\"name\":\"([^\"]+)\" returns about 26 dated items with titles. | 2026-12-02 2026-12-02 (platform review, v4.40): rss_url set from feed autodiscovery, so the probe reads this record every fire instead of waiting for rotation (10 dated items, newest 2026-12-02). A feed shorter than the lookback is flagged in the slice; the listing recipe below still applies for older posts. | 2026-12-06 feed-regex recipe returned nothing on the homepage; `url --max-chars 0 https://fuitesinfos.fr/sitemap.xml` and grep article/2026-12-0N- slugs lists dated stories.",
    "publisher": "Fuites Infos (fuitesinfos.fr)",
    "reliability": "C",
    "status": "candidate",
@@ -4562,7 +4562,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "bacs-press",
    "language": [
@@ -4632,7 +4632,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "rss",
    "id": "fortinet-psirt",
    "language": [
@@ -4676,7 +4676,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "golem-security",
    "language": [
@@ -4743,7 +4743,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 3,
+   "consecutive_quiet_periods": 4,
    "fetch_method": "api",
    "id": "msrc-update-guide",
    "language": [
@@ -4769,7 +4769,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "nzz-technologie",
    "language": [
@@ -4792,7 +4792,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 3,
    "fetch_method": "rss",
    "id": "paloalto-psirt",
    "language": [
@@ -4959,7 +4959,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "next-ink",
    "language": [
@@ -4989,7 +4989,7 @@
    "language": [
     "de"
    ],
-   "last_successful_fetch": "2026-12-05",
+   "last_successful_fetch": "2026-12-06",
    "notes": "Added 2026-10-02: German-language daily incident sightings (first to see the FTAPI leak-site listing on 2026-09-28; also GUTcert, mylife). Admiralty C: leads to corroborate against a primary. RECIPE: `feed https://borncity.com/blog/feed/ 20` (verified 2026-10-02) then `extract <link>`. (2026-10-02T0404Z-intel) | 2026-10-20 (2026-10-20T0256Z-intel): promoted candidate -> active, sources.promotion_due (3 contributing runs). | 2026-11-20 recipe: `?paged=2` on the feed URL reaches older feed pages (S4).",
    "publisher": "Borns IT- und Windows-Blog",
    "reliability": "C",
@@ -5004,7 +5004,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 3,
    "fetch_method": "bridge",
    "id": "elttam-blog",
    "language": [
@@ -5129,7 +5129,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "it-connect",
    "language": [
@@ -5302,7 +5302,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "id": "rts-info-regions-rss",
    "language": [
@@ -5597,7 +5597,7 @@
    "language": [
     "en"
    ],
-   "last_successful_fetch": "2026-11-15",
+   "last_successful_fetch": "2026-12-06",
    "notes": "Added 2026-10-10: CI/CD and GitHub Actions supply-chain research with run-log forensics and hunting queries; the primary of the GhostAction entry published this run (independently corroborated by Socket and GitGuardian). `extract` reads the posts cleanly. Reliability B until a track record exists. | 2026-10-11: promoted to active (promotion_due: cited by published entries from 3 or more distinct runs). | 2026-10-23 (S3): recipe: `extract` of the listing returns raw Webflow HTML without dates; one `extract` per post page carries the date. | 2026-10-29 (S3): Recipe improvement: the record has rss_url null but https://www.stepsecurity.io/blog/rss.xml parses with the feed subcommand on the direct transport (10 dated items, newest 2026-10-28); use it instead of the dateless Webflow listing. | 2026-11-23 run (2026-11-23T0355Z-intel): feed pubDates are batch timestamps; judge an item date from the extracted page, not the feed.",
    "publisher": "StepSecurity",
    "reliability": "B",
@@ -5612,7 +5612,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "lumen-black-lotus-labs",
    "language": [
@@ -5732,7 +5732,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 4,
+   "consecutive_quiet_periods": 5,
    "content_scope": "general-news",
    "fetch_method": "rss",
    "id": "blick-ch",
@@ -6197,7 +6197,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "bridge",
    "id": "tio-ch-attacco-informatico",
    "language": [
@@ -6217,7 +6217,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 3,
    "fetch_method": "bridge",
    "id": "openjdk-vulnerability-advisories",
    "language": [
@@ -6544,7 +6544,7 @@
   {
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "status": "active",
    "tier": "standard",
    "language": [
@@ -6566,7 +6566,7 @@
   {
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 3,
+   "consecutive_quiet_periods": 4,
    "status": "active",
    "tier": "standard",
    "language": [
@@ -6730,7 +6730,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 3,
+   "consecutive_quiet_periods": 4,
    "fetch_method": "bridge",
    "id": "rbb24-recherche",
    "language": [
@@ -6829,7 +6829,7 @@
    ],
    "last_successful_fetch": "2026-11-04",
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 3,
+   "consecutive_quiet_periods": 4,
    "notes": "2026-11-04: added as a candidate by S3 of intel run 2026-11-04T0256Z: CERT-EU publishes its own research on a blog outside the security-advisories feed the cert-eu record covers; the 2026-10-30 AI agent harness experiment is an Admiralty A primary. `extract` reads a post directly; the listing page was not verified. Promote to active after 3 contributing runs. | 2026-11-05 (promotion): cited by published entries from 10 distinct runs (digest sources.promotion_due), promoted candidate to active."
   },
   {
@@ -7045,7 +7045,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 3,
    "fetch_method": "bridge",
    "id": "parlament-ch-odata",
    "language": [
@@ -7095,7 +7095,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 4,
+   "consecutive_quiet_periods": 5,
    "fetch_method": "bridge",
    "id": "balbooa-blog",
    "language": [
@@ -7165,14 +7165,14 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 3,
+   "consecutive_quiet_periods": 4,
    "fetch_method": "bridge",
    "id": "censys-advisories",
    "language": [
     "en"
    ],
    "last_successful_fetch": "2026-12-05",
-   "notes": "Added 2026-11-10 (S3): per-event advisories with internet-exposure counts, vendor-statement tracking and an explicit claim-versus-validated split; `extract` reads them cleanly. No listing page or feed has been checked yet (the URL is one advisory, the N-able N-central one of 2026-11-09). Candidate: promote to active after 3 contributing runs. | 2026-11-11 promoted to active: cited by published entries from 3 distinct runs (state digest sources.promotion_due). | 2026-11-25 intel fire (v4.25): the record URL is a single N-central advisory page dated 2026-11-09, not a listing, so it cannot surface new items; needs a listing URL.",
+   "notes": "Added 2026-11-10 (S3): per-event advisories with internet-exposure counts, vendor-statement tracking and an explicit claim-versus-validated split; `extract` reads them cleanly. No listing page or feed has been checked yet (the URL is one advisory, the N-able N-central one of 2026-11-09). Candidate: promote to active after 3 contributing runs. | 2026-11-11 promoted to active: cited by published entries from 3 distinct runs (state digest sources.promotion_due). | 2026-11-25 intel fire (v4.25): the record URL is a single N-central advisory page dated 2026-11-09, not a listing, so it cannot surface new items; needs a listing URL. | 2026-12-06 record URL is a single N-central advisory page and /advisory/ returns 404: needs a listing URL or sitemap.",
    "publisher": "Censys (rapid-response advisories)",
    "reliability": "B",
    "status": "active",
@@ -7207,7 +7207,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 2,
+   "consecutive_quiet_periods": 3,
    "fetch_method": "rss",
    "id": "vrt-nws",
    "language": [
@@ -7231,7 +7231,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "watson-ch-digital",
    "language": [
@@ -7303,7 +7303,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "mozilla-ca-compliance-bugzilla",
    "language": [
@@ -7418,7 +7418,7 @@
   {
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "language": [
     "en"
    ],
@@ -7682,7 +7682,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "rss",
    "first_seen": "2026-11-19",
    "id": "polizeiticker-ch",
@@ -7759,7 +7759,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "first_seen": "2026-11-20",
    "id": "onlinereports-ch",
@@ -7783,7 +7783,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "bridge",
    "first_seen": "2026-11-21",
    "id": "danfoss-security-advisories",
@@ -7791,7 +7791,7 @@
     "en"
    ],
    "last_successful_fetch": "2026-12-05",
-   "notes": "2026-11-21 added as a candidate: First-party CVE and fix status for the Danfoss AK-SM/AK-SC refrigeration controllers that the store covers as an exploited campaign: DSA-2026-12-01 and -02 (2026-11-20) carried CVE ids and no-fix statements for the AK-SM 8xxA and legacy controllers. Reads cleanly with `extract` per advisory. | 2026-12-03 (platform review): the probe reads the English sitemap under the advisories path (one page per DSA, lastmod dated).",
+   "notes": "2026-11-21 added as a candidate: First-party CVE and fix status for the Danfoss AK-SM/AK-SC refrigeration controllers that the store covers as an exploited campaign: DSA-2026-12-01 and -02 (2026-11-20) carried CVE ids and no-fix statements for the AK-SM 8xxA and legacy controllers. Reads cleanly with `extract` per advisory. | 2026-12-03 (platform review): the probe reads the English sitemap under the advisories path (one page per DSA, lastmod dated). | 2026-12-06 slice probe says 403 but `extract` of the advisories page reads the whole 2026 table (id, CVE, title, products, last update).",
    "publisher": "Danfoss security advisories (vendor PSIRT, coordinated vulnerability disclosure)",
    "reliability": "A",
    "status": "candidate",
@@ -7811,7 +7811,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "bridge",
    "first_seen": "2026-11-21",
    "id": "f6-press-releases",
@@ -7819,7 +7819,7 @@
     "ru"
    ],
    "last_successful_fetch": "2026-12-05",
-   "notes": "2026-11-21 added as a candidate: Original incident-response report of the first exploitation of Cisco Expressway CVE-2026-76466 (2026-11-18) with a log marker and stop-gap, which S1 and S3 both reached only through relays until `extract` read it. Russian; translate.",
+   "notes": "2026-11-21 added as a candidate: Original incident-response report of the first exploitation of Cisco Expressway CVE-2026-76466 (2026-11-18) with a log marker and stop-gap, which S1 and S3 both reached only through relays until `extract` read it. Russian; translate. | 2026-12-06 `extract https://www.f6.ru/media-center/press-releases/` (jina) lists Russian-dated releases inline.",
    "publisher": "F6 press releases (Russian incident-response vendor)",
    "reliability": "B",
    "status": "candidate",
@@ -8007,7 +8007,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "watchtowr-intelligence",
    "language": [
@@ -8071,7 +8071,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 0,
+   "consecutive_quiet_periods": 1,
    "fetch_method": "bridge",
    "id": "dsb-basel-stadt",
    "language": [
@@ -8113,7 +8113,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "bridge",
    "id": "accenture-apex-labs",
    "language": [
@@ -8235,7 +8235,7 @@
    ],
    "consecutive_failures": 0,
    "consecutive_fetch_failures": 0,
-   "consecutive_quiet_periods": 1,
+   "consecutive_quiet_periods": 2,
    "fetch_method": "bridge",
    "id": "tdg-ch-geneve",
    "language": [
@@ -8588,6 +8588,26 @@
    "status": "candidate",
    "notes": "Added 2026-12-05T0355Z-intel: discoverer's primary for the CODESYS PLC2Shell research (about 40 CODESYS findings, eleven published so far), with an internet exposure scan and a withheld-exploit statement; cited in the CODESYS Control entry. Reads cleanly with extract; the project page and its internet-exposure sub-page are the sweep targets.",
    "last_successful_fetch": "2026-12-05",
+   "consecutive_fetch_failures": 0,
+   "consecutive_failures": 0,
+   "consecutive_quiet_periods": 0
+  },
+  {
+   "id": "dpo-partage",
+   "publisher": "DPO Partage (dpo-partage.fr)",
+   "category": [
+    "breaches"
+   ],
+   "language": [
+    "fr"
+   ],
+   "url": "https://www.dpo-partage.fr/",
+   "fetch_method": "bridge",
+   "reliability": "C",
+   "tier": "standard",
+   "status": "candidate",
+   "notes": "Added 2026-12-06T0355Z-intel: French data-protection practitioners' write-ups that link a victim's own channels and say what the notice leaves unpublished and what a customer does first; cited in the Infomaniak update. Reads with `extract <article URL>`.",
+   "last_successful_fetch": "2026-12-06",
    "consecutive_fetch_failures": 0,
    "consecutive_failures": 0,
    "consecutive_quiet_periods": 0

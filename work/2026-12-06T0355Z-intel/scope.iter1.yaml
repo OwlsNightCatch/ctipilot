@@ -1,0 +1,247 @@
+# run_id: 2026-12-06T0355Z-intel
+# claims: 24
+# by_kind: {"cited": 17, "frontmatter": 5, "record-summary": 2}
+# base: 716e72be01b910eda0e6918fca176f61a562b56a
+# iteration: 1
+# role: first
+# in_scope: 24
+# why: {"all": 24}
+# defect_classes: none
+# cached_pages: 6/6
+claims:
+  - claim_id: d41eff85be
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "GL.iNet is first-hand for the incident and the two flaws (notice revised 2026-11-23 and 2026-11-26) and for the connections it says were its own on 2026-11-20 and 2026-11-21; BleepingComputer examined recovered scripts and RemoteToHome examined routers it manages, both independent of the vendor, and RemoteToHome's reading that the router flaw stayed open after the cloud fix is its own assessment. GL.iNet says keeping settings during the update may retain unauthorized changes, which matches RemoteToHome's finding that the firmware clean-up is partial."
+    tags: [date, count, modality, revision, fix]
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/ :: …he meantime, GL.iNet has released security firmware updates for affected routers and KVM devices and recommends that customers update their firmware and change potentially exposed credentials. Those who suspect their devices were compromised should reinstall the firmware without retaining existing settings. BleepingComputer previously contacted GL.iNet about…"
+      - "https://github.com/RemoteToHome-io/gl-security-incident-2026 :: …s://opengraph.githubassets.com/be1911658639ccd5d4be109dd44971cbf63fe222020c6d3d4b5b9b984115251d/RemoteToHome-io/gl-security-incident-2026 pagetype: object date_guess: \"2026-11-21\" # inferred, the page's metadata states no date: never cite it as one dates_in_text: # printed in the page's visible text (tables and sidebars the extract may drop), page order: a s…"
+  - claim_id: 084e26911c
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "summary"
+    kind: frontmatter
+    text: "GL.iNet says an unauthorized party exploited a vulnerability in its GoodCloud remote-management service, identified on 2026-11-20, to install malicious software on some GL.iNet routers and KVM devices; its notice, updated on 2026-11-26, names a message-authorization error in GoodCloud's MQTT service that let a client send management messages to other users' devices, and a separate AstroWarp flaw that ran management input as root commands even with AstroWarp off. The cloud fix does not remove malware already installed; the per-model security firmware removes the known files, and for a device with known or suspected access GL.iNet now advises reinstalling without keeping settings, as RemoteToHome, which manages many of these routers, does. On 2026-12-04 GL.iNet said the root reverse shells and other connections to a destination it lists between 2026-11-20 19:13 UTC and 2026-11-21 12:57 UTC were its own investigation and remediation, so a session matching that destination, window and ports is on GL.iNet's word its own work, and RemoteToHome assesses that this use shows the cloud fix did not close the router flaw; the number of affected devices is still unknown."
+    tags: [date, modality, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/ :: …tackers exploited a permission configuration error in GoodCloud's messaging service to send unauthorized commands to connected devices. GL.iNet says it fixed the cloud-side vulnerability on November 20 at 05:44 UTC and began additional remediation efforts targeting affected routers later that day. However, in an [updated analysis](https://github.com/RemoteTo…"
+      - "https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04 :: …ecurity-incident-timeline-and-update-2026-12-04 Published Time: 2026-12-04T00:00:01-0800 Markdown Content: December 4, 2026 by GL.iNet ## Summary In November 2026, an unauthorized party exploited a vulnerability in GoodCloud, our remote management service, to send unauthorized commands to some connected routers and remote KVMs. Malware was found on some rout…"
+  - claim_id: 7033ae4677
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "body"
+    kind: cited
+    text: "RemoteToHome Consulting reads the entry point as the router's GoodCloud client passing a value from a cloud message to the shell as root without checking it; on GL-AXT1800 and GL-MT6000 units it opened a root reverse shell ("
+    urls: ["https://github.com/RemoteToHome-io/gl-security-incident-2026"]
+    fetch: cache
+    passages:
+      - "https://github.com/RemoteToHome-io/gl-security-incident-2026 :: …main/docs/findings.md). The main points: | Finding | Status | |---|---| | The GoodCloud client on the router passes a value from a cloud message to the shell, as root, without checking it. That is how the attack got in | Verified by us by reading the client's code. Confirmed by GL.iNet's own vulnerability report on 23 November | | The earliest firmware in wh…"
+  - claim_id: 9110bac2b5
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "body"
+    kind: cited
+    text: "RemoteToHome lists outbound `nc` sessions running an interactive shell and, surviving a restart, an empty state file in /etc dated 2026-11-20 or later on a router that does not use AstroWarp ("
+    urls: ["https://github.com/RemoteToHome-io/gl-security-incident-2026"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://github.com/RemoteToHome-io/gl-security-incident-2026 :: …The rule itself is harmless; it is the wrapper the attacker's command arrived in | | **State file** | `/etc/mp_ip_mapping_info`, empty, dated 20 November 2026 or later, on a router that does not use AstroWarp | Yes | The same handler ran. It is the only trace left after a restart. It does not show what the message carried - and this is not a small gap. The…"
+  - claim_id: 98dc71379b
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "body"
+    kind: cited
+    text: "**Triage:** a router-initiated shell session to the destination GL.iNet lists, inside its 2026-11-20 19:13 UTC to 2026-11-21 12:57 UTC window and on its listed ports, is on GL.iNet's word its own investigation and remediation, a confirmation it limits to activity matching those details ("
+    urls: ["https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04 :: …ions to that destination on ports 5088, 30000–46005, 50000, or 50001**. We have confirmed that the activity matching these details was conducted as part of our investigation and remediation of this incident. Port 5088 was used for device repair. This confirmation applies only to the activity identified by these details. ### A note on our communication We rec…"
+  - claim_id: 585e51587f
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "GL.iNet's timeline update of 2026-12-04 says that users reviewing device logs may see outbound investigation connections, reverse shells included, between 2026-11-20 19:13 UTC and 2026-11-21 12:57 UTC from devices to a destination and ports it lists, that the activity matching those details was conducted as part of its investigation and remediation of the incident, that one of the listed ports was used for device repair, and that the confirmation applies only to the activity identified by those details; it adds that these connections may have raised false alerts in monitoring tools and that it should have communicated this earlier ("
+    urls: ["https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04"]
+    tags: [date, scope, modality]
+    fetch: cache
+    passages:
+      - "https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04 :: …ions to that destination on ports 5088, 30000–46005, 50000, or 50001**. We have confirmed that the activity matching these details was conducted as part of our investigation and remediation of this incident. Port 5088 was used for device repair. This confirmation applies only to the activity identified by these details. ### A note on our communication We rec…"
+  - claim_id: e7a8953d17
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "BleepingComputer reports that GL.iNet has not explained how it initiated the connections, what commands it executed, how many devices it accessed or whether owners authorised it ("
+    urls: ["https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/"]
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/ :: …r GL.iNet obtained permission from customers before remotely accessing their devices and executing commands. While GL.iNet has confirmed they were behind the reverse shells, the company has not explained how it initiated the connections, what commands it executed, how many customer devices it accessed, or whether device owners authorized the activity. The co…"
+  - claim_id: e2258c15fa
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "RemoteToHome, whose page was last reviewed on 2026-12-05, claims that GL.iNet used the same AstroWarp/SD-WAN command injection the attackers used ("
+    urls: ["https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/"]
+    tags: [date, modality]
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/ :: …Home-io/gl-security-incident-2026/tree/main?utm_source=chatgpt.com#latest-findings), RemoteToHome Consulting claims GL.iNet exploited the same AstroWarp/SD-WAN command injection vulnerability the threat actors used to establish root-level reverse shells on customers' routers during its incident response. According to the researchers, these connections were u…"
+  - claim_id: 0b1a3372fb
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "It assesses that this use shows the cloud fix did not close the router flaw: GL.iNet dates the cloud-side fix to 05:44 UTC on 20 November and its own commands ran as root through the router flaw from 19:13 UTC that evening, and on a router without the security firmware a command placed in that message field still runs as root when it arrives through GoodCloud ("
+    urls: ["https://github.com/RemoteToHome-io/gl-security-incident-2026"]
+    tags: [date, modality, fix]
+    fetch: cache
+    passages:
+      - "https://github.com/RemoteToHome-io/gl-security-incident-2026 :: …n\", to 05:44 UTC on 20 November. From 19:13 UTC that evening its own commands ran as root through the router flaw. The cloud fix changed who may send through GoodCloud, not what a router runs: on a router without the security firmware (released from 23 November, by GL.iNet's timeline), a command placed in that message field still runs as root when it arrives…"
+  - claim_id: 244fc4f8ee
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "RemoteToHome also says the shells were unencrypted and open to anyone able to redirect the connection, as shown in its lab on 3 December, and kept redialling for days on routers that were not restarted ("
+    urls: ["https://github.com/RemoteToHome-io/gl-security-incident-2026"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://github.com/RemoteToHome-io/gl-security-incident-2026 :: …search, root shells were opened on customers' routers in plain text, readable by any network on their path and open to anyone able to redirect the connection (shown in our lab on 3 December), and on routers not restarted they kept redialling for days. - **GL.iNet's own notice still calls one of these shells unauthorized.** The security notice on its site, u…"
+  - claim_id: cdc82a1f91
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "), and that it has found no evidence that third parties intercepted or hijacked them ("
+    urls: ["https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/ :: …h these connections for days after GL.iNet's stated remediation period ended. However, RemoteToHome says it has found no evidence that third parties actually intercepted or hijacked the connections. The findings raise questions about whether GL.iNet obtained permission from customers before remotely accessing their devices and executing commands. While GL.iN…"
+  - claim_id: ee4de313e0
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "GL.iNet's timeline also lists a security firmware release for 10 router models that addresses a suspected infection path associated with the older malware, and says it is still investigating that malware's original entry point ("
+    urls: ["https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04"]
+    tags: [modality, attribution, fix]
+    fetch: cache
+    passages:
+      - "https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04 :: …1, 14:20 | We released security firmware for 10 router models to address a suspected infection path associated with the older malware. We are continuing to investigate its original entry point. | > Some users reviewing their device logs may see outbound investigation connections, including reverse-shell connections, between **November 20, 2026, 19:13 UTC and…"
+  - claim_id: 61559f9ef5
+    entry: 2026-11-23/glinet-goodcloud-exploited-routers-kvm-malware-survives-fix
+    surface: "record 2026-12-06T04:19:02Z"
+    kind: record-summary
+    text: "GL.iNet said on 2026-12-04 that the root reverse shells and other connections to a destination it lists between 2026-11-20 19:13 UTC and 2026-11-21 12:57 UTC were its own investigation and remediation, so a matching session is on its word not the attacker's. RemoteToHome assesses that this use shows the cloud fix did not close the router flaw, and GL.iNet's timeline lists security firmware for 10 router models against a suspected infection path of the older malware."
+    tags: [date, modality, fix]
+    fetch: cache
+    passages:
+      - "https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04 :: …1, 14:20 | We released security firmware for 10 router models to address a suspected infection path associated with the older malware. We are continuing to investigate its original entry point. | > Some users reviewing their device logs may see outbound investigation connections, including reverse-shell connections, between **November 20, 2026, 19:13 UTC and…"
+      - "https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/ :: …s://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04), GL.iNet acknowledged that connections to between November 20 and November 21, including reverse shells, were part of its own investigation and remediation efforts.`170.39.226.219` Reverse shells allow a remote computer to establish a command-line connection to a…"
+  - claim_id: 62ffc10023
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "headline"
+    kind: frontmatter
+    text: "Infomaniak: fewer than 0.2 % of customers potentially hit by a hosted-site database backup download, detected 2026-12-04"
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://fuitesinfos.fr/article/2026-12-04-infomaniak :: …://fuitesinfos.fr/uploads/articles/2026-12-04-infomaniak-og.png?v=1796437606 pagetype: article date_published: \"2026-12-05\" # JSON-LD datePublished fetched: \"2026-12-06\" --- Les sites hébergés chez Infomaniak sont concernés par un incident de sécurité touchant les copies de sauvegarde de leurs bases de données. Le 4 décembre 2026, l'hébergeur genevois a info…"
+      - "https://www.dpo-partage.fr/infomaniak-sauvegardes-bases-de-donnees-telechargees-clients-hebergement-web/ :: …infos.fr/article/2026-12-04-infomaniak) sur l’incident. Infomaniak, [page d’état publique](https://infomaniakstatus.com/fr/), historique des 60 derniers jours consulté le 5 décembre 2026. Infomaniak, [blog d’actualités](https://news.infomaniak.com/), consulté le 5 décembre 2026. Infomaniak, [accord sur le traitement des données personnelles](<https://www.inf…"
+  - claim_id: 8cde564886
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The only assessor is the victim: Infomaniak's status entry of 2026-12-05 and its customer e-mail of 2026-12-04, which Fuites Infos and French Breaches relay without its full text. None of them dates the intrusion itself (Infomaniak gives 2026-12-04 as the day it detected the download), names an access vector or the actor, or gives an absolute customer count, and French Breaches' list of data fields is its own description of what such databases can hold."
+    tags: [date, scope]
+    fetch: cache
+    passages:
+      - "https://fuitesinfos.fr/article/2026-12-04-infomaniak :: …://fuitesinfos.fr/uploads/articles/2026-12-04-infomaniak-og.png?v=1796437606 pagetype: article date_published: \"2026-12-05\" # JSON-LD datePublished fetched: \"2026-12-06\" --- Les sites hébergés chez Infomaniak sont concernés par un incident de sécurité touchant les copies de sauvegarde de leurs bases de données. Le 4 décembre 2026, l'hébergeur genevois a info…"
+      - "https://www.dpo-partage.fr/infomaniak-sauvegardes-bases-de-donnees-telechargees-clients-hebergement-web/ :: …bp), dont la partie visible s’arrête avant la liste des bases. Fuites Infos, [article du 5 décembre 2026](https://fuitesinfos.fr/article/2026-12-04-infomaniak) sur l’incident. Infomaniak, [page d’état publique](https://infomaniakstatus.com/fr/), historique des 60 derniers jours consulté le 5 décembre 2026. Infomaniak, [blog d’actualités](https://news.infoman…"
+  - claim_id: 8cd50ad533
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "summary"
+    kind: frontmatter
+    text: "Infomaniak, the Geneva hosting provider, told its customers by e-mail on 2026-12-04 that its security systems detected an unauthorised download from the storage space holding the daily copies of web-hosting databases, and Fuites Infos reports the e-mail lists for each customer the databases whose copies were potentially downloaded. Infomaniak's status entry of 2026-12-05 says fewer than 0.2 % of all its customers are potentially affected, that it replaced the security keys concerned and fixed the flaw behind the download, and that customers who did not receive the e-mail are not concerned, and no source names an access vector, an actor, the access period or a Swiss public body among the affected."
+    tags: [date, scope, fix]
+    fetch: cache
+    passages:
+      - "https://fuitesinfos.fr/article/2026-12-04-infomaniak :: …://fuitesinfos.fr/uploads/articles/2026-12-04-infomaniak-og.png?v=1796437606 pagetype: article date_published: \"2026-12-05\" # JSON-LD datePublished fetched: \"2026-12-06\" --- Les sites hébergés chez Infomaniak sont concernés par un incident de sécurité touchant les copies de sauvegarde de leurs bases de données. Le 4 décembre 2026, l'hébergeur genevois a info…"
+      - "https://www.dpo-partage.fr/infomaniak-sauvegardes-bases-de-donnees-telechargees-clients-hebergement-web/ :: …bp), dont la partie visible s’arrête avant la liste des bases. Fuites Infos, [article du 5 décembre 2026](https://fuitesinfos.fr/article/2026-12-04-infomaniak) sur l’incident. Infomaniak, [page d’état publique](https://infomaniakstatus.com/fr/), historique des 60 derniers jours consulté le 5 décembre 2026. Infomaniak, [blog d’actualités](https://news.infoman…"
+  - claim_id: 0a12f24c1d
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "body"
+    kind: cited
+    text: "Infomaniak Network SA, a hosting provider in Geneva, told its customers by e-mail on 2026-12-04 that its security systems detected an unauthorised download from the protected storage space that holds the daily copies of web-hosting databases (translated from French) ("
+    urls: ["https://fuitesinfos.fr/article/2026-12-04-infomaniak"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://fuitesinfos.fr/article/2026-12-04-infomaniak :: …://fuitesinfos.fr/uploads/articles/2026-12-04-infomaniak-og.png?v=1796437606 pagetype: article date_published: \"2026-12-05\" # JSON-LD datePublished fetched: \"2026-12-06\" --- Les sites hébergés chez Infomaniak sont concernés par un incident de sécurité touchant les copies de sauvegarde de leurs bases de données. Le 4 décembre 2026, l'hébergeur genevois a info…"
+  - claim_id: 79faed7b4c
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "body"
+    kind: cited
+    text: "Its status entry of 2026-12-05 says the download covered part of the database backup copies of customers' websites, that fewer than 0.2 % of all its customers are potentially affected, and that it blocked access at once, replaced the security keys concerned, strengthened backup protection, identified and fixed the flaw behind the download and involved external specialists (translated from French) ("
+    urls: ["https://infomaniakstatus.com/fr/l1jPWM4PEW"]
+    tags: [date, scope, fix]
+    fetch: cache
+    passages:
+      - "https://infomaniakstatus.com/fr/l1jPWM4PEW :: …copies de sauvegarde des bases de données de sites web de clients. Moins de 0,2 % de l'ensemble de nos clients sont potentiellement concernés. Nous avons immédiatement bloqué l'accès, remplacé les clés de sécurité concernées et renforcé la protection des sauvegardes. La faille à l'origine de ce téléchargement a été identifiée et corrigée. Les clients concern…"
+  - claim_id: 7c24042e5f
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "body"
+    kind: cited
+    text: "Infomaniak says a customer who did not receive its 2026-12-04 e-mail is not concerned, and the e-mail names the databases per customer (translated from French) ("
+    urls: ["https://infomaniakstatus.com/fr/l1jPWM4PEW", "https://fuitesinfos.fr/article/2026-12-04-infomaniak"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://fuitesinfos.fr/article/2026-12-04-infomaniak :: …://fuitesinfos.fr/uploads/articles/2026-12-04-infomaniak-og.png?v=1796437606 pagetype: article date_published: \"2026-12-05\" # JSON-LD datePublished fetched: \"2026-12-06\" --- Les sites hébergés chez Infomaniak sont concernés par un incident de sécurité touchant les copies de sauvegarde de leurs bases de données. Le 4 décembre 2026, l'hébergeur genevois a info…"
+  - claim_id: b2ce201872
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "body"
+    kind: cited
+    text: "DPO Partage notes that a site built by an agency or web provider may not sit in the organisation's own hosting account, so the e-mail may have reached that provider or an unread technical mailbox, and advises asking the agency, the IT service and the account holder and searching spam folders for it (translated from French) ("
+    urls: ["https://www.dpo-partage.fr/infomaniak-sauvegardes-bases-de-donnees-telechargees-clients-hebergement-web/"]
+    tags: [modality]
+    fetch: cache
+  - claim_id: eb0067530c
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "Infomaniak's own status entry of 2026-12-05 10:00 now gives a scope: fewer than 0.2 % of all its customers are potentially affected, it replaced the security keys concerned, strengthened backup protection and identified and fixed the flaw behind the download, and a customer who did not receive its e-mail of 4 December is not concerned (translated from French) ("
+    urls: ["https://infomaniakstatus.com/fr/l1jPWM4PEW"]
+    tags: [date, scope, fix]
+    fetch: cache
+  - claim_id: 0870b37431
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "The entry names no access vector, actor, access period or data categories and gives no absolute customer count ("
+    urls: ["https://infomaniakstatus.com/fr/l1jPWM4PEW"]
+    fetch: cache
+  - claim_id: e6d3357752
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "section 2026-12-06T04:19:02Z"
+    kind: cited
+    text: "DPO Partage points out that an organisation whose site an agency built may not hold the hosting account, so the e-mail may have reached the agency or an unread technical mailbox; its first step is to ask the agency, the IT service and the account holder and to look for the 4 December security e-mail, spam folders included (translated from French) ("
+    urls: ["https://www.dpo-partage.fr/infomaniak-sauvegardes-bases-de-donnees-telechargees-clients-hebergement-web/"]
+    tags: [date, modality]
+    fetch: cache
+  - claim_id: 5bdcaa9f1f
+    entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+    surface: "record 2026-12-06T04:19:02Z"
+    kind: record-summary
+    text: "Infomaniak's own status entry of 2026-12-05 says fewer than 0.2 % of all its customers are potentially affected by the download of hosted-site database backups, that it replaced the security keys concerned and fixed the flaw behind it, and that a customer without its e-mail of 4 December is not concerned. It names no vector, actor or access period."
+    tags: [date, scope, fix]
+    fetch: cache
+    passages:
+      - "https://fuitesinfos.fr/article/2026-12-04-infomaniak :: …://fuitesinfos.fr/uploads/articles/2026-12-04-infomaniak-og.png?v=1796437606 pagetype: article date_published: \"2026-12-05\" # JSON-LD datePublished fetched: \"2026-12-06\" --- Les sites hébergés chez Infomaniak sont concernés par un incident de sécurité touchant les copies de sauvegarde de leurs bases de données. Le 4 décembre 2026, l'hébergeur genevois a info…"
+      - "https://www.dpo-partage.fr/infomaniak-sauvegardes-bases-de-donnees-telechargees-clients-hebergement-web/ :: …12/infomaniak-logo-officiel.png pagetype: article date_published: \"2026-12-05\" # JSON-LD datePublished date_modified: \"2026-12-05\" # JSON-LD dateModified fetched: \"2026-12-06\" --- Infomaniak, hébergeur suisse, a informé ses clients le 4 décembre 2026 qu’un téléchargement non autorisé avait eu lieu sur l’espace de stockage des copies de sauvegarde des bases d…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body
+  "https://github.com/RemoteToHome-io/gl-security-incident-2026": {fetch: cache, body: work/2026-12-06T0355Z-intel/quote-bodies/6e051aa9bd341bd7.extract.txt, other: [work/2026-12-06T0355Z-intel/quote-bodies/6e051aa9bd341bd7.html.txt], claims: [7033ae4677, 9110bac2b5, 0b1a3372fb, 244fc4f8ee]}
+  "https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04": {fetch: cache, body: work/2026-12-06T0355Z-intel/quote-bodies/1d1ae66077751319.extract.txt, other: [work/2026-12-06T0355Z-intel/quote-bodies/1d1ae66077751319.html.txt], claims: [98dc71379b, 585e51587f, ee4de313e0], also: [61559f9ef5]}
+  "https://www.bleepingcomputer.com/news/security/glinet-admits-using-reverse-shells-on-routers-during-breach-response/": {fetch: cache, body: work/2026-12-06T0355Z-intel/quote-bodies/3a40f2d15c4d6348.extract.txt, other: [work/2026-12-06T0355Z-intel/quote-bodies/3a40f2d15c4d6348.html.txt], claims: [e7a8953d17, e2258c15fa, cdc82a1f91], also: [d41eff85be, 084e26911c]}
+  "https://fuitesinfos.fr/article/2026-12-04-infomaniak": {fetch: cache, body: work/2026-12-06T0355Z-intel/quote-bodies/79d49c9bb91feefe.extract.txt, other: [work/2026-12-06T0355Z-intel/quote-bodies/79d49c9bb91feefe.html.txt], claims: [0a12f24c1d, 7c24042e5f], also: [62ffc10023, 8cde564886, 8cd50ad533, 5bdcaa9f1f]}
+  "https://infomaniakstatus.com/fr/l1jPWM4PEW": {fetch: cache, body: work/2026-12-06T0355Z-intel/quote-bodies/61c5cd177f3137df.extract.txt, other: [work/2026-12-06T0355Z-intel/quote-bodies/61c5cd177f3137df.html.txt], claims: [79faed7b4c, 7c24042e5f, eb0067530c, 0870b37431]}
+  "https://www.dpo-partage.fr/infomaniak-sauvegardes-bases-de-donnees-telechargees-clients-hebergement-web/": {fetch: cache, body: work/2026-12-06T0355Z-intel/quote-bodies/017553cb636ddb06.extract.txt, other: [work/2026-12-06T0355Z-intel/quote-bodies/017553cb636ddb06.html.txt], claims: [b2ce201872, e6d3357752]}
