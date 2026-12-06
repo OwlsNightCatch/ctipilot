@@ -43,7 +43,7 @@ The site deploys automatically on every push to `main` that touches the content 
 - **Topbar search** across day pages, entries, entities (every type) and sources — press `/` anywhere. CVE ids match as a single token.
 - **Verification badges.** Single-source entries carry their `verification` value (`single-source`, `single-source-national-cert`, `single-source-victim`, `contradicted`) as reader-visible badges, auditable across the site.
 - **Operations dashboard** at `/ops/` — recent runs from `runs/**` frontmatter: per-run gap/window, entries published, sub-agent allocation, fetch failures, verification iterations + residuals, prompt version.
-- **Trends dashboard** at [`/trends/`](https://ctipilot.ch/trends/) — weekly-bucketed cohort sparklines (ransomware, actively-exploited vulnerabilities, public-sector, supply-chain, AI-abuse, Switzerland+Europe, nation-state) computed from entry metadata.
+- **Trends dashboard** at [`/trends/`](https://ctipilot.ch/trends/) — weekly-bucketed cohort sparklines (ransomware, actively-exploited vulnerabilities, public-sector, supply-chain, AI-abuse, Switzerland+Europe, nation-state) computed from entry metadata, each cohort linking to its tag, region or sector listing (`/tags/<t>/`, `/regions/<r>/`, `/sectors/<s>/`).
 - **Print stylesheet** — `Cmd/Ctrl+P` produces a clean, link-annotated PDF for handover.
 - **Light / dark / system theme toggle**, persisted per device.
 - **Privacy-by-design analytics** — Umami Cloud (no cookies, no fingerprinting), aggregate counts only; `analytics.provider: "none"` in `config/branding.yaml` turns it off entirely. See [`docs/analytics.md`](docs/analytics.md).

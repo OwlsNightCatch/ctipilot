@@ -80,6 +80,28 @@ def test_security_scoped_source_with_no_security_terms_stays_irrelevant():
     assert _assess_record(_QUIET_NEWS, rec)["content_verdict"] == "irrelevant"
 
 
+def test_a_titles_only_vendor_feed_is_judged_by_its_own_page():
+    """CrowdStrike's feed: product titles, while its category page carries the research."""
+    rec = dict(_RECORD, fetch_method="rss", url="https://www.vendor.example/blog/research/",
+               rss_url="https://www.vendor.example/blog/feed/")
+    real = sh._run_fetch
+    sh._run_fetch = lambda argv, timeout: (
+        "# Research\nEspionage campaign exploits a zero-day; ransomware threat actors")
+    try:
+        got = _assess_record(_QUIET_NEWS, rec)
+    finally:
+        sh._run_fetch = real
+    assert got["content_verdict"] == "relevant", got
+    assert "espionage" in got["content_terms"], got
+    # a feed on another host never borrows the page's verdict
+    rec_other = dict(rec, rss_url="https://feeds.elsewhere.example/feed/")
+    sh._run_fetch = lambda argv, timeout: "Espionage campaign exploits a zero-day; ransomware"
+    try:
+        assert _assess_record(_QUIET_NEWS, rec_other)["content_verdict"] == "irrelevant"
+    finally:
+        sh._run_fetch = real
+
+
 def test_latvian_security_news_is_relevant():
     """CERT.LV's news stream is Latvian: its own vocabulary must count."""
     body = "\n".join(
@@ -181,6 +203,11 @@ def test_direct_refusal_status_is_a_wall_but_a_404_is_not():
         assert not sh._direct_refused("https://x.example/", timeout=1.0)
         sh.subprocess.run = fake("urllib.error.URLError: <urlopen error [Errno 104] Connection reset by peer>")
         assert sh._direct_refused("https://x.example/", timeout=1.0)
+        sh.subprocess.run = fake("fetch_source: TimeoutError reading https://x.example/: "
+                                 "The read operation timed out")
+        assert sh._direct_refused("https://x.example/", timeout=1.0)
+        sh.subprocess.run = fake("urllib.error.URLError: <urlopen error timed out>")
+        assert not sh._direct_refused("https://x.example/", timeout=1.0)
         sh.subprocess.run = fake("socket.timeout: timed out")
         assert not sh._direct_refused("https://x.example/", timeout=1.0)
     finally:

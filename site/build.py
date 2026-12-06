@@ -10444,16 +10444,29 @@ def _source_prefix_index(sources_raw: dict[str, Any]) -> list[tuple[str, str, st
 def _resolve_source_id(prefixes: list[tuple[str, str, str]],
                        host: str, prefix: str) -> str | None:
     """The source a cited URL belongs to: the longest source URL prefix it
-    starts with, else a source on its host (a subdomain counts, and on a
+    starts with, else the source on its host (a subdomain counts, and on a
     shared host such as github.com only the same account does, see
-    content_model.cites_source)."""
+    content_model.cites_source) that shares the most leading path segments
+    with it, the same host before a parent domain. cisa.gov carries four
+    sources, and an alert under /news-events/ belongs to the advisories
+    record, not to the KEV catalogue's longer URL."""
     for pfx, _h, sid in prefixes:
         if pfx and prefix.startswith(pfx):
             return sid
+    lsegs = (prefix or "").split("/")[1:]
+    best, best_key = None, None
     for pfx, h, sid in prefixes:
-        if h and content_model.cites_source(prefix or host, pfx or h):
-            return sid
-    return None
+        if not h or not content_model.cites_source(prefix or host, pfx or h):
+            continue
+        shared = 0
+        for a, b in zip(lsegs, (pfx or "").split("/")[1:]):
+            if not a or a != b:
+                break
+            shared += 1
+        key = (host == h, shared)
+        if best_key is None or key > best_key:
+            best, best_key = sid, key
+    return best
 
 
 def _entry_link_records(entry: dict[str, Any]) -> list[dict[str, str]]:

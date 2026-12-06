@@ -1397,6 +1397,14 @@ _gh_prefixes = build._source_prefix_index({"sources": [
 assert_true("a shared host falls back only on the same owner",
             build._resolve_source_id(_gh_prefixes, "github.com", "github.com/acme/other/")
             == "gh-research")
+_cisa_prefixes = build._source_prefix_index({"sources": [
+    {"id": "kev", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"},
+    {"id": "advisories", "url": "https://www.cisa.gov/news-events/cybersecurity-advisories"},
+    {"id": "news", "url": "https://www.cisa.gov/news-events/news"}]})
+assert_true("a host fallback picks the source sharing the most path",
+            build._resolve_source_id(_cisa_prefixes, "cisa.gov",
+                                     "cisa.gov/news-events/alerts/2026/12/01/")
+            in ("advisories", "news"))
 assert_true("another owner's repository on a shared host is no citation of the source",
             build._resolve_source_id(_gh_prefixes, "github.com", "github.com/php/php-src/") is None)
 

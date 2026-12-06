@@ -572,8 +572,8 @@ def _blocked_handled(fetch_method: str, source_id: str, verdict: str,
 def _direct_refused(url: str, *, timeout: float) -> bool:
     """True when the bridge's direct transport is refused with a wall status
     (401/403/429/451) on `url`, or reset at the TCP layer. Reads the bridge's own
-    stderr, the only place the upstream status is reported; a 404/410, a timeout or
-    any other failure is not a wall."""
+    stderr, the only place the upstream status is reported; a 404/410, a connect
+    timeout or any other failure is not a wall."""
     try:
         proc = subprocess.run([sys.executable, str(FETCH_SOURCE), "url", url, "--direct"],
                               capture_output=True, text=True, timeout=timeout)
@@ -588,7 +588,12 @@ def _direct_refused(url: str, *, timeout: float) -> bool:
     # feed reset the container's connection while WebFetch read it) is the same
     # wall at the transport layer: only a webfetch record is judged by this
     # function, and its reader runs outside the container.
-    return re.search(r"Connection reset by peer|RemoteDisconnected", err) is not None
+    # A read timeout after the connect succeeded is the same wall again: the
+    # host accepts the TLS handshake and then stalls the container's request
+    # (trellix.com since 2026-12-03, while the reader and WebFetch read it). A
+    # connect timeout or a refused connection is not: a dead host fails there.
+    return re.search(r"Connection reset by peer|RemoteDisconnected|The read operation timed out",
+                     err) is not None
 
 
 def _webfetch_reach_wall(fetch_method: str, cls: str, action: str) -> bool:
@@ -792,6 +797,31 @@ def _content_fetch(s: dict[str, Any], *, timeout: float) -> tuple[str, str, str,
     return transport, text, raw, []
 
 
+def _page_backs_feed(s: dict[str, Any], transport: str, min_terms: int,
+                     timeout: float, terms: list[str]) -> bool:
+    """A titles-only feed carries too few words to judge: a security vendor's
+    all-topics blog feed (CrowdStrike's: fifteen product and event titles, one
+    security term) read as `irrelevant` on every sweep while the record's own
+    category page listed its espionage and exploitation research. When the
+    feed and the record's page are on the same publisher host, the page's
+    vocabulary decides relevance (`terms` gains it). A feed on another host
+    never borrows the page's verdict: a wrong feed URL stays flagged."""
+    url = str(s.get("url") or "")
+    feed = str(s.get("rss_url") or "")
+    if transport != "feed" or not url or not feed or url == feed:
+        return False
+    host = lambda u: urllib.parse.urlparse(u).hostname or ""  # noqa: E731
+    if host(feed).removeprefix("www.") != host(url).removeprefix("www."):
+        return False
+    page = _run_fetch(["extract", url], timeout)
+    body = (page.split("\n---\n", 1)[-1] if page.lstrip().startswith(("---", "#")) else page).lower()
+    page_terms = sorted({t for t in _SECURITY_TERMS if t in body})
+    if len(page_terms) >= min_terms or re.search(r"\bcve-\d{4}-\d{4,}\b", body):
+        terms[:] = sorted(set(terms) | set(page_terms))
+        return True
+    return False
+
+
 _QUERY_RECIPES = {"sec-edgar", "osv", "enisa-euvd"}  # enisa-euvd: a vendor quiet for a week (v4.64)
 _QUERY_SOURCE_IDS = {"sec-disclosures-edgar"}
 
@@ -889,7 +919,8 @@ def _content_assess(s: dict[str, Any], *, timeout: float, now: datetime) -> dict
         # a challenge page however large the raw HTML (developer.joomla.org's
         # reload interstitial is 7.7 KB of inline CSS and script).
         verdict = "shell"
-    elif len(terms) < min_terms and not has_cve:
+    elif (len(terms) < min_terms and not has_cve
+          and not _page_backs_feed(s, transport, min_terms, timeout, terms)):
         verdict = "irrelevant"
     elif age is not None and age > limit:
         verdict = "stale"
@@ -1227,7 +1258,9 @@ def main() -> int:
             # container on every path, the reader pool out of credit). A bare
             # 401/403/429/451 from the direct transport is the same wall the
             # agent-side WebFetch goes around; a 404 or a parked page is not.
-            walled = _direct_refused(url, timeout=max(args.timeout, 30.0))
+            # fetch_source's own read timeout is 30 s, so the budget leaves it room
+            # to report the stall instead of being killed first
+            walled = _direct_refused(url, timeout=max(args.timeout, 30.0) + 20.0)
         if fetch_method == "webfetch" and verdict in ("unreadable", "shell") and walled:
             # v4.18 (operator directive 2026-09-30): the record's working reader is
             # the agent-side WebFetch tool, which runs outside this container and so
