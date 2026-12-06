@@ -66,6 +66,8 @@ The first row matches the shipped scope (1,172 claims, 47 non-ok). The cheapest 
 
 **Reading `cti-run.md` whole at the start.** The intel main reads the prompt in three reads (about 148K characters) and carries it through about 49 calls, about 3.2M cache-read tokens or about 0.32 USD at 0.10 USD per million. Reading Phases 4 to 7 only when the fire reaches them would save carrying them through the 15 to 20 calls before composition, about 0.10 to 0.15 USD a fire, against the risk of a fire acting on rules it has not read yet. Rejected.
 
+**Historical rationale in the agent definitions.** Each research or verifier call re-reads its definition (a prefix of about 27K tokens). The sentences that only record history (a past fire's call counts, a dated example) come to about 1,700 of 56,600 characters in `cti-research.md` and 1,300 of 46,800 in `cti-verification.md`, about 400 tokens each. Not worth a prompt edit.
+
 **`CLAUDE.md` in the main agent's prefix.** About 42K characters, about 10.6K tokens, read on every main call: about 0.05 USD a fire for the Sonnet main. Sub-agents start without it since v4.43. Not worth trimming.
 
 **Thinking.** About half of every agent's output is thinking. The operator decided the reasoning effort stays as it is (`.claude/memory/operator-directive-2026-12-03-effort.md`).
