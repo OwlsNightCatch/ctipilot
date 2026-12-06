@@ -246,6 +246,30 @@ def completes(url: str, text: str, prior: dict) -> bool:
     return bool(_GHSA_URL.match(url)) and GH_RECORD in text and not has_record(url, prior)
 
 
+# v4.87: a read through the reader carries this constant line, so a snapshot
+# and a fresh read that disagree on it were taken through different
+# transports. The 2026-12-06 dry run showed a Danfoss advisory read by
+# `extract` at the audit and by the reader at night as +298 added lines, all
+# cookie banner and navigation around an unchanged advisory.
+READER_LINE = "Markdown Content:"
+_MD_LINK = re.compile(r"!?\[[^\]]*\]\([^)]*\)")
+
+
+def transport_switched(prior: dict, text: str) -> bool:
+    old = set((prior.get("lines") or "").split())
+    was = line_hash(READER_LINE) in old
+    now = READER_LINE in normalise(text, int(prior.get("norm") or 1))
+    return was != now
+
+
+def nav_line(line: str) -> bool:
+    """A line of links and little else: a link grid, a menu row, a footer.
+    Two links or more and under twenty letters outside them."""
+    if len(_MD_LINK.findall(line)) < 2:
+        return False
+    return sum(ch.isalpha() for ch in _MD_LINK.sub(" ", line)) < 20
+
+
 def diff(prior: dict, text: str) -> dict:
     """Added lines (not in the prior snapshot's hash set) and the removed
     count. A capped prior only vouches for its first MAX_LINES hashes."""
@@ -518,7 +542,15 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
             unchanged += 1
             unchanged_victim += url in victim
             continue
-        if d["overlap"] < RERENDER_OVERLAP and len((old.get("lines") or "").split()) >= RERENDER_MIN_LINES:
+        if url in victim and all(nav_line(x) for x in d["added"]) and d["removed"] <= len(d["added"]):
+            # v4.87: a victim's own page (a vendor download page, a newsroom)
+            # whose link grid or footer moved: no statement changed (2026-12-06
+            # dry run: softwareok.com +3/-3, a rotating program list).
+            unchanged += 1
+            unchanged_victim += 1
+            continue
+        if transport_switched(old, text) or (
+                d["overlap"] < RERENDER_OVERLAP and len((old.get("lines") or "").split()) >= RERENDER_MIN_LINES):
             # Almost no line survives: a different reader or a new page layout,
             # not a revision (2026-12-02: a Quest KB page through the reader,
             # +314/-314). Re-seeded, listed once, no lines shown.

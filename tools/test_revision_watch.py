@@ -136,6 +136,44 @@ def test_victim_channels_of_incident_entries_are_watched_and_rendered_for_s4():
     assert rw.render({"changed": [], "pages": 1}, victim=True) == "", "no incident pages, no S4 section"
 
 
+def test_a_switch_to_or_from_the_reader_is_a_re_rendering():
+    _store()
+    _check("2026-12-01T0400Z-intel", BASE)
+    reader = ("Title: SA-2026-01\n\nURL Source: " + ADV + "\n\nMarkdown Content:\n" + BASE
+              + "\n" + "\n".join(f"- Name: cookie_{i}" for i in range(60)))
+    doc = _check("2026-12-02T0400Z-intel", reader)
+    assert not doc["changed"] and [r["url"] for r in doc["rerendered"]] == [ADV], doc
+    # and back to `extract`: the reader snapshot meets a plain read
+    doc = _check("2026-12-03T0400Z-intel", BASE + "\nFixed in 5.4.2 as well.")
+    assert not doc["changed"] and [r["url"] for r in doc["rerendered"]] == [ADV], doc
+    # the same transport twice still reports a real revision
+    doc = _check("2026-12-04T0400Z-intel", BASE + "\nFixed in 5.4.2 as well.\nExploitation observed.")
+    assert len(doc["changed"]) == 1, doc
+
+
+def test_a_victim_pages_moving_link_grid_is_no_revision():
+    assert rw.nav_line("| [WinScan2PDF](https://x.example/a) | [WinPing](https://x.example/b) |")
+    assert rw.nav_line("**\u00a9 2026 by Nenad Hrg: [x.de](https://x.de/) \u2022 [x.com](https://x.com/)**")
+    assert not rw.nav_line("Update 2 December: customer passwords were reset, see [notice](https://x.example/n).")
+    assert not rw.nav_line("Fixed in [5.4.1](https://x.example/r) and [5.3.9](https://x.example/s) for all customers")
+    root = _store()
+    d = root / "entries" / "2026-11-30"
+    d.mkdir(parents=True, exist_ok=True)
+    status = "https://hosterstatus.example/fr/incident-42"
+    (d / "hoster-breach.md").write_text(
+        "---\ntitle: Hoster breach\nkind: incident\npriority: medium\n"
+        "discovered_at: 2026-11-30T04:00:00Z\nupdated_at: 2026-11-30T04:00:00Z\n"
+        "run_id: 2026-11-30T0400Z-intel\nentities:\n  - incident:hoster-webhosting-backup-download-2026-11\n"
+        f"sources:\n  - url: {status}\n    role: primary\n---\n\nBody.\n", encoding="utf-8")
+    page = BASE.replace("SA-2026-01", "Incident 42")
+    grid = lambda a, b: f"| [{a}](https://h.example/{a}) | [{b}](https://h.example/{b}) |"
+    _check("2026-12-01T0400Z-intel", page + "\n" + grid("Alpha", "Beta"))
+    doc = _check("2026-12-02T0400Z-intel", page + "\n" + grid("Gamma", "Delta"))
+    assert not [c for c in doc["changed"] if c["victim"]], doc["changed"]
+    doc = _check("2026-12-03T0400Z-intel", page + "\n" + grid("Gamma", "Delta") + "\nService restored on 3 December.")
+    assert [c["url"] for c in doc["changed"] if c["victim"]] == [status], doc["changed"]
+
+
 def test_in_place_advisories_beyond_the_living_pattern_are_watched():
     for u in ("https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-1",
               "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0512",
