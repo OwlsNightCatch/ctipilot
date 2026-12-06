@@ -1472,6 +1472,13 @@ assert_not_in("a merged record offers no Watch button", "data-watch-key",
                                        prefix="../../", canonical="https://x.example/entities/actor%3Aunc9999/"))
 assert_in("entity page renders the defender takeaway",
           "The edge appliance is the entry point", _unc_main)
+assert_in("an entity page with entries is indexable",
+          '<meta name="robots" content="index, follow', _unc_page)
+assert_in("a record no entry is about or names stays out of search indexes",
+          '<meta name="robots" content="noindex, follow" />',
+          build.render_entity_page(_cm["CVE-2017-11882"] | {"appearances": []}, matching_entries=[],
+                                   registry={}, site_url="https://x.example/", cachebust="t",
+                                   prefix="../../", canonical="https://x.example/entities/CVE-2017-11882/"))
 assert_in("the mention row is tagged", "e-tag--mention", _unc_main)
 assert_true("insights render before the story timeline",
             _unc_main.find("Defender insights") < _unc_main.find("Story timeline"))

@@ -12065,6 +12065,10 @@ def render_entity_page(
         cachebust=cachebust,
         home_relative_prefix=prefix,
         seo={
+            # A record no entry is about or names (a CVE on file from a
+            # retired entry, a registry key whose entries were folded) keeps
+            # its page for inbound links but stays out of search indexes.
+            **({} if entity.get("appearances") else {"robots": "noindex, follow"}),
             "breadcrumb": [
                 (SITE_NAME, site_url),
                 ("Entities", site_url + "entities/"),
@@ -13938,6 +13942,7 @@ def main() -> int:
                 prod_aliases=prod_aliases,
             ),
             lastmod=(ent.get("last_covered") or "")[:10],
+            index=bool(ent.get("appearances")),
         )
         # Evidence-bound ATT&CK Navigator layer for every mapped entity —
         # sits next to the page (…/attack-layer.json) so the page's
