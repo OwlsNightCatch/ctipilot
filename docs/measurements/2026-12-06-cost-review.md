@@ -12,6 +12,8 @@ Measured 2026-12-06 from each fire's `work/<run-id>/usage.json` (`tools/session_
 
 A quiet window costs about 12 to 13 USD. A busy one costs about 34 USD, and the difference is almost all verification and the main agent's fix work between passes.
 
+The one research outlier is S1 on 12-05: 6.99 USD over 195 calls, against 3.37 USD on 12-04, a fire with the same output (3 new, 4 updated). It compacted twice mid-sweep, read its 58K-character slice six times across its three context generations (about 4.7M of its 33.0M cache reads) and rebuilt its ledger by scanning its own transcript (one 29K-character result carried through 71 calls). v4.67 has research agents append a progress line per record as they go, so a compaction resumes from disk instead of from the transcript. The 12-06 S1 did not compact and cost 2.11 USD.
+
 ## Before and after, per agent
 
 The cleanest baseline is the 2026-12-02 16:11Z fire on v4.40, the last fire measured before the call-economy work (v4.43 onward). Its numbers come from the session transcript (`2026-12-02-context-anatomy.md`), the later ones from each fire's `usage.json`. Cache reads are the measured quantity that tracks cost most closely, because every call re-reads its agent's context. The 12-03 figure is the billed one (its `usage.json` estimate reads 39.2M).
