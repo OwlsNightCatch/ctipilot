@@ -3,7 +3,8 @@
 
     python3 tools/test_prompt_commands.py [-v]
 
-The master prompts, the agent definitions and CLAUDE.md tell agents to run
+The master prompts, the research missions, the agent definitions, CLAUDE.md and
+the operator runbook (docs/operating.md) tell agents and the operator to run
 about a hundred `python3 tools/<tool>.py …` commands. A renamed flag, a
 dropped subcommand or a new required argument turns one of them into a
 failed turn in an unattended fire, and nothing used to check them. This test
@@ -29,7 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ["prompts/cti-run.md", "prompts/quality-audit.md", "prompts/verification.md",
            "prompts/check-run-fixes.md", "prompts/entry-template.md",
-           ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md", "CLAUDE.md"]
+           ".claude/agents/cti-research.md", ".claude/agents/cti-verification.md", "CLAUDE.md",
+           "prompts/research-missions.md", "docs/operating.md"]
 
 # A command runs to the end of its code span or line, or to a shell operator.
 # `\|` is the escaped alternation of a Markdown table cell, not a pipe.
