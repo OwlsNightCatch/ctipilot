@@ -29,6 +29,7 @@
     wireKeyboardShortcuts();
     wireAiBar();
     wireCopyLink();
+    wireBackLink();
     wireWatch();
     wireHuntFilter();
     wireFindingFilters();
@@ -37,6 +38,22 @@
     wireTableOverflow();
     foldOnPhone();
     await Promise.all([wireGlobalSearch(), wireGithubBadge(), wireListFilters()]);
+  }
+
+  // ── entry back link ────────────────────────────────────────────────
+  // The server links an entry back to its discovery day. A reader who came
+  // from the live brief (an update floats an old entry into it) goes back
+  // there instead, to the place they left (site review 2026-12-06).
+  function wireBackLink() {
+    var back = document.querySelector('[data-back-link]');
+    if (!back || !document.referrer) return;
+    var ref;
+    try { ref = new URL(document.referrer); } catch (_) { return; }
+    if (ref.origin !== location.origin) return;
+    var root = new URL(sitePrefix() || './', location.href).pathname;
+    if (ref.pathname !== root && ref.pathname !== root + 'live/') return;
+    back.href = document.referrer;
+    back.textContent = '\u2190 Back to the live brief';
   }
 
   // ── topbar dropdown menus (More + display/accessibility) ───────────
@@ -437,10 +454,17 @@
     if (toggle && bar) {
       if (!bar.id) bar.id = 'filterbar';
       toggle.setAttribute('aria-controls', bar.id);
-      toggle.addEventListener('click', function () {
-        var isOpen = bar.classList.toggle('open');
+      var setOpen = function (isOpen) {
+        bar.classList.toggle('open', isOpen);
         toggle.classList.toggle('active', isOpen);
         toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      };
+      toggle.addEventListener('click', function () { setOpen(!bar.classList.contains('open')); });
+      // Esc closes an open panel and hands focus back to its toggle.
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape' || !bar.classList.contains('open')) return;
+        setOpen(false);
+        toggle.focus();
       });
     }
     chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });

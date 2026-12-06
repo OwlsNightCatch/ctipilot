@@ -84,6 +84,20 @@
     var defaultHours = cfg.default_hours || 24;
     var hours = defaultHours;
 
+    // A brief whose newest run is older than stale_hours is not live: the
+    // badge says how old it is, and the windows still count back from it.
+    var ageH = (Date.now() - refTs.getTime()) / 3600000;
+    if (cfg.stale_hours && ageH > cfg.stale_hours) {
+      var badge = document.querySelector('.briefstat .streaming');
+      if (badge) {
+        badge.textContent = 'NO NEW RUN FOR ' + Math.floor(ageH) + ' H';
+        badge.classList.add('is-stale');
+        badge.title = 'The windows count back from the newest run, ' + stamp(refTs) + '.';
+      }
+      var dot = document.querySelector('.briefstat .livedot');
+      if (dot) dot.classList.add('is-stale');
+    }
+
     // The reference time the reader saw before the newest content arrived.
     var SEEN_KEY = 'cti-brief-seen-ref', PREV_KEY = 'cti-brief-prev-ref';
     var lastVisit = null;
@@ -290,11 +304,16 @@
         + '</div></div>';
     }
 
-    function runDivider(label, gap, count, rid) {
-      // Mirrors render_run_divider in site/build.py — the timestamp label
+    function runDivider(label, gap, count, rid, total) {
+      // Mirrors render_run_divider in site/build.py. The timestamp label
       // links to the run's detail page (/runs/<run-id>/) when the run id is
-      // known; identical markup/classes otherwise.
-      var n = count === 0 ? 'quiet window' : count + ' finding' + (count === 1 ? '' : 's');
+      // known, with identical markup and classes otherwise. `total` is the run's
+      // in-window count before the chip filters: a run whose findings the
+      // filters hide is not a quiet window.
+      total = total == null ? count : total;
+      var n = total === 0 ? 'quiet window'
+        : count === total ? count + ' finding' + (count === 1 ? '' : 's')
+        : count + ' of ' + total + ' findings match the filters';
       var g = (gap ? gap + ' · ' : '') + n;
       var cls = count === 0 ? 'tl-run tl-run--quiet' : 'tl-run';
       var lbl = rid
@@ -344,10 +363,18 @@
 
       // Group in-window entries by the run of their latest activity (the
       // publishing run, or the run that made the latest changelog record).
-      var byRun = {};
+      var byRun = {}, byRunAll = {};
       ops.forEach(function (e) {
         var k = e.activity_run_id || e.run_id || '';
         (byRun[k] = byRun[k] || []).push(e);
+      });
+      var nWindow = 0;
+      (data.entries || []).forEach(function (e) {
+        var d = (e.activity_at || e.discovered_at) ? activityDate(e) : null;
+        if (!d || d < since || d > refTs) return;
+        nWindow += 1;
+        var k = e.activity_run_id || e.run_id || '';
+        byRunAll[k] = (byRunAll[k] || 0) + 1;
       });
 
       // EVERY run in the window gets a divider (incl. 0-finding quiet runs),
@@ -377,6 +404,10 @@
           + '. Load older findings to reach further back.</div>';
       } else {
         var prevTs = null;
+        if (activeCount && !ops.length && nWindow) {
+          html += '<div class="section-empty" style="padding:24px 0 8px;">No finding in this window matches the active filters ('
+            + nWindow + ' hidden). Clear the filters or widen the window.</div>';
+        }
         keys.forEach(function (rid) {
           var ts = runTs(rid);
           var gap = '';
@@ -387,7 +418,7 @@
           if (ts.getTime() > 0) prevTs = ts;
           var items = byRun[rid] || [];
           // Only a run with a record (briefbook runs[]) has a page to link.
-          html += runDivider(stamp(ts), gap, items.length, runsById[rid] ? rid : '');
+          html += runDivider(stamp(ts), gap, items.length, runsById[rid] ? rid : '', byRunAll[rid] || 0);
           items.forEach(function (e) { html += runItem(e, rid === firstNonEmpty && !e.activity_is_update); });
         });
       }
@@ -397,10 +428,13 @@
       // (operator directive 2026-09-29: a very short alarm). Mirrors build.py.
       if (alarmEl) {
         var alarmSince = new Date(refTs.getTime() - hours * 3600000);
+        // Keyed on ACTIVITY like the timeline and render_alarm: a correction
+        // never re-floats an entry (operator directive 2026-08-28), so an
+        // alarm row for an entry the feed below does not carry contradicted
+        // the stats line and the Critical chip (site review 2026-12-06).
         var crit = (data.entries || []).filter(function (e) {
           if (e.priority !== 'critical') return false;
-          var t = e.last_changed_at || e.activity_at || e.discovered_at;
-          var d = t ? new Date(t) : null;
+          var d = (e.activity_at || e.discovered_at) ? activityDate(e) : null;
           return d && d >= alarmSince && d <= refTs;
         }).sort(sortKey);
         alarmEl.innerHTML = alarmHtml(crit);

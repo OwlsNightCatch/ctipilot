@@ -1897,9 +1897,10 @@ def _nav_segments_html(pfx: str, active_nav: str) -> str:
     index when no page exists yet); Changes → the store-wide changelog."""
     def seg(nav_key: str, href: str, label: str, live_led: bool = False) -> str:
         active = " active" if active_nav == nav_key else ""
+        cur = ' aria-current="page"' if active_nav == nav_key else ""
         led = '<span class="ld"><i></i></span>' if live_led else ""
         target = (pfx + href) or "./"
-        return f'<a class="seg-btn{active}" href="{target}">{led}{_escape(label)}</a>'
+        return f'<a class="seg-btn{active}" href="{target}"{cur}>{led}{_escape(label)}</a>'
     return (
         seg("live", "", NAV_LIVE_LABEL, live_led=True)
         + seg("daily", LATEST_DAY_REL, NAV_DAILY_LABEL)
@@ -3961,11 +3962,24 @@ def render_filter_toggle() -> str:
     )
 
 
+# The brief's windows count back from its newest run, so a reader between
+# fires still sees the last fire's findings under "last 24 h". Past this many
+# hours without a new run the LIVE badge says how old the brief is instead
+# (brief.js), so a stalled pipeline never reads as live (site review
+# 2026-12-06: a reader two days on saw 45-hour-old findings under LIVE).
+LIVE_STALE_HOURS = 36
+
+
 def render_filter_bar(entries: list[dict[str, Any]]) -> str:
     """The collapsible chip filter bar (Criticality / Kind / Topic /
     Region). Chips carry data-fk / data-fv; brief.js matches them against
     each finding's data-priority / data-kind / data-tags / data-regions."""
     kinds, tags, regions = _filter_defs(entries)
+    # Every priority and every kind gets a chip, not only those of the
+    # default window: the reader widens the window client-side, and a
+    # routine incident or a research note had no chip to select it
+    # (site review 2026-12-06). The window's own kinds lead.
+    kinds = kinds + [k for k in content_model.ACTIVE_KINDS if k not in kinds]
 
     def grp(label: str, fk: str, items: list[str], cap: bool = False) -> str:
         if not items:
@@ -3979,7 +3993,7 @@ def render_filter_bar(entries: list[dict[str, Any]]) -> str:
 
     return (
         '<div class="filterbar inline" data-filterbar><div class="filterbar-in">'
-        + grp("Criticality", "priority", ["critical", "high", "notable"], cap=True)
+        + grp("Criticality", "priority", list(content_model.PRIORITIES), cap=True)
         + grp("Kind", "kind", kinds, cap=True)
         + grp("Topic", "tag", tags[:12])
         + grp("Region", "region", regions, cap=True)
@@ -4070,7 +4084,6 @@ def render_live_brief_page(
     prefix: str,
     canonical: str,
     counts: dict[str, int] | None = None,
-    latest_day: str | None = None,
 ) -> str:
     """/ · the landing page IS the live rolling brief. `window_entries`
     are the entries whose ACTIVITY moment (max(discovered_at, updated_at))
@@ -4111,6 +4124,7 @@ def render_live_brief_page(
         "generated_at": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "reference_ts": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "alarm_days": ALERTS_WINDOW_DAYS,
+        "stale_hours": LIVE_STALE_HOURS,
     }
     data_island = (
         '<script type="application/json" id="brief-config">'
@@ -4153,7 +4167,7 @@ def render_live_brief_page(
         return int(v) if isinstance(v, int) and v > 0 else None
 
     pivots: list[tuple[str, str, int | None, str]] = [
-        ((f"daily/{latest_day}/" if latest_day else "daily/"), "Daily briefs", _fmt_n("days"),
+        ("daily/", "Daily briefs", _fmt_n("days"),
          "The settled record of each UTC day · the archive of every published brief."),
         ("changes/", "Changes", _fmt_n("updates"),
          "Every development, correction and improvement to prior findings, newest first."),
@@ -4198,7 +4212,7 @@ def render_live_brief_page(
   <span class="eyebrow eyebrow--muted">{_escape(HERO_EYEBROW)}</span>
   <h2 class="sitenote-h">{_escape(HERO_TITLE)}</h2>
   <p class="sitenote-p">{_escape(HERO_SUBTITLE)}</p>
-  <p class="sitenote-p sitenote-p--how">Everything verified or updated in the last {DEFAULT_WINDOW_HOURS} hours, held to a constant relevance bar. An update or correction to an earlier finding floats it back to the top under the run that made it. <a href="{prefix}about/">How this works →</a></p>
+  <p class="sitenote-p sitenote-p--how">Everything verified or updated in the last {DEFAULT_WINDOW_HOURS} hours, held to a constant relevance bar. A material update to an earlier finding floats it back to the top under the run that made it. Corrections and improvements change the entry in place and are listed under <a href="{prefix}changes/">Changes</a>. <a href="{prefix}about/">How this works →</a></p>
 </section>"""
 
     def _stat(key: str, v: int, label: str, href: str = "") -> str:
@@ -4461,7 +4475,7 @@ def render_days_index_page(
 <h1 class="vtitle">All daily briefs</h1>
 <p class="vsub">Every published brief, newest first · one page per UTC day. For the rolling window view, read the <a href="{prefix if prefix else './'}">live brief</a>.</p>
 <div class="toolbar" style="margin-top:22px;">
-  <input class="input" id="briefs-q" type="search" placeholder="Filter by date, headline, or CVE…" autocomplete="off" spellcheck="false" data-filter-input="briefs" />
+  <input class="input" id="briefs-q" type="search" aria-label="Filter daily briefs" placeholder="Filter by date, headline, or CVE…" autocomplete="off" spellcheck="false" data-filter-input="briefs" />
 </div>
 {listing}
 """
@@ -5031,7 +5045,7 @@ def render_entry_page(
     sources_html = render_detail_sources(entry)
 
     body = f"""
-<a class="back" href="{_escape(parent_url)}">← Back to {_escape(parent_label)}</a>
+<a class="back" href="{_escape(parent_url)}" data-back-link>← Back to {_escape(parent_label)}</a>
 <div class="entry-layout entry-layout--rail">
 {head_html}
 <div class="entry-main">
@@ -5985,7 +5999,7 @@ def render_cve_list_page(
 {_kb_stats_fold(chart_block)}
 
 <div class="toolbar" style="margin-top:1rem">
-  <input class="input" id="cves-q" type="search" placeholder="Filter by CVE id, title, or brief date…" autocomplete="off" spellcheck="false" data-filter-input="cves" />
+  <input class="input" id="cves-q" type="search" aria-label="Filter CVEs" placeholder="Filter by CVE id, title, or brief date…" autocomplete="off" spellcheck="false" data-filter-input="cves" />
 </div>
 <div class="toolbar" style="margin-top:-0.5rem">
   <button type="button" class="chip active" data-filter-chip="cve-year" data-value="all">All years</button>
@@ -6074,7 +6088,7 @@ def render_topic_list_page(
 {chart_block}
 
 <div class="toolbar" style="margin-top:1rem">
-  <input class="input" id="topics-q" type="search" placeholder="Filter topics…" autocomplete="off" spellcheck="false" data-filter-input="topics" />
+  <input class="input" id="topics-q" type="search" aria-label="Filter topics" placeholder="Filter topics…" autocomplete="off" spellcheck="false" data-filter-input="topics" />
   <button type="button" class="chip active" data-filter-chip="topic-type" data-value="all">All types</button>
   {type_chips}
 </div>
@@ -6270,7 +6284,7 @@ def render_source_list_page(
 {legend_block}
 
 <div class="toolbar" style="margin-top:1rem">
-  <input class="input" id="sources-q" type="search" placeholder="Filter by name, id, notes, URL…" autocomplete="off" spellcheck="false" data-filter-input="sources" />
+  <input class="input" id="sources-q" type="search" aria-label="Filter sources" placeholder="Filter by name, id, notes, URL…" autocomplete="off" spellcheck="false" data-filter-input="sources" />
   <button type="button" class="chip active" data-filter-chip="source-cat" data-value="all">All categories</button>
   {cat_chips}
 </div>
@@ -6619,7 +6633,7 @@ def render_hunt_page(hunts: dict[str, Any], entries_by_id: dict[str, dict[str, A
   ATT&amp;CK layers of the same windows: <a href="{prefix}attack/layer-7d.json" download>7 days</a>,
   <a href="{prefix}attack/layer-30d.json" download>30 days</a></p>
 <div class="toolbar hunt-filter" data-hunt-filter hidden>
-  <input class="input" id="hunt-q" type="search" placeholder="Filter by product, technique, CVE or word…" autocomplete="off" spellcheck="false" data-hunt-q />
+  <input class="input" id="hunt-q" type="search" aria-label="Filter the hunt backlog" placeholder="Filter by product, technique, CVE or word…" autocomplete="off" spellcheck="false" data-hunt-q />
   <button class="fchip" type="button" data-hunt-watched hidden>Watched only</button>
   <span class="muted" data-hunt-count aria-live="polite"></span>
 </div>
@@ -10241,6 +10255,7 @@ def render_overview_charts(
     sources_total: set[str] = set()
     related_total = 0
     appearances_total = 0
+    without_entry = 0
     last_30d_count = 0
 
     from datetime import date as _date, timedelta as _td
@@ -10251,6 +10266,8 @@ def render_overview_charts(
         t = e.get("type") or "·"
         by_type[t] = by_type.get(t, 0) + 1
         appearances_total += len(e.get("appearances", []) or [])
+        if not e.get("appearances"):
+            without_entry += 1
         for h in (e.get("source_distribution") or {}).keys():
             sources_total.add(h)
         related_total += len(e.get("related_entities", []) or [])
@@ -10336,8 +10353,9 @@ def render_overview_charts(
                          kind="ok" if last_30d_count else "neutral")
         + _ops_kpi_tile("Distinct sources", str(len(sources_total)),
                          sub="hosts cited at least once")
-        + _ops_kpi_tile("Total appearances", str(appearances_total),
-                         sub="brief-section attributions")
+        + _ops_kpi_tile("Entry mentions", str(appearances_total),
+                         sub=(f"{without_entry} on file with no entry" if without_entry
+                              else "entries naming one, summed"))
         + _ops_kpi_tile("Co-occurrence links", str(related_total),
                          sub="entity ↔ entity in same item")
         + '</div>'
@@ -10602,7 +10620,7 @@ def render_entities_index_page(
 </section>
 
 <div class="toolbar" style="margin-top:1rem">
-  <input class="input" id="entities-q" type="search" placeholder="Filter entities…" autocomplete="off" spellcheck="false" data-filter-input="entities" />
+  <input class="input" id="entities-q" type="search" aria-label="Filter entities" placeholder="Filter entities…" autocomplete="off" spellcheck="false" data-filter-input="entities" />
   <button type="button" class="chip active" data-filter-chip="entity-type" data-value="all">All types</button>
   {type_chips}
 </div>
@@ -11334,9 +11352,18 @@ def render_entity_intel(entity: dict[str, Any], subject_entries: list[dict[str, 
     title = str((entity.get("key") if entity.get("type") == "cve" else entity.get("title"))
                 or entity.get("key") or "")
     action_rows: list[str] = []
-    for e in subject_entries:
+    # Ordered and dated by the entry's last reader-facing change: a
+    # correction can rewrite actions[] without floating the entry, and the
+    # discovery date beside a list sorted by activity read as out of order
+    # (site review 2026-12-06: Zimbra's 2026-08-20 above 2026-11-19).
+    by_change = sorted(subject_entries, key=lambda x: (entry_last_changed_at(x) or "", x["id"]),
+                       reverse=True)
+    for e in by_change:
         url = f"{prefix}{entry_url_path(e)}"
         label = _short_entry_label(e)
+        changed = (entry_last_changed_at(e) or "")[:10] or str(e["date"])
+        stamp_title = (f"first published {e['date']}, last changed {changed}"
+                       if changed != str(e["date"]) else f"published {e['date']}")
         tasks: list[tuple[str, str]] = []
         ia = e.get("immediate_action")
         if isinstance(ia, dict) and (ia.get("action") or ia.get("title")):
@@ -11353,7 +11380,7 @@ def render_entity_intel(entity: dict[str, Any], subject_entries: list[dict[str, 
                 + f"{render_inline(text, repo_links=_entry_repo_links(e, prefix))}</div>"
                 f'<a class="action-ref" href="{_escape(url)}" '
                 f'aria-label="Open finding: {_escape(label)}">'
-                f'<span class="action-ref__tag">{_escape(e["date"])}</span>'
+                f'<span class="action-ref__tag" title="{_escape(stamp_title)}">{_escape(changed)}</span>'
                 f'<span class="action-ref__label">{_escape(label)}</span>'
                 '<span class="action-ref__go" aria-hidden="true">→</span></a>'
                 "</li>"
@@ -11364,7 +11391,7 @@ def render_entity_intel(entity: dict[str, Any], subject_entries: list[dict[str, 
         '<h2 class="section-head">Action items '
         f'<span class="verif-count">({len(action_rows)})</span></h2>'
         '<p class="muted entity-intel__note">Do-now tasks recorded on the entries about '
-        f"{_escape(title)}, newest first. Check the date before acting on an older one.</p>"
+        f"{_escape(title)}, most recently changed first. Each date is the entry's last change: check it before acting on an older one.</p>"
         f'<ul class="action-list">{"".join(action_rows[:action_limit])}</ul>'
         + ('<details class="insight__more">'
            f"<summary>{len(older)} older action item{'s' if len(older) != 1 else ''}</summary>"
@@ -11774,9 +11801,12 @@ def render_entity_page(
 
     # --- Header ----------------------------------------------------------
     # Verification flags are context, not alarms — neutral badge styling.
+    # A flag means at least one referencing entry carries it, so the badge
+    # says so: a bare "single-source" beside a product with 67 sources read
+    # as a verdict on the whole record (site review 2026-12-06).
     flag_badges = "".join(
-        f'<span class="badge" title="Verification status seen on referencing entries">'
-        f'{_escape(VERIFICATION_BADGE_LABEL.get(str(f).lower(), str(f).lower()))}</span>'
+        f'<span class="badge" title="At least one entry about this record carries this verification status">'
+        f'incl. {_escape(VERIFICATION_BADGE_LABEL.get(str(f).lower(), str(f).lower()))} entries</span>'
         for f in (entity.get("flags") or [])
     )
     summary_html = (
@@ -12892,7 +12922,7 @@ def render_graph_page(
 
 <div class="graph-shell panel" data-graph-shell hidden>
   <div class="graph-toolbar">
-    <input id="graph-q" type="search" autocomplete="off" spellcheck="false"
+    <input id="graph-q" type="search" aria-label="Find a starting point in the graph" autocomplete="off" spellcheck="false"
            placeholder="Start here: find an actor / campaign / malware / product / CVE / technique…" />
     <ul class="atk-suggest" data-graph-suggest hidden></ul>
     <div class="graph-toggles" role="group" aria-label="Reach from the starting points">
@@ -13946,7 +13976,7 @@ def main() -> int:
     # ---- Landing page: the live rolling brief at the site root -------------
     # The brief IS the home page — content on the first paint, zero clicks.
     # The store-wide counts feed the knowledge-base pivot band below the
-    # feed; `latest_day` points its Daily tile at the newest completed day.
+    # feed, whose Daily tile opens the archive its count describes.
     day_keys = sorted(day_pages, reverse=True)
     latest_completed = day_keys[0] if day_keys else None
     recent_entries = sorted(
@@ -13954,9 +13984,12 @@ def main() -> int:
     )
     counts = {
         "entries": len(entries),
-        "days": len(days),
+        # The same sets the index pages list: every day page (a day with
+        # only changelog records or a quiet run has one too) and every live
+        # registry record (merged tombstones keep a page but leave the index).
+        "days": len(day_pages),
         "updates": sum(len(visible_updates(e)) for e in entries),
-        "entities": len(entities_list),
+        "entities": sum(1 for x in entities_list if not x.get("merged_into")),
         "cves": len(cves_list),
         "sources": len(sources["sources"]),
         "attack_techniques_covered": len(attack_usage),
@@ -13976,7 +14009,6 @@ def main() -> int:
             prefix="",
             canonical=site_url,
             counts=counts,
-            latest_day=latest_completed,
         ),
         lastmod=ref.strftime("%Y-%m-%d"),
     )

@@ -965,7 +965,8 @@
         return '<li><button type="button" data-seed-pick="' + esc(n.id) + '">' +
           '<span class="e-tag e-tag--' + esc(n.type) + '">' + esc(n.type) + '</span> ' +
           esc(n.label) + (n.title && n.title !== n.label ? ' <span class="muted">' + esc(n.title) + '</span>' : '') +
-          ' <span class="muted mono">×' + n.deg + '</span></button></li>';
+          ' <span class="muted mono" title="' + n.deg + (n.deg === 1 ? ' connection' : ' connections') + ' in the graph">' +
+          n.deg + (n.deg === 1 ? ' link' : ' links') + '</span></button></li>';
       }).join('');
       sug.hidden = hits.length === 0;
     });

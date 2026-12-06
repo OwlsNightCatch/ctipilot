@@ -730,6 +730,9 @@ body.reading .main { padding-top: 2.2rem; }
 .livedot i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: block; }
 .livedot em { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); animation: ctiPing 1.9s ease-out infinite; }
 .streaming { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: var(--ok); }
+.streaming.is-stale { color: var(--warn); }
+.livedot.is-stale i { background: var(--warn); }
+.livedot.is-stale em { display: none; }
 .live-updated { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
 .briefstat .live-updated { margin-right: auto; }
 
@@ -765,6 +768,9 @@ body.reading .main { padding-top: 2.2rem; }
 .rf svg { color: var(--text-muted); }
 
 .rf select { background: transparent; border: 0; color: var(--text); font: inherit; font-family: var(--mono); font-size: 12px; cursor: pointer; outline: none; }
+/* The select draws no outline of its own, so its pill shows keyboard focus. */
+.rf:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rf:has(select:focus:not(:focus-visible)) { outline: none; }
 
 /* ── timeline (live rolling brief) ──────────────────────────────── */
 .tl-item, .tl-run { display: grid; grid-template-columns: var(--rail-w) 1fr; }
@@ -4786,7 +4792,8 @@ button.chip.active:hover, button.chip[aria-pressed="true"]:hover { color: var(--
 .kb-stats > summary.kb-stats__s:hover { color: var(--text); }
 
 /* ── rail CVE cards: label column + left-aligned values ──────────── */
-.erail-cve .frow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; }
+/* The label column fits the longest label (INTERACTION ran into its value at 64px, site review 2026-12-06). */
+.erail-cve .frow { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px; }
 .erail-cve .frow__v { text-align: left; }
 
 /* /cves/: the exploitation badges sit on one line; a long fix string wraps. */

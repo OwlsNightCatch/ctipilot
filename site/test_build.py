@@ -849,7 +849,6 @@ landing = render_live_brief_page(
     prefix="", canonical="https://x.example/",
     counts={"entries": 7, "days": 3, "updates": 1, "entities": 4,
             "cves": 2, "sources": 5, "attack_techniques_covered": 6},
-    latest_day="2026-07-01",
 )
 assert_in("landing is canonical at the root", '<link rel="canonical" href="https://x.example/" />', landing)
 assert_in("landing's Action Items point at the hunt backlog", 'on the <a href="hunt/">hunt backlog</a>', landing)
@@ -865,7 +864,7 @@ assert_in("feed head carries the window counts", 'data-window-total', landing)
 assert_in("hint tells the reader rows open the full analysis", 'class="feedhint"', landing)
 assert_in("density toggle ships hidden until brief.js wires it", 'data-view-toggle hidden', landing)
 assert_in("knowledge-base pivot band below the feed", 'class="pivotband"', landing)
-assert_in("pivot band links the daily archive at the latest day", 'href="daily/2026-07-01/"', landing)
+assert_in("pivot band's Daily tile opens the archive its count describes", '<a class="pivot" href="daily/">', landing)
 assert_in("pivot band links the changelog", 'href="changes/"', landing)
 assert_in("machine-endpoint line for agents", "data/briefbook.json", landing)
 assert_in("machine-endpoint line advertises llms.txt", "llms.txt", landing)

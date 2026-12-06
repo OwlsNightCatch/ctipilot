@@ -67,6 +67,25 @@ def test_existing_title_is_kept_without_replace():
         assert json.loads(sb.cves.read_text(encoding="utf-8"))["cves"][0]["title"] == "Better"
 
 
+def test_a_bump_flags_a_title_that_says_not_fixed():
+    # 2026-12-06: the stored title is the CVE page's description, and an
+    # October "not fixed" title outlived the November fix.
+    import contextlib, io
+    with Sandbox() as sb:
+        data = json.loads(sb.cves.read_text(encoding="utf-8"))
+        data["cves"][0]["title"] = "Alpha: session flaw not fixed by the October releases"
+        sb.cves.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert se.main(["cve", "CVE-2026-1000", "--date", "2026-12-03"]) == 0
+        assert "says 'not fixed'" in out.getvalue() and "--replace" in out.getvalue(), out.getvalue()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert se.main(["cve", "CVE-2026-1000", "--title", "Alpha: session flaw fixed in 2.0",
+                            "--replace", "--date", "2026-12-04"]) == 0
+        assert "check CVE" not in out.getvalue(), out.getvalue()
+
+
 def test_new_cve_needs_title_and_source():
     with Sandbox():
         assert se.main(["cve", "CVE-2026-3000"]) == 2

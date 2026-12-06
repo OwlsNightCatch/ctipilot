@@ -82,6 +82,11 @@ def _parse_value(raw: str):
 
 # ---------------------------------------------------------------------------
 
+# A stored title that states the CVE has no fix (see cmd_cve).
+_NO_FIX_RE = re.compile(r"\b(?:not fixed|unfixed|no fix(?:ed release)?|no patch|unpatched|left open)\b",
+                        re.IGNORECASE)
+
+
 def cmd_cve(args) -> int:
     cid = args.cve_id.strip().upper()
     if not CVE_RE.match(cid):
@@ -106,6 +111,14 @@ def cmd_cve(args) -> int:
                 changed.append(key)
             for k in kept:
                 print(f"kept {cid} {k} (pass --replace when the new value is better information)")
+            # The title is the CVE page's description on the site, so a title
+            # that still says "not fixed" after a fix shipped misleads every
+            # reader (CVE-2026-115560 kept its October "not fixed" title after
+            # the November entry recorded the fix, site review 2026-12-06).
+            stale = _NO_FIX_RE.search(str(rec.get("title") or ""))
+            if stale and not (args.replace and args.title):
+                print(f"check {cid}: its title says {stale.group(0)!r}. If this fire records a fix, "
+                      "re-run with --title \"<current state>\" --replace")
             if changed:
                 data["last_updated"] = _today()
                 dump(CVES, data, style)
