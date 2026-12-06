@@ -732,7 +732,8 @@ _SECURITY_TITLE_RE = re.compile(
     r"exploit|zero.?day|vulnerab|sicherheitsl[üu]cke|schwachstelle|faille|vulnérab|vulnerabilit|"
     r"angriff|attacke|attaque|attacco|attaccat|aanval|erpress|l[öo]segeld|rançon|riscatto|gijzel|"
     r"spionage|espionn|spionaggio|datenleck|datendiebstahl|datenabfluss|datenschutz|leak|fuite|"
-    r"datalek|donn[ée]es (?:vol|personn|client)|dati (?:rubat|personal|dei clienti)|rubat[ie] (?:i )?dati|kundendaten|"
+    r"datalek|\bbreach|data protection|protection des donn[ée]es|protezione dei dati|gegevensbescherming|"
+    r"donn[ée]es (?:vol|personn|client)|dati (?:rubat|personal|dei clienti)|rubat[ie] (?:i )?dati|kundendaten|"
     r"compromi|kompromitt|vertraulich|confidenti|riservat|sabot|"
     r"\bpirat|informati(?:k|que|ca)|it-(?:ausfall|st[öo]rung|panne|sicherheit|system)|systemausfall|"
     r"panne informatique|passw|zugangsdaten|mot de passe|password|informationssicherheit|meldepflicht|"
@@ -795,14 +796,19 @@ def security_first(row: dict, shown: int | None = None, categories=(), general_n
         return {**row, "state": "quiet", "quiet_press": len(unseen),
                 "note": f"none of its {len(unseen)} unseen in-window headlines carries a security word "
                         "(general press, the press sweep in slice.S4.md covers incident coverage)"}
-    if len(unseen) <= shown:
-        return row
-    if not hits:
+    low_yield = press and len(hits) * 4 < len(unseen)
+    # 2026-12-06: general press trims under the slice cap too, and with no security
+    # headline at all. The 2026-12-06 S2 slice carried 10 nl-times and 8
+    # swissinfo headlines (football, politics) because each feed held fewer
+    # unseen items than the cap, and polizeiticker-ch's 13 blotter lines
+    # (a tunnel fire, accidents) because it was not classed as press.
+    trim_general = low_yield and general_news and len(unseen) > len(hits) + PRESS_OTHERS_SHOWN
+    if (len(unseen) <= shown or not hits) and not trim_general:
         return row
     lead = {id(i) for i in hits}
     out = row if unseen[:len(hits)] == hits else {
         **row, "items": hits + [i for i in items if id(i) not in lead], "security_first": len(hits)}
-    if press and len(hits) * 4 < len(unseen):
+    if low_yield:
         # a low-yield press feed: its security headlines and three others, the
         # rest one `--items` call away (srf-news, tagesschau and vrt-nws
         # showed 9 to 11 unrelated headlines each on 2026-12-04)

@@ -520,7 +520,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   first, `PRESS_SWEEP` keyed by the profile's `home_region`) and closes
   `slice.S4.md` with it, `slice.S2.md` pointing there. A general-press
   feed with 15 or more unseen headlines and no security word is quiet, and
-  one with few shows its security headlines and three others. Since v4.69
+  one with few shows its security headlines and three others. Since
+  2026-12-06 that trim also applies to a `general-news` press feed under
+  the slice cap or with no security headline at all, and polizeiticker-ch
+  (a relay of every canton's communiques) is classed as press. Since v4.69
   an unseen probe item whose title or link names a story an in-window entry
   carries is marked `[covered? <term> → <entry>]`
   (`coverage_lookup.title_matcher`: a CVE id, a whole registry name or

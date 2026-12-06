@@ -727,6 +727,9 @@ def test_a_busy_feed_leads_with_its_security_headlines():
     # v4.65: the two headlines a replay of every earlier fire found an agent had needed
     assert ps._SECURITY_TITLE_RE.search("Des données clients des TPG compromises via leur boutique en ligne")
     assert ps._SECURITY_TITLE_RE.search("Umweltamt legt vertrauliche Dokumente ins Altpapier")
+    # 2026-12-06: English and the other languages' data-protection words (nl-times)
+    assert ps._PRESS_TITLE_RE.search("Dutch organisations warned of weaknesses in current data protection systems")
+    assert ps._PRESS_TITLE_RE.search("Hospital confirms data breach affecting patients")
     # a seen or triaged item never moves ahead and never counts
     seen = [dict(items[14], seen_in="x")] + items[:14] + [items[15]]
     row = ps.security_first({"state": "new", "items": seen})
@@ -747,6 +750,37 @@ def test_general_press_decides_quiet_without_bare_attack_words():
     assert out["state"] == "new" and out["items"][0]["link"] == "https://p.example/c", out
     assert ps._PRESS_TITLE_RE.search("Angriff auf IT-Systeme der Stadtverwaltung")
     assert not ps._PRESS_TITLE_RE.search("Nach Angriff in Kiew: Botschafter einbestellt")
+
+
+def test_general_press_under_the_cap_shows_its_security_headlines_and_three_others():
+    # 2026-12-06: nl-times (10 unseen) and swissinfo (8) showed every headline on
+    # 2026-12-06 because each held fewer unseen items than the slice cap
+    def it(n, title):
+        return {"title": title, "link": f"https://p.example/{n}", "published": f"2026-12-06T{20 - n:02d}:00:00Z"}
+    sport = [it(n, f"Feyenoord verliert Spiel {n}") for n in range(9)]
+    row = ps.security_first({"state": "new", "items": sport + [it(9, "Datenleck bei Spital")]},
+                            categories=["news", "ch-eu"], general_news=True)
+    assert row["items"][0]["title"] == "Datenleck bei Spital" and ps.shown_count(row) == 4, row
+    assert row["state"] == "new" and len(row["items"]) == 10
+    none = ps.security_first({"state": "new", "items": sport}, categories=["news"], general_news=True)
+    assert none["state"] == "new" and ps.shown_count(none) == 3, none
+    # past the cap with no security headline but under the quiet bound: three, not twelve
+    busy = [it(n % 20, f"Verkehr {n}") for n in range(14)]
+    assert ps.shown_count(ps.security_first({"state": "new", "items": busy}, categories=["news"],
+                                            general_news=True)) == 3
+    # a feed whose headlines are a quarter security or more, or one with three
+    # or fewer unseen, keeps every line
+    half = {"state": "new", "items": sport[:3] + [it(9, "Cyberangriff auf Gemeinde")]}
+    assert ps.security_first(half, categories=["news"], general_news=True) is half
+    tiny = {"state": "new", "items": sport[:3]}
+    assert ps.security_first(tiny, categories=["news"], general_news=True) is tiny
+    # security press under the cap, an authority's feed and a vendor feed
+    # scoped general-news for the health check are never trimmed
+    it_press = {"state": "new", "items": sport}
+    assert ps.security_first(it_press, categories=["news"]) is it_press
+    assert ps.security_first(it_press, categories=["gov", "ch-eu"], general_news=True) is it_press
+    assert ps.security_first(it_press, categories=["vendor-psirt"], general_news=True) is it_press
+    assert ps.security_first(it_press, categories=["ch-eu"], general_news=True) is it_press
 
 
 def test_a_quiet_essential_record_shows_notes_only_on_a_feed_gap():
