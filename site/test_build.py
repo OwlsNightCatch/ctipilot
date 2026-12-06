@@ -2796,6 +2796,10 @@ assert_eq("misp notable maps to 2, routine to 3, unknown to 4",
 assert_eq("misp timestamp follows the latest record of any type (an internal correction too)",
           _ev["timestamp"], str(misp_model.epoch("2026-12-03T06:00:00Z")))
 assert_eq("misp date is the discovery day", _ev["date"], "2026-12-01")
+assert_eq("misp event shares with all communities (public content) and is not protected",
+          (_ev["distribution"], _ev["protected"], _ev["extends_uuid"]), ("3", False, ""))
+assert_true("misp tags are global, with the reference generator's keys",
+            all(t["local"] is False and t["relationship_type"] == "" for t in _ev["Tag"]))
 assert_true("misp OSINT and Admiralty taxonomy tags",
             {"type:OSINT", 'admiralty-scale:source-reliability="a"',
              'admiralty-scale:information-credibility="2"'} <= set(_tags))
@@ -2805,6 +2809,8 @@ assert_true("misp no galaxy tag for an id without a name", not any("T9999" in t 
 assert_true("misp entity and priority tags", {'ctipilot:actor="Example Group"', 'ctipilot:priority="critical"'} <= set(_tags))
 _attrs = _ev["Attribute"]
 assert_true("misp every attribute is to_ids false (no IOCs)", all(a["to_ids"] is False for a in _attrs))
+assert_true("misp attributes correlate and inherit the event's distribution",
+            all(a["disable_correlation"] is False and a["distribution"] == "5" for a in _attrs))
 assert_eq("misp one vulnerability attribute per CVE",
           sorted(a["value"] for a in _attrs if a["type"] == "vulnerability"), ["CVE-2026-1111", "CVE-2026-2222"])
 assert_eq("misp guidance lines as text attributes, an absent Triage line left out",

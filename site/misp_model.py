@@ -27,6 +27,10 @@ Design contract:
   - Versioning. The event timestamp follows the entry's latest changelog
     record of any type, as the STIX report's `modified` does, so MISP
     refreshes an event after a correction too.
+  - Fields follow PyMISP's reference feed generator (examples/feed-generator)
+    and what MISP's Feed.php reads (checked 2026-12-06). The event carries
+    distribution 3, because without one a subscriber whose feed inherits
+    distribution imports the event as organisation-only.
   - Deterministic output: attribute uuids are uuid5 over the event uuid,
     the attribute type and value, and files serialise with sorted keys.
 
@@ -47,6 +51,10 @@ THREAT_LEVEL = {"critical": 1, "high": 1, "notable": 2, "routine": 3}
 UNDEFINED_THREAT_LEVEL = 4
 ANALYSIS_COMPLETED = 2
 INHERIT_DISTRIBUTION = "5"
+# The content is public OSINT (TLP:WHITE in the STIX export): a subscriber
+# whose feed inherits distribution shares the event with all communities.
+# Without an event distribution MISP would import it as organisation-only.
+ALL_COMMUNITIES = "3"
 
 TAG_COLOURS = {
     "type": "#004646",
@@ -86,7 +94,8 @@ def last_change(entry: dict) -> str:
 
 def tag(name: str) -> dict:
     prefix = name.split(":", 1)[0]
-    return {"name": name, "colour": TAG_COLOURS.get(prefix, TAG_COLOURS["ctipilot"])}
+    return {"name": name, "colour": TAG_COLOURS.get(prefix, TAG_COLOURS["ctipilot"]),
+            "local": False, "relationship_type": ""}
 
 
 def quoted(value: str) -> str:
@@ -143,6 +152,7 @@ def entry_event(entry: dict, *, event_uuid: str, org: dict, permalink: str,
             "value": value,
             "comment": comment,
             "to_ids": False,
+            "disable_correlation": False,
             "distribution": INHERIT_DISTRIBUTION,
             "timestamp": ts,
         })
@@ -173,6 +183,9 @@ def entry_event(entry: dict, *, event_uuid: str, org: dict, permalink: str,
         "timestamp": ts,
         "publish_timestamp": ts,
         "published": True,
+        "protected": False,
+        "extends_uuid": "",
+        "distribution": ALL_COMMUNITIES,
         "Orgc": org,
         "Tag": event_tags(entry, technique_names=technique_names,
                           technique_ids=technique_ids, entity_tags=entity_tags),

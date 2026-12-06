@@ -240,8 +240,11 @@ takeaway lines), all `to_ids: false`. Tags are `type:OSINT`, the
 `admiralty-scale` taxonomy, the `mitre-attack-pattern` galaxy in its
 `"<name> - <id>"` value format, and plain `ctipilot:` tags. The event
 timestamp moves with every changelog record, so a pull refreshes a
-corrected entry. Only `manifest.json` goes into the build manifest's hash
-map. Optional dev-only check: load an event with PyMISP's
+corrected entry. Events carry distribution 3 (all communities), because
+the content is public and an event without one imports as
+organisation-only on a feed that inherits distribution. The fields follow
+PyMISP's reference feed generator. Only `manifest.json` goes into the
+build manifest's hash map. Optional dev-only check: load an event with PyMISP's
 `MISPEvent().load_file(path)`.
 
 ## Discoverability (SEO + machine-readability)
