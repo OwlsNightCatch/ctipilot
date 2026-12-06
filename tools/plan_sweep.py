@@ -1098,14 +1098,16 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
 # Google News matches every word of a query, so each language is one OR list.
 # On 2026-12-04 the Swiss incidents that carried the fire (Roche, the Ticino
 # clinics) were in no probed feed and surfaced only through S4's improvised
-# queries, after zero-result multi-word ones.
+# queries, after zero-result multi-word ones. DDoS (2026-12-06): a hacktivist
+# wave on federal or cantonal sites is reported as "DDoS-Angriff" or "attaque
+# DDoS", which no other term matches. About one headline in three days.
 PRESS_SWEEP = {
     # home_region (config/org-profile.yaml) -> (Google News edition, {language: query},
     # the home press's host suffixes, listed first)
     "switzerland": ("CH", {
-        "de": "Cyberangriff OR Hackerangriff OR Cyberattacke OR Ransomware OR Datenleck OR Datendiebstahl",
-        "fr": 'cyberattaque OR piratage OR rançongiciel OR ransomware OR "fuite de données" OR "attaque informatique"',
-        "it": '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati"',
+        "de": "Cyberangriff OR Hackerangriff OR Cyberattacke OR Ransomware OR Datenleck OR Datendiebstahl OR DDoS",
+        "fr": 'cyberattaque OR piratage OR rançongiciel OR ransomware OR "fuite de données" OR "attaque informatique" OR DDoS',
+        "it": '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati" OR DDoS',
     }, (".ch", ".li")),
 }
 PRESS_MAX_WINDOW_H = 72   # an intel fire's window (the audit's G agents plan their own sweeps)
