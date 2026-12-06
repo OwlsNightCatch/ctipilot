@@ -3378,7 +3378,12 @@ def listing_links(body: str, page_url: str, prefix: str) -> list[dict]:
         url = urllib.parse.urljoin(page_url, html.unescape(href.strip()))
         if prefix and (not url.startswith(prefix) or url.rstrip("/") == norm_prefix):
             continue
+        inner = re.sub(r"(?is)<(script|style|template|noscript)\b.*?</\1>", " ", inner)
         text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", inner)).split())[:200]
+        if re.search(r'[{}]|":', text):
+            # an image component's JSON inside the anchor (IBM's X-Force
+            # listing), never a title: the slug stands in
+            text = ""
         if url not in titles:
             order.append(url)
             titles[url] = text
@@ -5427,6 +5432,12 @@ def _emit(text: str, url: str, mode: str, max_chars: int | None) -> None:
         where = (f"cached at {path.relative_to(path.parents[3])}: rerun with --grep '<pattern>' "
                  "for the passages you need" if path
                  else "rerun with --run <run-id> to keep the full body on disk")
+        if text.lstrip()[:1] in ("{", "["):
+            # v4.69: a cut JSON answer no longer parses (the 2026-12-06 S2
+            # piped a Parliament OData answer cut at 20,000 characters)
+            where = ("the JSON is cut and will not parse: " + (
+                f"load the cached file {path.relative_to(path.parents[3])} (skip its first line, "
+                "the URL comment) or rerun with --max-chars 0" if path else "rerun with --max-chars 0"))
         sys.stdout.write(f"\n… [truncated at {max_chars} of {len(text)} chars; {where}]\n")
         sys.stdout.write(cut_outline(text, max_chars))
         return

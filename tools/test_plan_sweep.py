@@ -550,6 +550,33 @@ def test_a_sitemap_without_dates_lists_pages_added_since_the_last_read():
     assert "probe: baseline — first read of a sitemap without dates" in slice_md, slice_md
 
 
+def test_a_refused_sitemap_is_read_through_the_listing_page():
+    from datetime import timedelta
+    rec = {"id": "danfoss", "url": "https://d.example/advisories/",
+           "health_cmd": ["sitemap", "https://d.example/sitemap.xml", "--prefix", "https://d.example/advisories/"]}
+    argv = ps._probe_argv(rec)
+    asked = []
+    def fake(a):
+        asked.append(a[1])
+        if a[1].endswith("sitemap.xml"):
+            return {"error": "upstream HTTP 403"}
+        return {"items": [{"title": "dsa 1", "link": "https://d.example/advisories/dsa-1/", "published": ""}]}
+    saved = ps.probe_feed
+    ps.probe_feed = fake
+    try:
+        first = ps.probe_deep(argv, NOW - timedelta(hours=24))
+        got_argv, got = ps.listing_fallback(rec, argv, first, NOW - timedelta(hours=24))
+        assert got_argv[1] == rec["url"] and "--prefix" in got_argv, got_argv
+        assert got["items"] and "sitemap refused (upstream HTTP 403)" in got["fallback"], got
+        # a non-refusal error, or a record without a listing of its own, stays as it was
+        same = ps.listing_fallback(rec, argv, {"error": "parse error"}, NOW)
+        assert same == (argv, {"error": "parse error"}), same
+        bare = dict(rec, url="https://d.example/sitemap.xml")
+        assert ps.listing_fallback(bare, argv, first, NOW)[1] is first
+    finally:
+        ps.probe_feed = saved
+
+
 def test_press_sweep_keeps_the_window_and_one_line_per_article():
     # v4.65: one OR query per language on the home country's edition, the
     # window only, a duplicate across languages once, newest first.

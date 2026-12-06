@@ -314,6 +314,26 @@ def probe_feed(feed_url: str | list, timeout: int = 45) -> dict:
 _WP_FEED_RE = re.compile(r"/feed/?(?:\?|$)")
 
 
+_REFUSED_RE = re.compile(r"HTTP 403|HTTP 429|refus|reset by peer|timed out")
+
+
+def listing_fallback(s: dict, argv: list, res: dict, since: datetime) -> tuple[list, dict]:
+    """A `sitemap … --prefix P` probe the host refused, read again through the
+    record's own listing page with the same prefix, whose links `sitemap`
+    parses when the page is HTML (v4.69: Danfoss's sitemap answered 403 to the
+    04:00Z probes of 2026-12-05 and -06 while its advisories page listed the
+    same nine advisories). Anything else comes back unchanged."""
+    listing = str(s.get("url") or "")
+    if not (argv and argv[0] == "sitemap" and res.get("error") and "--prefix" in argv and listing
+            and listing.rstrip("/") != str(argv[1]).rstrip("/") and _REFUSED_RE.search(str(res["error"]))):
+        return argv, res
+    retry = ["sitemap", listing] + list(argv[2:])
+    again = probe_deep(retry, since)
+    if again.get("error"):
+        return argv, res
+    return retry, dict(again, fallback=f"sitemap refused ({str(res['error'])[:60]})")
+
+
 def probe_deep(argv: list, since: datetime, max_pages: int = 4) -> dict:
     """`probe_feed`, and where a WordPress feed (`…/feed/`) stops short of the
     lookback start, its `?paged=2…` pages until one reaches back (v4.56). On
@@ -926,14 +946,21 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             results = list(ex.map(lambda t: probe_deep(t[1], now - timedelta(hours=lookback[t[0]["id"]])),
                                   targets))
         for (s, argv), res in zip(targets, results):
+            argv, res = listing_fallback(s, argv, res, now - timedelta(hours=lookback[s["id"]]))
             feed = argv[1] if argv[0] in ("feed", "sitemap") else " ".join(argv[:-1])
             if (argv[0] == "sitemap" and not res.get("error") and res.get("items")
                     and not any(i.get("published") for i in res["items"])):
                 row = {"feed": feed, **undated_sitemap(res, listed.get(s["id"]) or set(), cited, triaged)}
+                if res.get("fallback"):
+                    row["note"] = f"{res['fallback']}, read through the listing page" + (
+                        f" · {row['note']}" if row.get("note") else "")
                 known[s["id"]] = sorted({_url_key(i["link"]) for i in res["items"] if i.get("link")})
                 probes[s["id"]] = row
                 continue
             row = {"feed": feed, **assess(s, lookback[s["id"]], now, cited, res, triaged, cover.get(s["id"]), cve_memory)}
+            if res.get("fallback"):
+                row["note"] = f"{res['fallback']}, read through the listing page" + (
+                    f" · {row['note']}" if row.get("note") else "")
             if argv[0] == "sitemap":
                 if not res.get("error") and res.get("dated_by") != "news:publication_date":
                     # a lastmod sitemap only: a news sitemap's dates are publication dates

@@ -924,6 +924,20 @@ def test_a_truncated_read_lists_the_headings_after_the_cut():
     assert fs.cut_outline("no headings here\n" * 50, 100) == ""
 
 
+def test_a_cut_json_answer_says_it_will_not_parse():
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        fs._emit('{"value": [' + ", ".join(['{"a": 1}'] * 400) + "]}", "https://ws.example/odata", "url", 200)
+    out = buf.getvalue()
+    assert "the JSON is cut and will not parse" in out and "--max-chars 0" in out, out[-300:]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        fs._emit("plain text " * 100, "https://x.example/p", "url", 200)
+    assert "will not parse" not in buf.getvalue()
+
+
 def test_a_news_sitemap_lists_its_own_titles_and_publication_dates():
     body = ("<urlset><url><loc>https://n.example/2026/12/02/a/</loc><news:news><news:publication>"
             "<news:name>N</news:name></news:publication><news:publication_date>2026-12-02T14:42:58+00:00"
