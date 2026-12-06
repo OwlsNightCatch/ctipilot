@@ -50,6 +50,18 @@ Each full verifier pass over three or four shards costs about 2.4 to 2.6 USD. Th
 
 **The wide post-fix scope.** Over every post-fix pass of the November and December intel fires, the scope held 1,172 claims: 334 changed by a fix, 501 on the same surface as a fix or restating it (`remediated-entry`), 308 in a defect class an earlier pass found (`class-sweep`) and 29 seeded at random. The non-editorial findings were 21 on changed claims, 5 on `remediated-entry`, 5 on `class-sweep`, none on the random seed and 10 without a claim id. All ten findings on unchanged claims were real defects the first pass had missed (affected-version ranges wider than the tracker states, a date read from a revision field, a chained citation that ends on the wrong page), not damage done by a fix. That is about one real defect per 80 extra claims, at about 0.03 USD a claim, so about 2.5 USD per defect found. Narrowing post-fix passes to the changed claims would move those defects to the confirmation pass, which may miss them too. The brief's soundness rule outranks the saving, so the scope stays.
 
+Four narrower rules were replayed over the same 17 post-fix passes (scope files, ledger snapshots and verdict rows of the 2026-12-02 to 12-06 intel fires), counting every non-ok verdict the actual pass returned:
+
+| Rule | Claims in scope | Non-ok verdicts kept |
+|---|---|---|
+| As shipped (classes of every earlier pass, whole touched surface, 25% seed) | 1,158 | 47 of 47 |
+| Classes of the previous pass only | 1,089 | 46 |
+| That, plus only the claims next to a fix on its surface | 875 | 43 |
+| That, plus a class swept only in the entries where it was found | 710 | 37 |
+| No class sweep at all | 574 | 32 |
+
+The first row matches the shipped scope (1,172 claims, 47 non-ok). The cheapest rule that keeps everything is the shipped one. The previous-pass rule saves 6% overall and halves the late pass of 12-04 (94 claims to 42), but the verdict it loses is a real date defect on Microsoft's update-guide page. Rejected on the same ground.
+
 **Reading `cti-run.md` whole at the start.** The intel main reads the prompt in three reads (about 148K characters) and carries it through about 49 calls, about 3.2M cache-read tokens or about 0.32 USD at 0.10 USD per million. Reading Phases 4 to 7 only when the fire reaches them would save carrying them through the 15 to 20 calls before composition, about 0.10 to 0.15 USD a fire, against the risk of a fire acting on rules it has not read yet. Rejected.
 
 **`CLAUDE.md` in the main agent's prefix.** About 42K characters, about 10.6K tokens, read on every main call: about 0.05 USD a fire for the Sonnet main. Sub-agents start without it since v4.43. Not worth trimming.
