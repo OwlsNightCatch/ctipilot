@@ -502,7 +502,10 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
    consolidated, typically about one `update` record a week, and every
    material development ships when it lands; bookkeeping
    that changes nothing a reader would act on (a `cisa-kev` flag on a CVE
-   the entry already calls exploited) is not a record.
+   the entry already calls exploited) is never a reader-facing record. Since
+   v4.88 that flag is still written, through one internal record
+   (`tools/entry_record.py kev-tag`), because `data/cves.json` and the site's
+   KEV filters read it.
 
 ### How the pipeline reacts to an update
 

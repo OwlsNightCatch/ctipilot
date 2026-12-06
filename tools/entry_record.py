@@ -27,6 +27,11 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     # headroom against the main-analysis bound, lengths of title and headline
     python3 tools/entry_record.py outline <entry-id>
 
+    # record a CISA KEV listing on CVEs the entry already calls exploited (v4.88):
+    # `cisa-kev` added to each one's status, one internal `update` record (or
+    # `cves` added to this fire's existing record)
+    python3 tools/entry_record.py kev-tag <entry-id> <CVE>... --run-id <run-id>
+
     # an updated entry for review: current state and this fire's changes whole,
     # untouched history (earlier records, evidence, sections) folded to a line
     python3 tools/entry_record.py review <entry-id> --run-id <run-id> [--base <ref>]   # base: the fire's base.sha
@@ -266,6 +271,82 @@ def amend(root: Path, entry_id: str, run_id: str, summary: str | None,
     lines[s:e] = block + tail
     _write(path, root, "\n".join(lines), body, at)
     return at
+
+
+def _tag_status(lines: list[str], cve: str) -> bool:
+    """Add `cisa-kev` to one CVE's `status` in the frontmatter lines, in
+    place. True when the line changed, False when the tag was already there."""
+    top = next((i for i, ln in enumerate(lines) if re.match(r"^cves:", ln)), None)
+    if top is None:
+        raise RecordError("frontmatter has no `cves:` key")
+    i = top + 1
+    item = None
+    while i < len(lines) and (lines[i].startswith("  ") or lines[i] == ""):
+        m = re.match(r'^  - id:\s*"?([A-Za-z0-9-]+)"?\s*$', lines[i])
+        if m and m.group(1).upper() == cve.upper():
+            item = i
+            break
+        i += 1
+    if item is None:
+        raise RecordError(f"{cve} is not in the entry's cves[]")
+    j = item + 1
+    while j < len(lines) and lines[j].startswith("    "):
+        m = re.match(r"^(    status:\s*)\[(.*)\]\s*$", lines[j])
+        if m:
+            vals = [v.strip().strip('"') for v in m.group(2).split(",") if v.strip()]
+            if "cisa-kev" in vals:
+                return False
+            lines[j] = f"{m.group(1)}[{', '.join(vals + ['cisa-kev'])}]"
+            return True
+        if re.match(r"^    status:\s*$", lines[j]):
+            k = j + 1
+            vals = []
+            while k < len(lines) and re.match(r"^      - ", lines[k]):
+                vals.append(lines[k].split("- ", 1)[1].strip().strip('"'))
+                k += 1
+            if "cisa-kev" in vals:
+                return False
+            lines.insert(k, "      - cisa-kev")
+            return True
+        j += 1
+    raise RecordError(f"{cve} has no `status` in the entry's cves[]")
+
+
+def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | None = None) -> str:
+    """Record a KEV listing on CVEs the entry already calls exploited (v4.88).
+
+    PD-13 calls the tag bookkeeping, and before v4.88 no fire wrote it, so
+    data/cves.json said kev false for sixteen listed CVEs. The change has
+    nothing to tell the reader: one internal `update` record, or `cves` added
+    to the record this fire already wrote. A legacy (migrated) entry is
+    refused (operator directive 2026-12-04: legacy entries stay labelled
+    only), and a fire's own new entry is tagged without a record."""
+    if not run_id:
+        raise RecordError("--run-id is required")
+    path = entry_path(root, entry_id)
+    entry = cm.load_entry(path, root=root)
+    if entry.get("migrated_from"):
+        raise RecordError(f"{entry['id']} is a legacy (migrated) entry: it stays as it is")
+    original = path.read_text(encoding="utf-8")
+    lines, body = _split(original)
+    tagged = [c.upper() for c in cves if _tag_status(lines, c)]
+    if not tagged:
+        return f"{entry['id']}: {', '.join(c.upper() for c in cves)} already carry cisa-kev, no record"
+    path.write_text(f"---\n" + "\n".join(lines) + f"\n---\n{body}", encoding="utf-8")
+    try:
+        if str(entry.get("run_id")) == run_id:
+            cm.load_entry(path, root=root)
+            return f"{entry['id']}: cisa-kev added to {', '.join(tagged)} (this fire's own entry, no record)"
+        if any(str(u.get("run_id")) == run_id for u in entry.get("updates") or []):
+            got = amend(root, entry_id, run_id, None, None, ["cves"])
+            return f"{entry['id']}: cisa-kev added to {', '.join(tagged)}, `cves` in this fire's record at {got}"
+        summary = (f"CISA lists {', '.join(tagged)} in its Known Exploited Vulnerabilities catalog, "
+                   "which the CVE status now records.")
+        got = add(root, entry_id, "update", run_id, ["cves"], summary, None, True, at)
+        return f"{entry['id']}: cisa-kev added to {', '.join(tagged)}, internal update at {got}"
+    except Exception:
+        path.write_text(original, encoding="utf-8")
+        raise
 
 
 def changed_fields(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> list[str]:
@@ -580,6 +661,12 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("--diff", action="store_true",
                     help="append this fire's word diff against the base (removed [-...-], added {+...+})")
     rv.add_argument("--out", help="write the view to this file and print one line (a verifier Reads it whole)")
+    kt = sub.add_parser("kev-tag", help="add cisa-kev to CVEs the entry already calls exploited, "
+                                        "with one internal record (v4.88)")
+    kt.add_argument("entry")
+    kt.add_argument("cves", nargs="+")
+    kt.add_argument("--run-id", required=True)
+    kt.add_argument("--at")
     pth = sub.add_parser("path", help="the entries/<date>/<slug>.md path of a new entry")
     pth.add_argument("title")
     pth.add_argument("--date", required=True, help="discovered_at's UTC date, YYYY-MM-DD")
@@ -589,6 +676,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "path":
             print(new_entry_path(root, args.title, args.date, args.current))
+            return 0
+        if args.cmd == "kev-tag":
+            print(kev_tag(root, args.entry, args.run_id, args.cves, args.at))
             return 0
         if args.cmd == "outline":
             print(outline(root, args.entry))

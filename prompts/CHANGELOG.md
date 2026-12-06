@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.88 — 2026-12-06 (cisa-kev stays true to the KEV list)
+
+### Why
+
+`data/cves.json` documents `kev` as "a CVE on the CISA KEV list", and automated triage readers filter on it. On 2026-12-06, 21 listed CVEs (23 non-legacy entries) read false there because CISA listed each one after an entry had already called it exploited. PD-13 called the tag bookkeeping, `docs/pipeline.md` said bookkeeping is not a record, and `kev_window_diff.py` reported those rows as plain COVERED, so no fire ever wrote it. Examples: the Rejetto HFS and TYPO3 CVEs listed on 2026-11-30, and the Xen Orchestra, MONAI Label and IdunnoAntiCSRF CVEs listed between 2026-11-23 and 11-25.
+
+### What changed
+
+- `tools/kev_window_diff.py`: a COVERED row names the entries whose CVE record says exploited but not `cisa-kev` (`cisa-kev missing on: …`). `--store-untagged` adds a store-wide KEV-UNTAGGED section, and the JSON form carries `kev_untagged`. Legacy (migrated) entries are left out (operator directive 2026-12-04). Tests in `tools/test_kev_window_diff.py`.
+- `tools/entry_record.py kev-tag <entry-id> <CVE>... --run-id`: adds `cisa-kev` to each CVE's status (flow or block list) and writes one internal `update` record with `fields: [cves]`, or adds `cves` to the record this fire already wrote. It tags a fire's own new entry without a record, refuses a legacy entry, and restores the file on any failure. Tests in `tools/test_entry_record.py`.
+- `prompts/cti-run.md` PD-13 and Phase 0 step 8: the tag is written through `kev-tag`, and a COVERED row that lists untagged entries needs that call rather than a disposition line.
+- `prompts/quality-audit.md` Phase 2 step 11(a): the KEV sweep runs with `--store-untagged`, and each KEV-UNTAGGED row is one `kev-tag` call per entry. The first audit on v4.88 clears the existing rows.
+- `docs/pipeline.md` (cadence discipline), `docs/architecture.md` and the `CLAUDE.md` command table describe the change.
+
+### What stays
+
+The tag never opens a reader-facing record, never re-floats an entry and never justifies a priority. A KEV listing that moves a CVE from not-exploited to exploited is still COVERED-STALE and an `update` record with its section. Legacy entries stay as they are.
+
+---
+
 ## 4.87 — 2026-12-06 (four cold reviews: research, verifier, audit and intel phases)
 
 ### Why

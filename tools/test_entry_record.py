@@ -215,6 +215,61 @@ def test_internal_has_no_section_and_keeps_updated_at():
         s.close()
 
 
+KEV = UPDATED.replace("tags: [vulnerability]\n", """tags: [vulnerability]
+cves:
+  - id: CVE-2026-1
+    cvss: "9.8"
+    status: [exploited, patch-available]
+    fixed: "2.1"
+  - id: "CVE-2026-2"
+    status:
+      - exploited
+migrated_from: null
+""", 1)
+
+
+def test_kev_tag_writes_one_internal_record():
+    # v4.88: a KEV listing on a CVE the entry already calls exploited
+    s = Store(KEV)
+    try:
+        out = er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1", "cve-2026-2"])
+        assert "internal update" in out, out
+        e = s.entry()
+        st = {c["id"]: c["status"] for c in e["cves"]}
+        assert st == {"CVE-2026-1": ["exploited", "patch-available", "cisa-kev"],
+                      "CVE-2026-2": ["exploited", "cisa-kev"]}, st
+        rec = e["updates"][-1]
+        assert rec["run_id"] == RUN and rec.get("internal") is True and rec["type"] == "update", rec
+        assert [str(f) for f in rec["fields"]] == ["cves"], rec
+        assert e["updated_at"] == "2026-05-12T04:00:00Z" and "## Update — " + rec["at"] not in e["body"]
+        assert 'fixed: "2.1"' in s.text()
+        n = len(e["updates"])
+        assert "already carry" in er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1"])
+        assert len(s.entry()["updates"]) == n
+    finally:
+        s.close()
+
+
+def test_kev_tag_joins_this_fires_record_and_refuses_legacy():
+    s = Store(KEV)
+    try:
+        er.add(s.dir, s.id, "correction", RUN, ["body"], "Fixed.", "Delta.", False)
+        out = er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1"])
+        assert "this fire's record" in out, out
+        mine = [u for u in s.entry()["updates"] if str(u.get("run_id")) == RUN]
+        assert len(mine) == 1 and [str(f) for f in mine[0]["fields"]] == ["body", "cves"], mine
+        before = s.text()
+        _raises(lambda: er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-9"]), "not in the entry's cves")
+        assert s.text() == before
+    finally:
+        s.close()
+    s = Store(KEV.replace("migrated_from: null", "migrated_from: briefs/2026-05-10.md"))
+    try:
+        _raises(lambda: er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1"]), "legacy")
+    finally:
+        s.close()
+
+
 def test_guards():
     s = Store(UPDATED)
     try:

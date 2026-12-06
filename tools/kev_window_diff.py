@@ -133,7 +133,8 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                     status = set((rec or {}).get("status") or [])
                     eid = data.get("id", str(path))
                     cur = covered.setdefault(cid, {"entry": eid, "stale": [], "entries": [],
-                                                   "ransomware": False, "says_not_kev": []})
+                                                   "ransomware": False, "says_not_kev": [],
+                                                   "untagged": []})
                     if says_not_kev:
                         cur["says_not_kev"].append(eid)
                     cur["entry"] = eid  # newest carrying entry
@@ -141,6 +142,11 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                     cur["ransomware"] = cur["ransomware"] or says_ransomware
                     if not status & {"exploited", "cisa-kev"}:
                         cur["stale"].append(eid)
+                    elif "cisa-kev" not in status and not data.get("migrated_from"):
+                        # v4.88: exploited but not tagged, so data/cves.json
+                        # says kev false for a listed CVE. Legacy (migrated)
+                        # entries stay as they are (operator, 2026-12-04).
+                        cur["untagged"].append(eid)
     index_only: set[str] = set()
     index = ROOT / "state" / "cves_seen.json"
     if index.is_file():
@@ -150,6 +156,24 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
             if cid and cid not in covered:
                 index_only.add(cid)
     return covered, index_only
+
+
+def kev_untagged(vulns: list, covered_map: dict) -> list[dict]:
+    """Every KEV-listed CVE whose carrying entry says exploited but not
+    `cisa-kev`, store-wide (v4.88). `data/cves.json` documents `kev` as "a
+    CVE on the CISA KEV list", and on 2026-12-06 sixteen listed CVEs read
+    false there because the listing came after an entry that already called
+    the flaw exploited: PD-13 called the tag bookkeeping and no fire wrote
+    it. Each row is one internal record on each entry."""
+    rows = []
+    for v in vulns:
+        cid = str(v.get("cveID") or "").upper()
+        cov = covered_map.get(cid)
+        if cov and cov.get("untagged"):
+            rows.append({"cve": cid, "date_added": v.get("dateAdded"),
+                         "entries": sorted(set(cov["untagged"]))})
+    rows.sort(key=lambda r: (str(r["date_added"]), r["cve"]))
+    return rows
 
 
 def _now_from_args(args: argparse.Namespace) -> datetime:
@@ -189,6 +213,9 @@ def main() -> int:
     p.add_argument("--now", metavar="YYYY-MM-DDTHH:MM:SSZ",
                    help="the run's verified start (Phase 0 STARTED); default: derived "
                         "from --run-id, else the container clock")
+    p.add_argument("--store-untagged", action="store_true",
+                   help="also list, store-wide, every KEV-listed CVE whose carrying entry says "
+                        "exploited but not cisa-kev (the audit's sweep, v4.88)")
     p.add_argument("--force", action="store_true",
                    help="replace an existing work/<run-id>/kev-window.txt")
     p.add_argument("--run-id", metavar="RUN_ID",
@@ -231,6 +258,7 @@ def main() -> int:
             "state": state,
             "covered": state == "covered",
             "covered_by": (", ".join(cov["stale"]) if cov and cov["stale"] else cov["entry"]) if cov else None,
+            **({"untagged": sorted(set(cov["untagged"]))} if cov and cov.get("untagged") else {}),
         })
     rows.sort(key=lambda r: (r["date_added"], r["cve"]))
     uncovered = [r for r in rows if r["state"] != "covered"]
@@ -262,11 +290,14 @@ def main() -> int:
                                  "entries": sorted(set(cov["says_not_kev"]))})
     contradicted.sort(key=lambda r: (str(r["date_added"]), r["cve"]))
 
+    untagged = kev_untagged(vulns, covered_map) if args.store_untagged else []
+
     if args.json:
         payload = json.dumps({"since": since.isoformat(), "total_in_window": len(rows),
                               "uncovered": len(uncovered), "rows": rows,
                               "ransomware_unreflected": ransomware_rows,
-                              "kev_contradicted": contradicted}, indent=2)
+                              "kev_contradicted": contradicted,
+                              **({"kev_untagged": untagged} if args.store_untagged else {})}, indent=2)
         print(payload)
         _persist(args.run_id, payload, args.force)
         return 0
@@ -282,6 +313,9 @@ def main() -> int:
         out.append(f"                {r['name']}")
         if r["state"] == "covered":
             out.append(f"                already in: {r['covered_by']}")
+            if r.get("untagged"):
+                out.append(f"                `cisa-kev` missing on: {', '.join(r['untagged'])}: one internal "
+                           "record on each adding it (PD-13)")
         elif r["state"] == "stale":
             out.append(f"                carried by {r['covered_by']}, whose cves[] record does not "
                        "yet say exploited: the KEV listing is an exploitation-status change (PD-13), "
@@ -314,6 +348,15 @@ def main() -> int:
                     "record on the entry citing the catalog listing (the stale sentence fixed where "
                     "it stands, declared in the record), or a `borderline-drop:` line when the "
                     "sentence is historically dated and already superseded in the entry."]
+    if args.store_untagged:
+        out += ["", f"KEV-UNTAGGED (store-wide): {len(untagged)} KEV-listed CVE(s) whose carrying entry "
+                    "says exploited but not `cisa-kev`" + ("" if untagged else ": none")]
+        for r in untagged:
+            out.append(f"  KEV-UNTAGGED  {r['date_added']}  {r['cve']:18s} in {', '.join(r['entries'])}")
+        if untagged:
+            out += ["", "Each KEV-UNTAGGED row is bookkeeping: `cisa-kev` added to that CVE's status "
+                        "through one internal record per entry (`update --internal --fields cves`, no "
+                        "section, no re-float). Legacy (migrated) entries are left out."]
     report = "\n".join(out)
     print(report)
     _persist(args.run_id, report, args.force)

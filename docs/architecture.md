@@ -603,6 +603,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   KEV addition in the window with its coverage state (covered, covered but
   stale, mention only, not covered) and the KEV ransomware flags a covered
   entry never mentions: the completeness check on the exploited signal.
+  Since v4.88 a covered row names the entries whose CVE record says
+  exploited but not `cisa-kev`, and `--store-untagged` (the audit) lists
+  them store-wide, legacy entries left out.
 - [`tools/publish_run.py`](../tools/publish_run.py) — Phases 6 and 7 in
   three calls (v4.44): `close` fills and restamps the run record, writes
   `bodies.tsv`, the revision snapshot and the measured token use and prints
@@ -685,7 +688,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   internal one, `updated_at` moved only by a non-internal `update`, one
   record per fire per entry), rewrites that record's summary or `fields`
   before it is published (`amend`), and lists the fields a record must name
-  (`diff`, the `changelog-fields` rule). Edits the frontmatter as text and
+  (`diff`, the `changelog-fields` rule). `kev-tag` (v4.88) adds `cisa-kev`
+  to CVEs the entry already calls exploited and writes one internal record
+  or joins the fire's record. Edits the frontmatter as text and
   re-parses the result. Offline suite:
   [`tools/test_entry_record.py`](../tools/test_entry_record.py).
 - [`tools/compose_prompts.py`](../tools/compose_prompts.py) — see
