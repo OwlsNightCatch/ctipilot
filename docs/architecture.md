@@ -780,7 +780,7 @@ entries) when the reader changes the window selector (6 / 12 / 24 / 48 /
 - `/attack/` the ATT&CK coverage matrix (pinned release, store-wide heat,
   per-technique definitions + evidence directory, client-side
   multi-entity TTP overlap over `data/attack.json`).
-- `/sources/` + `/sources/<id>/`, `/tags/<t>/`, `/regions/<r>/`,
+- `/sources/` + `/sources/<id>/`, `/tags/<t>/`, `/regions/<r>/`, `/sectors/<s>/`,
   `/trends/` (entries-per-ISO-week cohort dashboard), `/ops/` (run
   telemetry from `runs/**`), `/runs/<run-id>/` (per-run detail pages:
   the full telemetry panel + the record's verification & coverage notes,

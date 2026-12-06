@@ -27,7 +27,7 @@ Outputs (written under site/_site/):
     /entities/ /entities/<key>/    unified entity pages (registry + CVE universe)
     /cves/ /topics/                type-filtered entity list views (+ legacy redirects)
     /sources/ /sources/<id>/       source catalogue + per-source pages
-    /tags/<t>/ /regions/<r>/       per-tag / per-region entry indexes
+    /tags/<t>/ /regions/<r>/ /sectors/<s>/  per-tag / region / sector entry indexes
     /trends/                       entries-per-ISO-week cohort dashboard
     /ops/                          run telemetry dashboard (from runs/**)
     /runs/<run-id>/                per-run detail pages: full telemetry panel +
@@ -6965,6 +6965,8 @@ def render_trends_page(entries: list[dict[str, Any]], *,
             return f'{prefix}tags/{cohort["tags"][0]}/'
         if cohort.get("regions"):
             return f'{prefix}regions/{cohort["regions"][0]}/'
+        if cohort.get("sectors"):
+            return f'{prefix}sectors/{cohort["sectors"][0]}/'
         return ""
 
     # ---- cohort tiles: complete-week deltas + partial-week note --------
@@ -7163,7 +7165,12 @@ def render_trends_page(entries: list[dict[str, Any]], *,
                 '</div>'
             )
 
-    weeks_label = f"{complete_weeks[0]} → {complete_weeks[-1]}"
+    # the two weeks a delta compares, then the span the sparklines and totals
+    # cover (the old wording put the 12-week span where the compared pair
+    # belongs: "against the week before it (2026-W37 → 2026-W48)")
+    weeks_label = (f"{complete_weeks[-2]} → {complete_weeks[-1]}, with sparklines and totals over "
+                   f"{len(complete_weeks)} complete weeks from {complete_weeks[0]}"
+                   if len(complete_weeks) >= 2 else " → ".join(complete_weeks))
     body = f"""
 <header>
   <h1>Trends</h1>
@@ -13280,6 +13287,7 @@ def main() -> int:
     # ---- Per-entry permalinks + tag/region indexes ----------------------
     tag_index: dict[str, list[dict[str, Any]]] = defaultdict(list)
     region_index: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    sector_index: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for e in entries:
         rel_url = entry_url_path(e)
         emit_html(
@@ -13315,6 +13323,8 @@ def main() -> int:
             tag_index[t].append(e)
         for r in e.get("regions") or []:
             region_index[r].append(e)
+        for sec in e.get("sectors") or []:
+            sector_index[sec].append(e)
         # Folded v3 update entries (docs/pipeline.md § Entry lifecycle,
         # `updates[].merged_from`): their old permalinks redirect to the
         # living entry. noindex, out of the sitemap, never over a real entry.
@@ -13354,7 +13364,8 @@ def main() -> int:
             for e in ordered
         ]
         n_b = len(ordered)
-        where = (f"tagged {value}" if facet == "tags" else f"covering the {value} region")
+        where = {"tags": f"tagged {value}", "regions": f"covering the {value} region",
+                 "sectors": f"about the {value} sector"}[facet]
         return render_index_page(
             title=f"{facet[:-1].capitalize()}: {value}",
             intro=f"{n_b} entr{'y' if n_b == 1 else 'ies'} {where}, latest activity first.",
@@ -13363,11 +13374,14 @@ def main() -> int:
             cachebust=cachebust,
             prefix=prefix,
             canonical=site_url + rel_url,
-            description=f"CTI entries tagged {value}.",
+            description=f"CTI entries {where}.",
         )
 
-    # /tags/ and /regions/ index pages: every value with its entry count.
-    for facet, index_map, noun in (("tags", tag_index, "tag"), ("regions", region_index, "region")):
+    # /tags/, /regions/ and /sectors/ index pages: every value with its entry
+    # count. Sector pages give the trends page's sector cohorts (public
+    # sector, the shipped profile's constituency) somewhere to click through.
+    for facet, index_map, noun in (("tags", tag_index, "tag"), ("regions", region_index, "region"),
+                                   ("sectors", sector_index, "sector")):
         vals = sorted(
             ((v, b) for v, b in index_map.items() if is_safe_path_segment(v)),
             key=lambda vb: (-len(vb[1]), vb[0]),
@@ -13399,6 +13413,11 @@ def main() -> int:
             print(f"warning: skipping region index with unsafe region {region!r}", file=sys.stderr)
             continue
         emit_html(f"regions/{region}/", tag_or_region_page("regions", region, bucket))
+    for sector, bucket in sector_index.items():
+        if not is_safe_path_segment(sector):
+            print(f"warning: skipping sector index with unsafe sector {sector!r}", file=sys.stderr)
+            continue
+        emit_html(f"sectors/{sector}/", tag_or_region_page("sectors", sector, bucket))
 
     # ---- Entity pages + legacy redirects ---------------------------------
     for ent in entities_list:
@@ -13917,7 +13936,7 @@ def main() -> int:
         "pages": manifest_pages,
         "stix": stix_hashes,
         "counts": dict(counts, tags=len(tag_index), regions=len(region_index),
-                       **stix_counts),
+                       sectors=len(sector_index), **stix_counts),
     }
     atomic_write_text(OUT / "data" / "build_manifest.json", json.dumps(manifest, indent=2, sort_keys=True))
 
@@ -14014,6 +14033,7 @@ def main() -> int:
         f"updates={counts['updates']} entities={counts['entities']} "
         f"cves={counts['cves']} sources={counts['sources']} "
         f"tags={manifest['counts']['tags']} regions={manifest['counts']['regions']} "
+        f"sectors={manifest['counts']['sectors']} "
         f"stix_objects={stix_counts['stix_objects']} "
         f"cachebust={cachebust} "
         f"· writes={_WRITE_COUNTER['writes']} skips={_WRITE_COUNTER['skips']}"
