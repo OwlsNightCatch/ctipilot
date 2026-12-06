@@ -15,7 +15,7 @@ immediate_action: null
 tags: [phishing, identity]
 regions: [global]
 sectors: [technology]
-entities: ["product:watchguard-mobile-vpn-with-ssl"]
+entities: ["actor:storm-2561", "product:watchguard-mobile-vpn-with-ssl"]
 techniques: [T1608.006, T1583.001, T1204.001]
 affected_products: ["WatchGuard Mobile VPN with SSL"]
 cves: []
@@ -46,7 +46,14 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions: []
-updates: []
+updates:
+  - at: "2026-12-06T15:04:56Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      The entry now links the actor it names, Storm-2561, through its new registry key.
+    fields: [entities]
 migrated_from: null
 ---
 

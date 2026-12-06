@@ -115,9 +115,9 @@ evidence:
   - quote: "ThreatLabz identified more than 450 unique domains and more than 3,000 URLs serving the malicious script."
     publisher: "Zscaler ThreatLabz"
     source_url: "https://www.zscaler.com/blogs/security-research/attackers-exploit-optimizely-flaw-inject-malicious-javascript"
-  - quote: "during the exposure window (07:51 to 22:24 UTC, 16 November 2026)."
-    publisher: "Optimizely (customer incident report)"
-    source_url: "https://pages.optimizely.com/rs/947-RKE-048/images/Security%20Incident%20Report%20-%20Optimizely%20Web%20Experimentation%20-%20Nov%2017%202026.pdf"
+  - quote: "Each affected project was exposed from its first malicious change until we cleaned it, by 22:24 UTC on Nov. 16 at the latest."
+    publisher: "Optimizely (public incident account)"
+    source_url: "https://www.optimizely.com/field-notes/articles/web-experimentation-security-incident-update"
   - quote: "Early guidance on 16 November advised turning it off. That guidance has been withdrawn."
     publisher: "Optimizely (customer incident report)"
     source_url: "https://pages.optimizely.com/rs/947-RKE-048/images/Security%20Incident%20Report%20-%20Optimizely%20Web%20Experimentation%20-%20Nov%2017%202026.pdf"
@@ -195,6 +195,15 @@ updates:
       the main attack at 07:51; it reports no confirmed card or crypto losses and no infected device, and
       has engaged Mandiant. The CVE record scores the sign-up flaw CVSS 4.0 7.1.
     fields: [cves, sources, sourcing_note, actions]
+  - at: "2026-12-06T15:05:17Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      The evidence quote for the exposure window now comes from Optimizely's public update of 2026-11-25,
+      which dates each project's exposure from its first malicious change (early test code from 01:20 UTC)
+      to 22:24 UTC, instead of the superseded 07:51 to 22:24 UTC window.
+    fields: [evidence]
 migrated_from: null
 ---
 

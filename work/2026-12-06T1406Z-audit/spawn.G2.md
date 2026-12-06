@@ -1,0 +1,17 @@
+# Spawn brief: G2 (incidents & ransomware, Swiss public-sector lens), quality audit 2026-12-06T1406Z-audit
+
+Read `work/2026-12-06T1406Z-audit/resweep-envelope.md` first (shared audit contract), then your definition's S2 and S4 domain missions.
+
+- **Name:** `G2`. **Domain:** incidents, ransomware, policy and the home-region press (S2 + S4 missions). **Slices:** `work/2026-12-06T1406Z-audit/slice.S2.md` and `work/2026-12-06T1406Z-audit/slice.S4.md` (S4 closes with the home-country incident headlines and the victim-page revision watch).
+- **Window:** `window_hours: 170` (2026-11-29T14:07Z → 2026-12-06T14:06Z). Today 2026-12-06. Sector lens: Swiss public sector (federal, cantonal, communal), emergency services, armed forces, their suppliers.
+
+## Audit duties this week
+
+1. **Open backlog row (one, `backlog_open`):** AIM Consulting SA (Ticino managed-service provider, Canobbio), listed by the Aurora extortion group on 2026-11-26 with a client list the claimant says names a cantonal bank and public bodies; held to 2026-12-12 on a victim, client or press confirmation. Re-check: `python3 tools/fetch_source.py --run 2026-12-06T1406Z-audit news-search "AIM Consulting Canobbio" --langs it,de,fr --days 14` and `python3 tools/fetch_source.py --run 2026-12-06T1406Z-audit ransomware-live search "AIM Consulting"`; report verbatim whatever confirms or denies it.
+2. **Swiss stories covered this week (return only a missing material development as `update-of`):** TPG Geneva webshop data leak and phishing wave, Infomaniak web-hosting unauthorised download of daily backups, BACS on the first confirmed AI-agent attacks in Switzerland (and the USI/Lugano case), the Vaud M365 device-code phishing campaign, Hunt.io's open directories with a Swiss tax office NTDS/IFM dump, BabidiGhost (Belgium/France/Switzerland).
+3. **Re-judge the week's drops on today's facts** (each with the reopen condition the fire stated; one `news-search` or one read each): Roche / Inception extortion claim (any Roche statement or a Swiss public body named?), IONOS Public Cloud unauthorised access (customer-data statement, Swiss customers?), Gironde Numérique intrusion (stated access technique?), Greece GGPS/myAADE (vector confirmed?), CHU de Bordeaux, Planet IC Schwerin, NoName057(16) DDoS around the OSCE ministerial council in Lugano on 3 and 4 December 2026 (any Swiss target confirmed by BACS or the press?), the Basel-Stadt data-protection directive on the cantonal VPN and web proxy, the Federal Council's critical-infrastructure protection act key parameters, Mixpanel intrusion (dropped unresearched on 2026-12-06: research it once), BCV e-banking geo-restriction.
+4. Swiss cantonal and communal incidents in the window the fires may have missed: sweep the S4 home-country headlines across the full 170 h.
+
+## Addendum (sent after spawn, from the fires' retrospectives)
+
+5. Re-judge two more Swiss drops under the constituency incident floor (v4.79: a confirmed incident on the constituency itself is kept at the floor even with no stated behavior, not dropped): the Swiss wastewater treatment plant incident reported by 20 Minuten on 2026-12-03 (dropped for no vector or technique: is the operator a commune or a public utility?) and the Ticino clinics' ransomware-type attack dropped on 2026-12-04 (public hospital bodies such as EOC, or private clinics?). Return each as an item with the operator's public or private status and its victim statement, or as `borderline: true` with the reason.

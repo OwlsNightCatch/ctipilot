@@ -1,0 +1,128 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-06T16:01:08Z",
+ "ended_at": "2026-12-06T16:27:08Z",
+ "duration_seconds": 1560,
+ "verdict": "NEEDS_FIXES",
+ "truth": 8,
+ "editorial": 0,
+ "advisory": 9,
+ "claims_in_scope": 125,
+ "claims_checked": 125,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F4",
+   "summary": "state/cves_seen.json is modified on disk: `git diff HEAD -- state/cves_seen.json` adds CVE-2026-145755 (first_seen 2026-12-06, primary_source_url shibboleth.net secadv_20261130.txt) and moves last_updated to 2026-12-06. The report's own facts line says 'cves_seen +1 new, 0 bumped' and section 3 says '(cves_seen +1)'. Fix: say state/cves_seen.json gained CVE-2026-145755 (Shibboleth), not 'unchanged'.",
+   "entry": "docs/audits/2026-12-06-quality-audit",
+   "remediation_applied": "Report section 7: state/cves_seen.json gained CVE-2026-145755 (Shibboleth), no longer \"unchanged\""
+  },
+  {
+   "code": "F4",
+   "summary": "work/2026-12-06T1406Z-audit/page-checks.txt closes with 'summary: 5 pass · 17 warn · 0 fail' and holds 17 '  WARN' rows (2 quote-literal, 14 field-tokens, 1 source-date); the report's own list sums to 17 (1+1+1+1+12+1). The 18 comes from counting the 'WARNINGS (not blocking…' footer line. Fix: 17.",
+   "entry": "docs/audits/2026-12-06-quality-audit",
+   "remediation_applied": "Report section 1: 17 page-check WARNs (page-checks.txt holds 17 WARN rows)"
+  },
+  {
+   "code": "F4",
+   "summary": "The bullets under G1 enumerate 26 items (#1 to #27 except the recovered #5; findings.G1.yaml holds 27 items) and under G3 12 items (#1, #3 to #13; findings.G3.yaml holds 13, #2 recovered). 26+15+12 = 53 is what the same section states ('the other 53 fail PD-11 today'); 24+15+11 = 50 contradicts it. Fix: G1 26 items, G3 12 items.",
+   "entry": "docs/audits/2026-12-06-quality-audit",
+   "remediation_applied": "Report section 4: G1 26 items, G3 12 items (26 + 15 + 12 = 53)"
+  },
+  {
+   "code": "F4",
+   "summary": "`python3 tools/entry_record.py outline 2026-10-02/cve-2026-76504-cisco-catalyst-sd-wan-manager-auth-bypass-kev` prints 'main analysis 546/550 words (39 in citation anchors), headroom 4', and check_run._main_words gives 546. Fix: 546 (the Cacti figure of 548 holds).",
+   "entry": "docs/audits/2026-12-06-quality-audit",
+   "remediation_applied": "Report section 3: SD-WAN main analysis 546 words (entry_record.py outline)"
+  },
+  {
+   "code": "F11",
+   "summary": "`git diff HEAD -- tools/revision_watch.py` also ships a third change the report and the run record never mention: NORM = 4 with _VOLATILE_V4 and _BULLET (reader 'Published Time:' headers, cookie banners and '*' versus '-' bullets stop counting as revisions; a norm-3 snapshot is still diffed the norm-3 way), with its own test test_reader_headers_cookie_banners_and_bullet_styles_are_not_revisions. The list of fixes shipped in this commit should name it.",
+   "entry": "docs/audits/2026-12-06-quality-audit",
+   "remediation_applied": "Report section 7 and run record: revision_watch.py normalisation 4 (reader headers, cookie banners, list markers) named"
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) node-js v1.16 is the Cisco row behind the 2026-11-07 Brotli entry, which is a carried lead outside the 43 truth-passed entries and outside the 12 non-clean ones (truth-T{A..E}.yaml hold no Brotli entry; report section 3 says '8 of 12 non-clean in-scope entries, plus Cacti and Brotli'). So the 2 + 6 = 8 split does not reconcile with the 8 of 12. Re-read and restate which entries make the eight.",
+   "entry": "runs/2026-12-06/2026-12-06T1406Z-audit",
+   "remediation_applied": "(low confidence) Run record revision-watch note restated: 8 of 12 in-scope plus Cacti and Brotli; two surfaced (nginx v1.9, node-js v1.16 behind Brotli), six unwatched page families, the rest Citrix/VulnCheck/ordinary articles"
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) work/2026-12-06T1406Z-audit/budget.tsv logs the same spawns at G1 267202, G2 204379 and G3 176475 (the truth-TA..TE rows agree in both files, and the 2026-11-29 audit's G rows agree too). One of the two sets is wrong; the 303K/302K/302K values appear nowhere else in work/. Reconcile against the completion notifications.",
+   "entry": "runs/2026-12-06/2026-12-06T1406Z-audit",
+   "remediation_applied": "(low confidence) Run record sub_agents G1/G2/G3 tokens set to the completion notifications' 267202/204379/176475 (budget.tsv was right)"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) the phrase points at the entry's own '## Update — 2026-11-14T04:00:03Z' section, but the cited N-able page has no 2026-11-14 update (its sections are 2026-11-09, 11-12, 11-16 and 11-20; the shutdown sentence sits under 'What comes next'), so a reader can take it for an N-able update date. State the fact directly: 'N-able itself says it temporarily disabled the Intune integration and direct Remote Control'.",
+   "entry": "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline",
+   "remediation_applied": "(low confidence) N-able section and record summary: \"N-able itself says it temporarily disabled the N-central Intune integration and direct Remote Control\" (N-able page line 239 confirmed)"
+  },
+  {
+   "code": "F18",
+   "summary": "(pre-existing) the action bundles the upgrade with the hunt that the body's Detection line already gives; the iteration-1 decline (text this fire did not change, carried to the next truth pass in the report's watch items) stands. Advisory only.",
+   "entry": "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline",
+   "remediation_applied": "Declined: (pre-existing) N-able actions[0]: carried forward in the report's watch items, as in iteration 1"
+  },
+  {
+   "code": "F11",
+   "summary": "A status that can change should read 'as of <date>': Ostorlab's page states 'no in-the-wild exploitation is reported, and the CVE is not in CISA KEV as of 2026-12-05', and this fire's section carries the date but the takeaway line does not. Add 'as of 2026-12-05'.",
+   "entry": "2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol",
+   "remediation_applied": "CODESYS Defender takeaway: \"no in-the-wild exploitation is reported as of 2026-12-05\""
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) the entry now carries CISA KEV status in cves[] but its tags list lacks `cisa-kev`, which the vCenter CVE-2026-123890 and Cisco SD-WAN CVE-2026-76504 entries carry beside the same status. Add the tag if that is the convention.",
+   "entry": "2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory",
+   "remediation_applied": "(low confidence) Azure APIM tags gain cisa-kev; record amended (+tags)"
+  },
+  {
+   "code": "F3",
+   "summary": "The iteration-1 fix attached the distribution clause to Tenable's FAQ with 'as of 2026-11-18', but the page (fresh read 2026-12-06, https://www.tenable.com/blog/java4shell-cve-2026-114938-frequently-asked-questions-about-openjdk-rce-vulnerability) carries no such status and says the opposite: 'As of November 19, Red Hat has released fixed OpenJDK packages for Red Hat Enterprise Linux ... Ubuntu released fixes for its openjdk-17, openjdk-21, openjdk-25 and openjdk-27 packages on November 18. Debian has fixed openjdk-21 and openjdk-25 in its stable release, Debian 13, while openjdk-17 in Debian 12 is still listed as vulnerable.' The page's only 'As of November 18' sentence is GreyNoise's exploitation-attempt report, and the word 'unstable' appears nowhere. The 2026-11-19 page state cannot be read (no archive copy reachable), so the clause cannot be reproduced. Drop the clause (keep the Keycloak interim-option half, which the page carries under the 2026-11-18 update), or restate the page as it reads now and name its revision, for example 'Tenable's FAQ, updated 2026-12-02, lists Ubuntu fixes from 2026-11-18, Red Hat fixes as of 2026-11-19 and Debian 13 fixed for openjdk-21 and openjdk-25'. Narrow the record summary the same way.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "Java4Shell: distribution clause dropped from the 2026-11-19 update (fresh read: Tenable's FAQ, modified 2026-12-02, no longer carries it; the entry's later update already records the superseded reading); Keycloak half kept on Tenable's update of 2026-11-18; record summary narrowed"
+  },
+  {
+   "code": "F4",
+   "summary": "This fire's rewrite of the sourcing_note dropped the 'first read' qualifier the earlier text carried ('the HTTP Last-Modified value first read, which the host sets at deploy time and so may not be the publication date'). A live header read on 2026-12-06 of https://accenture.github.io/cyber-intelligence/micollab-exploitation/ gives 'last-modified: Tue, 01 Dec 2026 21:17:29 GMT', and the page's own date is 'November, 2026' (the extract's date_printed is 2026-11): the page's Last-Modified value is 2026-12-01 now, so the sentence is false as written and still presents a deploy-time header as a publication date. Reword to say the page prints only November 2026 and that 2026-11-24 is the Last-Modified value seen when first read (the header now reads 2026-12-01), or cite the date as November 2026. Note also that the shortened note no longer states what the exploitation claim rests on from CISA's catalogue and BSI (see the advisory finding on this entry).",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "Mitel sourcing_note: 2026-11-24 is the Last-Modified value the page carried when first read"
+  },
+  {
+   "code": "F4",
+   "summary": "Cisco's advisory at v1.9 (https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nginx-nov-2026-e8jska2s) lists about 28 affected products besides Intersight (Secure Network Analytics, Business Process Automation, Crosswork Hierarchical Controller, Crosswork Network Controller, Smart Software Manager On-Prem, Optical Network Controller, Secure Endpoint Private Cloud, ThousandEyes, ENFV, Private 5G, Intersight Virtual Appliance, UCS Fabric Interconnect, Developer Sandbox, Multicloud Defense, Vulnerability Management, three Webex products, CX GC AIOps, CX SmartLog, IQ, Finesse, UCCE Cloud Connect, UCCX, Unified Intelligence Center and others), not 'about 20', and its Business Process Automation row reads 'Afffected 5.0.000.012 (Dec 2027)', outside the stated 'November 2026 to March 2027'. Say 'about 30 products' (or give no count) and 'fixes dated November 2026 to December 2027 or still to be determined'.",
+   "entry": "2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws",
+   "remediation_applied": "nginx summary: Intersight and 28 other products (29 rows in Cisco v1.9's affected table), fixes dated November 2026 to December 2027 (Business Process Automation row) or TBD"
+  },
+  {
+   "code": "F4",
+   "summary": "This fire's correction hedged Siemens' position in the body and the new section ('potential misconfigurations or insecure operations'; Siemens 'has not identified increased attack levels or unknown vulnerabilities'), but the title, the summary and the Defender takeaway ('because Unit 42 and Siemens describe exposure, not a product flaw') still give Siemens the unhedged position. Unit 42 (https://unit42.paloaltonetworks.com/cyberav3ngers-ics-attacks/) says 'This does not imply that the legitimate product is flawed'; the Siemens statement it quotes says only 'exploit potential misconfigurations or insecure operations that Siemens identified recently in SSB-104599 ... we have not identified increased attack levels or unknown vulnerabilities in Siemens ICS products' and never calls it exposure or denies a product flaw. The unhedged restatements contradict the corrected section (check 10h). Attribute the no-product-flaw line to Unit 42 alone in title, summary and takeaway (for example 'Unit 42 says it is not a product flaw, and Siemens has identified no unknown vulnerabilities') and keep the takeaway's no-patch conclusion cited to Unit 42.",
+   "entry": "2026-12-01/unit42-cyberav3ngers-tgr-sta-1128-vps-staging-exposed-plcs",
+   "remediation_applied": "CyberAv3ngers title, summary and Defender takeaway attribute \"exposure, not a product flaw\" to Unit 42 alone (Unit 42: \"This does not imply that the legitimate product is flawed\"; Siemens' statement hedged); record amended (+title, summary)"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The record summary carries sourcing_note content the section does not state (the APEX, NCSC-NL and CERT-FR comparison) and omits the other reader-facing edit of this fire, the removal of the named Windows dump and hive files from actions[0] and the 2026-12-02 section (replaced by 'an LSASS memory dump and a saved registry hive'). The rewritten sourcing_note also dropped what CISA's catalogue and BSI contribute to the exploitation basis (the entry still carries cisa-kev) and the old caveat that the APEX date may not be the publication date. State the section's delta in the record summary and list the actions and sourcing_note changes in one neutral clause.",
+   "entry": "2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection",
+   "remediation_applied": "(low confidence) Mitel record summary states the 2026-12-02 file descriptions by type, the action's pointer and the sourcing-note change in one clause"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The record summary narrates the edit ('the entry no longer says') instead of stating the delta. Reword to the fact: VulnCheck's advisory page lists CVE-2026-137330 in VulnCheck KEV without naming an exploitation report, and CISA's catalogue of 2026-12-04 does not list it, so exploitation is signalled but unconfirmed.",
+   "entry": "2026-12-02/vbulletin2shell-cve-2026-137330-unauthenticated-one-request",
+   "remediation_applied": "(low confidence) vBulletin record summary states the fact (\"exploitation is signalled but unconfirmed\") instead of the edit"
+  }
+ ],
+ "subagent_tokens": 141731,
+ "telemetry": {
+  "webfetch_calls": 3,
+  "websearch_calls": 1,
+  "bridge_fetches": 112
+ }
+}

@@ -1,0 +1,136 @@
+batch: TC
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-12-06T14:12:49Z'
+  ended: '2026-12-06T14:35:20Z'
+entries:
+- entry: 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 2fc6df07ba
+    where: summary last sentence (claim 0f7beeb315), actions[0] (2fc6df07ba), Defender takeaway (b0321f601b); title and headline frame Hotfix 3 as the current fix; last updated 2026-12-01
+    defect: '"Every on-premises server and every Agent and Probe must be on Hotfix 3, including those already on Hotfix 2." / actions[0] "Upgrade every on-premises N-central server to 2026.4 Hotfix 3 (build
+      2026.4.1.39) and every Agent and Probe to 2026.4.1 HF3 even if already on Hotfix 2" / takeaway "upgrade on-premises servers to Hotfix 3, then every Agent and Probe, those already on Hotfix 2 included".
+      N-able released Hotfix 4 on 2026-11-20, two days before the entry added its 2026-11-22 section from the same page, and the entry never mentions it.'
+    ground_truth: 'N-able remediation update, "Update: November 20, 2026 ... N-central 2026.4 HF4, which builds on HF3"; "On-premises customers: Upgrade N-central servers to 2026.4.1.40 as soon as possible.";
+      "All hosted and on-premises customers: Upgrade all Agents and Probes to version 2026.4.1.40 to be fully protected, even if they were upgraded for an earlier hotfix." HF4 also re-enables remote control
+      and Intune and updates Java for CVE-2026-114938. (HF4 release notes at status.n-able.com/2026/11/20/... returned 403 to every transport; the vendor blog is the primary read.)'
+    ground_truth_url: https://www.n-able.com/blog/n-able-vulnerability-remediation-update
+    fix: 'Add an update: HF4 (build 2026.4.1.40, 2026-11-20) builds on HF3; retarget summary, actions[0], Exposure bound and Defender takeaway to 2026.4.1.40 for servers, Agents and Probes; note remote
+      control and Intune are re-enabled.'
+  - code: F3
+    claim_id: c4f3af491e
+    where: sources[] n-able.com/blog/n-able-vulnerability-remediation-update date 2026-11-13; inline label "N-able, 2026-11-13" in the 2026-11-22 section
+    defect: The page is dated 2026-11-13 in sources[] and in the citation label.
+    ground_truth: 'Page JSON-LD datePublished 2026-11-20 and dateModified 2026-11-23; the visible text prints dated sections (Update: November 20, Update: November 16, Publication 2: November 12, Publication
+      1: November 9) and no 2026-11-13. The two statements the section cites (Legacy API defaulted to off; agent impersonation needs an existing foothold) sit under "Publication 2: November 12, 2026". The
+      page is a living post revised in place.'
+    ground_truth_url: https://www.n-able.com/blog/n-able-vulnerability-remediation-update
+    fix: Label the citation 2026-11-20 (page date, revised in place, last modified 2026-11-23) or name the section date 2026-11-12; correct sources[].date to match.
+  - code: F3
+    claim_id: b17c2dde58
+    where: 2026-12-01 section, "and its page records no answer"; same state in the section's closing sentence ("whether builds after 2026.3 Hotfix 3 are affected is unconfirmed") and cves[CVE-2026-125958]
+      fixed/status (claim b5390a0a5b)
+    defect: '"It also asked N-able on 2026-11-25 whether CVE-2026-129271 ... duplicates it, and its page records no answer"'
+    ground_truth: 'Rapid7 timeline, added after the entry''s last record: "December 2, 2026: N-able confirms that CVE-2026-129271 and CVE-2026-125958 are two distinct vulnerabilities with two distinct root
+      causes. N-able confirms that CVE-2026-125958 will be remediated in N-central version 2026.4 Hotfix 5."'
+    ground_truth_url: https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/
+    fix: 'Add an update dated after 2026-12-02: N-able confirmed the two ids are distinct and that CVE-2026-125958 will be fixed in 2026.4 Hotfix 5 (no fixed build yet); replace the "records no answer"
+      sentence.'
+  - code: F3
+    claim_id: 22802a50e8
+    where: 2026-11-13 section (claim 22802a50e8) and 2026-11-14 section (claim 7696d90351); Tenable source date 2026-11-12
+    defect: (low confidence) "N-able said on 2026-11-12 that it had seen no signs of compromise, had no fix for the new claims and planned a follow-up hotfix ([Tenable, 2026-11-12])" and "Tenable adds that
+      N-able has temporarily deactivated the Intune integration for on-premises customers running it ([Tenable, 2026-11-12])".
+    ground_truth: 'The Tenable FAQ as it stands (changelog: "November 11: Original publication", "Update November 12 ...", last "Update November 19"; JSON-LD datePublished 2026-11-11, dateModified 2026-11-19)
+      says "N-able''s November 12 update says it has seen no signs of compromise" and, of the 2026-11-10 status page, "a follow-up hotfix will provide further security updates"; it has no sentence that
+      N-able had "no fix for the new claims", and it says only "As known issues in Hotfix 3, N-able lists remote control other than Take Control as unavailable and the Intune integration as blocked", not
+      that the integration was deactivated for on-premises customers. The 2026-11-12 revision may have carried the wording; the page was rewritten in place afterwards.'
+    ground_truth_url: https://www.tenable.com/blog/able2shell-frequently-asked-questions-for-reported-n-able-n-central-zero-day-vulnerabilities
+    fix: Re-cite the no-fix and Intune clauses to N-able's own status or blog pages, or narrow them to what the Tenable page now says; label the page 2026-11-11 (publication) and name the 2026-11-12 revision.
+  length_note: title 356 characters (headline 111); main analysis about 500 words without citation text
+  leads_6a: []
+- entry: 2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 7130dfe57a
+    where: sourcing_note last sentence ("its page prints 2 December 2026 as the date of its first and last version"); 2026-12-02T19:01 section and Defender takeaway (patch is the answer; no cross-reference);
+      references[]
+    defect: '"CERT-FR''s alert of 2026-12-02 ... its page prints 2 December 2026 as the date of its first and last version." The entry''s last record is 2026-12-02T19:01Z and its references list only the
+      July entry.'
+    ground_truth: 'The page now prints "Date de la dernière version 03 décembre 2026" and carries "[Mise à jour du 03 décembre 2026]": Mitel published MISA-2026-0015 on 02 décembre 2026, new actively exploited
+      vulnerabilities "sans identifiants CVE" affecting MiCollab 10.3.0.18 and earlier and MiVoice Business Solution Virtual Instance R2.1.0.9-2 and earlier; "Des correctifs sont en attente de publication
+      pour MiCollab versions 10.3.x"; interim measure now "Mitel KB000129466" hardening scripts. NCSC-NL''s open question (same flaws or other unfixed flaws) is answered by MISA-2026-0015, which the store
+      carries as 2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities.'
+    ground_truth_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    fix: 'Add an update dated after 2026-12-03: CERT-FR revised ALE-018 on 2026-12-03 to add MISA-2026-0015 (separate, no CVE ids, no fix, KB000129466 hardening); 10.3.0.18 patched for the five flaws is
+      still in scope there; correct the sourcing_note date sentence; add the 0015 entry to references.'
+  - code: F4
+    claim_id: null
+    where: 'evidence[] CERT-FR record, original: "Le CERT-FR a connaissance de plusieurs compromissions dans lesquelles ces vulnérabilités ont été exploitées."'
+    defect: The `original:` ends in a full stop and so is not a contiguous substring of the page; the sentence continues and the quote drops its qualifier.
+    ground_truth: '"Le CERT-FR a connaissance de plusieurs compromissions dans lesquelles ces vulnérabilités ont été exploitées avec de forts soupçons de l''utilisation d''un agent automatisé."'
+    ground_truth_url: https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/
+    fix: End the quote and its `original:` at "exploitées" without the full stop, or quote the whole sentence including the automated-agent suspicion (it matches APEX's AI-assisted-tooling assessment the
+      entry already carries).
+  length_note: null
+  leads_6a:
+  - finding: actions[0] dropped NCSC-NL hedge (2026-12-02T1135Z)
+    outcome: held
+    passage: 'actions[0]: "and NCSC-NL reports signals that updated systems may also have been compromised"; CSAF: "signalen dat kwaadwillenden er mogelijk in geslaagd zijn om ook systemen die reeds upgedate
+      zijn te compromitteren"; Defender takeaway: "NCSC-NL adds that updated systems may also have been compromised"; headline: "NCSC-NL says patched servers may be hit too"'
+  - finding: APEX and NCSC-NL chained under one NCSC-NL citation (2026-12-02T1823Z)
+    outcome: held
+    passage: '"APEX says patching alone will not close an intrusion that started earlier ([Accenture APEX Labs, 2026-11-24](...)), NCSC-NL adds that updated systems may also have been compromised ([NCSC-NL,
+      2026-12-01](...))"; APEX page: "currently patched organizations cannot assume they were not already compromised"'
+  - finding: CERT-FR indicator list "connections/appliance" wording, 2026-12-02 section (2026-12-02T1823Z)
+    outcome: held
+    passage: '"Its indicator list holds a raw IP address and an sslip.io hostname, a hidden file in a Linux cache directory and, in the Windows temp directory, an executable, three batch scripts, a text
+      file, and files named lsass.dmp and sec.hiv"; page lists the C2 IP and sslip.io domain, /var/lib/.cache/.sysd, and C:\Windows\Temp i.exe, agent.bat, m8.bat, c.bat, o.txt, lsass.dmp, sec.hiv'
+  - finding: same wording gap in Detection line (2026-12-02T1823Z)
+    outcome: held
+    passage: '"CERT-FR''s indicator list adds a raw IP address, a hidden file in a Linux cache directory and, in the Windows temp directory, an executable, batch scripts and files named lsass.dmp and sec.hiv";
+      no direction or appliance wording remains'
+  - finding: F11 file-name indicators lsass.dmp and sec.hiv kept (declined, advisory)
+    outcome: held
+    passage: Detection, 2026-12-02 section, record summary and actions[0] name lsass.dmp and sec.hiv; the other CERT-FR names (i.exe, agent.bat, m8.bat, c.bat, o.txt, the .sysd path) are generalised. The
+      two kept names are the conventional LSASS dump and SECURITY hive export names, read here as behaviour; residual stays advisory.
+- entry: 2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities
+  verdict: clean
+  findings: []
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws
+  verdict: clean
+  findings: []
+  length_note: main analysis 550 words counting citation text (about 520 without); headline 99 characters
+  leads_6a: []
+- entry: 2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve
+  verdict: clean
+  findings: []
+  length_note: null
+  leads_6a: []
+- entry: 2026-11-24/azure-api-management-classic-secrets-exposed-nsm-advisory
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: d86bb2f4c8
+    where: body paragraph 2 (SecurityWeek clause); cves[CVE-2026-139934].affected scope
+    defect: '"an unauthorized party could have used it to reach secrets stored in Azure API Management Classic instances before Microsoft identified the issue; ... and instances on the v2 tiers are not
+      affected ([SecurityWeek, 2026-11-23])" drops the page''s scope bound; cves[].affected lists all four Classic tiers without it.'
+    ground_truth: '"Microsoft noted that APIM Classic tiers that don’t follow its documented security guidance are affected. Instances on v2 tiers are not impacted." (MSRC separately points Classic customers
+      to the Service Health notification "for exposure criteria".)'
+    ground_truth_url: https://www.securityweek.com/azure-flaw-exploited-to-target-secrets-at-norwegian-energy-firms/
+    fix: Add the bound ("Classic tiers that do not follow Microsoft's documented security guidance", with exposure decided by the Service Health notification) to the SecurityWeek clause; the MSRC-sourced
+      rotation action stands.
+  length_note: headline exactly 120 characters (at the bound)
+  leads_6a: []
+leads_prepass:
+- entry: 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+  check: source-date
+  outcome: defect
+  note: 'sources[] and the inline label date the N-able remediation update 2026-11-13; the page prints no such date (JSON-LD datePublished 2026-11-20, dateModified 2026-11-23, dated sections 9, 12, 16 and
+    20 November); the cited statements sit under "Publication 2: November 12, 2026". Label 2026-11-20 or the section date.'
+leads_carry: []

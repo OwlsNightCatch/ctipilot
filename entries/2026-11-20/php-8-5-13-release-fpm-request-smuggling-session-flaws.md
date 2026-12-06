@@ -6,7 +6,7 @@ headline: "PHP 8.5.13, 8.4.28, 8.3.37, 8.2.36: FPM request smuggling to code exe
 summary: >
   The PHP project released 8.5.13, 8.4.28, 8.3.37, 8.2.36 and 8.6.0 on 2026-11-19 with fixes for up to 18 CVEs per branch. The most direct is CVE-2026-129289: PHP-FPM keeps unread php://input bytes on a persistent FastCGI connection, so an unauthenticated multipart request can plant a second FastCGI request and run PHP code as the worker, but only behind a front end that reuses FastCGI connections, which standard nginx and Apache setups do not. The release also fixes CVE-2026-115560, left open in October, and follow-ups to the incomplete fix for the exploited PHP2Shell flaw CVE-2026-109619; no source reports exploitation of this release's CVEs or a public proof of concept.
 discovered_at: "2026-11-20T05:04:00Z"
-updated_at: null
+updated_at: "2026-12-06T15:02:20Z"
 event_date: "2026-11-19"
 run_id: 2026-11-20T0356Z-intel
 priority: notable
@@ -14,9 +14,9 @@ immediate_action: null
 tags: [vulnerabilities, rce, pre-auth, patch-available]
 regions: [global]
 sectors: [public-sector, technology]
-entities: ["product:php"]
+entities: ["product:php", "product:cisco-expressway-series", "product:cisco-expressway-select-series", "product:cisco-ultra-reliable-wireless-backhaul", "product:cisco-unified-industrial-wireless-software", "product:cisco-duo-access-gateway"]
 techniques: [T1190, T1059, T1068]
-affected_products: ["PHP"]
+affected_products: ["PHP", "Cisco Expressway Series", "Cisco Expressway Select Series", "Cisco Ultra-Reliable Wireless Backhaul", "Cisco Unified Industrial Wireless Software", "Cisco Duo Access Gateway"]
 cves:
   - id: CVE-2026-129289
     cvss: "9.2"
@@ -131,6 +131,10 @@ sources:
     publisher: "NCSC.ch Cyber Security Hub"
     date: "2026-11-19"
     role: corroborating
+  - url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-phpaftershell-nov-2026-kT9pL4Xe"
+    publisher: "Cisco PSIRT (cisco-sa-phpaftershell-nov-2026, version 1.2 of 2026-12-01)"
+    date: "2026-11-23"
+    role: corroborating
   - url: "https://watchtowr.com/intelligence/php-cve-2026-115560-faq/"
     publisher: "watchTowr"
     date: "2026-11-20"
@@ -171,6 +175,15 @@ updates:
       Citation placement: PHP's advisory now carries the clause on CVE-2026-129481, so the CISA catalogue
       citation vouches only for the CVE-2026-109619 listing; no statement changes.
     fields: [body]
+  - at: "2026-12-06T15:02:20Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: update
+    summary: >
+      Cisco's advisory, final on 2026-12-01, lists Expressway and Expressway Select (fix X15.5.23,
+      December 2026), Ultra-Reliable Wireless Backhaul and Unified Industrial Wireless Software (26.2.1b
+      and 27.1.1) and Duo Access Gateway (3.3.0) as shipping the PHP affected by CVE-2026-126714, with no
+      malicious use known to Cisco.
+    fields: [affected_products, body, entities, sources]
 migrated_from: null
 ---
 
@@ -189,3 +202,7 @@ CVE-2026-129474, PHP 8.5 only, is exposed on the built-in defaults, because fata
 ## Improvement — 2026-11-22T14:58:11Z
 
 CVE-2026-129481 and CVE-2026-129182 follow up the fix for CVE-2026-109619 ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-g3vh-838c-65v7); [PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-2fjv-p558-g82m)), the PHP2Shell session flaw that CISA has listed as exploited since 2026-10-26 ([CISA, 2026-11-20](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)); hosts still on the October builds remain on the incomplete fix for an exploited flaw. No source reports exploitation of the follow-ups themselves.
+
+## Update — 2026-12-06T15:02:20Z
+
+Cisco's advisory on CVE-2026-126714, the PHP session flaw it references as phpAfterShell, reached its final version on 2026-12-01 and lists the Cisco products known to include the affected PHP: Expressway and Expressway Select Series, fixed in X15.5.23 with an estimated date of December 2026; Ultra-Reliable Wireless Backhaul and Unified Industrial Wireless Software, fixed in 26.2.1b (December 2026) and 27.1.1 (March 2027); and Duo Access Gateway, fixed in 3.3.0 ([Cisco PSIRT, 2026-11-23](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-phpaftershell-nov-2026-kT9pL4Xe)). Any workaround is documented per product in the Cisco bug records, and Cisco lists its firewall software, ISE, IOS XE, IOS XR, NX-OS and Catalyst SD-WAN components as not affected ([Cisco PSIRT, 2026-11-23](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-phpaftershell-nov-2026-kT9pL4Xe)). Cisco is not aware of public announcements or malicious use of the flaw ([Cisco PSIRT, 2026-11-23](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-phpaftershell-nov-2026-kT9pL4Xe)).

@@ -9,10 +9,10 @@ summary: >
   counts more than 660 re-registered domains. For chosen iPhone visitors one chain ends at a page that serves the Coruna kit to iOS 13 to
   17.2.1 and a modified DarkSword kit to iOS 18.4 to 18.7, both of which attack the browser itself, so that opening the page compromises a
   vulnerable device and steals keychain passwords and crypto-wallet data. WhatsApp separately says its security teams detected malware infecting vulnerable
-  iPhones on older iOS through a website visit and will require users on vulnerable iOS versions to update; it names no kit, and The Hacker News reads the notice as
-  likely related to Coruna and DarkSword.
+  iPhones on older iOS through a website visit and will require users on vulnerable iOS versions to update; it names no kit, but a WhatsApp spokesperson, speaking on background to
+  The Hacker News, named DarkSword and Coruna as the major strains the company is concerned about.
 discovered_at: "2026-10-28T03:54:00Z"
-updated_at: "2026-12-02T04:51:49Z"
+updated_at: "2026-12-06T14:56:07Z"
 event_date: "2026-10-22"
 run_id: 2026-10-28T0256Z-intel
 priority: notable
@@ -91,6 +91,15 @@ updates:
       update; it names no kit, and The Hacker News reads the notice as likely related to Coruna and
       DarkSword.
     fields: [evidence, sources, summary]
+  - at: "2026-12-06T14:56:07Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: update
+    summary: >
+      A WhatsApp spokesperson, speaking on background to The Hacker News in its revision of 2026-12-05,
+      confirmed that DarkSword and Coruna are the major strains the company is concerned about in
+      communicating its forced iOS update to users, a link that until then rested on the outlet's own
+      reading.
+    fields: [body, summary]
 migrated_from: null
 ---
 
@@ -106,4 +115,8 @@ One chain ends at a fake prediction-market page that picks the kit by the visito
 
 ## Update — 2026-12-02T04:51:49Z
 
-WhatsApp's Help Center says its security teams detected malware being used to infect vulnerable iPhones running older versions of iOS, which can happen simply by visiting an infected website, without downloading an app or clicking anything else, after which attackers can take over any app on the phone ([WhatsApp, 2026-11-30](https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher)). It logs out accounts that show signs of compromise and requires an iOS update before sign-in, shows an in-app warning, and over the coming weeks will require every user on a vulnerable iOS version to update, new registrations included, even where it has seen no sign of an attack; it says this is not a WhatsApp vulnerability and names no iOS version, flaw, exploit kit or number of accounts ([WhatsApp, 2026-11-30](https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher)). The Hacker News, which dates the announcement to Monday 2026-11-30, reads the notice and a similar Telegram warning as likely related to iOS exploit kits such as Coruna and DarkSword, on its own inference; the iOS ranges of those kits are not WhatsApp's definition of a vulnerable version ([The Hacker News, 2026-12-01](https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html)).
+WhatsApp's Help Center says its security teams detected malware being used to infect vulnerable iPhones running older versions of iOS, which can happen simply by visiting an infected website, without downloading an app or clicking anything else, after which attackers can take over any app on the phone ([WhatsApp, 2026-11-30](https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher)). It logs out accounts that show signs of compromise and requires an iOS update before sign-in, shows an in-app warning, and over the coming weeks will require every user on a vulnerable iOS version to update, new registrations included, even where it has seen no sign of an attack; it says this is not a WhatsApp vulnerability and names no iOS version, flaw, exploit kit or number of accounts ([WhatsApp, 2026-11-30](https://faq.whatsapp.com/239772381906374/?cms_platform=iphone&helpref=platform_switcher)). The Hacker News, which dates the announcement to Monday 2026-11-30, reads the notice and a similar Telegram warning as likely related to iOS exploit kits such as Coruna and DarkSword; the iOS ranges of those kits are not WhatsApp's definition of a vulnerable version ([The Hacker News, 2026-12-01](https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html)).
+
+## Update — 2026-12-06T14:56:07Z
+
+The Hacker News revised its report on 2026-12-05: on background, a WhatsApp spokesperson told it that the company is still analysing but confirmed that DarkSword and Coruna are the major strains it is concerned about in asking users to update, which moves the link between WhatsApp's warning and the two kits from the outlet's reading to a company statement ([The Hacker News, 2026-12-01](https://thehackernews.com/2026/12/whatsapp-to-force-iphone-users-to.html)).

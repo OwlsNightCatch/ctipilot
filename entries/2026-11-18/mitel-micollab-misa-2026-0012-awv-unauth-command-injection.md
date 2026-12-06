@@ -6,7 +6,7 @@ headline: "Mitel MiCollab AWV flaws exploited; CERT-FR knows of compromises, NCS
 summary: >
   Mitel's advisory MISA-2026-0012 of 2026-11-16, revised on 2026-11-24 to list the CVE ids, covers five flaws in the Audio, Web and Video Conferencing (AWV) component of MiCollab 10.3 (10.3.0.18) and earlier, led by an unauthenticated blind command injection scored CVSS 3.1 10.0 (CVE-2026-133323) and an unauthenticated XML injection scored 9.0 that could run commands (CVE-2026-133303). CISA added all five to its Known Exploited Vulnerabilities catalogue on 2026-11-25 without naming an actor, victim or technique, while Mitel's own page says nothing on attacks; Accenture APEX Labs reports exploitation before Mitel's 2026-11-16 advisory, with web-shell activity at one victim before 23:00 UTC on 2026-11-15 and root within about 30 minutes, CERT-FR's alert of 2026-12-02 says it knows of several compromises and lists indicators to hunt, among them files in the Windows temp directory, and NCSC-NL raised its advisory to High/High on 2026-12-01, saying it sees signals that already-updated systems may also have been compromised and that the cause is unknown, so a patched server cannot be assumed clean. Mitel offers a patch through its portal (KB000129195) and says the risk may be mitigated by restricting external access to the AWV component; the 10.3.0.18 release that Mitel named as the fix for its July advisory is itself in the affected range.
 discovered_at: "2026-11-18T05:11:00Z"
-updated_at: "2026-12-02T19:01:35Z"
+updated_at: "2026-12-06T14:55:25Z"
 event_date: "2026-11-16"
 run_id: 2026-11-18T0356Z-intel
 priority: high
@@ -141,15 +141,20 @@ evidence:
     original: "signalen dat kwaadwillenden er mogelijk in geslaagd zijn om ook systemen die reeds upgedate zijn te compromitteren"
     publisher: "NCSC-NL (advisory NCSC-2026-0514, CSAF record, version 1.0.1)"
     source_url: "https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json"
-  - quote: "CERT-FR is aware of several compromises in which these vulnerabilities were exploited"
-    original: "Le CERT-FR a connaissance de plusieurs compromissions dans lesquelles ces vulnérabilités ont été exploitées."
+  - quote: "CERT-FR is aware of several compromises in which these vulnerabilities were exploited, with strong suspicions that an automated agent was used"
+    original: "Le CERT-FR a connaissance de plusieurs compromissions dans lesquelles ces vulnérabilités ont été exploitées avec de forts soupçons de l'utilisation d'un agent automatisé."
     publisher: "CERT-FR (alert CERTFR-2026-ALE-018)"
     source_url: "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/"
 verification: multi-source
-sourcing_note: >
-  Mitel is the disclosing vendor for its own product; CERT-FR and BSI restate its advisory. CISA's catalogue names no actor, victim, scale or flaw used, and Mitel's revision 2.0 makes no exploitation statement; Accenture APEX Labs is the single source for the exploitation details, from incident-response evidence at one victim and network telemetry at a second, and gives no flaw ids for them. EUVD's exploited-since date mirrors the listing and is not independent. CERT-FR and BSI word the affected range as versions before 10.3.0.18, while Mitel's page says 10.3 (10.3.0.18) and earlier and asks customers to upgrade to that release and apply the patch, so the vendor's wording is followed. BSI's revision 2 says active exploitation was reported and names no source for it. The APEX page carries only "Published November 2026"; its 2026-11-24 date is the HTTP Last-Modified value first read, which the host sets at deploy time and so may not be the publication date. Mitel's text for the 10.0 flaw is garbled in the original ("requires could allow") and may have lost a stated precondition. The patch article sits behind Mitel's customer portal. NCSC-NL's revision of 2026-12-01 is a national CERT's claim and assessment from signals it does not detail, names no actor, victim or technique; Mitel's page, still at revision 2.0, says nothing on exploitation or on updated systems. CERT-FR's alert of 2026-12-02 is a national CERT's statement that it knows of several compromises; it names no actor, victim or vector, does not tie its indicator list to a victim or to one of the five flaws, and its page prints 2 December 2026 as the date of its first and last version.
+sourcing_note: >-
+  Mitel discloses its own flaws and CERT-FR and BSI restate them, while exploitation rests on
+  Accenture APEX Labs' evidence from two victims, which gives no flaw ids, NCSC-NL's assessment of
+  2026-12-01, which names CVE-2026-133323, and CERT-FR's alert of 2026-12-02 (revised 2026-12-03),
+  which ties its indicator list to no single flaw. Mitel's advisory, at revision 2.0 as of 2026-12-06, makes no exploitation statement, and the APEX
+  page prints only "Published November 2026", so its 2026-11-24 date is the Last-Modified
+  value the page carried when first read.
 confidence: high
-references: ["2026-07-24/mitel-micollab-awv-unauth-command-injection"]
+references: ["2026-07-24/mitel-micollab-awv-unauth-command-injection", "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities"]
 deep_dive: false
 deep_dive_category: null
 org_triage: null
@@ -158,7 +163,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "On every MiCollab on 10.3 (10.3.0.18) or earlier whose AWV component was reachable from outside, including through a MiVoice Border Gateway web proxy and including servers already patched, take a forensic image first, then apply Mitel's patch KB000129195 (after moving to 10.3.0.18 where needed), restrict external access to the Audio, Web and Video Conferencing component, compare the server's logs with proxy and WAF logs, search the Windows hosts the server can reach for the temp-directory files CERT-FR lists, among them lsass.dmp and sec.hiv, and on any sign of compromise reset the LDAP connector account and any Kerberoastable service accounts and rotate administrator, SIP trunk and file-share credentials, because APEX Labs found exploitation before Mitel's advisory, root within about 30 minutes and directory credentials taken from the LDAP configuration, and NCSC-NL reports signals that updated systems may also have been compromised."
+  - "On every MiCollab on 10.3 (10.3.0.18) or earlier whose AWV component was reachable from outside, including through a MiVoice Border Gateway web proxy and including servers already patched, take a forensic image first, then apply Mitel's patch KB000129195 (after moving to 10.3.0.18 where needed), restrict external access to the Audio, Web and Video Conferencing component, compare the server's logs with proxy and WAF logs, search the Windows hosts the server can reach for the temp-directory files CERT-FR lists, and on any sign of compromise reset the LDAP connector account and any Kerberoastable service accounts and rotate administrator, SIP trunk and file-share credentials, because APEX Labs found exploitation before Mitel's advisory, root within about 30 minutes and directory credentials taken from the LDAP configuration, and NCSC-NL reports signals that updated systems may also have been compromised."
 updates:
   - at: "2026-11-20T05:11:16Z"
     run_id: 2026-11-20T0356Z-intel
@@ -214,6 +219,17 @@ updates:
       lsass.dmp and sec.hiv in the Windows temp directory. The alert names no actor, victim or vector, and
       as of 2026-12-02 Mitel's advisory is unchanged at revision 2.0.
     fields: [actions, body, evidence, headline, sources, sourcing_note, summary, title]
+  - at: "2026-12-06T14:55:25Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: update
+    summary: >
+      CERT-FR's alert, revised on 2026-12-03, adds Mitel's MISA-2026-0015: new exploited flaws without CVE
+      ids or a fix yet in MiCollab 10.3.0.18 and earlier and MiVoice Business SVI R2.1.0.9-2 and earlier.
+      CERT-FR also says it strongly suspects an automated agent was used in the compromises it knows of.
+      The Windows files in the 2026-12-02 update are described by type, among them an LSASS memory dump
+      and a saved registry hive, the action points to the temp-directory files CERT-FR lists, and the
+      sourcing note states what each exploitation source ties to a flaw.
+    fields: [body, evidence, references, sourcing_note, actions]
 migrated_from: null
 ---
 
@@ -225,7 +241,7 @@ The fix is a patch for release 10.3 (10.3.0.18), delivered through knowledge-bas
 
 **Exposure:** MiCollab 10.3 (10.3.0.18) and earlier whose AWV component external users can reach, including through a reverse proxy or MiVoice Border Gateway web proxy, which APEX says cannot be assumed to protect it ([Accenture APEX Labs, 2026-11-24](https://accenture.github.io/cyber-intelligence/micollab-exploitation/)); Mitel assesses only supported versions and states no branch before 10.3 ([Mitel, 2026-11-16](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012)).
 
-**Detection:** child processes of the AWV service, new files in the component's upload paths and unauthenticated requests to conferencing endpoints that carry shell metacharacters or XML payloads, which follow from the mechanisms the advisory names ([Mitel, 2026-11-16](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012)). APEX adds POSTs to AWV CGI scripts from unfamiliar sources followed by requests for new files in the web pictures directory, the LDAP connector account authenticating to many domain controllers, and system logs that suddenly shrink ([Accenture APEX Labs, 2026-11-24](https://accenture.github.io/cyber-intelligence/micollab-exploitation/)). CERT-FR's indicator list adds a raw IP address, a hidden file in a Linux cache directory and, in the Windows temp directory, an executable, batch scripts and files named lsass.dmp and sec.hiv ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)).
+**Detection:** child processes of the AWV service, new files in the component's upload paths and unauthenticated requests to conferencing endpoints that carry shell metacharacters or XML payloads, which follow from the mechanisms the advisory names ([Mitel, 2026-11-16](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012)). APEX adds POSTs to AWV CGI scripts from unfamiliar sources followed by requests for new files in the web pictures directory, the LDAP connector account authenticating to many domain controllers, and system logs that suddenly shrink ([Accenture APEX Labs, 2026-11-24](https://accenture.github.io/cyber-intelligence/micollab-exploitation/)). CERT-FR's indicator list adds an IP address, a hidden file in a Linux cache directory and Windows temp-directory files, among them two named for a memory dump and a registry hive ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)).
 
 **Defender takeaway:** apply the patch now; where that waits, restrict external access to the AWV component, the mitigation Mitel names ([Mitel, 2026-11-16](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012)). APEX says patching alone will not close an intrusion that started earlier ([Accenture APEX Labs, 2026-11-24](https://accenture.github.io/cyber-intelligence/micollab-exploitation/)), NCSC-NL adds that updated systems may also have been compromised ([NCSC-NL, 2026-12-01](https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0514.json)), and the actor filtered local logs: image the server first, patched or not, compare its logs with proxy and WAF logs, and treat a suspected compromise as a directory compromise by resetting the LDAP connector account and Kerberoastable service accounts ([Accenture APEX Labs, 2026-11-24](https://accenture.github.io/cyber-intelligence/micollab-exploitation/)).
 
@@ -253,6 +269,10 @@ NCSC-NL names no actor, victim or technique and details none of the signals, so 
 
 ## Update — 2026-12-02T19:01:35Z
 
-CERT-FR published alert CERTFR-2026-ALE-018 on 2026-12-02 for the five AWV flaws and says, translated from French, that it knows of several compromises in which they were exploited ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)). Its indicator list holds a raw IP address and an sslip.io hostname, a hidden file in a Linux cache directory and, in the Windows temp directory, an executable, three batch scripts, a text file, and files named lsass.dmp and sec.hiv ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)).
+CERT-FR published alert CERTFR-2026-ALE-018 on 2026-12-02 for the five AWV flaws and says, translated from French, that it knows of several compromises in which they were exploited ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)). Its indicator list holds a raw IP address and an sslip.io hostname, a hidden file in a Linux cache directory and, in the Windows temp directory, an executable, three batch scripts, a text file, an LSASS memory dump and a saved registry hive ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)).
 
 CERT-FR names no actor, victim or flaw used, does not tie the checklist to one of the five CVEs, and repeats Mitel's interim measure of limiting access to the AWV component and the patch route through KB000129195, which CERT-FR says is obtained through a Mitel partner ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)). As of 2026-12-02 Mitel's advisory is unchanged at revision 2.0 ([Mitel, 2026-11-16](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012)), so the affected range, the patch and the access restriction above stand.
+
+## Update — 2026-12-06T14:55:25Z
+
+CERT-FR revised its alert on 2026-12-03 to add Mitel's MISA-2026-0015 of 2026-12-02: new vulnerabilities without CVE ids in MiCollab 10.3.0.18 and earlier and MiVoice Business Solution Virtual Instance R2.1.0.9-2 and earlier, which Mitel says are actively exploited, with fixes still pending and Mitel's KB000129466 configuration instructions and hardening scripts as the interim measure ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)). The alert's exploitation statement continues beyond what the 2026-12-02 update quoted: CERT-FR has strong suspicions that an automated agent was used in the compromises it knows of ([CERT-FR, 2026-12-02](https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/)).

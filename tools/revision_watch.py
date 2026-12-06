@@ -85,7 +85,17 @@ _TOKENS = [
 _TOKENS_V2 = _TOKENS + [
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
 ]
-NORM = 3  # 3 (v4.54): multi-line JSON string fields split into lines (_canon)
+NORM = 4  # 3 (v4.54): multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers
+# norm 4 (2026-12-06 audit): lines that come and go with the reader, not the
+# page. The Belgian CCB Danfoss advisory reported a change on four fires in a
+# row from a reader's "Published Time:" header and from its bullets printed as
+# "-" on one read and "*" on the next; a Quest KB page from its cookie banner
+# and an empty search widget. Bullets compare as "- ", these lines drop.
+_VOLATILE_V4 = re.compile(
+    r"^(?:published time:.*|manage (?:my )?cookies|reject all(?: cookies)?(?: accept (?:all )?cookies)?|"
+    r"accept (?:all )?cookies|our website (?:requires|uses) (?:some )?cookies\b.*|no results for undefined|"
+    r"(?:©|\(c\)|copyright)\s*all rights reserved\.?)$", re.I)
+_BULLET = re.compile(r"^[*+]\s")
 # GitHub advisories (v4.53): `extract` opens the body with the advisory record
 # from GitHub's API (severity, CVSS vector, affected and patched ranges). The
 # API allows 60 unauthenticated calls an hour, and a read past the limit comes
@@ -106,6 +116,18 @@ SIGNAL = re.compile(
     r"fixed|\bfix\b|patch|hotfix|workaround|mitigat|affected|vulnerable|severity|cvss|"
     r"CVE-\d{4}-\d+|known exploited|\bkev\b|withdrawn|supersed|date_modified|last updated|"
     r"ausgenutzt|angegriff|aktualisiert|exploité|corrig|sfruttat|aggiornat", re.I)
+
+
+# A publisher's own revision-history row that moves a product's status or a fix
+# ("1.9 Changed UCS Director from affected to not affected. Added Intersight.
+# Updated fixed release information."). The 2026-12-04 fire's S1 read two such
+# Cisco rows as churn and the entries kept a wrong affected product and a fixed
+# release Cisco no longer listed until the 2026-12-06 audit. Marked `!` in the
+# slice so the row is checked against the entry, never waved through.
+REVNOTE = re.compile(
+    r"\b(?:changed|added|removed|updated|corrected|moved)\b[^\n]{0,160}?"
+    r"\b(?:not affected|affected|vulnerable|fixed releases?|fixed versions?|first fixed|"
+    r"fixed (?:release|software) (?:information|dates?)|products?)\b", re.I)
 
 
 def _now() -> datetime:
@@ -164,6 +186,10 @@ def normalise(text: str, norm: int = NORM) -> list[str]:
         line = " ".join(raw.split())
         for rx, repl in tokens:
             line = rx.sub(repl, line)
+        if norm >= 4:
+            if _VOLATILE_V4.match(line):
+                continue
+            line = _BULLET.sub("- ", line)
         if not line or _VOLATILE.match(line) or (line.startswith("<!-- ") and line.endswith(" -->")):
             continue
         out.append(line)
@@ -265,12 +291,22 @@ def rank(added: list[str]) -> list[str]:
 # advisories (versioned, an exploitation line is added as a new version),
 # EUVD records (exploitation fields), CERT-EU and Cyber Centre advisories and
 # every hyphenated "security-advisories" path. GitHub's listing API is left
-# out: one read is a whole repository's advisory list.
+# out: one read is a whole repository's advisory list. The 2026-12-06 audit
+# added Oracle's security-alerts pages (the CSPU of November gained a Rev 2 with
+# new credits) and the explainer pages vendors and labs keep current by design:
+# a "-faq" slug (watchTowr), "frequently-asked-questions" (Tenable), "what we
+# know" (Previdian revised its Cacti counts on 2026-12-01) and a vendor's
+# "remediation update" (N-able's hotfix page); 13 such pages sat behind active
+# entries, none watched. CERT-FR alerts (`/alerte/`, the exploitation alerts it
+# revises with each new fact) are watched too: ALE-018 on Mitel gained the
+# second advisory MISA-2026-0015 on 2026-12-03 and no fire saw it.
 WATCH_RE = re.compile(
     r"euvd\.enisa\.europa\.eu/vulnerability/|advisories\.ncsc\.nl/advisory|"
     r"cert\.europa\.eu/publications/security-advisories/|cyber\.gc\.ca/[a-z]{2}/alerts-advisories/|"
     r"security[-_]advisor|/advisory-center/|/xsa/advisory-|support\.citrix\.com/external/article/|"
-    r"/security-advisory/|/security[-_]notice", re.I)
+    r"/security-advisory/|/security[-_]notice|oracle\.com/security-alerts/|"
+    r"-faq(?:/|\.html?|$)|frequently-asked-questions|what-we-know|remediation-update|"
+    r"cert\.(?:cyber|ssi)\.gouv\.fr/alerte/", re.I)
 _NOT_WATCHED = re.compile(r"^https://api\.github\.com/", re.I)
 # Structured reads (fetch_source.structured_page) are short by nature: an EUVD
 # record of one CVE is 500 characters and complete.
@@ -578,8 +614,11 @@ def render(doc: dict, victim: bool = False) -> str:
         "The fresh read is in this run's cache (`fetch_source.py --run <run-id> extract <URL>` serves it "
         "without a download). Triage each on its added lines first: return an `update-of:<entry-id>` item "
         "only when the change moves what a defender does (exploitation status or attribution, a fixed "
-        "version added or replaced, newly affected products or versions, severity, a workaround withdrawn), "
-        "after checking the entry does not already carry it, and name the revision as the page prints it. "
+        "version or its date added or replaced, a product or version moved into or out of the affected "
+        "list, severity, a workaround withdrawn), after checking the entry does not already carry it, and "
+        "name the revision as the page prints it. A line marked `!` is the publisher's own revision note "
+        "about affected products or fixes: it is never churn until you have checked every product and "
+        "version it names against the entry's wording. "
         "Navigation, styling and re-dated boilerplate are dropped. Removed lines are counted, never "
         "stored (a snapshot keeps line hashes only, so no file holds the old text): compare the added "
         "lines with the entry's own wording, and `--grep` the cached page for the rest "
@@ -593,7 +632,7 @@ def render(doc: dict, victim: bool = False) -> str:
         out.append(f"entries {', '.join(c['entries'])} · +{c['added_count']}/−{c['removed_count']} lines "
                    f"since {c.get('since')} ({since})" + ("" if c.get("signal") else " · no signal words"))
         for line in c.get("added") or []:
-            out.append(f"  + {line}")
+            out.append(f"  {'!' if REVNOTE.search(line) else '+'} {line}")
         if c["added_count"] > len(c.get("added") or []):
             out.append(f"  + … {c['added_count'] - len(c['added'])} more added lines (read the cached page)")
         out.append("")

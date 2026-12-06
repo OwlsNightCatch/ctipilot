@@ -124,6 +124,17 @@ def test_bot_challenge_page_is_unreadable():
         assert cr._page_text("<!-- https://www.drupal.org/sa-core-2026-014 -->\n" + wall, mode) is None, mode
     anubis = "<html><head><title>Making sure you&#39;re not a bot!</title></head><body>x</body></html>"
     assert cr._page_text(anubis, "html") is None
+    # trafilatura's rendering of the same wall: the site's name in the head, the
+    # wall's heading in the text (lore.kernel.org, 2026-12-06).
+    anubis_md = ("<!-- https://lore.kernel.org/x/ -->\n---\ntitle: LF git repositories\n---\n"
+                 "# Making sure you're not a bot!\n\nLoading...\n\n" + "This is a measure against bots. " * 30)
+    assert cr._page_text(anubis_md, "extract") is None
+    anubis_reader = ("Title: LF git repositories\n\nURL Source: https://lore.kernel.org/x/\n\n"
+                     "Markdown Content:\nLoading...\n\n" + "This is a measure against bots. " * 20
+                     + "\n\nPlease note that Anubis requires the use of modern JavaScript features.\n")
+    assert cr._page_text(anubis_reader, "jina") is None
+    assert cr._page_text("---\ntitle: x\n---\n# Making sure your patch applies\n\n" + "text " * 200,
+                         "extract") is not None
     article = "<html><head><title>Drupal core - Critical - SA-CORE-2026-014</title></head><body>" \
               "<p>Field UI allows remote code execution.</p></body></html>"
     assert "fielduiallowsremotecodeexecution" in sk(cr._page_text(article, "html"))
@@ -426,6 +437,9 @@ def test_citation_tokens_date_renderings_match_page_forms():
     assert not cr._token_on_pages("date", payload, ["december 10, 2026 and 2026-12-11"])
     assert cr._token_on_pages("version", "9.2.30", ["9.2.30 (lts)"])
     assert not cr._token_on_pages("version", "9.2.3", ["9.2.30 (lts)"]), "a prefix is not the version"
+    assert cr._token_on_pages("version", "37.3.1.1", ["the current version is `pls.37.3.1.1` cr"])
+    assert not cr._token_on_pages("version", "3.1.1", ["pls.37.3.1.1"]), "a suffix is not the version"
+    assert not cr._token_on_pages("version", "7.3.1", ["17.3.1"])
 
 
 def test_citation_tokens_revision_only_date_is_flagged():

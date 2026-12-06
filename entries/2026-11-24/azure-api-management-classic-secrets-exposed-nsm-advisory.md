@@ -11,7 +11,7 @@ event_date: "2026-11-17"
 run_id: 2026-11-24T0355Z-intel
 priority: high
 immediate_action: null
-tags: [cloud, actively-exploited, data-breach]
+tags: [cloud, actively-exploited, cisa-kev, data-breach]
 regions: [global, nordics]
 sectors: [energy, technology]
 entities: ["incident:azure-api-management-classic-secrets-exposure-2026-11"]
@@ -24,14 +24,18 @@ cves:
     type: priv-esc
     vector: zero-click
     auth: pre-auth
-    status: [exploited]
-    affected: "Azure API Management Classic tiers (Developer, Basic, Standard, Premium); v2 and Consumption tiers are not affected"
+    status: [exploited, cisa-kev]
+    affected: "Azure API Management Classic tiers (Developer, Basic, Standard, Premium) that do not follow Microsoft's documented security guidance; v2 and Consumption tiers are not affected"
     fixed: "platform remediated by Microsoft on 2026-11-19, no update to install; previously exposed credentials must be rotated"
 sources:
   - url: "https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management"
     publisher: "Nasjonal sikkerhetsmyndighet (NSM, Norway)"
     date: "2026-11-20"
     role: primary
+  - url: "https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog"
+    publisher: "CISA"
+    date: "2026-12-04"
+    role: corroborating
   - url: "https://www.securityweek.com/azure-flaw-exploited-to-target-secrets-at-norwegian-energy-firms/"
     publisher: "SecurityWeek"
     date: "2026-11-23"
@@ -96,12 +100,21 @@ updates:
       invalidate exposed credentials, so customers with exposed instances must rotate APIM secrets and the
       Key Vault secrets it references.
     fields: [actions, body, cves, evidence, headline, sources, sourcing_note, summary, title]
+  - at: "2026-12-06T14:55:44Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: improvement
+    summary: >
+      The affected scope now carries the bound Microsoft's notice states, as SecurityWeek reports it:
+      Classic-tier instances that do not follow Microsoft's documented security guidance, with v2 tiers
+      unaffected. CISA added CVE-2026-139934 to its Known Exploited Vulnerabilities catalogue on
+      2026-12-04.
+    fields: [body, cves, sources, tags]
 migrated_from: null
 ---
 
 Norway's National Security Authority (NSM) said on 2026-11-20, in a post updated on 2026-11-23, that an unknown actor has actively gone after access tokens, secrets and named values in Azure API Management (APIM), that Equinor and Skagerak Energi are among the organisations hit, and that the flaw also affects several sectors in Norway and beyond its borders (translated from Norwegian) ([NSM, 2026-11-20](https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management)). NSM says it is still uncertain how widely the flaw has been and is being exploited, and that it has no indication so far that compromises or attempts have affected deliveries at Norwegian organisations (translated from Norwegian) ([NSM, 2026-11-20](https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management)).
 
-A customer's copy of Microsoft's notice, reported by SecurityWeek, says Microsoft discovered the issue on 2026-11-18 and closed the access path the next day, and that an unauthorized party could have used it to reach secrets stored in Azure API Management Classic instances before Microsoft identified the issue; exposed data can include secrets stored as named values, client secrets for identity providers, subscription keys and tokens for APIM's direct management APIs, and instances on the v2 tiers are not affected ([SecurityWeek, 2026-11-23](https://www.securityweek.com/azure-flaw-exploited-to-target-secrets-at-norwegian-energy-firms/)). Equinor reported its attack on 2026-11-17 and said on 2026-11-20 that it had been stopped ([Equinor, 2026-11-17](https://www.equinor.com/news/20261711-equinor-detected-cyber-attack)); Skagerak Energi reported a possible attempted attack on 2026-11-18 and said operations were not affected ([Skagerak Energi, 2026-11-18](https://www.skagerakenergi.no/presse/pressemeldinger/skagerak-energi-utsatt-for-forsok-pa-cyberangrep)). Microsoft's security-guide record for CVE-2026-139934 rates it Critical (CVSS 3.1 9.8), marks it exploited, and says an unauthorized attacker could send crafted network requests to a Classic instance and perform administrative operations, including secrets management ([Microsoft, 2026-12-03](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934)). Microsoft says it remediated the platform on 2026-11-19, which does not invalidate previously exposed credentials ([Microsoft, 2026-12-03](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934)); the record names no actor.
+A customer's copy of Microsoft's notice, reported by SecurityWeek, says Microsoft discovered the issue on 2026-11-18 and closed the access path the next day, and that an unauthorized party could have used it to reach secrets in Azure API Management Classic instances before Microsoft identified the issue; exposed data can include secrets stored as named values, client secrets for identity providers, subscription keys and tokens for APIM's direct management APIs; Classic instances that do not follow Microsoft's documented security guidance are affected, v2 tiers are not ([SecurityWeek, 2026-11-23](https://www.securityweek.com/azure-flaw-exploited-to-target-secrets-at-norwegian-energy-firms/)). Equinor reported its attack on 2026-11-17 and said on 2026-11-20 that it had been stopped ([Equinor, 2026-11-17](https://www.equinor.com/news/20261711-equinor-detected-cyber-attack)); Skagerak Energi reported a possible attempted attack on 2026-11-18 and said operations were not affected ([Skagerak Energi, 2026-11-18](https://www.skagerakenergi.no/presse/pressemeldinger/skagerak-energi-utsatt-for-forsok-pa-cyberangrep)). Microsoft's security-guide record for CVE-2026-139934 rates it Critical (CVSS 3.1 9.8), marks it exploited, and says an unauthorized attacker could send crafted network requests to a Classic instance and perform administrative operations, including secrets management ([Microsoft, 2026-12-03](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934)). Microsoft says it remediated the platform on 2026-11-19, which does not invalidate previously exposed credentials ([Microsoft, 2026-12-03](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934)); the record names no actor.
 
 NSM tells every APIM user to assume that secrets and named values are exposed and to rotate all tokens and secrets, to map what sits behind each instance to judge the potential scope, and to check whether the instance has been updated (translated from Norwegian) ([NSM, 2026-11-20](https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management)).
 
@@ -114,3 +127,7 @@ NSM tells every APIM user to assume that secrets and named values are exposed an
 ## Update — 2026-12-04T04:29:08Z
 
 Microsoft's Security Update Guide record for CVE-2026-139934, released 2026-12-03, titles it an Azure API Management elevation of privilege vulnerability, scores it CVSS 3.1 9.8 and marks it as exploited ([Microsoft, 2026-12-03](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934)). It points Classic Developer, Basic, Standard and Premium customers to the Azure Service Health notification of 2026-11-24 (tracking ID MZK9-GH0), tells exposed customers to rotate credentials and secrets stored in APIM and the Azure Key Vault secrets APIM references, and says credentials rotated after the first or second notification need no second rotation; it lists no download because Microsoft remediated the platform on 2026-11-19 and that does not invalidate previously exposed credentials ([Microsoft, 2026-12-03](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934)). The record does not mention NSM, the Norwegian victims or the RuntimeVersion check NSM describes; it fits the exposure NSM reported, secrets and named values in APIM with the v2 and Consumption tiers not vulnerable ([NSM, 2026-11-20](https://nsm.no/aktuelt/nsm-deler-tiltak-mot-sarbarhet-i-azure-api-management)), and the closure of the access path the day after Microsoft identified the issue on 2026-11-18, which SecurityWeek reports from a customer's copy of the notice ([SecurityWeek, 2026-11-23](https://www.securityweek.com/azure-flaw-exploited-to-target-secrets-at-norwegian-energy-firms/)).
+
+## Improvement — 2026-12-06T14:55:44Z
+
+Microsoft's notice, as SecurityWeek reports it, bounds the exposure: the affected instances are those on the Classic tiers that do not follow Microsoft's documented security guidance, and instances on the v2 tiers are not affected ([SecurityWeek, 2026-11-23](https://www.securityweek.com/azure-flaw-exploited-to-target-secrets-at-norwegian-energy-firms/)). CISA added CVE-2026-139934 to its Known Exploited Vulnerabilities catalogue on 2026-12-04 ([CISA, 2026-12-04](https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog)).

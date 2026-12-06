@@ -2520,6 +2520,20 @@ _CHALLENGE_TITLE_RE = re.compile(
     r"|Making sure you(?:'|&#39;|\u2019)re not a bot!?)\s*</title>", re.I)
 
 
+# The same interstitials as trafilatura renders them: `extract` keeps the wall's
+# <h1> as a markdown heading under a metadata head whose title is the site's
+# name, so the <title> test above never sees it (2026-12-06 audit: lore.kernel.org's
+# Anubis page made a kernel CVE announcement's fixed versions read as absent).
+_CHALLENGE_HEADING_RE = re.compile(
+    r"(?m)^#\s*(?:Client Challenge|Just a moment\.\.\.|Making sure you(?:'|&#39;|\u2019)re not a bot!?)\s*$",
+    re.I)
+
+
+# Anubis's proof-of-work page as the reader renders it: no heading, only its
+# explanation, which names the product (lore.kernel.org, 2026-12-06).
+_CHALLENGE_BODY_RE = re.compile(r"Anubis requires the use of modern JavaScript", re.I)
+
+
 _JS_SHELL_RE = re.compile(
     r'<noscript>\s*<strong>\s*Please enable JavaScript to continue\.?\s*</strong>\s*</noscript>'
     r'\s*<div id="app">\s*</div>', re.I)
@@ -2552,6 +2566,8 @@ def _page_text(raw: str, mode: str) -> str | None:
         raw = re.sub(r"(?m)^URL Source: .*\n?", "", raw).split("\nLinks/Buttons:", 1)[0]
         mode = "extract"
     if mode != "pdf" and (_CHALLENGE_TITLE_RE.search(raw[:4000])
+                          or _CHALLENGE_HEADING_RE.search(raw[:4000])
+                          or _CHALLENGE_BODY_RE.search(raw[:4000])
                           or _JS_SHELL_RE.search(raw[:8000])):
         return None  # a challenge wall or an empty single-page-app shell carries no prose
     if mode == "pdf":
@@ -3099,7 +3115,9 @@ def _token_on_pages(kind: str, payload, texts: list[str]) -> bool:
                         return True
         return False
     if kind in ("version", "cvss"):
-        pat = re.compile(r"(?<![\d.])" + re.escape(str(payload)) + r"(?![\d])")
+        # A digit, or a digit and a dot, before the token makes it part of a longer
+        # number; a letter prefix does not (F5 prints NGINX Plus as `PLS.37.3.1.1`).
+        pat = re.compile(r"(?<![\d])(?<!\d\.)" + re.escape(str(payload)) + r"(?![\d])")
         return any(pat.search(t) for t in texts)
     return True
 

@@ -142,7 +142,13 @@ def test_in_place_advisories_beyond_the_living_pattern_are_watched():
               "https://cert.europa.eu/publications/security-advisories/2026-022/",
               "https://cyber.gc.ca/en/alerts-advisories/veeam-security-advisory-av26-777",
               "https://www.solarwinds.com/trust-center/security-advisories/CVE-2026-1",
-              "https://support.citrix.com/external/article/CTX697367/x.html"):
+              "https://support.citrix.com/external/article/CTX697367/x.html",
+              "https://www.oracle.com/security-alerts/cspunov2026.html",
+              "https://watchtowr.com/intelligence/4http2root-cacti-zero-day-faq/",
+              "https://www.tenable.com/blog/able2shell-frequently-asked-questions-for-reported-x",
+              "https://blog.previdian.com/cacti-zero-day-what-we-know-so-far/",
+              "https://www.n-able.com/blog/n-able-vulnerability-remediation-update",
+              "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/"):
         assert rw.watched(u), u
     for u in ("https://api.github.com/repos/a/b/security-advisories?per_page=100",
               "https://www.bleepingcomputer.com/news/security/x/"):
@@ -176,6 +182,26 @@ def test_per_request_tokens_are_not_revisions():
     b = "Contact [email](https://x.example/cdn-cgi/l/email-protection#ffeedd00)"
     assert rw.normalise(a) == rw.normalise(b)
     assert rw.normalise('<script nonce="abc123">') == rw.normalise('<script nonce="zzz999">')
+
+
+def test_reader_headers_cookie_banners_and_bullet_styles_are_not_revisions():
+    # The CCB Danfoss advisory and a Quest KB page reported a change on four
+    # fires in a row (2026-12-06 audit): a reader's Published Time header,
+    # bullets printed "-" on one read and "*" on the next, a cookie banner.
+    a = BASE + "\n- **Update and Secure:** upgrade as soon as fixes ship."
+    b = ("Published Time: Tue, 01 Dec 2026 13:13:18 GMT\n" + BASE
+         + "\n* **Update and Secure:** upgrade as soon as fixes ship.\nManage my Cookies\n"
+           "Reject All Accept Cookies\nNo results for undefined\n\u00a9 ALL RIGHTS RESERVED.")
+    assert rw.normalise(a) == rw.normalise(b)
+    old = rw.fingerprint(a, "2026-12-01T04:00:00Z")
+    d = rw.diff(old, b)
+    assert d["added"] == [] and d["removed"] == 0, d
+    # A norm-3 snapshot is still diffed the norm-3 way, so the upgrade alone
+    # reports nothing, and a real added line still shows.
+    assert rw.normalise(b, 3) != rw.normalise(a, 3)
+    d = rw.diff(old, b + "\n* Fixed in 5.4.2.")
+    assert d["added"] == ["- Fixed in 5.4.2."], d
+    assert rw.normalise("Session cookie forged by an unauthenticated user") != [], "cookie prose stays"
 
 
 def test_script_shell_portals_are_read_through_their_csaf_twin():
@@ -320,6 +346,21 @@ def test_ncsc_hub_posts_are_watched_through_their_api_record():
     two["lines"] = " ".join(dict.fromkeys(rw.line_hash(x) for x in rw.normalise(old, 2)))
     two["norm"], two["sha"] = 2, rw.fingerprint_sha(old, 2)
     assert rw.diff(two, old)["added"] == [] and rw.diff(two, old)["removed"] == 0
+
+
+def test_a_publisher_revision_note_on_affected_products_is_marked_for_checking():
+    # 2026-12-06 audit: the 2026-12-04 fire called two Cisco revision rows churn
+    assert rw.REVNOTE.search("1.9 Changed UCS Director from affected to not affected. Added Intersight. "
+                             "Updated fixed release information. Affected Products Interim 2026-DEC-03")
+    assert rw.REVNOTE.search("1.16 Updated NX-OS Software fixed release dates. Affected Products Final")
+    assert not rw.REVNOTE.search("Updated the page footer and navigation links")
+    doc = {"pages": 1, "unchanged": 0, "changed": [{
+        "url": ADV, "entries": ["2026-11-28/widget-server-rce"], "since": "2026-12-01T0400Z-intel",
+        "since_at": "2026-12-01T04:00:00Z", "added_count": 2, "removed_count": 0, "signal": True,
+        "added": ["1.9 Changed Widget Director from affected to not affected.", "Copyright 2026"]}]}
+    text = rw.render(doc)
+    assert "  ! 1.9 Changed Widget Director" in text and "  + Copyright 2026" in text
+    assert "never churn" in text
 
 
 if __name__ == "__main__":

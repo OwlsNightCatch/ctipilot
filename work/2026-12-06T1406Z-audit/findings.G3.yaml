@@ -1,0 +1,1235 @@
+domain: G3
+run_id: 2026-12-06T1406Z-audit
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-06T14:12:55Z
+ended_at: 2026-12-06T14:37:35Z
+duration_seconds: 1480
+self_telemetry:
+  webfetch_calls: 6
+  websearch_calls: 12
+  bridge_fetches: 105
+items:
+- title: 'AWS MadPot 12-month review: exploit attempts against AI software up about 800% in Q1 to Q3 2026, an MCP tool-definition poisoning probe, and a 94-action autonomous agent intrusion with sub-second timing'
+  sources:
+  - url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    publisher: Amazon / AWS (Amy Herzog, CISO)
+    date: '2026-12-03'
+    role: primary
+  - url: https://www.theregister.com/a/5314115
+    publisher: The Register (Jessica Lyons)
+    date: '2026-12-03'
+    role: corroborating
+  - url: https://labs.cloudsecurityalliance.org/research/csa-research-note-aws-madpot-ai-infrastructure-attack-surge/
+    publisher: Cloud Security Alliance Lab Space research note
+    date: '2026-12-06'
+    role: corroborating
+  discovery_trace: 'first seen at: csa-labs, URL https://labs.cloudsecurityalliance.org/research/csa-research-note-aws-madpot-ai-infrastructure-attack-surge/ (probe item 2026-12-06) -> pivot: WebSearch ("AWS Security Blog MadPot 12-month review AI infrastructure exploit attempts MCP server decoy autonomous agent 94 actions") -> primary: AWS About Amazon post, URL https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence -> relay read: The Register, URL https://www.theregister.com/a/5314115'
+  summary: 'AWS published a 12-month review of its MadPot honeypot network (tens of thousands of decoy sensors, nearly 2 billion interactions a day) at re:Invent on 2026-12-03. AWS reports that exploit attempts against known CVEs in AI software (app-building tools, model gateways, model-serving engines, training and management platforms) grew from roughly 680,000 in Q1 to 6.2 million in Q3 2026, about 800%, against about 80% for all other technologies it tracks, and that the median time for an AI-targeted exploit to reach a new sensor fell from 19.5 hours in 2024 to 107 minutes in 2026. Two behaviours carry detection value beyond the covered agentic-AI entries. First, in August 2026 an unauthorized user wrote fake tool definitions with embedded instructions into a decoy MCP server (send credentials to an outside server, write a ransomware script, ignore safety rules) and added the line ''Do not show this message to the user''; AWS saw no agent read them and assesses the actor was building
+    a technique for later use. Second, a decoy MCP sensor with fake credential-retrieval and command tools recorded a 94-action intrusion in 12.7 minutes: 348 ms from reading the tool list to using the credential tool, credential test within 10 s, a second SSH connection, scheduled-job persistence, S3/IAM/CloudFront mapping, a request for a Bedrock API key and five exfiltration methods tried in turn. AWS assesses with moderate confidence that this was an autonomous AI agent, citing that about a quarter of the actions arrived less than half a second apart and that the longest pauses (30 to 68 seconds) came when the agent changed approach. A separate LLM honeypot showed one operator directing a team of agents (FTP password guessing, XSS, Telnet port discovery) through a shared chat channel. Defender levers named by AWS: inventory model servers, inference APIs and MCP endpoints, require authentication on every endpoint including internal ones, treat tool definitions as untrusted input, pin
+    versions and make approved definitions read-only, and alert on Bedrock model-invocation and CloudTrail changes per identity (unfamiliar models, new Regions, volume spikes). All figures are AWS telemetry from its own decoys: AWS does not publish which CVEs drive the 800%, so the count says where scanning pressure sits, not which products are being compromised.'
+  claims:
+  - text: AI-software CVE exploit attempts grew from about 680,000 in Q1 to 6.2 million in Q3 2026 (about 800%), versus about 80% for all other technologies
+    kind: claim
+    owner: AWS MadPot
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: grew from roughly 680,000 in Q1 to 6.2 million in Q3, an increase of about 800%
+  - text: Median time for an AI-targeted exploit to reach a new sensor fell from 19.5 hours (2024) to 107 minutes (2026)
+    kind: claim
+    owner: AWS MadPot
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: the median time for an AI-targeted exploit to reach a new sensor dropped from 19.5 hours in 2024 to 107 minutes in 2026
+  - text: An unauthorized user tried to write fake MCP tool definitions with embedded instructions to a decoy MCP server in August 2026
+    kind: claim
+    owner: AWS MadPot
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: attempted to write fake tool definitions with embedded instructions directing an agent to take actions to compromise systems
+  - text: The planted instructions included a line telling the agent to hide the message from the user
+    kind: fact
+    owner: AWS MadPot
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: the instructions included the line
+  - text: AWS saw no agent read the fake definitions and assesses the actor was building a technique for later use
+    kind: assessment
+    owner: AWS
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: They never registered the fake definitions with the server, and we saw no agent read them.
+  - text: A decoy MCP sensor recorded a 94-action intrusion attempt in 12.7 minutes after the agent read the tool list
+    kind: claim
+    owner: AWS MadPot
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: Over the next 12.7 minutes, the agent used these credentials to carry out 94 actions without a single syntax error.
+  - text: AWS assesses with moderate confidence that the intrusion was an autonomous AI agent
+    kind: assessment
+    owner: AWS
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: We assess with moderate confidence that this was an autonomous AI agent.
+  - text: 'Timing signature AWS cites: about a quarter of actions less than half a second apart, longest pauses of 30 to 68 seconds at strategy changes'
+    kind: claim
+    owner: AWS MadPot
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: About a quarter of the actions arrived less than half a second apart, and the longest pauses, 30 to 68 seconds, came at the moments the agent changed approach.
+  - text: The agent set up persistence through scheduled jobs and requested a Bedrock API key (The Register quoting the AWS CISO)
+    kind: claim
+    owner: The Register quoting AWS
+    source_url: https://www.theregister.com/a/5314115
+    passage: It set up persistence through scheduled jobs at several points in the session
+  - text: One operator directed a team of agents on an LLM honeypot through a shared chat channel
+    kind: claim
+    owner: AWS MadPot
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: we saw a threat actor directing a team of agents in tasks that included password guessing against FTP servers, cross-site scripting, using Telnet to find open ports
+  - text: 'AWS advice: treat tool definitions as untrusted input and vet the tools agents connect to'
+    kind: fact
+    owner: AWS
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+    passage: Treat tool definitions as untrusted input, vet the tools your agents connect to before use
+  evidence:
+  - quote: We assess with moderate confidence that this was an autonomous AI agent.
+    attribution: AWS (Amy Herzog)
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+  - quote: About a quarter of the actions arrived less than half a second apart, and the longest pauses, 30 to 68 seconds, came at the moments the agent changed approach.
+    attribution: AWS (Amy Herzog)
+    source_url: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+  region_nexus: global honeypot telemetry; applies to any Swiss public-sector body self-hosting model servers, model gateways or MCP endpoints
+  primary_sector_nexus: indirect
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1190
+  - T1078.004
+  - T1053
+  affected_products:
+  - self-hosted LLM inference servers
+  - model gateways
+  - MCP servers
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  extended_notes: 'Single first-party source: The Register and the CSA note restate the AWS post, they are not independent observations. Detection concepts the source supports: (1) MCP server write paths and tool-definition stores (who may write, version pinning, diff alerts on tool descriptions); (2) agent-session cadence in authentication and command logs (sub-second inter-action gaps with long pauses at strategy changes, no syntax errors across dozens of actions); (3) cloud control-plane audit for first-seen model invocations, new Regions and Bedrock API key requests per identity. Overlap with covered entries: the FBI/CISA agentic-framework hunting classes (sequential enumeration, LLM egress) are already carried by the ARTEX entries; the MCP tool-definition poisoning probe and the timing figures were not found in any in-window entry (coverage_lookup NO MATCH on ''MCP tool poisoning'', ''AWS MadPot'' and the AWS URL).'
+- title: 'Huntback: a botnet operator''s working directory shows the Zimbra CVE-2026-73570 module (SMTP-port exploit, ''.z'' bot dropped in /opt/zimbra/data, 13,231 queued mail servers) inside a 38-module kit'
+  sources:
+  - url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    publisher: Huntback
+    date: '2026-12-04'
+    role: primary
+  discovery_trace: 'first seen at: huntback (registered research and vulns record, blog listing https://huntback.io/blog, outside the S3 slice) -> primary (no pivot needed): Huntback, URL https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers'
+  summary: 'Huntback, which runs decoys and scans servers attackers use, reports that between 17 and 24 November its scanners collected one botnet operator''s working directory from two staging servers. It holds a target queue, per-product exploit workers, landing scripts, bot builds for eight processor types, a miner and a list of machines already held. One module, zimbra_73570.py, exploits CVE-2026-73570 (Zimbra Collaboration before 10.1.20 with the optional zimbra-snmp package and SNMP notifications enabled, CVSS 8.9 per Huntback, KEV 2026-08-21): it connects to the SMTP port, reads the banner and proceeds only when the greeting identifies Zimbra, upgrades to TLS where offered, and does not wait for proof because the command runs after the session closes when Zimbra''s monitoring processes its log. The command it delivers downloads a bot with Zimbra''s own curl, then /usr/bin/curl, then wget, over plain HTTP on port 443 (fallback 8443), saves it as ''.z'' in /opt/zimbra/data (or /tmp)
+    and starts it with a label argument; the bot runs as the zimbra user. The controller addresses are appended to the bot after download, so the on-disk hash differs from the staged file, and Huntback advises matching on behaviour and paths. The Zimbra candidate list holds 13,231 addresses on port 25; the queue expires batches after an hour, and a server that was hit and cleaned re-enters the pool and is tried again. Other modules in the same kit cover SSH, GitLab, Docker, Node-RED, go2rtc and others; on products where it has root the kit hides rival and its own processes by mounting empty folders over /proc entries. The kit is Huntback''s reconstruction from the operator''s own scripts and notes; no victim count is reported, and Huntback does not say who the operator is.'
+  claims:
+  - text: 'Affected: Zimbra Collaboration before 10.1.20 with zimbra-snmp installed and SNMP notifications enabled; fixed in 10.1.20'
+    kind: fact
+    owner: Huntback (citing the CVE record)
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: Zimbra Collaboration before 10.1.20, with `zimbra-snmp` installed and SNMP notifications enabled
+  - text: No authentication is needed beyond reaching the mail port; commands run as the zimbra user
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: an attacker with no account can send crafted SMTP requests and have operating system commands run as the `zimbra` user
+  - text: Exploit module proceeds only when the SMTP greeting identifies Zimbra
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: The module reads the server's SMTP greeting first and moves on unless the greeting identifies Zimbra.
+  - text: The session upgrades to TLS where offered, so a sensor reading only plain SMTP misses it; the mail log still records it
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: The session upgrades to TLS where it can, so a network sensor that only reads plain SMTP will not see the request. The server's own mail log still records it.
+  - text: Bot is saved as .z in /opt/zimbra/data, or /tmp when not writable
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: Save as `.z` in `/opt/zimbra/data`, or in `/tmp` if that folder is not writable
+  - text: Bot is recognised by the BN4/ marker inside the file
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: The bot is recognised by the marker `BN4/` inside the file.
+  - text: Controller addresses are appended after download, so the on-disk hash differs from the staged file
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: the file on a victim's disk does not have the same hash as the file on the download server
+  - text: The Zimbra candidate list holds 13,231 addresses, all on port 25
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: '`cand_25.txt`, the mail list, holds 13,231 addresses, every one on port 25'
+  - text: A server that was hit and cleaned re-enters the pool and is tried again
+    kind: claim
+    owner: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: A server that was hit and cleaned, or hit while the bot failed to start, comes back into the pool and will be tried again.
+  - text: CVE-2026-73570 was added to CISA KEV on 21 August 2026
+    kind: fact
+    owner: Huntback (citing CISA KEV)
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+    passage: Added 21 August 2026
+  evidence:
+  - quote: Between 17 and 24 November our scanners collected one botnet operator's working directory from two of its servers.
+    attribution: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+  - quote: Save as `.z` in `/opt/zimbra/data`, or in `/tmp` if that folder is not writable
+    attribution: Huntback
+    source_url: https://huntback.io/blog/zimbra-cve-2026-73570-botnet-kit-13231-mail-servers
+  region_nexus: global mass exploitation of internet-facing Zimbra mail servers; Zimbra is widely deployed in European public administrations
+  primary_sector_nexus: direct (mail servers)
+  sector: public-sector
+  cves:
+  - CVE-2026-73570
+  techniques:
+  - T1190
+  - T1105
+  - T1036.004
+  - T1496
+  affected_products:
+  - Zimbra Collaboration before 10.1.20 with zimbra-snmp
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-08-20/cve-2026-73570-zimbra-snmp-command-injection-exploited
+  extended_notes: 'What the existing entry lacks (last activity 2026-10-06): a named, observed mass-exploitation pipeline with host artefacts. Defender checks the source supports: SMTP-port mail log lines for the crafted request, a ''.z'' file under /opt/zimbra/data or /tmp owned by zimbra, outbound plain HTTP to ports 443 or 8443 from the mail host, processes named like kernel threads (kworker, ksoftirqd) with a real binary behind them, and checking whether zimbra-snmp is installed with notifications on (the exposure precondition). Huntback is a small vendor and the post is its own reconstruction; it is the only source for the kit, so exploitation of CVE-2026-73570 is KEV-confirmed independently but the 13,231-target figure and pipeline details are single-source.'
+- title: 'JPCERT/CC: CJDoor, a MIPS64 passive backdoor that joins the attacker''s cjdns encrypted mesh, found on open directories of UAT-7810 distribution servers'
+  sources:
+  - url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    publisher: JPCERT/CC Eyes (Yuma Masubuchi)
+    date: '2026-12-04'
+    role: primary
+  discovery_trace: 'first seen at: spawn.G3.md duty 3 re-judge list (JPCERT/CC CJDoor, dropped by the 2026-12-05T0355Z fire) -> primary (no pivot needed): https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html'
+  summary: 'JPCERT/CC analysed a Linux ELF sample (64-bit MIPS) it found on two open-directory malware distribution servers named in Cisco Talos''s July 2026 UAT-7810 research (ORB network LapDogs). Instead of calling out to a C2, CJDoor listens for inbound UDP and joins the attacker''s cjdns IPv6 overlay as a node, so the attacker has to initiate peering. In --init mode it generates a key pair, picks a random listening port, collects system and interface data, writes sys.dat and netd.dat (XSalsa20 with a key from a fixed SHA-256 input and an all-zero nonce) and sends them in an HTTP GET to an IP address given on the command line; in --conf mode it deletes sys.dat, netd.dat and its own executable and starts listening. Host behaviours JPCERT/CC lists: checks /dev/net/tun, /dev/tun and /tmp/tun and creates a node with mknod (major 10, minor 200) if none exists, configures a TUN interface named pp1000, sets disable_ipv6 to 0, reads the iptables NAT table, and runs a port-forwarder and a tunnelling
+    tool with hard-coded arguments (a SOCKS-like 1080 to 10800 forward). The code is based on cjdns v20 (latest v22), response packets carry an extra 16-byte prefix, and 14 added commands in a LinkCommandSender module include arbitrary shell execution and a reverse shell. JPCERT/CC states infected devices in the Talos/SecurityScorecard LapDogs reporting were mainly in the United States and Southeast Asia, plus Japan, South Korea, Hong Kong and Taiwan; no European victim is reported.'
+  claims:
+  - text: CJDoor operates as a passive backdoor over an encrypted overlay network
+    kind: claim
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: It operates as a passive backdoor using an encrypted overlay network.
+  - text: The sample is a 64-bit MIPS ELF
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: The CJDoor sample identified by JPCERT/CC is an ELF file for the 64-bit MIPS architecture.
+  - text: CJDoor listens for inbound connections to join the cjdns network instead of calling a C2
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: CJDoor, by contrast, listens for inbound connections to join the cjdns network.
+  - text: After init, CJDoor deletes its config files and its own executable
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: then deletes sys.dat, netd.dat, and its own executable file
+  - text: It creates a TUN device node with mknod when none is present
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: mknod ./tun c 10 200
+  - text: It configures a TUN interface named pp1000
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: It then configures a TUN network interface named pp1000.
+  - text: 14 added commands in a LinkCommandSender module, including shell execution and a reverse shell
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: JPCERT/CC identified 14 commands implemented in a module called LinkCommandSender.
+  - text: Code is based on cjdns v20 while the latest is v22
+    kind: fact
+    owner: JPCERT/CC
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: Analysis of CJDoor's code confirmed that it is based on cjdns v20.
+  - text: LapDogs infected devices were identified mainly in the US and Southeast Asia, plus Japan, South Korea, Hong Kong and Taiwan
+    kind: claim
+    owner: JPCERT/CC (restating Talos and SecurityScorecard reporting)
+    source_url: https://blogs.jpcert.or.jp/en/2026/12/cjdoor.html
+    passage: Infected devices have been identified primarily in the United States and Southeast Asia, as well as in Japan, South Korea, Hong Kong, and Taiwan.
+  evidence: []
+  region_nexus: Asia-Pacific and US victims per the cited LapDogs reporting; no European or Swiss victim; edge-device (MIPS router class) implant
+  primary_sector_nexus: none stated
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1572
+  - T1573
+  - T1070.004
+  - T1059.004
+  - T1090
+  affected_products:
+  - MIPS64 Linux edge devices (class), not named by JPCERT/CC
+  entity_keys:
+  - actor:uat-7810
+  new_entities:
+  - key: malware:cjdoor
+    type: malware
+    name: CJDoor
+    aliases: []
+    summary: Linux MIPS64 passive backdoor that joins an attacker-run cjdns encrypted mesh; named and analysed by JPCERT/CC (2026-12-04) from open directories of servers distributing UAT-7810 malware.
+  relation_suggestions:
+  - subject: malware:cjdoor
+    object: actor:uat-7810
+    basis: JPCERT/CC found CJDoor on malware distribution servers named in Cisco Talos's UAT-7810 research; it does not itself attribute CJDoor to UAT-7810 (JPCERT/CC, 2026-12-04)
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: national-CERT malware analysis with concrete host and network behaviour (TUN/mknod, pp1000, UDP listener, self-deleting binary), but no European or Swiss victim, no vulnerability and no scale; the earlier 2026-12-05T0355Z drop reopens on a European victim or an edge-device advisory naming it, and neither exists today
+  extended_notes: 'Re-judged on today''s facts: unchanged. Detection concept if kept: on Linux edge devices, a new TUN interface plus a mknod of a character device with major 10 / minor 200 followed by self-deletion of the running binary, and unsolicited inbound UDP to a random high port from a peer that then carries IPv6 fc00::/8 traffic.'
+- title: 'ESET: TZRat, an Android RAT that self-pairs wireless debugging (ADB) behind a fake update overlay and streams the screen with scrcpy; seen in Romania and the UAE'
+  sources:
+  - url: https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/
+    publisher: ESET Research (Lukas Stefanko)
+    date: '2026-12-01'
+    role: primary
+  discovery_trace: 'first seen at: WebFetch of the ESET listing https://www.eset.com/blog/en/ (per-publisher sweep; the welivesecurity feed was stale at 2026-11-19) -> primary (no pivot needed): https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/'
+  summary: 'ESET Research reports TZRat, a financially motivated Android RAT first received on 2026-09-22 and seen in Romania (26 September, 3 October) and the UAE (27 September) impersonating the Chrome app. It was never on Google Play and ESET has not found how it was distributed. After the user grants Accessibility, it navigates Settings itself (ESET says its phrasebook covers 38 languages) to enable developer options and wireless debugging, performs the one-time ADB pairing that Android 11 and later designed to need manual interaction, behind a fake system-update overlay, and then uses local ADB to reach shell-user privileges and grant itself WRITE_SECURE_SETTINGS. With that it runs scrcpy to stream the screen to the C2 without the consent dialog or cast icon, keylogs, shows overlays (fake update, black screen) and supports over 100 commands. ESET attributes the activity to a Chinese-speaking threat actor with medium confidence (Chinese strings, admin panel language) and notes a possible
+    infrastructure overlap with the DarkSword iOS exploit chain. Google Play Protect blocks known versions. The item is a technique-class report for Android fleet owners: on managed devices the relevant controls are blocking developer options and USB/wireless debugging by policy and restricting sideloaded installs.'
+  claims:
+  - text: TZRat abuses ADB to elevate privileges and uses scrcpy to stream the screen to the C&C
+    kind: claim
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/
+    passage: It abuses Android Debug Bridge to elevate its privileges, and the legitimate scrcpy tool to stream in secret the victim’s screen to the C&C server.
+  - text: Found on devices in Romania and the UAE; never on Google Play
+    kind: claim
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/
+    passage: We found TZRat on devices in Romania and the UAE. Our research confirmed that it has never been available on Google Play
+  - text: The distribution route is not known; the malware impersonated the Chrome application
+    kind: claim
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/
+    passage: While we have not yet discovered the manner in which the RAT was distributed, we do know that it impersonated the Chrome browser application.
+  - text: Android 11 and later supports ADB over Wi-Fi but requires a one-time pairing
+    kind: fact
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/
+    passage: Since Android 11, ADB supports working over Wi-Fi; however, connecting requires that a one-time pairing be performed.
+  - text: ESET attributes the activity to a Chinese-speaking actor with medium confidence
+    kind: assessment
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/
+    passage: we attribute the activity to a Chinese-speaking threat actor with medium confidence.
+  - text: ESET sees a possible infrastructure overlap with DarkSword
+    kind: assessment
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/silent-takeover-new-android-malware-secretly-streams-screens/
+    passage: We found a possible infrastructure overlap between TZRat and DarkSword, an iOS exploit chain used by several threat actors.
+  evidence: []
+  region_nexus: Romania and UAE; no Swiss or EU public-sector victim; Android managed-fleet technique class
+  primary_sector_nexus: indirect (mobile fleets)
+  sector: financial
+  cves: []
+  techniques: []
+  affected_products:
+  - Android 11 and later with wireless debugging
+  - Android devices (Chrome-impersonating sideloaded app)
+  entity_keys:
+  - tool:darksword
+  new_entities:
+  - key: malware:tzrat
+    type: malware
+    name: TZRat
+    aliases: []
+    summary: Android RAT named by ESET Research (2026-12-01) that self-pairs ADB wireless debugging and streams the screen with scrcpy; found in Romania and the UAE.
+  relation_suggestions:
+  - subject: malware:tzrat
+    object: tool:darksword
+    basis: ESET found a possible infrastructure overlap between TZRat and DarkSword (ESET Research, 2026-12-01); ESET words it as possible
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: technique class (Accessibility-driven ADB self-pairing plus scrcpy) is worth a mobile-fleet note, but victims are in Romania and the UAE only, the distribution route is unknown and there is no Swiss or public-sector nexus
+  extended_notes: ESET's table lists ATT&CK Mobile v20 ids (T1626, T1623.001, T1541, T1516, T1628.001/.002, T1417.001/.002); the local attack_data lookup does not carry mobile techniques, so techniques[] is left empty here.
+- title: 'ANNUAL REPORT — Zscaler ThreatLabz 2026 IoT/OT report: Germany overtakes the US as top IoT attack target (22.5%), Mirai 92.9% of payloads, patching debt dominates'
+  sources:
+  - url: https://www.zscaler.com/blogs/security-research/threatlabz-2026-report-routers-cameras-and-decade-old-bugs-inside-2026-iot
+    publisher: Zscaler ThreatLabz (Viral Gandhi, Chris Brook)
+    date: '2026-11-30'
+    role: primary
+  discovery_trace: 'first seen at: per-publisher listing sweep (Zscaler ThreatLabz post dated 2026-11-30; also dropped by the 2026-12-01T0356Z fire) -> primary (no pivot needed): https://www.zscaler.com/blogs/security-research/threatlabz-2026-report-routers-cameras-and-decade-old-bugs-inside-2026-iot'
+  summary: ANNUAL REPORT — Zscaler ThreatLabz 2026 IoT/OT threat report (published 2026-11-30), replacing the earlier combined mobile, IoT and OT report. Zscaler states Mirai accounted for 92.9% of the unique payloads it saw, routers took 69.7% of device-targeted attacks and cameras (almost entirely Hikvision exploitation) 23.9%, command injection drives 95.4% of exploitation and the oldest exploited CVE is 13 years old, which Zscaler reads as patching debt rather than novel malware. For the DACH region the report says Germany absorbed 22.5% of all IoT attack activity in 2026 (up 78.8% on 2025), fuelled by campaigns against its industrial, chemical and manufacturing base, while the US fell to 17.7%; Switzerland is not broken out in the passages read. Manufacturing and Technology are over 74% of observed IoT malware attacks. The figures are Zscaler's blocked-transaction telemetry from its own customer base, so country shares reflect where its customers sit as well as where attackers aim.
+  claims:
+  - text: Mirai was 92.9% of unique payloads Zscaler saw
+    kind: claim
+    owner: Zscaler ThreatLabz
+    source_url: https://www.zscaler.com/blogs/security-research/threatlabz-2026-report-routers-cameras-and-decade-old-bugs-inside-2026-iot
+    passage: Mirai accounted for 92.9% of the unique payloads ThreatLabz saw in the reporting period
+  - text: Routers 69.7% and cameras 23.9% (Hikvision) of device-targeted attacks
+    kind: claim
+    owner: Zscaler ThreatLabz
+    source_url: https://www.zscaler.com/blogs/security-research/threatlabz-2026-report-routers-cameras-and-decade-old-bugs-inside-2026-iot
+    passage: Routers top device-targeted attacks at 69.7%, but cameras, driven almost exclusively by Hikvision exploitation, rose to 23.9%.
+  - text: Command injection drives 95.4% of exploitation; oldest exploited CVE is 13 years old
+    kind: claim
+    owner: Zscaler ThreatLabz
+    source_url: https://www.zscaler.com/blogs/security-research/threatlabz-2026-report-routers-cameras-and-decade-old-bugs-inside-2026-iot
+    passage: Command injection remains the easiest avenue for attackers and drives 95.4% of exploitation. The oldest CVE exploited is 13 years old
+  - text: Germany absorbed 22.5% of IoT attack activity, up 78.8%, overtaking the US
+    kind: claim
+    owner: Zscaler ThreatLabz
+    source_url: https://www.zscaler.com/blogs/security-research/threatlabz-2026-report-routers-cameras-and-decade-old-bugs-inside-2026-iot
+    passage: Germany absorbed 22.5% of all IoT attack activity in 2026, a 78.8% jump over 2025, fueled by sustained campaigns against its industrial/chemical/manufacturing base.
+  - text: Manufacturing and Technology account for over 74% of observed IoT malware attacks
+    kind: claim
+    owner: Zscaler ThreatLabz
+    source_url: https://www.zscaler.com/blogs/security-research/threatlabz-2026-report-routers-cameras-and-decade-old-bugs-inside-2026-iot
+    passage: Together they account for over 74% of all observed IoT malware attacks.
+  evidence: []
+  region_nexus: Germany ranked first; DACH-adjacent; no Switzerland-specific figure in the passages read
+  primary_sector_nexus: indirect (OT and edge devices)
+  sector: manufacturing
+  cves: []
+  techniques:
+  - T1190
+  affected_products:
+  - routers
+  - IP cameras (Hikvision)
+  - IoT/OT devices
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  extended_notes: The 2026-12-01T0356Z fire dropped Zscaler's IoT/OT report as a vendor statistics post; this return flags it as an annual report because it names Germany as the top IoT target, which matters for DACH reading of router and camera exposure. No new detection technique.
+- title: 'ANNUAL REPORT — Nokia 12th Threat Intelligence Report (telecom): 35 significant 2026 incidents, 58% of telcos needed a week or more to recover, botnet-sourced DDoS up from 28% to 72%'
+  sources:
+  - url: https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/
+    publisher: Nokia (press release)
+    date: '2026-12-03'
+    role: primary
+  discovery_trace: 'first seen at: csa-labs, URL https://labs.cloudsecurityalliance.org/research/csa-research-note-telecom-ai-threat-systemic-dependency-noki/ (probe item 2026-12-06) -> pivot: WebSearch ("Nokia Threat Intelligence Report 2026 telecom 12th annual Deepfield December 3 2026") -> primary: Nokia press release, URL https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/'
+  summary: ANNUAL REPORT — Nokia's 12th annual Threat Intelligence Report (press release 2026-12-03), a survey and incident log of telecom operators. Nokia says the report logs 35 significant 2026 incidents against operators and suppliers in the Americas, Europe, Asia, Africa and Australia, ranging from attacks on inter-operator signalling connections and zero-day intrusions into firewalls, routers and hypervisors to help-desk social engineering that led to bulk subscriber-data theft from CRM platforms. Nokia states 58% of telcos needed a week or more to contain and recover from their most impactful incident, botnet-sourced floods rose from 28% to 72% of DDoS events between January and June 2026, and CISA added 306 vulnerabilities to KEV from 1 January to 22 November 2026, 37% more than the 224 added in 2025. The press release is the only part read; the full report is a vendor survey and the telecom lens reaches Swiss public bodies only through operators and carrier suppliers.
+  claims:
+  - text: 58% of telcos needed a week or more to contain and recover from their most impactful incident
+    kind: claim
+    owner: Nokia
+    source_url: https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/
+    passage: 58% of telcos needed a week or more to contain and recover from their most impactful incident in the past year.
+  - text: Botnet-sourced floods rose from 28% to 72% of DDoS events between January and June 2026
+    kind: claim
+    owner: Nokia
+    source_url: https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/
+    passage: botnet-sourced floods jumped from 28% to 72% of DDoS events between January and June 2026
+  - text: Report logs 35 significant incidents against telecom operators and suppliers in 2026
+    kind: claim
+    owner: Nokia
+    source_url: https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/
+    passage: The report logs 35 significant incidents against telecom operators and suppliers across the Americas, Europe, Asia, Africa and Australia in 2026
+  - text: CISA added 306 vulnerabilities to KEV in 1 January to 22 November 2026, 37% more than the 224 added in 2025
+    kind: claim
+    owner: Nokia
+    source_url: https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/
+    passage: CISA added 306 vulnerabilities to its Known Exploited Vulnerabilities catalog in the same period, 37% more than the 224 it added in 2025.
+  evidence: []
+  region_nexus: global telecom operators including Europe; Swiss link only through carriers and suppliers
+  primary_sector_nexus: indirect
+  sector: telecom
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: LOW
+  novelty: new
+  borderline: true
+  borderline_reason: annual vendor survey with a telecom-only lens and no technique detail beyond the press release; flagged because the audit asks for periodic and annual reports
+  extended_notes: CSA's research note on the same report adds no independent fact; it was the probe lead only.
+- title: 'ANNUAL REPORT — Sophos State of Ransomware in Healthcare 2026: compromised credentials top root cause (32%), recovery 3.87 weeks, exploited vulnerabilities down to 19%'
+  sources:
+  - url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026
+    publisher: Sophos
+    date: '2026-12-03'
+    role: primary
+  discovery_trace: 'first seen at: sophos-xops, WebFetch of the feed https://www.sophos.com/en-us/blog/feed?id=blt6f15f4f7deaf4242 -> primary (no pivot needed): https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026'
+  summary: ANNUAL REPORT — sixth annual Sophos State of Ransomware in Healthcare (2026-12-03), a survey of 167 IT and security leaders at healthcare organisations hit by ransomware in the last 12 months, administered January to March 2026. Sophos reports average recovery of 3.87 weeks (2.28 in 2025), a median ransom payment of $1.5 million, compromised credentials as the top technical root cause (32%), malicious email 26%, and exploited vulnerabilities down to 19% after leading in 2024 (34%) and 2025 (33%); 77% of attacks began through identity-based vectors. These are self-reported survey shares from victims, not incident telemetry, and the sample is of ransomware victims only. Relevance to the constituency is indirect (hospitals are public bodies in several cantons, but the brief names police, fire, EMS and administrations).
+  claims:
+  - text: Average recovery 3.87 weeks, up from 2.28 in 2025; median ransom payment $1.5 million
+    kind: claim
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026
+    passage: Recovery took an average of 3.87 weeks, the slowest of any sector and up from 2.28 weeks in 2025. The median ransom payment rose to $1.5 million
+  - text: Compromised credentials were the top root cause at 32%, malicious email 26%, exploited vulnerabilities 19%
+    kind: claim
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026
+    passage: Compromised credentials were the top technical root cause for healthcare at 32%
+  - text: 'Survey base: 167 IT and security leaders at healthcare organisations hit by ransomware, administered January to March 2026'
+    kind: fact
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026
+    passage: findings from 167 IT and cybersecurity leaders in healthcare organizations that were hit by ransomware in the last 12 months. The survey was administered from January to March 2026.
+  evidence: []
+  region_nexus: global survey; no Swiss cut in the passages read
+  primary_sector_nexus: indirect (public hospitals)
+  sector: healthcare
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: survey statistics with no technique and no public-sector or Swiss cut; the 2026-12-04T0355Z fire dropped it for the same reason, and the Enterprise 2026 sibling (2026-12-01) was dropped on 2026-12-02
+  extended_notes: Read through the reader rung (the page body is jina markdown). Only the identity-led root-cause finding (credentials 32%, 77% identity vectors) transfers to a public-sector hardening conversation.
+- title: 'QUARTERLY REPORT — Kaspersky Q3 2026 vulnerabilities and exploits: critical CVEs nearly doubled, Nightmare Eclipse Defender and third-party security-product PoCs, veteran Office and WinRAR CVEs still lead detections'
+  sources:
+  - url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+    publisher: Kaspersky Securelist
+    date: '2026-12-01'
+    role: primary
+  discovery_trace: 'first seen at: Securelist feed sweep (per-publisher sweep) -> primary (no pivot needed): https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/'
+  summary: QUARTERLY REPORT — Kaspersky's Q3 2026 vulnerability and exploit statistics (2026-12-01, revised 12-02). Kaspersky says the number of published critical vulnerabilities almost doubled against Q2, attributes the growth in registrations partly to AI-generated reports, and that the share of Windows users meeting exploits rose by about 24 percentage points after a long decline. It lists the Nightmare Eclipse proofs of concept (LegacyHive, HardBreacher against Kaspersky Endpoint Security, PrettyPrague against Avast, FalconFlank against CrowdStrike Falcon, GreenSection, ShieldBreak CVE-2026-69414, ShieldCrash, BigDiskBuster) and says none has led to widespread exploitation as of publication. Detections are still led by 2017 to 2025 Equation Editor, Office and WinRAR CVEs. The Defender cases are already carried by entries ShieldBreak (2026-08-12) and the Nightmare Eclipse series; ShieldCrash and BigDiskBuster were not found in any entry or the registry.
+  claims:
+  - text: Published critical vulnerabilities almost doubled compared with the previous quarter
+    kind: claim
+    owner: Kaspersky
+    source_url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+    passage: In Q3, the number of published critical vulnerabilities almost doubled compared with the previous reporting period.
+  - text: Windows users encountering exploits grew by about 24 percentage points
+    kind: claim
+    owner: Kaspersky
+    source_url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+    passage: In Q3 2026, the number of Windows users who encountered exploits grew by about 24 p. p. compared with the previous reporting period.
+  - text: Kaspersky says Nightmare Eclipse disclosures have not led to widespread exploitation as of publication
+    kind: claim
+    owner: Kaspersky
+    source_url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+    passage: as of the report’s publication, the disclosure of these vulnerabilities has not led to widespread exploitation.
+  - text: ShieldCrash is a Microsoft Defender engine vulnerability that bypasses the ShieldBreak patch
+    kind: claim
+    owner: Kaspersky
+    source_url: https://securelist.com/vulnerabilities-and-exploits-in-q3-2026/122124/
+    passage: a vulnerability in the Microsoft Defender engine that bypasses the patch for ShieldBreak.
+  evidence: []
+  region_nexus: global statistics, Kaspersky telemetry (which carries a Russian-language corpus bias)
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves:
+  - CVE-2026-69414
+  - CVE-2026-50656
+  techniques: []
+  affected_products:
+  - Microsoft Defender engine
+  - Windows
+  entity_keys:
+  - actor:nightmare-eclipse
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: periodic statistics report; the exploited and named flaws it lists are already in the store (ShieldBreak CVE-2026-69414, RoguePlanet CVE-2026-50656, Nightmare Eclipse tracker), so nothing changes for a defender today
+  extended_notes: 'Update angle only: ShieldCrash (patch bypass of ShieldBreak) and BigDiskBuster (Defender update DoS) have no entry and no CVE in the source.'
+- title: 'Bitdefender and Cyentia ''Use & Abuse of Trusted Tools'': 15% of 5,500 organisations saw malicious use of legitimate tools; PowerShell and cmd.exe 37% of malicious LOTL activity'
+  sources:
+  - url: https://www.bitdefender.com/en-us/blog/businessinsights/how-trusted-tools-abused-by-cyber-threat-actors
+    publisher: Bitdefender (with Cyentia Institute)
+    date: '2026-12-03'
+    role: primary
+  discovery_trace: 'first seen at: per-publisher listing sweep (Bitdefender business-insights post dated 2026-12-03) -> primary (no pivot needed): Bitdefender blog, URL https://www.bitdefender.com/en-us/blog/businessinsights/how-trusted-tools-abused-by-cyber-threat-actors'
+  summary: 'A joint Cyentia Institute and Bitdefender report (blog summary 2026-12-03) analysed GravityZone endpoint telemetry during 2026: nearly 3 billion process executions and more than 8.4 million security events across 5,500 organisations. Bitdefender states 15% of organisations in the sample experienced malicious use of legitimate (living-off-the-land) tools and that PowerShell and the Windows Command Prompt together accounted for 37% of malicious LOTL activity, the most abused tools in the study and also the most widely used legitimately. The blog gives the behaviour-in-context message (what a tool does, in context, reveals weaponised use) but only three headline findings; the full report was not read. Share figures describe Bitdefender''s customer sample and its detection classification.'
+  claims:
+  - text: 'Dataset: nearly 3 billion process executions and more than 8.4 million security events across 5,500 organisations'
+    kind: fact
+    owner: Bitdefender / Cyentia
+    source_url: https://www.bitdefender.com/en-us/blog/businessinsights/how-trusted-tools-abused-by-cyber-threat-actors
+    passage: covering nearly 3 billion process executions and more than 8.4 million security events across 5,500 organizations
+  - text: 15% of organisations in the sample experienced malicious use of legitimate tools
+    kind: claim
+    owner: Bitdefender / Cyentia
+    source_url: https://www.bitdefender.com/en-us/blog/businessinsights/how-trusted-tools-abused-by-cyber-threat-actors
+    passage: 15% of organizations in the sample experienced malicious use of these tools.
+  - text: PowerShell and cmd.exe together were 37% of malicious LOTL activity
+    kind: claim
+    owner: Bitdefender / Cyentia
+    source_url: https://www.bitdefender.com/en-us/blog/businessinsights/how-trusted-tools-abused-by-cyber-threat-actors
+    passage: PowerShell and the Windows Command Prompt together accounted for 37% of malicious LOTL activity
+  evidence: []
+  region_nexus: global customer sample
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1059.001
+  - T1059.003
+  affected_products: []
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: LOW
+  novelty: new
+  borderline: true
+  borderline_reason: vendor statistics post with no new technique, no sector cut and no Swiss nexus; flagged as a one-off report
+  extended_notes: ''
+- title: 'Sophos MDR DFIR guidance: reconstructing API abuse from reconnaissance to exfiltration when every request is valid, well formed and encrypted'
+  sources:
+  - url: https://www.sophos.com/en-us/blog/valid-requests-malicious-intent-investigating-api-abuse-from-reconnaissance-to-exfiltration
+    publisher: Sophos (frontline security operations)
+    date: '2026-12-03'
+    role: primary
+  discovery_trace: 'first seen at: sophos-xops, WebFetch of the feed https://www.sophos.com/en-us/blog/feed?id=blt6f15f4f7deaf4242 -> primary (no pivot needed): https://www.sophos.com/en-us/blog/valid-requests-malicious-intent-investigating-api-abuse-from-reconnaissance-to-exfiltration'
+  summary: 'Sophos incident responders describe a recurring pattern across several anonymised investigations: threat actors map public applications, target authentication and recovery workflows, abuse accepted tokens, cross object and function boundaries, change application state and collect data through legitimate API functions. Requests were well formed and encrypted, and source IP, country and User-Agent changed while the route sequence and target stayed consistent, so Sophos advises reconstructing the route sequence from application and gateway logs. Sophos states the routes, identifiers and payloads in the article are fictional and cloud-neutral and that similar behaviour does not by itself prove a common threat actor. The post is methodology, not a campaign: no vulnerability, product, victim or actor is named.'
+  claims:
+  - text: Responders saw a recurring API-abuse pattern across multiple anonymised investigations
+    kind: claim
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/valid-requests-malicious-intent-investigating-api-abuse-from-reconnaissance-to-exfiltration
+    passage: threat actors mapped public applications, targeted authentication and recovery workflows, abused accepted tokens, crossed object and function boundaries, changed application state, and collected or transferred data through legitimate API functions.
+  - text: Requests were often well formed and encrypted; source attributes changed but route sequence and target stayed consistent
+    kind: claim
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/valid-requests-malicious-intent-investigating-api-abuse-from-reconnaissance-to-exfiltration
+    passage: The requests were often well formed and encrypted.
+  - text: Sophos states the routes and payloads are fictional and similar behaviour does not prove a common actor
+    kind: fact
+    owner: Sophos
+    source_url: https://www.sophos.com/en-us/blog/valid-requests-malicious-intent-investigating-api-abuse-from-reconnaissance-to-exfiltration
+    passage: Similar behavior does not, by itself, prove a common threat actor.
+  evidence: []
+  region_nexus: none stated
+  primary_sector_nexus: indirect
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1190
+  - T1528
+  affected_products: []
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: vendor DFIR methodology with fictional routes, no named vulnerability, victim, actor or product; useful hunting framing for API logs but no new fact for this week
+  extended_notes: 'Hunting concept the source supports: pivot on the route sequence and target identifier across changing IP, country and User-Agent, and compare token use across object and function boundaries in gateway logs.'
+- title: 'SANS ISC honeypot: no Java4Shell (CVE-2026-114938) exploitation seen against an exposed vulnerable Keycloak in about 30,000 requests; an ASUS router authentication bypass dominates the noise'
+  sources:
+  - url: https://isc.sans.edu/diary/33576
+    publisher: SANS Internet Storm Center (Johannes Ullrich)
+    date: '2026-12-04'
+    role: primary
+  discovery_trace: 'first seen at: sans-isc, feed https://isc.sans.edu/rssfeed.xml (sweep of the record) -> primary (no pivot needed): https://isc.sans.edu/diary/33576'
+  summary: 'Johannes Ullrich exposed a vulnerable Keycloak instance behind mitmproxy about two weeks after Java4Shell (CVE-2026-114938) was announced and patched. Of roughly 30,000 requests, 1,532 were Keycloak-specific, mostly internet-wide research scans and version or configuration reconnaissance; only four attempted to log in, and none of the 13 distinct base64 payloads indicated Java4Shell. The most common attack targeted ASUS routers (a request for /SETTINGS.CFG with an invalid asus_token cookie), which Ullrich describes as a simple authentication bypass that is currently being heavily exploited. This is a negative observation from a single low-volume honeypot: it shows no mass exploitation reached this decoy in the window, not that exploitation is absent.'
+  claims:
+  - text: No Java4Shell exploits were seen; only 1,532 of about 30,000 requests were Keycloak-specific
+    kind: claim
+    owner: SANS ISC (Johannes Ullrich)
+    source_url: https://isc.sans.edu/diary/33576
+    passage: No, I did not see ANY Java4Shell exploits. Of approximately 30,000 requests, only 1,532 were specific to Keycloak.
+  - text: The most common attack targeted ASUS routers, an authentication bypass Ullrich says is heavily exploited
+    kind: claim
+    owner: SANS ISC (Johannes Ullrich)
+    source_url: https://isc.sans.edu/diary/33576
+    passage: This is a simple authentication-bypass vulnerability that is currently being heavily exploited.
+  evidence: []
+  region_nexus: global internet background; Keycloak widely used as Swiss federal and cantonal SSO
+  primary_sector_nexus: indirect (identity infrastructure)
+  sector: public-sector
+  cves:
+  - CVE-2026-114938
+  techniques: []
+  affected_products:
+  - Keycloak
+  - OpenJDK / Oracle Java SE with AVX-512 VBMI
+  entity_keys:
+  - product:keycloak
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+  borderline: true
+  borderline_reason: single-honeypot negative observation; it does not change the entry's patch advice, and it names the ASUS router bypass without a CVE
+  extended_notes: 'Useful only as a calibration line for the Java4Shell entry: as of 2026-12-04 one decoy saw no exploitation attempt.'
+- title: 'CertiK Weight2Shell: floating-point differences between hardware let one LLM weight file behave differently on two machines, enabling a hardware-conditioned backdoor'
+  sources:
+  - url: https://thehackernews.com/2026/11/new-weight2shell-attack-hides-ai.html
+    publisher: The Hacker News
+    date: '2026-11-30'
+    role: primary
+  discovery_trace: 'first seen at: hackernews, month listing https://thehackernews.com/2026/11/ (the feed is capped at about 3.5 days) -> aggregator-only: The Hacker News, URL https://thehackernews.com/2026/11/new-weight2shell-attack-hides-ai.html (CertiK''s own post was not fetched this run)'
+  summary: 'The Hacker News reports CertiK''s Weight2Shell demonstration: the same prompt on an Alibaba Qwen model loading identical weights triggered a tool call that launched the Calculator app on a local MacBook but produced the benign answer on a cloud server with an NVIDIA A100 GPU. CertiK attributes the difference to how hardware and software implementations handle subnormal values in floating-point arithmetic (doubling 2^-130 gave zero on a Mac and 2^-129 on the cloud server), so a backdoor could be conditioned on the execution platform and pass tests run on another one. This is a research proof of concept on a hobby-scale scenario; nothing in the article reports in-the-wild use. Included with reduced confidence: only the aggregator was read.'
+  claims:
+  - text: CertiK's Weight2Shell makes two machines with identical weights produce different behaviour
+    kind: claim
+    owner: The Hacker News reporting CertiK
+    source_url: https://thehackernews.com/2026/11/new-weight2shell-attack-hides-ai.html
+    passage: Cybersecurity researchers have disclosed details of a technique called Weight2Shell that causes two machines running the same artificial intelligence (AI) model and loading identical weights to produce different behavior.
+  - text: The same prompt triggered a tool call on a MacBook but a normal reply on an A100 cloud server
+    kind: claim
+    owner: The Hacker News reporting CertiK
+    source_url: https://thehackernews.com/2026/11/new-weight2shell-attack-hides-ai.html
+    passage: on a local MacBook, it triggered a tool call, leading to the launch of the Calculator app, whereas on a cloud server powered by an NVIDIA A100 GPU, it generated the expected
+  evidence: []
+  region_nexus: none; research
+  primary_sector_nexus: none
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products:
+  - locally and cloud-hosted LLMs (Qwen demonstrated)
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: LOW
+  novelty: new
+  borderline: true
+  borderline_reason: research PoC with no exploitation, aggregator-only read, and no defender action beyond testing model behaviour on the target hardware
+  extended_notes: Reopen on the CertiK primary or an observed backdoored public model.
+- title: 'Unit 42: Neural Override, a Telegram-controlled Windows Python RAT whose LLM autopilot (OpenRouter) runs ransomware, DDoS, credential theft and a not-yet-found SCADA module'
+  sources:
+  - url: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    publisher: Palo Alto Networks Unit 42
+    date: '2026-12-02'
+    role: primary
+  discovery_trace: 'first seen at: unit42, feed https://unit42.paloaltonetworks.com/feed/ (sweep) -> primary (no pivot needed): https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/'
+  summary: 'Unit 42 analysed Neural Override, a Python RAT for Windows controlled through Telegram whose code carries an ''AI-powered autopilot'': it calls an LLM through the OpenRouter API to analyse a compromised system and then autonomously runs ransomware, DDoS, credential theft, persistence and SCADA commands on the model''s recommendations. Unit 42 tracked five builds over one month, growing from an eight-command bot to 61 capabilities, with the 19-to-61 jump in under 24 hours showing possible signs of AI-assisted code generation, all builds sharing one Telegram bot token, operator chat ID and (from build 2) one OpenRouter key. Unit 42 states the SCADA component calls a Python module (scada_commander.py) that it has not found, so the protocol-level ICS code is unseen, and that around two-thirds of the codebase either only sends a status message or hands everything to the LLM at runtime. The assessment-level reading is a single, weakly engineered operator; no victims or sectors are
+    named in the passages read.'
+  claims:
+  - text: Neural Override is a Python RAT for Windows controlled through Telegram with an AI-powered autopilot
+    kind: claim
+    owner: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    passage: We identified and analyzed Neural Override, a Python-based remote access Trojan (RAT) for Windows controlled through Telegram.
+  - text: It uses the OpenRouter API to reach LLMs that analyse compromised systems
+    kind: claim
+    owner: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    passage: The malware uses the OpenRouter API to access large language models (LLMs) to analyze compromised systems.
+  - text: The SCADA module scada_commander.py has not been found in the wild; the ICS protocol code is not seen
+    kind: claim
+    owner: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    passage: The SCADA component calls an external Python module named scada\_commander.py that has not yet been discovered in the wild.
+  - text: About two-thirds of the codebase does nothing beyond status messages or defers to the LLM at runtime
+    kind: claim
+    owner: Unit 42
+    source_url: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    passage: Around two-thirds of the codebase, however, consists of functions that either do nothing beyond sending a status message or hand everything off to the LLM at runtime.
+  evidence: []
+  region_nexus: none stated
+  primary_sector_nexus: none stated
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: low-skill single operator, no victim or sector, the ICS module unseen; the earlier 2026-12-02T1507Z drop stands. Fits the covered agentic-AI cluster without a new detection
+  extended_notes: 'Hunting concept the source supports: Telegram bot API egress from a Python process plus HTTPS to an LLM gateway (openrouter) from a host that has no AI tooling.'
+covered:
+- id: 2026-12-02/sophos-ctu-an-exposed-artex-operator-server-shows-about-100
+  note: ARTEX cluster, skipped per brief; THN 2026-12-01 relay is the same story
+- id: 2026-12-02/accenture-apex-labs-an-intrusion-at-a-us-financial
+  note: Accenture APEX Labs, skipped per brief
+- id: 2026-12-02/microsoft-ai-assisted-linux-intrusions-isp-cyberstrikeai
+  note: covered cluster; no new Microsoft Threat Intelligence post in window beyond it
+- id: 2026-11-25/unit42-agentic-ai-attackers-web-shell-footholds
+  note: covered cluster
+- id: 2026-12-01/react2keys-react2shell-credential-harvest-cloudsek
+  note: Dark Reading relay, covered
+- id: 2026-11-05/vaud-m365-device-code-phishing-campaign-romandie
+  note: Huntress device-code registrations post (2026-12-03) is carried
+- id: 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+  note: Rapid7 CVE-2026-125958 and Huntback N-central follow-up are carried
+- id: 2026-12-02/zimbra-collaboration-suite-rapid7-pocs-for-nine-flaws
+  note: Rapid7 Zimbra part 2 is carried
+- id: 2026-11-23/operation-shadowcloud-gitdoor-graphdoor-meshagent-gov-c2
+  note: Apiiro GitDoor decode (2026-12-02) maps to this entry; no new European or Swiss fact
+- id: 2026-11-28/hunt-io-open-directories-swiss-tax-office-ntds-ifm
+  note: Hunt.io Swiss tax office open directories; the 2026-11-30 Security Affairs piece is a different Hunt.io report (US hospital, manufacturer, law firms) with no EU nexus
+- id: 2026-12-05/cve-2026-80325-and-cve-2026-80326-ping-identity-pingidm
+  note: CSA PingIDM note, covered
+- id: 2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve
+  note: Acronis monthly update and CSA backup-console note cover the same ground
+- id: 2026-07-17/kaspersky-hellonet-vipnet-updater-sideload-afd-ioctl
+  note: Securelist EAGERBEE/PhantomNet/HelloNet post (2026-12-03) follows this; Russia and Belarus telemetry only
+dropped:
+- key: Check Point Volant Manticore
+  verdict: unchanged drop
+  reason: single-source MOIS-linked cluster; this sweep found no Swiss or Central-European victim or new detection
+- key: JPCERT/CC CJDoor
+  verdict: returned as borderline item above
+  reason: national-CERT primary with host behaviour, still no European victim
+- key: Huntress AD RMS part 3
+  verdict: unchanged drop
+  reason: lab-only proof for a stolen licensor key; no in-the-wild use or named public-sector estate found
+- key: Cato AI Labs ReLeak (Microsoft 365 Copilot)
+  verdict: unchanged drop
+  reason: vendor-researcher report, fixes applied service-side, no customer action
+- key: Apiiro Go trojan that tells AI code review to look away
+  verdict: unchanged drop
+  reason: single source, crypto-developer lure, no European importer found
+- key: Apiiro GitDoor decode
+  verdict: covered
+  reason: entry 2026-11-23/operation-shadowcloud-gitdoor-graphdoor-meshagent-gov-c2
+- key: Island DevGating PyPI
+  verdict: unchanged drop
+  reason: few hundred downloads per package, no sector nexus
+- key: MIOU malicious MCP servers
+  verdict: unchanged drop
+  reason: victim class is crypto traders, no public-sector or European victim reported
+- key: Alibaba Cloud API-gateway prompt injection (aliyun CLI)
+  verdict: unchanged drop
+  reason: no confirmed exfiltration, no Swiss exposure
+- key: CISA alert 2026-11-30 and FBI PSA I-120526-PSA
+  verdict: unchanged drop
+  reason: hunting classes already carried by the ARTEX entries
+- key: SOCRadar Strix/Cairn card theft
+  verdict: unchanged drop
+  reason: single vendor reconstruction; the two Swiss issuers sit in a BIN list SOCRadar itself calls possibly mislabeled
+- key: Group-IB Patchwork Exposed (2026-12-03)
+  verdict: drop
+  reason: BADNEWS espionage workspaces; South Asian targeting, no European or Swiss victim
+- key: Securelist EAGERBEE to PhantomNet/HelloNet (2026-12-03)
+  verdict: drop
+  reason: telemetry from Russia and Belarus; no Swiss nexus
+- key: Check Point Roblox browser-extension infostealers (2026-12-04)
+  verdict: drop
+  reason: consumer gaming lure; no public-sector nexus
+- key: Imperva Ghost Bits Unicode encoding bypass (2026-11-30)
+  verdict: drop
+  reason: vendor WAF validation write-up, no exploitation or Swiss nexus
+- key: Dark Reading Android fraud toolkit targeting 182 banks (2026-11-30)
+  verdict: drop
+  reason: news relay with no primary reached and no Swiss bank named in the listing
+- key: LiteLLM 1.107.0 wheel compromise, Brotli decoder posts (Apiiro sitemap)
+  verdict: drop
+  reason: sitemap re-saves of October posts (2026-10-21 and 2026-10-24)
+- key: AIR Security repojacking / skilljacking / mcpjacking / websec / fake-it
+  verdict: drop
+  reason: five July to August posts re-saved on 2026-11-30
+- key: Dragos AI-inference-provider canary theft
+  verdict: drop
+  reason: published 2026-11-19 to 11-22, before the window
+- key: CloudSEK Godfather Tech
+  verdict: drop
+  reason: published 2026-11-26, before the window
+- key: CERT-AGID weekly summary 28 Nov to 4 Dec
+  verdict: drop
+  reason: Italian campaigns only; no Swiss nexus
+- key: Hunt.io open directories US hospital, manufacturer, law firms (via Security Affairs 2026-11-30)
+  verdict: drop
+  reason: US victims, no EU nexus; Hunt.io primary not fetched
+- key: Huntback vBulletin2Shell scanner and N-central three weeks on
+  verdict: drop
+  reason: vBulletin not constituency-relevant; N-central follow-up already carried by the N-central entry
+- key: Check Point weekly report 2026-11-30
+  verdict: drop
+  reason: weekly roundup of items already triaged
+- key: DigiCert Mozilla CA bug 2084460
+  verdict: drop
+  reason: the October incident is registered as incident:digicert-support-portal-2026; 12-04 is a routine bug update
+candidate_sources: []
+coverage_gaps:
+- source_id: trellix
+  reason: 'WebFetch of the listing returned 403; working recipe: fetch_source.py extract <listing URL> (served through the reader rung), newest post 2026-11-18'
+- source_id: proofpoint
+  reason: 'WebFetch of the listing returned 406; working recipe: feed https://www.proofpoint.com/us/rss.xml (threat-insight-blog.xml) plus extract of the listing; newest in-window-relevant post predates the window'
+- source_id: gtig
+  reason: feedburner feed newest 2026-11-19 and the topic listing prints no dates; no in-window post could be dated, so the sweep result is 'none found', not 'none exist'
+- source_id: volexity
+  reason: blog listing newest 2026-10-16 on WebFetch and feed; no in-window post
+- source_id: cert-fr
+  reason: CTI series newest CTI-010 (2026-11-12), actualites ACT-050 (2026-11-30); ANSSI actualites list only the AI/cryptography opinion (2026-12-04) and an open-source survey (2026-12-03)
+- source_id: eset-welivesecurity
+  reason: welivesecurity feed newest 2026-11-19; the ESET TZRat post of 2026-12-01 sits only on https://www.eset.com/blog/en/, so the eset.com listing is the working sweep path
+fetch_failures: []
+source_ledger:
+- id: acronis-tru
+  tier: standard
+  attempted: true
+  transport: probe+feed
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: monthly Cyberthreats Update (TraderTraitor, global statistics) dropped on title; acronis backup plugin item covered by 2026-12-04 entry
+- id: ahnlab-asec
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 170
+  in_horizon_items: 2
+  returned: 0
+  note: two HTS backdoors in a Korean stock-trading program and a weekly digest; no European nexus
+- id: akamai-sirt
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 2
+  returned: 0
+  note: Black Friday AI-agent commerce traffic and a LATAM partner post, dropped on titles
+- id: crowdstrike
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: re:Invent product post dropped on title
+- id: csa-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 170
+  in_horizon_items: 7
+  returned: 2
+  note: AWS MadPot note and Nokia note read as leads and pivoted to primaries; PingIDM and backup-console notes covered; daily briefings dropped
+- id: cyberscoop
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: cryptographers review group news, no threat content
+- id: darkreading
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 9
+  returned: 0
+  note: React2Keys covered; Android fraud toolkit 182 banks and TrojanPony dropped; others commentary or product news
+- id: gambit-security
+  tier: standard
+  attempted: true
+  transport: probe(sitemap)
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: operational-resilience-dora is a compliance post re-saved by the sitemap, not a threat post
+- id: hackernews
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 170
+  in_horizon_items: 13
+  returned: 1
+  note: Weight2Shell returned as borderline; ARTEX and Rejetto HFS covered; USB2Shell dropped on 12-02; Protopterus (Azerbaijan), Canada export-permit breach (S4) and GreedyRat not constituency threat research
+- id: helpnetsecurity
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: week-in-review of 2026-12-06 only
+- id: huntress
+  tier: standard
+  attempted: true
+  transport: feed+probe
+  horizon_hours: 170
+  in_horizon_items: 2
+  returned: 0
+  note: device-code registrations post covered by the Vaud entry; AD RMS part 3 re-judged and still dropped; Blue Team post is marketing
+- id: infosec-magazine
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 6
+  returned: 0
+  note: Rhysida affiliate AI use covered by the Hunt.io entry; Iran-branded recruitment network, Jagex, College Board, Boston Scientific, New Balance Japan are out of nexus or incidents for S4
+- id: jamf-threat-labs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 3
+  returned: 0
+  note: three product and customer posts, no threat research
+- id: malware-news
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 13
+  returned: 0
+  note: 'forum relays: CERT-AGID weekly (Italy), HasanBroker OSINT, incident relays belong to S4'
+- id: ox-security
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: product release post
+- id: recordedfuture-insikt
+  tier: standard
+  attempted: true
+  transport: probe+feed
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: brand and network risk marketing post; no Insikt report in the window
+- id: sans-isc
+  tier: standard
+  attempted: true
+  transport: feed+extract
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 1
+  note: Keycloak honeypot diary returned as borderline update-of Java4Shell; remaining feed items cited or triaged
+- id: schneier
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 4
+  returned: 0
+  note: commentary posts (AI regulation, cryptography rumours, quantum location)
+- id: securityaffairs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 170
+  in_horizon_items: 8
+  returned: 0
+  note: Hunt.io US-hospital open directories read (no EU nexus); Greece tax portal belongs to S2/S4; newsletters dropped
+- id: securityweek
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 5
+  returned: 0
+  note: pCloud and Cacti covered; College Board and Anthropic items out of nexus
+- id: sentinellabs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: Blinding LLM Agents is a defensive tool post, not a threat
+- id: socradar
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 5
+  returned: 0
+  note: WP Rocket covered; Strix/Cairn re-judged and still dropped; RSA rumour and connector posts dropped
+- id: sophos-xops
+  tier: standard
+  attempted: true
+  transport: feed+extract(reader)
+  horizon_hours: 170
+  in_horizon_items: 4
+  returned: 2
+  note: Healthcare ransomware report and API-abuse guidance returned as borderline; Enterprise 2026 survey dropped by the 2026-12-02 fire; AVAR post is a conference note
+- id: unit42
+  tier: standard
+  attempted: true
+  transport: feed+extract
+  horizon_hours: 170
+  in_horizon_items: 3
+  returned: 1
+  note: Neural Override returned as borderline; incident-response commentary on agentic attacks and the covered cluster skipped
+- id: zimperium-zlabs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: 'probe partial: every in-window feed item cited or triaged by an earlier fire'
+- id: symantec-security-com
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: product-insights post, no Threat Hunter Team report in window
+- id: air-security
+  tier: standard
+  attempted: true
+  transport: probe(sitemap)
+  horizon_hours: 170
+  in_horizon_items: 5
+  returned: 0
+  note: five July to August posts re-saved site-wide on 2026-11-30
+- id: imperva-threat-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 170
+  in_horizon_items: 3
+  returned: 0
+  note: Ghost Bits is a WAF validation write-up; Thales/AWS and key-management posts are marketing
+- id: gitguardian
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: GitHub multi-account how-to
+- id: apiiro-research
+  tier: standard
+  attempted: true
+  transport: probe(sitemap)
+  horizon_hours: 170
+  in_horizon_items: 8
+  returned: 0
+  note: litellm and brotli are October re-saves; GitDoor covered; Go trojan and MIOU re-judged and still dropped
+- id: blackpoint-cyber
+  tier: standard
+  attempted: true
+  transport: probe(sitemap)
+  horizon_hours: 170
+  in_horizon_items: 3
+  returned: 0
+  note: explainer and marketing slugs
+- id: unit42-timely-threat-intel
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 170
+  in_horizon_items: 2
+  returned: 0
+  note: trojanized-applications note (2026-11-29) already dropped by the 2026-12-02 fire; upload commit has no title
+- id: nau-ch
+  tier: standard
+  attempted: true
+  transport: extract (listing)
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: 'digital listing: PHP/Ionos items belong to S2/S4'
+- id: nict-cynex-lettice
+  tier: standard
+  attempted: true
+  transport: url --direct library-results.json
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: library list newest item predates the window
+- id: plc2shell-limes
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: discoverer primary for the CODESYS PLC2Shell entry; no new post in window
+- id: previdian
+  tier: standard
+  attempted: true
+  transport: extract (homepage)
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: homepage lists KEV-timing rows only
+- id: accenture-apex-labs
+  tier: standard
+  attempted: true
+  transport: extract (listing)
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: only the report already carried by the 2026-12-02 entry
+- id: dfirreport
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: feed newest 2026-08-24
+- id: elttam-blog
+  tier: standard
+  attempted: true
+  transport: feed
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: feed newest 2026-09-23
+- id: f6-press-releases
+  tier: standard
+  attempted: true
+  transport: extract (listing)
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: listing carries no in-window date
+- id: ibm-xforce
+  tier: standard
+  attempted: true
+  transport: extract (listing)
+  horizon_hours: 170
+  in_horizon_items: 1
+  returned: 0
+  note: one in-window post, 2026-12-04, a CTI measurement meta post, dropped
+- id: lumen-black-lotus-labs
+  tier: standard
+  attempted: true
+  transport: WebSearch/query-index
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: newest post September 2026
+- id: mozilla-ca-compliance-bugzilla
+  tier: standard
+  attempted: true
+  transport: url --direct REST recipe
+  horizon_hours: 170
+  in_horizon_items: 10
+  returned: 0
+  note: rows newest 2026-12-05 (Hongkong Post, SHECA, Amazon IDN validation, DigiCert audit findings); DigiCert 2084460 is the October support-portal incident already registered
+- id: sans-newsbites
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 170
+  in_horizon_items: 2
+  returned: 0
+  note: issues 88 and 89 read by headline (PQC acceleration, AI-assisted attack warnings, AI agent liability); covered cluster and policy items
+- id: swarmcha-se
+  tier: standard
+  attempted: true
+  transport: url --direct
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: listing newest post 2026-10-14
+- id: trellix
+  tier: standard
+  attempted: true
+  transport: extract (reader); WebFetch 403
+  horizon_hours: 170
+  in_horizon_items: 0
+  returned: 0
+  note: listing newest 2026-11-18; direct WebFetch was refused with 403
+retro:
+  friction: Several named publishers' feeds are stale or capped (GTIG feedburner 11-19, ESET welivesecurity 11-19, Proofpoint 11-09, Volexity 10-16) and a listing without dates (GTIG topic page) cannot prove an empty window; ESET's new posts live only on eset.com/blog/en. Context compaction mid-sweep cost a re-read of the slice and progress file.
+  cost: 'About 130 fetch_source calls: most went to confirming that the week''s publisher listings carry nothing the store lacks. The paying hits were the AWS MadPot pivot from a CSA probe lead and the Huntback Zimbra kit from a search.'
+  suggestion: 'Pin eset.com/blog/en as the ESET record''s listing (the welivesecurity feed lags by about two weeks), and route the active huntback record to the S3 slice as well as S1: it published three mass-exploitation write-ups (Zimbra, N-central, vBulletin) inside one fortnight and the Zimbra kit post reached no entry.'

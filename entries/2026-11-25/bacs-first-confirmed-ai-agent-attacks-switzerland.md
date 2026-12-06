@@ -1,12 +1,12 @@
 ---
 schema: 1
 kind: threat
-title: "BACS: AI-agent attacks on Swiss organisations, ten institutions reported by 2026-12-02 per SRF, six of them cantonal authorities, three successful"
-headline: "Per SRF, BACS counts ten AI-agent attack reports, six on cantonal authorities; critical updates within 24 hours"
+title: "BACS: AI-agent attacks on Swiss organisations, twelve reports by 2026-12-06, six of them on cantonal authorities, several successful"
+headline: "BACS counts twelve AI-agent attack reports, six on cantonal authorities; critical updates within 24 hours"
 summary: >
-  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of attacks on Swiss companies and critical-infrastructure operators carried out with the support of an AI agent, and on 2026-12-02 SRF reported that BACS now confirms reports against ten institutions: six cantonal authorities (one attack successful), two financial firms (not successful), one IT service provider (successful) and one education institution (successful), none named by BACS. Earlier, its director told SRF of five confirmed cases and SRF reported four of the five compromised, while BACS's own page says every known case succeeded, so the counts differ in kind and BACS has published no breakdown itself. BACS says internet-reachable agents such as ARTEX and CyberStrikeAI have almost doubled since October 2026 and recommends critical updates on internet-reachable systems within 24 hours.
+  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of attacks on Swiss companies and critical-infrastructure operators carried out with the support of an AI agent, and on 2026-12-06 a BACS spokesperson told Keystone-SDA it now holds twelve reports, several successful: six on cantonal authorities (one successful), one each on an IT service provider and an education institution (both successful), two on financial firms (both failed) and a successful attack in the postal sector inside a bug-bounty programme, none named by BACS. Earlier, its director told SRF of five confirmed cases and SRF reported four of the five compromised, while BACS's own page says every known case succeeded, so the counts differ in kind and BACS has published no breakdown itself. BACS says internet-reachable agents such as ARTEX and CyberStrikeAI have almost doubled since October 2026 and recommends critical updates on internet-reachable systems within 24 hours.
 discovered_at: "2026-11-25T04:39:00Z"
-updated_at: "2026-12-02T12:05:43Z"
+updated_at: "2026-12-06T15:04:25Z"
 event_date: "2026-11-24"
 run_id: 2026-11-25T0356Z-intel
 priority: high
@@ -43,6 +43,14 @@ sources:
     publisher: "Netzwoche"
     date: "2026-12-02"
     role: corroborating
+  - url: "https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625"
+    publisher: "blue News (Keystone-SDA wire)"
+    date: "2026-12-06"
+    role: corroborating
+  - url: "https://www.lfm.ch/actualite/suisse/cyberattaques-impliquant-lia-12-signalements-recus-jusquici/"
+    publisher: "LFM (Keystone-ATS wire)"
+    date: "2026-12-06"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "In all cyberattacks known to the NCSC, the use of AI agents led to the successful compromise of the victim’s IT systems."
@@ -67,8 +75,17 @@ evidence:
     original: "sechs kantonale Behörden (davon sei ein Angriff erfolgreich gewesen)"
     publisher: "SRF (relaying BACS)"
     source_url: "https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme"
+  - quote: "Twelve reports of cyberattacks with AI agents on critical infrastructure have now been received by the Federal Office for Cyber Security."
+    original: "Beim Bundesamt für Cybersicherheit sind mittlerweile zwölf Meldungen zu Cyberangriffen mit KI-Agenten auf kritische Infrastrukturen eingegangen."
+    publisher: "blue News (Keystone-SDA wire)"
+    source_url: "https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625"
 verification: single-source-national-cert
-sourcing_note: "BACS is the disclosing national authority for its own jurisdiction; SRF and RTS relay an interview of its director on 2026-11-26, the same authority speaking again and not an independent observation. The page gives no case count, sectors, victims, framework or entry point for the Swiss cases; the director gave five cases, and the three readings of how many succeeded differ (the page: every case known on 2026-11-24; SRF, in indirect speech with no named speaker for that sentence: four of five; RTS: two successes among three critical-infrastructure attacks, without saying whether the count covers all five). The page's description of what such agents exploit is a general statement about the tool class, not the access path of those cases. The ten-institution breakdown of 2026-12-02 is SRF's report of a conversation with BACS, relayed by Netzwoche, and BACS's page of 2026-11-24 carries no count; SRF writes of reports (Meldungen) where its 2026-11-26 piece wrote of confirmed cases, so the ten and the earlier five are different denominators, and Netzwoche's three successes is its sum of SRF's per-sector figures."
+sourcing_note: >-
+  BACS is the disclosing authority, and its counts come from its director's interview of 2026-11-26
+  (five cases, relayed by SRF and RTS with differing success counts), SRF's ten-institution report
+  of 2026-12-02 and a BACS spokesperson's statement to Keystone-SDA of 2026-12-06 (twelve reports,
+  eleven of them itemised), which count different things. BACS's own page of 2026-11-24 gives no
+  case count and names no sector, victim or entry point.
 confidence: high
 references:
   - 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
@@ -104,12 +121,21 @@ updates:
       count differs in kind from the earlier five confirmed cases, BACS has published no breakdown itself,
       and cantonal authorities are now the largest victim class in the counts relayed.
     fields: [body, evidence, headline, references, sectors, sources, sourcing_note, summary, title]
+  - at: "2026-12-06T15:04:25Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: update
+    summary: >
+      A BACS spokesperson told Keystone-SDA on 2026-12-06 that BACS now holds twelve AI-agent attack
+      reports, several successful: the ten institutions SRF listed on 2026-12-02 plus a successful attack
+      in the postal sector inside a bug-bounty programme; the list accounts for eleven of the twelve and
+      names no victim.
+    fields: [body, evidence, headline, sources, summary, title, sourcing_note]
 migrated_from: null
 ---
 
 BACS reported on 2026-11-24 its first reports of cyberattacks on organisations in Switzerland carried out with the support of an AI agent, against companies and critical-infrastructure operators in at least two sectors, and said that in every case known to it then the AI agent led to a successful compromise of the victim's IT systems ([BACS, 2026-11-24](https://www.bacs.admin.ch/de/26-ki-agenten-1-de)). BACS says the attackers used so-called "Agentic Offensive Frameworks", agents that independently search for weaknesses, choose attack tools, evaluate the results and plan the next steps ([BACS, 2026-11-24](https://www.bacs.admin.ch/de/26-ki-agenten-1-de)). Its director told SRF on 2026-11-26 of five confirmed cases, three on critical-infrastructure operators, with four of the five compromised per SRF and two successes among three critical-infrastructure attacks per RTS (translated from German and French) ([SRF, 2026-11-26](https://www.srf.ch/news/schweiz/fuenf-bestaetigte-faelle-erstmals-cyberangriffe-mit-ki-agenten-in-der-schweiz); [RTS, 2026-11-26](https://www.rts.ch/info/suisse/2026/article/cybersecurite-5-cyberattaques-menees-par-l-ia-en-suisse-29428554.html)).
 
-On 2026-12-02 SRF reported that BACS now confirms reports of AI cyberattacks on ten institutions: six cantonal authorities (one attack successful), two financial firms (not successful), one IT service provider and one education institution (both successful), none named by BACS (translated from German) ([SRF, 2026-12-02](https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme)); Netzwoche counts three successes in four sectors ([Netzwoche, 2026-12-02](https://www.netzwoche.ch/news/2026-12-02/ki-agenten-greifen-zehn-schweizer-institutionen-an)). The counts are not comparable with the earlier ones: SRF now writes of reports, not confirmed cases, and BACS's own page carries no count ([BACS, 2026-11-24](https://www.bacs.admin.ch/en/26-ki-agenten-1-en)); it was unchanged when re-read on 2026-12-02. SRF also quotes the Università della Svizzera italiana in Lugano, which disclosed its own incident: an automated agent found a flaw in its form-building software, and the system logs showed simultaneous, very fast access to all files, while the attacker also left clear traces by altering forms (translated from German) ([SRF, 2026-12-02](https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme)).
+A BACS spokesperson told Keystone-SDA on 2026-12-06 that BACS now holds twelve reports, several successful: six on cantonal authorities (one successful), one each on an IT service provider and an education institution (both successful), two on financial firms (both failed) and a successful attack in the postal sector inside a bug-bounty programme; BACS names no victim (translated from German) ([Keystone-SDA, 2026-12-06](https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625)). That list accounts for eleven of the twelve. These are reports, not the confirmed cases the director counted ([SRF, 2026-11-26](https://www.srf.ch/news/schweiz/fuenf-bestaetigte-faelle-erstmals-cyberangriffe-mit-ki-agenten-in-der-schweiz)), so the counts are not comparable, and BACS's own page carries no count as of 2026-12-06 ([BACS, 2026-11-24](https://www.bacs.admin.ch/en/26-ki-agenten-1-en)). SRF on 2026-12-02 quoted the Università della Svizzera italiana in Lugano, which disclosed its own incident: an automated agent found a flaw in its form-building software, and the system logs showed simultaneous, very fast access to all files, while the attacker also left clear traces by altering forms (translated from German) ([SRF, 2026-12-02](https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme)).
 
 Describing the tool class generally, BACS says such agents exploit, for example, standard or easily guessed passwords and known vulnerabilities, often need only a fraction of a human's time and switch methods when they meet a defence; it adds that internet-reachable agents such as ARTEX or CyberStrikeAI have almost doubled since October 2026, with no baseline given, names them only as examples and does not say they were used in the Swiss cases ([BACS, 2026-11-24](https://www.bacs.admin.ch/de/26-ki-agenten-1-de)).
 
@@ -128,3 +154,7 @@ BACS director Florian Schütz told SRF on 2026-11-26 that BACS currently has fiv
 SRF reported on 2026-12-02 that BACS confirmed to it reports of AI cyberattacks on ten institutions in total: six cantonal authorities (one attack successful), two financial firms (not successful), one IT service provider (successful) and one education institution (successful), and that BACS does not name the victims (translated from German) ([SRF, 2026-12-02](https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme)). Netzwoche, relaying SRF, counts the ten institutions in four sectors and three successful attacks ([Netzwoche, 2026-12-02](https://www.netzwoche.ch/news/2026-12-02/ki-agenten-greifen-zehn-schweizer-institutionen-an)).
 
 BACS has not republished a breakdown: its page of 2026-11-24, unchanged when re-read on 2026-12-02, carries no count and still says every case known to it ended in a compromise ([BACS, 2026-11-24](https://www.bacs.admin.ch/en/26-ki-agenten-1-en)), and SRF now writes of reports where it wrote of confirmed cases on 2026-11-26, so the ten and the earlier five are not one count. SRF adds the account of the Università della Svizzera italiana in Lugano, which disclosed its own incident: its chief operating officer says an automated agent found a flaw in the software the university normally uses to build forms and that the system logs showed simultaneous, very fast access to all files, and the attacker also left clear traces by altering forms (translated from German) ([SRF, 2026-12-02](https://www.srf.ch/news/wirtschaft/cyberangriffe-zehn-gemeldete-faelle-ki-hackt-sich-in-schweizer-systeme)). BACS names no victim, so linking that case to the ten is SRF's presentation. Cantonal authorities are the largest victim class in the counts as relayed.
+
+## Update — 2026-12-06T15:04:25Z
+
+A BACS spokesperson told Keystone-SDA on 2026-12-06, after the NZZ am Sonntag first reported it, that BACS now holds twelve reports of cyberattacks with AI agents on critical infrastructure and that several of them succeeded (translated from German) ([Keystone-SDA, 2026-12-06](https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625)). The breakdown repeats the ten institutions SRF listed earlier, six cantonal authorities (one attack successful), an IT service provider and an education institution (both successful) and two financial firms (both failed), and adds a successful attack in the postal sector made inside a bug-bounty programme, one in which an organisation pays security researchers to report flaws (translated from German and French) ([Keystone-SDA, 2026-12-06](https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625); [Keystone-ATS, 2026-12-06](https://www.lfm.ch/actualite/suisse/cyberattaques-impliquant-lia-12-signalements-recus-jusquici/)). That list accounts for eleven of the twelve reports. BACS again names no affected authority or company, saying it treats reports confidentially, and repeats that the number of freely reachable AI agents has almost doubled since October 2026 ([Keystone-SDA, 2026-12-06](https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625)).

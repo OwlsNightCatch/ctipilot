@@ -1,0 +1,5 @@
+- cisa.gov refuses the container's transport: read CISA pages with `WebFetch` (outbound-links template) or `python3 tools/fetch_source.py cisa-kev <CVE>` for catalogue rows.
+- The EUVD citation https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-145859 is client-rendered: `python3 tools/fetch_source.py --run 2026-12-06T1406Z-audit extract <that URL>` reads it from the EUVD API.
+- Cisco's nginx advisory (v1.9) affected-products table holds 29 rows, Intersight among them; the cached HTML body (`fetch_source.py --run 2026-12-06T1406Z-audit cached <advisory URL>`) carries the table whole.
+- The sub-agent token figures in the run record and budget.tsv come from the harness completion notifications; the transcript is not in the repository.
+- verify_in_this_iteration: deltas 12 (Java4Shell 2026-11-19 update now attributes only Keycloak's option to Tenable's update of 2026-11-18), 14 (nginx summary product count and fix-date range), 15 (CyberAv3ngers title, summary and takeaway attribution), 1 to 4 (report counts).

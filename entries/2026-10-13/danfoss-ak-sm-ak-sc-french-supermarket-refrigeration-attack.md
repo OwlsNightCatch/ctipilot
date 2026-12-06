@@ -257,7 +257,7 @@ sources:
     date: "2026-11-10"
     role: corroborating
   - url: "https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a"
-    publisher: "Midnight Blue"
+    publisher: "Midnight Blue (page prints November 2026; day per BSI)"
     date: "2026-11-11"
     role: corroborating
   - url: "https://www.bsi.bund.de/SharedDocs/Cybersicherheitswarnungen/DE/2026/2026-306525-1032.pdf?__blob=publicationFile&v=2"
@@ -491,13 +491,13 @@ evidence:
     publisher: "CISA"
     source_url: "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json"
 verification: multi-source
-sourcing_note: >
-  CERT-FR's alert is the national authority's own statement, in its revision of 2026-10-16 (its page does not show which sentences changed), while NCSC Switzerland adds the exploitation rating and relays an older CERT-FR remediation sequence, and the retailers' confirmations, Danfoss's statement and the Paris prosecutor's investigation come through AFP. The forced 50-degree defrost and the "older than version 4" scope are BFMTV's reporting alone, store counts differ between AFP, BFMTV and Infosecurity, and ANSSI's account of the cause is its director general's testimony as Public Sénat and Le Monde Informatique report it, with no transcript read, while Forescout says the access vector, exploited vulnerabilities and actors remain unconfirmed and Censys points to three patched 2025 AK-SM 800A flaws and says Danfoss has not confirmed the vector.
-  The Dixell France PDF opens with Copeland's bulletin dated 14 October 2026, and the file at that address was replaced on 2026-10-18. The second wave of 2026-11-02 rests on company statements and press: the claim that the attacker used the same vulnerability as in France is Sabcobel's as BleepingComputer reports it, and CyberInsider states that the manufacturer, controller models and initial access method of the new wave are unknown. The German cases rest on heise and WDR reporting, with the cause unconfirmed by the police, the maintenance-firm account the operator's own and heise adding that the BSI knows of cases at individual supermarkets; SentinelLABS' assessment is its own reading of public reporting; and the blood-service case rests on EFS's own press release and Coolworld's statement, relayed by franceinfo, BleepingComputer, heise and SRF: neither EFS nor Coolworld names the other, that link is the outlets', and Coolworld's statement does not say attackers exploited the component. ENISA's joint statement names no product, actor or count.
-  The Swiss cases of 2026-11-05 rest on SRF's reporting, the owner's and Volg's own statements as SRF and Keystone-SDA relay them, and BACS's reply to Keystone-SDA; no authority finding, controller make or access route is stated, and the joint CISA, FBI, HHS, USDA and DOT fact sheet names no vendor, victim or actor.
-  The Ransom-ISAC log is a supplied event log of unstated origin; its statement that the controller was still on default credentials rests on evidence it does not publish, and it says the log cannot show how the attackers got in. Unit 42's exposure counts are one vendor's scan counts and do not show vulnerable versions.
-  The attribution of 2026-11-09 is the French government's own: the foreign ministry states it, and CERT-FR's report for the C4 crisis cell words it as a bundle of indicators naming the Revolutionary Guard as sponsor and Shahid Kaveh as executing unit, for the campaign of 11 to 12 October only; Reuters, as relayed by NBC News, says it could not establish how the French reached the determination, and Iran routinely denies such operations. Sekoia's honeypot observations are its own telemetry, and its view that the October and November waves may share an actor is a hypothesis, not a finding of the French documents.
-  The six AK-SM 800A flaws of 2026-11-11 trace to one origin, Midnight Blue's report, which CCB and BSI relay without stating a test of their own; the report's page metadata carries 2026-11-07 while BSI gives 2026-11-11 as its publication date, and heise alone reports BSI's statement on firmware 5.4.0, which the BSI notice does not mention. Danfoss's advisories page and its software readme, as read on 2026-11-14, name none of the six.
+sourcing_note: >-
+  The October campaign rests on CERT-FR's alert and the French government's attribution of
+  2026-11-09 (Revolutionary Guard as sponsor, Shahid Kaveh as executing unit, for 11 to 12 October
+  only), while the second wave of 2026-11-02 and the German, Swiss and blood-service cases rest on
+  victim statements and press, with no authority naming a vector. The six AK-SM 800A flaws trace to
+  Midnight Blue's report alone, which CCB and BSI relay; its page prints only "November, 2026", so
+  the 2026-11-11 date is BSI's.
 confidence: high
 references:
   - 2026-08-28/claroty-danfoss-ak-sm-800a-code-of-the-day-rce
@@ -702,6 +702,16 @@ updates:
       exploit has been developed; no released firmware closes them. A Reuters statement on the French
       attribution is attributed to Reuters, not the prosecutor.
     fields: [title, summary, actions, body]
+  - at: "2026-12-06T14:57:44Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: correction
+    internal: true
+    summary: >
+      The sourcing note no longer says the Midnight Blue page's metadata carries 2026-11-07: the page
+      prints only November 2026, and the 2026-11-11 date the entry uses is the one BSI gives. The sourcing
+      note is also cut to two sentences on the entry's source base, dropping the per-source caveats it
+      listed.
+    fields: [sources, sourcing_note]
 migrated_from: null
 ---
 

@@ -220,6 +220,9 @@ def test_webfetch_record_with_refused_browser_ua_is_not_flagged_for_a_bridge():
     assert not sh._webfetch_reach_wall("bridge", "ua-blocked", "needs-bridge")
     assert not sh._webfetch_reach_wall("webfetch", "ua-blocked", "none")
     assert not sh._webfetch_reach_wall("webfetch", "client-error", "needs-demote")
+    # a 403/429 from a host not on the known list is the same wall (2026-12-06 audit)
+    assert sh._webfetch_reach_wall("webfetch", "client-error", "needs-bridge")
+    assert not sh._webfetch_reach_wall("rss", "client-error", "needs-bridge")
 
 
 def test_javascript_reload_interstitial_counts_as_a_challenge_page():

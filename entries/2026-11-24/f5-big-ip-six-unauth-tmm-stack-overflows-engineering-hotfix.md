@@ -25,7 +25,7 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "BIG-IP 21.1.0, 17.5.0 and 17.1.0 with APM provisioned and a per-request policy that includes the Client Information and Endpoint Security agents"
+    affected: "BIG-IP 21.1.x, 17.5.x and 17.1.x with APM provisioned and a per-request policy that includes the Client Information and Endpoint Security agents"
     fixed: "engineering hotfixes BIGIP-21.1.0.4.0.19.3-ENG, BIGIP-17.5.1.11.0.61.12-ENG or BIGIP-17.5.1.10.0.80.35-ENG, BIGIP-17.1.3.7.0.21.4-ENG or BIGIP-17.1.3.6.0.14.20-ENG"
   - id: CVE-2026-116953
     cvss: "9.8"
@@ -34,7 +34,7 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "BIG-IP 21.1.0, 17.5.0 and 17.1.0 and BIG-IP Next for Kubernetes 2.2.0 to 2.4.2 with an iRule that uses GENERICMESSAGE::route on client traffic"
+    affected: "BIG-IP 21.1.x, 17.5.x and 17.1.x and BIG-IP Next for Kubernetes 2.2.0 to 2.4.2 with an iRule that uses GENERICMESSAGE::route on client traffic"
     fixed: "the BIG-IP engineering hotfixes above; BNK-2.4.2-EHF1, BNK-2.3.4-EHF1 or BNK-2.2.5-EHF1 for Next for Kubernetes"
   - id: CVE-2026-120285
     cvss: "9.8"
@@ -43,7 +43,7 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "BIG-IP 21.1.0, 17.5.0 and 17.1.0, BIG-IP Next for Kubernetes and BIG-IP CNF 2.2.0 to 2.4.2 with an HTTP profile and an iRule that uses PSC::ip_address"
+    affected: "BIG-IP 21.1.x, 17.5.x and 17.1.x, BIG-IP Next for Kubernetes and BIG-IP CNF 2.2.0 to 2.4.2 with an HTTP profile and an iRule that uses PSC::ip_address"
     fixed: "the BIG-IP engineering hotfixes above; BNK-2.4.2-EHF1, BNK-2.3.4-EHF1 or BNK-2.2.5-EHF1 (CNF-2.4.2-EHF1, CNF-2.3.4-EHF1 or CNF-2.2.5-EHF1 for CNF)"
   - id: CVE-2026-120292
     cvss: "9.8"
@@ -52,7 +52,7 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "BIG-IP 21.1.0, 17.5.0 and 17.1.0 and BIG-IP Next for Kubernetes 2.2.0 to 2.4.2 with an HTTP profile and an iRule that uses MR::message route"
+    affected: "BIG-IP 21.1.x, 17.5.x and 17.1.x and BIG-IP Next for Kubernetes 2.2.0 to 2.4.2 with an HTTP profile and an iRule that uses MR::message route"
     fixed: "the BIG-IP engineering hotfixes above; BNK-2.4.2-EHF1, BNK-2.3.4-EHF1 or BNK-2.2.5-EHF1 for Next for Kubernetes"
   - id: CVE-2026-120722
     cvss: "9.8"
@@ -61,7 +61,7 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "BIG-IP DNS 21.1.0, 17.5.0 and 17.1.0 and BIG-IP Next for Kubernetes 2.2.0 to 2.4.2 with an iRule that uses DNS::scrape on client traffic"
+    affected: "BIG-IP DNS 21.1.x, 17.5.x and 17.1.x and BIG-IP Next for Kubernetes 2.2.0 to 2.4.2 with an iRule that uses DNS::scrape on client traffic"
     fixed: "the BIG-IP engineering hotfixes above; BNK-2.4.2-EHF1, BNK-2.3.4-EHF1 or BNK-2.2.5-EHF1 for Next for Kubernetes"
   - id: CVE-2026-121805
     cvss: "9.8"
@@ -70,7 +70,7 @@ cves:
     vector: zero-click
     auth: pre-auth
     status: [patch-available]
-    affected: "BIG-IP PEM 21.1.0, 17.5.0 and 17.1.0, BIG-IP Next for Kubernetes and BIG-IP CNF 2.2.0 to 2.4.2 with an iRule that uses PEM::subscriber on client traffic"
+    affected: "BIG-IP PEM 21.1.x, 17.5.x and 17.1.x, BIG-IP Next for Kubernetes and BIG-IP CNF 2.2.0 to 2.4.2 with an iRule that uses PEM::subscriber on client traffic"
     fixed: "the BIG-IP engineering hotfixes above; BNK-2.4.2-EHF1, BNK-2.3.4-EHF1 or BNK-2.2.5-EHF1 (CNF-2.4.2-EHF1, CNF-2.3.4-EHF1 or CNF-2.2.5-EHF1 for CNF)"
 sources:
   - url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-4723"
@@ -122,6 +122,14 @@ updates:
       F5's advisory lists BIG-IP CNF as not vulnerable to CVE-2026-120722 while its CVE record lists CNF
       as affected, so a CNF deployment with an iRule that uses DNS::scrape is not shown to be safe.
     fields: [body]
+  - at: "2026-12-06T15:01:10Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      Each CVE's affected range now names the 21.1.x, 17.5.x and 17.1.x branches, as F5's CVE records and
+      the body do, instead of reading as three single releases.
+    fields: [cves]
 migrated_from: null
 ---
 

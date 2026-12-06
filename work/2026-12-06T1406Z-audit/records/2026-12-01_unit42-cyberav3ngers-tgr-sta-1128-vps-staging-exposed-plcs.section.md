@@ -1,0 +1,1 @@
+Siemens' statement, as Unit 42 quotes it, is hedged: the attackers exploit "potential misconfigurations or insecure operations" that Siemens identified in SSB-104599, and Siemens has not identified increased attack levels or unknown vulnerabilities in its ICS products ([Unit 42, 2026-11-30](https://unit42.paloaltonetworks.com/cyberav3ngers-ics-attacks/)).

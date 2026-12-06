@@ -602,8 +602,13 @@ def _webfetch_reach_wall(fetch_method: str, cls: str, action: str) -> bool:
     The record's reader is the agent-side WebFetch, which goes around that wall, so the
     refusal is expected even when the content check happened to read the page through
     the reader (the 2026-11-14 sweep flagged `cisa-news` this way: reachability
-    `ua-blocked`, content `relevant`, so the webfetch-only rewrite never ran)."""
-    return fetch_method == "webfetch" and cls == "ua-blocked" and action == "needs-bridge"
+    `ua-blocked`, content `relevant`, so the webfetch-only rewrite never ran).
+    A host outside KNOWN_UA_BLOCKED_HOSTS that refuses with 403/429 classes as
+    `client-error`, and `needs-bridge` from that class means exactly that refusal
+    (a 404 or other 4xx yields `needs-demote`), so it is the same wall: the
+    2026-12-06 audit moved horizon3-ai to WebFetch and the sweep still floated it."""
+    return (fetch_method == "webfetch" and cls in ("ua-blocked", "client-error")
+            and action == "needs-bridge")
 
 
 def _walled(cls: str, shell_markers) -> bool:

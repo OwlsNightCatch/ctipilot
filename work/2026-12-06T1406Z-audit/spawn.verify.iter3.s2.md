@@ -1,0 +1,55 @@
+# Brief verify.iter3.s2: cold-reader verification, iteration 3, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-06T1406Z-audit
+- Iteration: 3, role: post-fix (the changed claims, the remediated entries, the earlier defect classes and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-06T1406Z-audit/scope.iter3.s2.yaml. Write verification.iter3.s2.claims.yaml, verification.iter3.s2.findings.yaml and verification.iter3.s2.notes.yaml under work/2026-12-06T1406Z-audit/ and close with `python3 tools/verify_close.py 2026-12-06T1406Z-audit iter3.s2` in the same call: it renders the report and prints the lines you return.
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-06T1406Z-audit --diff --out work/2026-12-06T1406Z-audit/verify.iter3.s2.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-10-02/cve-2026-76504-cisco-catalyst-sd-wan-manager-auth-bypass-kev.md (correction, fields sources, body)
+  - entries/2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo.md (update, fields cves, body)
+  - entries/2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline.md (update, fields actions, body, cves, headline, sources, summary)
+  - entries/2026-11-17/optimjack-poisoned-vendor-scripts-skimmer-iphone-router.md (improvement internal, fields evidence)
+  - entries/2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce.md (update, fields affected_products, body, entities, summary)
+  - entries/2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection.md (update, fields body, evidence, references, sourcing_note, actions)
+  - entries/2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws.md (update, fields affected_products, body, entities, sources)
+  - entries/2026-11-20/vmware-vcenter-cve-2026-123890-auth-bypass-exploited-gtig.md (improvement internal, fields evidence, sources)
+  - entries/2026-11-24/f5-big-ip-six-unauth-tmm-stack-overflows-engineering-hotfix.md (improvement internal, fields cves)
+  - entries/2026-12-01/unit42-cyberav3ngers-tgr-sta-1128-vps-staging-exposed-plcs.md (correction, fields body, title, summary)
+  - entries/2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the.md (correction, fields body, sources, sourcing_note, cves)
+- Run record: runs/2026-12-06/2026-12-06T1406Z-audit.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Audit report: docs/audits/2026-12-06-quality-audit.md belongs to shard s1. Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-06T1406Z-audit --pre-verify at 2026-12-06T16:30:31Z):
+  - PASS quote-literal: 5 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 10 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 2 clause(s) cite a page the cache does not hold (not machine-checkable; left to the verifier)
+  - PASS field-tokens: 36 version(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 3 source date(s) match the publication date their page marks; 6 page(s) mark none; 2 not in the cache
+  - summary: 66 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-06T1406Z-audit <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-06T1406Z-audit/verification.iter2*.findings.yaml and work/2026-12-06T1406Z-audit/remediation.iter2.txt (check each fix first).
+
+## Deltas
+
+Iteration 2 findings on this brief's entries, numbered as in remediation.iter2.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 1. F4 docs/audits/2026-12-06-quality-audit: state/cves_seen.json is modified on disk: `git diff HEAD -- state/cves_seen.json` adds CVE-2026-145755 (first_seen 2026-12-06, primary_source_url shibboleth.net secadv_20261130.txt) and moves last_updated to 2026-12-06. The report's own fa… | applied: Report section 7: state/cves_seen.json gained CVE-2026-145755 (Shibboleth), no longer "unchanged"
+- 2. F4 docs/audits/2026-12-06-quality-audit: work/2026-12-06T1406Z-audit/page-checks.txt closes with 'summary: 5 pass · 17 warn · 0 fail' and holds 17 ' WARN' rows (2 quote-literal, 14 field-tokens, 1 source-date); the report's own list sums to 17 (1+1+1+1+12+1). The 18 comes from co… | applied: Report section 1: 17 page-check WARNs (page-checks.txt holds 17 WARN rows)
+- 3. F4 docs/audits/2026-12-06-quality-audit: The bullets under G1 enumerate 26 items (#1 to #27 except the recovered #5; findings.G1.yaml holds 27 items) and under G3 12 items (#1, #3 to #13; findings.G3.yaml holds 13, #2 recovered). 26+15+12 = 53 is what the same section states ('th… | applied: Report section 4: G1 26 items, G3 12 items (26 + 15 + 12 = 53)
+- 4. F4 docs/audits/2026-12-06-quality-audit: `python3 tools/entry_record.py outline 2026-10-02/cve-2026-76504-cisco-catalyst-sd-wan-manager-auth-bypass-kev` prints 'main analysis 546/550 words (39 in citation anchors), headroom 4', and check_run._main_words gives 546. Fix: 546 (the C… | applied: Report section 3: SD-WAN main analysis 546 words (entry_record.py outline)
+- 5. F11 docs/audits/2026-12-06-quality-audit: `git diff HEAD -- tools/revision_watch.py` also ships a third change the report and the run record never mention: NORM = 4 with _VOLATILE_V4 and _BULLET (reader 'Published Time:' headers, cookie banners and '*' versus '-' bullets stop coun… | applied: Report section 7 and run record: revision_watch.py normalisation 4 (reader headers, cookie banners, list markers) named
+- 6. F4 runs/2026-12-06/2026-12-06T1406Z-audit: (low confidence) node-js v1.16 is the Cisco row behind the 2026-11-07 Brotli entry, which is a carried lead outside the 43 truth-passed entries and outside the 12 non-clean ones (truth-T{A..E}.yaml hold no Brotli entry; report section 3 sa… | applied: (low confidence) Run record revision-watch note restated: 8 of 12 in-scope plus Cacti and Brotli; two surfaced (nginx v1.9, node-js v1.16 behind Brotli), six unwatched page families, the rest Citrix/VulnCheck/ordinary articles
+- 7. F4 runs/2026-12-06/2026-12-06T1406Z-audit: (low confidence) work/2026-12-06T1406Z-audit/budget.tsv logs the same spawns at G1 267202, G2 204379 and G3 176475 (the truth-TA..TE rows agree in both files, and the 2026-11-29 audit's G rows agree too). One of the two sets is wrong; the… | applied: (low confidence) Run record sub_agents G1/G2/G3 tokens set to the completion notifications' 267202/204379/176475 (budget.tsv was right)
+- 8. F11 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline: (low confidence) the phrase points at the entry's own '## Update — 2026-11-14T04:00:03Z' section, but the cited N-able page has no 2026-11-14 update (its sections are 2026-11-09, 11-12, 11-16 and 11-20; the shutdown sentence sits under 'Wh… | applied: (low confidence) N-able section and record summary: "N-able itself says it temporarily disabled the N-central Intune integration and direct Remote Control" (N-able page line 239 confirmed)
+- 9. F18 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline: (pre-existing) the action bundles the upgrade with the hunt that the body's Detection line already gives; the iteration-1 decline (text this fire did not change, carried to the next truth pass in the report's watch items) stands. Advisory… | declined: (pre-existing) N-able actions[0]: carried forward in the report's watch items, as in iteration 1
+- 12. F3 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce: The iteration-1 fix attached the distribution clause to Tenable's FAQ with 'as of 2026-11-18', but the page (fresh read 2026-12-06, https://www.tenable.com/blog/java4shell-cve-2026-114938-frequently-asked-questions-about-openjdk-rce-vulner… | applied: Java4Shell: distribution clause dropped from the 2026-11-19 update (fresh read: Tenable's FAQ, modified 2026-12-02, no longer carries it; the entry's later update already records the superseded reading); Keycloak half kept on Tenable's upd…
+- 13. F4 2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection: This fire's rewrite of the sourcing_note dropped the 'first read' qualifier the earlier text carried ('the HTTP Last-Modified value first read, which the host sets at deploy time and so may not be the publication date'). A live header read… | applied: Mitel sourcing_note: 2026-11-24 is the Last-Modified value the page carried when first read
+- 15. F4 2026-12-01/unit42-cyberav3ngers-tgr-sta-1128-vps-staging-exposed-plcs: This fire's correction hedged Siemens' position in the body and the new section ('potential misconfigurations or insecure operations'; Siemens 'has not identified increased attack levels or unknown vulnerabilities'), but the title, the sum… | applied: CyberAv3ngers title, summary and Defender takeaway attribute "exposure, not a product flaw" to Unit 42 alone (Unit 42: "This does not imply that the legitimate product is flawed"; Siemens' statement hedged); record amended (+title, summary)
+- 16. F11 2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection: (low confidence) The record summary carries sourcing_note content the section does not state (the APEX, NCSC-NL and CERT-FR comparison) and omits the other reader-facing edit of this fire, the removal of the named Windows dump and hive fil… | applied: (low confidence) Mitel record summary states the 2026-12-02 file descriptions by type, the action's pointer and the sourcing-note change in one clause
+
+## Notes from the main agent
+
+- cisa.gov refuses the container's transport: read CISA pages with `WebFetch` (outbound-links template) or `python3 tools/fetch_source.py cisa-kev <CVE>` for catalogue rows.
+- The EUVD citation https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-145859 is client-rendered: `python3 tools/fetch_source.py --run 2026-12-06T1406Z-audit extract <that URL>` reads it from the EUVD API.
+- Cisco's nginx advisory (v1.9) affected-products table holds 29 rows, Intersight among them; the cached HTML body (`fetch_source.py --run 2026-12-06T1406Z-audit cached <advisory URL>`) carries the table whole.
+- The sub-agent token figures in the run record and budget.tsv come from the harness completion notifications; the transcript is not in the repository.
+- verify_in_this_iteration: deltas 12 (Java4Shell 2026-11-19 update now attributes only Keycloak's option to Tenable's update of 2026-11-18), 14 (nginx summary product count and fix-date range), 15 (CyberAv3ngers title, summary and takeaway attribution), 1 to 4 (report counts).

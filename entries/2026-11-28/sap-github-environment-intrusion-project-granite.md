@@ -23,8 +23,8 @@ sources:
     publisher: "BleepingComputer"
     date: "2026-11-27"
     role: primary
-  - url: "https://www.tagesschau.de/wirtschaft/unternehmen/sap-hacker-angriff-100.html"
-    publisher: "tagesschau.de (dpa)"
+  - url: "https://www.channelpartner.de/article/4253972/sap-meldet-verdachtige-aktivitaten.html"
+    publisher: "ChannelPartner (dpa wire)"
     date: "2026-11-27"
     role: corroborating
   - url: "https://www.spiegel.de/netzwelt/sap-wird-opfer-von-hackerangriff-a-6648b5ce-5d74-48dc-86ea-9469705bb91d"
@@ -68,8 +68,8 @@ evidence:
     source_url: "https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/"
   - quote: "within our platform for developer productivity and software delivery GitHub"
     original: "innerhalb unserer Plattform für Entwicklerproduktivität und Softwarebereitstellung GitHub"
-    publisher: "tagesschau.de (dpa)"
-    source_url: "https://www.tagesschau.de/wirtschaft/unternehmen/sap-hacker-angriff-100.html"
+    publisher: "ChannelPartner (dpa wire)"
+    source_url: "https://www.channelpartner.de/article/4253972/sap-meldet-verdachtige-aktivitaten.html"
   - quote: "the DAX group detected the incident last week. Software development was attacked."
     original: "stellte der Dax-Konzern den Vorfall in der vergangenen Woche fest. Attackiert wurde die Softwareentwicklung."
     publisher: "Handelsblatt (company circles)"
@@ -104,10 +104,18 @@ updates:
       page and is removed with its source; the open question rests on BleepingComputer. Handelsblatt is
       credited with its own company sources for the Project Granite name.
     fields: [sources, evidence, body]
+  - at: "2026-12-06T15:16:04Z"
+    run_id: 2026-12-06T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      The dpa report that tagesschau.de carried now resolves to a section landing page, so its citations
+      point to the same dpa text on ChannelPartner of 2026-11-27, which carries every quoted sentence.
+    fields: [body, evidence, sources]
 migrated_from: null
 ---
 
-SAP told BleepingComputer and dpa that it identified suspicious activity, promptly took the necessary measures to protect its customers, and found no evidence of unauthorized access to customer business data on the investigation to date; it gave no vector, actor, discovery date or list of affected systems ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/); [tagesschau.de, 2026-11-27](https://www.tagesschau.de/wirtschaft/unternehmen/sap-hacker-angriff-100.html); [Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)). A letter that dpa saw in part places the activity within SAP's platform for developer productivity and software delivery on GitHub and asks staff to check whether they must change credentials (translated from German) ([tagesschau.de, 2026-11-27](https://www.tagesschau.de/wirtschaft/unternehmen/sap-hacker-angriff-100.html)). Handelsblatt, citing company circles, says SAP detected the incident the week before and that software development was attacked (translated from German) ([Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)).
+SAP told BleepingComputer and dpa that it identified suspicious activity, promptly took the necessary measures to protect its customers, and found no evidence of unauthorized access to customer business data on the investigation to date; it gave no vector, actor, discovery date or list of affected systems ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/); [ChannelPartner (dpa), 2026-11-27](https://www.channelpartner.de/article/4253972/sap-meldet-verdachtige-aktivitaten.html); [Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)). A letter that dpa saw in part places the activity within SAP's platform for developer productivity and software delivery on GitHub and asks staff to check whether they must change credentials (translated from German) ([ChannelPartner (dpa), 2026-11-27](https://www.channelpartner.de/article/4253972/sap-meldet-verdachtige-aktivitaten.html)). Handelsblatt, citing company circles, says SAP detected the incident the week before and that software development was attacked (translated from German) ([Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)).
 
 Reported by media from internal sources and not confirmed by SAP: DER SPIEGEL's insider says the attacker stole authentication tokens of SAP employees and used them to copy and also modify SAP source code on GitHub, and that the attackers may have had help from AI systems; heise, relaying Handelsblatt, reports that SAP restricted access to GitHub, stopped automated processes in software development and replaced signing keys; BleepingComputer and heise add that, according to SPIEGEL, SAP tracks the incident internally as Project Granite ([BleepingComputer, 2026-11-27](https://www.bleepingcomputer.com/news/security/sap-confirms-security-incident-after-suspicious-github-activity/); [DER SPIEGEL, 2026-11-26](https://www.spiegel.de/netzwelt/sap-wird-opfer-von-hackerangriff-a-6648b5ce-5d74-48dc-86ea-9469705bb91d); [heise online, 2026-11-27](https://www.heise.de/news/IT-Vorfall-bei-SAP-Entwicklungssysteme-betroffen-11539973.html)), a name Handelsblatt gives from its own company sources ([Handelsblatt, 2026-11-27](https://www.handelsblatt.com/technik/ki/sap-it-sicherheitsvorfall-kunden-fordern-lueckenlose-aufklaerung/100273138.html)) and SAP has not confirmed. SecurityWeek notes that none of the reports indicate tampered code reached software delivered to SAP customers ([SecurityWeek, 2026-11-27](https://www.securityweek.com/sap-confirms-cyberattack-source-code-reportedly-compromised/)). SAP is part of the Swiss public sector's estate: the Federal Audit Office says the federal administration runs SAP R/3, supported until the end of 2027 and being replaced with S/4HANA, and Inside IT reports an existing S/4HANA landscape in the canton of Zurich's administration; no Swiss impact is reported ([EFK, 2023-05-10](https://www.efk.admin.ch/en/audit/dti-key-project-superb-finance-project/); [Inside IT, 2026-11-27](https://www.inside-it.ch/zuercher-finanzverwaltung-vergibt-auftrag-fuer-sap-migration-20261127)).
 
