@@ -28,7 +28,7 @@ product pages, and a triage agent can read them field by field.
 
 > A supply-chain compromise injected a malicious post-install script into the fictitious npm `@org/x-cli` package across versions 4.2.7 → 4.3.1; the script invokes `osascript` on macOS / `powershell.exe -enc` on Windows to harvest browser cookie jars from each browser's per-profile cookie store on disk and exfiltrates them via DNS-over-HTTPS to an attacker-operated edge-serverless resolver: TLS-encrypted, it blends with normal browser DoH traffic and evades classic egress proxies that don't terminate DoH ([Vendor primary, YYYY-MM-DD](url)). Affected versions: 4.2.7 through 4.3.1; fixed in 4.3.2.
 >
-> **Exposure:** any developer endpoint or CI runner that installed `@org/x-cli` 4.2.7 to 4.3.1 without `--ignore-scripts`; `npm ls @org/x-cli` or the lockfile shows the installed version.
+> **Exposure:** any developer endpoint or CI runner that installed `@org/x-cli` 4.2.7 to 4.3.1 without `--ignore-scripts` ([Vendor primary, YYYY-MM-DD](url)); `npm ls @org/x-cli` or the lockfile shows the installed version.
 >
 > **Detection:** in process-creation telemetry with parent lineage (e.g. Sysmon EID 1, auditd `execve`, EDR process events), alert on script interpreters (`osascript`, `powershell.exe -enc`) spawning from `node` / `npm` / `npx` parent trees; inventory installed `@org/*` package versions across developer endpoints; in egress telemetry, surface DoH resolvers other than the corporate ones.
 >
@@ -250,16 +250,15 @@ updates:
     run_id: 2026-07-05T0410Z-intel
     type: update
     summary: >
-      CISA added CVE-YYYY-NNNNN to the Known Exploited Vulnerabilities catalog on 2026-07-04 and
-      {Lab} reports in-the-wild exploitation since 2026-07-02; status moves from PoC-only to
-      exploited and priority to high.
+      CISA added CVE-YYYY-NNNNN to the Known Exploited Vulnerabilities catalog on 2026-07-04, and
+      {Lab} reports exploitation of internet-exposed {Product} instances since 2026-07-02.
     fields: [cves, priority, tags, actions, summary]
   - at: "2026-07-11T14:40:12Z"
     run_id: 2026-07-11T1435Z-audit
     type: correction
     summary: >
-      The fixed version was stated as 4.3.0; the vendor advisory's fix table names 4.2.2 as the
-      first fixed release. Corrected in the CVE record, the action and the body.
+      The first fixed release is 4.2.2, as the vendor advisory's fix table names it, not 4.3.0
+      as stated earlier. Readers who patched to 4.2.2 were already fixed.
     fields: [cves, actions, body]
   - at: "2026-07-12T04:31:02Z"
     run_id: 2026-07-12T0409Z-intel
@@ -292,9 +291,8 @@ no recap of the original analysis.
 ## Correction — 2026-07-11T14:40:12Z
 
 The entry stated the first fixed release as 4.3.0. The vendor advisory's fix table names
-4.2.2 ([Vendor PSIRT, YYYY-MM-DD](https://…)); the CVE record, the action item and the
-analysis above now say 4.2.2. Readers who patched to 4.2.2 on the original guidance were
-already fixed; the misstatement affected only the version boundary.
+4.2.2 ([Vendor PSIRT, YYYY-MM-DD](https://…)). Readers who patched to 4.2.2 on the original
+guidance were already fixed. The misstatement affected only the version boundary.
 ````
 
 Rules the gate enforces: every non-internal record ⇔ one section, in order,

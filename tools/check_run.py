@@ -4985,7 +4985,7 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
             if size:
                 flagged.append(f"{e['id']}: sourcing_note runs {size}: it is at most two "
                                "plain sentences of provenance (who reports it, which record owns "
-                               "the id or score, the carve-out or the disagreement), never the "
+                               "the id or score, the carve-out in plain words or the disagreement), never the "
                                "method, the retrieval or what the body already says, and at most 90 words")
             xhit = _STORE_XREF_RE.search(note)
             if xhit:

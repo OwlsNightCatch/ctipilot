@@ -855,7 +855,9 @@ def _render_verify_context(profile: dict[str, Any]) -> str:
             f"**Classification ({ic['name']}):** " + scope_sentence
             + "; a code is outside the vocabulary; "
             "the reliability letter plainly contradicts the cited source's nature (e.g. `A` on a "
-            "lone blog/forum post, `A` on a source not in the A tier of sources.json, or `A` on a "
+            "lone blog/forum post, `A` on a re-reporting source (a vendor PSIRT on its own product "
+            "and a national CERT on its own jurisdiction are `A` whether or not sources.json lists "
+            "them), or `A` on a "
             "victim's statement about an intrusion into its own systems, which is `B`, while a "
             "vendor's advisory on its own tampered product stays `A`); or the "
             "credibility number is inconsistent with the corroboration the entry actually shows "

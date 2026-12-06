@@ -4,6 +4,40 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.83 — 2026-12-06 (the composer's rules and the verifier's checks say the same thing)
+
+### Why
+
+A side-by-side read of what `cti-run.md` and `entry-template.md` tell the composer against what `cti-verification.md` and `verification.md` tell the verifier found twelve places where the two disagreed. Each was checked against the files and against the store. Where they disagree, a fire composes by one rule and the verifier flags it by the other, which costs an iteration and teaches nothing.
+
+1. The template's changelog example broke its own record rule: the update summary named a priority move its section never states, and the correction summary and section narrated which fields changed, which check 10(d) and the `reader-text-internals` warning both reject.
+2. The composer's CVE source order listed MITRE and NVD, which PD-2 and the gate never let a fire cite. The verifier's first-source kinds left out a national CERT's own advisory, which the composer ranks second.
+3. Check 6 asked `verification` to match the "source count". The composer's rule is independent sources, so a vendor advisory and two CERT restatements of it read as three to the verifier and one to the composer.
+4. Check 13 bounded the v4.79 incident floor at "two sentences", while the gate and `cti-run.md` allow two sentences plus the relevance ground (about 120 words).
+5. The template's labelled lines carried no citations, while check 4 demands one on every fact, and 55 of 63 labelled lines sampled from the store carry one.
+6. The classification rule flagged `A` on any source outside the A tier of `sources.json`, so a vendor PSIRT on its own product or a national CERT on its own jurisdiction, which the composer rates `A`, drew F17 when the record was missing.
+7. The v4.79 empty-techniques exception was in the gate and Phase 4 but missing from the quality-gates checklist and from `verification.md`.
+8. Rank step 9 called `routine` "hygiene kept for awareness", while the inclusion gate drops an item that is only for awareness.
+9. The `sourcing_note` rule asked for "the carve-out", a word the gate flags in reader text.
+10. Check 14 implied every `cisa.gov/news-events/` page is a listing. Only that landing is, and the store cites more than 330 advisories and alerts beneath it.
+11. The composer named a revision with "the revision label as printed", the verifier demanded the page's "revision marker", and neither said what to write when a page prints none.
+12. The style rule kept source titles in the original language with a gloss, while the translation rule keeps the original only in `evidence[].original` (no entry carries a non-English source title).
+
+A sentence in Phase 4 § Updating step 4 had also been spliced into the next one during an earlier edit and read as one broken sentence.
+
+### What changed
+
+- `prompts/entry-template.md`: the update record's summary states only what its section states, the correction's summary and section state the fact and the reader impact without naming fields, and the worked example's `**Exposure:**` line carries its citation (1, 5).
+- `prompts/cti-run.md` and `.claude/agents/cti-research.md`: the CVE order is vendor advisory > national CERT > ENISA EUVD > researcher write-up > aggregator, with NVD and MITRE never cited (2). Rank step 9 reads "`routine` hygiene a responder still acts on, held short" (8). The `sourcing_note` rule asks for the carve-out in plain words (a single first-hand source, a vendor speaking for its own product) (9). A labelled line carries the inline citation of the fact it states (5). A revision names its label "where the page prints one" (11). Non-English source text is translated, the original kept in `evidence[].original` (12). The quality-gates checklist carries the v4.79 exception (7). The spliced sentence in § Updating step 4 is split back into two.
+- `.claude/agents/cti-verification.md`: check 4 covers labelled lines and needs no second citation on a line that restates a fact its narrative cites (5). Check 6 matches `verification` to independent sources, "who looked, not who republished" (3). Check 8 names the date and the label where the page prints one, else the read day (11). Check 13 bounds the floor at two sentences plus its relevance ground, about 120 words (4). Check 14 lists a national CERT's own advisory or finding as a first-source kind and blocks only the `cisa.gov/news-events/` landing (2, 10).
+- `tools/compose_prompts.py`, composed into `cti-verification.md`: `A` is flagged on a re-reporting source, and a vendor PSIRT on its own product or a national CERT on its own jurisdiction is `A` whether or not `sources.json` lists it (6).
+- `prompts/verification.md`: the carve-out is described in plain words, the techniques checklist carries the v4.79 exception, and the editorial gate ranks a national CERT's own finding first, a CERT restating a vendor advisory second and NVD and MITRE never (2, 7, 9).
+- `tools/check_run.py`: the `sourcing_note` size message asks for the carve-out in plain words (9).
+
+### What stays
+
+No bar moved. The two-source rule, the carve-out list, the incident floor's bound, the priority bars, the F codes and the gate's checks are unchanged. Each fix aligns the weaker statement with the rule the gate or the store already follows. `quality-audit.md` changes only its banner.
+
 ## 4.82 — 2026-12-06 (the 2026-12-06 audit's retro: generated report counts, revision-bound claims, the audit press sweep, older-entry marks)
 
 ### Why

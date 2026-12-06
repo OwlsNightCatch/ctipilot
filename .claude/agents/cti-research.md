@@ -82,7 +82,7 @@ Every URL you cite is one you fetched in this run and that resolved to content m
 - Surface every relevant link: primary advisory, vendor blog and corroborating news are separate sources.
 - No real fetched URL for a claim: drop the claim. A fabricated URL is worse than a missing item.
 
-CVE primary-source order: vendor advisory > national CERT > MITRE/NVD > ENISA EUVD > researcher write-up > aggregator. Prefer a non-English primary (native title plus a short English gloss) over an English aggregator. Aggregator-only after a fair attempt: flag `included with reduced confidence: only aggregator source available`.
+CVE primary-source order: vendor advisory > national CERT > ENISA EUVD > researcher write-up > aggregator (NVD and MITRE per-CVE pages are never cited). Prefer a non-English primary (native title plus a short English gloss) over an English aggregator. Aggregator-only after a fair attempt: flag `included with reduced confidence: only aggregator source available`.
 
 ## Fetch ladder (cheapest first, jina last, always a backup)
 
