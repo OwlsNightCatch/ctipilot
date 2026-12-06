@@ -2193,13 +2193,43 @@ _EUVD_KIND_TO_PATH = {
 }
 
 
+def euvd_json(url: str, retries: int = 3, sleep=time.sleep) -> Any:
+    """`fetch_json` for the EUVD API with a retry on its rate limit (HTTP 429).
+    The planner probes about 17 EUVD-backed records in parallel processes, and
+    on 2026-12-06 two of them (Plone, RealVNC) failed on a 429. Each retry
+    waits the server's Retry-After or a jittered 2, 4, 8 seconds (at most 20 s
+    in all), well inside the planner's 45 s probe bound."""
+    import random
+    waited = 0.0
+    for attempt in range(retries + 1):
+        code, body, headers = fetch(url, accept="application/json, */*;q=0.5", max_bytes=MAX_BODY_BYTES_JSON)
+        if code != 429 or attempt == retries:
+            break
+        after = str((headers or {}).get("retry-after") or (headers or {}).get("Retry-After") or "")
+        wait = float(after) if after.isdigit() else (2 ** (attempt + 1)) * (0.5 + random.random() / 2)
+        wait = min(wait, 20.0 - waited)
+        if wait <= 0:
+            break
+        sleep(wait)
+        waited += wait
+    if code != 200:
+        raise RuntimeError(_http_error(code, url, body, headers))
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        text = body.decode("latin-1", errors="replace")
+    data = json.loads(text)
+    cache_put(url, "html", text)
+    return data
+
+
 def enisa_euvd_recent(kind: str = "lastvulnerabilities") -> Any:
     """Fetch one of the EUVD listing endpoints. `kind` ∈
     {`lastvulnerabilities`, `criticals`, `exploited`}."""
     path = _EUVD_KIND_TO_PATH.get(kind)
     if path is None:
         raise ValueError(f"unknown EUVD kind: {kind!r}")
-    return fetch_json(f"{ENISA_EUVD_API_BASE}/api/{path}")
+    return euvd_json(f"{ENISA_EUVD_API_BASE}/api/{path}")
 
 
 def _euvd_time(value: Any) -> str:
@@ -2257,7 +2287,7 @@ def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
         q = urllib.parse.urlencode({"fromScore": min_score, "toScore": 10,
                                     "fromDate": since.strftime("%Y-%m-%d"),
                                     "toDate": until.strftime("%Y-%m-%d"), "page": page, "size": 100})
-        data = fetch_json(f"{ENISA_EUVD_API_BASE}/api/search?{q}") or {}
+        data = euvd_json(f"{ENISA_EUVD_API_BASE}/api/search?{q}") or {}
         items = data.get("items") or [] if isinstance(data, dict) else []
         total = data.get("total") if isinstance(data, dict) else None
         rows += [_euvd_row(it) for it in items]
@@ -2267,7 +2297,7 @@ def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
     critical = [r for r in rows if not r["published"] or lo <= r["published"] <= hi]
     exploited = []
     try:
-        listing = fetch_json(f"{ENISA_EUVD_API_BASE}/api/exploitedvulnerabilities") or []
+        listing = euvd_json(f"{ENISA_EUVD_API_BASE}/api/exploitedvulnerabilities") or []
         exploited = [r for r in (_euvd_row(it) for it in listing if isinstance(it, dict))
                      if r["updated"] >= lo or r["exploited_since"] >= lo[:10]]
     except Exception as exc:  # noqa: BLE001 — the search rows still stand
@@ -2298,7 +2328,7 @@ def enisa_euvd_vendor(vendors: list[str], days: float = 7, product: str = "",
                                         **({"product": product} if product else {}),
                                         "fromDate": since.strftime("%Y-%m-%d"),
                                         "toDate": until.strftime("%Y-%m-%d"), "page": page, "size": 100})
-            data = fetch_json(f"{ENISA_EUVD_API_BASE}/api/search?{q}") or {}
+            data = euvd_json(f"{ENISA_EUVD_API_BASE}/api/search?{q}") or {}
             items = data.get("items") or [] if isinstance(data, dict) else []
             for it in items:
                 r = _euvd_row(it)
@@ -2597,7 +2627,7 @@ def enisa_euvd_advisory(advisory_id: str) -> Any:
     """Fetch one EUVD entry by advisory id (e.g. `EUVD-2025-12345`)."""
     if not re.match(r"^[A-Za-z0-9-]+$", advisory_id):
         raise ValueError(f"refused: invalid advisory id {advisory_id!r}")
-    return fetch_json(f"{ENISA_EUVD_API_BASE}/api/enisaid?id={advisory_id}")
+    return euvd_json(f"{ENISA_EUVD_API_BASE}/api/enisaid?id={advisory_id}")
 
 
 # ── BSI cert-bund (Germany) ──────────────────────────────────────────

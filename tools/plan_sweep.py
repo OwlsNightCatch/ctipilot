@@ -727,9 +727,9 @@ def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
 _SECURITY_TITLE_RE = re.compile(
     r"cyber|hack|ransom|malware|trojan|phish|spyware|botnet|ddos|darknet|dark ?web|deepfake|"
     r"exploit|zero.?day|vulnerab|sicherheitsl[üu]cke|schwachstelle|faille|vulnérab|vulnerabilit|"
-    r"angriff|attacke|attaque|attacco|aanval|erpress|l[öo]segeld|rançon|riscatto|gijzel|"
+    r"angriff|attacke|attaque|attacco|attaccat|aanval|erpress|l[öo]segeld|rançon|riscatto|gijzel|"
     r"spionage|espionn|spionaggio|datenleck|datendiebstahl|datenabfluss|datenschutz|leak|fuite|"
-    r"datalek|donn[ée]es (?:vol|personn|client)|dati (?:rubat|personal|dei clienti)|kundendaten|"
+    r"datalek|donn[ée]es (?:vol|personn|client)|dati (?:rubat|personal|dei clienti)|rubat[ie] (?:i )?dati|kundendaten|"
     r"compromi|kompromitt|vertraulich|confidenti|riservat|sabot|"
     r"\bpirat|informati(?:k|que|ca)|it-(?:ausfall|st[öo]rung|panne|sicherheit|system)|systemausfall|"
     r"panne informatique|passw|zugangsdaten|mot de passe|password|informationssicherheit|meldepflicht|"
@@ -744,7 +744,7 @@ _SECURITY_TITLE_RE = re.compile(
 # vocabulary without the bare words (Cyberangriff, Hackerangriff, attaque
 # informatique and an attack on IT systems still match), and leads with what
 # that vocabulary matches. Every other feed keeps the broad one.
-_BARE_ATTACK = "angriff|attacke|attaque|attacco|aanval|"
+_BARE_ATTACK = "angriff|attacke|attaque|attacco|attaccat|aanval|"
 assert _BARE_ATTACK in _SECURITY_TITLE_RE.pattern
 _PRESS_TITLE_RE = re.compile(
     _SECURITY_TITLE_RE.pattern.replace(_BARE_ATTACK, "")
@@ -1179,15 +1179,27 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
             title = " ".join(str(it.get("title") or "").split())
             it["title"] = title if len(title) <= 220 else title[:217].rstrip() + "..."
             key = (it["title"].lower(), it.get("publisher_site"))
-            if key in seen:
+            host = re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0].lower()
+            # one outlet's translations of one story, published the same minute
+            # and returned by the other languages' queries, are one line
+            # (informat.ro ran Transnet in de, fr and it on 2026-12-06)
+            twin = (host, when, "lang") if when is not None else None
+            if key in seen or (twin is not None and twin in seen and twin + (lang,) not in seen):
                 continue
             seen.add(key)
+            if twin is not None:
+                seen.update({twin, twin + (lang,)})
             it["_when"] = when
-            host = re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0].lower()
             it["_home"] = host.endswith(home_hosts)
             items.append(it)
-    # the home press first, so foreign news never pushes it past the cap
-    items.sort(key=lambda i: (i["_home"], i["_when"] or now), reverse=True)
+    # the home press first, so foreign news never pushes it past the cap, and
+    # among the rest a headline with a security word before one without: the
+    # query matches article text, so a stock analysis or an outage report
+    # whose body mentions an attack takes a line only where room is left
+    # (a dry run on 2026-12-06 listed two "Aktienanalyse" pages)
+    for it in items:
+        it["_sec"] = bool(_SECURITY_TITLE_RE.search(it["title"]))
+    items.sort(key=lambda i: (i["_home"], i["_home"] or i["_sec"], i["_when"] or now), reverse=True)
     items = items[:PRESS_MAX_ITEMS]
     if items:
         try:
@@ -1202,8 +1214,8 @@ def render_press(doc: dict) -> str:
     import fetch_source as fs
     lines = [f"## Home-country press sweep (run by the planner: Google News {doc['country']} edition, "
              f"{', '.join(doc['langs'])}, the window only)",
-             "Incident and leak headlines published in the window, the home country's outlets first, newest "
-             "first within each group. Triage the titles here "
+             "Incident and leak headlines published in the window, the home country's outlets first, then "
+             "headlines with a security word in the title, newest first within each group. Triage the titles here "
              "instead of re-running this sweep: claim a story before you drill it, read a line's → URL, "
              "find the others with `news-resolve \"<title>\" <host>` or `WebSearch \"<title>\" site:<host>`. "
              "Your own `news-search` is for a named lead, a term this list lacks or a neighbour "

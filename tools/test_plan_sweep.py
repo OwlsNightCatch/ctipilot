@@ -641,7 +641,8 @@ def test_press_sweep_fetches_deep_enough_to_keep_the_home_press():
 
     def search(query, langs, days, count, country, run_id):
         asked.append(count)
-        rows = [(f"CHU story {langs} {n}", "https://www.lemonde.fr", f"Fri, 04 Dec 2026 14:{59 - n:02d}:00 GMT")
+        sec = {"de": 0, "fr": 10, "it": 20}[langs]  # distinct stories, never one outlet's translations
+        rows = [(f"CHU story {langs} {n}", "https://www.lemonde.fr", f"Fri, 04 Dec 2026 14:{59 - n:02d}:{sec:02d} GMT")
                 for n in range(40)]
         if langs == "fr":
             rows.append(("Un géant suisse de la pharma visé", "https://www.blick.ch", "Fri, 04 Dec 2026 12:29:00 GMT"))
@@ -653,6 +654,34 @@ def test_press_sweep_fetches_deep_enough_to_keep_the_home_press():
     assert all(c >= 100 for c in asked), asked
     assert doc["items"][0]["title"] == "Un géant suisse de la pharma visé", doc["items"][:2]
     assert len(doc["items"]) == ps.PRESS_MAX_ITEMS
+
+
+def test_press_sweep_puts_foreign_headlines_without_a_security_word_last():
+    # 2026-12-06: the query matches article text, so a stock analysis whose body
+    # mentions an attack carries no security word in its title. Among the
+    # foreign press it comes after every headline that does, the home press
+    # keeps its place, and the Italian "rubati i dati" counts as one. One
+    # outlet's translation of a story in the same minute is one line, while
+    # a second story the same language's query returned stays.
+    now = datetime(2026, 12, 6, 20, 0, tzinfo=timezone.utc)
+
+    def search(query, langs, days, count, country, run_id):
+        rows = {"de": [("Munich Re: Abwärtstrend setzt sich fort - Aktienanalyse", "https://www.aktiencheck.de", "Sun, 06 Dec 2026 19:00:00 GMT"),
+                       ("Gemeinde informiert über Vorfall", "https://www.nau.ch", "Sun, 06 Dec 2026 10:00:00 GMT"),
+                       ("Nordex: Probleme nach Cyberattacke halten an", "https://www.aktiencheck.de", "Sun, 06 Dec 2026 12:00:00 GMT")],
+                "fr": [("Cyberattaque majeure en Afrique du Sud", "https://informat.ro", "Sun, 06 Dec 2026 16:33:00 GMT"),
+                       ("Autre cyberattaque", "https://informat.ro", "Sun, 06 Dec 2026 16:33:00 GMT")],
+                "it": [("Rubati i dati sulla fertilità dei pazienti", "https://www.matricedigitale.it", "Sun, 06 Dec 2026 11:00:00 GMT"),
+                       ("Grande attacco informatico in Sudafrica", "https://informat.ro", "Sun, 06 Dec 2026 16:33:00 GMT")]}[langs]
+        return {"items": [{"title": t, "publisher": "P", "publisher_site": site, "published": pub, "lang": langs}
+                          for t, site, pub in rows], "hidden_seen": 0}
+
+    doc = ps.press_sweep("2026-12-06T2000Z-intel", now, 16, region="switzerland", search=search,
+                         resolve=lambda items, budget: None)
+    assert [i["title"] for i in doc["items"]] == [
+        "Gemeinde informiert über Vorfall", "Cyberattaque majeure en Afrique du Sud", "Autre cyberattaque",
+        "Nordex: Probleme nach Cyberattacke halten an",
+        "Rubati i dati sulla fertilità dei pazienti", "Munich Re: Abwärtstrend setzt sich fort - Aktienanalyse"], doc["items"]
 
 
 def test_a_busy_feed_leads_with_its_security_headlines():

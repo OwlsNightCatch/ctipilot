@@ -1010,5 +1010,30 @@ def test_a_malformed_feed_keeps_its_readable_items():
         raise AssertionError("a page that is no feed still fails")
 
 
+def test_euvd_json_retries_the_rate_limit():
+    # 2026-12-06: two of the planner's parallel EUVD vendor probes failed on
+    # HTTP 429. The API read retries it, waiting the server's Retry-After.
+    answers = [(429, b"slow down", {"Retry-After": "3"}), (200, b'{"items": [], "total": 0}', {})]
+    waits = []
+    old_fetch, old_put = fs.fetch, fs.cache_put
+    fs.fetch = lambda url, **kw: answers.pop(0)
+    fs.cache_put = lambda *a, **kw: None
+    try:
+        assert fs.euvd_json("https://euvdservices.enisa.europa.eu/api/search?x=1", sleep=waits.append) == \
+            {"items": [], "total": 0}
+        assert waits == [3.0], waits
+        # a limit that never lifts ends in the error after at most 20 s of waiting
+        fs.fetch = lambda url, **kw: (429, b"slow down", {})
+        waits.clear()
+        try:
+            fs.euvd_json("https://euvdservices.enisa.europa.eu/api/search?x=2", sleep=waits.append)
+            raise AssertionError("expected the 429 to surface")
+        except RuntimeError as exc:
+            assert "429" in str(exc), exc
+        assert len(waits) == 3 and sum(waits) <= 20.0, waits
+    finally:
+        fs.fetch, fs.cache_put = old_fetch, old_put
+
+
 if __name__ == "__main__":
     sys.exit(main())
