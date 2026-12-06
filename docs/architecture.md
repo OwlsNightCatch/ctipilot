@@ -517,7 +517,16 @@ every edit is recorded in the run record's `sources_changed[]`.
   first, `PRESS_SWEEP` keyed by the profile's `home_region`) and closes
   `slice.S4.md` with it, `slice.S2.md` pointing there. A general-press
   feed with 15 or more unseen headlines and no security word is quiet, and
-  one with few shows its security headlines and three others.
+  one with few shows its security headlines and three others. Since v4.69
+  an unseen probe item whose title or link names a story an in-window entry
+  carries is marked `[covered? <term> → <entry>]`
+  (`coverage_lookup.title_matcher`: a CVE id, a whole registry name or
+  alias, or a distinctive product word, with the v4.71 rules that keep
+  ordinary words, platforms and descriptive names out), and since v4.72 the
+  press sweep's lines and `news-search --run` carry the same marks. A mark
+  is a pointer and never hides a line. A press or news lead missing from a
+  full publisher news sitemap whose span covers its Google date is marked
+  as probably re-dated (v4.69).
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot
