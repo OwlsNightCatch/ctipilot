@@ -10153,6 +10153,7 @@ def render_entities_index_page(
         etype = e.get("type", "") or ""
         rows.append(
             '<li data-entity-type="' + _escape(etype) + '" '
+            'data-entity-key="' + _escape(e["key"]) + '" '
             # Aliases are searchable ("unc6240" finds ShinyHunters) without
             # cluttering the row.
             'data-aliases="' + _escape(" ".join(str(x) for x in (e.get("aliases") or []))) + '" '
@@ -10178,12 +10179,19 @@ def render_entities_index_page(
 <h1>Entities</h1>
 <p class="subtitle">{len(entities)} CVEs, products, actors, campaigns, incidents, tools, advisories, and reports tracked across briefs. The ×N marker counts entries referencing an entity · multi-entry entities are the "stories that unfolded".</p>
 
+<div class="watch-import" data-watch-import role="status" hidden>
+  <span data-watch-import-text></span>
+  <button type="button" class="watch-list__rm" data-watch-import-add>Add them</button>
+  <button type="button" class="watch-list__rm" data-watch-import-dismiss>Dismiss</button>
+</div>
+
 {_kb_stats_fold(chart_block)}
 
 <section class="watch-panel" data-watch-panel hidden>
   <h2 class="section-head">Your watch list</h2>
-  <p class="watch-panel__note">Kept in this browser only. The brief marks every finding on these and its filter can show them alone. Add more with the Watch button on any product, actor or CVE page.</p>
+  <p class="watch-panel__note">Kept in this browser only. The brief marks every finding on these and its filter can show them alone. Add more with the Watch button on any product, actor or CVE page, or hand the list to a colleague with its share link.</p>
   <ul class="watch-list" data-watch-list></ul>
+  <button type="button" class="watch-list__rm watch-panel__share" data-watch-share>Copy share link</button>
 </section>
 
 <div class="toolbar" style="margin-top:1rem">

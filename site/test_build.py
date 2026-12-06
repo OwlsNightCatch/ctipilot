@@ -645,6 +645,13 @@ _ent_idx = build.render_entities_index_page([], site_url="https://x.example/", c
                                             prefix="../", canonical="https://x.example/entities/")
 assert_in("the entities index carries the watch-list panel, hidden until filled",
           'class="watch-panel" data-watch-panel hidden', _ent_idx)
+assert_in("the watch-list panel can copy a share link", "data-watch-share>Copy share link</button>", _ent_idx)
+assert_in("a shared watch list is offered, never applied silently", 'data-watch-import role="status" hidden', _ent_idx)
+_ent_idx1 = build.render_entities_index_page(
+    [{"key": "product:acme-gateway", "type": "product", "title": "Acme Gateway", "appearances": []}],
+    site_url="https://x.example/", cachebust="t", prefix="../", canonical="https://x.example/entities/")
+assert_in("index rows carry the entity key a shared watch list resolves labels from",
+          'data-entity-key="product:acme-gateway"', _ent_idx1)
 assert_in("card carries data-updated", 'data-updated="' + UPD_AT + '"', card)
 assert_in("card renders the changelog block header time", "03 Jul 2026 08:00 UTC", card)
 assert_in("card changelog block links the run", 'href="runs/' + RUN2_ID + '/"', card)

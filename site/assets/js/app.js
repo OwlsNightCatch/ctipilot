@@ -277,6 +277,7 @@
     });
     markWatched();
     renderWatchPanel();
+    offerSharedWatch();
   }
 
   // Day pages and entity pages: a "watched" badge on every finding card
@@ -325,6 +326,53 @@
       li.appendChild(a); li.appendChild(k); li.appendChild(rm);
       ul.appendChild(li);
     });
+    var share = panel.querySelector('[data-watch-share]');
+    if (share && !share.hasAttribute('data-wired')) {
+      share.setAttribute('data-wired', '');
+      share.addEventListener('click', function () {
+        var keys = readWatch().map(function (w) { return w.key; });
+        var url = location.origin + location.pathname + '?watch=' + keys.map(encodeURIComponent).join(',');
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { toast(url); return; }
+        navigator.clipboard.writeText(url).then(function () {
+          toast('Share link copied: opening it offers the ' + keys.length + ' item' + (keys.length === 1 ? '' : 's') + ' to add');
+        }, function () { toast(url); });
+      });
+    }
+  }
+
+  // A shared watch list (/entities/?watch=key,key) is offered, never
+  // applied silently: only keys this index carries, minus those already
+  // watched, each labelled with the entity's own title.
+  function offerSharedWatch() {
+    var box = document.querySelector('[data-watch-import]');
+    if (!box) return;
+    var raw = new URLSearchParams(location.search).get('watch');
+    if (!raw) return;
+    var have = watchKeySet();
+    var offer = [];
+    raw.split(',').forEach(function (k) {
+      k = k.trim();
+      if (!k || have[k] || offer.some(function (o) { return o.key === k; })) return;
+      var li = Array.prototype.find.call(document.querySelectorAll('[data-entity-key]'),
+        function (x) { return x.getAttribute('data-entity-key') === k; });
+      var t = li && li.querySelector('.e-title');
+      if (t) offer.push({ key: k, label: t.textContent.trim() });
+    });
+    function done() {
+      box.hidden = true;
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
+    }
+    if (!offer.length) { done(); toast('Everything in that shared watch list is already on yours'); return; }
+    box.querySelector('[data-watch-import-text]').textContent = 'A shared watch list adds ' + offer.length
+      + ' item' + (offer.length === 1 ? '' : 's') + ': ' + offer.map(function (o) { return o.label; }).join(', ') + '.';
+    box.hidden = false;
+    box.querySelector('[data-watch-import-add]').addEventListener('click', function () {
+      if (!writeWatch(readWatch().concat(offer))) { toast('This browser blocks local storage'); return; }
+      done();
+      renderWatchPanel();
+      toast('Added ' + offer.length + ' item' + (offer.length === 1 ? '' : 's') + ' to your watch list');
+    });
+    box.querySelector('[data-watch-import-dismiss]').addEventListener('click', done);
   }
 
   // ── finding chip filters (live / day pages) ────────────────────────

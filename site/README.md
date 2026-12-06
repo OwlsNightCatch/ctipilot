@@ -18,7 +18,8 @@ showed (localStorage only): when newer content has arrived since, the
 window control offers "since your last visit" and each row newer than
 that visit carries a dot in its rail. A reader can also **watch** any
 product, actor, CVE or other entity from its page (localStorage only, the
-list shows on `/entities/` with a remove button per item): every finding on
+list shows on `/entities/` with a remove button per item and a share link that offers the same list
+to a colleague, never applying it silently): every finding on
 a watched key carries a "watched" badge in the brief and on day pages, matched
 on the entry's `entities[]`, the product entities its `affected_products[]`
 resolve to and its CVE ids, and the filter's "Watched only" chip shows those
