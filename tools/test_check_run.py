@@ -731,6 +731,48 @@ def test_fix_check_closes_an_early_exit():
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
+def test_an_audits_budget_cut_explains_an_unconfirmed_clean():
+    run = {"run_id": "2026-12-13T1405Z-audit", "kind": "audit", "prompt_version": "v4.87",
+           "verification": {"budget_cut": "ten verifier spawns used", "iterations": [
+               {"iteration": 1, "role": "first", "verdict": "NEEDS_FIXES"},
+               {"iteration": 2, "role": "post-fix", "verdict": "CLEAN"}]}}
+    try:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_verification_confirmation(run)
+        assert not cr.FAILS and cr.WARNS and "budget cut" in cr.WARNS[0], (cr.FAILS, cr.WARNS)
+        cr.WARNS.clear()
+        run["kind"] = "intel"
+        cr.check_verification_confirmation(run)
+        assert cr.FAILS, "an intel fire has no spawn budget"
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+
+def test_the_audit_reports_pasted_facts_line_is_checked():
+    tmp = Path(tempfile.mkdtemp())
+    saved = cr.ROOT
+    try:
+        (tmp / "docs" / "audits").mkdir(parents=True)
+        rep = tmp / "docs" / "audits" / "2026-12-13-quality-audit.md"
+        cr.ROOT = tmp
+        line = "- Facts (generated): 0 new entries (none) · 2 changelog records on 2 existing entries."
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr._check_report_facts("2026-12-13", "2026-12-13T1405Z-audit", line, "- Facts (generated):")
+        assert not cr.WARNS, "no report yet is no warning"
+        rep.write_text("# Audit\n\n" + line.replace("2 changelog", "3 changelog") + "\n", encoding="utf-8")
+        cr._check_report_facts("2026-12-13", "2026-12-13T1405Z-audit", line, "- Facts (generated):")
+        assert cr.WARNS and "differs from disk" in cr.WARNS[0], cr.WARNS
+        cr.WARNS.clear()
+        rep.write_text("# Audit\n\n" + line + "\n", encoding="utf-8")
+        cr._check_report_facts("2026-12-13", "2026-12-13T1405Z-audit", line, "- Facts (generated):")
+        assert not cr.WARNS, cr.WARNS
+    finally:
+        cr.ROOT = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 def test_changelog_fields_names_only_what_moved():
     import shutil as _sh
     import tempfile as _tf

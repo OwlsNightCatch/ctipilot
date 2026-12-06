@@ -86,7 +86,7 @@ def cmd_close(root: Path, run_id: str) -> int:
             return 1
     # v4.64: the candidates that earned promotion flip here, not by hand in
     # Phase 5 (fires read promotion_due and left it: 20min-ch sat at six runs)
-    promo = tool(root, "state_edit.py", "promote", "--run-id", run_id)
+    promo = tool(root, "state_edit.py", "promote", "--run-id", run_id, "--record")
     facts = tool(root, "run_record.py", "facts", run_id)
     man = tool(root, "fetch_source.py", "--run", run_id, "manifest")
     trace = work / "bodies.tsv"
@@ -206,6 +206,17 @@ def _stage(root: Path, run_id: str) -> list[str]:
     date = run_date(run_id)
     paths = [f"entries/{date}", f"runs/{date}", f"retros/{date}", f"work/{run_id}", *FIXED_PATHS]
     present = [p for p in paths if (root / p).exists()]
+    # v4.87: a new entry in another day's folder (a fire past midnight files it
+    # under its discovered_at date) is staged when its frontmatter names this run.
+    for rel in sh(["git", "ls-files", "--others", "--exclude-standard", "entries/"], root).stdout.split():
+        if not rel.endswith(".md") or rel.startswith(f"entries/{date}/"):
+            continue
+        try:
+            head = (root / rel).read_text(encoding="utf-8")[:4000]
+        except OSError:
+            continue
+        if re.search(rf"^run_id:\s*[\"']?{re.escape(run_id)}[\"']?\s*$", head, re.M):
+            present.append(rel)
     sh(["git", "add", "-u", "entries/"], root)
     p = sh(["git", "add", "--", *present], root)
     if p.returncode != 0:
@@ -317,7 +328,11 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
         print(f"push: post-sync gate exit {post.returncode}, {len(warns)} warning(s)"
               + ("" if post.returncode == 0 else
                  "\n" + _tail(post.stdout, 15) + "\npush: a concurrent fire changed what this one "
-                 "published (guard #9): fix, commit, re-run push"))
+                 "published (guard #9): nothing pushed, the commit and the merge stay local. Fix it "
+                 "(a duplicate is folded or referenced, a conflict re-deduped) and re-run push"))
+        if post.returncode != 0:
+            # v4.87: a FAIL the merge brought in was printed and then pushed anyway.
+            return 1
         if warns and post.returncode == 0:
             print("push: the post-sync gate warns: fix one this fire caused with a commit and a "
                   "second push, and leave one another run's files carry to the audit:")

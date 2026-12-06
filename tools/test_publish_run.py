@@ -141,6 +141,46 @@ def test_post_sync_gate_drops_its_own_link_skip_and_prints_real_warnings():
             r.close()
 
 
+def test_a_post_sync_gate_fail_pushes_nothing():
+    import io
+    from contextlib import redirect_stdout
+    r = Repo()
+    try:
+        (r.root / "tools" / "check_run.py").write_text(
+            "import sys\n"
+            "if '--no-link-check' in sys.argv:\n"
+            "    print('summary: 5 pass · 0 warn · 1 fail'); sys.exit(1)\n"
+            "print('summary: 6 pass · 0 warn · 0 fail')\n", encoding="utf-8")
+        other = r.tmp / "other"
+        subprocess.run(["git", "clone", "-q", str(r.remote), str(other)], check=True, env=ENV)
+        (other / "NEWS").write_text("y\n", encoding="utf-8")
+        git(other, "add", "NEWS")
+        git(other, "commit", "-qm", "another fire")
+        git(other, "push", "-q", "origin", "main")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = r.push()
+        text = out.getvalue()
+        assert rc == 1 and "nothing pushed" in text and "push: pushed" not in text, text
+    finally:
+        r.close()
+
+
+def test_an_entry_past_midnight_is_committed_and_another_runs_is_not():
+    r = Repo()
+    try:
+        nxt = r.root / "entries" / "2026-12-04"
+        nxt.mkdir(parents=True)
+        (nxt / "late.md").write_text(f"---\nid: 2026-12-04/late\nrun_id: {RUN}\n---\nbody\n", encoding="utf-8")
+        (nxt / "other.md").write_text("---\nid: 2026-12-04/other\nrun_id: 2026-12-04T0355Z-intel\n---\n",
+                                      encoding="utf-8")
+        assert r.push() == 0
+        files = git(r.root, "show", "--name-only", "--format=", "HEAD")
+        assert "entries/2026-12-04/late.md" in files and "other.md" not in files, files
+    finally:
+        r.close()
+
+
 def test_push_commits_the_fire_and_what_was_staged_before():
     r = Repo()
     try:

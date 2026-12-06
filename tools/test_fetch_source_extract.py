@@ -663,10 +663,25 @@ def test_cisa_kev_lines_answer_for_the_ids_asked_and_the_additions_since_a_date(
 
 def test_grep_takes_greps_own_flags_and_several_patterns():
     assert fs._grep_argv(["--run", "R", "--grep", "-i", "teamcity", "-A0", "cached", "u"]) == \
-        ["--grep", "teamcity", "--run", "R", "--context", "0", "cached", "u"]
+        ["--grep", "teamcity", "--context", "0", "--run", "R", "cached", "u"]
     assert fs._grep_argv(["--grep", "a.b", "--grep", "-F", "x.y", "-C", "3", "extract", "u"]) == \
         ["--grep", "(?:a.b)|(?:x\\.y)", "--context", "3", "extract", "u"]
     assert fs._grep_argv(["extract", "-i"]) == ["extract", "-i"], "no --grep: argv untouched"
+    # typed after the subcommand, both global flags still lead
+    assert fs._grep_argv(["--run", "R", "cached", "u", "--grep", "fixed", "-B", "4"]) == \
+        ["--grep", "fixed", "--context", "4", "--run", "R", "cached", "u"]
+    assert fs._grep_argv(["--run", "R", "cached", "u", "--grep", "x", "--context", "1"]) == \
+        ["--grep", "x", "--context", "1", "--run", "R", "cached", "u"]
+
+
+def test_global_flags_after_the_subcommand_move_in_front():
+    assert fs._hoist_globals(["--run", "R", "extract", "--fresh", "https://x.example/a"]) == \
+        ["--run", "R", "--fresh", "extract", "https://x.example/a"]
+    assert fs._hoist_globals(["cached", "https://x.example/a", "--max-chars", "0", "--run", "R"]) == \
+        ["--max-chars", "0", "--run", "R", "cached", "https://x.example/a"]
+    assert fs._hoist_globals(["url", "--direct", "https://x.example/a"]) == ["url", "--direct", "https://x.example/a"]
+    assert fs._hoist_globals(["news-search", "Hackerangriff Gemeinde", "--langs", "de", "--days", "2"]) == \
+        ["news-search", "Hackerangriff Gemeinde", "--langs", "de", "--days", "2"]
 
 
 def test_msrc_cve_text_reads_like_the_update_guide_page():
@@ -995,6 +1010,18 @@ def test_dirindex_rows_parse_apache_and_nginx_listings():
     signed = ("-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\n"
               "Shibboleth Service Provider Security Advisory [02 December 2026]\n\nbody")
     assert fs.dirindex_heading(signed) == "Shibboleth Service Provider Security Advisory [02 December 2026]"
+
+
+def test_an_empty_description_falls_back_to_content_encoded():
+    rss = ('<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>'
+           '<item><title>Full</title><link>https://x.example/1</link><description></description>'
+           '<content:encoded><![CDATA[<p>The whole body</p>]]></content:encoded></item>'
+           '<item><title>Teaser</title><link>https://x.example/2</link><description>Short teaser</description>'
+           '<content:encoded><![CDATA[<p>Longer body</p>]]></content:encoded></item>'
+           '</channel></rss>')
+    items = {i["title"]: i["summary"] for i in fs._parse_rss(rss, limit=10)}
+    assert items["Full"] == "<p>The whole body</p>", items
+    assert items["Teaser"] == "Short teaser", items
 
 
 def test_a_malformed_feed_keeps_its_readable_items():

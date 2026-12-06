@@ -611,8 +611,8 @@ def render(doc: dict, victim: bool = False) -> str:
         return "\n".join(out + [""] + tail).rstrip() + "\n"
     out.append(
         "Each page below is cited by the named entry and changed since the fire named read it. "
-        "The fresh read is in this run's cache (`fetch_source.py --run <run-id> extract <URL>` serves it "
-        "without a download). Triage each on its added lines first: return an `update-of:<entry-id>` item "
+        "The fresh read is in this run's cache: `fetch_source.py --run <run-id> --grep '<term>' cached <URL>` "
+        "prints its matching passages without a download (for a page shown `read as` a twin, pass the twin URL). Triage each on its added lines first: return an `update-of:<entry-id>` item "
         "only when the change moves what a defender does (exploitation status or attribution, a fixed "
         "version or its date added or replaced, a product or version moved into or out of the affected "
         "list, severity, a workaround withdrawn), after checking the entry does not already carry it, and "
@@ -655,7 +655,7 @@ def render_victim(doc: dict) -> str:
         out.append(
             "Each page below is the victim's or vendor's own page an incident entry cites (status page, "
             "newsroom notice, customer communique), changed since the fire named read it. The fresh read "
-            "is in this run's cache (`fetch_source.py --run <run-id> extract <URL>`). Return an "
+            "is in this run's cache (`fetch_source.py --run <run-id> --grep '<term>' cached <URL>`). Return an "
             "`update-of:<entry-id>` item only when the change moves what a defender does (a new vector, "
             "scope or data class, an attribution, a containment or reset instruction, a closed or reopened "
             "incident), after checking the entry does not already carry it, and quote the page's own dated "

@@ -159,6 +159,26 @@ def test_promote_flips_only_due_candidates_with_a_note():
             sys.modules.pop("run_summary", None)
 
 
+def test_a_close_promotion_lands_in_the_records_sources_changed_once():
+    import tempfile
+    sys.path.insert(0, str(Path(se.__file__).resolve().parent))
+    import run_record  # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as d:
+        rec = Path(d) / "r.md"
+        rec.write_text("---\nrun_id: 2026-12-07T0355Z-intel\nsources_changed:\n"
+                       "  - id: a-src\n    change: notes fixed\n---\n\n## Notes\n", encoding="utf-8")
+        saved = run_record.record_path
+        run_record.record_path = lambda rid: rec
+        try:
+            ch = [{"id": "c-src", "change": "promoted candidate to active at close: x"}]
+            se._record_changes("2026-12-07T0355Z-intel", ch)
+            se._record_changes("2026-12-07T0355Z-intel", ch)
+            got = run_record.load_record("2026-12-07T0355Z-intel")["sources_changed"]
+        finally:
+            run_record.record_path = saved
+    assert [c["id"] for c in got] == ["a-src", "c-src"], got
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

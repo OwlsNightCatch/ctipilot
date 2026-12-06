@@ -156,7 +156,17 @@ def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:
                 add(f"cves[{c.get('id')}]", json.dumps(
                     {k: c.get(k) for k in ("id", "cvss", "status", "affected", "fixed", "auth", "vector")},
                     ensure_ascii=False))
+    # v4.87: the entry's ratings as one claim, so a fix to any of them changes a
+    # claim id and a post-fix or fix-check pass re-reads it (a priority or
+    # Admiralty fix used to publish unread: "nothing to re-read").
+    if any(wants(k) for k in RATING_FIELDS):
+        rating = {k: e.get(k) for k in RATING_FIELDS if e.get(k) not in (None, "", [], {})}
+        if rating:
+            add("rating", json.dumps(rating, ensure_ascii=False, sort_keys=True, default=str))
     return out
+
+
+RATING_FIELDS = ("priority", "classification", "org_triage", "verification", "techniques", "event_date")
 
 
 def _base_keys(e: dict, base: str, root: Path = ROOT) -> set[tuple] | None:
@@ -968,13 +978,17 @@ def _clip(text: object, limit: int) -> str:
     return t if len(t) <= limit else t[:limit - 1].rstrip() + "…"
 
 
-def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[str]) -> list[str]:
+def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[str],
+                owns_record: bool = True) -> list[str]:
     """A post-fix shard's deltas: the previous findings on its own entries,
-    plus those on no entry of the scope (the run record), with the decision."""
+    plus, for the shard that owns the run record (s1, or an unsharded pass),
+    those on no entry of the scope, with the decision."""
     lines = []
     for f in findings:
         ent = str(f.get("entry") or f.get("item") or "").strip()
         if entries is not None and ent in universe and ent not in entries:
+            continue
+        if ent not in universe and not owns_record:
             continue
         dec = f.get("_decision")
         decision = (f"{dec[0]}: {_clip(dec[1], 240)}" if dec
@@ -1073,8 +1087,7 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
                       "Check every applied fix against its cited passage before you walk the scope.", ""]
             lines += deltas
         else:
-            lines.append("<one line per applied fix: code / entry / summary / remediation_applied / "
-                         "verify_in_this_iteration>")
+            lines.append(f"No iteration {n - 1} finding falls on this brief's entries: walk the scope.")
     lines += ["", "## Notes from the main agent", "", (notes or "").strip() or "None."]
     return "\n".join(lines) + "\n"
 
@@ -1098,7 +1111,8 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
             out.append(f"{path.name} kept" + (" (the notes were NOT added: edit it)" if notes else ""))
             continue
         path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate,
-                                   delta_lines(prior, ents, universe), notes), encoding="utf-8")
+                                   delta_lines(prior, ents, universe, tag in ("", ".s1")), notes),
+                        encoding="utf-8")
         out.append(f"{path.name} written")
     # A brief written for another layout names a scope file this pass does not
     # have (the 18:23Z main agent wrote its own single brief, v4.48 shards).

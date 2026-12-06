@@ -190,14 +190,17 @@ def _last_attempted_at(runs: list) -> dict:
         # 09-13, failed 09-21, next lookback anchored at 09-21).
         failed = {str(f.get("id")) for f in (run.get("fetch_failures") or [])
                   if isinstance(f, dict) and f.get("id") and f.get("covered_anyway") is not True}
-        for sa in (run.get("sub_agents") or {}).values():
-            if not isinstance(sa, dict):
+        ids = [sid for sa in (run.get("sub_agents") or {}).values() if isinstance(sa, dict)
+               for sid in _attempted_ids(sa)]
+        # v4.87: a record the probe read as quiet was swept by that read, so its
+        # cursor moves too (the planner left it out of every slice).
+        probe = run.get("probe") if isinstance(run.get("probe"), dict) else {}
+        ids += [str(x) for x in probe.get("quiet") or [] if x]
+        for sid in ids:
+            if sid in failed:
                 continue
-            for sid in _attempted_ids(sa):
-                if sid in failed:
-                    continue
-                if at > out.get(sid, ""):
-                    out[sid] = at
+            if at > out.get(sid, ""):
+                out[sid] = at
     return out
 
 
@@ -280,6 +283,22 @@ def _rotation(srcs: list, runs: list, now: datetime | None = None) -> list:
     return rows
 
 
+def pd7_window(now: datetime, last_intel: dict | None) -> dict:
+    """PD-7's three numbers from the previous intel fire's `started` (v4.87:
+    the prompt used `$WINDOW_HOURS` without saying where it came from).
+    No anchor, or one that does not parse, means a 24 h gap."""
+    gap = 24
+    started = str((last_intel or {}).get("started") or "")
+    try:
+        then = datetime.strptime(started, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        gap = max(0, round((now - then).total_seconds() / 3600))
+    except ValueError:
+        started = ""
+    return {"anchor": (last_intel or {}).get("run_id") if started else None,
+            "gap_hours": gap, "window_hours": max(24, gap + 2),
+            "developing_window_hours": max(72, gap + 24)}
+
+
 def build_summary(now: datetime, recent_days: int, gap_runs: int,
                   gap_window: int, promote_after: int = 3,
                   attempt_runs: int = 2) -> dict:
@@ -320,8 +339,11 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
     # (PD-7): anchoring on the weekly audit shrank every following fire's
     # window by the audit's offset (gap 15 h instead of 24 h each Monday) and
     # hid real outages from the gap > 24 h backfill trigger.
-    intel_runs = [r for r in runs if r.get("kind") == "intel" and not r.get("stood_down")]
+    # A same-minute retry's own record (started at or after `now`) is no anchor.
+    intel_runs = [r for r in runs if r.get("kind") == "intel" and not r.get("stood_down")
+                  and str(r.get("started") or "") < out["now"]]
     last_intel = intel_runs[-1] if intel_runs else None
+    out["window"] = pd7_window(now, last_intel)
     gap_counter: dict = {}
     for run in runs[-gap_window:]:
         for f in run.get("fetch_failures") or []:
@@ -414,6 +436,12 @@ def brief(summary: dict) -> str:
     li, lr = r.get("last_intel_run") or {}, r.get("last_run") or {}
     lines.append(f"- last intel run: {li.get('run_id')} started {li.get('started')} "
                  f"(publish_status {li.get('publish_status')})")
+    wd = summary.get("window") or {}
+    if wd:
+        lines.append(f"- window (PD-7): gap_hours {wd['gap_hours']} from "
+                     f"{wd.get('anchor') or 'no anchor (24 h)'}, window_hours {wd['window_hours']}, "
+                     f"developing_window_hours {wd['developing_window_hours']}"
+                     + (" (gap over 24 h: outage backfill)" if wd["gap_hours"] > 24 else ""))
     if lr.get("run_id") != li.get("run_id"):
         lines.append(f"- last run of any kind: {lr.get('run_id')} ({lr.get('kind')}, "
                      f"publish_status {lr.get('publish_status')})")
@@ -475,6 +503,24 @@ def verification_outcome(run: dict) -> str | None:
 FIX_CHECKED = "early exit, fixes re-read by a CLEAN fix-check"
 
 
+def _since_key(since: str) -> str:
+    """A `--…-since` bound as a comparable key: a day stays a day, a
+    timestamp (`2026-12-06T14:06Z`, seconds optional) becomes
+    `YYYY-MM-DDTHH:MM:SSZ` (v4.87: an audit's window starts at the last
+    audit's minute, and a day bound counted that day's earlier fire too)."""
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)(?::(\d\d))?Z?", since.strip())
+    return f"{m[1]}T{m[2]}:{m[3]}:{m[4] or '00'}Z" if m else since.strip()[:10]
+
+
+def _before(started, since: str) -> bool:
+    key = _since_key(since)
+    st = str(started or "")
+    if len(key) == 10:
+        return st[:10] < key
+    m = re.match(r"(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)(?::(\d\d))?", st)
+    return (f"{m[1]}T{m[2]}:{m[3]}:{m[4] or '00'}Z" if m else st[:10]) < key
+
+
 def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None = None) -> list:
     """Fires started on or after `since` (YYYY-MM-DD) that published or
     updated entries without a confirmed CLEAN: their entries, and the final
@@ -488,7 +534,7 @@ def unconfirmed_fires(since: str, runs: list | None = None, entries: list | None
             by_run.setdefault(e["run_id"], []).append(e["id"])
     out = []
     for r in runs:
-        if str(r.get("started") or "")[:10] < since or r.get("stood_down"):
+        if _before(r.get("started"), since) or r.get("stood_down"):
             continue
         outcome = verification_outcome(r)
         if outcome is None or outcome == FIX_CHECKED:
@@ -519,7 +565,7 @@ def loop_outcomes(since: str, runs: list | None = None) -> dict:
     out = {"fires": 0, "confirmed": 0, "fix_checked": 0, "needs_fixes_final": 0,
            "unconfirmed_clean": 0, "iterations": 0}
     for r in runs:
-        if str(r.get("started") or "")[:10] < since or r.get("stood_down"):
+        if _before(r.get("started"), since) or r.get("stood_down"):
             continue
         ver = r.get("verification") if isinstance(r.get("verification"), dict) else {}
         iters = [i for i in (ver.get("iterations") or []) if isinstance(i, dict)] \
@@ -584,7 +630,7 @@ def main() -> int:
     ap.add_argument("--rotation-top", type=int, default=20,
                     help="how many rotation rows --rotation prints (default 20; 0 = all)")
     ap.add_argument("--now", help="override 'now' (UTC ISO 8601 Z) for testing")
-    ap.add_argument("--unconfirmed-since", metavar="YYYY-MM-DD",
+    ap.add_argument("--unconfirmed-since", metavar="YYYY-MM-DD[THH:MMZ]",
                     help="print the fires since that date that published or updated entries "
                          "without a confirmed CLEAN (early exit, cap, waiver, budget cut), "
                          "with their entries and final-iteration findings, and exit (v4.32, "
@@ -594,8 +640,8 @@ def main() -> int:
                          "(v4.26; the full JSON stays the tools' input)")
     args = ap.parse_args()
     if args.unconfirmed_since:
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.unconfirmed_since):
-            ap.error("--unconfirmed-since takes YYYY-MM-DD")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d\d:\d\d(:\d\d)?Z?)?", args.unconfirmed_since):
+            ap.error("--unconfirmed-since takes YYYY-MM-DD or YYYY-MM-DDTHH:MMZ (the audit window's start)")
         runs = cm.collect_runs()
         sys.stdout.write(render_unconfirmed(unconfirmed_fires(args.unconfirmed_since, runs=runs),
                                             args.unconfirmed_since,

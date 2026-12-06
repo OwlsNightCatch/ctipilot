@@ -666,6 +666,9 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
 
 BULK_REWRITE_MIN = 8
 BULK_SHOWN = 3
+FEED_GAP_RE = re.compile(
+    r"feed (?:misses|omits|lacks|skips|under-?collects|does not carry|doesn't carry|carries only|covers only|only carries|is incomplete)"
+    r"|(?:not in|missing from|absent from) (?:the|its) feed", re.I)
 PRESS_QUIET_MIN = 15   # unseen general-press headlines with no security word: quiet (v4.65)
 PRESS_OTHERS_SHOWN = 3  # headlines without a security word a low-yield press feed still shows
 
@@ -886,11 +889,30 @@ def listed_links(run_id: str, now: datetime, hours: int = LISTED_MEMORY_HOURS,
     return out
 
 
+_HEALTH: dict | None = None
+
+
+def _health_verdict(sid: str) -> str:
+    """The source's last content verdict from state/source_health.json, where
+    it changes how the agent reads the record (`webfetch-only`: the container
+    is walled out, so `WebFetch` is the reader, v4.87)."""
+    global _HEALTH
+    if _HEALTH is None:
+        try:
+            _HEALTH = json.loads((ROOT / "state" / "source_health.json").read_text(encoding="utf-8")).get("latest") or {}
+        except (OSError, ValueError):
+            _HEALTH = {}
+    row = _HEALTH.get(sid) if isinstance(_HEALTH, dict) else None
+    return str((row or {}).get("content_verdict") or "") if isinstance(row, dict) else ""
+
+
 def slice_record(s: dict, lookback: int) -> dict:
     notes = str(s.get("notes") or "")
     rec = {k: s.get(k) for k in ("id", "publisher", "url", "rss_url", "tier", "status",
                                   "fetch_method", "reliability", "language", "category")}
     rec["lookback_hours"] = lookback
+    if _health_verdict(str(s.get("id") or "")) == "webfetch-only":
+        rec["health"] = "webfetch-only"
     if s.get("health_cmd"):
         rec["recipe"] = " ".join(str(a) for a in s["health_cmd"])
     rec["notes_tail"] = notes[-NOTES_TAIL:]
@@ -1110,7 +1132,6 @@ PRESS_SWEEP = {
         "it": '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati" OR DDoS',
     }, (".ch", ".li")),
 }
-PRESS_MAX_WINDOW_H = 72   # an intel fire's window
 # An audit's window (about 170 h) gets the sweep too (v4.82, R4 of the
 # 2026-12-06 audit: G2 rebuilt the week's Swiss incident sweep by hand in
 # three languages): up to seven days, leaving out what the window's intel
@@ -1139,18 +1160,19 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     edition, one OR query per language, articles an earlier intel fire's
     agents saw left out (news-search's own 48 h memory), out-of-window
     articles dropped, publisher URLs resolved where the feed or news sitemap
-    has them. {} when the region has no sweep or an intel window runs past
-    72 h. An audit gets up to seven days without the articles the intel
-    fires of its window listed (v4.82)."""
+    has them. {} when the region has no sweep. A window gets up to seven days
+    (v4.87: an intel fire catching up after a gap past 72 h had none), and an
+    audit leaves out the articles the intel fires of its window listed
+    (v4.82)."""
     region = region if region is not None else _home_region()
     audit = str(run_id).endswith("-audit")
-    if region not in PRESS_SWEEP or (window_hours > PRESS_MAX_WINDOW_H and not audit):
+    if region not in PRESS_SWEEP:
         return {}
     import fetch_source as fs
     search = search or fs.news_search
     resolve = resolve or fs.resolve_items
     country, queries, home_hosts = PRESS_SWEEP[region]
-    days = max(1, min(PRESS_AUDIT_MAX_DAYS if audit else 3, -(-int(window_hours) // 24)))
+    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
     memory = {"memory_hours": int(window_hours) + 1} if audit else {}
     since = now - timedelta(hours=window_hours + 1)
     items: list = []
@@ -1311,7 +1333,9 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
     for r in recs:
         head = (f"## {r['id']} — {r.get('publisher')} [{r.get('tier')}/{r.get('status')}, "
                 f"{r.get('slice_reason')}, lookback {r.get('lookback_hours')} h, "
-                f"{r.get('fetch_method')}, rel {r.get('reliability')}]")
+                f"{r.get('fetch_method')}, rel {r.get('reliability')}"
+                + (", health webfetch-only: read it with `WebFetch`" if r.get("health") == "webfetch-only" else "")
+                + "]")
         out.append(head)
         out.append(f"url {r.get('url')}" + (f" · feed {r['rss_url']}" if r.get("rss_url") else "")
                    + (f" · recipe `{r['recipe']}`" if r.get("recipe") else ""))
@@ -1370,7 +1394,9 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
             state = (pr or {}).get("state")
             unseen = [i for i in (pr or {}).get("items") or []
                       if "seen_in" not in i and "triaged_in" not in i]
-            keep = (0 if state == "quiet" and not unseen
+            # A quiet record's notes stay when they say the feed misses part of
+            # the source, the one case the research rule reads it anyway (v4.87).
+            keep = (0 if state == "quiet" and not unseen and not FEED_GAP_RE.search(r["notes_tail"])
                     else NOTES_SHOWN if pr and pr.get("reaches_back_to")
                     else NOTES_READ_FEED if state in ("new", "undated", "quiet", "partial") else NOTES_SHOWN)
             if keep:

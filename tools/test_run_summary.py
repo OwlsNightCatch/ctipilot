@@ -107,7 +107,6 @@ def test_lister_keeps_only_unconfirmed_fires_that_touched_entries():
         rs.render_unconfirmed(rows, "2026-11-30", totals)
 
 
-
 def test_a_clean_fix_check_leaves_no_unread_fix():
     fx = _run("2026-12-03T0355Z-intel", "NC", verification_residual_count=0)
     fx["verification"]["iterations"][-1]["role"] = "fix-check"
@@ -122,6 +121,34 @@ def test_a_clean_fix_check_leaves_no_unread_fix():
     totals = rs.loop_outcomes("2026-12-03", runs=[fx, bad])
     assert totals["fix_checked"] == 1 and totals["needs_fixes_final"] == 1, totals
     assert "1 early exit(s) with a CLEAN fix-check" in rs.render_unconfirmed(rows, "2026-12-03", totals)
+
+def test_a_timestamp_bound_leaves_out_that_days_earlier_fire():
+    assert rs._before("2026-12-06T03:55:00Z", "2026-12-06T14:06Z")
+    assert not rs._before("2026-12-06T14:06:00Z", "2026-12-06T14:06Z")
+    assert not rs._before("2026-12-06T03:55:00Z", "2026-12-06")
+    assert rs._before("2026-12-05T23:59:00Z", "2026-12-06")
+
+
+def test_a_probe_quiet_record_advances_its_cursor():
+    runs = [{"kind": "intel", "started": "2026-12-06T03:55:00Z",
+             "sub_agents": {"S1": {"sources_attempted": ["a"]}}, "probe": {"quiet": ["q"]},
+             "fetch_failures": [{"id": "a"}]}]
+    got = rs._last_attempted_at(runs)
+    assert got == {"q": "2026-12-06T03:55:00Z"}, got
+
+
+def test_the_pd7_window_comes_from_the_last_intel_fire():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 7, 3, 55, 40, tzinfo=timezone.utc)
+    got = rs.pd7_window(now, {"run_id": "2026-12-06T0355Z-intel", "started": "2026-12-06T03:55:51Z"})
+    assert got == {"anchor": "2026-12-06T0355Z-intel", "gap_hours": 24, "window_hours": 26,
+                   "developing_window_hours": 72}, got
+    wide = rs.pd7_window(now, {"run_id": "x", "started": "2026-12-05T03:55:00Z"})
+    assert (wide["gap_hours"], wide["window_hours"], wide["developing_window_hours"]) == (48, 50, 72), wide
+    none = rs.pd7_window(now, None)
+    assert none == {"anchor": None, "gap_hours": 24, "window_hours": 26,
+                    "developing_window_hours": 72}, none
+
 
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

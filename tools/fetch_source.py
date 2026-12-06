@@ -3223,7 +3223,10 @@ def _parse_rss(body: str, *, limit: int = 20) -> list[dict[str, str]]:
                 "title":     (it.findtext("title") or "").strip(),
                 "link":      (it.findtext("link") or "").strip(),
                 "published": (it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date") or "").strip(),
-                "summary":   (it.findtext("description") or "").strip(),
+                # An empty <description> beside a <content:encoded> body
+                # (some WordPress feeds) shows the body, not a blank line.
+                "summary":   ((it.findtext("description") or "").strip()
+                              or (it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or "").strip()),
             })
         return _newest_first(items, limit)
 
@@ -5598,6 +5601,7 @@ def _grep_argv(argv: list[str]) -> list[str]:
         return argv
     out: list[str] = []
     pats: list[str] = []
+    ctx: list[str] = []
     i = 0
     while i < len(argv):
         tok = argv[i]
@@ -5620,18 +5624,55 @@ def _grep_argv(argv: list[str]) -> list[str]:
             if not n and i + 1 < len(argv) and argv[i + 1].isdigit():
                 n = argv[i + 1]
                 i += 1
-            out += ["--context", n or "2"]
+            ctx = ["--context", n or "2"]
             i += 1
+            continue
+        if tok == "--context" and i + 1 < len(argv):
+            ctx = ["--context", argv[i + 1]]
+            i += 2
             continue
         out.append(tok)
         i += 1
+    # Both are global flags, so they lead even when typed after the subcommand.
     if pats:
-        out = ["--grep", pats[0] if len(pats) == 1 else "|".join(f"(?:{x})" for x in pats)] + out
+        out = ["--grep", pats[0] if len(pats) == 1 else "|".join(f"(?:{x})" for x in pats)] + ctx + out
     return out
 
 
+_GLOBAL_VALUE_FLAGS = ("--run", "--max-chars", "--context", "--grep")
+
+
+def _hoist_globals(argv: list[str]) -> list[str]:
+    """Global flags typed after the subcommand (`extract --fresh <URL>`,
+    `cached <URL> --max-chars 0`) move in front of it, where argparse reads
+    them, instead of failing as unrecognized arguments (v4.87)."""
+    head: list[str] = []
+    i = 0
+    while i < len(argv) and argv[i].startswith("-"):
+        step = 2 if argv[i] in _GLOBAL_VALUE_FLAGS else 1
+        head += argv[i:i + step]
+        i += step
+    moved: list[str] = []
+    rest: list[str] = []
+    while i < len(argv):
+        tok = argv[i]
+        if tok == "--fresh":
+            moved.append(tok)
+            i += 1
+        elif tok in _GLOBAL_VALUE_FLAGS and i + 1 < len(argv):
+            moved += argv[i:i + 2]
+            i += 2
+        elif tok.split("=", 1)[0] in _GLOBAL_VALUE_FLAGS and "=" in tok:
+            moved.append(tok)
+            i += 1
+        else:
+            rest.append(tok)
+            i += 1
+    return head + moved + rest
+
+
 def main(argv: list[str]) -> int:
-    argv = _grep_argv(list(argv))
+    argv = _hoist_globals(_grep_argv(list(argv)))
     p = argparse.ArgumentParser(prog="fetch_source.py", description=__doc__)
     p.add_argument("--run", default=os.environ.get("CTI_RUN_ID"),
                    help="run id: cache page bodies under work/<run-id>/quote-bodies/ and reuse them")

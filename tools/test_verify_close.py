@@ -121,6 +121,22 @@ def test_a_clean_pass_with_unreadable_rows_needs_no_finding():
     assert "### Verdict\n\nCLEAN\n" in report and "(ok 1, unreadable 1)" in report, report
 
 
+def test_unquoted_all_digit_ids_match_their_scope_ids():
+    work = _work("claims:\n  - {claim_id: aaaaaaaaaa, verdict: ok, source_url: null, passage: \"\"}\n"
+                 "  - {claim_id: bbbbbbbbbb, verdict: ok, source_url: null, passage: \"\"}\n", "[]\n")
+    scope = (work / "scope.iter2.s1.yaml").read_text(encoding="utf-8")
+    (work / "scope.iter2.s1.yaml").write_text(scope.replace("aaaaaaaaaa", "0123456701").replace(
+        "bbbbbbbbbb", "9876543210"), encoding="utf-8")
+    (work / "verification.iter2.s1.claims.yaml").write_text(
+        "claims:\n  - {claim_id: 0123456701, verdict: F4, source_url: null, passage: \"\"}\n"
+        "  - {claim_id: 9876543210, verdict: ok, source_url: null, passage: \"\"}\n", encoding="utf-8")
+    (work / "verification.iter2.s1.findings.yaml").write_text(
+        "- code: F4\n  category: truth\n  claim_id: 0123456701\n  entry: 2026-12-03/widget-rce\n"
+        "  url_or_quote: \"x\"\n  summary: wrong version\n  fix: restate it\n", encoding="utf-8")
+    problems, _ = vc.check(work, "iter2.s1")
+    assert not [p for p in problems if "no verdict row" in p or "outside scope" in p or "no finding names" in p], problems
+
+
 def test_a_bad_tag_is_refused():
     assert vc.main([RUN, "truth-TA"]) == 2
 

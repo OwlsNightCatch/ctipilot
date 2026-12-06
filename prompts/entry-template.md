@@ -79,7 +79,7 @@ techniques: [T1190, T1505.003]   # every source-supported ATT&CK id (T####[.###]
                                  # mapping surface; ACTIVE ids per attack/enterprise-attack.json;
                                  # the body describes each behavior (inline ids only where
                                  # essential); NEVER [] on threat/incident/vulnerability (the
-                                 # access/exploitation vector is always mappable — check_run
+                                 # access/exploitation vector is almost always mappable — check_run
                                  # FAILs an empty mapping); [] only on kinds with no TTP content
                                  # and on a routine constituency incident whose sources state
                                  # no behavior (v4.79)

@@ -424,6 +424,33 @@ def test_keys_writes_the_fires_own_keys_from_the_shape():
             f = sb.work / "ff.yaml"
             f.write_text(row % (rid, covered), encoding="utf-8")
             assert rr.main(["keys", RUN, "--file", str(f)]) == rc, (rid, covered)
+        # v4.87: an unquoted comma in a flow map leaves a junk key behind, refused
+        cut = sb.work / "cut.yaml"
+        cut.write_text("sources_changed:\n  - {id: bsi-de, change: candidate added, reliability A}\n",
+                       encoding="utf-8")
+        assert rr.main(["keys", RUN, "--file", str(cut)]) == 2
+        ok = sb.work / "ok.yaml"
+        ok.write_text("sources_changed:\n  - {id: bsi-de, change: \"candidate added, reliability A\", reason: x}\n",
+                      encoding="utf-8")
+        assert rr.main(["keys", RUN, "--file", str(ok)]) == 0
+
+
+def test_truth_counts_read_every_file_shape():
+    import tempfile as _tf
+    old = rr.WORK
+    with _tf.TemporaryDirectory() as d:
+        rr.WORK = Path(d)
+        work = Path(d) / "2026-12-13T1405Z-audit"
+        work.mkdir()
+        (work / "truth-TA.yaml").write_text("- {entry: 2026-12-10/a, verdict: held}\n", encoding="utf-8")
+        (work / "truth-TB.yaml").write_text("entries:\n  - {entry: 2026-12-11/b, verdict: corrected}\n",
+                                            encoding="utf-8")
+        (work / "truth-TC.yaml").write_text("entries:\n  2026-12-12/c: {verdict: held}\n", encoding="utf-8")
+        try:
+            tv, _ = rr.truth_pass_counts("2026-12-13T1405Z-audit")
+        finally:
+            rr.WORK = old
+    assert tv == {"held": 2, "corrected": 1}, tv
 
 
 def test_model_and_timestamp_parsers():

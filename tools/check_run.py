@@ -1117,6 +1117,10 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
     # the canonical one rather than punishing immutable history.
     waived = str(ver.get("confirmation_waived")
                  or run.get("verification_confirmation_waived") or "").strip()
+    if not waived and ver.get("budget_cut") and str(run.get("kind") or "") == "audit":
+        # v4.87: an audit whose spawn budget ran out at an unconfirmed CLEAN
+        # records it as budget_cut (quality-audit.md § Budget, item 4)
+        waived = f"budget cut: {str(ver.get('budget_cut')).strip()}"
     if (not ver.get("confirmation_waived")) and run.get("verification_confirmation_waived") \
             and not store_mode:
         warn("verification-confirmation",
@@ -4511,6 +4515,31 @@ def check_run_facts(run: dict[str, Any], run_id: str) -> None:
              "replaces the line, and fix any count in the notes that repeats it")
     else:
         ok("run-facts", "generated facts line matches disk")
+    if run.get("kind") == "audit":
+        _check_report_facts(m.group(1), run_id, expect, run_record.FACTS_PREFIX)
+
+
+def _check_report_facts(day: str, run_id: str, expect: str, prefix: str) -> None:
+    """v4.87: quality-audit.md has the report carry the same pasted line and
+    said this check covered it, while it read only the run record."""
+    report = ROOT / "docs" / "audits" / f"{day}-quality-audit.md"
+    if not report.is_file():
+        return
+    stated = next((ln.strip() for ln in report.read_text(encoding="utf-8").splitlines()
+                   if ln.strip().startswith(prefix)), None)
+    rel = report.relative_to(ROOT)
+    if stated is None:
+        warn("run-facts", f"{rel}: the report carries no `{prefix}` line: paste the line "
+             f"`python3 tools/run_record.py facts {run_id}` prints into its header")
+    elif stated != expect:
+        a, b = stated.split(" · "), expect.split(" · ")
+        diff = [f"stated {x!r} / disk {y!r}" for x, y in zip(a, b) if x != y][:3]
+        if len(a) != len(b):
+            diff.append(f"{len(a)} vs {len(b)} parts")
+        warn("run-facts", f"{rel}: the report's facts line differs from disk: " + "; ".join(diff)
+             + f". Paste the line `python3 tools/run_record.py facts {run_id}` prints after the last edit")
+    else:
+        ok("run-facts", f"{rel}: the report's facts line matches disk")
 
 
 RETRO_FROM = (4, 30)        # fires before the retrospective contract carry none
@@ -6285,10 +6314,20 @@ def run_page_checks(since: str, cache_id: str, content_root: Path) -> int:
     for err in errors:
         warn("entry-parse", err)
     scope = []
+    # v4.87: a timestamp bound (the audit window's start) as well as a day
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)(?:T(\d\d):(\d\d)(?::(\d\d))?Z?)?", since.strip())
+    key = (f"{m[1]}T{m[2]}:{m[3]}:{m[4] or '00'}Z" if m and m[2] else since.strip()[:10])
+
+    def _from(t: str) -> bool:
+        if len(key) == 10:
+            return t[:10] >= key
+        n = re.match(r"(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)(?::(\d\d))?", t)
+        return (f"{n[1]}T{n[2]}:{n[3]}:{n[4] or '00'}Z" if n else t[:10]) >= key
+
     for e in entries:
         stamps = [str(e.get("discovered_at") or "")] + [
             str(r.get("at") or "") for r in (e.get("updates") or []) if isinstance(r, dict)]
-        if any(t[:10] >= since for t in stamps if t):
+        if any(_from(t) for t in stamps if t):
             scope.append(e)
     print(f"\npage checks: {len(scope)} entr{'y' if len(scope) == 1 else 'ies'} active since {since}\n")
     print("== evidence quotes are verbatim on their cited page ==")
@@ -6519,7 +6558,7 @@ def main() -> int:
                    help="resolve entries/, runs/ and entities/registry.yaml under PATH "
                         "instead of the repo root (self-test fixtures); state, sources, "
                         "taxonomy, prompts, work/ and intel/ always resolve in the repo")
-    p.add_argument("--page-checks-since", metavar="YYYY-MM-DD", default=None,
+    p.add_argument("--page-checks-since", metavar="YYYY-MM-DD[THH:MMZ]", default=None,
                    help="run only the two cited-page checks (quote-literal, citation-cve) over "
                         "every entry discovered or updated on/after the date, caching page "
                         "bodies under work/<run_id or 'page-checks'>/quote-bodies/. The "

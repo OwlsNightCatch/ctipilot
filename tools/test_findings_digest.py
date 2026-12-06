@@ -67,6 +67,10 @@ def test_digest_keeps_triage_facts_and_leaves_claims_behind():
         assert "S1#2 [new | borderline] Marginal library bug" in text
         assert "borderline: no exploitation, niche runtime" in text
         assert "OPEN (no reason): b" in text and "not attempted: c: feed 404" in text, text
+        assert "no ledger row" not in text, "no slice twin, no slice check"
+        (root / "work" / RUN / "slice.S1.json").write_text('[{"id": "a"}, {"id": "d"}]', encoding="utf-8")
+        assert "OPEN (no ledger row, 1): d" in fd.digest(RUN), fd.digest(RUN)
+        (root / "work" / RUN / "slice.S1.json").unlink()
         assert "coverage_gaps:" in text and "backlog_checks:" in text and "B-12" in text, text
         assert "SECRET-PASSAGE" not in text and "NOTES-TEXT" not in text and "friction" not in text, text
         assert "## S2: findings.S2.yaml unreadable" in text, text

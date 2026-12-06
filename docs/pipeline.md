@@ -462,7 +462,7 @@ and is `null` when the entry has none.
 | `correction` | the entry **stated something wrong** — a claim its source does not support, an inverted mechanism, a wrong version/date/score/id, a mis-attributed quote | the wrong statement is **fixed where it stands** (frontmatter and/or body — `fields` names them, `"body"` included) so the entry never asserts something known to be false, AND the section records what was wrong, what is right, and the ground-truth source. The reader can see both the corrected text and the correction note; git carries the exact diff |
 | `improvement` | precision or depth added **without reversing a claim** — a second independent source, a technique mapped that the body already described, a `**Triage:**` line the mechanism supports, a fixed version stated to vendor precision, a Background paragraph | the section states what was added and on what basis; touched frontmatter listed in `fields` |
 
-Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`) unless noted:
+Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and `entry-schema` for the record shape, the section pairing and the `updated_at` mirror) unless noted:
 
 1. **Provenance never moves.** The entry id/path, `discovered_at`, `run_id`
    and `migrated_from` are never edited. Folder date == `discovered_at` date
@@ -1006,6 +1006,9 @@ verification:
                                # iteration cap, confirmation spawn blocked) — the reason, verbatim. Normal confirmed-CLEAN
                                # publishes omit it. `check_run.py` FAILs an unconfirmed final
                                # CLEAN on v3.23+ records unless this (or the cap) explains it.
+  budget_cut: null             # optional (v4.87, audits only): the reason an audit's spawn budget
+                               # ended the loop, written by `run_record.py verification render
+                               # --budget-cut`, and it explains an unconfirmed final CLEAN as a WARN
   iterations:                  # v3.23+: a CLEAN publish requires the final TWO iterations both
                                # CLEAN — so a CLEAN publish has ≥2 iterations. v4.1+: both run
                                # the single `cti-verification` definition (generic `sonnet` pin); the

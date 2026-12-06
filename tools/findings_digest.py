@@ -23,6 +23,7 @@ Item ids are `<domain>#<n>`, 1-based in file order. Stdlib plus PyYAML.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -91,7 +92,9 @@ def _primary(it: dict) -> str:
         return "no sources"
     p = next((s for s in srcs if s.get("role") == "primary"), srcs[0])
     more = f" · +{len(srcs) - 1} more" if len(srcs) > 1 else ""
-    return f"{p.get('publisher') or '?'}, {p.get('date') or '?'} <{p.get('url')}>{more}"
+    # an S5 closed-source record names its provider and drop file instead
+    return (f"{p.get('publisher') or p.get('provider') or '?'}, {p.get('date') or '?'} "
+            f"<{p.get('url') or p.get('file') or '?'}>{' closed-source' if p.get('closed_source') else ''}{more}")
 
 
 def digest_item(ref: str, it: dict) -> list[str]:
@@ -170,6 +173,18 @@ def unaccounted_claims(run_id: str, agent: str, doc: dict) -> list[str]:
     return out
 
 
+def _slice_without_row(run_id: str, name: str, have: set[str]) -> list[str]:
+    """The ids of the agent's slice records its ledger has no row for (the
+    slice twin `slice.<name>.json`; none for S5, a DR helper or a re-sweep
+    without one)."""
+    path = ROOT / "work" / run_id / f"slice.{name}.json"
+    try:
+        recs = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [str(r.get("id")) for r in recs if isinstance(r, dict) and r.get("id") and str(r.get("id")) not in have]
+
+
 def digest(run_id: str, domains: set[str] | None = None) -> str:
     out = [f"# Findings digest — {run_id} (triage view; `--items S1#1,…` prints an item whole)"]
     for name, path in _files(run_id, domains):
@@ -187,6 +202,11 @@ def digest(run_id: str, domains: set[str] | None = None) -> str:
             head += f" · {len(skipped)} not attempted with a reason"
         if open_rows:
             head += " · OPEN (no reason): " + ", ".join(str(r.get("id")) for r in open_rows)
+        # v4.87: a slice record with no ledger row at all is open work too
+        no_row = _slice_without_row(run_id, name, {str(r.get("id")) for r in ledger})
+        if no_row:
+            head += f" · OPEN (no ledger row, {len(no_row)}): " + ", ".join(no_row[:12]) + (
+                " …" if len(no_row) > 12 else "")
         out += ["", head]
         for i, it in enumerate(items, 1):
             out += digest_item(f"{name}#{i}", it)

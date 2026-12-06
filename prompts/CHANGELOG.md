@@ -4,6 +4,42 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.87 — 2026-12-06 (four cold reviews: research, verifier, audit and intel phases)
+
+### Why
+
+Four read-only reviews read the research definition, the verifier, the audit prompt and the intel phases against the tools they drive. Every finding below was confirmed against the code before it was fixed. Three were narrowed or rejected: a regex that would read "no confirmed exploitation" as a KEV contradiction (false positives on cautious prose), a gate check for slugs left stale by a retitle (64 of the 70 recent retitles were legitimate), and a first junk-key rule for `run_record.py keys` that would have refused historical keys such as `reason` and `note`.
+
+- Research: `_parse_rss` read only an item's `description`, while the definition promised `content:encoded`. `coverage_lookup.py check <url>` printed only a pointer for an in-window hit and never a CVE's status in the matching entry. `findings_close.py` missed by-hand pages cited only in `sources[]`, mapped the `url` and `jina` cache modes to `html`, and a continuation re-stamped `started_at`. `--grep` with `-A/-B/-C`, and `--fresh` or a value flag typed after the subcommand, failed or were ignored. The return block the definition described differed from what `findings_close.py` prints, and two progress-line formats coexisted. A closed-source item showed no primary in the digest. A quiet record's notes were hidden even where they said the feed misses part of the source, and a `webfetch-only` health verdict never reached the agent.
+- Verifier: the cti-run text told the main agent to re-spawn a pass "on the missing claim ids", an option no tool has. A fix to an entry's priority, rating, verification value, techniques or event date changed no claim id, so a post-fix pass had nothing to re-read. The resume rule after a compaction read a claims file the verifier wrote only at the close. The hard rule said the gate FAILs every unconfirmed final CLEAN, while it accepts a rule-5 fix-check. The depth standard pointed at a file the verifier never opens, the brief's tag list named classes the ledger never produces, a run-record finding reached every shard, and the transport ladder asked for health verdicts the verifier cannot read. About one claim id in a hundred is all digits and loaded as a number, so `verify_close.py` refused a complete pass.
+- Intel phases: PD-13 said `coverage_lookup.py check` prints each CVE's status (it printed ids). The KEV-CONTRADICTED text described a per-window scope and a record type the tools do not use. Phase 0 said a failing script ends the fire, against guard #1. `probe.quiet` never advanced a source's rotation cursor. The record-keys example used flow maps, which the YAML subset cuts at a comma. `publish_run.py push` printed a post-sync gate FAIL and then pushed. An entry discovered past midnight lands in the next day's folder, which push never staged. A slice record with no ledger row was invisible in the digest. The press sweep returned nothing for a window over 72 hours. The gate check names for section pairing and the `updated_at` mirror were wrong, PD-8 contradicted the distinct-finding exception, `$WINDOW_HOURS` was never defined, and a close-time source promotion never reached `sources_changed[]`.
+- Audit: the prompt said `run-facts` checks the report's pasted facts line (it read only the run record) and listed contents the line does not carry. `--unconfirmed-since` and `--page-checks-since` took a day, so the window's first day counted the fires before the last audit. `verification.budget_cut` was written by no tool and ignored by the gate. COVERED-STALE rows were always corrections, audit records were limited to corrections and improvements, the ten-spawn arithmetic held only without a confirmation pass, and an audit past 24 hours carried a WARN it could neither fix nor acknowledge. The truth-file shape and the `budget.tsv` header were unstated, the claim re-check read a stale `origin/main`, and `plan_sweep.py` ran after the joint Phase 1 and 2 spawn it feeds. `docs/operating.md` misdefined both windows and recommended lowering effort, against the operator's 2026-12-03 decision.
+
+### What changed
+
+- `tools/fetch_source.py`: RSS summaries fall back to `content:encoded`. Global flags typed after the subcommand are moved in front of it, and `-A/-B/-C` work with `--grep`.
+- `tools/coverage_lookup.py`: a URL hit prints the full in-window record, and every CVE hit prints its status line in that entry.
+- `tools/findings_close.py`: a `Liveness:` line lists cited pages with neither a cached body nor a `url-liveness.tsv` row, every cache mode is read as itself, and a continuation keeps the earliest `started_at`.
+- `tools/findings_digest.py`: closed-source primaries by provider and file, and an `OPEN (no ledger row)` list per domain.
+- `tools/plan_sweep.py`: a quiet record keeps notes that state a feed gap, a `webfetch-only` verdict shows in the slice header, and the press sweep covers up to seven days for any window.
+- `tools/claim_ledger.py`: one `rating` claim per entry (priority, Admiralty block or triage code, verification, techniques, event date), a run-record finding reaches shard s1 only, and an empty delta block says so.
+- `tools/verify_close.py`: an all-digit claim id loaded as a number is matched back to its scope id.
+- `tools/run_summary.py`: the state digest prints the PD-7 window (`gap_hours`, `window_hours`, `developing_window_hours`), a same-minute retry's own record is no anchor, `probe.quiet` advances the cursor, and the `--…-since` filters accept a timestamp.
+- `tools/check_run.py`: `--page-checks-since` accepts a timestamp, an audit's `budget_cut` explains an unconfirmed final CLEAN as a WARN, and `run-facts` compares an audit report's pasted facts line with disk.
+- `tools/run_record.py`: `verification render --budget-cut`, `keys` refuses a row with an empty or malformed extra key, and the truth-pass counts read all three file shapes.
+- `tools/publish_run.py`: push stages an untracked entry outside the day's folder that carries the run id, and a post-sync gate FAIL exits 1 with nothing pushed.
+- `tools/state_edit.py`: `promote --record` appends each promotion to the run record's `sources_changed[]`, which `publish_run.py close` passes.
+- `tools/revision_watch.py`: the render points at `--grep '<term>' cached <URL>` with the twin URL for a page read through a stand-in.
+- `prompts/cti-run.md`: guard 9, guard 10 and the Phase 0 failure rule, PD-8, PD-13 and the KEV-CONTRADICTED line, step 7's window, the press sweep and quiet-record lines, the entry path past midnight, the gate check names, the record-keys shape in block style, the incomplete-pass re-spawn, the confirmation hard rule, the push exit codes and the close-time promotions.
+- `prompts/quality-audit.md`: output and record types, the budget items (header, git fetch, shard arithmetic, `--budget-cut`), timestamp window bounds, the truth-file shape, plan_sweep before the joint spawn, COVERED-STALE as an update, the facts line's real contents and its new check, and the one warning an audit may carry.
+- `.claude/agents/cti-research.md` and `.claude/agents/cti-verification.md`: the texts above, verdict rows written to disk as each page finishes, the inlined depth standard and a transport ladder the verifier can follow.
+- `prompts/check-run-fixes.md`, `prompts/entry-template.md`, `docs/pipeline.md`, `docs/operating.md`: the evidence recipe through the digest, the routine-incident exception, the `budget_cut` key and the check names, and the window and effort text.
+- Tests: new cases in the suites of every tool above.
+
+### What stays
+
+The verifier's scope, roles, double-CLEAN gate and cap, the dedup rules, PD-7's formula, the source lifecycle and every role's reasoning effort are unchanged. No content was edited.
+
 ## 4.86 — 2026-12-06 (a cold review of v4.84 and v4.85, and scope passages that skip the page's metadata head)
 
 ### Why

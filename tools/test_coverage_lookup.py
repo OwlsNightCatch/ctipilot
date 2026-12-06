@@ -29,7 +29,8 @@ WINDOW_REC = {
 }
 STORE = [
     {"id": "2026-11-28/acme-gateway-rce", "kind": "vulnerability", "priority": "high",
-     "discovered_at": "2026-11-28T04:00:00Z", "cves": [{"id": "CVE-2026-11111"}],
+     "discovered_at": "2026-11-28T04:00:00Z",
+     "cves": [{"id": "CVE-2026-11111", "status": ["exploited", "cisa-kev"]}],
      "sources": [{"url": "https://www.acme.example/advisories/AS-1/"}]},
     {"id": "2026-09-01/old-widget-flaw", "kind": "vulnerability", "priority": "medium",
      "discovered_at": "2026-09-01T04:00:00Z", "cves": [{"id": "CVE-2026-22222"}],
@@ -57,6 +58,7 @@ def test_cve_in_window_prints_full_record():
     assert "IN-WINDOW 2026-11-28/acme-gateway-rce" in out, out
     assert "summary: Acme fixed a pre-auth RCE." in out, out
     assert "last development 2026-11-29T04:00:00Z" in out, out
+    assert "CVE-2026-11111 status in this entry: exploited, cisa-kev" in out, out
     assert "NO MATCH" not in out, out
 
 
@@ -93,8 +95,12 @@ def test_url_normalisation():
     for variant in ("http://acme.example/advisories/AS-1", "https://www.acme.example/advisories/AS-1/#fix",
                     "HTTPS://WWW.ACME.EXAMPLE/advisories/AS-1"):
         out = "\n".join(cl.check_url(idx, variant))
-        assert "IN-WINDOW 2026-11-28/acme-gateway-rce cites it" in out, (variant, out)
+        assert "IN-WINDOW 2026-11-28/acme-gateway-rce (" in out and "summary:" in out, (variant, out)
     assert "NO MATCH" in "\n".join(cl.check_url(idx, "https://acme.example/advisories/AS-2"))
+    printed = set()
+    cl.check_url(idx, "https://acme.example/advisories/AS-1", printed)
+    again = "\n".join(cl.check_url(idx, "https://acme.example/advisories/AS-1", printed))
+    assert "summary:" not in again and "2026-11-28/acme-gateway-rce" in again, again
 
 
 def test_alias_and_tombstone_resolve_to_the_canonical_key():

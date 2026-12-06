@@ -46,7 +46,7 @@ of those values is on disk. This tool computes them.
                             Phase 7: polls origin/main for the record and the
                             site for the run id (10 min), then amends
                             publish_status / publish_checked_at / publish_note.
-  verification render <run-id> [--waived TEXT]
+  verification render <run-id> [--waived TEXT] [--budget-cut TEXT]
                             renders every iter<N>.record.json into the run
                             record: verification_iterations,
                             verification_residual_count and `verification:`.
@@ -363,7 +363,13 @@ def truth_pass_counts(run_id: str) -> tuple[dict, dict]:
             doc = load_yaml(f)
         except Exception:  # noqa: BLE001
             continue
-        for e in (doc or {}).get("entries") or []:
+        # v4.87: a list of rows, {entries: [rows]} or {entries: {id: row}}
+        # (a list-shaped file crashed facts, fill and the gate's run-facts).
+        rows = doc.get("entries") if isinstance(doc, dict) else doc
+        if isinstance(rows, dict):
+            rows = [{"entry": k, **v} if isinstance(v, dict) else {"entry": k, "verdict": v}
+                    for k, v in rows.items()]
+        for e in rows if isinstance(rows, list) else []:
             if not isinstance(e, dict):
                 continue
             v = str(e.get("verdict") or "unknown")
@@ -723,6 +729,13 @@ def cmd_keys(args) -> int:
             missing = [k for k in need if not isinstance(row, dict) or k not in row]
             if missing:
                 problems.append(f"{key}[{i}] lacks {', '.join(missing)}")
+            # v4.87: an unquoted comma inside a flow map ({id: x, change: a, b})
+            # splits the value and leaves its tail behind as a junk key.
+            extra = [k for k, v in (row.items() if isinstance(row, dict) else ())
+                     if k not in need and (v is None or not re.fullmatch(r"[A-Za-z_]+", str(k)))]
+            if extra:
+                problems.append(f"{key}[{i}] carries {', '.join(repr(k) for k in extra)}, no key of this "
+                                "list: a value cut at an unquoted comma? Write block style or quote the value")
     known = _source_ids()
     for i, row in enumerate(values.get("fetch_failures") or []):
         if not isinstance(row, dict):
@@ -1078,6 +1091,10 @@ def cmd_render(args) -> int:
     if args.waived is not None:
         keep["confirmation_waived"] = args.waived or None
     keep.setdefault("confirmation_waived", None)
+    if getattr(args, "budget_cut", None) is not None:
+        # v4.87: an audit's spent spawn budget ends its loop (quality-audit.md
+        # § Budget, item 4), recorded here instead of typed into the block.
+        keep["budget_cut"] = args.budget_cut or None
     iters = []
     for r in recs:
         it = {k: r.get(k) for k in ("n", "role", "model", "model_id", "subagent_type", "shards",
@@ -1217,6 +1234,9 @@ def main(argv=None) -> int:
     p = vs.add_parser("render")
     p.add_argument("run_id")
     p.add_argument("--waived", help="set verification.confirmation_waived (empty string clears)")
+    p.add_argument("--budget-cut", dest="budget_cut",
+                   help="set verification.budget_cut: an audit's spent spawn budget ended the loop "
+                        "(empty string clears)")
     args = ap.parse_args(argv)
     if args.cmd == "verification":
         return cmd_ingest(args) if args.vcmd == "ingest" else cmd_render(args)

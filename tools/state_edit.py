@@ -191,12 +191,15 @@ def cmd_promote(args) -> int:
         print("promote: no candidate is due")
         return 0
     by_id = {s.get("id"): s for s in data["sources"]}
-    done = []
+    done, changes = [], []
     for d in due:
         rec = by_id.get(d["id"])
         if not rec or rec.get("status") != "candidate":
             continue
         done.append(f"{d['id']} ({d['contributing_runs']} runs)")
+        changes.append({"id": d["id"], "change": (
+            f"promoted candidate to active at close: cited by published entries from "
+            f"{d['contributing_runs']} distinct runs")})
         if args.dry_run:
             continue
         rec["status"] = "active"
@@ -207,9 +210,25 @@ def cmd_promote(args) -> int:
     if done and not args.dry_run:
         data["last_updated"] = _today()
         dump(SOURCES, data, style)
+        if args.record:
+            _record_changes(args.run_id, changes)
     print(("promote (dry run): would promote " if args.dry_run else "promote: promoted ")
           + (", ".join(done) or "nothing"))
     return 0
+
+
+def _record_changes(run_id: str, changes: list[dict]) -> None:
+    """v4.87: `publish_run close` promotes after the fire wrote its record
+    keys, so the promotion goes into `sources_changed[]` here, appended once."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import run_record  # noqa: PLC0415
+    if not run_record.record_path(run_id).is_file():
+        return
+    have = list(run_record.load_record(run_id).get("sources_changed") or [])
+    seen = {(c.get("id"), "promoted" in str(c.get("change") or "")) for c in have if isinstance(c, dict)}
+    new = [c for c in changes if (c["id"], True) not in seen]
+    if new:
+        run_record.set_keys(run_id, {"sources_changed": have + new})
 
 
 REQUIRED = ("id", "publisher", "url", "category", "status", "tier", "fetch_method", "reliability")
@@ -298,6 +317,8 @@ def main(argv=None) -> int:
     p.add_argument("--run-id", required=True)
     p.add_argument("--after", type=int, default=3, help="contributing runs that earn promotion")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--record", action="store_true",
+                   help="also append each promotion to the run record's sources_changed[]")
     sub.add_parser("check")
     args = ap.parse_args(argv)
     return {"cve": cmd_cve, "cve-remove": cmd_cve_remove, "source": cmd_source,

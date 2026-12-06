@@ -105,6 +105,32 @@ def check(work: Path, tag: str) -> tuple[list[str], dict]:
     items = [f for f in items if isinstance(f, dict)]
     notes = notes if isinstance(notes, dict) else {}
 
+    # An unquoted all-digit id (one in about a hundred) loads as a YAML int,
+    # and one with a leading zero as an octal: map each loaded form back to
+    # the scope id it was written as (v4.87).
+    loaded_as: dict[str, str] = {}
+    for c in scope_ids:
+        if c.isdigit():
+            forms = {str(int(c)), str(float(c)), f"{float(c):g}"}
+            if c.startswith("0") and set(c) <= set("01234567"):
+                forms.add(str(int(c, 8)))
+            for form in forms:
+                loaded_as.setdefault(form, c)
+
+    def _norm(value) -> str:
+        v = str(value if value is not None else "").strip()
+        return loaded_as.get(v, v)
+
+    for r in rows:
+        if r.get("claim_id") is not None:
+            r["claim_id"] = _norm(r.get("claim_id"))
+    for f in items:
+        if isinstance(f.get("claim_id"), list):
+            f["claim_id"] = [_norm(x) for x in f["claim_id"]]
+        elif f.get("claim_id") is not None:
+            f["claim_id"] = _norm(f["claim_id"]) if not isinstance(f["claim_id"], str) else \
+                ", ".join(_norm(x) for x in re.split(r"[\s,]+", f["claim_id"]) if x)
+
     verdict_of: dict[str, str] = {}
     for r in rows:
         cid = str(r.get("claim_id") or "").strip()

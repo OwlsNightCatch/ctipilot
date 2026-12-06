@@ -599,8 +599,8 @@ def test_post_fix_shard_briefs_carry_their_own_deltas():
         assert "1. F8 2026-12-03/a: range wrong on a | applied: range restated" in s1, s1
         assert "score wrong on b" not in s1 and "range wrong on a" not in s2, s2
         assert "3. F9 2026-12-03/b: score wrong on b | declined: the page states 8.1" in s2, s2
-        # a finding on the run record goes to every shard
-        assert "note on the record | no decision recorded" in s1 and "note on the record" in s2
+        # a finding on the run record goes to s1, the shard that owns the record (v4.87)
+        assert "note on the record | no decision recorded" in s1 and "note on the record" not in s2
         # a single brief beside a sharded pass is flagged, never spawned
         (work / "spawn.verify.iter3.md").write_text("main agent's own brief\n", encoding="utf-8")
         got = cl.write_briefs(run, 3, "confirmation", work, parts, root)
@@ -652,6 +652,26 @@ def test_notes_file_fills_every_brief_and_findings_print_numbered():
         assert "verification.iter1.s2.md: CLEAN" in out and "**Model:** Sonnet" in out, out
         assert "1. F8 version 2026-12-03/a" in out and "   summary: range wrong on a" in out, out
         assert "   url_or_quote: 1.2 to 1.4" in out, out
+
+
+def test_a_rating_fix_changes_the_rating_claim():
+    e = {"id": "2026-12-06/x", "title": "T", "priority": "high", "verification": "multi-source",
+         "classification": {"reliability": "B", "credibility": 2}, "techniques": ["T1190"]}
+    before = [c for c in cl._field_claims(e, None) if c["surface"] == "rating"]
+    after = [c for c in cl._field_claims({**e, "priority": "medium"}, None) if c["surface"] == "rating"]
+    assert len(before) == 1 and len(after) == 1 and before[0]["claim_id"] != after[0]["claim_id"], (before, after)
+    # an update record naming no rating field adds no rating claim
+    assert not [c for c in cl._field_claims(e, {"summary"}) if c["surface"] == "rating"]
+    assert [c for c in cl._field_claims(e, {"classification"}) if c["surface"] == "rating"]
+
+
+def test_a_run_record_delta_goes_to_the_shard_that_owns_the_record():
+    prior = [{"_n": 1, "code": "F4", "entry": "2026-12-06/a", "summary": "wrong date"},
+             {"_n": 2, "code": "F9", "item": "run record notes", "summary": "count drift"}]
+    uni = {"2026-12-06/a", "2026-12-06/b"}
+    s1 = cl.delta_lines(prior, {"2026-12-06/a"}, uni, True)
+    s2 = cl.delta_lines(prior, {"2026-12-06/b"}, uni, False)
+    assert len(s1) == 2 and s2 == [], (s1, s2)
 
 
 def main() -> int:

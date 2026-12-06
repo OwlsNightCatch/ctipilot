@@ -24,7 +24,9 @@ close to <name>.progress and prints the compact return, which the agent
 returns verbatim. `--check` prints the same result and writes nothing.
 
 The gate trusts every URL the fire's body cache holds, so url-liveness rows
-are needed only for pages read through `WebFetch`, which this tool lists.
+are needed only for cited pages with no cached body (a `WebFetch` read, or a
+structured recipe that caches none). The return block's `Liveness:` line lists
+each such source or quoted page that has no row yet.
 
 Why: on the 2026-12-02 20:49Z fire each research agent closed in 3 to 5 calls
 at 140K to 223K context (a hand-written quote-check script, liveness appends
@@ -57,7 +59,9 @@ def _skeleton(text: str) -> str:
     return check_run._quote_skeleton(text)
 
 
-_MODES = {"html": "html", "url": "html", "extract": "extract", "jina": "extract", "pdf": "pdf"}
+# The cache file's mode goes to the gate's reader as is: `url` may hold the
+# reader's markdown and `jina` its header, which `_page_text` handles.
+_MODES = {"html": "html", "url": "url", "extract": "extract", "jina": "jina", "pdf": "pdf"}
 
 
 def _bodies(work: Path, url: str) -> list[str]:
@@ -168,8 +172,21 @@ def check(work: Path, name: str) -> tuple[list[str], dict]:
         else:
             short = " ".join(text.split())
             problems.append(f"{where}: not on the cached page {url}: \"{short[:140]}\"")
+    # A cited page with no cached body and no liveness row (a WebFetch read
+    # that no claim quotes, or a recipe that leaves no body) is one the gate
+    # re-fetches live and may fail: list it for a liveness row.
+    live = set()
+    ledger_tsv = work / "url-liveness.tsv"
+    if ledger_tsv.is_file():
+        live = {ln.split("\t", 1)[0].strip() for ln in ledger_tsv.read_text(encoding="utf-8").splitlines() if ln.strip()}
+    for it in items:
+        for src in it.get("sources") or []:
+            url = str(src.get("url") or "") if isinstance(src, dict) else str(src or "")
+            if url.startswith("http") and url not in live and url not in by_hand and not _bodies(work, url):
+                by_hand.append(url)
     return problems, {"doc": doc, "items": items, "ledger": ledger, "slice_ids": slice_ids,
-                      "found": found, "by_hand": sorted(set(by_hand))}
+                      "found": found, "by_hand": sorted(set(by_hand)),
+                      "no_row": sorted({u for u in by_hand if u.startswith("http") and u not in live})}
 
 
 def _stamp_yaml(path: Path, fields: dict[str, str]) -> None:
@@ -224,6 +241,9 @@ def report(run_id: str, name: str, d: dict, started: str, ended: str) -> list[st
     out.append(f"**Quotes:** {d['found']} on cached pages"
                + (f", {len(d['by_hand'])} page(s) with no cached body checked by hand: {', '.join(d['by_hand'][:6])}"
                   + (" …" if len(d["by_hand"]) > 6 else "") if d["by_hand"] else ""))
+    if d.get("no_row"):
+        out.append(f"**Liveness:** {len(d['no_row'])} cited page(s) with no cached body and no url-liveness.tsv row: "
+                   + ", ".join(d["no_row"][:6]) + (" …" if len(d["no_row"]) > 6 else ""))
     return out
 
 
@@ -245,7 +265,15 @@ def main(argv=None) -> int:
             print(f"  - {p}")
         return 1
     sp = work / f"{args.name}.started_at"
-    started = sp.read_text(encoding="utf-8").strip() if sp.is_file() else str(d["doc"].get("started_at") or "unknown")
+    stamps = sp.read_text(encoding="utf-8").split() if sp.is_file() else []
+    # A continuation re-stamps <name>.started_at, while the findings file keeps
+    # the first spawn's start from its first close: the earliest one stands.
+    prior = d["doc"].get("started_at") if d["doc"].get("ended_at") else None  # stamped by a close
+    if hasattr(prior, "strftime"):
+        prior = prior.strftime("%Y-%m-%dT%H:%M:%SZ")
+    stamps += [str(prior)] if prior else []
+    stamps = [x for x in stamps if re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", x)]
+    started = min(stamps) if stamps else "unknown"
     ended = _now()
     if not args.check:
         (work / f"{args.name}.ended_at").write_text(ended + "\n", encoding="utf-8")

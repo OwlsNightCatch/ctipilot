@@ -617,7 +617,11 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     marked = ps.render_press(doc)
     assert "Roche offenbar von Cyberattacke getroffen" in marked and \
         "[covered? roche → 2026-12-03/roche-intrusion]" in marked, marked
-    assert ps.press_sweep("2026-11-29T1307Z-intel", now, 170, region="switzerland", search=search) == {}
+    # v4.87: an intel fire catching up after a long gap gets the sweep too, over up to seven days
+    calls.clear()
+    assert ps.press_sweep("2026-11-29T1307Z-intel", now, 170, region="switzerland", search=search,
+                          resolve=resolve) != {}
+    assert calls and all(c[1] == 7 for c in calls), calls
     # v4.82: an audit gets the sweep over up to seven days, without what the
     # intel fires of its window listed
     audit_calls = []
@@ -743,6 +747,16 @@ def test_general_press_decides_quiet_without_bare_attack_words():
     assert out["state"] == "new" and out["items"][0]["link"] == "https://p.example/c", out
     assert ps._PRESS_TITLE_RE.search("Angriff auf IT-Systeme der Stadtverwaltung")
     assert not ps._PRESS_TITLE_RE.search("Nach Angriff in Kiew: Botschafter einbestellt")
+
+
+def test_a_quiet_essential_record_shows_notes_only_on_a_feed_gap():
+    quiet = {"state": "quiet", "note": "feed read, nothing in-window"}
+    plain = ps.render_slice("S3", [{"id": "a", "tier": "essential", "probe": quiet,
+                                    "notes_tail": "2026-11-20: feed reads cleanly"}], 24)
+    assert "notes …" not in plain, plain
+    gap = ps.render_slice("S3", [{"id": "b", "tier": "essential", "probe": quiet,
+                                  "notes_tail": "the labs RSS feed does not carry the FAQ pages"}], 24)
+    assert "notes …" in gap and "does not carry" in gap, gap
 
 
 if __name__ == "__main__":

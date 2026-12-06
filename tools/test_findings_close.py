@@ -91,7 +91,9 @@ def test_a_complete_sweep_is_stamped_and_returns_the_block():
     assert lines[1].startswith("**Timestamps:** started_at=2026-12-03T04:00:05Z · ended_at="), lines
     assert "**Findings:** 1 items written to work/2026-12-03T0355Z-intel/findings.S2.yaml" in lines, lines
     assert "**Source ledger:** 2 of 2 slice records attempted" in lines, lines
-    assert lines[-1].startswith("**Quotes:** 3 on cached pages, 1 page(s) with no cached body") and WF_PAGE in lines[-1]
+    assert lines[-2].startswith("**Quotes:** 3 on cached pages, 1 page(s) with no cached body") and WF_PAGE in lines[-2]
+    assert lines[-1].startswith("**Liveness:** 1 cited page(s) with no cached body and no url-liveness.tsv row") \
+        and WF_PAGE in lines[-1], lines
     after = (work / "findings.S2.yaml").read_text(encoding="utf-8")
     assert "started_at: 2026-12-03T04:00:05Z" in after and "\nended_at: " in after and "\nduration_seconds: " in after
     assert after.count("started_at:") == 1
@@ -99,6 +101,23 @@ def test_a_complete_sweep_is_stamped_and_returns_the_block():
     strip = lambda t: [ln for ln in t.splitlines() if not ln.startswith(("started_at:", "ended_at:", "duration_seconds:"))]
     assert strip(after) == strip(before)
     assert (work / "S2.ended_at").is_file() and " close 1 items" in (work / "S2.progress").read_text()
+
+
+def test_a_source_only_page_needs_a_liveness_row_and_a_url_mode_reader_body_is_read():
+    src = "https://news.example/story"
+    reader = ("<!-- %s -->\nTitle: Story\nURL Source: %s\nMarkdown Content:\n"
+              "The vendor is aware of limited, targeted exploitation of CVE-2026-1111.\n" % (PAGE, PAGE))
+    work = _work("limited, targeted exploitation of CVE-2026-1111",
+                 findings=(FINDINGS % (PAGE, PAGE, PAGE, WF_PAGE, "limited, targeted exploitation", PAGE)).replace(
+                     "role: primary }", "role: primary }\n      - { url: \"%s\", publisher: News, date: \"2026-12-03\", role: corroborating }" % src))
+    for f in (work / "quote-bodies").iterdir():
+        f.unlink()
+    (work / "quote-bodies" / fetch_source.body_cache_path(PAGE, "url", RUN).name).write_text(reader, encoding="utf-8")
+    problems, d = fc.check(work, "S2")
+    assert d["found"] >= 2, (problems, d)
+    assert d["no_row"] == sorted([src, WF_PAGE]), d["no_row"]
+    (work / "url-liveness.tsv").write_text(f"{src}\t200\t2026-12-03T05:00:00Z\n{WF_PAGE}\t200\t2026-12-03T05:00:00Z\n")
+    assert fc.check(work, "S2")[1]["no_row"] == []
 
 
 def test_a_changed_word_or_a_missing_ledger_row_writes_nothing():
@@ -120,6 +139,14 @@ def test_an_audit_resweep_answers_for_the_slices_its_brief_names():
     with contextlib.redirect_stdout(buf):
         rc = fc.main([RUN, "G2", "--check"])
     assert rc == 1 and "no row for slice record ico-uk" in buf.getvalue(), buf.getvalue()
+
+
+def test_a_continuation_keeps_the_first_spawns_start():
+    work = _work("limited, targeted exploitation of CVE-2026-1111")
+    assert _run()[0] == 0
+    (work / "S2.started_at").write_text("2026-12-03T06:30:00Z\n", encoding="utf-8")  # the continuation's stamp
+    rc, out = _run()
+    assert rc == 0 and "started_at=2026-12-03T04:00:05Z" in out, out
 
 
 def test_check_mode_writes_nothing():

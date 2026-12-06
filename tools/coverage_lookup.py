@@ -563,8 +563,22 @@ def check_cve(idx: Index, cve: str, printed: set | None = None) -> list:
     cve = cve.upper()
     out = [f"{cve}:"]
     hits = [r for r in idx.window.values() if cve in [c.upper() for c in r.get("cves") or []]]
+    by_id = {e["id"]: e for e in idx.entries}
+
+    def status(e: dict | None) -> str:
+        # v4.87: the entry's own cves[].status for this CVE, which a KEV
+        # disposition turns on (PD-13), printed beside the record.
+        for c in (e or {}).get("cves") or []:
+            if isinstance(c, dict) and str(c.get("id", "")).upper() == cve:
+                st = c.get("status")
+                st = ", ".join(str(x) for x in st) if isinstance(st, list) else str(st or "none")
+                return f"    {cve} status in this entry: {st}"
+        return ""
+
     for r in hits:
         out += _full_record(r, printed)
+        if status(by_id.get(r["id"])):
+            out.append(status(by_id.get(r["id"])))
     store = [e for e in idx.entries if e["id"] not in idx.window and cve in
              [str(c.get("id", "")).upper() for c in e.get("cves") or [] if isinstance(c, dict)]]
     cutoff = _window_cutoff(idx)
@@ -574,6 +588,8 @@ def check_cve(idx: Index, cve: str, printed: set | None = None) -> list:
                else "written after this fire's index was built")
         out.append(f"  STORE {e['id']} ({e.get('kind')}/{e.get('priority')}, last activity "
                    f"{act}, {why}) — an update record on it, not a new entry")
+        if status(e):
+            out.append(status(e))
     # An entry that names the CVE in its text without listing it in cves[]
     # (a related or chained bug) is the likeliest home for a later story on it.
     listed = {r.get("id") for r in hits} | {e["id"] for e in store}
@@ -597,15 +613,19 @@ def check_cve(idx: Index, cve: str, printed: set | None = None) -> list:
     return out
 
 
-def check_url(idx: Index, url: str) -> list:
+def check_url(idx: Index, url: str, printed: set | None = None) -> list:
+    """The entries citing a URL: an in-window one's full record (a pointer
+    once the call printed it), an older one as a line."""
     key = _norm_url(url)
     out = [f"{url}:"]
     for e in idx.entries:
         cited = [s.get("url") for s in e.get("sources") or [] if isinstance(s, dict)]
         if any(_norm_url(u) == key for u in cited if u):
-            tag = "IN-WINDOW" if e["id"] in idx.window else "STORE"
-            out.append(f"  {tag} {e['id']} cites it ({e.get('kind')}/{e.get('priority')}, "
-                       f"last activity {cm.entry_activity_ts(e)})")
+            if e["id"] in idx.window:
+                out += _full_record(idx.window[e["id"]], printed)
+            else:
+                out.append(f"  STORE {e['id']} cites it ({e.get('kind')}/{e.get('priority')}, "
+                           f"last activity {cm.entry_activity_ts(e)})")
     if len(out) == 1:
         out.append("  NO MATCH (no entry cites this URL)")
     return out
@@ -684,7 +704,7 @@ def cmd_check(args) -> int:
         if CVE_RE.match(item):
             lines = check_cve(idx, item, printed)
         elif re.match(r"^https?://", item, re.I):
-            lines = check_url(idx, item)
+            lines = check_url(idx, item, printed)
         else:
             lines = check_name(idx, item, printed=printed)
         print("\n".join(lines + drop_matches(item, drops)))
