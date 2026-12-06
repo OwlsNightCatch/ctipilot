@@ -5077,7 +5077,7 @@ def render_entry_rail(
         for r in entry.get("regions") or []
     )))
     group("Sectors", chips("".join(
-        f'<span class="echip echip--muted">{_escape(str(sc))}</span>'
+        f'<a class="echip" href="{prefix}sectors/{_escape(str(sc))}/">{_escape(str(sc))}</a>'
         for sc in entry.get("sectors") or []
     )))
 
@@ -10443,13 +10443,15 @@ def _source_prefix_index(sources_raw: dict[str, Any]) -> list[tuple[str, str, st
 
 def _resolve_source_id(prefixes: list[tuple[str, str, str]],
                        host: str, prefix: str) -> str | None:
+    """The source a cited URL belongs to: the longest source URL prefix it
+    starts with, else a source on its host (a subdomain counts, and on a
+    shared host such as github.com only the same account does, see
+    content_model.cites_source)."""
     for pfx, _h, sid in prefixes:
         if pfx and prefix.startswith(pfx):
             return sid
-    for _p, h, sid in prefixes:
-        if not h:
-            continue
-        if host == h or host.endswith("." + h):
+    for pfx, h, sid in prefixes:
+        if h and content_model.cites_source(prefix or host, pfx or h):
             return sid
     return None
 

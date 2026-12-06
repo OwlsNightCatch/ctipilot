@@ -1392,6 +1392,13 @@ src = annotate_sources(SOURCES_RAW, ALL_ENTRIES)["sources"][0]
 assert_true("source appearances carry dates", "2026-07-03" in src["appearances"])
 assert_true("source entry_refs carry entry ids",
             any(r["id"] == E_CRIT["id"] for r in src["entry_refs"]))
+_gh_prefixes = build._source_prefix_index({"sources": [
+    {"id": "gh-research", "url": "https://github.com/acme/research/tree/main/reports"}]})
+assert_true("a shared host falls back only on the same owner",
+            build._resolve_source_id(_gh_prefixes, "github.com", "github.com/acme/other/")
+            == "gh-research")
+assert_true("another owner's repository on a shared host is no citation of the source",
+            build._resolve_source_id(_gh_prefixes, "github.com", "github.com/php/php-src/") is None)
 
 
 # ---------------------------------------------------------------------

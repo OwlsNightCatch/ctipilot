@@ -220,6 +220,48 @@ CVE_ID_RE = re.compile(r"^CVE-\d{4}-\d{4,7}$")
 # MITRE ATT&CK technique id (entry `techniques[]`) — T#### or T####.###
 TECHNIQUE_ID_RE = re.compile(r"^T\d{4}(\.\d{3})?$")
 
+# Hosts that serve many unrelated publishers under one domain. A cited URL on
+# one of them belongs to a source only when its first path segment (the
+# account, owner or channel) is the source's own: a PoC repository on
+# github.com is no citation of whichever research repository the catalogue
+# tracks there. The site's per-source citation counts and run_summary's
+# candidate promotion both match through `cites_source`.
+SHARED_HOSTS = frozenset({
+    "github.com", "gitlab.com", "bitbucket.org", "codeberg.org",
+    "gist.github.com", "raw.githubusercontent.com", "huggingface.co",
+    "medium.com", "substack.com", "x.com", "twitter.com", "linkedin.com",
+    "youtube.com", "reddit.com", "t.me", "bsky.app", "mastodon.social",
+    "infosec.exchange", "docs.google.com", "drive.google.com",
+    "sites.google.com", "news.google.com", "web.archive.org", "archive.org",
+    "pastebin.com", "npmjs.com", "pypi.org",
+})
+# raw.githubusercontent.com/<owner>/... and github.com/<owner>/... name the
+# same account.
+_SHARED_HOST_FAMILY = {"raw.githubusercontent.com": "github.com",
+                       "gist.github.com": "github.com"}
+
+
+def url_host_owner(url: str) -> tuple[str, str]:
+    """(host without `www.`, lowercased first path segment) of a URL."""
+    rest = (url or "").split("//", 1)[-1]
+    host, _, path = rest.partition("/")
+    host = host.split("@")[-1].split(":", 1)[0].lower().removeprefix("www.")
+    owner = path.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0].lower()
+    return host, owner
+
+
+def cites_source(link_url: str, source_url: str) -> bool:
+    """Whether a cited URL falls under a source's host: the same host or a
+    subdomain of it, and on a shared host the same account as well."""
+    lh, lo = url_host_owner(link_url)
+    sh, so = url_host_owner(source_url)
+    if not lh or not sh:
+        return False
+    if sh in SHARED_HOSTS or lh in SHARED_HOSTS:
+        return (_SHARED_HOST_FAMILY.get(lh, lh) == _SHARED_HOST_FAMILY.get(sh, sh)
+                and bool(lo) and lo == so)
+    return lh == sh or lh.endswith("." + sh)
+
 
 def slugify(text: str) -> str:
     text = text.lower()

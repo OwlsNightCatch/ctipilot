@@ -93,27 +93,27 @@ def _promotion_due(srcs: list, promote_after: int) -> list:
     counting — the 2026-07-26 audit found 11 candidates long past the bar,
     one of them cited by 11 distinct runs. A contributing run is a distinct
     `run_id` among the published entries whose frontmatter `sources[]` cites
-    the candidate's host (or a subdomain of it).
+    the candidate's host (or a subdomain of it, and on a shared host such as
+    github.com only the candidate's own account: content_model.cites_source).
     """
-    cand_hosts: dict[str, str] = {}
+    cand_urls: dict[str, str] = {}
     for s in srcs:
         if s.get("status") != "candidate" or not s.get("id"):
             continue
-        host = _host(s.get("url") or "") or _host(s.get("rss_url") or "")
-        if host:
-            cand_hosts[s["id"]] = host
-    if not cand_hosts:
+        url = s.get("url") if _host(s.get("url") or "") else s.get("rss_url")
+        if _host(url or ""):
+            cand_urls[s["id"]] = url
+    if not cand_urls:
         return []
-    runs_by_cand: dict[str, set] = {cid: set() for cid in cand_hosts}
+    runs_by_cand: dict[str, set] = {cid: set() for cid in cand_urls}
     for e in cm.collect_entries():
         rid = e.get("run_id")
         if not rid:
             continue
-        hosts = {_host(rec.get("url") or "")
-                 for rec in (e.get("sources") or []) if isinstance(rec, dict)}
-        hosts.discard("")
-        for cid, chost in cand_hosts.items():
-            if any(h == chost or h.endswith("." + chost) for h in hosts):
+        urls = [rec.get("url") or "" for rec in (e.get("sources") or [])
+                if isinstance(rec, dict) and rec.get("url")]
+        for cid, curl in cand_urls.items():
+            if any(cm.cites_source(u, curl) for u in urls):
                 runs_by_cand[cid].add(rid)
     return [
         {"id": cid, "contributing_runs": len(rids), "last_run_id": max(rids)}

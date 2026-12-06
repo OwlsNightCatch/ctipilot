@@ -31,6 +31,34 @@ def test_the_unregistered_sentinel_is_never_an_id_to_fix():
     assert got == ["baselland-ch"], got
 
 
+def test_a_shared_host_counts_only_the_candidates_own_account():
+    # 2026-10-11 and 2026-11-20: two github.com candidates were promoted on
+    # citations of unrelated repositories (one and two own-account runs).
+    cm = rs.cm
+    assert cm.cites_source("https://github.com/acme/tool/security/advisories/GHSA-x",
+                           "https://github.com/acme/tool/security/advisories")
+    assert cm.cites_source("https://raw.githubusercontent.com/Acme/notes/main/a.txt",
+                           "https://github.com/acme/notes")
+    assert not cm.cites_source("https://github.com/php/php-src/commit/abc",
+                               "https://github.com/acme/notes")
+    assert cm.cites_source("https://blog.vendor.example/post", "https://vendor.example/")
+    assert not cm.cites_source("https://othervendor.example/post", "https://vendor.example/")
+    entries = [
+        {"run_id": f"2026-11-0{i}T0355Z-intel",
+         "sources": [{"url": f"https://github.com/someone{i}/poc/blob/main/x.py"}]}
+        for i in range(1, 5)
+    ] + [{"run_id": "2026-11-09T0355Z-intel",
+          "sources": [{"url": "https://github.com/acme/notes/blob/main/n.txt"}]}]
+    real = cm.collect_entries
+    cm.collect_entries = lambda: entries
+    try:
+        due = rs._promotion_due(
+            [{"id": "acme-notes", "status": "candidate", "url": "https://github.com/acme/notes"}], 3)
+    finally:
+        cm.collect_entries = real
+    assert due == [], due
+
+
 def test_outcome_labels():
     assert rs.verification_outcome(_run("2026-12-01T0355Z-intel", "NNCC")) is None
     assert rs.verification_outcome({"run_id": "x"}) is None
