@@ -7723,7 +7723,11 @@ def render_ops_page(
             days_since_last = -1
 
     durations = [r.get("duration_seconds") or 0 for r in runs_desc if r.get("duration_seconds")]
-    avg_duration = sum(durations) / len(durations) if durations else 0
+    # The median, not the mean: early audit records carry multi-day wall-clock
+    # from resumed sessions (2026-10-11: 198 h) and run records are immutable.
+    _sd = sorted(durations)
+    median_duration = (_sd[len(_sd) // 2] if len(_sd) % 2
+                       else (_sd[len(_sd) // 2 - 1] + _sd[len(_sd) // 2]) / 2) if _sd else 0
     items_published = [r.get("entries_published") or 0 for r in runs_desc if r.get("entries_published") is not None]
     avg_items = sum(items_published) / len(items_published) if items_published else 0
     total_items = sum(items_published)
@@ -7979,8 +7983,8 @@ def render_ops_page(
                                               width=140, height=28,
                                               color="var(--accent)", track="var(--bg)",
                                               label="Runs per day (chronological)"))
-        + _ops_kpi_tile("Avg duration",
-                        _ops_format_duration(avg_duration),
+        + _ops_kpi_tile("Median duration",
+                        _ops_format_duration(median_duration),
                         sub=f"min {_ops_format_duration(min(durations) if durations else 0)} · "
                             f"max {_ops_format_duration(max(durations) if durations else 0)}",
                         chart=_ops_svg_sparkline(duration_series, width=140, height=28,
@@ -9035,7 +9039,7 @@ def _ops_render_subagent_card(key: str, data: dict[str, Any], palette: dict[str,
             f'<div class="ops-sa-card__head"><strong>{_escape(key)}</strong>'
             ' <span class="ops-pill ops-pill--crit">stalled</span></div>'
             f'<p class="muted mono">{_escape(model_name)}</p>'
-            '<p class="muted">Past the 30-min wall-clock cap; abandoned.</p>'
+            '<p class="muted">Did not return (stalled with no write for 60 min, or cut off); the run went on without it.</p>'
             '</div>'
         )
 
@@ -9080,11 +9084,11 @@ def _ops_render_subagent_card(key: str, data: dict[str, Any], palette: dict[str,
         f'<dd><span class="mono">{items}</span></dd>'
     )
 
-    # 2. Duration — wall-clock against the 30-min cap. Raw seconds in tooltip.
+    # 2. Duration: wall-clock, raw seconds in the tooltip (no time cap since 2026-09-29).
     if dur_str:
         duration_line = (
             '<dt>Duration</dt>'
-            f'<dd><span class="mono" title="{dur_raw} s wall-clock; sub-agent cap is 30 min">{_escape(dur_str)}</span></dd>'
+            f'<dd><span class="mono" title="{dur_raw} s wall-clock">{_escape(dur_str)}</span></dd>'
         )
     else:
         duration_line = '<dt>Duration</dt><dd class="muted">not reported</dd>'
@@ -13380,7 +13384,7 @@ def main() -> int:
         ]
         n_b = len(ordered)
         where = {"tags": f"tagged {value}", "regions": f"covering the {value} region",
-                 "sectors": f"about the {value} sector"}[facet]
+                 "sectors": "about the " + (value.replace("-", " ") if value.endswith("sector") else f"{value} sector")}[facet]
         return render_index_page(
             title=f"{facet[:-1].capitalize()}: {value}",
             intro=f"{n_b} entr{'y' if n_b == 1 else 'ies'} {where}, latest activity first.",
