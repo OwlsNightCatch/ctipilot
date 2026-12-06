@@ -2477,6 +2477,7 @@ assert_in("feed counts link down to the action items", 'href="#action-items"><b 
 assert_in("the checklist copy button waits for the script", 'data-copy-actions hidden>Copy as checklist</button>', _land)
 assert_in("brief config carries the alarm window", '"alarm_days": 7', _land)
 assert_in("the landing reads the slim timeline payload", '"briefbook_url": "data/timeline.json"', _land)
+assert_in("the landing names its keyboard shortcuts", '<span class="feedhint-keys"> Keys: <kbd>j</kbd>', _land)
 _land_none = render_live_brief_page(
     [E_HIGH], [RUN], all_entries=[E_HIGH], all_runs=[RUN], ref_ts=REF_TS,
     entries_by_id={}, card_html_by_id={}, site_url="https://x.example/", cachebust="t",

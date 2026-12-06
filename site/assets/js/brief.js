@@ -22,7 +22,7 @@
  * window, makes each timeline row open its
  * permalink on click (text stays selectable; inner links keep working),
  * and offers a Summaries / Headlines density toggle, remembered per
- * browser.
+ * browser. The keys j / k move between findings and o opens one.
  *
  * Since your last visit: the browser remembers the brief's reference time
  * (localStorage only, nothing leaves the browser). When newer content has
@@ -535,6 +535,32 @@
         if (!sel.trim()) window.location.href = a.href;
       };
       if (ev.target.closest('.tl-sum')) pending = setTimeout(go, 280); else go();
+    });
+    // Keyboard: j / k move between findings, o opens the focused one (Enter
+    // on its title works too). Focus lands on the row's title link, so the
+    // row's own focus plate, the browser's focus ring and screen readers
+    // follow; typing in a field or the search modal is never intercepted.
+    document.addEventListener('keydown', function (ev) {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
+      if (ev.key !== 'j' && ev.key !== 'k' && ev.key !== 'o') return;
+      var tag = (ev.target.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ev.target.isContentEditable) return;
+      var rows = Array.prototype.slice.call(container.querySelectorAll('.tl-item'));
+      if (!rows.length) return;
+      var act = document.activeElement;
+      var cur = act && act.closest ? act.closest('.tl-item') : null;
+      var i = cur ? rows.indexOf(cur) : -1;
+      if (ev.key === 'o') {
+        var go = cur && cur.querySelector('.tl-title a');
+        if (go) { ev.preventDefault(); window.location.href = go.href; }
+        return;
+      }
+      var n = ev.key === 'j' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1);
+      var link = rows[n].querySelector('.tl-title a');
+      if (!link) return;
+      ev.preventDefault();
+      link.focus({ preventScroll: true });
+      rows[n].scrollIntoView({ block: 'nearest' });
     });
     container.addEventListener('auxclick', function (ev) {
       if (ev.button !== 1) return;

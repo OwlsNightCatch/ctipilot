@@ -4219,7 +4219,7 @@ def render_live_brief_page(
     {render_filter_toggle()}
   </div>
 </div>
-<p class="feedhint"><span class="feedhint-click">Click</span><span class="feedhint-tap">Tap</span> any finding to open its full analysis<span class="feedhint-more">: detection and triage guidance, ATT&amp;CK mapping, changelog and every source</span>.</p>
+<p class="feedhint"><span class="feedhint-click">Click</span><span class="feedhint-tap">Tap</span> any finding to open its full analysis<span class="feedhint-more">: detection and triage guidance, ATT&amp;CK mapping, changelog and every source</span>.<span class="feedhint-keys"> Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>o</kbd> opens, <kbd>/</kbd> searches.</span></p>
 {render_filter_bar(ops)}
 {data_island}
 <div id="brief-timeline" data-brief-timeline data-default-hours="{DEFAULT_WINDOW_HOURS}">
