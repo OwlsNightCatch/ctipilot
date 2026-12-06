@@ -1210,6 +1210,12 @@ is built entirely from `runs/**` frontmatter.
   triage agent reads them field by field): the notification-hook surface.
   The STIX property extension carries the same four lines on each report
   that has them.
+- **`/hunt/` + `data/hunts.json`** — the hunt backlog: every entry with a
+  Detection line whose last reader-facing change falls in the last 30
+  days, by priority then newest first, with its Detection and Triage
+  lines (Triage null where the entry has no honest discriminator), the
+  techniques it maps, its resolved product keys and its Navigator layer.
+  The detection engineer's queue, beside the responder's Action Items.
 - **The legacy flag**: an entry `state/legacy_review.json` lists as
   `pending` (v2-migrated, no audit has re-verified it) renders the
   verification label "not re-verified" on every card and a caveat on its

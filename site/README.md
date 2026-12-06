@@ -133,6 +133,7 @@ _site/
 │                                         #   attack-layer.json (Navigator layer, score = entry count)
 ├── attack/{index.html,layer-*.json}     # ATT&CK coverage matrix + entity overlap picker, and the
 │                                         #   brief's coverage as Navigator layers (7d, 30d, all)
+├── hunt/index.html                       # hunt backlog: Detection + Triage lines of the last 30 days, by priority
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
 ├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
@@ -174,6 +175,8 @@ _site/
     │                                     #   and every non-internal updates[].at) is in the last 7 days, with
     │                                     #   immediate_action, actions, CVEs, products and guidance (exposure,
     │                                     #   detection, triage, takeaway lines): the notification-hook surface
+    ├── hunts.json                        # the /hunt/ backlog: every entry with a Detection line changed in the
+    │                                     #   last 30 days, by priority (detection, triage, techniques, layer_url)
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +
     │                                     #   curated typed edges (with source entries) +
     │                                     #   derived co-occurrence/CVE/technique edges

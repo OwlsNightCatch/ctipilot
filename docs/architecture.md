@@ -802,7 +802,9 @@ entries, `data/briefbook.json` without the card HTML) when the reader changes th
   same without the card HTML, the landing page's client payload), `data/alerts.json` (last 7 days by
   activity moment of `critical`/`high` entries with headline, summary,
   `immediate_action`, entities, CVEs, `updated_at` + compact changelog —
-  the notification-hook surface), `data/search.json`,
+  the notification-hook surface), `data/hunts.json` (the `/hunt/`
+  backlog: the Detection and Triage lines of every entry changed in the
+  last 30 days, by priority), `data/search.json`,
   `data/site.json`.
 - STIX 2.1 bundle endpoints under `/stix/` (`site/stix_model.py`, a pure
   derived layer compiled on every build): `bundle.json` (full corpus),

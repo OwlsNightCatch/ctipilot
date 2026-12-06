@@ -1908,12 +1908,13 @@ def _subnav_html(pfx: str, active_page: str) -> str:
     about) right-aligned. Desktop-only — the mobile drawer carries the
     same links via `_more_menu_links(drawer=True)`. `active_page` marks
     the current surface ("entities" / "cves" / "attack" / "sources" /
-    "trends" / "ops" / "feeds" / "about" / "")."""
+    "hunt" / "trends" / "ops" / "feeds" / "about" / "")."""
     items = [
         ("entities", "entities/", "Entities"),
         ("graph", "graph/", "Graph"),
         ("cves", "cves/", "CVEs"),
         ("attack", "attack/", "ATT&amp;CK"),
+        ("hunt", "hunt/", "Hunt"),
         ("sources", "sources/", "Sources"),
         ("trends", "trends/", "Trends"),
         ("ops", "ops/", "Operations"),
@@ -1956,6 +1957,7 @@ def _more_menu_links(pfx: str, *, drawer: bool = False) -> str:
         (f"{pfx}graph/", "Graph", "threat graph"),
         (f"{pfx}cves/", "CVEs", "tracked"),
         (f"{pfx}attack/", "ATT&CK", "matrix"),
+        (f"{pfx}hunt/", "Hunt", "detections"),
         (f"{pfx}sources/", "Sources", "curated"),
         (f"{pfx}trends/", "Trends", "analysis"),
         (f"{pfx}ops/", "Operations", "runs"),
@@ -5571,6 +5573,71 @@ def _alert_guidance(e: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+HUNT_WINDOW_DAYS = 30
+
+HUNTS_COMMENT = (
+    "The hunt and detection backlog: every entry with a Detection line whose "
+    "last_changed_at falls in the last 30 days, sorted by priority "
+    "(critical, high, notable, routine), then most recently changed first. "
+    "detection and triage are the entry's labelled lines as Markdown, from "
+    "its main analysis (triage null where no honest benign-lookalike "
+    "discriminator exists, never empty). Schema: {id, permalink, "
+    "markdown_url, layer_url, priority, kind, headline, last_changed_at, "
+    "exploited, kev, techniques[], affected_products[], product_keys[], "
+    "detection, triage}. layer_url is the entry's ATT&CK Navigator layer, "
+    "null when it maps no technique. Page: hunt/. See docs/pipeline.md."
+)
+
+
+def build_hunts(
+    entries: list[dict[str, Any]],
+    *,
+    ref_ts: datetime,
+    site_url: str,
+) -> dict[str, Any]:
+    """data/hunts.json and the /hunt/ page: the Detection and Triage lines
+    of every entry changed in the last HUNT_WINDOW_DAYS days that carries a
+    Detection line. A detection engineer's work queue, the way § Action
+    Items is the responder's. product_keys come from the build's product
+    resolution (_ENTRY_PRODUCT_KEYS)."""
+    since = (ref_ts - timedelta(days=HUNT_WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    items: list[dict[str, Any]] = []
+    for e in entries:
+        lc = entry_last_changed_at(e)
+        if not lc or lc < since:
+            continue
+        ins = entry_insights(e)
+        if not ins["detection"]:
+            continue
+        permalink = site_url + entry_url_path(e)
+        tids = content_model.entry_technique_ids(e, ATTACK_TECHNIQUES)
+        items.append({
+            "id": e["id"],
+            "permalink": permalink,
+            "markdown_url": permalink + "index.md",
+            "layer_url": (permalink + "attack-layer.json") if tids and ATTACK_VERSION else None,
+            "priority": e.get("priority"),
+            "kind": e.get("kind"),
+            "headline": e.get("headline") or e.get("title") or "",
+            "last_changed_at": lc,
+            "exploited": _entry_exploited(e),
+            "kev": _entry_kev(e),
+            "techniques": tids,
+            "affected_products": [str(p) for p in (e.get("affected_products") or [])],
+            "product_keys": list(_ENTRY_PRODUCT_KEYS.get(str(e["id"]), [])),
+            "detection": ins["detection"],
+            "triage": ins["triage"] or None,
+        })
+    items.sort(key=lambda r: (r["last_changed_at"], r["id"]), reverse=True)
+    items.sort(key=lambda r: PRIORITY_RANK.get(str(r["priority"]), 9))
+    return {
+        "_comment": HUNTS_COMMENT,
+        "generated_at": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "window_days": HUNT_WINDOW_DAYS,
+        "items": items,
+    }
+
+
 ACTIONS_WINDOW_DAYS = 14
 
 ACTIONS_COMMENT = (
@@ -6440,6 +6507,82 @@ def _count_words(n: int, noun: str, *, bare: bool = False) -> str:
     word = _NUM_WORDS[n] if 0 <= n < len(_NUM_WORDS) else str(n)
     out = f"{word} {noun}{'' if n == 1 else 's'}"
     return out if bare else out[:1].upper() + out[1:]
+
+
+def render_hunt_page(hunts: dict[str, Any], entries_by_id: dict[str, dict[str, Any]], *,
+                     site_url: str, cachebust: str, prefix: str, canonical: str) -> str:
+    """/hunt/ · the hunt and detection backlog (build_hunts): per priority,
+    each entry's Detection line and, where it has one, its Triage line, with
+    the techniques it maps and its Navigator layer."""
+    items = hunts.get("items") or []
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for it in items:
+        groups[str(it.get("priority") or "routine")].append(it)
+    sections: list[str] = []
+    for pri in sorted(groups, key=lambda p: PRIORITY_RANK.get(p, 9)):
+        cards: list[str] = []
+        for it in groups[pri]:
+            e = entries_by_id.get(it["id"]) or {"id": it["id"], "priority": pri}
+            url = prefix + entry_url_path(e) if e.get("date") else it["permalink"]
+            rl = _entry_repo_links(e, prefix) if e.get("path") else ("", "")
+            meta = [f'<span class="b {_pri_badge_class(e)}">{_escape(_pri_label(e))}</span>']
+            if it.get("exploited"):
+                meta.append('<span class="b exp">exploited</span>')
+            meta.append(f'<span class="mono">{_escape(str(it.get("kind") or ""))}</span>')
+            meta.append(f'<time datetime="{_escape(it["last_changed_at"])}">'
+                        f'{_escape(it["last_changed_at"][:10])}</time>')
+            chips = "".join(
+                f'<a class="echip echip--tech" href="{prefix}attack/#{_escape(t)}">'
+                f'<span class="mono">{_escape(t)}</span> {_escape(attack_technique_label(t))}</a>'
+                for t in it.get("techniques") or []
+            )
+            if it.get("layer_url"):
+                chips += (f'<a class="echip" href="{url}attack-layer.json" download '
+                          'title="This entry\'s ATT&amp;CK Navigator layer">layer</a>')
+            tri = (
+                '<aside class="callout callout--action" role="note"><span class="callout__label">Triage</span>'
+                f'<div class="callout__body">{render_markdown(it["triage"], repo_links=rl)}</div></aside>'
+            ) if it.get("triage") else ""
+            cards.append(
+                f'<article class="insight hunt-item" data-entry-id="{_escape(it["id"])}">'
+                f'<p class="insight__meta">{" · ".join(meta)}</p>'
+                f'<p class="insight__t"><a href="{_escape(url)}">{_escape(it["headline"])}</a></p>'
+                + (f'<div class="echips">{chips}</div>' if chips else "")
+                + '<aside class="callout callout--detection" role="note"><span class="callout__label">Detection</span>'
+                f'<div class="callout__body">{render_markdown(it["detection"], repo_links=rl)}</div></aside>'
+                + tri + "</article>"
+            )
+        sections.append(
+            f'<section class="hunt-group" id="{_escape(pri)}">'
+            f'<h2 class="section-head">{_escape(pri.capitalize())} '
+            f'<span class="verif-count">({len(groups[pri])})</span></h2>'
+            + "".join(cards) + "</section>"
+        )
+    n_tri = sum(1 for it in items if it.get("triage"))
+    empty = ('<p class="muted">No entry with a Detection line changed in the last '
+             f'{HUNT_WINDOW_DAYS} days.</p>') if not items else ""
+    body = f"""
+<header>
+  <h1>Hunt backlog</h1>
+  <p class="subtitle" style="max-width:64rem">The Detection line of every entry that changed in the last {HUNT_WINDOW_DAYS} days, highest priority first and newest first within a priority, with its Triage line where the entry has an honest benign-lookalike discriminator. Each line names the telemetry class first and is vendor-neutral, so it maps onto any stack. The brief's Action Items are the responder's queue, and this page is the detection engineer's.</p>
+</header>
+<p class="muted">{len(items)} entr{"y" if len(items) == 1 else "ies"} · {n_tri} with a Triage line ·
+  generated {_escape(str(hunts.get("generated_at") or "")[:16].replace("T", " "))} UTC ·
+  JSON: <a class="mono" href="{prefix}data/hunts.json">data/hunts.json</a> ·
+  ATT&amp;CK layers of the same windows: <a href="{prefix}attack/layer-7d.json" download>7 days</a>,
+  <a href="{prefix}attack/layer-30d.json" download>30 days</a></p>
+{empty}{"".join(sections)}
+"""
+    return base_template(
+        title=f"Hunt backlog · {SITE_NAME}",
+        active_page="hunt",
+        description=(f"Detection and triage lines of every {SITE_NAME} entry changed in the last "
+                     f"{HUNT_WINDOW_DAYS} days, by priority."),
+        body=body,
+        canonical=canonical, site_url=site_url, cachebust=cachebust,
+        home_relative_prefix=prefix,
+        seo={"breadcrumb": [(SITE_NAME, site_url), ("Hunt backlog", canonical)]},
+    )
 
 
 def render_feeds_page(*, site_url: str, cachebust: str,
@@ -12756,6 +12899,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [Entities]({site_url}entities/): actors, campaigns, malware, incidents, with typed, sourced relationships
 - [CVEs]({site_url}cves/): every vulnerability on file with its appearance trail
 - [ATT&CK]({site_url}attack/): technique coverage matrix, Navigator-layer exports
+- [Hunt backlog]({site_url}hunt/): the Detection and Triage lines of every entry changed in the last 30 days, by priority
 - [Sources]({site_url}sources/): the curated source catalogue, reliability-rated
 - [About]({site_url}about/): how the pipeline works, docs and the runtime prompts
 
@@ -12763,6 +12907,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 - [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
 - [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at
+- [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body
@@ -13832,6 +13977,13 @@ def main() -> int:
         ),
         lastmod=ref.strftime("%Y-%m-%d"),
     )
+    hunts = build_hunts(entries, ref_ts=ref, site_url=site_url)
+    emit_html(
+        "hunt/",
+        render_hunt_page(hunts, entries_by_id, site_url=site_url, cachebust=cachebust,
+                         prefix="../", canonical=site_url + "hunt/"),
+        lastmod=ref.strftime("%Y-%m-%d"),
+    )
     graph_payload = build_graph_payload(
         entities_list, entries_by_entity_key, cooccurrence,
         generated_at=ref.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -13953,6 +14105,9 @@ def main() -> int:
     )
     atomic_write_text(
         OUT / "data" / "timeline.json", json.dumps(briefbook_timeline(briefbook), sort_keys=True)
+    )
+    atomic_write_text(
+        OUT / "data" / "hunts.json", json.dumps(hunts, indent=2, sort_keys=True)
     )
     alerts = build_alerts(entries, ref_ts=ref, site_url=site_url)
     atomic_write_text(

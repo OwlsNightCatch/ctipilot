@@ -2609,6 +2609,43 @@ _exp_ins = build.entry_insights(_exp_entry)
 assert_eq("entry_insights lifts the Exposure line",
           _exp_ins["exposure"], "Every tenant on the legacy connector; check the connector log.")
 assert_eq("_insight_kind exposure", build._insight_kind("Exposure"), "exposure")
+
+# Hunt backlog: entries with a Detection line changed in the window, by priority.
+print("== hunt backlog ==")
+_h_body = ("Body.\n\n**Detection:** proxy logs for the login path.\n\n"
+           "**Triage:** a fabric address is benign.")
+_h_hi_old = mk_entry("hunt-hi-old", day="2026-07-01", ts="2026-07-01T04:00:00Z", priority="high",
+                     techniques=["T1190"], body=_h_body)
+_h_hi_new = mk_entry("hunt-hi-new", day="2026-07-02", ts="2026-07-02T04:00:00Z", priority="high",
+                     body="Body.\n\n**Detection:** sign-in logs for device-code grants.")
+_h_crit = mk_entry("hunt-crit", day="2026-06-20", ts="2026-06-20T04:00:00Z", priority="critical",
+                   body=_h_body)
+_h_none = mk_entry("hunt-nodet", priority="critical", body="Body without a detection line.")
+_h_stale = mk_entry("hunt-stale", day="2026-04-01", ts="2026-04-01T04:00:00Z", priority="critical",
+                    body=_h_body)
+_hunts = build.build_hunts([_h_hi_old, _h_hi_new, _h_crit, _h_none, _h_stale],
+                           ref_ts=REF_TS, site_url="https://x.example/")
+assert_eq("hunt backlog: priority first, newest first within a priority",
+          [i["id"].split("/")[-1] for i in _hunts["items"]], ["hunt-crit", "hunt-hi-new", "hunt-hi-old"])
+_h0 = {i["id"].split("/")[-1]: i for i in _hunts["items"]}
+assert_eq("hunt item carries the Detection line", _h0["hunt-hi-old"]["detection"],
+          "Proxy logs for the login path.")
+assert_eq("hunt item carries the Triage line", _h0["hunt-hi-old"]["triage"], "A fabric address is benign.")
+assert_eq("no Triage line is null, never empty", _h0["hunt-hi-new"]["triage"], None)
+assert_true("a mapped entry links its layer", _h0["hunt-hi-old"]["layer_url"].endswith("/attack-layer.json"))
+assert_eq("an unmapped entry has no layer url", _h0["hunt-hi-new"]["layer_url"], None)
+assert_eq("hunt window", _hunts["window_days"], build.HUNT_WINDOW_DAYS)
+_h_page = build.render_hunt_page(_hunts, {e["id"]: e for e in (_h_hi_old, _h_hi_new, _h_crit)},
+                                 site_url="https://x.example/", cachebust="t", prefix="../",
+                                 canonical="https://x.example/hunt/")
+assert_in("hunt page groups by priority", 'id="critical"', _h_page)
+assert_in("hunt page shows the Detection callout", '<span class="callout__label">Detection</span>', _h_page)
+assert_in("hunt page shows the Triage callout", '<span class="callout__label">Triage</span>', _h_page)
+assert_in("hunt page links the entry", 'href="../entries/2026-07-01/hunt-hi-old/"', _h_page)
+assert_in("hunt page links the JSON twin", 'href="../data/hunts.json"', _h_page)
+assert_in("hunt page marks its nav link active", 'href="../hunt/" aria-current="page"', _h_page)
+assert_not_in("hunt page carries no semicolon in its own copy",
+              "; ", _h_page[_h_page.index("<h1>Hunt backlog"):_h_page.index('id="critical"')])
 _exp_intel = build.render_entity_intel({"key": "actor:unc9999", "type": "actor", "title": "UNC9999"},
                                        [_exp_entry], prefix="../../")
 assert_in("entity insights surface Exposure", '<span class="callout__label">Exposure</span>', _exp_intel)
