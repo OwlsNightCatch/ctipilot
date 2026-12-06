@@ -25,8 +25,8 @@ There are two kinds of prompt:
 Read prompts/cti-run.md and execute it.
 ```
 
-Cadence-agnostic and self-healing: each fire derives its window from the gap since the previous run
-record, so missed fires catch up automatically and the cron can change without touching the prompt.
+Cadence-agnostic and self-healing: each fire derives its window from the gap since the previous intel
+fire that swept (an audit record never anchors it), so missed fires catch up automatically and the cron can change without touching the prompt.
 More fires mean lower latency, never more content — dedup republishes only the new delta.
 
 ### 1b. Quality audit — operator-chosen cadence (weekly is typical)
@@ -38,8 +38,9 @@ Read prompts/quality-audit.md and execute it.
 Institutionalizes the 2026-07-11 full-store intelligence-quality audit
 ([`docs/audits/2026-07-11-intelligence-quality-audit.md`](audits/2026-07-11-intelligence-quality-audit.md))
 as a standing continuous-improvement routine. Cadence-agnostic like the intel run: each fire audits
-the window since the previous `-audit` run record (default 7 days when there is none, self-healing
-across missed fires, capped at 21 days): retrospective truth verification of every published entry
+the window since the previous full audit, the newest `-audit` record that ran coverage re-sweeps
+(default 7 days when there is none, self-healing across missed fires, and a gap over about eight days
+audits the last seven and reports the rest as an unaudited span): retrospective truth verification of every published entry
 against its primary sources, independent coverage re-sweeps diffed against the store,
 systemic/operational review (runaway runs, dark-but-green sources, discipline drift), re-check of the
 previous audit's watch items, an effectiveness check on its shipped fixes, and the ATT&CK-pin
@@ -48,7 +49,8 @@ additionally runs the priority-calibration review (priority distribution vs veri
 monthly review recommended by the 07-11 audit). Output: an audit report
 `docs/audits/<date>-quality-audit.md`, a run record (`run_id` suffix `-audit`, `kind: audit`),
 recovered entries where coverage gaps still clear PD-11, `correction` / `improvement` changelog
-records appended to the published entries it found wrong or thin (never a second entry, never a
+records appended to the published entries it found wrong or thin (an `update` record for a
+development it found on a covered story) (never a second entry, never a
 silent edit — `docs/pipeline.md` § Entry lifecycle), and fixes shipped under the versioning rule. A
 72-h `duplicate-audit` guard makes double fires safe, and a claim file on `main` keeps a second
 audit from running while one is in flight; each audit spawns at most 20 sub-agents (v4.21, § Session
@@ -126,7 +128,7 @@ allow-list matched to these definitions (see [`docs/operating.md` § Sub-agent c
 - When you change what an audit fire *writes* (report filename pattern `docs/audits/<date>-quality-audit.md`,
   the `-audit` run-id suffix, `kind: audit`, the changelog records it appends), re-check § 1b here and
   `prompts/quality-audit.md` Phase 0 — the audit's window anchor greps `runs/` for the newest `-audit`
-  record, and the monthly calibration duty greps `docs/audits/` for a current-month `## Priority
+  record that carries a `G<n>:` re-sweep key (a partial audit never moves it), and the monthly calibration duty greps `docs/audits/` for a current-month `## Priority
   calibration` heading.
 - The in-repo prompt tables (§ 2, § 3) describe roles, not versions — the live version is always the
   banner at the top of each file and the head of [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md).

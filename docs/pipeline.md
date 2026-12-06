@@ -1005,7 +1005,8 @@ verification:
                                # on a CLEAN that no second pass confirmed (single CLEAN at the
                                # iteration cap, confirmation spawn blocked) — the reason, verbatim. Normal confirmed-CLEAN
                                # publishes omit it. `check_run.py` FAILs an unconfirmed final
-                               # CLEAN on v3.23+ records unless this (or the cap) explains it.
+                               # CLEAN on v3.23+ records unless this (or the cap) explains it,
+                               # or it is a `fix-check` after a NEEDS_FIXES (rule 5, v4.60).
   budget_cut: null             # optional (v4.87, audits only): the reason an audit's spawn budget
                                # ended the loop, written by `run_record.py verification render
                                # --budget-cut`, and it explains an unconfirmed final CLEAN as a WARN
@@ -1138,7 +1139,8 @@ is built entirely from `runs/**` frontmatter.
 2. **Compose-time dedup (14 days, by lookup).** `tools/coverage_lookup.py
    brief` renders the index as a compact coverage brief, one line per entry
    (id, last activity, headline, CVE ids, entity keys, latest development),
-   which the main agent and every research agent read once.
+   which the main agent reads once (research agents read its slim
+   `prior_coverage_brief.research.md` view).
    `coverage_lookup.py check <run-id> <CVE…> "<name>" <url>` (or `--file`
    with the run's candidate list) prints the full record of every entry a
    candidate matches (a name more than three in-window entries carry
@@ -1287,8 +1289,8 @@ that is not a contiguous passage of the page) and every CVE id in a cited
 clause found on that clause's cited page (`citation-cve`, v4.13, WARN), both
 over the direct transports only with bodies cached under
 `work/<run-id>/quote-bodies/` (`--page-checks-since DATE` runs the pair over
-a date range, the audit's pre-pass; every run-scope invocation also appends
-its output to `work/<run-id>/gate.log`, so a later audit can tell a page the
+a date range, the audit's pre-pass; every full run-scope invocation before the record is
+committed also appends its output to `work/<run-id>/gate.log` (`--fast` runs are not logged), so a later audit can tell a page the
 gate could not read from a quote the verifier missed); priority ⇔
 immediate_action consistency; entity refs resolve; registry integrity
 (incl. typed-relation vocabulary, endpoint constraints, canonical targets

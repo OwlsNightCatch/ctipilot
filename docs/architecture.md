@@ -92,7 +92,7 @@ The two master prompts (intel run, quality audit) plus the runtime-policy / temp
 - [`prompts/cti-run.md`](../prompts/cti-run.md) — the intel run, **fired
   multiple times per day** (the operator picks the cadence; the prompt is
   cadence-agnostic — the recency window derives from the gap since the
-  previous run record). Phases 0–7: preflight (run id, dedup index, state
+  previous intel fire that swept). Phases 0–7: preflight (run id, dedup index, state
   digest, registry read) → parallel research (S1–S4, conditional S5 intake)
   → verification & triage → deep-dive selection → compose entries + run
   record → state update → 5.5 mechanical gate → 5.7 verifier loop →
@@ -120,7 +120,7 @@ The two master prompts (intel run, quality audit) plus the runtime-policy / temp
   under `docs/audits/`, one run record (`-audit` run-id suffix, `kind:
   audit`), audit-recovered entries where a gap still clears PD-11, and
   `correction` / `improvement` changelog records appended to the entries it
-  found wrong or thin. (The weekly strategic routine that used to sit
+  found wrong or thin, and `update` records for developments it found. (The weekly strategic routine that used to sit
   beside these two — `prompts/weekly-summary.md` — was retired on
   2026-08-27, and its entries were deleted on 2026-08-29.)
 - [`prompts/CHANGELOG.md`](../prompts/CHANGELOG.md) — the version history of
@@ -284,9 +284,9 @@ asset files. The shipped config equals the loader's defaults and builds a
 byte-identical site. Fork contract: [docs/customization.md](customization.md).
 
 Enforcement is three-layered: the `compose-profile` workflow (below)
-composes or fail-louds on push; `tools/check_run.py` carries a
-`profile-sync` WARN so a routine run surfaces stale composition; and
-CLAUDE.md forbids hand-editing the generated blocks.
+composes or fail-louds on push; `python3 tools/compose_prompts.py --check`
+reports stale composition (the gate checks only that the config loads, the
+`org-profile` FAIL); and CLAUDE.md forbids hand-editing the generated blocks.
 
 The `deployment:` section drives only the Phase 7 site poll
 (`compose_prompts.py --get deployment.site_url`); there is no TLP / visibility
@@ -321,8 +321,8 @@ normal state — costs nothing.
   in the agent's own system prompt, which sees the definition's `model:`
   pin; env vars `CLAUDE_FRIENDLY_NAME` / `CLAUDE_MODEL_ID` as marked
   container-default fallback). Before fetching, each
-  worker reads the compact coverage brief
-  `work/<run-id>/prior_coverage_brief.md` (one line per entry of the last
+  worker reads the slim research view of the coverage brief
+  `work/<run-id>/prior_coverage_brief.research.md` (one line per entry of the last
   14 days by activity, including entries earlier runs published *today*, so
   an afternoon fire never re-researches the morning's entries) and checks
   candidates with `tools/coverage_lookup.py check` (full matching records,
@@ -374,8 +374,9 @@ history. These remain:
   [`tools/source_health.py`](../tools/source_health.py): bounded history
   (12 runs) of per-source accessibility probes via each source's *actual
   recipe*. Fired by the [`source-health.yml`](../.github/workflows/source-health.yml)
-  Action (a weekly cron, independent of the routines) and at the end of
-  every routine run; rendered on `/ops/`. Lets
+  Action (a weekly cron, independent of the routines) and in each intel
+  fire's Phase 5 with `--if-older-than 20` (at most one full sweep per
+  20 h); rendered on `/ops/`. Lets
   demotion logic key off a stable failing pattern instead of one fire's
   luck.
 - [`state/coverage_backlog.md`](../state/coverage_backlog.md): the queue of
@@ -392,7 +393,7 @@ history. These remain:
 
 ### `sources/` — the curated source list
 
-[`sources/sources.json`](../sources/sources.json) — ~150 entries spanning
+[`sources/sources.json`](../sources/sources.json) — about 365 records spanning
 national CERTs, vendor TI, vulnerability research, journalism, breach
 trackers. Schema:
 
@@ -434,7 +435,8 @@ every edit is recorded in the run record's `sources_changed[]`.
   liveness (honouring `work/<run-id>/url-liveness.tsv`), evidence
   presence/binding, `priority` ⇔ `immediate_action`, the entry lifecycle
   (`updates[]` shape, `updated_at` mirror, 1:1 body-section pairing,
-  record `run_id` resolution, no silent edit — `entry-updates` /
+  record `run_id` resolution, no silent edit: `entry-schema` for the shape,
+  mirror and pairing, `entry-updates` for run ids and one record per fire,
   `silent-edit`; `update_of` retired), store-wide CVE dedup (FAIL unless
   the older entry is declared in `references[]`) + entity-key dedup (WARN),
   `references[]` resolution, run counters vs disk (`entries_published`,
@@ -446,8 +448,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   against `prompts/CHANGELOG.md`, `sources.json` shape (incl. Admiralty A–F
   `reliability_codes`), essential-coverage, the ATT&CK layer (pinned
   dataset present + invariant-clean is a FAIL; unknown/revoked
-  `techniques[]` ids and prose-mapped ids missing from the frontmatter are
-  WARNs), and the `site/test_build.py`
+  `techniques[]` ids and an empty mapping on a threat, incident or
+  vulnerability entry FAIL on the run's own entries and WARN store-wide,
+  prose-mapped ids missing from the frontmatter are WARNs), and the `site/test_build.py`
   smoke tests. Fix
   recipes: [`prompts/check-run-fixes.md`](../prompts/check-run-fixes.md).
 - [`tools/build_prior_coverage.py`](../tools/build_prior_coverage.py) —
@@ -845,8 +848,8 @@ The quality-audit run shares this machinery verbatim (it `Read`s
 `cti-run.md` at runtime); its fan-out is retrospective — truth-verification
 passes over the window's published entries plus independent gap re-sweeps
 (G1–G3) — and its extra outputs are the audit report under `docs/audits/`
-and the `correction` / `improvement` records it appends to existing
-entries.
+and the `correction` / `improvement` records (plus `update` records for
+developments) it appends to existing entries.
 
 ```
  ┌──────────────┐  Phase 0     ┌───────────────────────────────────────┐
@@ -936,7 +939,7 @@ entries.
  │  sources work/<run-id>/ (+ .claude/memory/) on the  │
  │  claude/<name> branch · sync origin/main (the shared│
  │  state files merge through merge_state.py) · push   │
- │ Phase 7 — publish verification (10-min budget):     │
+ │ Phase 7 — publish verification (2 polls of 9 min):  │
  │  poll run record on origin/main, then                │
  │  <site>/data/briefbook.json for the RUN_ID           │
  └────────────────────────────────────────────────────┘
@@ -965,8 +968,9 @@ A safe pattern for extending the system without affecting the runs:
    one-shot tool, like the v3 to v4 `tools/migrate_updates.py`, removed
    after it ran and kept in git history).
 3. **New source category.** Add the records to `sources/sources.json` and
-   extend the category filter in `prompts/cti-run.md` Phase 1 so a
-   sub-agent slice picks them up. The site's source catalogue follows on
+   extend `domain_of()` in `tools/plan_sweep.py` (and the domain table in
+   `prompts/cti-run.md` Phase 1) so a slice picks them up: an unknown
+   category falls to S3. The site's source catalogue follows on
    the next build automatically.
 4. **New routine** (e.g. a monthly horizon scan). Add a prompt under
    `prompts/` (follow the audit's pattern: build on `cti-run.md`, define
