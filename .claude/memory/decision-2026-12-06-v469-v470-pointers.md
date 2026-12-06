@@ -1,5 +1,5 @@
 ---
-name: Pointers that save research calls (v4.69, v4.70)
+name: Pointers that save research calls (v4.69 to v4.72)
 description: Why the covered-story marks, the re-dated news flag and the revision-note passage are pointers and never filters, and why the six-call lead bound spares critical/high leads
 type: project
 ---
@@ -7,6 +7,8 @@ type: project
 v4.69 and v4.70 (2026-12-06) cut research and verifier calls without hiding anything. Keep them as pointers when editing.
 
 **Covered-story marks** (`coverage_lookup.title_matcher`, shown in slices as `[covered? <term> → <entry>]`). A mark never hides a probe item, because a covered story can carry a development the entry lacks. A single word counts only when at most six registry records carry it (a product family, never a vendor every record names) and the entry store writes it capitalized nearly every time (a product name, never an alias word like "government" or "fuite"). Raising the six to twelve let "apple", "github" and "azure" through on the 12-06 slices.
+
+v4.71 tightened it after a cold review found "Super" (from the Danfoss incident alias "Super U") marking Super League headlines. Keep these three rules: descriptive names (actor, campaign, incident, report, trend, policy) lend only coined tokens (pCloud, CyberAv3ngers) that no product name carries, a single word must appear in at most about one entry in a hundred (keeps Kubernetes and macOS out), and a product, tool, malware or actor term points at an entry only when that entry's title or headline names it (otherwise every RHEL advisory pointed at NFS2ROOT). Measure any change over the unseen probe items of several fires (`work/*/probe.json`), not one fire's slices: the 4.69 figure came from one fire and missed the noise. v4.72 put the same marks on the press sweep and on `news-search --run`.
 
 **Re-dated news flag** (`fetch_source._likely_redated`). It needs a readable publisher news sitemap. It fires only when the lead's Google date falls inside the sitemap's own span (36 h where the span is unknown). heise's sitemaps do not read from the container, so heise leads never get the mark. It is a hint to check the page date and never drops a lead.
 
