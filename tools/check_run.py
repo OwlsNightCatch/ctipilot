@@ -6385,7 +6385,10 @@ class _QuietConsole:
     list (settled history a fire cannot act on) shrinks to its count. The
     main agent runs the gate several times a fire and every line it prints is
     re-read on every later turn. `--verbose` prints everything, and
-    `work/<run-id>/gate.log` keeps everything either way."""
+    `work/<run-id>/gate.log` keeps everything either way. `--all` uses it too
+    (2026-12-06): its console was 51K characters, 35K of them the reasons
+    behind 31 acknowledged warnings, and the 2026-12-06 audit's main agent
+    carried two such outputs through about 90 calls each."""
 
     _INLINE = ("  PASS ", "  WARN ", "  FAIL ", "  ACK ")
 
@@ -6482,9 +6485,9 @@ def main() -> int:
     p.add_argument("--no-link-check", action="store_true",
                    help="skip the live HEAD/GET check on every source URL (offline runs)")
     p.add_argument("--verbose", action="store_true",
-                   help="run scope: print every PASS line and section too (the console "
-                        "otherwise shows only what needs action plus the summary; "
-                        "work/<run-id>/gate.log keeps everything)")
+                   help="print every PASS line, section and acknowledged warning too (the "
+                        "console otherwise shows only what needs action plus the summary; "
+                        "work/<run-id>/gate.log keeps everything in run scope)")
     p.add_argument("--fast", action="store_true",
                    help="the in-loop gate: no build/tool test suites, no live URL check, and the "
                         "page checks read only the per-run body cache (never fetch). Use between "
@@ -6517,7 +6520,7 @@ def main() -> int:
         global _CACHE_ONLY
         _CACHE_ONLY = True
         args.no_build_tests = True
-    if not args.all and not args.verbose and not args.page_checks_since:
+    if not args.verbose and not args.page_checks_since:
         sys.stdout = _QuietConsole(sys.stdout)
     _tee_gate_log(args, content_root)
     if args.page_checks_since:
