@@ -11263,7 +11263,7 @@ def render_entity_page(
         )
         + _ops_kpi_tile(
             "Targets",
-            _escape(top_sectors[0] if top_sectors else "·"),
+            _escape(top_sectors[0] if top_sectors else (top_regions[0] if top_regions else "none stated")),
             sub=" · ".join(filter(None, [
                 ("sectors: " + ", ".join(top_sectors)) if top_sectors else "",
                 ("regions: " + ", ".join(top_regions)) if top_regions else "",
@@ -11463,7 +11463,8 @@ def render_entity_page(
     # --- Header ----------------------------------------------------------
     # Verification flags are context, not alarms — neutral badge styling.
     flag_badges = "".join(
-        f'<span class="badge" title="Verification status seen on referencing entries">{_escape(f.lower())}</span>'
+        f'<span class="badge" title="Verification status seen on referencing entries">'
+        f'{_escape(VERIFICATION_BADGE_LABEL.get(str(f).lower(), str(f).lower()))}</span>'
         for f in (entity.get("flags") or [])
     )
     summary_html = (
@@ -11539,7 +11540,9 @@ def render_entity_page(
             # this product's own covered releases; anything else is another
             # product and belongs to co-occurrence.
             if pkey == key:
-                release_counts[p] = _n
+                # the product's own name is the page title, not a release
+                if str(p).strip().lower() != str(title).strip().lower():
+                    release_counts[p] = _n
             continue
         if pkey and pkey in _reg:
             prod_chips.append(
