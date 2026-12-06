@@ -143,6 +143,7 @@ _site/
 ├── trends/index.html                     # momentum analysis: cohort tiles (complete-week deltas),
 │                                         #   cohort×week matrix, entity + ATT&CK technique momentum
 ├── ops/index.html                        # operations dashboard, built from runs/** frontmatter
+│                                         #   (+ § Cost: measured usage per fire from retros/** facts.usage)
 ├── feeds/index.html                      # feed discovery
 ├── feed.xml                              # one item per day page (last 30)
 ├── feed-items.xml                        # one item per ENTRY (pubDate = discovered_at) + one item per

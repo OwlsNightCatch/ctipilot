@@ -784,7 +784,8 @@ entries, `data/briefbook.json` without the card HTML) when the reader changes th
   multi-entity TTP overlap over `data/attack.json`).
 - `/sources/` + `/sources/<id>/`, `/tags/<t>/`, `/regions/<r>/`, `/sectors/<s>/`,
   `/trends/` (entries-per-ISO-week cohort dashboard), `/ops/` (run
-  telemetry from `runs/**`), `/runs/<run-id>/` (per-run detail pages:
+  telemetry from `runs/**`, measured cost per fire from `retros/**`),
+  `/runs/<run-id>/` (per-run detail pages:
   the full telemetry panel + the record's verification & coverage notes,
   linked from the live timeline's run dividers and the ops run log),
   `/feeds/`, `/about/**` (README, docs, prompts rendered as pages).

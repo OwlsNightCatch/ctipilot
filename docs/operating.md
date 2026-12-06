@@ -172,6 +172,7 @@ Live at [`/ops/`](https://ctipilot.ch/ops/). Built entirely from the frontmatter
 - **Recent runs** — one row per fire: kind (intel/audit), gap/window hours, `entries_published` (new entries) / `entries_updated` (existing entries the fire appended a changelog record to, listed in `updated_entry_ids`), deep-dive picks, sub-agent allocation per S1–S4 (+S5; audit passes and G1–G3 on audit fires), fetch failures, verification iterations + residuals, entries dropped by verification, prompt version executed.
 - **Stale active sources** — sources marked `active` in `sources/sources.json` whose `last_successful_fetch` is more than 7 days old. Useful for spotting a quietly broken source or a rotation bias.
 - **Source health** — the recipe-level probe snapshot from `state/source_health.json`, floating only the unsolved problems (`needs-bridge` / `needs-demote` / `needs-content-fix` / `stale-content`).
+- **Cost**: one row per fire with measured usage (the retrospective's `facts.usage`, from `tools/session_usage.py`): estimated USD, calls, cache reads, output and thinking, the main agent's peak context, the costliest sub-agent, and the verifier's passes after its first pass's truth and editorial findings, with the median of the last seven intel fires. A busy fire costs about three times a quiet one, and the difference follows the verifier passes (`docs/measurements/2026-12-06-cost-review.md`).
 
 Operator-side signals to watch:
 

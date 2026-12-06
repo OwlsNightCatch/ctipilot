@@ -2611,6 +2611,35 @@ assert_eq("entry_insights lifts the Exposure line",
 assert_eq("_insight_kind exposure", build._insight_kind("Exposure"), "exposure")
 
 # Hunt backlog: entries with a Detection line changed in the window, by priority.
+print("== ops cost table ==")
+with tempfile.TemporaryDirectory() as _td:
+    _rd = Path(_td) / "retros" / "2026-12-05"
+    _rd.mkdir(parents=True)
+    (_rd / "2026-12-05T0355Z-intel.md").write_text(
+        "---\nrun_id: 2026-12-05T0355Z-intel\nfacts:\n  usage:\n    cost_usd_est: 34.77\n"
+        "    calls: 836\n    cache_read_tokens: 123300000\n    output_tokens: 1146000\n"
+        "    thinking_tokens: 623000\n    by_agent:\n      - name: main\n        peak: 302000\n"
+        "        cost_usd_est: 9.9\n      - name: S1\n        cost_usd_est: 6.99\n---\nbody\n",
+        encoding="utf-8")
+    (_rd / "2026-12-05T0355Z-other.md").write_text("---\nrun_id: x\nfacts: {}\n---\n", encoding="utf-8")
+    _usage = build.load_retro_usage(Path(_td))
+assert_eq("retro usage loads only retros with measured usage", sorted(_usage), ["2026-12-05T0355Z-intel"])
+_cost_runs = [
+    {"run_id": "2026-12-06T0355Z-intel", "kind": "intel"},
+    {"run_id": "2026-12-05T0355Z-intel", "kind": "intel", "prompt_version": "v4.66",
+     "entries_published": 3, "entries_updated": 4,
+     "verification": {"iterations": [{"n": 1, "truth": 14, "editorial": 6}, {"n": 2}, {"n": 3}, {"n": 4}]}},
+]
+_ct = build.render_ops_cost_table(_cost_runs, _usage, prefix="../")
+assert_in("cost table links the run", 'href="../runs/2026-12-05T0355Z-intel/"', _ct)
+assert_in("cost table shows the estimate", "<strong>$34.77</strong>", _ct)
+assert_in("cost table names the costliest sub-agent", "S1 <span class=\"muted\">$6.99</span>", _ct)
+assert_in("cost table shows the verifier load", "<td class=\"num\">4</td><td>14 truth · 6 editorial</td>", _ct)
+assert_in("cost table states the median", "<strong>$34.77</strong>. Estimated", _ct)
+assert_not_in("a run without usage has no row", "2026-12-06T0355Z-intel", _ct)
+assert_in("no usage at all says so", "No fire has measured usage yet",
+          build.render_ops_cost_table(_cost_runs, {}, prefix="../"))
+
 print("== hunt backlog ==")
 _h_body = ("Body.\n\n**Detection:** proxy logs for the login path.\n\n"
            "**Triage:** a fabric address is benign.")

@@ -7584,6 +7584,97 @@ def _verification_fix_rounds(run: dict[str, Any]) -> int | None:
     return max(0, int(vi) - 1)
 
 
+def load_retro_usage(root: Path | None = None) -> dict[str, dict[str, Any]]:
+    """{run id: facts.usage} from every retrospective under retros/<date>/
+    (written by tools/publish_run.py close from the fire's own transcripts,
+    tools/session_usage.py). Retros without measured usage are skipped."""
+    base = (root or ROOT) / "retros"
+    out: dict[str, dict[str, Any]] = {}
+    if not base.is_dir():
+        return out
+    for day in sorted(base.iterdir()):
+        if not (day.is_dir() and re.match(r"^\d{4}-\d{2}-\d{2}$", day.name)):
+            continue
+        for path in sorted(day.glob("*.md")):
+            try:
+                fm_text, _body = content_model.split_frontmatter(
+                    _read_text_capped(path, 400_000))
+                fm = content_model.parse_yaml_subset(fm_text)
+            except Exception:  # noqa: BLE001 (a malformed retro is retro.py check's job)
+                continue
+            usage = ((fm or {}).get("facts") or {}).get("usage") if isinstance(fm, dict) else None
+            if isinstance(usage, dict) and usage.get("cost_usd_est") is not None:
+                out[path.stem] = usage
+    return out
+
+
+def render_ops_cost_table(runs_desc: list[dict[str, Any]],
+                          usage_by_run: dict[str, dict[str, Any]], *, prefix: str,
+                          limit: int = 20) -> str:
+    """/ops/ § Cost: one row per fire with measured usage, newest first: the
+    estimated cost, calls, cache reads, output, the main agent's peak
+    context, the costliest sub-agent, and the verifier's iterations after
+    its first pass's truth and editorial findings (from the run record),
+    because a busy fire's cost follows those."""
+    rows: list[str] = []
+    costs: list[float] = []
+    for r in runs_desc:
+        rid = str(r.get("run_id") or "")
+        u = usage_by_run.get(rid)
+        if not u:
+            continue
+        cost = float(u.get("cost_usd_est") or 0)
+        if r.get("kind", "intel") == "intel":
+            costs.append(cost)
+        if len(rows) >= limit:
+            continue
+        agents = [a for a in u.get("by_agent") or [] if isinstance(a, dict)]
+        main = next((a for a in agents if a.get("name") == "main"), {})
+        top = max((a for a in agents if a.get("name") != "main"),
+                  key=lambda a: a.get("cost_usd_est") or 0, default=None)
+        its = [i for i in ((r.get("verification") or {}).get("iterations") or [])
+               if isinstance(i, dict)]
+        first = its[0] if its else {}
+        first_txt = (f'{first.get("truth", 0)} truth · {first.get("editorial", 0)} editorial'
+                     if first else "")
+        thinking = int(u.get("thinking_tokens") or 0)
+        out_txt = f'{int(u.get("output_tokens") or 0) / 1000:.0f}K'
+        if thinking:
+            out_txt += f' <span class="muted">({thinking / 1000:.0f}K thinking)</span>'
+        rows.append(
+            "<tr>"
+            f'<td><a class="mono" href="{prefix}runs/{urllib.parse.quote(rid, safe="")}/">{_escape(rid)}</a></td>'
+            f'<td>{_escape(str(r.get("prompt_version") or ""))}</td>'
+            f'<td class="num">{r.get("entries_published") or 0} / {r.get("entries_updated") or 0}</td>'
+            f'<td class="num"><strong>${cost:.2f}</strong></td>'
+            f'<td class="num">{int(u.get("calls") or 0)}</td>'
+            f'<td class="num">{(u.get("cache_read_tokens") or 0) / 1e6:.1f}M</td>'
+            f'<td class="num">{out_txt}</td>'
+            f'<td class="num">{int(main.get("peak") or 0) // 1000}K</td>'
+            + (f'<td>{_escape(str(top.get("name")))} <span class="muted">${float(top.get("cost_usd_est") or 0):.2f}</span></td>'
+               if top else "<td></td>")
+            + f'<td class="num">{len(its)}</td><td>{_escape(first_txt)}</td>'
+            "</tr>"
+        )
+    if not rows:
+        return '<p class="muted">No fire has measured usage yet.</p>'
+    recent = sorted(costs[:7])
+    mid = len(recent) // 2
+    med = (recent[mid] if len(recent) % 2 else (recent[mid - 1] + recent[mid]) / 2) if recent else 0.0
+    return (
+        f'<p class="ops-subtitle">Median of the last {len(recent)} measured intel '
+        f"fire{'s' if len(recent) != 1 else ''}: <strong>${med:.2f}</strong>. Estimated from "
+        "each fire's own transcripts (<code>tools/session_usage.py</code>, prices solved from "
+        "billed totals), within a few percent of the bill. Published / updated counts the "
+        "fire's new entries and changelog records.</p>"
+        '<div class="data-wrap"><table class="data ops-cost">'
+        "<thead><tr><th>Run</th><th>Prompt</th><th>New / upd.</th><th>Est. USD</th>"
+        "<th>Calls</th><th>Cache reads</th><th>Output</th><th>Main peak</th>"
+        "<th>Costliest sub-agent</th><th>Verifier passes</th><th>First pass</th></tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+
 def render_ops_page(
     runs_input: list[dict[str, Any]] | None,
     sources: list[dict[str, Any]] | None,
@@ -7595,6 +7686,7 @@ def render_ops_page(
     source_health: dict[str, Any] | None = None,
     day_pages: set[str] | None = None,
     entries_by_run: dict[str, list[dict[str, Any]]] | None = None,
+    usage_by_run: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """Operations dashboard.
 
@@ -7941,6 +8033,7 @@ def render_ops_page(
   <span class="ops-nav__label">Jump to</span>
   <a href="#health">Health</a>
   <a href="#runlog">Run log</a>
+  <a href="#cost">Cost</a>
   <a href="#latest">Latest run</a>
 </nav>
 
@@ -7975,6 +8068,12 @@ def render_ops_page(
   <h2 class="ops-cluster__head">Run log</h2>
   <p class="ops-cluster__intro">Every recorded run, newest first · duration, entries published / updated, fetch failures, source-list edits (<strong>Src Δ</strong>), publish follow-through, and verification verdict (incl. the v3.23 double-CLEAN confirmation). <strong>Each run id links to that run's detail page</strong> at <code>/runs/&lt;run-id&gt;/</code> · the full telemetry panel plus the run's verification &amp; coverage notes. Shows 10 per page by default; use the page-size selector to expand to 35 / 50 / 100 and the pager to step through the rest.</p>
   {runs_table_html}
+</section>
+
+<section class="ops-cluster" id="cost">
+  <h2 class="ops-cluster__head">Cost</h2>
+  <p class="ops-cluster__intro">Measured token use per fire, newest first, from each fire's retrospective (<code>facts.usage</code>). On a busy day the cost follows the verifier's iterations, and those follow its first pass's truth findings, so both stand next to the dollars. Reading: <a href="{_repo_blob_url()}docs/measurements/2026-12-06-cost-review.md">the cost review</a>.</p>
+  {render_ops_cost_table(runs_desc, usage_by_run or {}, prefix=prefix)}
 </section>
 
 <section class="ops-cluster" id="latest">
@@ -13929,6 +14028,7 @@ def main() -> int:
             source_health=source_health,
             day_pages=day_pages,
             entries_by_run=entries_by_run,
+            usage_by_run=load_retro_usage(),
         ),
     )
 
