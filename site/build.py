@@ -9626,7 +9626,7 @@ def render_stix_page(rows: list[tuple[str, str, str, int]], *, site_url: str,
   <ul>
     <li><strong>Stable ids.</strong> Every STIX id is UUIDv5 over the permanent store key (entry id, registry key, CVE id), so one finding / entity / CVE keeps one id forever and re-ingestion is idempotent. Two reports touching the same actor or CVE reference the same object; that shared-object graph is how a consuming platform connects coverage across briefs without duplicates.</li>
     <li><strong>Versioning.</strong> A report's <code>modified</code> follows the entry's changelog (every update, correction or improvement); corrections additionally ship as <code>note</code> objects attached to the report. Objects are never deleted; superseded registry entities are merged into their canonical object.</li>
-    <li><strong>Confidence.</strong> <code>confidence</code> maps the entry's NATO Admiralty credibility digit per STIX 2.1 Appendix A (1→90, 2→70, 3→50, 4→30, 5→10; 6 and unrated → omitted). The reliability letter, verification tier, kind, priority and permanent ids travel in a property extension (schema: <a class="mono" href="{prefix}stix/extension-schema.json">/stix/extension-schema.json</a>).</li>
+    <li><strong>Confidence.</strong> <code>confidence</code> maps the entry's NATO Admiralty credibility digit per STIX 2.1 Appendix A (1→90, 2→70, 3→50, 4→30, 5→10; 6 and unrated → omitted). The reliability letter, verification tier, kind, priority, permanent ids and the entry's exposure, detection, triage and takeaway lines travel in a property extension (schema: <a class="mono" href="{prefix}stix/extension-schema.json">/stix/extension-schema.json</a>).</li>
     <li><strong>Marking.</strong> Everything is TLP:WHITE.</li>
   </ul>
 </section>
