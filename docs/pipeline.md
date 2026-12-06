@@ -297,7 +297,11 @@ English only.
   prose, so a short entry maps a source-stated chain as completely as a long
   one. Inline T-ids in the body appear only where essential, and a bare ID
   list in prose is a defect. An id no cited source supports is a
-  hallucination. Entries that predate this field (the migrated/early-v3
+  hallucination. A `threat`/`incident`/`vulnerability` entry never ships
+  with an empty mapping (FAIL), except a `routine` incident whose victim is
+  in the constituency (the profile's home region and sector) and whose
+  sources state no behavior at all (v4.79): the incident floor keeps it
+  rather than drop it or invent an access vector. Entries that predate this field (the migrated/early-v3
   tail) carry their mappings as in-prose T-ids only; consumers derive
   their effective set via `content_model.entry_technique_ids` (frontmatter
   ∪ dataset-known prose ids) — the tail is not bulk-rewritten, so that

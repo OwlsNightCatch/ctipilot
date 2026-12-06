@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.79 — 2026-12-06 (a constituency incident with no stated behavior is kept, not dropped)
+
+### Why
+
+The incident floor says an incident with nothing beyond its impact is `routine` and two sentences, or dropped. The gate turned that into "dropped" whenever nothing at all maps to a technique: an empty `techniques[]` on an incident FAILs, and the prompt forbids an invented access vector. On 2026-12-03 a Swiss wastewater plant (most are communal or inter-communal) said its office network had been compromised for months, found only through a cantonal police warning that traced back to a file on a computer seized in Germany. The control system and backups held, no ransom was asked, and the entry point is unknown. The fire dropped it because no honest mapping existed and named the drop as the call a reader would dispute. A comparable communal wastewater case on 2026-10-28 shipped only because its leak mapped to extortion. A confirmed incident on the constituency is the signal CLAUDE.md says a miss of is negligence, and a schema rule should not decide it.
+
+### What changed
+
+- `prompts/cti-run.md` § ATT&CK and § The incident floor: a confirmed incident on the constituency is kept at the floor even when its sources state no behavior. What the sources do state (encryption, extortion, a denial of service) is still mapped, and the mapping stays empty only when they state nothing. How it was found and what held is the transfer ground. A drop of such an incident is a disposition the retro names.
+- `tools/check_run.py` `attack-mapping`: an empty `techniques[]` passes, with a note, on a `routine` incident that carries the profile's home region in `regions` and its sector in `sectors` (`_constituency_incident`). Every other behavior-kind entry with an empty mapping still FAILs, and without a readable profile the rule stays strict. The store-wide sweep applies the same rule. New test in `tools/test_check_run.py`.
+- `.claude/agents/cti-verification.md` check 6: the empty mapping on such an entry is correct only when the cited pages state no behavior. A stated encryption, extortion, denial of service or access path left unmapped is F11.
+- `prompts/entry-template.md`, `prompts/check-run-fixes.md`, `docs/pipeline.md` and the CLAUDE.md hard rule say the same.
+
+### What stays
+
+Every threat and vulnerability entry, every incident outside the constituency and every constituency incident above `routine` needs a non-empty, source-supported mapping. A bolted-on access vector is still a hallucination. The incident floor's two-sentence bound and its relevance-ground clause are unchanged, and nothing here sets a count.
+
+---
+
 ## 4.78 — 2026-12-06 (audit entity hygiene: actor designations the registry lacks)
 
 ### Why

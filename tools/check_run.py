@@ -3907,7 +3907,9 @@ VERIFIER_COUNTERS_FROM = (4, 11)
 # ATT&CK completeness by kind: these kinds inherently describe attacker
 # behavior (a campaign, an intrusion, an exploitable vulnerability's access
 # vector), so an empty `techniques[]` is a composition defect, never a
-# judgment call. Research/annual-report usually map but may legitimately
+# judgment call, with one exception: a routine incident on the constituency
+# whose sources state no behavior (v4.79, `_constituency_incident`).
+# Research/annual-report usually map but may legitimately
 # carry no TTP content (statistics, governance) → WARN. Policy entries may
 # map nothing at all.
 # v4.17 — the 2026-09-29 setup review's gate additions: a changelog record
@@ -3920,6 +3922,22 @@ SETUP_REVIEW_FROM = (4, 17)
 
 ATTACK_REQUIRED_KINDS = {"threat", "incident", "vulnerability"}
 ATTACK_EXPECTED_KINDS = {"research", "annual-report"}
+
+
+def _constituency_incident(e: dict, profile: dict[str, Any] | None) -> bool:
+    """v4.79: a `routine` incident whose victim is in the constituency (the
+    profile's home region in `regions` and its sector in `sectors`) may ship
+    with an empty `techniques[]` when its sources state no behavior beyond the
+    impact. The incident floor allows such an entry (two sentences plus its
+    relevance ground), and an honest empty mapping beats a bolted-on access
+    vector. Everywhere else an empty mapping on a behavior kind still FAILs."""
+    if not profile or str(e.get("kind") or "") != "incident" or str(e.get("priority") or "") != "routine":
+        return False
+    org = profile.get("organization") or {}
+    home = str(org.get("home_region") or "")
+    sectors = {str(x) for x in [org.get("sector"), *(org.get("additional_sectors") or [])] if x}
+    regions = {str(r) for r in (e.get("regions") or [])}
+    return bool(home) and home in regions and bool(sectors & {str(x) for x in (e.get("sectors") or [])})
 
 _PV_RE = re.compile(r"^v?(\d+)\.(\d+)")
 
@@ -4016,7 +4034,8 @@ def check_attack_dataset() -> dict[str, Any]:
 
 def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
                          *, store_mode: bool = False, enforce: bool = False,
-                         strict_ids: bool = False) -> None:
+                         strict_ids: bool = False,
+                         profile: dict[str, Any] | None = None) -> None:
     """Entry technique ids vs the pinned ATT&CK release, plus mapping
     COMPLETENESS. Id *format* is already a FAIL in entry schema; here:
 
@@ -4034,6 +4053,8 @@ def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
         incident / vulnerability entries always support at least the access
         or exploitation vector — an empty mapping is a composition defect),
         WARN on pre-v3.18 records; research/annual-report empty → WARN.
+        Exception (v4.79): a routine constituency incident whose sources
+        state no behavior (`_constituency_incident`) passes with a note.
 
     In --all/store mode only the frontmatter-id checks run here: legacy
     entries are immutable and carry prose-only mappings by design (the site
@@ -4071,7 +4092,11 @@ def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
         if store_mode:
             continue
         kind = str(e.get("kind") or "")
-        if not fm and kind in ATTACK_REQUIRED_KINDS:
+        if not fm and kind in ATTACK_REQUIRED_KINDS and _constituency_incident(e, profile):
+            ok("attack-mapping",
+               f"{eid}: routine constituency incident with an empty techniques[] "
+               "(v4.79: its sources state no behavior beyond the impact)")
+        elif not fm and kind in ATTACK_REQUIRED_KINDS:
             n_issues += 1
             msg = (f"{eid}: {kind} entry with empty techniques[] — attacker-behavior "
                    "kinds always support at least one mapping (the access or "
@@ -4264,7 +4289,7 @@ def check_store_ratings(entries: list[dict], runs: list[dict],
        f"{len(enforced)} {v}+ run(s) under the always-rated / always-mapped gate")
     check_org_triage(scoped, profile, enforce=True)
     check_classification(scoped, profile, enforce=True)
-    check_attack_mapping(scoped, attack, enforce=True)
+    check_attack_mapping(scoped, attack, enforce=True, profile=profile)
 
 
 def check_sources_touched(run: dict[str, Any], sources_data: dict[str, Any] | None) -> None:
@@ -6129,7 +6154,7 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== ATT&CK dataset + technique mapping ==")
     attack_ds = check_attack_dataset()
     check_attack_mapping(run_entries, attack_ds, enforce=enforce_ratings,
-                         strict_ids=_mapping_ids_strict(run))
+                         strict_ids=_mapping_ids_strict(run), profile=profile)
 
     if run is not None:
         print("\n== sources.json bookkeeping ==")

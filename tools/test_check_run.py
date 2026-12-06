@@ -530,6 +530,34 @@ def test_a_stale_entities_added_fails_before_the_commit():
         shutil.rmtree(tmp)
 
 
+
+def test_routine_constituency_incident_may_carry_an_empty_mapping():
+    attack = {"attack_version": "18.1", "techniques": {"T1486": {}}}
+    profile = {"organization": {"home_region": "switzerland", "sector": "public-sector",
+                                "additional_sectors": []}}
+    def entry(eid, **kw):
+        e = {"id": eid, "kind": "incident", "priority": "routine", "regions": ["switzerland"],
+             "sectors": ["public-sector", "water"], "techniques": [], "body": "No vector is known."}
+        e.update(kw)
+        return e
+    es = [entry("ok-commune"),
+          entry("notable", priority="notable"),
+          entry("abroad", regions=["germany"]),
+          entry("private", sectors=["healthcare"]),
+          entry("threat", kind="threat")]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_attack_mapping(es, attack, enforce=True, profile=profile)
+        failed = " | ".join(cr.FAILS)
+        assert "ok-commune" not in failed, failed
+        for eid in ("notable", "abroad", "private", "threat"):
+            assert f"{eid}:" in failed, (eid, failed)
+        cr.FAILS.clear()
+        cr.check_attack_mapping(es[:1], attack, enforce=True)
+        assert any("ok-commune" in f for f in cr.FAILS), "without the profile the rule stays strict"
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
 def main() -> int:
     tests =[v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

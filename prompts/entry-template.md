@@ -81,6 +81,8 @@ techniques: [T1190, T1505.003]   # every source-supported ATT&CK id (T####[.###]
                                  # essential); NEVER [] on threat/incident/vulnerability (the
                                  # access/exploitation vector is always mappable — check_run
                                  # FAILs an empty mapping); [] only on kinds with no TTP content
+                                 # and on a routine constituency incident whose sources state
+                                 # no behavior (v4.79)
 affected_products: ["{Vendor} {Product}"]   # official product names; [] when not product-specific
 cves:
   - id: CVE-YYYY-NNNNN
