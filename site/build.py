@@ -44,6 +44,8 @@ Outputs (written under site/_site/):
     /data/briefbook.json           last-35-days entries+runs with pre-rendered card HTML
                                    (+ each entry's markdown_url · the raw-source endpoint,
                                    absolute permalink / markdown_permalink, last_changed_at)
+    /data/timeline.json            briefbook.json without the card HTML: the landing
+                                   page's own payload (about a third of the bytes)
     /data/alerts.json              critical|high entries changed in the last 7 days
                                    (notification hooks; keyed on last_changed_at)
     /data/search.json              search index (day / entry / entity / technique / source)
@@ -4090,9 +4092,10 @@ def render_live_brief_page(
     )
 
     # Data island: the constants brief.js needs to re-group + re-render the
-    # timeline from data/briefbook.json (CSP-safe application/json — never runs).
+    # timeline from data/timeline.json, briefbook.json minus the card HTML
+    # it never reads (CSP-safe application/json — never runs).
     config = {
-        "briefbook_url": "data/briefbook.json",
+        "briefbook_url": "data/timeline.json",
         "default_hours": DEFAULT_WINDOW_HOURS,
         "window_choices": list(BRIEF_WINDOW_CHOICES),
         "lens_regions": list(ORG_LENS_REGIONS),
@@ -5257,6 +5260,16 @@ def render_changes_page(
 
 
 # === BRIEFBOOK + ALERTS JSON (v3) ======================================
+
+
+def briefbook_timeline(book: dict[str, Any]) -> dict[str, Any]:
+    """data/timeline.json · briefbook.json without each entry's `html` card,
+    the landing page's own payload. brief.js renders its rows from the
+    fields and never reads the card, which is two thirds of briefbook's
+    bytes (2026-12-06: 3.2 of 4.8 MB). briefbook.json keeps the card for the
+    machine consumers llms.txt documents it to."""
+    return dict(book, entries=[{k: v for k, v in e.items() if k != "html"}
+                               for e in book.get("entries") or []])
 
 
 def build_briefbook(
@@ -10181,8 +10194,8 @@ def render_entities_index_page(
 
 <div class="watch-import" data-watch-import role="status" hidden>
   <span data-watch-import-text></span>
-  <button type="button" class="watch-list__rm" data-watch-import-add>Add them</button>
-  <button type="button" class="watch-list__rm" data-watch-import-dismiss>Dismiss</button>
+  <button type="button" class="watch-import__btn" data-watch-import-add>Add them</button>
+  <button type="button" class="watch-import__btn" data-watch-import-dismiss>Dismiss</button>
 </div>
 
 {_kb_stats_fold(chart_block)}
@@ -10191,7 +10204,7 @@ def render_entities_index_page(
   <h2 class="section-head">Your watch list</h2>
   <p class="watch-panel__note">Kept in this browser only. The brief marks every finding on these and its filter can show them alone. Add more with the Watch button on any product, actor or CVE page, or hand the list to a colleague with its share link.</p>
   <ul class="watch-list" data-watch-list></ul>
-  <button type="button" class="watch-list__rm watch-panel__share" data-watch-share>Copy share link</button>
+  <button type="button" class="watch-import__btn watch-panel__share" data-watch-share>Copy share link</button>
 </section>
 
 <div class="toolbar" style="margin-top:1rem">
@@ -13792,6 +13805,9 @@ def main() -> int:
     # ---- data/ payloads --------------------------------------------------
     atomic_write_text(
         OUT / "data" / "briefbook.json", json.dumps(briefbook, sort_keys=True)
+    )
+    atomic_write_text(
+        OUT / "data" / "timeline.json", json.dumps(briefbook_timeline(briefbook), sort_keys=True)
     )
     alerts = build_alerts(entries, ref_ts=ref, site_url=site_url)
     atomic_write_text(

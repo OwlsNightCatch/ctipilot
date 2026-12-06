@@ -748,8 +748,8 @@ rolling brief — a run-grouped, reverse-chronological timeline of the last
 (`/live/` survives only as a noindex redirect stub for legacy inbound
 links). The default window ships
 server-rendered and fully no-JS-readable; `assets/js/brief.js` re-renders
-the timeline client-side from `data/briefbook.json` (the last ~35 days of
-entries) when the reader changes the window selector (6 / 12 / 24 / 48 /
+the timeline client-side from `data/timeline.json` (the last ~35 days of
+entries, `data/briefbook.json` without the card HTML) when the reader changes the window selector (6 / 12 / 24 / 48 /
 72 h) or loads older findings. Page inventory:
 
 - `/` the landing page = the live rolling brief, ordered by each entry's
@@ -795,8 +795,9 @@ entries) when the reader changes the window selector (6 / 12 / 24 / 48 /
   `feed-public-sector.xml`), and the act-now slice `feed-signal.xml`
   (critical or high entries and entries with an exploited or KEV-listed CVE,
   with their updates).
-- Data islands: `data/briefbook.json` (the landing page's client payload —
-  Phase 7 polls it for the run id), `data/alerts.json` (last 7 days by
+- Data islands: `data/briefbook.json` (the full window with each entry's
+  card HTML — Phase 7 polls it for the run id), `data/timeline.json` (the
+  same without the card HTML, the landing page's client payload), `data/alerts.json` (last 7 days by
   activity moment of `critical`/`high` entries with headline, summary,
   `immediate_action`, entities, CVEs, `updated_at` + compact changelog —
   the notification-hook surface), `data/search.json`,

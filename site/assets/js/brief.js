@@ -2,7 +2,8 @@
  *
  * The /live/ page is server-rendered for the default 24 h window as a
  * run-grouped timeline. This script re-renders that timeline from
- * data/briefbook.json when the reader changes the window (the range
+ * data/timeline.json (briefbook.json minus the card HTML it never reads)
+ * when the reader changes the window (the range
  * <select> or the "Load older findings" button), and re-applies the
  * active chip filters (kept in sync via the `cti:filterchange` event
  * dispatched by app.js). It mirrors the server markup exactly

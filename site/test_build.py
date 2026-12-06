@@ -1126,6 +1126,14 @@ assert_eq("briefbook generated_at", book["generated_at"], "2026-07-03T12:00:00Z"
 assert_eq("briefbook carries all fixture entries", len(book["entries"]), len(ALL_ENTRIES))
 be = {x["id"]: x for x in book["entries"]}[E_CRIT["id"]]
 assert_true("briefbook entries carry product_keys for the watch list", isinstance(be.get("product_keys"), list))
+_tl = build.briefbook_timeline(book)
+assert_true("timeline.json drops the card html the landing never reads",
+            all("html" not in x for x in _tl["entries"]) and len(_tl["entries"]) == len(book["entries"]))
+assert_true("timeline.json keeps the fields brief.js renders from",
+            all(k in {x["id"]: x for x in _tl["entries"]}[E_CRIT["id"]] for k in
+                ("activity_at", "summary", "actions_html", "classification_html", "entities", "cve_ids", "product_keys")))
+assert_true("briefbook.json itself keeps the card html", "html" in be)
+assert_eq("timeline.json carries the runs as briefbook does", _tl["runs"], book["runs"])
 for field in ("id", "url", "date", "discovered_at", "kind", "priority",
               "headline", "summary", "title", "tags", "regions", "sectors",
               "entities", "cve_ids", "cve_status", "updated_at", "activity_at",
@@ -2466,6 +2474,7 @@ assert_true("landing action items sit below the timeline",
 assert_in("feed counts link down to the action items", 'href="#action-items"><b data-window-act>1</b>', _land)
 assert_in("the checklist copy button waits for the script", 'data-copy-actions hidden>Copy as checklist</button>', _land)
 assert_in("brief config carries the alarm window", '"alarm_days": 7', _land)
+assert_in("the landing reads the slim timeline payload", '"briefbook_url": "data/timeline.json"', _land)
 _land_none = render_live_brief_page(
     [E_HIGH], [RUN], all_entries=[E_HIGH], all_runs=[RUN], ref_ts=REF_TS,
     entries_by_id={}, card_html_by_id={}, site_url="https://x.example/", cachebust="t",

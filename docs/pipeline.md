@@ -1172,8 +1172,9 @@ is built entirely from `runs/**` frontmatter.
   via the window selector or loads older findings; default **24 h**.
   **Every run in the window appears, including quiet (0-finding) ones.**
   The default window ships server-rendered (full content, no-JS readable);
-  JS re-renders the timeline client-side from `data/briefbook.json` (last
-  ~35 days of entries by activity + run records). Each timeline row carries
+  JS re-renders the timeline client-side from `data/timeline.json` (last
+  ~35 days of entries by activity + run records, `data/briefbook.json`
+  without the card HTML). Each timeline row carries
   priority / CVE / exploited / updated badges, a linked headline,
   provenance, and a clickable source list.
 - **`/daily/YYYY-MM-DD/`** — one settled page per **completed** UTC day
