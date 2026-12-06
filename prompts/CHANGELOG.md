@@ -4,6 +4,21 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.81 — 2026-12-06 (the cost digest shows each fire's verifier load)
+
+### Why
+
+The cost review of 2026-12-06 found that a busy fire's cost follows its verifier iterations, and that those follow the first pass's truth findings: 11 to 20 on the busy fires of 2026-12-02 to 12-05, 0 to 5 on quiet ones. It asked the next audit to check whether that count falls once v4.68 to v4.73 have run for a week. The audit's cost lines showed dollars, calls and cache reads, but not the iterations or the first-pass findings, so the audit had to open every fire's verifier files to answer.
+
+### What changed
+
+- `tools/retro.py`: `digest` adds to each fire's cost line its verifier iteration count and its first-pass findings, split into truth, editorial and advisory the way the run record's verification block splits them (`verifier_load`, read from the fire's committed `work/<run-id>/verification.iter*` files). Test added in `tools/test_retro.py`.
+- `prompts/quality-audit.md` Phase 3 item 1 names the two numbers and the comparison: busy fires since v4.73 against those of 2026-12-02 to 12-05, the codes that still recur, and the composition rule behind them.
+
+### What stays
+
+The verifier scope, the double-CLEAN gate and the reasoning effort are unchanged. The audit is told never to narrow the scope to cut the count. `cti-run.md` changes only its banner.
+
 ## 4.80 — 2026-12-06 (a bound on the v4.79 floor entry, and the record summary stays within its section)
 
 ### Why

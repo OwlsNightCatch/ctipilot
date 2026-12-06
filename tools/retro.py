@@ -480,8 +480,40 @@ Suggestions that name the same target across several retros are the strongest si
 """
 
 
+def verifier_load(run_id: str, root: Path | None = None) -> dict | None:
+    """The verifier passes of one fire from its committed work/ files: the
+    number of iterations and the first pass's findings split the way the run
+    record's verification block splits them (truth / editorial / advisory,
+    run_record.classify). A busy fire's cost follows the iteration count,
+    and that follows the first pass's defects
+    (docs/measurements/2026-12-06-cost-review.md), so the digest prints the
+    two next to the cost. None when the fire left no verifier files."""
+    work = (root or ROOT) / "work" / run_id
+    if not work.is_dir():
+        return None
+    iters = {int(m.group(1)) for f in work.glob("verification.iter*")
+             if (m := re.match(r"verification\.iter(\d+)\b", f.name))}
+    if not iters:
+        return None
+    from run_record import classify  # noqa: PLC0415 (only the digest needs it)
+    counts = {"truth": 0, "editorial": 0, "advisory": 0}
+    first = sorted(work.glob("verification.iter1.s*.findings.yaml")) or \
+        [f for f in [work / "verification.iter1.findings.yaml"] if f.is_file()]
+    for path in first:
+        try:
+            doc = _load_yaml(path)
+        except Exception:  # noqa: BLE001 (a broken file is the gate's job, not the digest's)
+            continue
+        items = doc if isinstance(doc, list) else (doc or {}).get("findings") or []
+        for f in items:
+            if isinstance(f, dict):
+                counts[classify(f)] += 1
+    return {"iterations": max(iters), **counts}
+
+
 def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
-    """One line per retro whose facts carry measured usage (v4.45), oldest first."""
+    """One line per retro whose facts carry measured usage (v4.45), oldest
+    first, with the fire's verifier load (verifier_load) when it has one."""
     out = []
     for path in all_retros(root, since):
         try:
@@ -502,6 +534,11 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
                 f"main {main.get('calls', '?')} calls peaking at {(main.get('peak') or 0) // 1000}K")
         if top:
             line += f", costliest sub-agent {top.get('name')} ${top.get('cost_usd_est')}"
+        vl = verifier_load(path.stem, root)
+        if vl:
+            line += (f", verifier {vl['iterations']} iteration(s) after a first pass of "
+                     f"{vl['truth']} truth + {vl['editorial']} editorial finding(s)"
+                     f" ({vl['advisory']} advisory)")
         if u.get("compactions"):
             line += f", {u['compactions']} compaction(s)"
         if main.get("heaviest"):

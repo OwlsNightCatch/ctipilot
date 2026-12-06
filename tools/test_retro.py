@@ -200,6 +200,28 @@ def test_measured_usage_is_in_the_facts_and_a_later_measurement_is_no_drift():
         assert errors == [] and drift == [], (errors, drift)
 
 
+def test_digest_cost_line_carries_the_verifier_load():
+    usage = {"totals": {"calls": 300, "cache_read": 40_000_000, "cache_write": 1_000_000, "output": 300_000,
+                        "compactions": 0, "cost_usd_est": 12.5},
+             "agents": [{"name": "main", "calls": 50, "single_tool_share": 0.9, "peak": 290_000,
+                         "cache_read": 10_000_000, "cost_usd_est": 4.0, "heavy": []}]}
+    with store() as root:
+        work = root / "work" / RUN
+        (work / "usage.json").write_text(json.dumps(usage), encoding="utf-8")
+        (work / "verification.iter1.s1.findings.yaml").write_text(
+            "- code: F3\n  summary: the page scopes it to exposed hosts\n"
+            "- code: F8\n  summary: read the vendor record too\n"
+            "- code: F3\n  summary: (low confidence) maybe a wider range\n", encoding="utf-8")
+        (work / "verification.iter2.md").write_text("# Verification\n\nCLEAN\n", encoding="utf-8")
+        call("template", RUN)
+        fill(root)
+        rc, out = call("digest")
+        assert rc == 0, out
+        assert ("verifier 2 iteration(s) after a first pass of 1 truth + 1 editorial finding(s)"
+                " (1 advisory)") in out, out
+        assert rt.verifier_load("no-such-run", root) is None
+
+
 def test_dispose_latest_decision_wins_and_guards():
     with store() as root:
         call("template", RUN)
