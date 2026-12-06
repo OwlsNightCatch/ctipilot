@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.74 — 2026-12-06 (the audit's G2 re-checks the open backlog rows from the generated summary)
+
+### Why
+
+The 2026-11-29 audit report says Phase 0 missed the one open coverage-backlog row (AIM Consulting SA, a Ticino managed-service provider on a leak site, held to 2026-12-12) because a grep filter excluded it, and G2's brief said the backlog was empty. The row went unchecked for a week. `run_summary.py` has generated the open rows as `backlog_open` since v4.26, but `quality-audit.md` never pointed Phase 0 or G2 at them. Its only backlog duty was Phase 3 item 12's hygiene pass.
+
+### What changed
+
+- `quality-audit.md` Phase 0 step 3 carries (c) the open backlog rows from `backlog_open` in `work/<run-id>/state-summary.json`, never a grep of `state/coverage_backlog.md`.
+- Phase 2: G2 re-checks every open backlog row next to the open watch items, and its brief names each row or says the list is empty.
+- Both banners move to v4.74.
+
+### What stays
+
+Phase 3 item 12 still strikes expired or unconditioned rows and publishes a row that clears PD-11. The intel run's backlog handling (`cti-run.md` Phase 0 step 6 and the S-brief extras) is unchanged.
+
+---
+
 ## 4.73 — 2026-12-06 (a second cold review: ARTEX marks restored, composition check widened, 4.71 figures corrected)
 
 ### Why
