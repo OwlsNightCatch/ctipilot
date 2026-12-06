@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.78 — 2026-12-06 (audit entity hygiene: actor designations the registry lacks)
+
+### Why
+
+NoName057(16), the pro-Russian group behind most DDoS waves on Swiss and European public bodies, is named in four entries and carried by no registry key, name or alias. Its entity page does not exist, `coverage_lookup.py entity "NoName057(16)"` answers NO MATCH, and an older entry about it is invisible to a fire's dedup check outside the 14-day window. The audit's entity hygiene looks at the window's new records and at timelines that grew, so a name that never got a key is never seen. Three more designations have the same gap at two entries each: Chatty Spider, Earth Estries and Storm-2561.
+
+### What changed
+
+- `tools/coverage_lookup.py unkeyed [--min N]` lists every actor designation (the APT, UNC, Storm, TA, FIN, TAG, DEV, UAC and CL numbering schemes, the Earth names, the weather and animal names, NoName057(16)) that N or more entries name (default 2) and no live registry key, name or alias carries as a whole word, with the entries naming it. On the store today it lists the four above. New test `test_unkeyed_lists_designations_two_entries_name_that_no_record_carries`.
+- `prompts/quality-audit.md` Phase 3 item 5: the audit runs it and settles each designation by registering it and attaching the entries about it, or by adding it as an alias where a cited source equates it with a tracked record. An overlap claim stays an `overlaps-with` relation. Attaching a key to a legacy entry is metadata, not a repair. Both banners move to v4.78, and the `CLAUDE.md` commands row names the subcommand.
+
+### What stays
+
+The registry rules (permanent keys, aliases before new keys, sourced relations, tombstones for duplicates) and the operator's legacy decision are unchanged. A designation one entry names in passing is not listed and not a gap.
+
+---
+
 ## 4.77 — 2026-12-06 (Admiralty rating: a victim's own incident statement is B)
 
 ### Why

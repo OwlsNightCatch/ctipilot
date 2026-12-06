@@ -1138,7 +1138,10 @@ is built entirely from `runs/**` frontmatter.
    so an old CVE re-surfacing is still recognised and handled the same way
    (a record on the existing entry). Entity names resolve through
    `coverage_lookup.py entity` against `entities/registry.yaml` (keys,
-   aliases, tombstones followed), never by reading the registry whole.
+   aliases, tombstones followed), never by reading the registry whole. A
+   name the registry never got resolves to nothing, so the weekly audit
+   runs `coverage_lookup.py unkeyed` and keys or aliases every actor
+   designation two or more entries name (v4.78).
 4. **Fetch-time dedup.** Research sub-agents read the coverage brief before
    fetching and run `coverage_lookup.py check` on anything close, skipping
    already-covered items unless they hold a material delta (returned as

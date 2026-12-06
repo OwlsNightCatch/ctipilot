@@ -30,6 +30,13 @@ cached-input tokens over a long run. This tool replaces both reads:
                             line. Exit 0 always; "NO MATCH" lines are the signal.
   entity NAME...            registry resolution only (same as the name branch
                             of `check`, no run id needed).
+  unkeyed [--min N]         actor designations (APT28, UNC6508, Storm-2561,
+                            TA569, Earth Estries, Chatty Spider, NoName057(16)
+                            and the other vendor naming schemes) that N or more
+                            entries name (default 2) and no registry key, name
+                            or alias carries, each with the entries naming it.
+                            The audit's entity hygiene registers each one or
+                            adds it as an alias (v4.78).
 
 Built on work/<run-id>/prior_coverage.json (tools/build_prior_coverage.py),
 state/cves_seen.json, entities/registry.yaml and the entry store.
@@ -38,6 +45,7 @@ Usage:
     python3 tools/coverage_lookup.py brief <run-id> [--drops-days 3]
     python3 tools/coverage_lookup.py check <run-id> CVE-2026-1234 "Volt Typhoon" https://… [--file F]
     python3 tools/coverage_lookup.py entity "UNC6240" "Scattered Spider"
+    python3 tools/coverage_lookup.py unkeyed [--min 2]
 """
 
 from __future__ import annotations
@@ -652,6 +660,59 @@ def cmd_entity(args) -> int:
     return 0
 
 
+# Vendor actor designations: structured enough to match without false hits.
+# A designation only some entries carry as a passing mention is no gap: the
+# list starts at two entries (--min).
+DESIGNATION_RE = re.compile(
+    r"\b(APT ?\d{1,3}|UNC\d{3,5}|Storm-\d{4}|TA\d{3,4}|FIN\d{1,2}|TAG-\d{2,3}|DEV-\d{4}"
+    r"|UAC-\d{4}|CL-(?:STA|CRI|UNK)-\d{4}|Earth [A-Z][a-z]+"
+    r"|[A-Z][a-z]+ (?:Typhoon|Blizzard|Sleet|Sandstorm|Tempest|Hail|Dust|Panda|Bear|Kitten"
+    r"|Chollima|Spider|Jackal|Leopard|Tiger|Buffalo|Ocelot)"
+    r"|NoName057\(16\))")
+
+
+def unkeyed_designations(idx: Index, minimum: int = 2) -> list:
+    """(designation, [entry ids]) for every designation `minimum` or more
+    entries name in their text and no live registry key, name or alias
+    carries as a whole word, most entries first."""
+    names = []
+    for key, ent in idx.registry.items():
+        if not isinstance(ent, dict) or ent.get("merged_into"):
+            continue
+        names.append(str(key))
+        names.append(str(ent.get("name") or ""))
+        names.extend(str(a) for a in _as_list(ent.get("aliases")))
+    blob = " | ".join(names).lower()
+    seen: dict = {}
+    for e in idx.entries:
+        text = " ".join([str(e.get("title") or ""), str(e.get("headline") or ""),
+                         str(e.get("summary") or ""), str(e.get("body") or "")])
+        for m in set(DESIGNATION_RE.findall(text)):
+            seen.setdefault(re.sub(r"^APT ", "APT", m), set()).add(e["id"])
+    out = []
+    for name, ids in seen.items():
+        if len(ids) < minimum:
+            continue
+        if re.search(r"(?<![a-z0-9])" + re.escape(name.lower()) + r"(?![a-z0-9])", blob):
+            continue
+        out.append((name, sorted(ids)))
+    return sorted(out, key=lambda t: (-len(t[1]), t[0]))
+
+
+def cmd_unkeyed(args) -> int:
+    rows = unkeyed_designations(Index(None), args.min)
+    print(f"unkeyed designations named by {args.min}+ entries: {len(rows)}")
+    for name, ids in rows:
+        print(f"{name} ({len(ids)} entries)")
+        for i in ids:
+            print(f"  entries/{i}.md")
+    if rows:
+        print("Register each one that is an entity in its own right, or add it as an alias of the "
+              "record it names (a vendor's name for a tracked actor); attach the entries about it "
+              "through each entry's own record. An overlap a source claims is a relation, never an alias.")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -666,8 +727,11 @@ def main(argv=None) -> int:
     e = sub.add_parser("entity", help="registry key/name/alias resolution")
     e.add_argument("items", nargs="*")
     e.add_argument("--file")
+    u = sub.add_parser("unkeyed", help="actor designations entries name that the registry lacks")
+    u.add_argument("--min", type=int, default=2, help="entries that must name it (default 2)")
     args = ap.parse_args(argv)
-    return {"brief": cmd_brief, "check": cmd_check, "entity": cmd_entity}[args.cmd](args)
+    return {"brief": cmd_brief, "check": cmd_check, "entity": cmd_entity,
+            "unkeyed": cmd_unkeyed}[args.cmd](args)
 
 
 if __name__ == "__main__":

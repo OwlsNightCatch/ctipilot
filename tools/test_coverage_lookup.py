@@ -287,6 +287,23 @@ def test_research_drops_keep_the_subject_and_check_prints_the_reason():
     assert cl.drop_matches("CVE-2026-1422", drops) == [], "a CVE id is matched whole"
 
 
+def test_unkeyed_lists_designations_two_entries_name_that_no_record_carries():
+    idx = _index()
+    idx._entries = [
+        {"id": "a", "title": "NoName057(16) DDoS wave", "body": "Pro-Russian NoName057(16) and APT 28."},
+        {"id": "b", "title": "Hacktivists", "body": "NoName057(16) claimed it. UNC9999 again."},
+        {"id": "c", "title": "Other", "body": "Storm-2561 once. UNC9999 is Canon Crew. Paper Tiger too."},
+        {"id": "d", "title": "More", "body": "Earth Estries overlaps. APT28 here."},
+    ]
+    rows = dict(cl.unkeyed_designations(idx, 2))
+    assert rows.get("NoName057(16)") == ["a", "b"], rows
+    assert rows.get("APT28") == ["a", "d"], "APT 28 and APT28 are one designation"
+    assert "UNC9999" not in rows, "an alias of a live record is keyed"
+    assert "Paper Tiger" not in rows, "a vendor animal name carried as an alias is keyed"
+    assert "Storm-2561" not in rows and "Earth Estries" not in rows, "one entry is a passing mention"
+    assert dict(cl.unkeyed_designations(idx, 1)).get("Storm-2561") == ["c"]
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
