@@ -3024,13 +3024,19 @@
     "en"
    ],
    "last_successful_fetch": "2026-10-20",
-   "notes": "SANS NewsBites \u2014 bi-weekly editorial newsletter. NO RSS. Recipe: `url https://www.sans.org/newsletters/newsbites/` to discover /newsletters/newsbites/<roman>-<no> hrefs, then `url <full>` per issue. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch (listing) https://www.sans.org/newsletters/newsbites/ to discover /newsletters/newsbites/{roman}-{no} issue hrefs, then webfetch https://www.sans.org/newsletters/newsbites/{roman}-{no} per issue. NO RSS.. AVOID: The listing may surface issue links on the web.prod.marketing.sans.services host \u2014 rewrite to the canonical www.sans.org/newsletters/newsbites/{roman}-{no} (it resolves and serves the full issue).. | 2026-07-05 admiralty audit: C (was HIGH) \u2014 SANS-Institute editorial newsletter that curates/re-reports others' news with expert annotation; live but listing is a JS SPA (fetch via websearch/direct /newsletters/newsbites/{roman}-{no} issue URLs). Aggregator, so caps at C. Status stays active. | 2026-10-15 (S3): the issue URL pattern is hyphenated, e.g. https://www.sans.org/newsletters/newsbites/xxviii-76, and `extract` reads it fully; the slash form 404s. | 2026-12-03 (platform review, v4.64): fetch_method webfetch -> bridge: the health check reads it inside the container (extract+direct), and WebFetch's summariser drops detail where extract reads the page whole. WebFetch stays the fallback for a page that comes back walled.",
+   "notes": "SANS NewsBites \u2014 bi-weekly editorial newsletter. NO RSS. Recipe: `url https://www.sans.org/newsletters/newsbites/` to discover /newsletters/newsbites/<roman>-<no> hrefs, then `url <full>` per issue. | 2026-06-20 full audit (v2.62): live=Y, drill=Y. FETCH \u2192 webfetch (listing) https://www.sans.org/newsletters/newsbites/ to discover /newsletters/newsbites/{roman}-{no} issue hrefs, then webfetch https://www.sans.org/newsletters/newsbites/{roman}-{no} per issue. NO RSS.. AVOID: The listing may surface issue links on the web.prod.marketing.sans.services host \u2014 rewrite to the canonical www.sans.org/newsletters/newsbites/{roman}-{no} (it resolves and serves the full issue).. | 2026-07-05 admiralty audit: C (was HIGH) \u2014 SANS-Institute editorial newsletter that curates/re-reports others' news with expert annotation; live but listing is a JS SPA (fetch via websearch/direct /newsletters/newsbites/{roman}-{no} issue URLs). Aggregator, so caps at C. Status stays active. | 2026-10-15 (S3): the issue URL pattern is hyphenated, e.g. https://www.sans.org/newsletters/newsbites/xxviii-76, and `extract` reads it fully; the slash form 404s. | 2026-12-03 (platform review, v4.64): fetch_method webfetch -> bridge: the health check reads it inside the container (extract+direct), and WebFetch's summariser drops detail where extract reads the page whole. WebFetch stays the fallback for a page that comes back walled. | 2026-12-06 health_cmd: the NewsBites listing page read as an undated sitemap (v4.68, 12 issue links titled by their headlines, compared with the last fire's read). Prompted by the platform review of 2026-12-06 (unprobed active records).",
    "publisher": "SANS NewsBites",
    "reliability": "C",
    "rss_url": null,
    "status": "active",
    "tier": "standard",
-   "url": "https://www.sans.org/newsletters/newsbites/"
+   "url": "https://www.sans.org/newsletters/newsbites/",
+   "health_cmd": [
+    "sitemap",
+    "https://www.sans.org/newsletters/newsbites/",
+    "--prefix",
+    "https://www.sans.org/newsletters/newsbites/"
+   ]
   },
   {
    "category": [
@@ -3923,14 +3929,20 @@
     "en"
    ],
    "last_successful_fetch": "2026-12-05",
-   "notes": "Added 2026-08-04 as the ONE candidate source of this run. Threat-intelligence research blog; surfaced as the primary for the ExfilSquad access-path analysis cited by the 2026-08-04 PNLD entry \u2014 first-hand review of leak samples from 11 of 15 claimed victims, identification of the Microsoft Power Pages / Dataverse Anonymous-Users misconfiguration class, and independent live reproduction of unauthenticated Dataverse record retrieval from a public municipal portal. No tracked source covered that finding. FETCH \u2192 `python3 tools/fetch_source.py url <article-url>` returned HTTP 200 with the full body (verified this run). Astro-built site; per-post dates render on the article page. Candidate \u2014 promote to active after 3 contributing runs. | 2026-08-15: listing is a client-filtered single-page app with no per-post dates in the served HTML; needs an RSS or API recipe before it can be rotated reliably. | 2026-08-17: unreachable again \u2014 direct transport refused and the jina reader pool returned HTTP 402 on every rotating key, so the documented ladder had no last rung. Transport blocking plus an exhausted reader quota; NOT demoted. | 2026-08-19: reachable again \u2014 the recorded /blog 404 was a path problem, not content death; the per-article path under /blog/<slug> serves a full server-rendered body to the direct bridge. Carried this run's Metabase downstream-victim tracker. | 2026-08-23: bridge `url` returns HTTP 200 with the full body, resolving the 3-run failing streak, BUT the rendered listing exposes post slugs with no per-article publication dates, so in-window recency cannot be established from the listing alone. Next fire: drill 2-3 candidate slugs directly for dates rather than re-probing the listing. | 2026-09-30 intel run: listing slugs are undated; six drilled posts date 2026-06-21 to 2026-08-11, so cadence is roughly monthly; lower rotation priority is reasonable. | 2026-10-19 intel run S4: low-cadence source (newest dated post 2026-08-24); `url https://venarix.com/blog` works. | 2026-10-24 (main): source_health flagged stale-content at the default 60 days; low-cadence source, roughly monthly (newest dated post 2026-08-24, 61 days); the listing reads fine; max_staleness_days set to 120. | 2026-10-29 (S4): `extract https://venarix.com/blog` returns the post list cleanly (the raw `url` call returns the Astro shell); newest dated post 2026-08-24, so the 120-day staleness allowance still holds | 2026-11-24 intel fire (v4.25): newest dated post 2026-08-10; the staleness allowance lapses around 2026-12-08, re-judge then.",
+   "notes": "Added 2026-08-04 as the ONE candidate source of this run. Threat-intelligence research blog; surfaced as the primary for the ExfilSquad access-path analysis cited by the 2026-08-04 PNLD entry \u2014 first-hand review of leak samples from 11 of 15 claimed victims, identification of the Microsoft Power Pages / Dataverse Anonymous-Users misconfiguration class, and independent live reproduction of unauthenticated Dataverse record retrieval from a public municipal portal. No tracked source covered that finding. FETCH \u2192 `python3 tools/fetch_source.py url <article-url>` returned HTTP 200 with the full body (verified this run). Astro-built site; per-post dates render on the article page. Candidate \u2014 promote to active after 3 contributing runs. | 2026-08-15: listing is a client-filtered single-page app with no per-post dates in the served HTML; needs an RSS or API recipe before it can be rotated reliably. | 2026-08-17: unreachable again \u2014 direct transport refused and the jina reader pool returned HTTP 402 on every rotating key, so the documented ladder had no last rung. Transport blocking plus an exhausted reader quota; NOT demoted. | 2026-08-19: reachable again \u2014 the recorded /blog 404 was a path problem, not content death; the per-article path under /blog/<slug> serves a full server-rendered body to the direct bridge. Carried this run's Metabase downstream-victim tracker. | 2026-08-23: bridge `url` returns HTTP 200 with the full body, resolving the 3-run failing streak, BUT the rendered listing exposes post slugs with no per-article publication dates, so in-window recency cannot be established from the listing alone. Next fire: drill 2-3 candidate slugs directly for dates rather than re-probing the listing. | 2026-09-30 intel run: listing slugs are undated; six drilled posts date 2026-06-21 to 2026-08-11, so cadence is roughly monthly; lower rotation priority is reasonable. | 2026-10-19 intel run S4: low-cadence source (newest dated post 2026-08-24); `url https://venarix.com/blog` works. | 2026-10-24 (main): source_health flagged stale-content at the default 60 days; low-cadence source, roughly monthly (newest dated post 2026-08-24, 61 days); the listing reads fine; max_staleness_days set to 120. | 2026-10-29 (S4): `extract https://venarix.com/blog` returns the post list cleanly (the raw `url` call returns the Astro shell); newest dated post 2026-08-24, so the 120-day staleness allowance still holds | 2026-11-24 intel fire (v4.25): newest dated post 2026-08-10; the staleness allowance lapses around 2026-12-08, re-judge then. | 2026-12-06 health_cmd: the blog listing page read as an undated sitemap (v4.68, 29 post links compared with the last fire's read). Prompted by the platform review of 2026-12-06 (unprobed active records).",
    "publisher": "VenariX",
    "reliability": "B",
    "rss_url": null,
    "status": "active",
    "tier": "standard",
    "url": "https://venarix.com/blog",
-   "max_staleness_days": 120
+   "max_staleness_days": 120,
+   "health_cmd": [
+    "sitemap",
+    "https://venarix.com/blog",
+    "--prefix",
+    "https://venarix.com/blog/"
+   ]
   },
   {
    "category": [
@@ -5360,13 +5372,17 @@
     "de"
    ],
    "last_successful_fetch": "2026-11-06",
-   "notes": "Added 2026-10-06: S2 candidate; swissinfo.ch German edition carries the Keystone-SDA / AWP wire text of Swiss federal and cantonal incident statements within hours (the Beyond Gravity disclosure of 2026-10-02), useful as the Swiss wire primary when a company or authority statement cannot be fetched. Article pages read with `extract` (article:published_time metadata); EN, FR and IT editions exist; no feed and no listing recipe yet. | 2026-10-06 (main agent): content_scope: general-news, since the feed is a general outlet whose items are legitimately mostly non-security (source_health flagged it needs-content-fix without the scope). | 2026-11-01: working listing recipe is `url --direct https://www.swissinfo.ch/ger/alle-news-in-kuerze/`; the home page returns no article hrefs. | 2026-11-06 (S4): `url --direct https://www.swissinfo.ch/ger/` lists Keystone-SDA headlines with hrefs and `extract` reads each article. | 2026-11-12 (S2): neither listing carries dates; the dated cash.ch news sitemap (https://www.cash.ch/sitemap-news.xml) is the working route to the same Keystone-SDA stories.",
+   "notes": "Added 2026-10-06: S2 candidate; swissinfo.ch German edition carries the Keystone-SDA / AWP wire text of Swiss federal and cantonal incident statements within hours (the Beyond Gravity disclosure of 2026-10-02), useful as the Swiss wire primary when a company or authority statement cannot be fetched. Article pages read with `extract` (article:published_time metadata); EN, FR and IT editions exist; no feed and no listing recipe yet. | 2026-10-06 (main agent): content_scope: general-news, since the feed is a general outlet whose items are legitimately mostly non-security (source_health flagged it needs-content-fix without the scope). | 2026-11-01: working listing recipe is `url --direct https://www.swissinfo.ch/ger/alle-news-in-kuerze/`; the home page returns no article hrefs. | 2026-11-06 (S4): `url --direct https://www.swissinfo.ch/ger/` lists Keystone-SDA headlines with hrefs and `extract` reads each article. | 2026-11-12 (S2): neither listing carries dates; the dated cash.ch news sitemap (https://www.cash.ch/sitemap-news.xml) is the working route to the same Keystone-SDA stories. | 2026-12-06 health_cmd: the German top-news RSS feed reads cleanly and is dated. Prompted by the platform review of 2026-12-06 (unprobed active records).",
    "publisher": "SWI swissinfo.ch, German edition (Keystone-SDA / AWP wire)",
    "reliability": "B",
    "status": "active",
    "tier": "standard",
    "url": "https://www.swissinfo.ch/ger/",
-   "content_scope": "general-news"
+   "content_scope": "general-news",
+   "health_cmd": [
+    "feed",
+    "https://www.swissinfo.ch/service/ger/rssxml/top-news/rss"
+   ]
   },
   {
    "category": [
@@ -5689,7 +5705,7 @@
    "consecutive_quiet_periods": 0,
    "fetch_method": "bridge",
    "health_cmd": [
-    "url",
+    "sitemap",
     "https://www.cash.ch/sitemap-news.xml"
    ],
    "id": "cash-ch-awp",
@@ -5697,7 +5713,7 @@
     "de"
    ],
    "last_successful_fetch": "2026-12-05",
-   "notes": "Added 2026-10-12 (S4): cash.ch carries the AWP wire flash for Swiss corporate disclosures hours before the trade press (the Publica/PK Softech disclosure and the SMG/Ricardo release both appeared there first, the Ricardo flash at 2026-10-09 14:15), so it shortens latency on victim statements; wire copy of a victim's own statement is primary-adjacent. RSS not verified: a feed or sitemap check is the first step. Candidate: promote to active after 3 contributing runs. | 2026-10-13 (S2): promoted to active (promotion_due: cited by published entries from 4 distinct runs). No RSS exists; robots.txt names https://www.cash.ch/sitemap-news.xml (about 174 dated articles) and the monthly https://www.cash.ch/sitemap.xml?f=2026_10 (1,206 URLs with lastmod): fetch with `url` and filter slugs for cyber|hack|datenabfluss|ransomware|erpress; extract reads each article. Contributed the AWP detail on Publica/PK Softech (2026-10-09). | 2026-10-17 (2026-10-17T0256Z-intel): health_cmd now reads the news sitemap https://www.cash.ch/sitemap-news.xml, which carries dated titles; the /news listing is a shell with no security vocabulary, which the health check flagged needs-content-fix. | 2026-10-19 intel run (main): general news outlet: the news sitemap carries dated titles of which few are security-related, so the health check's relevance test does not apply (`content_scope: general-news`); filter slugs for cyber|hack|datenabfluss|ransomware|erpress as before. | 2026-10-26 (S2): The news sitemap is https://www.cash.ch/sitemap-news.xml (dated items with titles); https://www.cash.ch/sitemaps/news.xml returns 404.",
+   "notes": "Added 2026-10-12 (S4): cash.ch carries the AWP wire flash for Swiss corporate disclosures hours before the trade press (the Publica/PK Softech disclosure and the SMG/Ricardo release both appeared there first, the Ricardo flash at 2026-10-09 14:15), so it shortens latency on victim statements; wire copy of a victim's own statement is primary-adjacent. RSS not verified: a feed or sitemap check is the first step. Candidate: promote to active after 3 contributing runs. | 2026-10-13 (S2): promoted to active (promotion_due: cited by published entries from 4 distinct runs). No RSS exists; robots.txt names https://www.cash.ch/sitemap-news.xml (about 174 dated articles) and the monthly https://www.cash.ch/sitemap.xml?f=2026_10 (1,206 URLs with lastmod): fetch with `url` and filter slugs for cyber|hack|datenabfluss|ransomware|erpress; extract reads each article. Contributed the AWP detail on Publica/PK Softech (2026-10-09). | 2026-10-17 (2026-10-17T0256Z-intel): health_cmd now reads the news sitemap https://www.cash.ch/sitemap-news.xml, which carries dated titles; the /news listing is a shell with no security vocabulary, which the health check flagged needs-content-fix. | 2026-10-19 intel run (main): general news outlet: the news sitemap carries dated titles of which few are security-related, so the health check's relevance test does not apply (`content_scope: general-news`); filter slugs for cyber|hack|datenabfluss|ransomware|erpress as before. | 2026-10-26 (S2): The news sitemap is https://www.cash.ch/sitemap-news.xml (dated items with titles); https://www.cash.ch/sitemaps/news.xml returns 404. | 2026-12-06 health_cmd: the dated news sitemap (148 Keystone-SDA/AWP headlines with news:publication_date) makes the record probeable. Prompted by the platform review of 2026-12-06 (unprobed active records).",
    "publisher": "cash.ch (AWP wire copy of Swiss corporate disclosures)",
    "reliability": "B",
    "status": "active",
@@ -7475,7 +7491,11 @@
    "id": "github-blog-git",
    "publisher": "GitHub Blog (Git security announcements)",
    "url": "https://github.blog/open-source/git/",
-   "notes": "The Git project coordinated security releases are explained here with per-CVE mechanism, fixed versions and GitHub Enterprise Server builds; the 2026-11-10 release was dropped by one fire and missed by the rest because no source in the store follows Git itself. | Fetch: `extract <URL>` of the announcement post. | Added 2026-11-14 as a candidate (promote to active after 3 contributing runs). | 2026-11-15: promoted to active, cited by published entries from 3 or more distinct runs (state digest promotion_due)."
+   "notes": "The Git project coordinated security releases are explained here with per-CVE mechanism, fixed versions and GitHub Enterprise Server builds; the 2026-11-10 release was dropped by one fire and missed by the rest because no source in the store follows Git itself. | Fetch: `extract <URL>` of the announcement post. | Added 2026-11-14 as a candidate (promote to active after 3 contributing runs). | 2026-11-15: promoted to active, cited by published entries from 3 or more distinct runs (state digest promotion_due). | 2026-12-06 health_cmd: the category's WordPress feed reads cleanly and is dated. Prompted by the platform review of 2026-12-06 (unprobed active records).",
+   "health_cmd": [
+    "feed",
+    "https://github.blog/open-source/git/feed/"
+   ]
   },
   {
    "category": [
@@ -8499,7 +8519,12 @@
    "consecutive_fetch_failures": 0,
    "consecutive_failures": 0,
    "consecutive_quiet_periods": 0,
-   "notes": "2026-12-03 S4: broke the Swiss wastewater-plant intrusion account; extract reads articles, news-search lines carry no URL even with --resolve, so discover through the news sitemap https://www.20min.ch/sitemaps/de/news.xml (url read, --grep on a keyword). | 2026-12-04 (2026-12-04T0355Z-intel): promoted candidate to active, cited by published entries from 6 distinct runs (latest 2026-10-13T0256Z-intel; sources.promotion_due)"
+   "notes": "2026-12-03 S4: broke the Swiss wastewater-plant intrusion account; extract reads articles, news-search lines carry no URL even with --resolve, so discover through the news sitemap https://www.20min.ch/sitemaps/de/news.xml (url read, --grep on a keyword). | 2026-12-04 (2026-12-04T0355Z-intel): promoted candidate to active, cited by published entries from 6 distinct runs (latest 2026-10-13T0256Z-intel; sources.promotion_due) | 2026-12-06 health_cmd: the dated German news sitemap (119 headlines with news:publication_date) makes the record probeable. Prompted by the platform review of 2026-12-06 (unprobed active records). | 2026-12-06 content_scope general-news: a tabloid's whole news sitemap, so its probe decides quiet on the press vocabulary without bare attack words (v4.68).",
+   "health_cmd": [
+    "sitemap",
+    "https://www.20min.ch/sitemaps/de/news.xml"
+   ],
+   "content_scope": "general-news"
   },
   {
    "id": "lemagit",

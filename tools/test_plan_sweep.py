@@ -653,5 +653,21 @@ def test_a_busy_feed_leads_with_its_security_headlines():
     assert row["items"][0]["title"] == "Datenleck bei Spital" and row["security_first"] == 1, row
 
 
+def test_general_press_decides_quiet_without_bare_attack_words():
+    violent = [{"title": f"Messerattacke am Bahnhof {n}", "published": "2026-12-06T05:00:00Z",
+                "link": f"https://p.example/{n}"} for n in range(3)] + \
+              [{"title": f"Wetter und Verkehr {n}", "published": "2026-12-06T05:00:00Z",
+                "link": f"https://p.example/w{n}"} for n in range(20)]
+    row = {"state": "new", "items": violent}
+    assert ps.security_first(row, categories=["news"], general_news=True)["state"] == "quiet"
+    assert ps.security_first(row, categories=["news"])["state"] == "new", "IT press keeps the broad words"
+    cyber = violent + [{"title": "Cyberangriff auf Gemeinde X", "published": "2026-12-06T06:00:00Z",
+                        "link": "https://p.example/c"}]
+    out = ps.security_first({"state": "new", "items": cyber}, categories=["news"], general_news=True)
+    assert out["state"] == "new" and out["items"][0]["link"] == "https://p.example/c", out
+    assert ps._PRESS_TITLE_RE.search("Angriff auf IT-Systeme der Stadtverwaltung")
+    assert not ps._PRESS_TITLE_RE.search("Nach Angriff in Kiew: Botschafter einbestellt")
+
+
 if __name__ == "__main__":
     sys.exit(main())

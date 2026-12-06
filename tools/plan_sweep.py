@@ -717,12 +717,28 @@ _SECURITY_TITLE_RE = re.compile(
     re.I)
 
 
+# v4.68: in general press (content_scope general-news) a bare attack word is
+# almost always violence or war: 20min's two "security" headlines on
+# 2026-12-06 were a knife attack and a subway assault, and tagesschau, SRF and
+# VRT matched on strikes in Ukraine. Such a feed decides quiet on the
+# vocabulary without the bare words (Cyberangriff, Hackerangriff, attaque
+# informatique and an attack on IT systems still match), and leads with what
+# that vocabulary matches. Every other feed keeps the broad one.
+_BARE_ATTACK = "angriff|attacke|attaque|attacco|aanval|"
+assert _BARE_ATTACK in _SECURITY_TITLE_RE.pattern
+_PRESS_TITLE_RE = re.compile(
+    _SECURITY_TITLE_RE.pattern.replace(_BARE_ATTACK, "")
+    + r"|(?:angriff|attacke)n? auf (?:die |das |den |ihre |seine )?(?:it\b|it-|server|system|netzwerk|"
+      r"rechenzentr|website|webseite|daten)",
+    re.I)
+
+
 # feeds whose every item is security material by construction (advisories,
 # CERT notices, research): a headline vocabulary would only reorder them
 _ALL_SECURITY_CATEGORIES = {"vulns", "vendor-psirt", "research", "active-breaking", "discovery"}
 
 
-def security_first(row: dict, shown: int | None = None, categories=()) -> dict:
+def security_first(row: dict, shown: int | None = None, categories=(), general_news: bool = False) -> dict:
     """A feed with more unseen in-window items than the slice shows puts the
     ones whose title carries a security word first, each group newest first
     (v4.64). General-press feeds (srf-news, tagesschau, vrt-nws, the RTS
@@ -744,6 +760,8 @@ def security_first(row: dict, shown: int | None = None, categories=()) -> dict:
     # (news-admin-ch carries BACS releases and the Federal Council's ordinances)
     # keeps every headline, since a policy step can carry no security word
     press = "news" in (categories or ()) and not {"gov", "sanctions"} & set(categories or ())
+    if press and general_news:
+        hits = [i for i in unseen if _PRESS_TITLE_RE.search(str(i.get("title") or ""))]
     if press and not hits and len(unseen) >= PRESS_QUIET_MIN and row.get("state") == "new":
         # v4.65: general press with nothing security-related in the window.
         # A security outlet never runs 15 unseen headlines without one word
@@ -927,7 +945,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                     # a news sitemap's dates are publication dates: nine on one
                     # day are nine articles, not a re-save (csa-labs, 2026-12-04)
                     row = bulk_rewrite(row, listed.get(s["id"]))
-            probes[s["id"]] = security_first(row, categories=s.get("category") or ())
+            probes[s["id"]] = security_first(row, categories=s.get("category") or (),
+                                             general_news=s.get("content_scope") == "general-news")
     if euvd_job is not None:
         try:
             euvd = euvd_job.result()
