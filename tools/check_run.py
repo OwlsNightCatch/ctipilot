@@ -5127,7 +5127,7 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
 # A vendor status that can change, stated as the reader's present (2026-12-07):
 # "no fix yet", "is preparing a fixed build", "fixes pending", "has not released
 # a patch". The verifier's rule is that such a status reads "as of <date>"
-# (verification.md check 9, F11), and on 2026-12-04 it raised that finding three
+# (cti-verification.md check 8, F11), and on 2026-12-04 it raised that finding three
 # times in one fire, one fix applied to the summary but not the title and
 # headline, which cost an iteration. Durable states ("the end-of-life product
 # gets no fix", "unpatched Exchange servers" as an entry vector) do not match.

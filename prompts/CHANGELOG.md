@@ -4,6 +4,22 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.89 — 2026-12-07 (an open vendor status carries its date before the verifier sees it)
+
+### Why
+
+The verifier's rule is that a status that can change reads "as of <date>" (check 8, canonical phrasing, F11). On 2026-12-04 it raised that finding three times in one fire: a title saying "no update yet", a summary saying the vendor "has no security update yet" and a quoted "we are currently preparing a fixed build", all undated. The fix in iteration 1 dated the summary and the body but not the title and headline, and iteration 2 raised it again, so one missed surface cost a whole verifier pass. Nothing mechanical looked for it.
+
+### What changed
+
+- `tools/check_run.py` `status-as-of` (WARN, run scope): text this fire wrote that says "no fix yet", "is preparing a fixed build", "fixes pending" or "has not released a patch" with no date in the same sentence warns before the verifier is spawned. It reads a new entry's title, headline, summary, actions and main analysis, and on an updated entry this fire's own sections plus the fields its record names. A store-wide probe found three such sentences, all real (Axis and two vendors in the nginx2root summary). A broader wording that also matched "no fix" and "unpatched" hit 31 sentences, most of them durable states or entry vectors, and was not adopted.
+- `prompts/check-run-fixes.md`: the fix row (add "as of <the day the page was read>" on every surface that carries the status, or quote the vendor's dated words, and never drop the status or guess it still holds).
+- `tools/test_check_run.py`: the check's surfaces, its run scope and the durable states it leaves alone.
+
+### What stays
+
+The verifier still owns every other dating judgement (a revision named without its read day, a status inferred from silence). The check is run scope only, so `--all` is unchanged and the existing nginx2root sentence is the audit's to date through a changelog record.
+
 ## 4.88 — 2026-12-06 (cisa-kev stays true to the KEV list, and no-patch entries stay watched)
 
 ### Why
