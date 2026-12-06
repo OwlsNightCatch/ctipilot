@@ -4220,12 +4220,14 @@ def render_live_brief_page(
   </div>
   <p class="machine-line">Machine-readable:
     <a class="mono" href="{prefix}data/actions.json">actions.json</a> ·
-    <a class="mono" href="{prefix}data/briefbook.json">briefbook.json</a> ·
-    <a class="mono" href="{prefix}data/search.json">search.json</a> ·
-    <a class="mono" href="{prefix}feeds/">RSS feeds</a> ·
+    <a class="mono" href="{prefix}data/alerts.json">alerts.json</a> ·
+    <a class="mono" href="{prefix}data/hunts.json">hunts.json</a> ·
+    <a class="mono" href="{prefix}data/cves.csv">cves.csv</a> ·
+    <a class="mono" href="{prefix}feeds/">RSS</a> ·
     <a class="mono" href="{prefix}stix/">STIX 2.1</a> ·
+    <a class="mono" href="{prefix}feeds/#misp">MISP feed</a> ·
     <a class="mono" href="{prefix}llms.txt">llms.txt</a> ·
-    every entry's raw source at <span class="mono">entries/&lt;date&gt;/&lt;slug&gt;/index.md</span>
+    <a href="{prefix}feeds/#data">every endpoint</a>
   </p>
 </section>
 <section class="sitenote" aria-label="About this brief">
@@ -6729,9 +6731,48 @@ def render_feeds_page(*, site_url: str, cachebust: str,
         f'  <ul class="feeds-list">{_row(SIGNAL_FEED[0], SIGNAL_FEED[1], SIGNAL_FEED[2])}</ul>\n'
         "</section>\n"
     )
+    # JSON and CSV endpoints for automation (alert hooks, SIEM lookups,
+    # detection backlogs). llms.txt carries the same list for agents.
+    data_rows = [
+        ("data/actions.json", "Do-now tasks",
+         f"Every entry with a do-now task changed in the last {ACTIONS_WINDOW_DAYS} days, critical first, "
+         "with its actions, CVEs (fixed releases, exploitation, KEV), affected products and techniques. "
+         "Act on a new id or a changed <code>last_changed_at</code>."),
+        ("data/alerts.json", "Alert hook",
+         f"Critical and high entries changed in the last {ALERTS_WINDOW_DAYS} days, each with its Exposure, "
+         "Detection, Triage and takeaway lines as separate fields. Alert on a new id or a changed "
+         "<code>last_changed_at</code>."),
+        ("data/hunts.json", "Hunt backlog",
+         f"Every entry with a Detection line changed in the last {HUNT_WINDOW_DAYS} days: priority, techniques, "
+         "products, its Navigator layer, and the Detection and Triage lines as Markdown."),
+        ("data/cves.csv", "SIEM lookup table",
+         "One row per CVE the store analyses: CVSS, exploited, KEV, highest priority, status, products, "
+         "affected and fixed releases, entry count, last change and the latest entry's URL. "
+         "<a href=\"{p}data/cves.json\">cves.json</a> carries the same records keyed by id."),
+        ("data/briefbook.json", "The brief's data",
+         f"The last {BRIEFBOOK_WINDOW_DAYS} days of entries and runs with permalinks, last change and card HTML."),
+        ("attack/layer-7d.json", "ATT&CK Navigator layers",
+         "Technique layers for the last 7 days, the last 30 days (<a href=\"{p}attack/layer-30d.json\">layer-30d.json</a>) "
+         "and the whole store (<a href=\"{p}attack/layer-all.json\">layer-all.json</a>). Every entry and entity "
+         "that maps a technique has an <code>attack-layer.json</code> beside its page."),
+        ("data/graph.json", "Entity graph",
+         "Typed, sourced relationships between actors, campaigns, malware, products and CVEs, plus derived "
+         "co-occurrence. <a href=\"{p}data/attack.json\">attack.json</a> holds ATT&amp;CK usage per entity."),
+    ]
+    data_items = "".join(_row(path, label, desc.replace("{p}", prefix))
+                         for path, label, desc in data_rows)
+    data_section = (
+        '<section style="margin-top:1.6rem" id="data">\n'
+        '  <h2 class="section-head">JSON and CSV endpoints</h2>\n'
+        "  <p>Static files rebuilt on every publish, so poll them as often as you like. Every entry also "
+        "ships as Markdown (<code>index.md</code>) and as a STIX 2.1 bundle (<code>stix.json</code>) beside "
+        f'its permalink. <a href="{prefix}llms.txt">llms.txt</a> lists every endpoint with its fields.</p>\n'
+        f'  <ul class="feeds-list">{data_items}</ul>\n'
+        "</section>\n"
+    )
     body = f"""
 <header>
-  <h1>RSS feeds</h1>
+  <h1>Feeds and data</h1>
   <p class="subtitle">{_count_words(n_feeds, "feed")} in total. The two main feeds carry every day page and every entry (plus every update or correction to one), the act-now slice keeps only critical, high and exploited findings{sector_clause}. <code>&lt;pubDate&gt;</code> derives from each entry's <code>discovered_at</code> · the moment the pipeline verified the finding, not a publish schedule · or from an update record's own timestamp. <code>&lt;content:encoded&gt;</code> carries full HTML, and an entry item adds its Exposure, Detection, Triage and Defender takeaway lines. Categories carry tags / regions / CVE / status, each once. No UTM parameters, no per-source variants · every link is plain canonical.</p>
 </header>
 
@@ -6751,19 +6792,19 @@ def render_feeds_page(*, site_url: str, cachebust: str,
   <p>For TIP platforms (OpenCTI and friends) the same content ships as pull-model <a href="{prefix}stix/">STIX 2.1 bundle endpoints</a> · full corpus, rolling window, entity graph, and the same sector slices · with deterministic object ids, so re-ingestion is idempotent.</p>
 </section>
 
-<section style="margin-top:1.6rem">
+<section style="margin-top:1.6rem" id="misp">
   <h2 class="section-head">MISP feed</h2>
   <p>A MISP instance subscribes to the knowledge base as a feed: Sync Actions, Feeds, add a feed with source format <strong>MISP Feed</strong> and the URL <a class="mono" href="{prefix}misp/manifest.json">{_escape(site_url)}misp/</a>. One event per entry (the event uuid is the uuid of the entry's STIX report id), carrying a <code>vulnerability</code> attribute per CVE, <code>link</code> attributes for the permalink and every cited source, and <code>text</code> attributes for the summary and the Exposure, Detection, Triage and takeaway lines. Tags use the <code>admiralty-scale</code> taxonomy for the entry's rating and the <code>mitre-attack-pattern</code> galaxy for its techniques. Every attribute is <code>to_ids: false</code>, because the store is IOC-free: the feed correlates CVEs and sources with your other events and puts the guidance beside them, it never feeds a blocklist. An event's timestamp moves with every changelog record, so a pull refreshes corrected entries.</p>
 </section>
-"""
+{data_section}"""
     return base_template(
-        title=f"RSS feeds · {SITE_NAME}",
+        title=f"Feeds and data · {SITE_NAME}",
         active_page="feeds",
         description=FEEDS_PAGE_DESCRIPTION,
         body=body,
         canonical=canonical, site_url=site_url, cachebust=cachebust,
         home_relative_prefix=prefix,
-        seo={"breadcrumb": [(SITE_NAME, site_url), ("RSS feeds", canonical)]},
+        seo={"breadcrumb": [(SITE_NAME, site_url), ("Feeds and data", canonical)]},
     )
 
 
@@ -9594,7 +9635,8 @@ FEEDS_PAGE_DESCRIPTION = (
     "All RSS feeds · daily, per item (incl. updates), an act-now slice (critical, high, exploited), plus "
     f"{len(SECTOR_FEED_SLICES)} sector-specific "
     f"slice{'' if len(SECTOR_FEED_SLICES) == 1 else 's'} "
-    "(" + ", ".join(s[3] for s in SECTOR_FEED_SLICES) + ")."
+    "(" + ", ".join(s[3] for s in SECTOR_FEED_SLICES) + "), the STIX 2.1 and MISP feeds, "
+    "and the JSON and CSV endpoints for alert hooks, SIEM lookups and hunt backlogs."
 )
 
 

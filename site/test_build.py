@@ -866,7 +866,9 @@ assert_in("density toggle ships hidden until brief.js wires it", 'data-view-togg
 assert_in("knowledge-base pivot band below the feed", 'class="pivotband"', landing)
 assert_in("pivot band's Daily tile opens the archive its count describes", '<a class="pivot" href="daily/">', landing)
 assert_in("pivot band links the changelog", 'href="changes/"', landing)
-assert_in("machine-endpoint line for agents", "data/briefbook.json", landing)
+assert_in("machine-endpoint line names the alert hook", 'href="data/alerts.json"', landing)
+assert_in("machine-endpoint line names the SIEM lookup table", 'href="data/cves.csv"', landing)
+assert_in("machine-endpoint line links every endpoint", 'href="feeds/#data"', landing)
 assert_in("machine-endpoint line advertises llms.txt", "llms.txt", landing)
 assert_in("landing declares the WebSite identity node", '"@type":"WebSite"', landing)
 assert_in("landing enumerates the window as a CollectionPage", '"@type":"CollectionPage"', landing)
@@ -2349,6 +2351,13 @@ _rl_run = mk_run("2026-07-18T1208Z-audit", date="2026-07-18", path="runs/2026-07
 _rl_note = build.render_run_note(_rl_run, prefix="../../")
 assert_match("repo-link: run note routes the audit report to GitHub",
              r'href="https://github\.com/[^"]+/blob/main/docs/audits/2026-07-18-quality-audit\.md"', _rl_note)
+
+_feeds_page = build.render_feeds_page(site_url="https://x.example/", cachebust="t", prefix="../",
+                                     canonical="https://x.example/feeds/")
+assert_in("the feeds page lists the JSON and CSV endpoints", 'id="data"', _feeds_page)
+for _ep in ("data/actions.json", "data/alerts.json", "data/hunts.json", "data/cves.csv", "attack/layer-7d.json"):
+    assert_in(f"the feeds page links {_ep}", f'href="../{_ep}"', _feeds_page)
+assert_in("the feeds page anchors the MISP section", 'id="misp"', _feeds_page)
 
 # Daily feed (2026-09-30): the still-rolling UTC day has no day page yet, so
 # it gets no item; completed days keep theirs.
