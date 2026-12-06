@@ -4,11 +4,13 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
-## 4.88 — 2026-12-06 (cisa-kev stays true to the KEV list)
+## 4.88 — 2026-12-06 (cisa-kev stays true to the KEV list, and no-patch entries stay watched)
 
 ### Why
 
 `data/cves.json` documents `kev` as "a CVE on the CISA KEV list", and automated triage readers filter on it. On 2026-12-06, 21 listed CVEs (23 non-legacy entries) read false there because CISA listed each one after an entry had already called it exploited. PD-13 called the tag bookkeeping, `docs/pipeline.md` said bookkeeping is not a record, and `kev_window_diff.py` reported those rows as plain COVERED, so no fire ever wrote it. Examples: the Rejetto HFS and TYPO3 CVEs listed on 2026-11-30, and the Xen Orchestra, MONAI Label and IdunnoAntiCSRF CVEs listed between 2026-11-23 and 11-25.
+
+The same store-wide review found the other stale negative a reader acts on: 83 CVE rows in 27 non-legacy entries still say `no-patch`, and the revision watch only read advisories behind entries active in the last 14 days, so a vendor fix for a July entry reached nobody.
 
 ### What changed
 
@@ -16,6 +18,7 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 - `tools/entry_record.py kev-tag <entry-id> <CVE>... --run-id`: adds `cisa-kev` to each CVE's status (flow or block list) and writes one internal `update` record with `fields: [cves]`, or adds `cves` to the record this fire already wrote. It tags a fire's own new entry without a record, refuses a legacy entry, and restores the file on any failure. Tests in `tools/test_entry_record.py`.
 - `prompts/cti-run.md` PD-13 and Phase 0 step 8: the tag is written through `kev-tag`, and a COVERED row that lists untagged entries needs that call rather than a disposition line.
 - `prompts/quality-audit.md` Phase 2 step 11(a): the KEV sweep runs with `--store-untagged`, and each KEV-UNTAGGED row is one `kev-tag` call per entry. The first audit on v4.88 clears the existing rows.
+- `tools/revision_watch.py`: the advisories behind any non-legacy entry that still marks a CVE `no-patch` are watched whatever the entry's age, because the vendor's fix is the revision that moves a defender. On 2026-12-06, 27 such entries (the oldest from July: Check Point, Phoenix Contact CHARX, PTC Windchill, Arista VeloCloud, Red Hat Quay) sat outside the 14-day watch, and no fire or audit re-read them. CISA ICS advisories (cisa.gov refuses the container) are read through their CSAF record (`fetch_source.py cisa csaf`), which CISA revises with each "Update A". A dry run watched 206 pages instead of 176, seeded the 49 new ones silently, and a CSAF re-read fingerprinted identically. Tests in `tools/test_revision_watch.py`.
 - `docs/pipeline.md` (cadence discipline), `docs/architecture.md` and the `CLAUDE.md` command table describe the change.
 
 ### What stays

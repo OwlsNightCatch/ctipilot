@@ -14,7 +14,8 @@ the pages that changed, with the lines that were added.
       Phase 0 (plan_sweep runs it): every advisory page that revises in place
       (claim_ledger.LIVING_RE plus WATCH_RE, v4.68) and every first-party page
       of an incident entry (its victim channel, v4.68, rendered for S4) an
-      entry active in the last DAYS cites is read
+      entry active in the last DAYS cites, plus the advisories behind any
+      entry that still marks a CVE no-patch (any age, v4.88), is read
       fresh through the bridge into this run's body cache, normalised, and
       compared with the newest earlier snapshot (work/*/advisory-watch.json).
       Writes work/<run-id>/revisions.json (the leads) and snapshot rows for
@@ -330,7 +331,7 @@ WATCH_RE = re.compile(
     r"security[-_]advisor|/advisory-center/|/xsa/advisory-|support\.citrix\.com/external/article/|"
     r"/security-advisory/|/security[-_]notice|oracle\.com/security-alerts/|"
     r"-faq(?:/|\.html?|$)|frequently-asked-questions|what-we-know|remediation-update|"
-    r"cert\.(?:cyber|ssi)\.gouv\.fr/alerte/", re.I)
+    r"cert\.(?:cyber|ssi)\.gouv\.fr/alerte/|cisa\.gov/news-events/ics-advisories/icsa-\d", re.I)
 _NOT_WATCHED = re.compile(r"^https://api\.github\.com/", re.I)
 # Structured reads (fetch_source.structured_page) are short by nature: an EUVD
 # record of one CVE is 500 characters and complete.
@@ -381,11 +382,22 @@ def first_party(url: str, toks: set) -> bool:
     return bool(host) and any(t in host for t in toks)
 
 
+def standing_negative(fm: dict) -> bool:
+    """An entry still telling its reader a CVE has no fix (v4.88). Its
+    advisories are watched whatever the entry's age: the vendor's fix is the
+    revision that moves a defender, and on 2026-12-06 27 such entries (the
+    oldest from July) sat outside the 14-day watch. Legacy (migrated)
+    entries stay as they are (operator directive 2026-12-04)."""
+    return (not fm.get("migrated_from")
+            and any("no-patch" in ((c or {}).get("status") or []) for c in fm.get("cves") or []))
+
+
 def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
     """({url: [entry ids]}, victim urls): every advisory page that revises in
     place (`watched`) cited by an entry whose latest activity (updated_at,
-    else discovered_at) is within DAYS, plus every first-party page an active
-    `incident` entry cites."""
+    else discovered_at) is within DAYS or that still marks a CVE `no-patch`
+    (any age, v4.88), plus every first-party page an active `incident` entry
+    cites."""
     from content_model import load_entry  # site/content_model.py
     cutoff = now - timedelta(days=days)
     pages: dict = {}
@@ -396,10 +408,14 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
         except Exception:  # noqa: BLE001 — a broken entry is the gate's business
             continue
         act = _dt(fm.get("updated_at") or fm.get("discovered_at"))
-        if act is None or act < cutoff or act > now + timedelta(hours=1):
+        if act is None or act > now + timedelta(hours=1):
+            continue
+        active = act >= cutoff
+        if not active and not standing_negative(fm):
             continue
         eid = fm.get("id") or path.stem
-        toks = victim_tokens(fm.get("entities")) if fm.get("kind") == "incident" else set()
+        toks = (victim_tokens(fm.get("entities"))
+                if active and fm.get("kind") == "incident" else set())
         for s in fm.get("sources") or []:
             url = s.get("url") if isinstance(s, dict) else s
             if not (isinstance(url, str) and url.startswith("http")):
@@ -469,6 +485,12 @@ _TWINS = [
                 r"(CVE-\d{4}-\d+)/?$", re.I),
      lambda m: f"https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/{m[1].upper()}",
      ["url", "--direct"]),
+    # v4.88: a CISA ICS advisory page (cisa.gov refuses the container) is
+    # read as its CSAF record, which CISA revises with each "Update A" when a
+    # vendor ships a fix (14 entries cite one, none was watched).
+    (re.compile(r"^https://(?:www\.)?cisa\.gov/news-events/ics-advisories/(icsa-\d{2}-\d{3}-\d{2})/?$", re.I),
+     lambda m: m[1].upper(),
+     ["cisa", "csaf"]),
     # v4.54: an NCSC.ch Cyber Security Hub post (85 entries cite one) is a
     # script shell. Its API record carries the body and the revision history.
     (re.compile(r"^https://security-hub\.ncsc\.admin\.ch/#/posts/(\d+)/?$"),

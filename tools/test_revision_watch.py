@@ -250,6 +250,36 @@ def test_script_shell_portals_are_read_through_their_csaf_twin():
         ("https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability/CVE-2026-116928", ["url", "--direct"])
 
 
+def test_an_entry_still_saying_no_patch_is_watched_at_any_age():
+    # v4.88: 27 entries marked a CVE no-patch from July on, outside the 14-day watch
+    tmp = _store()
+    old_adv = "https://vendor.example/security/advisory/SA-2026-07"
+    legacy_adv = "https://vendor.example/security/advisory/SA-2026-05"
+    for slug, url, extra in (("old-unpatched", old_adv, "migrated_from: null\n"),
+                             ("legacy-unpatched", legacy_adv, "migrated_from: briefs/2026-07-01.md\n")):
+        d = tmp / "entries" / "2026-07-01"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{slug}.md").write_text(
+            "---\ntitle: Unpatched flaw\nkind: vulnerability\npriority: high\n"
+            "discovered_at: 2026-07-01T04:00:00Z\nupdated_at: null\nrun_id: 2026-07-01T0400Z-intel\n"
+            f"cves:\n  - id: CVE-2026-7\n    status: [no-patch]\n{extra}"
+            f"sources:\n  - url: {url}\n    publisher: Example\n    role: primary\n"
+            "  - url: https://blog.example/unpatched-writeup\n    publisher: Blog\n    role: corroboration\n"
+            "---\n\nBody.\n", encoding="utf-8")
+    pages = rw.active_pages(datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc), 14)
+    assert old_adv in pages and pages[old_adv] == ["2026-07-01/old-unpatched"], pages
+    assert legacy_adv not in pages and "https://blog.example/unpatched-writeup" not in pages, pages
+    # the October entry without a no-patch CVE stays outside the window
+    assert "https://vendor.example/security/advisory/SA-2025-99" not in pages
+
+
+def test_cisa_ics_advisories_are_read_through_their_csaf_record():
+    url = "https://www.cisa.gov/news-events/ics-advisories/icsa-26-190-01"
+    assert rw.watched(url)
+    assert rw._twin(url) == ("ICSA-26-190-01", ["cisa", "csaf"])
+    assert not rw.watched("https://www.cisa.gov/news-events/news/some-story")
+
+
 def test_json_records_diff_field_by_field():
     a = json.dumps({"cveNumber": "CVE-2026-1", "exploited": "Exploitation Less Likely",
                     "notes": ["x" * 40] * 20, "revisions": [{"v": "1.0"}]})

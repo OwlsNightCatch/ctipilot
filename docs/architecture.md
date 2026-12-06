@@ -550,7 +550,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   in place outside the verifier's living-page pattern (`WATCH_RE`: EUVD,
   NCSC-NL, CERT-EU, Cyber Centre, hyphenated security-advisories paths) and
   the first-party pages of active incident entries (status pages, newsroom
-  notices), whose changes close `slice.S4.md`.
+  notices), whose changes close `slice.S4.md`. Since v4.88 the advisories
+  behind any non-legacy entry that still marks a CVE `no-patch` are watched
+  whatever the entry's age (the vendor's fix is the revision that matters),
+  and CISA ICS advisories are read through their CSAF record.
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses
