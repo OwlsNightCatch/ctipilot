@@ -1,0 +1,18 @@
+---
+name: Analyst surfaces added 2026-12-06
+description: Contracts behind the browser watch list, timeline.json, /hunt/, per-entry layer and STIX, window layers and the /ops/ cost table, and what must not be confused with them
+type: project
+---
+
+Added in the 2026-12 platform review. Normative text: site/README.md, docs/pipeline.md, docs/architecture.md.
+
+- **Browser watch list is not the org watchlist.** The reader's watch list lives in localStorage (`cti-watch`, `[{key,label}]`) and matches an entry on its entities, its resolved product keys and its CVE ids (`entry_watch_keys`). It is a reader feature. The operator directive of 2026-12-04 to keep the watchlist empty concerns `config/org-profile.yaml` watchlists, which are composed into the prompts. Never fill the config watchlist because the browser feature exists, and never remove the browser feature because of that directive.
+- **briefbook.json stays the Phase 7 contract.** The landing fetches `data/timeline.json` (briefbook without card and run html, about a quarter of the transfer). `publish_run.py live` polls briefbook.json, so it is never slimmed or renamed.
+- **/hunt/ and data/hunts.json** list the main analysis's Detection line (and Triage line, null when absent) of every entry whose `entry_last_changed_at` is in the last 30 days, by priority then newest. Corrections count because a corrected Detection line matters to a detection engineer.
+- **Per-entry files beside each permalink:** `attack-layer.json` (entries that map a technique) and `stix.json` (the report and its reference closure). Neither goes into the build manifest's hash map, one per entry would bloat it.
+- **/attack/ window layers** (`layer-7d.json`, `layer-30d.json`, `layer-all.json`) are anchored to `reference_ts`, the latest run time, not the wall clock, so a rebuild without new content writes identical files.
+- **/ops/ Cost** reads each retrospective's `facts.usage` and the run record's first verifier iteration. `retro.py digest` prints the same verifier load per fire (v4.81). The audit compares busy fires' first-pass truth counts and never narrows the verifier scope to lower them.
+
+**Why:** these were built for the Tier 2/3 audience and the operator's token-cost concern. Their contracts are easy to break from a session that only reads build.py.
+
+**How to apply:** when editing the landing payload, the publish poll, the watchlist config or the per-entry outputs, check this note first.
