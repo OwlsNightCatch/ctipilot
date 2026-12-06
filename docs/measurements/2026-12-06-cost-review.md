@@ -38,6 +38,24 @@ Per agent, baseline against the two quiet fires of 12-03 and 12-06:
 
 Verifier reads per claim verdict fell from 172K at the baseline to 51K and 66K on the busy fires of 12-04 and 12-05, where sharding and page-grouped scopes pay most. On quiet fires a pass's fixed start (its definition, the brief, the scope) dominates and a claim costs 111K to 128K. The quality bar did not move to get there: the double-CLEAN gate, the wide post-fix scope and the reasoning effort are the same as at the baseline.
 
+## The weekly audit, before and after
+
+The first audit on the reworked machinery (2026-12-06 14:06Z, v4.81, Opus main agent) against the last audit before it (2026-11-29, billed figures from each routine's `result` event):
+
+| Audit | Billed USD | Opus main USD / cache reads | Sonnet sub-agents USD / cache reads | Haiku USD | Seconds | Spawns | Closing loop |
+|---|---|---|---|---|---|---|---|
+| 2026-11-29 | 175.13 | 49.01 / 176.6M | 125.03 / 781M | 1.09 | 13,514 | 17 (3 research, 14 verifier) | 8 iterations, about 0.5M tokens a pass |
+| 2026-12-06 | 112.13 | 40.94 / 105.9M | 70.46 / 314M | 0.74 | 11,275 | 17 (3 research, 5 truth, 9 closing) | 5 iterations, 2 shards, last a fix-check |
+
+36% cheaper for the same spawn count, 23 entries corrected or improved and two missed developments found. Where it moved, from the audit's `usage.json` (estimate 106.83 USD):
+
+- **Closing loop, 28.36 USD over nine passes.** Five iterations against eight: the passes read the fire's cached bodies (v4.39), split in two shards by entry (v4.48), work from page-grouped scopes with the close tool (v4.53), and the last one was a 0.44 USD fix-check over five claims (v4.60) instead of another full pass. The second post-fix pass cost 9.01 USD, and four of its eight truth findings were counts the main agent had typed into its own report (retro R1).
+- **Truth passes 23.36 USD and re-sweeps 15.93 USD.** The G slices list only items no fire of the window triaged (v4.64): 89 probe records were new, where a dry run before that fix handed the G agents 425 to 663 already-triaged items.
+- **Sonnet compaction (v4.66).** Every sub-agent but the fix-check compacted once or twice and peaked between 297K and 304K. A 2026-11-29 verifier pass ran to about 0.5M.
+- **Opus main, 39.18 USD estimated.** 536 calls against 422, at 191K tokens a call against 419K: compaction near 300K (four times) and the two-part prompt read (v4.45).
+
+The costliest remaining agent is the main agent, 37% of the estimate. Its largest component is its own output carried through later calls (about 59.6M of its 102.4M cache reads: report text, record summaries, edits), then inspection output from `sed` and `grep` (13.6M) and the two prompts (five reads, 197K characters, 7.7M). Each truth or re-sweep agent re-read its slice or its two largest entries after compacting (G1 read `slice.S1.md` three times, TB the nginx2root and Java4Shell entries twice each). The progress files of v4.67 kept that to a re-read, never a lost decision.
+
 ## Where a busy fire's money goes (2026-12-04)
 
 | Agent group | USD | Share |

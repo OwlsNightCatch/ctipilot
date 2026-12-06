@@ -242,6 +242,51 @@ def test_title_matcher_needs_a_second_name_word_for_a_trailing_word():
         assert m("Juniper Networks security advisory") == [("juniper", "2026-11-26/juniper")]
 
 
+def test_title_matcher_reads_a_leak_claim_as_its_victim():
+    """2026-12-06: a leak-site claim names the group first, and the group's
+    covered entry is about an earlier victim, so only the words after the
+    verb mark ("Booba Project claims The Dureco AG" is a new victim, not the
+    Booba water-plant entry). The group still marks in an ordinary headline."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries" / "2026-11-29").mkdir(parents=True)
+        (root / "entries" / "2026-11-29" / "a.md").write_text(
+            "---\nid: x\n---\nBooba hit a water plant. The Booba operators and Booba Project "
+            "leak site. Wasserwerk Nordtal confirmed it.\n", encoding="utf-8")
+        cov = {"records": [
+            {"id": "2026-11-29/booba-water", "title": "Booba ransomware at a water plant",
+             "entities": ["actor:booba-project", "incident:wasserwerk-nordtal"]}]}
+        reg = {"actor:booba-project": {"name": "Booba Project", "aliases": ["Booba"]},
+               "incident:wasserwerk-nordtal": {"name": "Wasserwerk Nordtal ransomware attack"}}
+        m = cl.title_matcher("r", root, coverage=cov, registry=reg)
+        assert m("Booba Project claims The Dureco AG (CH, Manufacturing)") == []
+        assert m("Booba revendique une attaque contre Exemple SA") == []
+        assert m("Booba claims the Wasserwerk Nordtal ransomware attack") == [
+            ("wasserwerk nordtal ransomware attack", "2026-11-29/booba-water")]
+        assert m("Booba ransomware hits another utility") == [("booba", "2026-11-29/booba-water")]
+
+
+def test_title_matcher_points_a_cve_at_an_older_entry():
+    """v4.82: a CVE only an entry older than the coverage window carries is
+    marked "(older entry)": a development on it is an update record there
+    (the 12-05 fire's S1 left Huntback's Zimbra CVE-2026-73570 analysis
+    unmarked)."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries" / "2026-08-20").mkdir(parents=True)
+        (root / "entries" / "2026-08-20" / "zimbra.md").write_text(
+            "---\nid: 2026-08-20/zimbra\ncves:\n  - id: CVE-2026-73570\n    cvss: \"8.9\"\n---\nBody.\n",
+            encoding="utf-8")
+        cov = {"records": [{"id": "2026-12-04/other", "title": "Other", "cves": ["CVE-2026-10001"]}]}
+        m = cl.title_matcher("r", root, coverage=cov, registry={})
+        assert m("Inside a botnet's Zimbra module for CVE-2026-73570") == [
+            ("CVE-2026-73570 (older entry)", "2026-08-20/zimbra")]
+        assert m("CVE-2026-10001 patched") == [("CVE-2026-10001", "2026-12-04/other")]
+        assert m("CVE-2026-99999 is new") == []
+
+
 def test_title_matcher_counts_platform_words_outside_the_window_only():
     """v4.73: a word many older entries use is a platform (PowerShell) and
     marks nothing, while a story the window's own entries carry many times

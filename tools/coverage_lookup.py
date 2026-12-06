@@ -226,6 +226,11 @@ def _as_list(value) -> list:
     return []
 
 
+_CVES_FM_RE = re.compile(r"^\s+- id: (CVE-\d{4}-\d{4,})\s*$", re.MULTILINE)
+_LEAK_CLAIM_RE = re.compile(
+    r"^.+?\s(?:claims|claimed|revendique|rivendica|reivindica)\s+(.+)$", re.IGNORECASE)
+
+
 def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = None,
                   registry: dict | None = None):
     """A function title, link -> [(term, entry id)] naming the in-window
@@ -291,10 +296,15 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     docs: dict[str, int] = {}
     n_entries = 0
     in_window = {r.get("id") for r in coverage.get("records") or []}
+    older_cves: dict[str, set] = {}
     for path in (root / "entries").glob("*/*.md"):
         n_entries += 1
         text = path.read_text(encoding="utf-8", errors="replace")
         head, sep, body = text.partition("\n---")
+        eid = f"{path.parent.name}/{path.stem}"
+        if eid not in in_window:
+            for c in _CVES_FM_RE.findall(head):
+                older_cves.setdefault(c.upper(), set()).add(eid)
         text = _BODY_NOISE_RE.sub(" ", body if sep else text)
         here = set()
         for m in _NAME_WORD_RE.finditer(text):
@@ -355,9 +365,23 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
         out: list[tuple[str, str]] = []
         for c in sorted({m.upper() for m in CVE_ANY_RE.findall(f"{title} {link}")}):
             out += [(c, e) for e in sorted(cves.get(c, ()), key=recency)]
+            if not cves.get(c):
+                # an entry older than the coverage window carries the CVE: a
+                # development is an update record on it (v4.82: the 12-05
+                # fire's S1 slice listed Huntback's analysis of the Zimbra
+                # CVE-2026-73570 kit unmarked, the 2026-08-20 entry outside
+                # the window, and it reached no entry until the audit)
+                out += [(f"{c} (older entry)", e) for e in sorted(older_cves.get(c, ()), reverse=True)[:1]]
         padded = f" {_norm(title)} "
+        # a leak-site claim ("<group> claims <victim>") is a story about its
+        # victim: the group's name points at an entry about an earlier victim,
+        # so only the words after the verb count (2026-12-06 audit: "Booba
+        # Project claims The Dureco AG" was marked as the Booba water-plant
+        # entry)
+        claim = _LEAK_CLAIM_RE.match(title.strip())
+        scope = f" {_norm(claim.group(1))} " if claim else padded
         for term in sorted(terms, key=len, reverse=True):
-            if f" {term} " not in padded:
+            if f" {term} " not in scope:
                 continue
             # a plain word that only ever follows a vendor in its names
             # ("Comet" of "GL.iNet Comet KVM", "Conductor" of "Juniper Session

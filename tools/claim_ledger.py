@@ -424,6 +424,24 @@ def revision_notes(claim_text: str, page: str, skip: list[str] | None = None,
     return [f"revision note: {n}" for _, _, n in ranked[:k]]
 
 
+# v4.82 (2026-12-06 audit, R2): a claim about what a living page said at an
+# earlier date or revision ("as of 2026-11-18", "revision 1.13", "first
+# read") cannot be settled from the cached body, which holds the latest
+# revision only. The audit re-attributed Tenable's 2026-11-18 status loosely
+# and it became a second-round defect.
+_REVISION_BOUND_RE = re.compile(
+    r"\b(?:as of (?:\d{4}-\d\d-\d\d|\d{1,2} [A-Z][a-z]+(?: \d{4})?|[A-Z][a-z]+ \d{1,2})"
+    r"|as (?:first |it )?read on|when first read|first read|earlier revision|at revision"
+    r"|revision \d|version \d[\d.]* of|(?:its|the) (?:[\w-]+ )?update of)", re.IGNORECASE)
+
+
+def revision_bound(claim_text: str, pages: list[str]) -> bool:
+    """A claim naming an earlier state of a page that carries dated revision
+    notes (v4.82)."""
+    return bool(_REVISION_BOUND_RE.search(claim_text or "")) and any(
+        _REVISION_RE.search(pg or "") for pg in pages)
+
+
 def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
     """The windows of `scored_passages`: a pointer for the verifier, never the
     boundary of what it reads."""
@@ -603,10 +621,14 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         if fresh:
             fresh_pages.update(c["urls"])
         found, notes = [], []
+        bound = revision_bound(c["text"], [page_cache[u] or "" for u in c["urls"][:2]])
+        if bound:
+            c["revision_bound"] = True
         for u in c["urls"][:2]:
             got = passages(c["text"], page_cache[u] or "")
             found += [f"{u} :: {p}" for p in got]
-            notes += [f"{u} :: {n}" for n in revision_notes(c["text"], page_cache[u] or "", got)]
+            notes += [f"{u} :: {n}" for n in revision_notes(c["text"], page_cache[u] or "", got,
+                                                            k=3 if bound else 1)]
         if not c["urls"]:
             # a summary, headline or record sentence restates the body: point
             # at the best window across the pages its entry cites (v4.48)
@@ -617,7 +639,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
                 ranked += [(sc, f"{u} :: {p}") for sc, p in scored_passages(c["text"], page_cache[u] or "")]
             found = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
         if found or notes:
-            c["passages"] = found[:2] + notes[:1]
+            c["passages"] = found[:2] + notes[:3 if bound else 1]
     info["bodies"] = {u: f for u in sorted(page_cache) if page_cache[u]
                       and (f := _cache_file(u, run_id, root))}
     info["cached_pages"] = sum(1 for v in page_cache.values() if v)
@@ -682,6 +704,8 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None) -> str:
             lines.append(f"    why: {c['why']}")
         if c.get("fetch"):
             lines.append(f"    fetch: {c['fetch']}")
+        if c.get("revision_bound"):
+            lines.append("    revision_bound: true")
         for i, p in enumerate(c.get("passages") or []):
             if i == 0:
                 lines.append("    passages:")

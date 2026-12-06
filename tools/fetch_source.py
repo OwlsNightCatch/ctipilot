@@ -3705,7 +3705,8 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
 
 def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
                 count: int = 20, country: str = "CH", resolve: bool = False,
-                run_id: str | None = None, show_seen: bool = False) -> dict[str, Any]:
+                run_id: str | None = None, show_seen: bool = False,
+                memory_hours: int | None = None) -> dict[str, Any]:
     results: list[dict[str, str]] = []
     errors: dict[str, str] = {}
     seen: set[str] = set()
@@ -3743,7 +3744,7 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
                             "pointer": (it.findtext("link") or "").strip()})
     hidden: dict = {}
     if run_id and not show_seen:
-        seen_keys = news_seen(run_id)
+        seen_keys = news_seen(run_id, memory_hours or NEWS_MEMORY_HOURS)
         if seen_keys:
             kept = []
             for it in results:
@@ -3956,6 +3957,71 @@ def _by_time(title: str, published: str, entries: list[tuple[str, str]], times: 
     return sorted(hits, key=lambda h: -h["score"])[:1]
 
 
+_SLUG_ID_RE = re.compile(r"-\d{5,}$")
+
+
+def _slug_words(url: str) -> str:
+    """The words of a URL's last path segment, a trailing article number cut
+    ("london-russell-brand-wehrt-sich-gegen-verurteilung-103678746")."""
+    seg = urllib.parse.urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    return _SLUG_ID_RE.sub("", seg).replace("-", " ").replace("_", " ")
+
+
+def dated_sitemap_articles(base: str, days: list[str], budget: int = 8) -> list[tuple[str, str]]:
+    """(slug words, url) from the children of a publisher's declared sitemap
+    indexes that are named for one of `days` (YYYY-MM-DD). 20 Minuten keeps
+    one URL-only sitemap per language and day (sitemaps/de/2026-12-03.xml),
+    so a lead older than its two-day news sitemap is still found by its slug
+    (v4.82, R4 of the 2026-12-06 audit: G2 could not cite four Swiss
+    stories of its 170-hour window)."""
+    guesses = {base + g for g in _NEWS_SITEMAP_GUESSES}
+    declared = [u for u in news_sitemaps(base) if u not in guesses
+                and not re.search(r"video|sport|navigation|image|author|tag|categor|news", u, re.I)]
+    # article archives first (20min.ch declares its videos and navigation
+    # before its French articles)
+    declared.sort(key=lambda u: not re.search(r"article|archiv|post", u, re.I))
+    out: list[tuple[str, str]] = []
+    fetched = 0
+    for url in declared:
+        if fetched >= budget:
+            break
+        try:
+            body = _fetch_xml(url)
+        except Exception:  # noqa: BLE001
+            continue
+        fetched += 1
+        if "<sitemapindex" not in body[:3000]:
+            continue
+        kids = [html.unescape(m.strip()) for m in _SITEMAP_TAG_RE["loc"].findall(body)]
+        for kid in [k for k in kids if any(d in k for d in days)][:2]:
+            if fetched >= budget:
+                break
+            try:
+                kbody = _fetch_xml(kid)
+            except Exception:  # noqa: BLE001
+                continue
+            fetched += 1
+            for loc in _SITEMAP_TAG_RE["loc"].findall(kbody):
+                u = html.unescape(loc.strip())
+                out.append((_slug_words(u), u))
+    return out
+
+
+def _lead_days(published: str) -> list[str]:
+    """The lead's UTC date and the Swiss local date when it differs (an
+    article at 23:30Z belongs to the next day's sitemap)."""
+    try:
+        d = parsedate_to_datetime(published)
+    except (TypeError, ValueError):
+        try:
+            d = datetime.fromisoformat(str(published).replace("Z", "+00:00"))
+        except ValueError:
+            return []
+    d = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    utc = d.astimezone(timezone.utc)
+    return sorted({utc.strftime("%Y-%m-%d"), (utc + timedelta(hours=1)).strftime("%Y-%m-%d")})
+
+
 def news_resolve(title: str, site: str, *, min_score: float = 0.7, published: str | None = None,
                  _cache: dict | None = None) -> dict[str, Any]:
     """Find a news-search lead on its publisher's site: the feeds its
@@ -3977,6 +4043,12 @@ def news_resolve(title: str, site: str, *, min_score: float = 0.7, published: st
         best = _best(title, rec["sitemaps"][0], min_score)
         if not best and published:
             best = _by_time(title, published, rec["sitemaps"][0], rec.get("times") or {})
+        if not best and published:
+            days = _lead_days(published)
+            key = "dated:" + ",".join(days)
+            if days and key not in rec:
+                rec[key] = dated_sitemap_articles(base, days)
+            best = [dict(h, by="dated sitemap slug") for h in _best(title, rec.get(key) or [], 0.6)][:1]
     out: dict[str, Any] = {"title": title, "site": site, "matches": best,
                            "read": rec["feeds"][1] + rec.get("sitemaps", ([], []))[1],
                            "articles_seen": len(rec["feeds"][0]) + len(rec.get("sitemaps", ([], []))[0])}
@@ -4122,8 +4194,9 @@ def _run_time(run_id: str) -> datetime | None:
 
 def news_seen(run_id: str, hours: int = NEWS_MEMORY_HOURS, work_root: Path | None = None) -> dict:
     """{article key: run id} for every line an earlier intel fire of the last
-    `hours` showed its agents. Empty for anything but an intel run."""
-    now = _run_time(run_id)
+    `hours` showed its agents. An audit reads the intel fires of its own
+    window (v4.82, the planner passes the hours). Empty for any other run."""
+    now = _run_time(run_id) or _run_time(re.sub(r"Z-audit$", "Z-intel", run_id or ""))
     base = work_root or _work_root()
     if now is None or not base.is_dir():
         return {}
@@ -4213,7 +4286,9 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
                      + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
     if any(it.get("covered") for it in out.get("items") or []):
         lines.append("A line marked [covered? <term> → <entry>] names a story that in-window entry carries: "
-                     "open it only for a development the entry lacks, and triage a false match as new.")
+                     "open it only for a development the entry lacks, and triage a false match as new. "
+                     "A mark reading <CVE> (older entry) names an entry outside the coverage window "
+                     "that carries the CVE: news on it is an update record there when it clears PD-11.")
     if out.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in out["errors"].items()))
     return "\n".join(lines) + "\n"

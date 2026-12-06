@@ -421,16 +421,98 @@ def facts_line(f: dict) -> str:
     return f"{FACTS_PREFIX} " + " · ".join(parts) + "."
 
 
+def budget_tokens(run_id: str) -> dict:
+    """{name: subagent_tokens} from an audit's work/<run-id>/budget.tsv."""
+    path = WORK / run_id / "budget.tsv"
+    out: dict = {}
+    if not path.is_file():
+        return out
+    for ln in path.read_text(encoding="utf-8").splitlines()[1:]:
+        cols = ln.split("\t")
+        if len(cols) >= 4 and cols[3].strip().isdigit():
+            out[cols[2].strip()] = int(cols[3])
+    return out
+
+
+def report_counts(run_id: str, f: dict) -> dict:
+    """The audit report's countable statements beyond the facts line (v4.82):
+    the 2026-12-06 audit typed four of them from memory (the page-check WARN
+    total, two re-sweep item counts, a main-analysis word count) and its run
+    record's sub-agent tokens disagreed with budget.tsv, which cost a post-fix
+    verifier pass. Kept out of the facts line because page-checks.txt is not
+    committed and a later update moves an entry's word count, so a pasted
+    line would drift from disk in a later container."""
+    out: dict = {}
+    pc = WORK / run_id / "page-checks.txt"
+    if pc.is_file():
+        text = pc.read_text(encoding="utf-8", errors="replace")
+        out["page_checks"] = {k: len(re.findall(rf"^\s*{k}\b", text, re.MULTILINE))
+                              for k in ("WARN", "FAIL")}
+    tokens = budget_tokens(run_id)
+    if tokens:
+        out["subagent_tokens"] = tokens
+    nov: dict = {}
+    for g in sorted((WORK / run_id).glob("findings.G*.yaml")):
+        counts: dict = {}
+        for i in _yaml_items(g):
+            if isinstance(i, dict):
+                n = str(i.get("novelty") or "unstated")
+                n = "update-of" if n.startswith("update-of") else n
+                counts[n] = counts.get(n, 0) + 1
+        nov[g.name.split(".")[1]] = counts
+    if nov:
+        out["resweep_novelty"] = nov
+    words: dict = {}
+    try:
+        import entry_record as er
+    except ImportError:  # pragma: no cover
+        er = None
+    for eid in f.get("updated_entry_ids") or []:
+        path = ROOT / "entries" / f"{eid}.md"
+        if er is None or not path.is_file():
+            continue
+        fm_text, body = cm.split_frontmatter(path.read_text(encoding="utf-8"))
+        fm = cm.parse_yaml_subset(fm_text)
+        main, _ = cm.split_update_sections(body)
+        words[eid] = [er._words(main), er.DEEP_DIVE_WORDS if fm.get("deep_dive") else er.MAIN_WORDS]
+    if words:
+        out["main_analysis_words"] = words
+    return out
+
+
+def report_count_lines(rc: dict) -> list[str]:
+    lines = []
+    if "page_checks" in rc:
+        pc = rc["page_checks"]
+        lines.append(f"# page-checks.txt: {pc['WARN']} WARN, {pc['FAIL']} FAIL")
+    if rc.get("subagent_tokens"):
+        t = rc["subagent_tokens"]
+        lines.append(f"# sub-agent tokens (budget.tsv, {len(t)} spawns, total {sum(t.values())}): "
+                     + ", ".join(f"{k} {v}" for k, v in t.items()))
+    if rc.get("resweep_novelty"):
+        lines.append("# re-sweep items by novelty: " + "; ".join(
+            f"{g} {sum(c.values())} (" + ", ".join(f"{k} {v}" for k, v in sorted(c.items())) + ")"
+            for g, c in rc["resweep_novelty"].items()))
+    if rc.get("main_analysis_words"):
+        lines.append("# main analysis words of the updated entries: " + ", ".join(
+            f"{eid.split('/', 1)[-1][:48]} {w}/{lim}" for eid, (w, lim) in rc["main_analysis_words"].items()))
+    return lines
+
+
 def cmd_facts(args) -> int:
     f = facts(args.run_id)
+    rc = report_counts(args.run_id, f) if args.run_id.endswith("-audit") else {}
     (WORK / args.run_id).mkdir(parents=True, exist_ok=True)
-    (WORK / args.run_id / "facts.json").write_text(json.dumps(f, indent=1, ensure_ascii=False) + "\n",
-                                                  encoding="utf-8")
+    (WORK / args.run_id / "facts.json").write_text(
+        json.dumps({**f, **({"report_counts": rc} if rc else {})}, indent=1, ensure_ascii=False) + "\n",
+        encoding="utf-8")
     print(facts_line(f))
     if f["backlog_open"]:
         print("# open backlog rows (every one leaves this fire published, struck, or held with its condition):")
         for r in f["backlog_open"]:
             print(f"#   {r['surfaced']} {r['by_run']}: {r['item']} — held until {r['held_until']}")
+    for ln in report_count_lines(rc):
+        print(ln)
     return 0
 
 
@@ -798,7 +880,10 @@ def cmd_subagent(args) -> int:
     tele = counted or parse_telemetry(args.telemetry)
     if tele:
         block["telemetry"] = tele
-    tokens = args.tokens if args.tokens is not None else peak
+    # an audit logs each spawn's tokens in budget.tsv: the record takes that
+    # number, so the two never disagree (2026-12-06 audit, R1)
+    tokens = (args.tokens if args.tokens is not None
+              else budget_tokens(args.run_id).get(args.name, peak))
     if tokens is not None:
         block["subagent_tokens"] = tokens
     if args.tool_uses is not None:

@@ -215,6 +215,23 @@ def test_revision_note_widens_a_boundary():
     assert cl.revision_notes(claim, "no dated notes on this page at all " * 20) == []
 
 
+def test_revision_bound_claims_are_flagged_with_more_notes():
+    # v4.82 (2026-12-06 audit, R2): a claim about a living page's earlier
+    # state is flagged, and the scope offers up to three of its dated notes
+    page = ("FAQ intro. " * 50
+            + "Update November 12: Added the researcher's new exploit claims against Hotfix 2. "
+            + "Update November 18: Added Red Hat, Ubuntu and Debian fixed package status for Hotfix 2. "
+            + "Update November 19: Red Hat has released fixed packages and Debian a stable fix. "
+            + "Body text. " * 50)
+    assert cl.revision_bound("Tenable said as of 2026-11-18 that Red Hat had no fix", [page])
+    assert cl.revision_bound("the header read 2026-11-24 when first read", [page])
+    assert not cl.revision_bound("Red Hat has released fixed packages", [page])
+    assert not cl.revision_bound("as of 2026-11-18 Red Hat had no fix", ["no dated notes here " * 20])
+    notes = cl.revision_notes("as of November 18 Red Hat Ubuntu Debian had no fixed package for Hotfix 2",
+                              page, [], k=3)
+    assert len(notes) >= 2 and all(n.startswith("revision note: Update November") for n in notes), notes
+
+
 def test_passages_prefer_rare_tokens_and_cover_unlinked_claims():
     # a platform list repeats the product and its versions, the sentence that
     # carries the claim names the CVE once: the pointer goes to the sentence

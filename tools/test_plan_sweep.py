@@ -617,7 +617,19 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     marked = ps.render_press(doc)
     assert "Roche offenbar von Cyberattacke getroffen" in marked and \
         "[covered? roche → 2026-12-03/roche-intrusion]" in marked, marked
-    assert ps.press_sweep("2026-11-29T1307Z-audit", now, 170, region="switzerland", search=search) == {}
+    assert ps.press_sweep("2026-11-29T1307Z-intel", now, 170, region="switzerland", search=search) == {}
+    # v4.82: an audit gets the sweep over up to seven days, without what the
+    # intel fires of its window listed
+    audit_calls = []
+
+    def audit_search(query, langs, days, count, country, run_id, memory_hours=48):
+        audit_calls.append((langs, days, memory_hours))
+        return {"items": []}
+
+    doc = ps.press_sweep("2026-11-29T1307Z-audit", now, 170, region="switzerland", search=audit_search,
+                         resolve=lambda items, budget: None)
+    assert audit_calls == [("de", 7, 171), ("fr", 7, 171), ("it", 7, 171)], audit_calls
+    assert doc["days"] == 7 and doc["items"] == []
     assert ps.press_sweep("r", now, 26, region="atlantis", search=search) == {}
 
 

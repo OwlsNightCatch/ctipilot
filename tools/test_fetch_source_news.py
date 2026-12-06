@@ -160,6 +160,61 @@ def test_a_retitled_article_resolves_by_its_publication_time():
         fs.fetch_text, fs._fetch_xml = saved
 
 
+def test_an_older_lead_resolves_by_its_dated_sitemap_slug():
+    # v4.82: 20 Minuten keeps one URL-only sitemap per language and day. A
+    # lead older than the two-day news sitemap is found by its slug there
+    index = ('<sitemapindex><sitemap><loc>https://pub.example/sitemaps/de/2026-12-04.xml</loc></sitemap>'
+             '<sitemap><loc>https://pub.example/sitemaps/de/2026-12-03.xml</loc></sitemap></sitemapindex>')
+    day = ('<urlset><url><loc>https://pub.example/story/cyberangriff-auf-gemeinde-nordtal-legt-'
+           'verwaltung-lahm-103600001</loc></url><url><loc>https://pub.example/story/davos-gewinnt-'
+           '103600002</loc></url></urlset>')
+    fetched: list[str] = []
+
+    def fetch_text(url, **_kw):
+        if url == "https://pub.example/robots.txt":
+            return "Sitemap: https://pub.example/sitemaps/de/news.xml\nSitemap: https://pub.example/sitemaps/de/articles.xml\n"
+        raise RuntimeError("upstream HTTP 404")
+
+    def fetch_xml(url):
+        fetched.append(url)
+        if url == "https://pub.example/sitemaps/de/news.xml":
+            return '<urlset xmlns:news="x"></urlset>'
+        if url == "https://pub.example/sitemaps/de/articles.xml":
+            return index
+        if url == "https://pub.example/sitemaps/de/2026-12-03.xml":
+            return day
+        raise RuntimeError("upstream HTTP 404")
+
+    saved = fs.fetch_text, fs._fetch_xml
+    fs.fetch_text, fs._fetch_xml = fetch_text, fetch_xml
+    try:
+        lead = "Cyberangriff auf Gemeinde Nordtal legt Verwaltung lahm"
+        hit = fs.news_resolve(lead, "pub.example", published="Thu, 03 Dec 2026 10:15:00 GMT")
+        assert [m["url"] for m in hit["matches"]] == [
+            "https://pub.example/story/cyberangriff-auf-gemeinde-nordtal-legt-verwaltung-lahm-103600001"], hit
+        assert hit["matches"][0]["by"] == "dated sitemap slug", hit
+        assert fetched.count("https://pub.example/sitemaps/de/2026-12-03.xml") >= 1
+        assert not fs.news_resolve(lead, "pub.example")["matches"]  # no date, no dated look-up
+    finally:
+        fs.fetch_text, fs._fetch_xml = saved
+
+
+def test_news_memory_serves_an_audit_over_its_window():
+    # v4.82: an audit leaves out what the intel fires of its own window
+    # listed. An intel fire keeps its 48 h memory
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        for run, key in (("2026-12-01T0355Z-intel", "a.ch|alpha"), ("2026-12-05T0355Z-intel", "b.ch|beta"),
+                         ("2026-11-20T0355Z-intel", "c.ch|gamma")):
+            (root / run).mkdir()
+            (root / run / fs.NEWS_SEEN).write_text(f"{key}\t\t\n", encoding="utf-8")
+        audit = fs.news_seen("2026-12-06T1406Z-audit", 171, work_root=root)
+        assert audit == {"a.ch|alpha": "2026-12-01T0355Z-intel", "b.ch|beta": "2026-12-05T0355Z-intel"}, audit
+        assert fs.news_seen("2026-12-06T0355Z-intel", work_root=root) == {"b.ch|beta": "2026-12-05T0355Z-intel"}
+        assert fs.news_seen("2026-12-06T1406Z-other", 171, work_root=root) == {}
+
+
 def test_news_search_all_languages_failing_raises():
     saved, saved_sleep = fs.fetch_text, fs.time.sleep
     fs.fetch_text = lambda url, **kw: (_ for _ in ()).throw(RuntimeError("down"))

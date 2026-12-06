@@ -1110,7 +1110,12 @@ PRESS_SWEEP = {
         "it": '"attacco informatico" OR cyberattacco OR ransomware OR "attacco hacker" OR "furto di dati" OR DDoS',
     }, (".ch", ".li")),
 }
-PRESS_MAX_WINDOW_H = 72   # an intel fire's window (the audit's G agents plan their own sweeps)
+PRESS_MAX_WINDOW_H = 72   # an intel fire's window
+# An audit's window (about 170 h) gets the sweep too (v4.82, R4 of the
+# 2026-12-06 audit: G2 rebuilt the week's Swiss incident sweep by hand in
+# three languages): up to seven days, leaving out what the window's intel
+# fires already listed.
+PRESS_AUDIT_MAX_DAYS = 7
 PRESS_MAX_ITEMS = 45
 # Every article the edition returns (Google News caps a feed at 100). news-search
 # keeps the newest `count`, so a smaller fetch let one big foreign story push the
@@ -1134,15 +1139,19 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     edition, one OR query per language, articles an earlier intel fire's
     agents saw left out (news-search's own 48 h memory), out-of-window
     articles dropped, publisher URLs resolved where the feed or news sitemap
-    has them. {} when the region has no sweep or the window is an audit's."""
+    has them. {} when the region has no sweep or an intel window runs past
+    72 h. An audit gets up to seven days without the articles the intel
+    fires of its window listed (v4.82)."""
     region = region if region is not None else _home_region()
-    if region not in PRESS_SWEEP or window_hours > PRESS_MAX_WINDOW_H:
+    audit = str(run_id).endswith("-audit")
+    if region not in PRESS_SWEEP or (window_hours > PRESS_MAX_WINDOW_H and not audit):
         return {}
     import fetch_source as fs
     search = search or fs.news_search
     resolve = resolve or fs.resolve_items
     country, queries, home_hosts = PRESS_SWEEP[region]
-    days = max(1, min(3, -(-int(window_hours) // 24)))
+    days = max(1, min(PRESS_AUDIT_MAX_DAYS if audit else 3, -(-int(window_hours) // 24)))
+    memory = {"memory_hours": int(window_hours) + 1} if audit else {}
     since = now - timedelta(hours=window_hours + 1)
     items: list = []
     hidden = 0
@@ -1151,7 +1160,8 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     old = 0
     for lang, query in queries.items():
         try:
-            out = search(query, langs=lang, days=days, count=PRESS_FETCH, country=country, run_id=run_id)
+            out = search(query, langs=lang, days=days, count=PRESS_FETCH, country=country, run_id=run_id,
+                         **memory)
         except Exception as exc:  # noqa: BLE001 (the sweep never fails the plan)
             errors[lang] = f"{type(exc).__name__}: {exc}"[:160]
             continue
@@ -1282,7 +1292,9 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
            "An item marked `[covered? <term> → <entry>]` names a story that in-window entry "
            "carries: open it only when its title promises a development the entry lacks "
            "(`coverage_lookup.py check` prints the entry), and when the term is a false match, "
-           "triage it as new.", ""]
+           "triage it as new. A mark reading `<CVE> (older entry)` names an entry outside the "
+           "coverage window that carries the CVE: news on it is most likely a development, an "
+           "update record on that entry when it clears PD-11.", ""]
     for r in recs:
         head = (f"## {r['id']} — {r.get('publisher')} [{r.get('tier')}/{r.get('status')}, "
                 f"{r.get('slice_reason')}, lookback {r.get('lookback_hours')} h, "

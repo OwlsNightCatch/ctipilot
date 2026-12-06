@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.82 — 2026-12-06 (the 2026-12-06 audit's retro: generated report counts, revision-bound claims, the audit press sweep, older-entry marks)
+
+### Why
+
+The first audit on v4.64 to v4.81 billed 112.13 USD against the 175.13 baseline and closed in five iterations, but its retro and its slices showed five gaps. Four of the eight truth findings of its second verifier pass were counts the main agent typed into the report, and its run record's G token figures disagreed with `budget.tsv` (R1). Claims about an earlier revision of a living page could not be settled from the cached body, which holds only the latest revision, and one fix of such a claim became a second-round finding (R2). One verifier pass asked a record summary to declare two trimmed clauses and a later pass called that declaration narration (R3). The audit's G2 slice had no press sweep, so G2 rebuilt the 170-hour Swiss incident sweep by hand, and some 20 Minuten leads came back without a URL (R4). ESET's old feed lags its new blog by about two weeks (R5). The review also found why the 2026-12-05 S1 slice listed Huntback's Zimbra write-up unmarked: the Zimbra entry dates from August, outside the 14-day coverage window, so nothing marked the item as a development on it. And one press headline ("Booba claims …") was marked against an entry because of the claimant's name, not the victim's.
+
+### What changed
+
+- `tools/run_record.py`: `facts` on an audit also prints `#` lines from disk (page-check WARN and FAIL totals, each sub-agent's tokens from `budget.tsv`, each re-sweep's items by novelty, the main-analysis words of every updated entry against its bound) and writes them to `facts.json` as `report_counts`. They stay out of the facts line the gate compares, because `page-checks.txt` is untracked and word counts move with later records. `subagent` takes a pass's tokens from `budget.tsv` when `--tokens` is omitted. Test added. `quality-audit.md` Phase 5 tells the report to quote those lines (R1).
+- `tools/claim_ledger.py`: a claim that names an earlier state of a page carrying dated revision notes ("as of 18 November", "as first read", "the update of") is marked `revision_bound: true` in the scope and gets up to three of the page's revision notes instead of one. `cti-verification.md` says how to settle it: from those notes or an archived copy, else `unreadable` or F8, never F4 because the current page lacks it. Test added (R2).
+- `cti-run.md` Phase 4 § Updating step 4 and `cti-verification.md` check 10(d): a substantive removal is stated as a neutral current fact in the section and the summary alike, and an editorial trim is declared through `fields` only, never narrated and never asked for (R3).
+- `tools/plan_sweep.py`: the press sweep now also runs for an audit, over up to seven days, leaving out the articles any intel fire of the audit window listed (`news_search` takes a `memory_hours`, and the news memory resolves an audit id). `tools/fetch_source.py news-resolve` falls back to a publisher's dated per-day sitemaps (20 Minuten's `sitemaps/<lang>/<date>.xml`) and matches a lead on its URL slug. tio.ch already resolved through its sitemap index. Tests added and extended (R4).
+- `sources/sources.json`: the ESET record lists `eset.com/blog/en/research/` and probes it through its sitemap (R5). The Huntback S3 routing was not adopted: S1 already listed every post, and the miss was the missing mark.
+- `tools/coverage_lookup.py`: a title naming a CVE that only an entry older than the coverage window carries is marked `<CVE> (older entry) → <entry>`, and a leak-claim title ("X claims Y", in English, French, Italian and Spanish) is matched on its victim words only. The slice header, the news-search output and `cti-run.md` Phase 0 explain the older-entry mark. Tests added.
+- `docs/measurements/2026-12-06-cost-review.md`: the audit's before-and-after row and its causes. `docs/operating.md`: the Sonnet main agent compacts near 300K in practice, not 367K, and the audit's 22 compactions lost no decision, so both compaction keys stay.
+
+### What stays
+
+The verifier scope, the double-CLEAN gate, the reasoning effort and the intel fire's press-sweep window are unchanged. A `revision_bound` claim is read as closely as any other. The audit still decides its own counts' meaning: the `#` lines only supply the numbers. `cti-research.md` is unchanged: the slice header explains the marks to the agent that reads them.
+
 ## 4.81 — 2026-12-06 (the cost digest shows each fire's verifier load)
 
 ### Why

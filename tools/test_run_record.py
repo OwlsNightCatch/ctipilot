@@ -293,6 +293,37 @@ def test_truth_pass_verdicts_and_6a_lead_outcomes_are_counted():
         assert "fixes after a last verifier pass 3 (held 2, new-defect 1)" in line, line
 
 
+def test_audit_report_counts_come_from_disk():
+    """v4.82 (2026-12-06 audit, R1): the page-check WARN total, each spawn's
+    tokens, the re-sweep items by novelty and each updated entry's main
+    analysis words print from disk, and `subagent` takes budget.tsv's tokens."""
+    with Sandbox() as sb:
+        (sb.work / "page-checks.txt").write_text(
+            "  WARN quote-literal: a\n  WARN citation-cve: b\n  FAIL x\n  PASS y\n", encoding="utf-8")
+        (sb.work / "budget.tsv").write_text(
+            "spawned_at\tphase\tname\tsubagent_tokens\n"
+            "2026-12-03T04:00:00Z\tphase2\tG1\t1234\n2026-12-03T04:00:00Z\tphase2\tG2\t\n",
+            encoding="utf-8")
+        (sb.work / "findings.G1.yaml").write_text(
+            "items:\n  - title: a\n    novelty: new\n  - title: b\n    novelty: update-of:2026-11-01/x\n",
+            encoding="utf-8")
+        (sb.root / "entries" / "2026-11-01").mkdir(parents=True)
+        (sb.root / "entries" / "2026-11-01" / "x.md").write_text(
+            "---\nid: 2026-11-01/x\n---\nOne two three [four five](https://e.x/a).\n\n"
+            "## Update — 2026-12-03T04:10:00Z\n\nSix seven.\n", encoding="utf-8")
+        rc = rr.report_counts(RUN, {"updated_entry_ids": ["2026-11-01/x"]})
+        assert rc["page_checks"] == {"WARN": 2, "FAIL": 1}, rc
+        assert rc["subagent_tokens"] == {"G1": 1234}, rc
+        assert rc["resweep_novelty"] == {"G1": {"new": 1, "update-of": 1}}, rc
+        assert rc["main_analysis_words"] == {"2026-11-01/x": [5, 550]}, rc
+        lines = rr.report_count_lines(rc)
+        assert lines[0] == "# page-checks.txt: 2 WARN, 1 FAIL", lines
+        args = type("A", (), {"run_id": RUN, "name": "G1", "model_line": None, "timestamps_line": "",
+                              "telemetry": None, "tokens": None, "tool_uses": None, "items": 2})
+        rr.cmd_subagent(args)
+        assert sb.load()["sub_agents"]["G1"]["subagent_tokens"] == 1234
+
+
 def test_fill_refreshes_a_pasted_facts_line():
     with Sandbox() as sb:
         saved = (rr.facts, rr.facts_line)
