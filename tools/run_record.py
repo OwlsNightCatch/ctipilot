@@ -759,10 +759,6 @@ def measured(run_id: str, name: str) -> tuple:
     return (sum(peaks) if peaks else None), tele
 
 
-def measured_tokens(run_id: str, name: str) -> int | None:
-    return measured(run_id, name)[0]
-
-
 def parse_telemetry(text: str | None) -> dict:
     return {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", text or "")}
 

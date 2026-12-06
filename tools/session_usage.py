@@ -102,11 +102,6 @@ def _first_prompt(path: Path) -> str:
     return ""
 
 
-def _first_prompt_line(path: Path) -> str:
-    text = _first_prompt(path)
-    return text.splitlines()[0].strip() if text else ""
-
-
 SPAWN_BRIEF_RE = re.compile(r"spawn\.((?:verify\.iter\d+(?:\.s\d+)?)|(?:[A-Z]{1,3}\d+))\.md\b")
 
 

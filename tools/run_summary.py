@@ -172,15 +172,6 @@ def _attempted_ids(sa: dict) -> list:
     return []
 
 
-def _last_attempted(runs: list) -> dict:
-    """{source_id: latest date on which an INTEL fire handed it to a sub-agent}.
-
-    Derived from the committed run records, so it needs no new field in
-    `sources.json` and no per-fire bookkeeping step that a fire could forget.
-    """
-    return {sid: at[:10] for sid, at in _last_attempted_at(runs).items()}
-
-
 def _last_attempted_at(runs: list) -> dict:
     """{source_id: `started` timestamp of the latest INTEL fire that handed it
     to a sub-agent}. Timestamp precision is what the per-source lookback needs:

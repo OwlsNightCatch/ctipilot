@@ -4860,15 +4860,6 @@ def _pdf_prose_chars(text: str) -> int:
     return sum(1 for ch in text if ch.isalnum() or ch in ".,;:-/()'\"%")
 
 
-def _pdf_score(text: str) -> float:
-    """Share of characters that are plausible prose — used only to report
-    whether a decode looks clean, never as the sole basis for choosing one."""
-    if not text:
-        return 0.0
-    good = sum(1 for ch in text if ch.isalnum() or ch in " .,;:-/()\n\t'\"%")
-    return good / len(text)
-
-
 def _pdf_render(content_streams: list[bytes], cmap: dict[int, str]) -> tuple[str, str]:
     """Extract text from content streams. Returns (text, method).
 

@@ -426,11 +426,9 @@ def url_prefix_of(url: str) -> str:
         return ""
 
 
-
 def rfc822(ts: datetime) -> str:
     """RFC 822 timestamp string · `Wed, 02 Oct 2002 15:00:00 +0000`."""
     return ts.astimezone(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
-
 
 
 # === VENDORED LIBRARY INTEGRITY ========================================
@@ -488,7 +486,6 @@ def verify_vendored_hashes() -> None:
             file=sys.stderr,
         )
         sys.exit(2)
-
 
 
 # === TAXONOMY ==========================================================
@@ -1640,7 +1637,6 @@ def _render_list(items: list[tuple[int, str]], *, ordered: bool, base_url: str |
     return "".join(out)
 
 
-
 # === ATOMIC WRITE ======================================================
 
 _WRITE_COUNTER = {"writes": 0, "skips": 0, "deleted": 0}
@@ -1726,7 +1722,6 @@ def prune_orphans(out: Path) -> None:
                 p.rmdir()
             except OSError:
                 pass  # not empty, fine
-
 
 
 # === HTML LAYOUT / TEMPLATES ===========================================
@@ -1826,20 +1821,6 @@ GH_ICON_SVG = (
     '</svg>'
 )
 
-THEME_TOGGLE_SVG = (
-    '<svg class="theme-icon theme-icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
-    '<path d="M3 5h18v11H3z" fill="none" stroke="currentColor" stroke-width="1.6"/>'
-    '<path d="M9 20h6M12 16v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
-    '</svg>'
-    '<svg class="theme-icon theme-icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
-    '<circle cx="12" cy="12" r="4" fill="currentColor"/>'
-    '<g stroke="currentColor" stroke-width="1.6" stroke-linecap="round">'
-    '<path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>'
-    '</g></svg>'
-    '<svg class="theme-icon theme-icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
-    '<path d="M21 14a8 8 0 1 1-11-11 7 7 0 0 0 11 11z" fill="currentColor"/>'
-    '</svg>'
-)
 
 # --- Branding-driven template fragments ---------------------------------
 #
@@ -1873,18 +1854,6 @@ def _brand_mark_html(*, pfx: str, cachebust: str) -> str:
     return _DEFAULT_BRAND_MARK_SVG
 
 
-def _footer_mark_html(*, pfx: str, cachebust: str) -> str:
-    rel = BRANDING["logo"]["footer_mark"].strip()
-    if rel:
-        return (
-            f'<img class="footer-brand__mark" '
-            f'src="{_branding_asset_url(rel, pfx=pfx, cachebust=cachebust)}" '
-            'alt="" aria-hidden="true" />'
-        )
-    text = _escape(BRANDING["logo"]["footer_mark_text"].strip())
-    return f'<span class="footer-brand__mark" aria-hidden="true">{text}</span>'
-
-
 def _favicon_href(*, pfx: str, cachebust: str) -> str:
     rel = BRANDING["logo"]["favicon"].strip()
     if rel:
@@ -1904,10 +1873,6 @@ def _branding_css_links(*, pfx: str, cachebust: str) -> str:
     return links
 
 
-_WORDMARK_HTML = (
-    f"<strong>{_escape(WORDMARK_STRONG)}</strong>"
-    + (f"<em>{_escape(WORDMARK_ACCENT)}</em>" if WORDMARK_ACCENT else "")
-)
 _FOOTER_TAGLINE_HTML = (
     f"<span>{_escape(FOOTER_TAGLINE)}</span>" if FOOTER_TAGLINE else ""
 )
@@ -2367,16 +2332,8 @@ def base_template(
 """
 
 
-
 # Small inline-pill helpers used inside per-item metadata footers and
 # scattered across detail pages.
-
-def render_tag_pill(tag: str, *, prefix: str = "") -> str:
-    return f'<a class="pill pill-tag" href="{prefix}tags/{_escape(tag)}/">{_escape(tag)}</a>'
-
-
-def render_region_pill(region: str, *, prefix: str = "") -> str:
-    return f'<a class="pill pill-region" href="{prefix}regions/{_escape(region)}/">{_escape(region)}</a>'
 
 
 def render_cve_pill(cve: str, *, prefix: str = "") -> str:
@@ -3046,47 +3003,6 @@ def render_entry_evidence(entry: dict[str, Any]) -> str:
     )
 
 
-def render_entry_sources(entry: dict[str, Any], *, with_roles: bool = False) -> str:
-    """Sources line (aside.item-footer) · open-web sources with roles +
-    closed-source citations (never linked; cited by reference only)."""
-    parts: list[str] = []
-    srcs = entry.get("sources") or []
-    if srcs:
-        bits: list[str] = []
-        for i, s in enumerate(srcs):
-            if not isinstance(s, dict):
-                continue
-            url = _escape(_safe_url(str(s.get("url") or "")))
-            label = _escape(str(s.get("publisher") or s.get("url") or "source"))
-            sdate = str(s.get("date") or "")
-            role = str(s.get("role") or ("primary" if i == 0 else "corroborating"))
-            cls = "src-primary" if role == "primary" else "src-additional"
-            role_html = f' <span class="muted">({_escape(role)})</span>' if with_roles else ""
-            date_html = f' <span class="muted mono">{_escape(sdate)}</span>' if sdate else ""
-            bits.append(
-                f'<a class="{cls}" href="{url}" target="_blank" rel="noopener noreferrer">{label}</a>'
-                f"{date_html}{role_html}"
-            )
-        parts.append('<span class="meta-sources"><strong>Sources:</strong> ' + " · ".join(bits) + "</span>")
-    closed = entry.get("closed_sources") or []
-    if closed:
-        cs_bits: list[str] = []
-        for c in closed:
-            if not isinstance(c, dict):
-                continue
-            extras = [str(b) for b in (c.get("provider"), c.get("date")) if b]
-            if c.get("ref"):
-                extras.append(f"ref: {c['ref']}")
-            label = f'“{c.get("title", "")}”' + (f' ({", ".join(extras)})' if extras else "")
-            cs_bits.append('<span class="src-closed">' + _escape(label) + "</span>")
-        parts.append(
-            '<span class="meta-closed-source"><strong>Closed source:</strong> '
-            + " · ".join(cs_bits) + "</span>")
-    if not parts:
-        return ""
-    return '<aside class="item-footer">' + "".join(parts) + "</aside>"
-
-
 def render_immediate_action_callout(entry: dict[str, Any], *, prefix: str = "") -> str:
     """The Immediate-action block at the top of a `priority: critical`
     entry permalink: the one task the reader starts before reading a word
@@ -3588,35 +3504,6 @@ SECTION_EMPTY_STUB = (
 )
 
 
-def _section_shell(key: str, title: str, inner: str, *, collapsed: bool = False) -> str:
-    """One `<section class="brief-section">` with the anchor + collapse
-    chevron the existing CSS/app.js already wire (same DOM as v2)."""
-    anchor = slugify(title)
-    classes = "brief-section" + (" section-collapsed" if collapsed else "")
-    chevron_svg = (
-        '<svg class="section-collapse-chevron" viewBox="0 0 20 20" '
-        'aria-hidden="true" focusable="false">'
-        '<path fill="none" stroke="currentColor" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round" '
-        'd="M5 8l5 5 5-5"/></svg>'
-    )
-    return (
-        f'<section class="{classes}" data-section="{_escape(key)}" id="{_escape(anchor)}">'
-        f"<h2>"
-        f'<a class="section-anchor" href="#{_escape(anchor)}">{_escape(title)}</a>'
-        f'<button type="button" class="section-collapse-toggle" '
-        f'data-section-collapse-toggle="{_escape(anchor)}" '
-        f'aria-expanded="{"false" if collapsed else "true"}" '
-        f'aria-controls="{_escape(anchor)}-body" '
-        f'aria-label="Toggle {_escape(title)} section">'
-        f"{chevron_svg}"
-        f"</button>"
-        f"</h2>"
-        f'<div class="brief-section__body" id="{_escape(anchor)}-body">{inner}</div>'
-        f"</section>"
-    )
-
-
 def _empty_stub_html() -> str:
     return f'<p class="muted section-empty"><em>{_escape(SECTION_EMPTY_STUB)}</em></p>'
 
@@ -3965,161 +3852,6 @@ DEFAULT_WINDOW_HOURS = 24
 BRIEF_WINDOW_CHOICES = (6, 12, 24, 48, 72)
 BRIEFBOOK_WINDOW_DAYS = 35
 ALERTS_WINDOW_DAYS = 7
-
-
-def _brief_filter_aside(entries: list[dict[str, Any]]) -> str:
-    """Section TOC + tag/region filter chips (same DOM contract as v2 so
-    filter.min.js + app.js keep working on day pages)."""
-    all_tags = sorted({t for e in entries for t in (e.get("tags") or [])})
-    all_regions = sorted({r for e in entries for r in (e.get("regions") or [])})
-
-    def _toc_rows() -> str:
-        rows = []
-        for key, title in DAILY_SECTIONS:
-            anchor = slugify(title)
-            hidden = key == "verification-notes"
-            rows.append(
-                f'<li class="toc-row{" toc-row-hidden" if hidden else ""}" data-section-row="{_escape(anchor)}">'
-                f'<a class="toc-link" href="#{_escape(anchor)}">{_escape(title)}</a>'
-                f'<button type="button" class="toc-toggle" data-section-toggle="{_escape(anchor)}" '
-                f'aria-pressed="{"false" if hidden else "true"}" aria-label="Toggle section visibility" title="Hide / show section">'
-                '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
-                '<path class="eye-open" d="M8 3.5c-3 0-5.5 2.4-6.5 4.5 1 2.1 3.5 4.5 6.5 4.5s5.5-2.4 6.5-4.5C13.5 5.9 11 3.5 8 3.5zm0 7.2a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4z" fill="currentColor"/>'
-                '<path class="eye-shut" d="M2 3l12 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
-                "</svg></button></li>"
-            )
-        return "".join(rows)
-
-    def _chips(values: list[str], attr: str) -> str:
-        return "".join(
-            f'<button type="button" class="filter-chip" data-filter-{attr}="{_escape(v)}" '
-            f'aria-pressed="true" title="Toggle {_escape(v)}">{_escape(v)}</button>'
-            for v in values
-        )
-
-    tag_group = (
-        '<details class="filter-group" open><summary>Tags <span class="filter-count">'
-        f'<span class="muted">({len(all_tags)})</span></span></summary>'
-        f'<div class="filter-chip-row">{_chips(all_tags, "tag")}</div></details>'
-    ) if all_tags else ""
-    region_group = (
-        '<details class="filter-group" open><summary>Regions <span class="filter-count">'
-        f'<span class="muted">({len(all_regions)})</span></span></summary>'
-        f'<div class="filter-chip-row">{_chips(all_regions, "region")}</div></details>'
-    ) if all_regions else ""
-    return (
-        "<h3>On this page</h3>"
-        f'<ul class="toc-sections">{_toc_rows()}</ul>'
-        '<div class="toc-filters">'
-        f"{tag_group}{region_group}"
-        '<button type="button" class="filter-reset" data-action="clear-filters" hidden>Reset filters</button>'
-        '<p class="filter-status" data-role="filter-status" hidden></p>'
-        "</div>"
-    )
-
-
-def _ai_notice_html() -> str:
-    return (
-        '<aside class="brief-notice" role="note" aria-label="AI-generated content notice">'
-        '<span class="brief-notice__label" aria-hidden="true">'
-        '<svg viewBox="0 0 16 16" focusable="false" aria-hidden="true">'
-        '<path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 1.5a5 5 0 1 1 0 10A5 5 0 0 1 8 3Zm-.75 2.25v3.5h1.5v-3.5h-1.5Zm0 4.5v1.5h1.5v-1.5h-1.5Z"/>'
-        "</svg>"
-        "<span>AI-generated · no human review</span>"
-        "</span>"
-        '<div class="brief-notice__body">Autonomous CTI pipeline output · every entry passed '
-        "two-source verification, the mechanical self-check and an adversarial verifier loop, "
-        "but no human reviewed it before publication.</div>"
-        "</aside>"
-    )
-
-
-def render_runs_overview(
-    all_entries: list[dict[str, Any]],
-    all_runs: list[dict[str, Any]],
-    *,
-    prefix: str = "",
-    limit: int = 10,
-) -> str:
-    """A compact readout of the last `limit` pipeline fires: when each
-    finished, how many items it published and the per-brief-section
-    breakdown. Entries are mapped to their fire via the `run_id` they
-    carry in frontmatter. Static (window-independent) · the panel is the
-    same whatever reading window the visitor picks."""
-    counts_by_run: dict[str, Counter] = defaultdict(Counter)
-    for e in all_entries:
-        rid = e.get("run_id")
-        if not rid:
-            continue
-        skey = entry_section_key(e)
-        if skey:
-            counts_by_run[rid][skey] += 1
-
-    runs_sorted = sorted(
-        (r for r in all_runs if r.get("run_id")),
-        key=lambda r: str(r.get("completed") or r.get("started") or r.get("run_id")),
-        reverse=True,
-    )[:limit]
-    if not runs_sorted:
-        return ""
-
-    rows: list[str] = []
-    for r in runs_sorted:
-        rid = str(r.get("run_id"))
-        ts = parse_ts(r.get("completed") or r.get("started"))
-        when = ts.strftime("%d.%m.%Y&nbsp;%H:%M") if ts else "·"
-        kind = str(r.get("kind") or "intel")
-        counts = counts_by_run.get(rid, Counter())
-        total = sum(counts.values())
-
-        cats: list[str] = []
-        for key, _title in DAILY_SECTIONS:
-            c = counts.get(key)
-            if c:
-                cats.append(
-                    f'<span class="runs-cat"><span class="runs-cat__n">{c}</span>'
-                    f'{_escape(SECTION_SHORT.get(key, key))}</span>'
-                )
-        breakdown = (
-            "".join(cats)
-            if cats
-            else '<span class="runs-cat runs-cat--none">quiet window</span>'
-        )
-        day = str(r.get("date") or "")
-        run_label = (
-            f'<a class="runs-row__run" href="{_escape(prefix)}daily/{_escape(day)}/">'
-            f'<span class="runs-row__kind runs-row__kind--{_escape(kind)}">{_escape(kind)}</span></a>'
-            if day
-            else f'<span class="runs-row__kind runs-row__kind--{_escape(kind)}">{_escape(kind)}</span>'
-        )
-        rows.append(
-            '<li class="runs-row">'
-            f'<span class="runs-row__when mono">{when}</span>'
-            f"{run_label}"
-            f'<span class="runs-row__total"><span class="runs-row__total-n">{total}</span>'
-            f'<span class="runs-row__total-l">item{"" if total == 1 else "s"}</span></span>'
-            f'<span class="runs-row__cats">{breakdown}</span>'
-            "</li>"
-        )
-
-    latest = parse_ts(runs_sorted[0].get("completed") or runs_sorted[0].get("started"))
-    latest_html = (
-        f'<span class="runs-overview__latest">last update '
-        f'<span class="mono">{latest.strftime("%d.%m.%Y&nbsp;%H:%M")}</span> UTC</span>'
-        if latest else ""
-    )
-    # Collapsed by default (both breakpoints): the summary surfaces the most
-    # recent fire so the reader sees freshness at a glance without expanding.
-    return (
-        '<details class="runs-overview">'
-        '<summary class="runs-overview__summary">'
-        '<span class="runs-overview__title">Recent pipeline runs</span>'
-        f"{latest_html}"
-        f'<span class="runs-overview__meta muted">{len(runs_sorted)} fires</span>'
-        "</summary>"
-        f'<ol class="runs-list">{"".join(rows)}</ol>'
-        "</details>"
-    )
 
 
 def _alarm_text(entry: dict[str, Any]) -> str:
@@ -6106,7 +5838,6 @@ def render_cve_list_page(
     )
 
 
-
 # === TOPIC LIST (filtered view of /entities/) =========================
 # Topic detail lives in `render_entity_page` (one renderer for every
 # entity type). This section only owns the type-filtered listing page
@@ -6201,7 +5932,6 @@ def render_topic_list_page(
             ],
         },
     )
-
 
 
 # === SOURCE LIST + DETAIL ==============================================
@@ -6509,7 +6239,6 @@ def render_source_page(
     )
 
 
-
 # === GENERIC INDEX (used for tag and region indexes) ==================
 
 def render_index_page(
@@ -6559,7 +6288,6 @@ def render_index_page(
     )
 
 
-
 # === TRENDS DASHBOARD ====================================
 
 # Trend "cohorts" — each tile on /trends/ aggregates by week the count of
@@ -6582,21 +6310,6 @@ def _trends_cohort_note(prefix: str) -> str:
         "trend cohorts in config/branding.yaml. For finer slicing, use the "
         f'per-tag list pages under <a href="{prefix}tags/">/tags/</a>.</p>'
     )
-
-
-def _iso_week_str(date_iso: str) -> str | None:
-    """`YYYY-MM-DD` → `YYYY-Www`. Used to bucket items into ISO weeks for
-    the trends sparkline. Returns None on parse failure (item is then
-    silently skipped from the cohort)."""
-    try:
-        y, m, d = (int(x) for x in date_iso[:10].split("-"))
-    except Exception:
-        return None
-    try:
-        iso = date(y, m, d).isocalendar()
-    except Exception:
-        return None
-    return f"{iso[0]:04d}-W{iso[1]:02d}"
 
 
 def _item_matches_cohort(footer: dict[str, Any], cohort: dict[str, Any]) -> bool:
@@ -6750,7 +6463,6 @@ def render_feeds_page(*, site_url: str, cachebust: str,
         home_relative_prefix=prefix,
         seo={"breadcrumb": [(SITE_NAME, site_url), ("RSS feeds", canonical)]},
     )
-
 
 
 # === ACTOR-TIMELINE STRIP =================================
@@ -9375,7 +9087,6 @@ def _ops_render_runs_table(runs: list[dict[str, Any]], palette: dict[str, str], 
     return _ops_pager_wrap(table, pagesize=10, size_select=True)
 
 
-
 # === RSS BUILDERS ======================================================
 
 def _cdata_safe(s: str) -> str:
@@ -9468,7 +9179,6 @@ FEEDS_PAGE_DESCRIPTION = (
     f"slice{'' if len(SECTOR_FEED_SLICES) == 1 else 's'} "
     "(" + ", ".join(s[3] for s in SECTOR_FEED_SLICES) + ")."
 )
-
 
 
 # === FEED BUILDERS (v3) ================================================
@@ -9692,7 +9402,6 @@ def build_sector_feeds(
         )
         out.append((fname, feed, most_recent))
     return out
-
 
 
 # The on-shift slice: what the team acts on today, nothing it only reads.
@@ -10418,7 +10127,6 @@ def render_entities_index_page(
             ],
         },
     )
-
 
 
 # === SOURCE + ENTITY ANNOTATION (v3) ===================================
@@ -12645,7 +12353,6 @@ def cachebust_value() -> str:
     return h.hexdigest()[:10]
 
 
-
 # === SITEMAP / ROBOTS ==================================================
 
 def write_sitemap(urls: list[tuple[str, str]], *, out_path: Path) -> None:
@@ -12745,7 +12452,6 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [sitemap.xml]({site_url}sitemap.xml)
 """
     atomic_write_text(out_path, body)
-
 
 
 # === SELF-CHECK =========================================================
