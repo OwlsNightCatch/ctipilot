@@ -4776,6 +4776,15 @@ def render_detail_sources(entry: dict[str, Any]) -> str:
     )
 
 
+# The CVE rail's "Interaction" row: taxonomy `cve_vectors` in reader words.
+_CVE_INTERACTION = {
+    "zero-click": "none (attacker-initiated)",
+    "user-interaction": "a user must act",
+    "physical": "physical access",
+    "local": "local access",
+}
+
+
 def _fact_row(label: str, value_html: str, *, title: str = "",
               value_cls: str = "") -> str:
     """One labelled row in an entry-detail fact table (`.frow`). The label
@@ -4946,9 +4955,15 @@ def render_entry_rail(
         detail: list[str] = []
         if cv.get("epss") not in (None, ""):
             detail.append(_fact_row("EPSS", f'<span class="mono">{_escape(str(cv["epss"]))}</span>'))
-        for label, key in (("Type", "type"), ("Vector", "vector"), ("Auth", "auth")):
+        for label, key in (("Type", "type"), ("Interaction", "vector"), ("Auth", "auth")):
             if cv.get(key):
-                detail.append(_fact_row(label, _inline_text(str(cv[key]))))
+                val = str(cv[key])
+                if key == "vector":
+                    # the taxonomy's `vector` is the victim-interaction
+                    # requirement only; "zero-click" beside "post-auth" read
+                    # as a contradiction, so the page says what it means
+                    val = _CVE_INTERACTION.get(val, val)
+                detail.append(_fact_row(label, _inline_text(val)))
         for label, key in (("Affected", "affected"), ("Fixed", "fixed")):
             if cv.get(key):
                 detail.append(_fact_row(label, _inline_text(str(cv[key]))))

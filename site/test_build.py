@@ -760,7 +760,7 @@ assert_not_in("summary is not repeated on the permalink", "Summary coolify-rce."
 assert_in("body renders inside a titled Analysis section",
           '<section class="esec esec--analysis"><h2 class="esec-h">Analysis</h2>', epage)
 assert_in("rail CVE type", '<span class="frow__l">Type</span><span class="frow__v">rce</span>', epage)
-assert_in("rail CVE vector", '<span class="frow__l">Vector</span><span class="frow__v">zero-click</span>', epage)
+assert_in("rail CVE interaction", '<span class="frow__l">Interaction</span><span class="frow__v">none (attacker-initiated)</span>', epage)
 assert_in("rail CVE auth", '<span class="frow__l">Auth</span><span class="frow__v">post-auth</span>', epage)
 assert_in("rail CVE fixed version",
           '<span class="frow__l">Fixed</span><span class="frow__v">v4.0.0-beta.469</span>', epage)
