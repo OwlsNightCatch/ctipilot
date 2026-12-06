@@ -2831,9 +2831,14 @@ def check_evidence_quotes_literal(run_entries: list[dict], run_id: str, *, skip:
     if matched:
         ok("quote-literal", f"{matched} evidence quote(s) found verbatim on their cited page")
     if unreadable:
+        # v4.85: every such quote by entry and page, so the verifier's brief
+        # names exactly the quotes it must check by hand (one example sent it
+        # back over every quote of the fire)
+        named = "; ".join(f"{eid}: {u}" for eid, u in unreadable[:8])
+        more = f"; and {len(unreadable) - 8} more" if len(unreadable) > 8 else ""
         ok("quote-literal",
            f"{len(unreadable)} quote(s) not machine-checkable, no direct transport read "
-           f"the page (e.g. {unreadable[0][1]}), so the verifier checks these by hand")
+           f"the page ({named}{more}), so the verifier checks these by hand")
 
 
 _CITE_LINK_RE = re.compile(r"\[[^\]\n]+\]\((https?://[^)\s]+)\)")
@@ -3252,6 +3257,13 @@ def _field_version_texts(entry: dict) -> list[tuple[str, str]]:
             for t in (v if isinstance(v, list) else [v]):
                 if isinstance(t, str) and t.strip():
                     out.append((f"cves[{i}].{k}", t))
+        # v4.85: the score too. A verifier F14 class (a score no cited page
+        # prints): over the 141 scores of November and December entries whose
+        # cited pages this container had cached, 60 were on a readable page and
+        # none was missing, 81 sat behind an unreadable one.
+        score = c.get("cvss")
+        if isinstance(score, (str, int, float)) and str(score).strip():
+            out.append((f"cves[{i}].cvss", f"CVSS {str(score).strip()}"))
     for i, a in enumerate(entry.get("actions") or []):
         t = a if isinstance(a, str) else (a.get("text") or a.get("action")) if isinstance(a, dict) else None
         if isinstance(t, str) and t.strip():
@@ -3307,7 +3319,7 @@ def check_field_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
         urls = [src.get("url") for src in e.get("sources") or []
                 if isinstance(src, dict) and str(src.get("url") or "").startswith("https://")]
         for field, text in fields:
-            toks = [t for t in _clause_tokens(text) if t[0] == "version"]
+            toks = [t for t in _clause_tokens(text) if t[0] in ("version", "cvss")]
             if toks and urls:
                 todo.append((e["id"], field, text, toks, urls))
     if not todo:
@@ -3332,11 +3344,11 @@ def check_field_tokens(run_entries: list[dict], run_id: str, *, skip: bool,
                 missing.append((eid, field, shown, text))
     for eid, field, shown, text in missing:
         warn("field-tokens",
-             f"{eid}: {field} states version {shown!r}, which none of the entry's cited pages "
-             f"carries — {text[:140]!r}. State the version as a cited page gives it, cite the page "
-             "that does, or drop it")
+             f"{eid}: {field} states {'score' if shown.startswith('CVSS') else 'version'} {shown!r}, "
+             f"which none of the entry's cited pages carries — {text[:140]!r}. State it as a cited "
+             "page gives it, cite the page that does (the CNA or EUVD record for a score), or drop it")
     if checked and not missing:
-        ok("field-tokens", f"{checked} version(s) in fix fields found on the entry's cited pages")
+        ok("field-tokens", f"{checked} version(s) and score(s) in fix fields found on the entry's cited pages")
     if unverifiable:
         ok("field-tokens", f"{unverifiable} version(s) not on the readable pages of an entry with an "
            "unreadable cited page (not machine-checkable; left to the verifier)")

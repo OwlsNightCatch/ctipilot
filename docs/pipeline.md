@@ -1358,5 +1358,7 @@ of the entry's cited pages; a new entry's fields and an updated entry's
 changed fields, a version left unverifiable while one of the entry's cited
 pages is unreadable). These fields carry no inline citation, so
 `citation-tokens` never read them. `--page-checks-since` runs it too.
+Since v4.85 it also checks the `cves[].cvss` score the same way (the CNA
+or EUVD record is cited when the advisory prints none).
 
 

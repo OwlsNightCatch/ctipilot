@@ -300,6 +300,35 @@ def _cache_file(url: str, run_id: str, root: Path = ROOT) -> str | None:
     return found[0] + (f"  # also {', '.join(found[1:])}" if len(found) > 1 else "")
 
 
+def _verify_began(work: Path) -> float | None:
+    """v4.85: when this fire's verification began (the earliest stamp of its
+    first pass, `verify.iter1[.sK].started_at`), or None before it."""
+    import datetime as _dt  # noqa: PLC0415
+    stamps: list[float] = []
+    for path in sorted(work.glob("verify.iter1.started_at")) + sorted(work.glob("verify.iter1.s*.started_at")):
+        try:
+            stamps.append(_dt.datetime.strptime(path.read_text(encoding="utf-8").strip(),
+                                                "%Y-%m-%dT%H:%M:%SZ")
+                          .replace(tzinfo=_dt.timezone.utc).timestamp())
+        except (OSError, ValueError):
+            stamps.append(path.stat().st_mtime)
+    return min(stamps) if stamps else None
+
+
+def reread_this_fire(url: str, run_id: str, since: float | None, root: Path = ROOT) -> bool:
+    """v4.85: a living page some pass of this fire already read again
+    (`--fresh` overwrites its cached body, so the body is newer than the
+    fire's first verifier pass). Later passes read that copy: on 2026-12-04
+    a confirmation shard re-fetched advisories and found the cached copy
+    identical. None (no pass has run yet) is never re-read."""
+    if since is None:
+        return False
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    base = root / "work" / run_id / "quote-bodies"
+    return any((path := base / f"{key}.{mode}.txt").is_file() and path.stat().st_mtime >= since
+               for mode in _CACHE_MODES)
+
+
 def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
     """The run's cached body for `url` (tools/fetch_source.py --run cache):
     the extract first, then raw html (tags stripped), url, jina, pdf."""
@@ -602,6 +631,18 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         info["why"] = why
     page_cache: dict[str, str | None] = {}
     fresh_pages: set[str] = set()
+    # v4.85: a living advisory is read again once per fire, by the first pass
+    # that needs it. A later pass reads the copy that pass left in the cache.
+    began = _verify_began(work) if iteration > 1 else None
+    reread: dict[str, bool] = {}
+
+    def living(u: str) -> bool:
+        if not LIVING_RE.search(u):
+            return False
+        if u not in reread:
+            reread[u] = reread_this_fire(u, run_id, began, root)
+        return not reread[u]
+
     # the pages each entry cites, for claims that carry no link of their own
     entry_urls: dict[str, list[str]] = {}
     for c in claims:
@@ -616,7 +657,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         # unless the page is a living advisory: the fix changed the entry, not
         # the page (the 20:49Z post-fix shards re-fetched static blogs read
         # minutes earlier).
-        fresh = any(LIVING_RE.search(u) or not page_cache.get(u) for u in c["urls"])
+        fresh = any(living(u) or not page_cache.get(u) for u in c["urls"])
         c["fetch"] = "fresh" if fresh else "cache"
         if fresh:
             fresh_pages.update(c["urls"])
@@ -645,6 +686,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     info["cached_pages"] = sum(1 for v in page_cache.values() if v)
     info["cited_pages"] = len(page_cache)
     info["fresh_pages"] = len(fresh_pages)
+    info["reread"] = sorted(u for u, done in reread.items() if done)
     return scope, info
 
 
@@ -687,7 +729,8 @@ def shard(scope: list[dict], k: int, offset: int = 0) -> list[list[dict]]:
     return bins
 
 
-def _dump(claims: list[dict], header: dict, bodies: dict | None = None) -> str:
+def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
+          reread: list[str] | set[str] | None = None) -> str:
     lines = [f"# {k}: {v}" for k, v in header.items()]
     lines.append("claims:")
     for c in claims:
@@ -711,11 +754,11 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None) -> str:
                 lines.append("    passages:")
             lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
     if bodies is not None:
-        lines += _pages_block(claims, bodies)
+        lines += _pages_block(claims, bodies, set(reread or ()))
     return "\n".join(lines) + "\n"
 
 
-def _pages_block(claims: list[dict], bodies: dict) -> list[str]:
+def _pages_block(claims: list[dict], bodies: dict, reread: set[str] | None = None) -> list[str]:
     """v4.53: every page the scope's claims rest on, once, in first-cited
     order, with its cached body, its read mode and the claims to check on it
     (`also`: uncited claims whose best passage is there). The 2026-12-02 20:49Z
@@ -747,7 +790,8 @@ def _pages_block(claims: list[dict], bodies: dict) -> list[str]:
     for u in order:
         cached = bodies.get(u)
         body, _, rest = (cached or "").partition("  # also ")
-        fields = [f"fetch: {'fresh' if LIVING_RE.search(u) or not cached else 'cache'}",
+        live = LIVING_RE.search(u) and u not in (reread or set())
+        fields = [f"fetch: {'fresh' if live or not cached else 'cache'}",
                   f"body: {body.strip() or 'null'}"]
         if rest.strip():
             fields.append("other: [" + ", ".join(x.strip() for x in rest.split(",") if x.strip()) + "]")
@@ -802,11 +846,16 @@ def gate_lines(work: Path) -> list[str]:
         label = "check_run.py, last run in gate.log"
     out = [label]
     pat = re.compile(r"^\s+(?:PASS|WARN|FAIL) (?:" + "|".join(PAGE_CHECKS) + r"):")
-    checks: dict[str, str] = {}  # the last line per check
+    # v4.85: every line of each check (up to four), not the last: quote-literal
+    # prints a verified count and a list of quotes it could not read, and the
+    # brief kept only one of them
+    checks: dict[str, list[str]] = {}
     for ln in last:
         if pat.match(ln):
-            checks[ln.split(":", 1)[0].split()[-1]] = ln.strip()
-    out += list(checks.values())
+            checks.setdefault(ln.split(":", 1)[0].split()[-1], []).append(ln.strip())
+    for lines in checks.values():
+        out += lines[:4] + ([f"  ... and {len(lines) - 4} more line(s) of this check in gate.log"]
+                            if len(lines) > 4 else [])
     out += [ln.strip() for ln in last if ln.startswith("summary:")][-1:]
     return out
 
@@ -1152,7 +1201,7 @@ def main(argv=None) -> int:
             how = "auto" if auto else "--shards"
             parts = None
             if k == 1:
-                (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"]),
+                (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"], info["reread"]),
                                                           encoding="utf-8")
                 msg += (f"; scope ({args.role}) {len(scope)} claims {info['why']} -> scope.iter{n}.yaml "
                         f"(one verifier, {how})")
@@ -1162,7 +1211,8 @@ def main(argv=None) -> int:
                 for i, part in enumerate(parts, 1):
                     (work / f"scope.iter{n}.s{i}.yaml").write_text(
                         _dump(part, {**shead, "shard": f"{i}/{k}", "in_shard": len(part),
-                                     "entries": len({c['entry'] for c in part})}, info["bodies"]),
+                                     "entries": len({c['entry'] for c in part})}, info["bodies"],
+                              info["reread"]),
                         encoding="utf-8")
                 msg += (f"; scope ({args.role}) {len(scope)} claims {info['why']} in {k} shards ({how}: "
                         f"{', '.join(str(len(p)) for p in parts)}) -> scope.iter{n}.s1..s{k}.yaml, spawn "

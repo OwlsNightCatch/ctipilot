@@ -568,7 +568,8 @@ every edit is recorded in the run record's `sources_changed[]`.
   `fix-check`, v4.60, after a low-residual early exit: the changed claims
   and the entry fields that restate them; since v4.39 every pass reads the
   fire's cached bodies, and since v4.53 fetches fresh only for living
-  advisories and uncached pages), shards it by entry (v4.48:
+  advisories and uncached pages, since v4.85 a living advisory only until
+  one pass of the fire has re-read it), shards it by entry (v4.48:
   one shard per about 40 claims, at most four), writes each shard's brief
   with its own post-fix deltas, and
   reports coverage so an incomplete pass's CLEAN never counts. Since v4.53

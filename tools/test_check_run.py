@@ -501,6 +501,19 @@ def test_field_tokens_checks_fix_fields_against_the_entrys_pages():
         e["sources"] = srcs + [{"url": "https://unread.example/portal"}]
         cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
         assert not warns, "an entry with an unreadable cited page is not machine-checkable"
+        # v4.85: the CVSS score too, on any cited page
+        e["sources"] = srcs
+        e["actions"] = []
+        e["cves"][0]["cvss"] = "9.8"
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert len(warns) == 1 and "cves[0].cvss" in warns[0][1] and "score" in warns[0][1], warns
+        warns.clear()
+        key = hashlib.sha1(b"https://news.example/story").hexdigest()[:16]
+        (tmp / "r1" / "quote-bodies" / f"{key}.extract.txt").write_text(
+            "<!-- https://news.example/story -->\n" + "The flaw carries a CVSS v3.1 base score of 9.8. " * 20)
+        e["cves"][0]["cvss"] = "9.8"
+        cr.check_field_tokens([e], "r1", skip=False, updated_ids=set())
+        assert not warns, warns
     finally:
         cr.WORK_DIR, cr.warn, cr.ok, cr._CACHE_ONLY = saved
         shutil.rmtree(tmp, ignore_errors=True)

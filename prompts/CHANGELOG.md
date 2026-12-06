@@ -4,6 +4,32 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.85 — 2026-12-06 (the verifier stops re-doing what the gate and earlier passes already did)
+
+### Why
+
+Verifier passes cost 12.95, 10.98 and 2.53 USD on the 2026-12-04, 12-05 and 12-06 fires, 38, 32 and 20 percent of each fire. A read-only review of the verifier's checklist against the gate and of the 128 findings of those fires found three places where a pass redoes finished work, and one recurring finding class the gate can catch.
+
+- A living advisory (`claim_ledger.LIVING_RE`) was marked `fetch: fresh` on every pass, confirmation passes included. A confirmation shard on 2026-12-04 re-fetched advisories and reported the cached copy identical.
+- The brief keeps one line per gate check. `quote-literal` prints two (the verified count, then the quotes no direct transport could read), so the brief kept only the second, and that line named one example page. Check 7 told the verifier the brief names every quote the gate could not check, which was false, so passes re-checked every quote.
+- Checks 6, 10 and 14 restated rules the gate FAILs before any pass runs: the changelog mirror, section pairing, silent edits and undeclared fields, unknown or revoked ATT&CK ids, the empty-mapping rule, and the blocked URL patterns.
+- A `cves[].cvss` score no cited page prints was an F14 a reader had to find. The gate's `field-tokens` already checks fix-field versions against the cited pages but not the score.
+
+### What changed
+
+- `tools/claim_ledger.py`: a living page whose cached body is newer than the fire's first verifier pass (`verify.iter1[.sK].started_at`) has already been re-read with `--fresh`, which overwrites the cache. Later passes read that copy (`fetch: cache`) and the scope lists such pages. Before any pass, or with an older body, the page is still fetched fresh. `gate_lines` keeps every line of a check (up to four), not the last. Tests added.
+- `tools/check_run.py`: the `quote-literal` line for unreadable quotes names every such quote by entry and page (up to eight). `field-tokens` also checks `cves[].cvss` against the entry's cited pages. Over the 141 November and December scores whose pages this container had cached, 60 were on a readable page, none was missing and 81 sat behind an unreadable page. Test added.
+- `.claude/agents/cti-verification.md`:
+  - Check 10 says the gate FAILs the mechanical changelog contract and keeps only what a reader judges. The silent-edit item is gone, and (h) and (i) become (g) and (h).
+  - Check 6 says an empty mapping reaches the verifier only on the v4.79 routine constituency incident, and that the gate FAILs bad ids.
+  - Check 14 says the gate FAILs the blocked patterns, so a `cisa.gov/news-events/` advisory or alert that reached the verifier is citable.
+  - Check 7 says the brief names every unreadable quote.
+- `prompts/cti-run.md`, `prompts/verification.md`, `CLAUDE.md`, `docs/architecture.md`, `docs/pipeline.md`: the read-once rule and the score check.
+
+### What stays
+
+Every pass still answers for its full scope, a cached copy that lacks a passage is still re-read fresh before a finding rests on it, and the double-CLEAN gate and the cap are unchanged. The first pass still re-reads every living advisory. No check that needs a reader was dropped: supersession, record type, summary against section, same finding, genuine delta, and whether each mapped technique is supported all stay.
+
 ## 4.84 — 2026-12-06 (the research agents get the gate's bar and the policy watch, and stale cross-references are fixed)
 
 ### Why

@@ -348,6 +348,29 @@ def test_post_fix_scope_and_shards():
         first, _ = cl.build_scope(living + [dict(new[2])], run_id=run, iteration=1, role="first",
                                   work=work, root=root)
         assert [c["fetch"] for c in first] == ["fresh", "fresh", "cache"], first
+        # v4.85: once a pass of this fire re-read the living advisory (its
+        # --fresh read overwrote the cached body after the first pass began),
+        # later passes read that copy. Before any pass, or with an older body,
+        # it is still fetched fresh.
+        import hashlib
+        import os as _os
+        adv = "https://vendor.example/security/advisory/x"
+        akey = hashlib.sha1(adv.encode("utf-8")).hexdigest()[:16]
+        abody = root / "work" / run / "quote-bodies" / f"{akey}.extract.txt"
+        abody.write_text(f"<!-- {adv} -->\n" + "Fixed in 9.1 per the vendor table. " * 10, encoding="utf-8")
+        _os.utime(abody, (1_800_000_000, 1_800_000_000))
+        stamp = work / "verify.iter1.s1.started_at"
+        stamp.write_text("2027-01-15T08:00:00Z\n", encoding="utf-8")   # 1_800_000_000 is 08:00:00Z
+        again2, info2 = cl.build_scope([dict(living[0])], run_id=run, iteration=2, role="confirmation",
+                                       work=work, root=root)
+        assert again2[0]["fetch"] == "cache" and info2["reread"] == [adv], (again2, info2)
+        assert "fetch: cache" in cl._dump(again2, {"run_id": run}, info2["bodies"], info2["reread"])
+        assert "fetch: fresh" in cl._dump(again2, {"run_id": run}, info2["bodies"])
+        _os.utime(abody, (1_799_999_000, 1_799_999_000))   # read before the first pass began
+        older, info3 = cl.build_scope([dict(living[0])], run_id=run, iteration=2, role="confirmation",
+                                      work=work, root=root)
+        assert older[0]["fetch"] == "fresh" and info3["reread"] == [], older
+        stamp.unlink()
         parts = cl.shard(full, 2)
         assert sum(len(p) for p in parts) == len(full)
         for p in parts:
@@ -420,11 +443,15 @@ def test_brief_is_written_from_disk_and_never_overwritten():
             "  WARN quote-literal: 1 quote not on its page\n  PASS source-date: 2 dates match\n"
             "summary: 50 pass · 1 warn · 0 fail\n"
             "\n=== check_run.py 2026-12-03T0355Z-intel --pre-verify at 2026-12-03T05:20:00Z ===\n"
-            "  PASS quote-literal: 4 evidence quote(s) found verbatim\n  PASS citation-tokens: 9 tokens\n"
+            "  PASS quote-literal: 4 evidence quote(s) found verbatim\n"
+            "  PASS quote-literal: 1 quote(s) not machine-checkable (2026-12-03/a: https://x.example/a)\n"
+            "  PASS citation-tokens: 9 tokens\n"
             "  PASS tool-tests: 20 suites\nsummary: 51 pass · 0 warn · 0 fail\n", encoding="utf-8")
         gate = cl.gate_lines(work)
+        # v4.85: both lines of a check reach the brief, not only the last
         assert gate == ["check_run.py 2026-12-03T0355Z-intel --pre-verify at 2026-12-03T05:20:00Z",
                         "PASS quote-literal: 4 evidence quote(s) found verbatim",
+                        "PASS quote-literal: 1 quote(s) not machine-checkable (2026-12-03/a: https://x.example/a)",
                         "PASS citation-tokens: 9 tokens", "summary: 51 pass · 0 warn · 0 fail"], gate
         text = cl.brief_text(run, 2, "post-fix", ".s1", {"2026-12-03/a"}, ["2026-12-03/a", "2026-12-03/b"],
                              {"2026-11-20/c": [{"type": "update", "fields": ["body", "cves"]}]}, gate)
