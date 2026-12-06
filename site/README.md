@@ -126,7 +126,8 @@ _site/
 ├── feeds/index.html                      # feed discovery
 ├── feed.xml                              # one item per day page (last 30)
 ├── feed-items.xml                        # one item per ENTRY (pubDate = discovered_at) + one item per
-│                                         #   changelog record (guid <url>#update-<at>, pubDate = at) (last 50)
+│                                         #   changelog record (guid <url>#update-<at>, pubDate = at) (last 50);
+│                                         #   an entry item's content adds its Exposure/Detection/Triage/takeaway lines
 ├── feed-<sector>.xml ×8                  # sector slices of the per-entry feed
 ├── feed-signal.xml                       # act-now slice: critical, high or exploited entries and their updates
 ├── stix/                                 # STIX 2.1 bundle endpoints (site/stix_model.py):

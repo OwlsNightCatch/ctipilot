@@ -6454,7 +6454,7 @@ def render_feeds_page(*, site_url: str, cachebust: str,
     body = f"""
 <header>
   <h1>RSS feeds</h1>
-  <p class="subtitle">{_count_words(n_feeds, "feed")} in total. The two main feeds carry every day page and every entry (plus every update or correction to one), the act-now slice keeps only critical, high and exploited findings{sector_clause}. <code>&lt;pubDate&gt;</code> derives from each entry's <code>discovered_at</code> · the moment the pipeline verified the finding, not a publish schedule · or from an update record's own timestamp. <code>&lt;content:encoded&gt;</code> carries full HTML; categories carry tags / regions / CVE / status. No UTM parameters, no per-source variants · every link is plain canonical.</p>
+  <p class="subtitle">{_count_words(n_feeds, "feed")} in total. The two main feeds carry every day page and every entry (plus every update or correction to one), the act-now slice keeps only critical, high and exploited findings{sector_clause}. <code>&lt;pubDate&gt;</code> derives from each entry's <code>discovered_at</code> · the moment the pipeline verified the finding, not a publish schedule · or from an update record's own timestamp. <code>&lt;content:encoded&gt;</code> carries full HTML, and an entry item adds its Exposure, Detection, Triage and Defender takeaway lines. Categories carry tags / regions / CVE / status, each once. No UTM parameters, no per-source variants · every link is plain canonical.</p>
 </header>
 
 <section style="margin-top:1.4rem">
@@ -9276,15 +9276,18 @@ def build_daily_feed(
 def _entry_feed_item(entry: dict[str, Any], *, site_url: str,
                      entries_by_id: dict[str, dict[str, Any]] | None = None) -> str:
     """One RSS <item> for an entry: title = headline, description =
-    summary, content = rendered body + badge footer, pubDate =
-    discovered_at, categories = tags + regions + CVE ids."""
+    summary, content = the entry card plus its Exposure, Detection, Triage
+    and Defender takeaway lines (a reader in a feed client works the item
+    without opening the site), pubDate = discovered_at, categories = tags +
+    regions + CVE status + CVE ids, each once."""
     url = site_url + entry_url_path(entry)
     ts = parse_ts(entry.get("discovered_at")) or datetime(2000, 1, 1, tzinfo=timezone.utc)
     body_html = (
         render_entry_card(entry, prefix=site_url, base_url=url,
                           entries_by_id=entries_by_id)
+        + _feed_guidance_html(entry, site_url)
     )
-    cat_parts = (
+    cat_parts = _unique(
         list(entry.get("tags") or [])
         + list(entry.get("regions") or [])
         + entry_cve_status_union(entry)
@@ -9306,6 +9309,33 @@ def _entry_feed_item(entry: dict[str, Any], *, site_url: str,
     )
 
 
+def _unique(values: list[Any]) -> list[str]:
+    """Values as strings, first occurrence kept, order preserved."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for v in values:
+        k = str(v)
+        if k and k not in seen:
+            seen.add(k)
+            out.append(k)
+    return out
+
+
+_FEED_GUIDANCE = (("exposure", "Exposure"), ("detection", "Detection"),
+                  ("triage", "Triage"), ("takeaway", "Defender takeaway"))
+
+
+def _feed_guidance_html(entry: dict[str, Any], site_url: str) -> str:
+    """The entry's labelled guidance lines as plain HTML for a feed client
+    (no site CSS there): a bold label opens each run, as in the entry."""
+    ins = entry_insights(entry)
+    rl = _entry_repo_links(entry, site_url)
+    url = site_url + entry_url_path(entry)
+    parts = [render_markdown(f"**{label}:** {ins[kind]}", base_url=url, repo_links=rl)
+             for kind, label in _FEED_GUIDANCE if ins.get(kind)]
+    return f'<div class="feed-guidance">{"".join(parts)}</div>' if parts else ""
+
+
 def _update_feed_item(entry: dict[str, Any], record: dict[str, Any], *,
                       site_url: str) -> str:
     """One RSS <item> per changelog record (docs/pipeline.md § Entry
@@ -9322,7 +9352,7 @@ def _update_feed_item(entry: dict[str, Any], record: dict[str, Any], *,
         render_update_block(entry, record, section, prefix=site_url, base_url=url,
                             with_summary=True, entry_link=True)
     )
-    cat_parts = ["update", rtype] + list(entry.get("tags") or []) + entry_cve_ids(entry)
+    cat_parts = _unique(["update", rtype] + list(entry.get("tags") or []) + entry_cve_ids(entry))
     cats = "".join(f"<category>{_escape(c)}</category>" for c in cat_parts[:16])
     desc_html = f"<p>{_inline_text(str(record.get('summary') or ''))}</p>"
     headline = entry.get("headline") or entry.get("title") or entry["id"]

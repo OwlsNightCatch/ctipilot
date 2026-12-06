@@ -1153,6 +1153,12 @@ assert_eq("alerts carry the detection line", _g["detection"], "Web-server logs f
 assert_eq("alerts: no Triage line is null, never invented", _g["triage"], None)
 assert_eq("alerts carry the takeaway", _g["takeaway"], "Patch before Monday.")
 assert_in("alerts comment documents guidance", "guidance:{exposure", alerts["_comment"])
+_fi = _b._entry_feed_item(dict(_g_entry, tags=["cisa-kev", "rce"]), site_url="https://x.example/")
+assert_in("feed item carries the exposure line", "<strong>Exposure:</strong> Every exposed appliance.", _fi)
+assert_in("feed item carries the takeaway", "<strong>Defender takeaway:</strong> Patch before Monday.", _fi)
+assert_not_in("feed item invents no Triage line", "Triage:", _fi)
+_cats = re.findall(r"<category>(.*?)</category>", _fi)
+assert_eq("feed item categories each once", len(_cats), len(set(_cats)))
 
 # ---------------------------------------------------------------------
 # feeds from fixture entries
