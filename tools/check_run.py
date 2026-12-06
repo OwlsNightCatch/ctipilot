@@ -4732,6 +4732,23 @@ _META_REF_RE = re.compile(
     re.IGNORECASE,
 )
 
+# v4.68: the entry narrating its own composition to the reader ("The entry now
+# carries", "the section adds", "covered here", "the main analysis", "a second
+# action"). The verifier filed it as F11 on every fire of 2026-12-03 to
+# 2026-12-06, mostly in record summaries, which render on the revision
+# history and in the feed. Checked on text this fire wrote: a new entry, this
+# fire's own sections and this fire's record summaries.
+_COMPOSITION_RE = re.compile(
+    r"\bthe entry(?:'s)? (?:now |also |still |already )?(?:carries|carry|lists|adds|says|states|names|"
+    r"keeps|drops|gives|records|notes|tracks|covers|count|unfixed|own)\b"
+    r"|\bthe entry now\b"
+    r"|\b(?:this|the|new|update|correction|improvement) section (?:adds|states|notes|records|says|names)\b"
+    r"|\bthe main analysis\b|\bcovered here\b"
+    r"|\b(?:the|a) (?:first|second|third|new|shortened|replaced|old) action\b|\bthe action line\b"
+    r"|\bthe labelled lines?\b",
+    re.IGNORECASE,
+)
+
 # PD-13: a KEV remediation deadline is a US-FCEB compliance date, never a
 # reason for this constituency to act. Seven entries carried one in the
 # 2026-09-16..29 window, one in a critical entry's headline.
@@ -4898,6 +4915,11 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
         for field, val in surfaces:
             if not isinstance(val, str):
                 continue
+            if enforce_v417 and (is_new or field.startswith("body section")):
+                chit = _COMPOSITION_RE.search(val)
+                if chit:
+                    flagged.append(f"{e['id']}: {field} says {chit.group(0)!r}: the reader gets the "
+                                   "finding, not how the entry is put together. State the fact itself")
             if enforce_v417:
                 mhit = _META_REF_RE.search(val)
                 if mhit:
@@ -4951,6 +4973,16 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
                     flagged.append(
                         f"{e['id']}: updates[{rec.get('at')}].summary says {fhit.group(0)!r} — "
                         f"record summaries render on the entry's revision history")
+                if enforce_v417:
+                    for rx in (_COMPOSITION_RE, _META_REF_RE):
+                        chit = rx.search(summ)
+                        if chit:
+                            flagged.append(
+                                f"{e['id']}: updates[{rec.get('at')}].summary says {chit.group(0)!r}: "
+                                "a record summary states what changed in the world or in the facts "
+                                "(it renders on the revision history and in the feed), never the "
+                                "entry's own composition")
+                            break
 
     if flagged:
         for f in flagged:

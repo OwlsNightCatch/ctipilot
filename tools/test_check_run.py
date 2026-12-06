@@ -785,5 +785,32 @@ def test_repeated_frontmatter_keys_fail_and_lookalikes_pass():
             cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_composition_narration_warns_on_this_fires_text_and_summaries():
+    run_id = "2026-12-07T0355Z-intel"
+    rec = {"at": "2026-12-07T04:30:00Z", "run_id": run_id, "type": "update", "fields": ["body"],
+           "summary": "Rapid7 confirmed exploitation. The entry now carries a second action."}
+    old = dict(rec, run_id="2026-12-01T0355Z-intel", at="2026-12-01T04:30:00Z",
+               summary="The section adds the fixed build.")
+    body = ("Main text with the flaws covered here.\n\n## Update — 2026-12-07T04:30:00Z\n\n"
+            "The section adds the patch date.\n")
+    es = [{"id": "n1", "run_id": run_id, "title": "t", "summary": "The main analysis lists two flaws.",
+           "body": "x", "updates": []},
+          {"id": "u1", "run_id": "2026-12-01T0355Z-intel", "title": "t", "body": body,
+           "updates": [old, rec]},
+          {"id": "ok", "run_id": run_id, "title": "Entry point flaw", "summary": "The KEV entry adds it.",
+           "body": "x", "updates": []}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_reader_text_internals(es, run_id, enforce_v417=True)
+        joined = " | ".join(cr.WARNS)
+        assert "n1: summary says 'The main analysis'" in joined, joined
+        assert "u1: updates[2026-12-07T04:30:00Z].summary says 'The entry now carries'" in joined, joined
+        assert "u1: body section 2026-12-07T04:30:00Z says 'The section adds'" in joined, joined
+        assert "covered here" not in joined, "an updated entry's older main text is not this fire's"
+        assert "2026-12-01T04:30:00Z" not in joined and "ok:" not in joined, joined
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 if __name__ == "__main__":
     sys.exit(main())
