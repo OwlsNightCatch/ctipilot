@@ -5426,7 +5426,13 @@ ALERTS_COMMENT = (
     "fixed|null}], "
     "affected_products[], entities[], techniques[], tags[], sectors[], "
     "regions[], verification, classification|null, "
-    "org_triage:{category,rationale}|null}. exploited = an exploitation tag "
+    "org_triage:{category,rationale}|null, guidance:{exposure,detection,"
+    "triage,takeaway,latest_update_takeaway:{at,md}|null}}. guidance holds the "
+    "entry's labelled lines from its main analysis as Markdown, each null where "
+    "the entry has none: exposure = who is affected and how to tell, detection "
+    "= the telemetry class and the post-patch compromise check, triage = the "
+    "benign-lookalike discriminator (null when the sources support none), "
+    "takeaway = the decision that changes. exploited = an exploitation tag "
     "or a CVE status of exploited/cisa-kev; kev = a CVE on the CISA KEV list. "
     "techniques[] carries the entry's MITRE ATT&CK ids (frontmatter + "
     "prose-derived, revoked ids resolved forward); classification is the "
@@ -5497,6 +5503,7 @@ def build_alerts(
                 if isinstance(e.get("org_triage"), dict) and e["org_triage"].get("category")
                 else None
             ),
+            "guidance": _alert_guidance(e),
         })
     return {
         "_comment": ALERTS_COMMENT,
@@ -5504,6 +5511,18 @@ def build_alerts(
         "window_days": ALERTS_WINDOW_DAYS,
         "alerts": alerts,
     }
+
+
+def _alert_guidance(e: dict[str, Any]) -> dict[str, Any]:
+    """The entry's labelled guidance lines for a triage agent, field by
+    field: the same runs the entity page lifts (`entry_insights`), as
+    Markdown, null where the entry has none (an absent Triage line means
+    no honest discriminator, never an empty one)."""
+    ins = entry_insights(e)
+    out: dict[str, Any] = {k: (ins.get(k) or None)
+                           for k in ("exposure", "detection", "triage", "takeaway")}
+    out["latest_update_takeaway"] = ins.get("update_takeaway") or None
+    return out
 
 
 ACTIONS_WINDOW_DAYS = 14
@@ -9485,6 +9504,7 @@ def write_stix_outputs(
         publisher_name=STIX_SETTINGS["publisher_name"],
         site_url=site_url,
         extension_schema_url=site_url + "stix/extension-schema.json",
+        guidance_of=_alert_guidance,
     )
     objects = compiled["objects"]
     anchor_ids = set(compiled["anchor_ids"])
@@ -12440,7 +12460,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 - [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
 - [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at
-- [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products and exploitation flags
+- [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body
 - [search.json]({site_url}data/search.json): site-wide search index (days, entries, entities, techniques, sources)

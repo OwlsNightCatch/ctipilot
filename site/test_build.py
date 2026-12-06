@@ -1144,6 +1144,15 @@ assert_eq("alerts carry updated_at", al[E_CRIT["id"]]["updated_at"], UPD_AT)
 assert_eq("alerts carry compact updates", al[E_CRIT["id"]]["updates"][0]["type"], "update")
 assert_eq("alerts: never-updated entry has null updated_at", al[E_HIGH["id"]]["updated_at"], None)
 assert_in("alerts comment explains activity re-entry", "updated_at", alerts["_comment"])
+_g_entry = dict(E_HIGH, body=("Analysis.\n\n**Exposure:** every exposed appliance.\n\n"
+                              "**Detection:** web-server logs for the crafted path.\n\n"
+                              "**Defender takeaway:** patch before Monday."))
+_g = build_alerts([_g_entry], ref_ts=REF_TS, site_url="https://x.example/")["alerts"][0]["guidance"]
+assert_eq("alerts carry the exposure line", _g["exposure"], "Every exposed appliance.")
+assert_eq("alerts carry the detection line", _g["detection"], "Web-server logs for the crafted path.")
+assert_eq("alerts: no Triage line is null, never invented", _g["triage"], None)
+assert_eq("alerts carry the takeaway", _g["takeaway"], "Patch before Monday.")
+assert_in("alerts comment documents guidance", "guidance:{exposure", alerts["_comment"])
 
 # ---------------------------------------------------------------------
 # feeds from fixture entries
@@ -2010,6 +2019,21 @@ assert_in("report labels carry priority", "critical" if _e_rich["priority"] == "
 _ext_payload = next(iter(_rep["extensions"].values()))
 assert_eq("extension carries reliability", _ext_payload["reliability"], "B")
 assert_eq("extension carries the entry id", _ext_payload["entry_id"], "2026-07-03/coolify-rce")
+assert_true("no guidance callback, no guidance keys", "detection" not in _ext_payload)
+_g_compiled = stix_model.compile_stix(
+    [_e_rich, _e_bare], _STIX_REG, cves_seen_records=[], attack_dataset=None, ns=_ns,
+    publisher_name="ctipilot.ch", site_url="https://ctipilot.ch/",
+    extension_schema_url="https://ctipilot.ch/stix/extension-schema.json",
+    guidance_of=lambda e: ({"exposure": "Exposed hosts.", "detection": "Web logs.",
+                            "triage": None, "takeaway": "Patch."}
+                           if e["id"] == "2026-07-03/coolify-rce" else {}))
+_g_ext = next(iter(_g_compiled["objects"][_g_compiled["report_ids"]["2026-07-03/coolify-rce"]]
+                   ["extensions"].values()))
+assert_eq("extension carries the detection line", _g_ext.get("detection"), "Web logs.")
+assert_true("an absent triage line stays absent", "triage" not in _g_ext)
+_g_schema = stix_model.extension_schema("extension-definition--x")["properties"]
+assert_true("extension schema declares the guidance keys",
+            all(k in _g_schema for k in stix_model.GUIDANCE_KEYS))
 _vuln = _by_type["vulnerability"][0]
 assert_eq("one vulnerability per CVE", len(_by_type["vulnerability"]), 1)
 assert_eq("vulnerability named by CVE id", _vuln["name"], "CVE-2026-1111")

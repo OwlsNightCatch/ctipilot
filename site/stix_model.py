@@ -233,6 +233,9 @@ def _entity_page_url(site_url: str, key: str) -> str:
     return f"{site_url}entities/{urllib.parse.quote(key, safe='')}/"
 
 
+GUIDANCE_KEYS = ("exposure", "detection", "triage", "takeaway")
+
+
 def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
     """One entry → one report SDO. `modified` follows the latest
     changelog record of ANY type (STIX versioning: any change bumps
@@ -312,6 +315,12 @@ def entry_report(entry: dict, *, ns: uuid.UUID, ctx: dict) -> dict:
         payload["reliability"] = str(cls["reliability"])
     if cls.get("credibility") is not None:
         payload["credibility"] = str(cls["credibility"])
+    if ctx.get("guidance_of"):
+        # The entry's labelled guidance lines (Markdown), each only where the
+        # entry carries it: a triage agent reads them field by field.
+        for k, v in (ctx["guidance_of"](entry) or {}).items():
+            if k in GUIDANCE_KEYS and isinstance(v, str) and v.strip():
+                payload[k] = v.strip()
     report.update(_ext(ctx["ext_def_id"], payload))
     return _common(report, created_by=ctx["identity_id"])
 
@@ -533,7 +542,7 @@ def correction_notes(entry: dict, *, ns: uuid.UUID, ctx: dict) -> list[dict]:
 def compile_stix(entries: list, registry: dict, *, cves_seen_records: list,
                  attack_dataset: dict | None, ns: uuid.UUID,
                  publisher_name: str, site_url: str,
-                 extension_schema_url: str) -> dict:
+                 extension_schema_url: str, guidance_of=None) -> dict:
     """The whole store → {'objects': {stix_id: object}, 'report_ids':
     {entry_id: stix_id}, 'anchor_ids': [...]}. Single compilation entry
     point; bundle builders select from `objects` and close over refs."""
@@ -591,6 +600,7 @@ def compile_stix(entries: list, registry: dict, *, cves_seen_records: list,
         "attack_upstream_modified": (attack_dataset or {}).get("upstream_modified")
         or anchor_ts,
         "entry_cve_ids": entry_cve_ids,
+        "guidance_of": guidance_of,
         "report_ids": {e["id"]: sid(ns, "report", f"entry:{e['id']}") for e in entries},
         "entity_ids": {
             key: sid(ns, ENTITY_SDO_TYPES[str(ent["type"])], f"entity:{key}")
@@ -717,6 +727,15 @@ def extension_schema(ext_def_id: str) -> dict:
             "credibility": {**prop, "description": "NATO Admiralty item credibility 1-6"},
             "original_type": {**prop, "description":
                               "curated relation type behind a related-to"},
+            "exposure": {**prop, "description":
+                         "who is affected and how to tell (Markdown, from the entry's Exposure line)"},
+            "detection": {**prop, "description":
+                          "telemetry class and post-patch compromise check (Markdown, Detection line)"},
+            "triage": {**prop, "description":
+                       "benign-lookalike discriminator (Markdown, Triage line), absent when the "
+                       "sources support none"},
+            "takeaway": {**prop, "description":
+                         "the decision that changes (Markdown, Defender takeaway line)"},
         },
         "required": ["extension_type"],
         "additionalProperties": False,

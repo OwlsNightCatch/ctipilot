@@ -1192,8 +1192,12 @@ is built entirely from `runs/**` frontmatter.
   There is no weekly feed.
 - **`data/alerts.json`** — last 7 days (by activity moment) of
   `critical`/`high` entries with headline, summary, immediate_action,
-  entities, CVEs, techniques, `updated_at` and compact `updates[]`: the
-  notification-hook surface.
+  entities, CVEs, techniques, `updated_at`, compact `updates[]` and
+  `guidance` (the entry's Exposure, Detection, Triage and Defender
+  takeaway lines as separate Markdown fields, null where absent, so a
+  triage agent reads them field by field): the notification-hook surface.
+  The STIX property extension carries the same four lines on each report
+  that has them.
 - **The legacy flag**: an entry `state/legacy_review.json` lists as
   `pending` (v2-migrated, no audit has re-verified it) renders the
   verification label "not re-verified" on every card and a caveat on its

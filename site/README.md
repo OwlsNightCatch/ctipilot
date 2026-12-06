@@ -148,7 +148,8 @@ _site/
     │                                     #   runs[].url is the run page: the landing's client data
     ├── alerts.json                       # critical/high entries whose last_changed_at (max of discovered_at
     │                                     #   and every non-internal updates[].at) is in the last 7 days, with
-    │                                     #   immediate_action, actions, CVEs, products: the notification-hook surface
+    │                                     #   immediate_action, actions, CVEs, products and guidance (exposure,
+    │                                     #   detection, triage, takeaway lines): the notification-hook surface
     ├── graph.json                        # the threat graph: entity/CVE/technique nodes +
     │                                     #   curated typed edges (with source entries) +
     │                                     #   derived co-occurrence/CVE/technique edges
@@ -175,8 +176,9 @@ objects (upstream `stix_id` from the ATT&CK pin, deterministic fallback
 before the pin is regenerated); curated `relations[]` → SROs (types
 OpenCTI rejects between a pair collapse to `related-to` with the original
 type preserved). Admiralty credibility drives `confidence` (STIX 2.1
-Appendix A); reliability/verification/kind/priority/permanent ids travel
-in one property extension (no `x_` custom properties). Everything is
+Appendix A); reliability/verification/kind/priority/permanent ids and the
+entry's exposure, detection, triage and takeaway lines travel in one
+property extension (no `x_` custom properties). Everything is
 TLP:WHITE.
 
 Every id is uuid5 over the permanent store key under a namespace derived
