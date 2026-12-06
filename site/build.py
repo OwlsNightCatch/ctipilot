@@ -4624,6 +4624,12 @@ def render_detail_record(entry: dict[str, Any], *, prefix: str,
         '<a class="mono" href="index.md" type="text/markdown">index.md</a>',
         title="This entry's exact Markdown source: frontmatter plus body",
     ))
+    rows.append(_fact_row(
+        "STIX 2.1",
+        '<a class="mono" href="stix.json" type="application/json" download>stix.json</a>',
+        title="This finding as a STIX 2.1 bundle: its report and every object "
+              "the report references, for an import into a TIP",
+    ))
     rid = str(entry.get("run_id") or "")
     if rid:
         has_page = (rid in run_ids) if run_ids is not None else is_safe_path_segment(rid)
@@ -9577,6 +9583,7 @@ def write_stix_outputs(
         stix/entities.json          the core entity graph (SDOs + SROs)
         stix/sector-<slug>.json     one per sector feed slice, ref-closed
         stix/extension-schema.json  JSON Schema behind the extension-definition
+        <entry permalink>stix.json  one per entry, its report ref-closed
 
     Returns (sha256 map for the manifest, counts, page rows for
     render_stix_page). Windowed/filtered bundles ship the reference
@@ -9673,9 +9680,23 @@ def write_stix_outputs(
     atomic_write_text(OUT / "stix" / "extension-schema.json", text)
     hashes["stix/extension-schema.json"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
+    # One finding as its own bundle beside its permalink (stix.json): the
+    # entry's report and its reference closure, for a manual import into a
+    # TIP. Not in the manifest's hash map: there is one per entry.
+    n_entry_bundles = 0
+    for e in entries:
+        rep_id = report_ids.get(e["id"])
+        if not rep_id:
+            continue
+        bundle, _n = _closure_bundle(f"entry:{e['id']}", {rep_id})
+        atomic_write_text(OUT / entry_url_path(e) / "stix.json",
+                          stix_model.serialize(bundle))
+        n_entry_bundles += 1
+
     counts = {
         "stix_objects": len(objects),
         "stix_files": len(hashes),
+        "stix_entry_bundles": n_entry_bundles,
     }
     return hashes, counts, rows
 
@@ -9719,7 +9740,7 @@ def render_stix_page(rows: list[tuple[str, str, str, int]], *, site_url: str,
 
 <section style="margin-top:1.6rem">
   <h2 class="section-head">Ingesting</h2>
-  <p>Poll <a class="mono" href="{prefix}stix/recent.json">/stix/recent.json</a> (reference-closed · never a dangling ref) on your schedule and import it as a standard STIX 2.1 bundle; seed once from <a class="mono" href="{prefix}stix/bundle.json">/stix/bundle.json</a>. For OpenCTI, a minimal external-import connector fetching the URL and pushing the bundle via pycti is all that's needed; deterministic ids make every re-import an upsert. These are plain JSON files on a static host: there is <strong>no TAXII server</strong> here (a static host cannot satisfy the TAXII 2.1 media-type and header requirements), and no authentication.</p>
+  <p>Poll <a class="mono" href="{prefix}stix/recent.json">/stix/recent.json</a> (reference-closed · never a dangling ref) on your schedule and import it as a standard STIX 2.1 bundle; seed once from <a class="mono" href="{prefix}stix/bundle.json">/stix/bundle.json</a>. For OpenCTI, a minimal external-import connector fetching the URL and pushing the bundle via pycti is all that's needed; deterministic ids make every re-import an upsert. To import a single finding by hand, append <span class="mono">stix.json</span> to its permalink (linked in every entry's Record group): its report and every object the report references, the same ids as here. These are plain JSON files on a static host: there is <strong>no TAXII server</strong> here (a static host cannot satisfy the TAXII 2.1 media-type and header requirements), and no authentication.</p>
 </section>
 """
     return base_template(
@@ -12673,6 +12694,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body
+- One entry as STIX 2.1: append `stix.json` to any entry permalink for a bundle of its report and every object the report references
 - [search.json]({site_url}data/search.json): site-wide search index (days, entries, entities, techniques, sources)
 - [graph.json]({site_url}data/graph.json): the entity graph, typed and sourced relationships plus derived co-occurrence
 - [attack.json]({site_url}data/attack.json): ATT&CK technique usage per entity, evidence-bound to entries

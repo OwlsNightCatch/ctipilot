@@ -1942,6 +1942,8 @@ if build.ATTACK_TECHNIQUES:
     assert_in("rail chip includes prose-derived ids", ">T1059</span>", _atk_page)
     assert_in("rail chip pivots into the overlap matrix",
               'href="../../../attack/#T1190"', _atk_page)
+    assert_in("record group links the entry's STIX bundle",
+              'href="stix.json" type="application/json" download', _atk_page)
     assert_in("rail links the entry's Navigator layer",
               'class="erail-dl" href="attack-layer.json" download', _atk_page)
     _e_layer = build.entry_navigator_layer(_e_atk)

@@ -209,6 +209,9 @@ from the canonical branding URL (`stix.id_namespace` overrides) — never
 idempotent. There is deliberately **no TAXII surface**: GitHub Pages
 cannot serve the TAXII 2.1 media type, `X-TAXII-*` headers, or query
 filtering (all spec MUSTs), so consumers poll the bundle URLs instead.
+Every entry permalink also carries `stix.json`, that entry's report and its
+reference closure (median about ten objects), linked from the entry's
+Record group for a one-finding import.
 Optional dev-only validation (never CI — the build stays stdlib):
 `pip install stix2-validator && stix2_validator site/_site/stix/bundle.json`.
 

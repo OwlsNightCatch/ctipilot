@@ -1225,7 +1225,9 @@ is built entirely from `runs/**` frontmatter.
   `bundle.json` (full corpus), `recent.json` (briefbook-window activity,
   reference-closed — the poll target for TIP platforms such as OpenCTI),
   `entities.json` (core entity graph), `sector-<slug>.json` (the RSS
-  sector slices), `extension-schema.json`. One `report` per entry; the
+  sector slices), `extension-schema.json`, and one `stix.json` beside every
+  entry permalink (that entry's report, reference-closed, for a manual TIP
+  import). One `report` per entry; the
   registry as intrusion-set/campaign/malware/tool/incident (+ trend →
   grouping, policy/report → report); one shared `vulnerability` per CVE;
   `techniques[]` as MITRE's canonical attack-patterns; `relations[]` as

@@ -808,7 +808,8 @@ entries, `data/briefbook.json` without the card HTML) when the reader changes th
   `recent.json` (rolling-window activity, reference-closed — the pull
   target for TIP platforms), `entities.json` (core entity graph),
   `sector-<slug>.json` (same slices as the sector RSS feeds),
-  `extension-schema.json`. Deterministic uuid5 ids over the permanent
+  `extension-schema.json`, plus `<entry permalink>stix.json` (one finding,
+  reference-closed). Deterministic uuid5 ids over the permanent
   store keys make re-ingestion idempotent; no TAXII server (static
   hosting cannot satisfy the TAXII 2.1 MUSTs) — docs on the rendered
   `/stix/` page and in [`site/README.md`](../site/README.md).
