@@ -284,11 +284,13 @@
   // that carries a watched key (the live timeline is brief.js's).
   function markWatched() {
     var keys = watchKeySet();
-    document.querySelectorAll('.finding[data-entities]').forEach(function (el) {
+    // Brief cards and /hunt/ items: a hunt item has no badge strip, so the
+    // badge joins its meta line.
+    document.querySelectorAll('.finding[data-entities], .hunt-item[data-entities]').forEach(function (el) {
       var old = el.querySelector('.b.watch');
       if (old) old.remove();
       var labels = watchedLabels(el, keys);
-      var badges = el.querySelector('.badges');
+      var badges = el.querySelector('.badges') || el.querySelector('.insight__meta');
       if (!labels.length || !badges) return;
       var b = document.createElement('span');
       b.className = 'b watch';

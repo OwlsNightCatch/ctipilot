@@ -6544,7 +6544,8 @@ def render_hunt_page(hunts: dict[str, Any], entries_by_id: dict[str, dict[str, A
                 f'<div class="callout__body">{render_markdown(it["triage"], repo_links=rl)}</div></aside>'
             ) if it.get("triage") else ""
             cards.append(
-                f'<article class="insight hunt-item" data-entry-id="{_escape(it["id"])}">'
+                f'<article class="insight hunt-item" data-entry-id="{_escape(it["id"])}" '
+                f'data-entities="{_escape(" ".join(entry_watch_keys(e)))}">'
                 f'<p class="insight__meta">{" · ".join(meta)}</p>'
                 f'<p class="insight__t"><a href="{_escape(url)}">{_escape(it["headline"])}</a></p>'
                 + (f'<div class="echips">{chips}</div>' if chips else "")
