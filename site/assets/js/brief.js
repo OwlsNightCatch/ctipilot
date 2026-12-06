@@ -23,6 +23,13 @@
  * and offers a Summaries / Headlines density toggle, remembered per
  * browser.
  *
+ * Since your last visit: the browser remembers the brief's reference time
+ * (localStorage only, nothing leaves the browser). When newer content has
+ * arrived since the previous visit, the window control offers "since your
+ * last visit" and every row whose activity is newer than that visit carries
+ * a dot in its rail, so a shift reads exactly what changed. A reload with no new
+ * content keeps the same marks.
+ *
  * Progressive enhancement: without JS the page shows the server-rendered
  * 24 h timeline and every link still works.
  */
@@ -69,6 +76,23 @@
     var refTs = new Date(cfg.reference_ts);
     var defaultHours = cfg.default_hours || 24;
     var hours = defaultHours;
+
+    // The reference time the reader saw before the newest content arrived.
+    var SEEN_KEY = 'cti-brief-seen-ref', PREV_KEY = 'cti-brief-prev-ref';
+    var lastVisit = null;
+    try {
+      var seenRef = localStorage.getItem(SEEN_KEY), prevRef = localStorage.getItem(PREV_KEY);
+      if (seenRef && seenRef !== cfg.reference_ts) {
+        prevRef = seenRef;
+        localStorage.setItem(PREV_KEY, seenRef);
+      }
+      localStorage.setItem(SEEN_KEY, cfg.reference_ts);
+      if (prevRef) {
+        var pv = new Date(prevRef);
+        if (!isNaN(pv.getTime()) && pv < refTs) lastVisit = pv;
+      }
+    } catch (_) { /* storage blocked: no marks */ }
+    function unseen(e) { return !!lastVisit && activityDate(e) > lastVisit; }
     var filterSets = { priority: [], kind: [], tag: [], region: [] };
     var data = null;
 
@@ -225,9 +249,14 @@
       } else {
         line = '<p class="tl-sum">' + inline(e.summary || e.headline || '') + '</p>';
       }
-      return '<div class="tl-item' + (isUpd ? ' tl-item--updated' : '') + '" data-card data-entry-id="' + esc(e.id) + '">'
+      var isUnseen = unseen(e);
+      return '<div class="tl-item' + (isUpd ? ' tl-item--updated' : '') + (isUnseen ? ' tl-item--unseen' : '')
+        + '" data-card data-entry-id="' + esc(e.id) + '">'
         + '<div class="tl-rail"><span class="tl-node" style="background:' + (PRI_DOT[e.priority] || 'var(--text-muted)') + '"></span>'
-        + '<span class="time">' + railStamp(d) + '</span><span class="flag' + flagCls + '">' + esc(flag) + '</span></div>'
+        + '<span class="time">' + railStamp(d) + '</span><span class="flag' + flagCls + '">' + esc(flag) + '</span>'
+        + (isUnseen ? '<span class="tl-unseen" title="New since your last visit" aria-hidden="true">●</span>'
+          + '<span class="visually-hidden">New since your last visit.</span>' : '')
+        + '</div>'
         + '<div class="tl-body">'
         + badgesHtml(e)
         + '<h3 class="tl-title"><a href="' + url + '" title="' + esc(e.title || '') + '">'
@@ -252,8 +281,21 @@
         + '<div class="run-h">' + lbl + '<span class="rg">· run · ' + esc(g) + '</span></div></div>';
     }
 
+    var SINCE = 'since-last-visit';
+    var sinceOpt = null;
+    if (select && lastVisit) {
+      sinceOpt = document.createElement('option');
+      sinceOpt.value = SINCE;
+      sinceOpt.textContent = 'since your last visit';
+      select.insertBefore(sinceOpt, select.firstChild);
+    }
+
     function render() {
       if (!data) return;
+      if (sinceOpt) {
+        var nNew = (data.entries || []).filter(unseen).length;
+        sinceOpt.textContent = 'since your last visit (' + stamp(lastVisit) + ', ' + nNew + ' new)';
+      }
       var since = new Date(refTs.getTime() - hours * 3600000);
       var runsById = {};
       (data.runs || []).forEach(function (r) { if (r.run_id) runsById[r.run_id] = r; });
@@ -378,11 +420,15 @@
     }
 
     if (select) select.addEventListener('change', function () {
-      hours = parseInt(select.value, 10) || defaultHours;
+      hours = select.value === SINCE && lastVisit
+        ? (refTs.getTime() - lastVisit.getTime()) / 3600000
+        : (parseInt(select.value, 10) || defaultHours);
       render();
     });
     if (more) more.addEventListener('click', function () {
-      hours += 24;
+      // From "since your last visit" the window can be fractional: extend
+      // from the next whole hour so the control shows a plain value.
+      hours = Math.ceil(hours) + 24;
       if (select) {
         var has = Array.prototype.some.call(select.options, function (o) { return parseInt(o.value, 10) === hours; });
         if (!has) {

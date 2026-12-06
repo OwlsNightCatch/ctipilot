@@ -13,7 +13,10 @@ live head, a compact **critical alarm** (one row per `priority: critical`
 entry in the window, hidden when there is none) and the feed head with
 the window's counts; each timeline row opens its permalink from anywhere
 on the row, and a Summaries / Headlines switch trades the summaries for
-a headline-only skim list. `/daily/` archives each **completed**
+a headline-only skim list. The browser remembers the brief it last
+showed (localStorage only): when newer content has arrived since, the
+window control offers "since your last visit" and each row newer than
+that visit carries a dot in its rail. `/daily/` archives each **completed**
 UTC day; `/changes/` is the store-wide changelog, every dated record
 newest-first. A finding has ONE entry for
 its whole life (v4.0): developments, corrections and improvements are
