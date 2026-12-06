@@ -250,6 +250,36 @@ def test_a_lead_missing_from_a_full_news_sitemap_is_marked_redated():
     assert fs.redated_note({"title": "x"}) == ""
 
 
+def test_a_search_with_run_marks_covered_stories():
+    # v4.72: the planner's covered-story marks on the agent's own searches
+    import types
+    calls = []
+    fake = types.ModuleType("coverage_lookup")
+    fake.title_matcher = lambda run_id: (calls.append(run_id) or
+                                         (lambda title, link="": [("infomaniak", "2026-12-05/infomaniak")]
+                                          if "Infomaniak" in title else []))
+    saved = sys.modules.get("coverage_lookup")
+    sys.modules["coverage_lookup"] = fake
+    try:
+        items = [{"title": "Infomaniak: Backups gestohlen"}, {"title": "Gemeinde X meldet Cyberangriff"}]
+        fs.mark_covered(items, None)
+        assert calls == [] and "covered" not in items[0], "no run, no marks"
+        fs.mark_covered(items, "2026-12-06T0355Z-intel")
+        assert items[0]["covered"] == ["infomaniak → 2026-12-05/infomaniak"] and "covered" not in items[1], items
+        text = fs.render_news({"query": "Cyberangriff", "country": "CH", "days": 2, "count": 2, "items": [
+            dict(items[0], publisher="Nau", publisher_site="https://www.nau.ch", lang="de",
+                 published="Sat, 05 Dec 2026 09:30:00 GMT"), items[1]]})
+        assert "Backups gestohlen [covered? infomaniak → 2026-12-05/infomaniak]" in text, text
+        assert "triage a false match as new" in text, text
+        fake.title_matcher = lambda run_id: 1 / 0
+        fs.mark_covered([{"title": "x"}], "r")  # a broken matcher never fails the search
+    finally:
+        if saved is None:
+            sys.modules.pop("coverage_lookup", None)
+        else:
+            sys.modules["coverage_lookup"] = saved
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

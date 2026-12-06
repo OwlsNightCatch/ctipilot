@@ -612,6 +612,11 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     text = ps.render_press(doc)
     assert "2026-12-03 18:00Z | P | rsi.ch | it | Attacco informatico alla clinica Moncucco → https://www.rsi.ch/info/ticino/moncucco" in text, text
     assert "2 article(s) an earlier fire's agents already saw" in text
+    # v4.72: a headline naming a covered incident carries the covered mark
+    doc["items"][2]["covered"] = ["roche → 2026-12-03/roche-intrusion"]
+    marked = ps.render_press(doc)
+    assert "Roche offenbar von Cyberattacke getroffen" in marked and \
+        "[covered? roche → 2026-12-03/roche-intrusion]" in marked, marked
     assert ps.press_sweep("2026-11-29T1307Z-audit", now, 170, region="switzerland", search=search) == {}
     assert ps.press_sweep("r", now, 26, region="atlantis", search=search) == {}
 

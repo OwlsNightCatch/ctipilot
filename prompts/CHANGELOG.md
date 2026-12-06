@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.72 — 2026-12-06 (covered-story marks on the press sweep and on the agents' own news searches)
+
+### Why
+
+The 4.69 marks reach only the probe items. The planner's home-country press sweep, which S2 and S4 triage, and the agents' own `news-search` calls show follow-ups on covered stories unmarked, so the agent proves coverage with a lookup per story. On 2026-12-06 S4 read Infomaniak follow-up articles (about 11,000 characters) on a story the 12-05 fire had published, and a live search on 12-06 for three covered names returned 20 articles, 17 of them on those stories, which a lookup each would have had to prove.
+
+### What changed
+
+- `tools/plan_sweep.py`: the press sweep's headlines get the same `[covered? <term> → <entry>]` marks as the probe items (the 4.71 matcher), and the sweep's intro says a marked line is drilled only for a development the entry lacks.
+- `tools/fetch_source.py` `news-search`: with `--run`, each article whose title or URL names a story an in-window entry carries is marked the same way, with one line saying what the mark means. On that live search it marked 17 of the 20 lines: 16 on the covered stories and one on Infomaniak's price rise (a false match the line tells the agent to triage as new), and left one KEV article on the PingIDM story unmarked because its title names no product. The matcher costs about a second per search and a broken one never fails the search. Tests: `test_a_search_with_run_marks_covered_stories` and the press-sweep assertion in `test_press_sweep_keeps_the_window_and_one_line_per_article`.
+- `CLAUDE.md`: the plan_sweep and news-search rows name the marks.
+
+### What stays
+
+A mark never hides a line. The agent still opens a covered story's article when its title promises a development, and triages a false match as new. Without `--run` a search prints as before.
+
+---
+
 ## 4.71 — 2026-12-06 (covered-story marks without ordinary words, composition check without kill-chain prose, probe timeouts fall back)
 
 ### Why

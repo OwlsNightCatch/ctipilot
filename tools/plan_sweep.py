@@ -1028,7 +1028,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     # v4.69: each unseen probe item that names a covered story carries the
     # term and the entry (coverage_lookup.title_matcher), so the agent skips
     # a coverage check on a story the brief already carries
-    matcher = coverage_lookup.title_matcher(run_id) if probes else (lambda title, link="": [])
+    # (v4.72: the press sweep's headlines too, where a follow-up on a covered
+    # incident otherwise reads like a new one)
+    press_items = (press or {}).get("items") or [] if isinstance(press, dict) else []
+    matcher = (coverage_lookup.title_matcher(run_id) if probes or press_items
+               else (lambda title, link="": []))
     for pr in probes.values():
         for item in (pr or {}).get("items") or []:
             if "seen_in" in item or "triaged_in" in item:
@@ -1036,6 +1040,10 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             hits = matcher(item.get("title") or "", item.get("link") or "")
             if hits:
                 item["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
+    for item in press_items:
+        hits = matcher(item.get("title") or "", item.get("url") or "")
+        if hits:
+            item["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
     for d in DOMAINS:
         recs = []
         for group in ("essential", "new", "rotation"):
@@ -1187,7 +1195,8 @@ def render_press(doc: dict) -> str:
              "instead of re-running this sweep: claim a story before you drill it, read a line's → URL, "
              "find the others with `news-resolve \"<title>\" <host>` or `WebSearch \"<title>\" site:<host>`. "
              "Your own `news-search` is for a named lead, a term this list lacks or a neighbour "
-             "(`--country DE|AT|FR|IT`)."]
+             "(`--country DE|AT|FR|IT`). A line marked `[covered? <term> → <entry>]` names an incident "
+             "or product that in-window entry carries: drill it only for a development the entry lacks."]
     if doc.get("hidden_seen"):
         lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
     if not doc.get("items"):
@@ -1198,7 +1207,8 @@ def render_press(doc: dict) -> str:
         host = re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0])
         lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('lang')} | "
                      f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else "")
-                     + fs.redated_note(it))
+                     + fs.redated_note(it)
+                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
     if doc.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
     return "\n".join(lines) + "\n"

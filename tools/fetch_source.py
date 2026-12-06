@@ -4158,6 +4158,23 @@ def news_remember(run_id: str, items: list, work_root: Path | None = None) -> No
         pass
 
 
+def mark_covered(items: list, run_id: str | None) -> None:
+    """With `--run`, each item whose title or URL names a story an in-window
+    entry carries gets `covered` (coverage_lookup.title_matcher, the planner's
+    marks on probe items and the press sweep, v4.72). Never fails a search."""
+    if not run_id or not items:
+        return
+    try:
+        import coverage_lookup
+        match = coverage_lookup.title_matcher(run_id)
+    except Exception:  # noqa: BLE001
+        return
+    for it in items:
+        hits = match(str(it.get("title") or ""), str(it.get("url") or ""))
+        if hits:
+            it["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
+
+
 def render_news(out: dict[str, Any], langs: str = "") -> str:
     """news-search as one line per item (v4.36): date, publisher, host,
     language, title. The Google pointer is half of the JSON and can never be
@@ -4192,7 +4209,11 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
         host = host[4:] if host.startswith("www.") else host
         lines.append(f'{when} | {it.get("publisher") or "?"} | {host or "?"} | {it.get("lang")} | '
                      f'{it.get("title")}' + (f' → {it["url"]}' if it.get("url") else "")
-                     + redated_note(it))
+                     + redated_note(it)
+                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
+    if any(it.get("covered") for it in out.get("items") or []):
+        lines.append("A line marked [covered? <term> → <entry>] names a story that in-window entry carries: "
+                     "open it only for a development the entry lacks, and triage a false match as new.")
     if out.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in out["errors"].items()))
     return "\n".join(lines) + "\n"
@@ -6112,6 +6133,7 @@ def main(argv: list[str]) -> int:
         if args.cmd == "news-search":
             res = news_search(args.query, args.langs, args.days, args.count, args.country,
                               resolve=args.resolve, run_id=args.run, show_seen=args.show_seen)
+            mark_covered(res.get("items") or [], args.run)
             if args.json:
                 json.dump(res, sys.stdout, indent=2, ensure_ascii=False)
                 sys.stdout.write("\n")
