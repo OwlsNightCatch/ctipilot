@@ -326,7 +326,7 @@ normal state — costs nothing.
   14 days by activity, including entries earlier runs published *today*, so
   an afternoon fire never re-researches the morning's entries) and checks
   candidates with `tools/coverage_lookup.py check` (full matching records,
-  a busy name's three most relevant whole, store-wide CVE index included) and names with `coverage_lookup.py entity`
+  a busy name's three most relevant whole, store-wide CVE index included, an entry that only names a CVE in its text marked `NAMED`) and names with `coverage_lookup.py entity`
   (registry keys, aliases, tombstones). It never reads the coverage index
   or `entities/registry.yaml` whole. Genuinely new entities return as
   `new_entity` suggestions, covered stories as

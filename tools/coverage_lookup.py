@@ -574,6 +574,20 @@ def check_cve(idx: Index, cve: str, printed: set | None = None) -> list:
                else "written after this fire's index was built")
         out.append(f"  STORE {e['id']} ({e.get('kind')}/{e.get('priority')}, last activity "
                    f"{act}, {why}) — an update record on it, not a new entry")
+    # An entry that names the CVE in its text without listing it in cves[]
+    # (a related or chained bug) is the likeliest home for a later story on it.
+    listed = {r.get("id") for r in hits} | {e["id"] for e in store}
+    pat = re.compile(r"(?<![\w-])" + re.escape(cve) + r"(?!\d)", re.IGNORECASE)
+    named = [e for e in idx.entries if e["id"] not in listed and pat.search(
+        " ".join(str(e.get(k) or "") for k in ("title", "headline", "summary", "body")))]
+    named.sort(key=lambda e: (cm.entry_activity_ts(e) or "", e["id"]), reverse=True)
+    for e in named[:3]:
+        tag = "IN-WINDOW" if e["id"] in idx.window else "STORE"
+        out.append(f"  NAMED {tag} {e['id']} ({e.get('kind')}/{e.get('priority')}, last activity "
+                   f"{cm.entry_activity_ts(e)}) names it in its text without listing it: an update "
+                   "record there if the candidate is that story, a references[] link if it is distinct")
+    if len(named) > 3:
+        out.append(f"  NAMED and {len(named) - 3} more entries")
     seen = idx.cves_seen.get(cve)
     if seen:
         out.append(f"  cves_seen: first {seen.get('first_seen')} last {seen.get('last_seen')} — "

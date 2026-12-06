@@ -67,6 +67,22 @@ def test_cve_outside_window_points_at_the_store_entry():
     assert "cves_seen: first 2026-09-01" in out, out
 
 
+def test_a_cve_an_entry_only_names_points_at_that_entry():
+    idx = _index()
+    idx._entries = STORE + [
+        {"id": "2026-11-30/widget-chain", "kind": "threat", "priority": "high",
+         "discovered_at": "2026-11-30T04:00:00Z", "cves": [{"id": "CVE-2026-22222"}],
+         "body": "The chain starts with CVE-2026-44444 and ends with CVE-2026-444445."},
+    ]
+    out = "\n".join(cl.check_cve(idx, "CVE-2026-44444"))
+    assert "NAMED STORE 2026-11-30/widget-chain" in out and "names it in its text" in out, out
+    assert "NO MATCH" not in out, out
+    out = "\n".join(cl.check_cve(idx, "CVE-2026-4444"))
+    assert "NAMED" not in out and "NO MATCH" in out, out
+    out = "\n".join(cl.check_cve(idx, "CVE-2026-22222"))
+    assert "STORE 2026-11-30/widget-chain" in out and "NAMED" not in out, out
+
+
 def test_unknown_cve_is_no_match():
     out = cl.check_cve(_index(), "CVE-2026-33333")
     assert out[-1].strip().startswith("NO MATCH"), out
