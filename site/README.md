@@ -16,7 +16,13 @@ on the row, and a Summaries / Headlines switch trades the summaries for
 a headline-only skim list. The browser remembers the brief it last
 showed (localStorage only): when newer content has arrived since, the
 window control offers "since your last visit" and each row newer than
-that visit carries a dot in its rail. `/daily/` archives each **completed**
+that visit carries a dot in its rail. A reader can also **watch** any
+product, actor, CVE or other entity from its page (localStorage only, the
+list shows on `/entities/` with a remove button per item): every finding on
+a watched key carries a "watched" badge in the brief and on day pages, matched
+on the entry's `entities[]`, the product entities its `affected_products[]`
+resolve to and its CVE ids, and the filter's "Watched only" chip shows those
+alone. `/daily/` archives each **completed**
 UTC day; `/changes/` is the store-wide changelog, every dated record
 newest-first. A finding has ONE entry for
 its whole life (v4.0): developments, corrections and improvements are
@@ -40,7 +46,7 @@ left, Feeds · About right-aligned — with the active surface highlighted
 (there is no desktop "More" menu; the mobile drawer carries the same
 links); the footer is a single minimal row. JavaScript is progressive enhancement only
 (search modal + autocomplete, GitHub-stars fetch, finding chip filters,
-theme / accessibility toggles, AI-bar dismiss, copy-link, an entry page's
+theme / accessibility toggles, AI-bar dismiss, copy-link, the watch list, an entry page's
 "Copy for ticket" (a case-ready Markdown summary the build writes into a
 hidden textarea: priority, title, permalink, rating, CVEs, products, ATT&CK
 ids, actions, the four guidance lines, sources), and the landing page's

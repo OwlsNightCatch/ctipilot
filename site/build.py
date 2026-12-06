@@ -3127,6 +3127,7 @@ def render_update_card(entry: dict[str, Any], record: dict[str, Any], *,
         f'data-entry-id="{_escape(entry["id"])}" '
         f'data-tags="{_escape(" ".join(entry.get("tags") or []))}" '
         f'data-regions="{_escape(" ".join(entry.get("regions") or []))}" '
+        f'data-entities="{_escape(" ".join(entry_watch_keys(entry)))}" '
         f'data-kind="{_escape(entry.get("kind") or "")}" '
         f'data-priority="{_escape(_pri_of(entry))}" '
         f'data-discovered="{_escape(entry.get("discovered_at") or "")}" '
@@ -3363,8 +3364,9 @@ def render_entry_card(
 ) -> str:
     """The canonical `.finding` · used on day pages, entity-page embeds,
     feed bodies and briefbook.json. Carries data-tags/data-regions/
-    data-kind/data-priority/data-discovered/data-updated so the live
-    filter chips + brief.js keep working. The main analysis renders first,
+    data-entities/data-kind/data-priority/data-discovered/data-updated so
+    the live filter chips, the reader's watch list (`entry_watch_keys`) and
+    brief.js keep working. The main analysis renders first,
     then evidence, then every changelog record as a styled
     `.entry-update` block (render_update_sections). `section_key` is
     retained for signature compatibility (findings are grouped by their
@@ -3396,6 +3398,7 @@ def render_entry_card(
         f'data-entry-id="{_escape(entry["id"])}" '
         f'data-tags="{_escape(" ".join(entry.get("tags") or []))}" '
         f'data-regions="{_escape(" ".join(entry.get("regions") or []))}" '
+        f'data-entities="{_escape(" ".join(entry_watch_keys(entry)))}" '
         f'data-kind="{_escape(entry.get("kind") or "")}" '
         f'data-priority="{_escape(_pri_of(entry))}" '
         f'data-discovered="{_escape(entry.get("discovered_at") or "")}" '
@@ -3971,6 +3974,10 @@ def render_filter_bar(entries: list[dict[str, Any]]) -> str:
         + grp("Kind", "kind", kinds, cap=True)
         + grp("Topic", "tag", tags[:12])
         + grp("Region", "region", regions, cap=True)
+        # The reader's own watch list (localStorage, app.js): shown only once
+        # the browser watches something, from a product, actor or CVE page.
+        + '<div class="fgroup" data-watch-group hidden><span class="fg-l">Watch list</span>'
+        '<button class="fchip" type="button" data-fk="watch" data-fv="watched">Watched only</button></div>'
         + '<button class="fclear" type="button" data-filter-clear hidden>Clear ✕</button>'
         "</div></div>"
     )
@@ -5342,6 +5349,8 @@ def build_briefbook(
             "regions": list(e.get("regions") or []),
             "sectors": list(e.get("sectors") or []),
             "entities": list(e.get("entities") or []),
+            "product_keys": [k for k in _ENTRY_PRODUCT_KEYS.get(e["id"], [])
+                             if k not in (e.get("entities") or [])],
             "cve_ids": entry_cve_ids(e),
             "cve_status": entry_cve_status_union(e),
             "cve_label": _cve_label(e),
@@ -7913,6 +7922,22 @@ _SOURCES_CHANGE_BADGE = {
 # one-off primary document); linking it would ship a 404.
 _SOURCE_PAGE_IDS: set[str] = set()
 
+# entry id -> the product entities its affected_products[] resolve to,
+# filled once per build after the product alias index exists. The reader's
+# watch list (app.js / brief.js) matches on these as well as entities[].
+_ENTRY_PRODUCT_KEYS: dict[str, list[str]] = {}
+
+
+def entry_watch_keys(entry: dict[str, Any]) -> list[str]:
+    """The keys a reader's watch list matches an entry on: its entities[],
+    the product entities its affected_products[] resolve to, and its CVE
+    ids (a CVE entity page's key is the CVE id). Carried as the cards'
+    `data-entities` and, minus what entities[] already holds, as the
+    briefbook entry's `product_keys`."""
+    return _unique([*(entry.get("entities") or []),
+                    *_ENTRY_PRODUCT_KEYS.get(str(entry.get("id") or ""), []),
+                    *entry_cve_ids(entry)])
+
 
 def _clip_words(text: str, limit: int) -> str:
     """Cut `text` at a word boundary within `limit` characters and mark the
@@ -10155,6 +10180,12 @@ def render_entities_index_page(
 
 {_kb_stats_fold(chart_block)}
 
+<section class="watch-panel" data-watch-panel hidden>
+  <h2 class="section-head">Your watch list</h2>
+  <p class="watch-panel__note">Kept in this browser only. The brief marks every finding on these and its filter can show them alone. Add more with the Watch button on any product, actor or CVE page.</p>
+  <ul class="watch-list" data-watch-list></ul>
+</section>
+
 <div class="toolbar" style="margin-top:1rem">
   <input class="input" id="entities-q" type="search" placeholder="Filter entities…" autocomplete="off" spellcheck="false" data-filter-input="entities" />
   <button type="button" class="chip active" data-filter-chip="entity-type" data-value="all">All types</button>
@@ -11478,12 +11509,19 @@ def render_entity_page(
             f"{pivot_rows}</div>"
         )
 
+    # The reader's watch list (app.js, this browser only): a tombstone never
+    # matches an entry, so a merged record offers no button.
+    watch_btn = "" if (entity.get("merged_into") or not key) else (
+        f'<button class="watch-btn" type="button" data-watch-key="{_escape(key)}" '
+        f'data-watch-label="{_escape(title)}" aria-pressed="false" hidden>Watch</button>'
+    )
     body = f"""
 <h1{' class="mono"' if etype == 'cve' else ''}>{_escape(title)}</h1>
 <p class="subtitle">
   <span class="badge badge--accent">{_escape(etype or "entity")}</span>
   · <span class="mono">{_escape(key)}</span>
   {flag_badges}
+  {watch_btn}
 </p>
 {merged_html}
 {summary_html}
@@ -13021,6 +13059,11 @@ def main() -> int:
     # key): the entry rails, the entity pages and actions.json all resolve
     # affected_products[] strings through it.
     prod_aliases = content_model.product_alias_index(registry)
+    _ENTRY_PRODUCT_KEYS.clear()
+    for _e in entries:
+        _pk = _unique([k for _p, k in entry_product_links(_e, registry, prod_aliases) if k])
+        if _pk:
+            _ENTRY_PRODUCT_KEYS[_e["id"]] = _pk
     sources = annotate_sources(sources_raw, entries)
     _SOURCE_PAGE_IDS.clear()
     _SOURCE_PAGE_IDS.update(

@@ -630,6 +630,21 @@ assert_in("card carries provenance row", 'class="prov"', card)
 assert_in("card renders evidence citation", 'class="entry-cite"', card)
 assert_in("card citation carries attribution", 'class="entry-cite__attr"', card)
 assert_in("cve pill on card", "CVE-2026-34038", card)
+assert_match("card carries the watch keys a reader's watch list matches", r'data-entities="[^"]*CVE-2026-34038', card)
+build._ENTRY_PRODUCT_KEYS["w-1"] = ["product:acme-gateway", "actor:dup"]
+assert_eq("watch keys: entities, resolved products, CVE ids, each once",
+          build.entry_watch_keys({"id": "w-1", "entities": ["actor:dup", "malware:x"],
+                                  "cves": [{"id": "CVE-2026-1111"}, {"id": "CVE-2026-1111"}]}),
+          ["actor:dup", "malware:x", "product:acme-gateway", "CVE-2026-1111"])
+build._ENTRY_PRODUCT_KEYS.clear()
+assert_in("the filter bar holds a watch-list chip, hidden until the browser watches something",
+          '<div class="fgroup" data-watch-group hidden>', build.render_filter_bar(ALL_ENTRIES))
+assert_in("the watch-list chip filters on the watch key", 'data-fk="watch" data-fv="watched"',
+          build.render_filter_bar(ALL_ENTRIES))
+_ent_idx = build.render_entities_index_page([], site_url="https://x.example/", cachebust="t",
+                                            prefix="../", canonical="https://x.example/entities/")
+assert_in("the entities index carries the watch-list panel, hidden until filled",
+          'class="watch-panel" data-watch-panel hidden', _ent_idx)
 assert_in("card carries data-updated", 'data-updated="' + UPD_AT + '"', card)
 assert_in("card renders the changelog block header time", "03 Jul 2026 08:00 UTC", card)
 assert_in("card changelog block links the run", 'href="runs/' + RUN2_ID + '/"', card)
@@ -1103,6 +1118,7 @@ assert_eq("briefbook window_days", book["window_days"], 35)
 assert_eq("briefbook generated_at", book["generated_at"], "2026-07-03T12:00:00Z")
 assert_eq("briefbook carries all fixture entries", len(book["entries"]), len(ALL_ENTRIES))
 be = {x["id"]: x for x in book["entries"]}[E_CRIT["id"]]
+assert_true("briefbook entries carry product_keys for the watch list", isinstance(be.get("product_keys"), list))
 for field in ("id", "url", "date", "discovered_at", "kind", "priority",
               "headline", "summary", "title", "tags", "regions", "sectors",
               "entities", "cve_ids", "cve_status", "updated_at", "activity_at",
@@ -1405,6 +1421,13 @@ _unc_page = build.render_entity_page(
     canonical="https://x.example/entities/actor%3Aunc9999/")
 _unc_main = _unc_page.split("</head>")[-1]
 assert_in("entity page leads with the action items", "Action items", _unc_main)
+assert_in("entity page offers a Watch button, shown by the script",
+          'class="watch-btn" type="button" data-watch-key="actor:unc9999"', _unc_main)
+assert_match("the Watch button stays hidden without the script", r'data-watch-key="actor:unc9999"[^>]*hidden>Watch</button>', _unc_main)
+assert_not_in("a merged record offers no Watch button", "data-watch-key",
+              build.render_entity_page(dict(_unc, merged_into="actor:other"), matching_entries=[],
+                                       registry=_AMB_REG, site_url="https://x.example/", cachebust="t",
+                                       prefix="../../", canonical="https://x.example/entities/actor%3Aunc9999/"))
 assert_in("entity page renders the defender takeaway",
           "The edge appliance is the entry point", _unc_main)
 assert_in("the mention row is tagged", "e-tag--mention", _unc_main)

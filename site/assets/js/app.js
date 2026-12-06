@@ -3,7 +3,9 @@
  * The site is fully readable without this script. Everything below is
  * progressive enhancement: the More / display menus, the mobile drawer,
  * the search modal + autocomplete, the AI-provenance bar dismiss, the
- * copy-link and copy-for-ticket buttons, the finding chip filters, list-page filters, and the
+ * copy-link and copy-for-ticket buttons, the reader's watch list (Watch buttons,
+ * watched badges and filter, the watch-list panel), the finding chip filters,
+ * list-page filters, and the
  * Ops dashboard pagers / run picker.
  *
  * No SPA: every page is a real HTML document. The script reads
@@ -27,6 +29,7 @@
     wireKeyboardShortcuts();
     wireAiBar();
     wireCopyLink();
+    wireWatch();
     wireFindingFilters();
     wireOpsRunPicker();
     wireOpsPagers();
@@ -218,6 +221,112 @@
     toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
   }
 
+  // ── reader watch list (this browser only) ──────────────────────────
+  // Every product, actor, CVE and other entity page offers a Watch button.
+  // The list lives in localStorage under `cti-watch` as [{key, label}].
+  // The brief (brief.js) marks every finding on a watched key and its
+  // filter can show those alone; day pages do the same here, and the
+  // entities index lists the watch list with a remove button per item.
+  // Nothing leaves the browser.
+  var WATCH_KEY = 'cti-watch';
+  function readWatch() {
+    try {
+      var v = JSON.parse(localStorage.getItem(WATCH_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (w) { return w && typeof w.key === 'string' && w.key; }) : [];
+    } catch (_) { return []; }
+  }
+  function writeWatch(list) {
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(list)); return true; } catch (_) { return false; }
+  }
+  function watchKeySet() {
+    var s = {};
+    readWatch().forEach(function (w) { s[w.key] = w.label || w.key; });
+    return s;
+  }
+  function watchedLabels(el, keys) {
+    var out = [];
+    (el.getAttribute('data-entities') || '').split(/\s+/).forEach(function (k) {
+      if (k && keys[k] && out.indexOf(keys[k]) < 0) out.push(keys[k]);
+    });
+    return out;
+  }
+
+  function wireWatch() {
+    try { localStorage.setItem('cti-watch-probe', '1'); localStorage.removeItem('cti-watch-probe'); }
+    catch (_) { return; }  // storage blocked: the buttons stay hidden
+    document.querySelectorAll('[data-watch-key]').forEach(function (btn) {
+      var key = btn.getAttribute('data-watch-key');
+      var label = btn.getAttribute('data-watch-label') || key;
+      function sync() {
+        var on = readWatch().some(function (w) { return w.key === key; });
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.textContent = on ? 'Watching ✓' : 'Watch';
+        btn.title = on ? 'Remove from your watch list'
+          : 'Add to your watch list: the brief marks every finding on it and can show those alone';
+      }
+      btn.hidden = false;
+      sync();
+      btn.addEventListener('click', function () {
+        var list = readWatch();
+        var on = list.some(function (w) { return w.key === key; });
+        list = on ? list.filter(function (w) { return w.key !== key; }) : list.concat([{ key: key, label: label }]);
+        if (!writeWatch(list)) { toast('This browser blocks local storage'); return; }
+        sync();
+        toast(on ? 'Removed from your watch list' : 'Watching ' + label + ': the brief marks its findings');
+      });
+    });
+    markWatched();
+    renderWatchPanel();
+  }
+
+  // Day pages and entity pages: a "watched" badge on every finding card
+  // that carries a watched key (the live timeline is brief.js's).
+  function markWatched() {
+    var keys = watchKeySet();
+    document.querySelectorAll('.finding[data-entities]').forEach(function (el) {
+      var old = el.querySelector('.b.watch');
+      if (old) old.remove();
+      var labels = watchedLabels(el, keys);
+      var badges = el.querySelector('.badges');
+      if (!labels.length || !badges) return;
+      var b = document.createElement('span');
+      b.className = 'b watch';
+      b.title = 'On your watch list: ' + labels.join(', ');
+      b.textContent = 'watched';
+      badges.appendChild(b);
+    });
+  }
+
+  function renderWatchPanel() {
+    var panel = document.querySelector('[data-watch-panel]');
+    var ul = panel && panel.querySelector('[data-watch-list]');
+    if (!ul) return;
+    var list = readWatch();
+    panel.hidden = !list.length;
+    ul.innerHTML = '';
+    list.forEach(function (w) {
+      var li = document.createElement('li');
+      li.className = 'watch-list__item';
+      var a = document.createElement('a');
+      a.href = sitePrefix() + 'entities/' + encodeURI(w.key) + '/';
+      a.textContent = w.label || w.key;
+      var k = document.createElement('span');
+      k.className = 'mono watch-list__key';
+      k.textContent = w.key;
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'watch-list__rm';
+      rm.setAttribute('aria-label', 'Stop watching ' + (w.label || w.key));
+      rm.textContent = 'Remove';
+      rm.addEventListener('click', function () {
+        writeWatch(readWatch().filter(function (x) { return x.key !== w.key; }));
+        renderWatchPanel();
+      });
+      li.appendChild(a); li.appendChild(k); li.appendChild(rm);
+      ul.appendChild(li);
+    });
+  }
+
   // ── finding chip filters (live / day pages) ────────────────────────
   // The chip bar toggles a shared filter state; app.js applies it to
   // any `.finding[data-*]` on the page AND fires `cti:filterchange` so
@@ -238,9 +347,16 @@
       });
     }
     chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+    var watchGroup = document.querySelector('[data-watch-group]');
+    var nWatch = readWatch().length;
+    if (watchGroup && nWatch) {
+      watchGroup.hidden = false;
+      var wchip = watchGroup.querySelector('.fchip');
+      if (wchip) wchip.textContent = 'Watched only (' + nWatch + ' on list)';
+    }
 
     function activeSets() {
-      var sets = { priority: [], kind: [], tag: [], region: [] };
+      var sets = { priority: [], kind: [], tag: [], region: [], watch: [] };
       chips.forEach(function (c) {
         if (c.classList.contains('on')) sets[c.getAttribute('data-fk')].push(c.getAttribute('data-fv'));
       });
@@ -249,7 +365,7 @@
 
     function refresh() {
       var sets = activeSets();
-      var count = sets.priority.length + sets.kind.length + sets.tag.length + sets.region.length;
+      var count = sets.priority.length + sets.kind.length + sets.tag.length + sets.region.length + sets.watch.length;
       var badge = document.querySelector('[data-filter-count]');
       if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
       var clear = document.querySelector('[data-filter-clear]');
@@ -285,6 +401,7 @@
     if (sets.kind.length && sets.kind.indexOf(kind) < 0) return false;
     if (sets.tag.length && !sets.tag.some(function (t) { return tags.indexOf(t) >= 0; })) return false;
     if (sets.region.length && !sets.region.some(function (r) { return regions.indexOf(r) >= 0; })) return false;
+    if (sets.watch && sets.watch.length && !watchedLabels(el, watchKeySet()).length) return false;
     return true;
   }
 
