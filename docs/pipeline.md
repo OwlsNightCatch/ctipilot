@@ -902,7 +902,10 @@ three parts:
    tactic in official matrix order, definitions from the pin, entry links)
    and exported as a
    per-entity **ATT&CK Navigator layer** (`entities/<key>/attack-layer.json`,
-   layer format 4.5, score = supporting-entry count). The `/attack/` page
+   layer format 4.5, score = supporting-entry count), and every entry that
+   maps a technique exports its own layer beside its permalink
+   (`<permalink>attack-layer.json`, score 1 per technique, linked from the
+   rail's ATT&CK group). The `/attack/` page
    renders the full matrix heat-shaded by store-wide coverage, carries the
    per-technique definitions-and-evidence directory, and offers the
    client-side multi-entity overlap view (union / overlap≥2 /
@@ -1212,7 +1215,7 @@ is built entirely from `runs/**` frontmatter.
   wave marks the entry reviewed drops the flag.
 - **`/attack/` + `data/attack.json` + `entities/<key>/attack-layer.json`**
   — the ATT&CK coverage matrix, its client-side overlap dataset, and the
-  per-entity Navigator layer exports (§ The ATT&CK layer).
+  per-entity and per-entry Navigator layer exports (§ The ATT&CK layer).
 - **`/graph/` + `data/graph.json`** — the interactive threat graph over
   all canonical entities, covered CVEs and (toggleable) ATT&CK techniques:
   curated typed edges + derived co-occurrence/CVE/technique edges, each

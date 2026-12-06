@@ -4791,12 +4791,21 @@ def render_entry_rail(
     # visible mapping. Each chip pivots into the site's own ATT&CK matrix,
     # where the definition, the MITRE page and every other entry mapping
     # the technique already live.
-    group("ATT&CK techniques", chips("".join(
+    entry_tids = content_model.entry_technique_ids(entry, ATTACK_TECHNIQUES)
+    tech_chips = chips("".join(
         f'<a class="echip echip--tech" href="{prefix}attack/#{_escape(tid)}" '
         f'title="{_escape(_chrome_text(str((ATTACK_TECHNIQUES.get(tid) or {}).get("definition") or "")[:220]))}">'
         f'<span class="mono">{_escape(tid)}</span> {_escape(attack_technique_label(tid))}</a>'
-        for tid in content_model.entry_technique_ids(entry, ATTACK_TECHNIQUES)
-    )))
+        for tid in entry_tids
+    ))
+    # The finding's own Navigator layer sits next to the page
+    # (entry_navigator_layer, written by main), so the href is relative.
+    if tech_chips and ATTACK_VERSION:
+        tech_chips += (
+            '<a class="erail-dl" href="attack-layer.json" download>'
+            "Navigator layer (JSON)</a>"
+        )
+    group("ATT&CK techniques", tech_chips)
 
     # `references[]` — the earlier entries this finding builds on, shown by
     # title rather than by raw id so the link is readable.
@@ -11842,6 +11851,34 @@ def attack_navigator_layer(entity: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def entry_navigator_layer(entry: dict[str, Any]) -> dict[str, Any] | None:
+    """The ATT&CK Navigator layer of one finding: every technique the entry
+    maps (entry_technique_ids, revoked ids resolved forward), score 1 each,
+    written beside the entry page as attack-layer.json. A responder loads it
+    into the Navigator to lay one campaign or exploit chain over their own
+    detection coverage layer."""
+    eid = str(entry.get("id") or "")
+    tids = content_model.entry_technique_ids(entry, ATTACK_TECHNIQUES)
+    if not eid or not tids:
+        return None
+    title = str(entry.get("title") or eid)
+    layer = attack_navigator_layer({"key": eid, "title": title,
+                                    "techniques": {t: [eid] for t in tids}})
+    if layer is None:
+        return None
+    layer["name"] = f"{title}, {SITE_NAME}"[:250]
+    layer["description"] = (
+        f"MITRE ATT&CK techniques mapped by the {SITE_NAME} entry {eid}. "
+        f"Pinned dataset: ATT&CK v{ATTACK_VERSION}."
+    )
+    layer["metadata"] = [
+        {"name": "source", "value": SITE_NAME},
+        {"name": "entry", "value": eid},
+        {"name": "attack_version", "value": ATTACK_VERSION},
+    ]
+    return layer
+
+
 def build_attack_data_payload(
     entities_list: list[dict[str, Any]], *, generated_at: str
 ) -> dict[str, Any]:
@@ -12640,7 +12677,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [graph.json]({site_url}data/graph.json): the entity graph, typed and sourced relationships plus derived co-occurrence
 - [attack.json]({site_url}data/attack.json): ATT&CK technique usage per entity, evidence-bound to entries
 - [STIX 2.1]({site_url}stix/): [bundle.json]({site_url}stix/bundle.json) (full), [recent.json]({site_url}stix/recent.json), [entities.json]({site_url}stix/entities.json) (entity graph) and per-sector bundles, stable ids
-- ATT&CK Navigator layers: {site_url}entities/<key>/attack-layer.json for every entity with mapped techniques
+- ATT&CK Navigator layers: {site_url}entities/<key>/attack-layer.json for every entity with mapped techniques, and <entry permalink>attack-layer.json for every entry that maps one
 - [RSS]({site_url}feeds/): daily digest, per-entry (one item per changelog record too), an act-now slice ({site_url}feed-signal.xml: critical, high or exploited findings and their updates), and sector-sliced feeds
 - [sitemap.xml]({site_url}sitemap.xml)
 """
@@ -13242,6 +13279,14 @@ def main() -> int:
         except OSError as exc:
             print(f"warning: raw markdown for {e['id']} not published: {exc}",
                   file=sys.stderr)
+        # The finding's ATT&CK Navigator layer, linked from the rail's
+        # ATT&CK group as a relative href.
+        e_layer = entry_navigator_layer(e)
+        if e_layer is not None:
+            atomic_write_text(
+                OUT / rel_url / "attack-layer.json",
+                json.dumps(e_layer, indent=1, sort_keys=True),
+            )
         for t in e.get("tags") or []:
             tag_index[t].append(e)
         for r in e.get("regions") or []:

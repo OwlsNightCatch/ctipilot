@@ -1942,6 +1942,19 @@ if build.ATTACK_TECHNIQUES:
     assert_in("rail chip includes prose-derived ids", ">T1059</span>", _atk_page)
     assert_in("rail chip pivots into the overlap matrix",
               'href="../../../attack/#T1190"', _atk_page)
+    assert_in("rail links the entry's Navigator layer",
+              'class="erail-dl" href="attack-layer.json" download', _atk_page)
+    _e_layer = build.entry_navigator_layer(_e_atk)
+    assert_eq("entry layer scores every mapped technique once",
+              sorted((t["techniqueID"], t.get("score")) for t in _e_layer["techniques"]
+                     if "score" in t),
+              [("T1059", 1), ("T1190", 1)])
+    assert_eq("entry layer names the entry in its metadata",
+              {m["name"]: m["value"] for m in _e_layer["metadata"]}["entry"], _e_atk["id"])
+    assert_in("entry layer description names the entry", _e_atk["id"], _e_layer["description"])
+    assert_eq("entry layer pins the ATT&CK major version",
+              _e_layer["versions"]["attack"], build.ATTACK_VERSION.split(".")[0])
+    assert_eq("an unmapped entry has no layer", build.entry_navigator_layer(mk_entry("no-atk")), None)
     assert_not_in("an unmapped entry has no ATT&CK rail group", ">ATT&amp;CK techniques</h3>",
                   render_entry_page(
                       mk_entry("no-atk"), entries_by_id={}, registry={}, runs_by_id={},

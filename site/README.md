@@ -125,9 +125,12 @@ _site/
 ├── entries/YYYY-MM-DD/<slug>/index.md    # the entry's raw Markdown source (frontmatter + body) —
 │                                         #   advertised via <link rel="alternate" type="text/markdown">,
 │                                         #   the entry meta line, and markdown_url in briefbook.json
+├── entries/YYYY-MM-DD/<slug>/attack-layer.json  # the entry's ATT&CK Navigator layer (score 1 per
+│                                         #   mapped technique), linked from the rail's ATT&CK group
 ├── entities/{index.html,<key>/…}         # unified entity pages (registry + CVEs): action items +
 │                                         #   defender insights first, then typed relationships,
-│                                         #   timeline (mentions tagged), pivots, ATT&CK (collapsed)
+│                                         #   timeline (mentions tagged), pivots, ATT&CK (collapsed),
+│                                         #   attack-layer.json (Navigator layer, score = entry count)
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
 ├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)
