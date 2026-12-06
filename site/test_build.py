@@ -1133,7 +1133,9 @@ assert_true("timeline.json keeps the fields brief.js renders from",
             all(k in {x["id"]: x for x in _tl["entries"]}[E_CRIT["id"]] for k in
                 ("activity_at", "summary", "actions_html", "classification_html", "entities", "cve_ids", "product_keys")))
 assert_true("briefbook.json itself keeps the card html", "html" in be)
-assert_eq("timeline.json carries the runs as briefbook does", _tl["runs"], book["runs"])
+assert_eq("timeline.json carries every run", [r.get("run_id") for r in _tl["runs"]], [r.get("run_id") for r in book["runs"]])
+assert_true("timeline.json runs drop their html and keep id and times",
+            all("html" not in r for r in _tl["runs"]) and all(set(r) - {"html"} == set(r0) - {"html"} for r, r0 in zip(_tl["runs"], book["runs"])))
 for field in ("id", "url", "date", "discovered_at", "kind", "priority",
               "headline", "summary", "title", "tags", "regions", "sectors",
               "entities", "cve_ids", "cve_status", "updated_at", "activity_at",

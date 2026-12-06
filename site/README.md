@@ -157,8 +157,8 @@ _site/
     │                                     #   CVEs (fixed versions), products, exploited/kev: the agent poll surface
     ├── cves.json                         # every analysed CVE: cvss, status_union, exploited, kev, affected,
     │                                     #   fixed (newest citing entry), products, max_priority, entry_ids
-    ├── timeline.json                     # briefbook.json without each entry's `html` card: what the landing
-    │                                     #   page fetches (1.6 of 4.8 MB, 0.4 of 0.9 MB gzipped on 2026-12-06)
+    ├── timeline.json                     # briefbook.json without the entries' and runs' `html`: what the landing
+    │                                     #   page fetches (1.2 of 4.8 MB, 0.26 of 0.93 MB gzipped on 2026-12-06)
     ├── briefbook.json                    # last ~35 days of entries BY ACTIVITY (or last change) + runs with
     │                                     #   pre-rendered HTML cards, actions_html, absolute permalink /
     │                                     #   markdown_permalink, last_changed_at and the changelog (updates,

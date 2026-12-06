@@ -5267,9 +5267,11 @@ def briefbook_timeline(book: dict[str, Any]) -> dict[str, Any]:
     the landing page's own payload. brief.js renders its rows from the
     fields and never reads the card, which is two thirds of briefbook's
     bytes (2026-12-06: 3.2 of 4.8 MB). briefbook.json keeps the card for the
-    machine consumers llms.txt documents it to."""
-    return dict(book, entries=[{k: v for k, v in e.items() if k != "html"}
-                               for e in book.get("entries") or []])
+    machine consumers llms.txt documents it to. The runs drop their `html`
+    too: the client reads only their ids and times."""
+    def bare(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+        return [{k: v for k, v in r.items() if k != "html"} for r in rows or []]
+    return dict(book, entries=bare(book.get("entries")), runs=bare(book.get("runs")))
 
 
 def build_briefbook(
