@@ -553,7 +553,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   notices), whose changes close `slice.S4.md`. Since v4.88 the advisories
   behind any non-legacy entry that still marks a CVE `no-patch` are watched
   whatever the entry's age (the vendor's fix is the revision that matters),
-  and CISA ICS advisories are read through their CSAF record.
+  and CISA ICS advisories are read through their CSAF record. Files in
+  GitHub disclosure and vulnerability-tracker repositories (Mandiant's MNDT
+  disclosures, Rapid7's Zimbra tracker) are watched as well (2026-12-06).
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses

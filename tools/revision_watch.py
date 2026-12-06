@@ -324,14 +324,20 @@ def rank(added: list[str]) -> list[str]:
 # "remediation update" (N-able's hotfix page); 13 such pages sat behind active
 # entries, none watched. CERT-FR alerts (`/alerte/`, the exploitation alerts it
 # revises with each new fact) are watched too: ALE-018 on Mitel gained the
-# second advisory MISA-2026-0015 on 2026-12-03 and no fire saw it.
+# second advisory MISA-2026-0015 on 2026-12-03 and no fire saw it. A file in
+# a GitHub disclosure or vulnerability-tracker repository (Mandiant's MNDT
+# disclosures, Rapid7's Zimbra tracker: 46 citations, 7 behind entries active
+# or still saying no-patch on 2026-12-06) gains its fix and exploitation lines
+# as commits. GitHub's own page reads cleanly through `extract` and its
+# volatile header lines are dropped, so no raw twin is needed.
 WATCH_RE = re.compile(
     r"euvd\.enisa\.europa\.eu/vulnerability/|advisories\.ncsc\.nl/advisory|"
     r"cert\.europa\.eu/publications/security-advisories/|cyber\.gc\.ca/[a-z]{2}/alerts-advisories/|"
     r"security[-_]advisor|/advisory-center/|/xsa/advisory-|support\.citrix\.com/external/article/|"
     r"/security-advisory/|/security[-_]notice|oracle\.com/security-alerts/|"
     r"-faq(?:/|\.html?|$)|frequently-asked-questions|what-we-know|remediation-update|"
-    r"cert\.(?:cyber|ssi)\.gouv\.fr/alerte/|cisa\.gov/news-events/ics-advisories/icsa-\d", re.I)
+    r"cert\.(?:cyber|ssi)\.gouv\.fr/alerte/|cisa\.gov/news-events/ics-advisories/icsa-\d|"
+    r"github\.com/[^/]+/[^/]*(?:vulnerabilit|disclosure)[^/]*/blob/", re.I)
 _NOT_WATCHED = re.compile(r"^https://api\.github\.com/", re.I)
 # Structured reads (fetch_source.structured_page) are short by nature: an EUVD
 # record of one CVE is 500 characters and complete.

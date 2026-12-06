@@ -186,10 +186,14 @@ def test_in_place_advisories_beyond_the_living_pattern_are_watched():
               "https://www.tenable.com/blog/able2shell-frequently-asked-questions-for-reported-x",
               "https://blog.previdian.com/cacti-zero-day-what-we-know-so-far/",
               "https://www.n-able.com/blog/n-able-vulnerability-remediation-update",
-              "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/"):
+              "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/",
+              "https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md",
+              "https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-1.md"):
         assert rw.watched(u), u
     for u in ("https://api.github.com/repos/a/b/security-advisories?per_page=100",
-              "https://www.bleepingcomputer.com/news/security/x/"):
+              "https://www.bleepingcomputer.com/news/security/x/",
+              "https://github.com/Cacti/documentation/blob/develop/User-Management.md",
+              "https://github.com/mandiant/Vulnerability-Disclosures"):
         assert not rw.watched(u), u
     short = "---\ntitle: EUVD-2026-1\n---\n" + "Base score 9.8, exploited: yes. " * 10
     assert rw.readable(short, "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-1") is None
