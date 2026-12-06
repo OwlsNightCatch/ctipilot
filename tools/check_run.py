@@ -5124,6 +5124,73 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
            f"no production-process self-reference in reader-facing text")
 
 
+# A vendor status that can change, stated as the reader's present (2026-12-07):
+# "no fix yet", "is preparing a fixed build", "fixes pending", "has not released
+# a patch". The verifier's rule is that such a status reads "as of <date>"
+# (verification.md check 9, F11), and on 2026-12-04 it raised that finding three
+# times in one fire, one fix applied to the summary but not the title and
+# headline, which cost an iteration. Durable states ("the end-of-life product
+# gets no fix", "unpatched Exchange servers" as an entry vector) do not match.
+_OPEN_STATUS_RE = re.compile(
+    r"\b(?:no (?:security )?(?:patch|fix|update|hotfix|fixed (?:release|version|build))(?:es)?"
+    r"(?: is| was)? yet|not yet (?:patched|fixed)|"
+    r"(?:is|are) (?:currently |still )?preparing (?:a )?(?:fix|patch|fixed (?:build|release|version)|update)|"
+    r"fix(?:es)? (?:is |are )?(?:still )?pending|"
+    r"(?:has|have) not (?:yet )?(?:released|shipped|published|issued) (?:a |any )?(?:fix|patch|update))\b",
+    re.IGNORECASE)
+_STATUS_DATE_RE = re.compile(
+    r"\b\d{4}-\d{2}-\d{2}\b|\b(?:January|February|March|April|May|June|July|August|September|"
+    r"October|November|December) \d{1,2}, \d{4}\b")
+_STATUS_SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(*])")
+
+
+def check_status_as_of(run_entries: list[dict], run_id: str | None = None) -> None:
+    """A changeable vendor status in text this fire wrote carries its date.
+
+    Run scope only: a new entry's title, headline, summary, actions and main
+    analysis, and on an updated entry this fire's own sections plus the fields
+    its record names (`body` for the main analysis). WARN: the fix is adding
+    "as of <the day the page was read>" to the sentence, or the vendor's own
+    dated words, never a guess that the status still holds."""
+    flagged: list[str] = []
+    for e in run_entries:
+        is_new = run_id is not None and str(e.get("run_id") or "") == str(run_id)
+        own = [r for r in (e.get("updates") or [])
+               if run_id is None or str(r.get("run_id") or "") == str(run_id)]
+        if not is_new and not own:
+            continue
+        named = {str(f).split(".")[0].split("[")[0] for r in own for f in (r.get("fields") or [])}
+        main, sections = cm.split_update_sections(e.get("body") or "")
+        surfaces = []
+        for f in ("title", "headline", "summary"):
+            if is_new or f in named:
+                surfaces.append((f, e.get(f)))
+        if is_new or "actions" in named:
+            surfaces += [("actions", a) for a in (e.get("actions") or [])]
+        if is_new or "body" in named:
+            surfaces.append(("body", main))
+        own_ats = {str(r.get("at")) for r in own}
+        for sec in sections:
+            if str(sec.get("at")) in own_ats:
+                surfaces.append((f"body section {sec.get('at')}", sec.get("body")))
+        for field, val in surfaces:
+            if not isinstance(val, str):
+                continue
+            flat = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", " ".join(val.split()))
+            for sent in _STATUS_SENT_RE.split(flat):
+                m = _OPEN_STATUS_RE.search(sent)
+                if m and not _STATUS_DATE_RE.search(sent):
+                    flagged.append(f"{e['id']}: {field} says {m.group(0)!r} with no date: a status "
+                                   "that can change reads \"as of <the day the page was read>\"")
+                    break
+    if flagged:
+        for f in flagged:
+            warn("status-as-of", f)
+    else:
+        ok("status-as-of", f"{len(run_entries)} entr{'y' if len(run_entries) == 1 else 'ies'}: "
+           "every open vendor status this fire wrote carries its date")
+
+
 def check_cve_epss(entries: list[dict], store_mode: bool = False) -> None:
     """`cves[].epss` is the FIRST.org EPSS *probability* — a number in [0, 1].
 
@@ -6138,6 +6205,9 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== reader-facing text: no production-process self-reference ==")
     check_reader_text_internals(run_entries, run_id,
                                 enforce_v417=_setup_review_enforced(run))
+
+    print("\n== open vendor status carries its date ==")
+    check_status_as_of(run_entries, run_id)
 
     print("\n== cves[].epss units ==")
     check_cve_epss(run_entries)

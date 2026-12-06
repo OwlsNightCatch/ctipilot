@@ -939,5 +939,41 @@ def test_composition_narration_warns_on_this_fires_text_and_summaries():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+
+def test_an_open_vendor_status_this_fire_wrote_carries_its_date():
+    run_id = "2026-12-07T0355Z-intel"
+    rec = {"at": "2026-12-07T04:30:00Z", "run_id": run_id, "type": "update",
+           "fields": ["summary", "body"], "summary": "s"}
+    old = dict(rec, run_id="2026-12-01T0355Z-intel", at="2026-12-01T04:30:00Z", fields=["title"])
+    body = ("Axis has no fixed release yet.\n\n## Update — 2026-12-07T04:30:00Z\n\n"
+            "Acronis is preparing a fixed build for 1.9.4.\n")
+    es = [{"id": "n1", "run_id": run_id, "title": "Exploited, no update yet",
+           "headline": "As of 2026-12-04 Microsoft has not released a patch.",
+           "summary": "The vendor has no security update yet. The advisory read on 2026-12-04 is at 1.0.",
+           "body": "Fixes are pending for 15.0.x. The end-of-life product gets no fix.", "updates": []},
+          {"id": "u1", "run_id": "2026-12-01T0355Z-intel", "title": "No patch yet (old title)",
+           "summary": "As of 2026-12-07, Axis says it is preparing a fix.", "body": body,
+           "updates": [old, rec]},
+          {"id": "u2", "run_id": "2026-12-01T0355Z-intel", "title": "No fix yet", "body": "x",
+           "updates": [old]},
+          {"id": "ok", "run_id": run_id, "title": "Entered through unpatched Exchange servers",
+           "summary": "On November 24, 2026 the vendor said no fix is available yet.",
+           "body": "No patch applies, because the report describes exposure.", "updates": []}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_status_as_of(es, run_id)
+        joined = " | ".join(cr.WARNS)
+        assert not cr.FAILS
+        assert "n1: title says 'no update yet'" in joined, joined
+        assert "n1: summary says 'no security update yet'" in joined, "the date sits in the next sentence only"
+        assert "n1: body says 'Fixes are pending'" in joined, joined
+        assert "n1: headline" not in joined, joined
+        assert "u1: body section 2026-12-07T04:30:00Z says 'is preparing a fixed build'" in joined, joined
+        assert "u1: body says 'no fixed release yet'" in joined, "the record names body"
+        assert "u1: title" not in joined and "u1: summary" not in joined, joined
+        assert "u2:" not in joined and "ok:" not in joined, joined
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
 if __name__ == "__main__":
     sys.exit(main())
