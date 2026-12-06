@@ -998,6 +998,17 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     by_id = {s["id"]: s for s in pool}
     out_dir = ROOT / "work" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
+    # v4.69: each unseen probe item that names a covered story carries the
+    # term and the entry (coverage_lookup.title_matcher), so the agent skips
+    # a coverage check on a story the brief already carries
+    matcher = coverage_lookup.title_matcher(run_id) if probes else (lambda title, link="": [])
+    for pr in probes.values():
+        for item in (pr or {}).get("items") or []:
+            if "seen_in" in item or "triaged_in" in item:
+                continue
+            hits = matcher(item.get("title") or "", item.get("link") or "")
+            if hits:
+                item["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
     for d in DOMAINS:
         recs = []
         for group in ("essential", "new", "rotation"):
@@ -1141,6 +1152,7 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
 
 
 def render_press(doc: dict) -> str:
+    import fetch_source as fs
     lines = [f"## Home-country press sweep (run by the planner: Google News {doc['country']} edition, "
              f"{', '.join(doc['langs'])}, the window only)",
              "Incident and leak headlines published in the window, the home country's outlets first, newest "
@@ -1158,7 +1170,8 @@ def render_press(doc: dict) -> str:
         when = it["_when"].astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ") if it.get("_when") else "?"
         host = re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0])
         lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('lang')} | "
-                     f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else ""))
+                     f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else "")
+                     + fs.redated_note(it))
     if doc.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
     return "\n".join(lines) + "\n"
@@ -1226,7 +1239,11 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
            "planner already read inside the record's lookback, cited by no entry and not "
            "triaged by an earlier fire of the last two days: triage "
            "the titles first and drill only what can clear PD-11; a record whose items all "
-           "fail the gate on their titles is attempted with zero items (say so in its row).", ""]
+           "fail the gate on their titles is attempted with zero items (say so in its row). "
+           "An item marked `[covered? <term> → <entry>]` names a story that in-window entry "
+           "carries: open it only when its title promises a development the entry lacks "
+           "(`coverage_lookup.py check` prints the entry), and when the term is a false match, "
+           "triage it as new.", ""]
     for r in recs:
         head = (f"## {r['id']} — {r.get('publisher')} [{r.get('tier')}/{r.get('status')}, "
                 f"{r.get('slice_reason')}, lookback {r.get('lookback_hours')} h, "
@@ -1265,7 +1282,8 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                               "newest first within each group" if pr.get("security_first") else ""))
                 shown = shown_count(pr)
                 for i in items[:shown]:
-                    out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>")
+                    out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>"
+                               + (f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else ""))
                 if len(items) > shown:
                     out.append(f"  - … {len(items) - shown} more: `python3 tools/plan_sweep.py "
                                f"<run-id> --items {r['id']}`")
@@ -1389,7 +1407,8 @@ def probe_items(run_id: str, ids: list[str]) -> str:
                    + (f" — {pr['note']}" if pr.get("note") else ""))
         for i in items:
             mark = (f" [seen in {i['seen_in']}]" if i.get("seen_in")
-                    else f" [triaged in {i['triaged_in']}]" if i.get("triaged_in") else "")
+                    else f" [triaged in {i['triaged_in']}]" if i.get("triaged_in")
+                    else f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else "")
             out.append(f"  - {str(i.get('published') or '')[:16]} {i.get('title')} <{i.get('link')}>{mark}")
     return "\n".join(out) + "\n"
 

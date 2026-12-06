@@ -124,6 +124,34 @@ def test_brief_line_truncates_and_marks():
     assert "(1 rec)" in line, line
 
 
+def test_title_matcher_names_covered_stories_without_generic_words():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries" / "2026-12-05").mkdir(parents=True)
+        body = ("---\nid: x\n---\nPingIDM runs the script. Ping Identity says PingIDM is fixed. "
+                "The government portal was down. The government said so. Government officials. "
+                "Patch the TeamCity servers and the TeamCity agents.\n")
+        (root / "entries" / "2026-12-05" / "a.md").write_text(body, encoding="utf-8")
+        cov = {"records": [
+            {"id": "2026-12-05/pingidm-kev", "cves": ["CVE-2026-80325"],
+             "entities": ["product:ping-identity-pingidm", "incident:city-portal-outage"]},
+            {"id": "2026-12-02/teamcity-bypass", "cves": "['CVE-2026-136858']",
+             "entities": "['product:jetbrains-teamcity']"}]}
+        reg = {"product:ping-identity-pingidm": {"name": "Ping Identity PingIDM"},
+               "incident:city-portal-outage": {"name": "City government portal outage"},
+               "product:jetbrains-teamcity": {"name": "JetBrains TeamCity"}}
+        m = cl.title_matcher("2026-12-06T0355Z-intel", root, coverage=cov, registry=reg)
+        assert m("CISA Warns of PingIDM Flaws Under Active Exploitation") == [
+            ("pingidm", "2026-12-05/pingidm-kev")]
+        assert m("FAQ on the bypass", "https://x.example/cve-2026-136858-faq") == [
+            ("CVE-2026-136858", "2026-12-02/teamcity-bypass")]
+        assert m("Hackers exploit TeamCity flaw")[0][1] == "2026-12-02/teamcity-bypass"
+        # "government" sits in an alias but the store writes it lowercase: no hint
+        assert m("Attacks against government networks") == []
+        assert cl.title_matcher("no-such-run", root)("PingIDM") == []
+
+
 def test_research_drops_keep_the_subject_and_check_prints_the_reason():
     text = ("SimpleSAMLphp saml2 — the impact is forged logout messages for CVE-2026-142239. "
             "Reopen on an assertion-forgery path.")

@@ -3978,7 +3978,57 @@ def news_resolve(title: str, site: str, *, min_score: float = 0.7, published: st
     if not best:
         out["note"] = ("not in the publisher's feeds or news sitemaps (they hold its latest articles, "
                        f'about two days): WebSearch "{title}" site:{host}')
+        out["sitemap_articles"] = len(rec.get("sitemaps", ([], []))[0])
+        stamps = []
+        for t in (rec.get("times") or {}).values():
+            try:
+                d = datetime.fromisoformat(str(t).strip().replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            stamps.append(d if d.tzinfo else d.replace(tzinfo=timezone.utc))
+        if stamps:
+            out["sitemap_since"] = min(stamps).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return out
+
+
+def redated_note(item: dict[str, Any]) -> str:
+    """The suffix a news-search line carries when `_likely_redated` marked it."""
+    if not item.get("redated"):
+        return ""
+    return (f" (not among the {item['redated']} articles of the publisher's news sitemaps: probably "
+            "an older article Google re-dated, take its date from the page first)")
+
+
+REDATED_MIN_ARTICLES = 30
+REDATED_HOURS = 36
+
+
+def _likely_redated(item: dict[str, Any], hit: dict[str, Any], now: datetime | None = None) -> bool:
+    """A lead Google dates within the last day and a half that its
+    publisher's news sitemaps do not hold, though they list at least
+    REDATED_MIN_ARTICLES recent articles, is most likely an older article
+    Google re-dated after an edit (v4.69: on 2026-12-06 heise pieces from May
+    and an October ABC story showed as 2026-12-05, each costing S1 a coverage
+    check and a WebSearch)."""
+    if hit.get("matches") or int(hit.get("sitemap_articles") or 0) < REDATED_MIN_ARTICLES:
+        return False
+    try:
+        when = parsedate_to_datetime(str(item.get("published") or ""))
+    except (TypeError, ValueError):
+        return False
+    when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+    now = now or datetime.now(timezone.utc)
+    since = None
+    try:
+        since = datetime.fromisoformat(str(hit.get("sitemap_since") or "").replace("Z", "+00:00"))
+        since = since if since.tzinfo else since.replace(tzinfo=timezone.utc)
+    except ValueError:
+        pass
+    if since is not None:
+        # the sitemaps' own span: a lead dated after their oldest article
+        # would be among them (Tages-Anzeiger's spans two days, 154 articles)
+        return since <= when <= now + timedelta(hours=1)
+    return timedelta(0) <= now - when <= timedelta(hours=REDATED_HOURS)
 
 
 def resolve_items(items: list[dict[str, Any]], budget_s: float = 60.0) -> None:
@@ -4018,6 +4068,8 @@ def resolve_items(items: list[dict[str, Any]], budget_s: float = 60.0) -> None:
                     continue
                 if hit.get("matches") and not stop.is_set():
                     it["url"] = hit["matches"][0]["url"]
+                elif _likely_redated(it, hit) and not stop.is_set():
+                    it["redated"] = int(hit.get("sitemap_articles") or 0)
 
     workers = [threading.Thread(target=work, daemon=True) for _ in range(min(6, len(by_host)))]
     for w in workers:
@@ -4134,7 +4186,8 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
         host = urllib.parse.urlsplit(str(it.get("publisher_site") or "")).netloc
         host = host[4:] if host.startswith("www.") else host
         lines.append(f'{when} | {it.get("publisher") or "?"} | {host or "?"} | {it.get("lang")} | '
-                     f'{it.get("title")}' + (f' → {it["url"]}' if it.get("url") else ""))
+                     f'{it.get("title")}' + (f' → {it["url"]}' if it.get("url") else "")
+                     + redated_note(it))
     if out.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in out["errors"].items()))
     return "\n".join(lines) + "\n"

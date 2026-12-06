@@ -226,6 +226,30 @@ def test_resolution_never_outlives_its_budget():
     assert items[0].get("url") == "https://fast.example/article" and "url" not in items[1], items
 
 
+def test_a_lead_missing_from_a_full_news_sitemap_is_marked_redated():
+    # 2026-12-06: heise pieces from May showed as 2026-12-05 in Google News
+    from datetime import datetime, timedelta, timezone
+    from email.utils import format_datetime
+    now = datetime(2026, 12, 6, 4, 0, tzinfo=timezone.utc)
+    fresh = format_datetime(now - timedelta(hours=10))
+    old = format_datetime(now - timedelta(days=4))
+    miss = {"matches": [], "sitemap_articles": 120}
+    assert fs._likely_redated({"published": fresh}, miss, now)
+    assert not fs._likely_redated({"published": old}, miss, now), "an old date is no re-dating"
+    assert not fs._likely_redated({"published": fresh}, dict(miss, sitemap_articles=12), now)
+    assert not fs._likely_redated({"published": fresh}, {"matches": [{"url": "u"}]}, now)
+    assert not fs._likely_redated({"published": "not a date"}, miss, now)
+    # with the sitemaps' span known, the span decides, not the fixed 36 h
+    spanned = dict(miss, sitemap_since="2026-12-04T07:31:37Z")
+    assert fs._likely_redated({"published": format_datetime(now - timedelta(hours=40))}, spanned, now)
+    assert not fs._likely_redated({"published": format_datetime(now - timedelta(hours=50))}, spanned, now)
+    line = fs.render_news({"query": "SAP", "country": "DE", "days": 2, "count": 1, "items": [
+        {"title": "SAP patch", "publisher": "heise", "publisher_site": "https://www.heise.de",
+         "published": fresh, "lang": "de", "redated": 120}]})
+    assert "not among the 120 articles of the publisher's news sitemaps" in line, line
+    assert fs.redated_note({"title": "x"}) == ""
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

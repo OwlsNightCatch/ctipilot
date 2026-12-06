@@ -186,6 +186,98 @@ def drop_matches(item: str, drops: list) -> list[str]:
     return out
 
 
+_MONTHS_DAYS = {"january", "february", "march", "april", "june", "july", "august", "september",
+                "october", "november", "december", "monday", "tuesday", "wednesday", "thursday",
+                "friday", "saturday", "sunday"}
+_NAME_WORD_RE = re.compile(r"(?<![.!?:]\s)\b([A-Za-z][A-Za-z0-9-]{4,})\b")
+_BODY_NOISE_RE = re.compile(r"\]\([^)]*\)|https?://\S+|`[^`]*`|\b[\w.]+(?:-[\w.]+){2,}\b")
+
+
+def _as_list(value) -> list:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str) and value.startswith("["):
+        return re.findall(r"'([^']+)'", value)
+    return []
+
+
+def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = None,
+                  registry: dict | None = None):
+    """A function title, link -> [(term, entry id)] naming the in-window
+    entries a probe item's title or link points at: a CVE id, a whole
+    registry name or alias of an entry's entity key, or a distinctive single
+    word of one (v4.69). A single word counts only when few registry records
+    carry it (a product family, never a vendor every record names) and the
+    entry store writes it capitalized nearly every time, so a product name
+    (TeamCity, PingIDM, Acronis) counts and a word that merely sits in an
+    alias ("government", "fuite") does not. A pointer for the agent, never a
+    verdict: a covered story can carry a development the entry lacks. On the
+    2026-12-06 fire S3 spent most of its calls proving that seven of eight
+    lab notes and six news items were covered stories."""
+    if coverage is None:
+        try:
+            coverage = load_coverage(run_id) if (WORK_DIR / run_id / "prior_coverage.json").is_file() else None
+        except (SystemExit, ValueError):
+            coverage = None
+    if not coverage:
+        return lambda title, link="": []
+    registry = cm.load_registry() if registry is None else registry
+    labels: dict[str, set] = {}
+    word_records: dict[str, int] = {}
+    for key, ent in registry.items():
+        if not isinstance(ent, dict) or ent.get("merged_into"):
+            continue
+        names = {_norm(x) for x in [ent.get("name")] + list(ent.get("aliases") or []) if isinstance(x, str)}
+        names.discard("")
+        labels[key] = names
+        for w in {w for n in names for w in n.split()}:
+            word_records[w] = word_records.get(w, 0) + 1
+    cap: dict[str, int] = {}
+    low: dict[str, int] = {}
+    for path in (root / "entries").glob("*/*.md"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        head, sep, body = text.partition("\n---")
+        text = _BODY_NOISE_RE.sub(" ", body if sep else text)
+        for m in _NAME_WORD_RE.finditer(text):
+            w = m.group(1)
+            bucket = cap if any(ch.isupper() for ch in w) else low
+            bucket[w.lower()] = bucket.get(w.lower(), 0) + 1
+
+    def name_like(w: str) -> bool:
+        c, lo = cap.get(w, 0), low.get(w, 0)
+        return c >= 2 and lo <= 0.1 * (c + lo) and w not in _MONTHS_DAYS
+
+    cves: dict[str, set] = {}
+    terms: dict[str, set] = {}
+    for r in coverage.get("records") or []:
+        for c in _as_list(r.get("cves")):
+            cves.setdefault(c.upper(), set()).add(r["id"])
+        for key in _as_list(r.get("entities")):
+            for name in labels.get(key, ()):
+                words = name.split()
+                if len(name) >= 5 and (len(words) >= 3 or any(word_records.get(w, 0) < 3 for w in words)):
+                    terms.setdefault(name, set()).add(r["id"])
+                for w in words:
+                    if len(w) >= 5 and not w.isdigit() and word_records.get(w, 0) <= 6 and name_like(w):
+                        terms.setdefault(w, set()).add(r["id"])
+
+    def match(title: str, link: str = "") -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        for c in sorted({m.upper() for m in CVE_ANY_RE.findall(f"{title} {link}")}):
+            out += [(c, e) for e in sorted(cves.get(c, ()))]
+        padded = f" {_norm(title)} "
+        for term in sorted(terms, key=len, reverse=True):
+            if f" {term} " in padded:
+                out += [(term, e) for e in sorted(terms[term])]
+        seen, uniq = set(), []
+        for term, e in out:
+            if e not in seen:
+                seen.add(e)
+                uniq.append((term, e))
+        return uniq
+    return match
+
+
 def cmd_brief(args) -> int:
     doc = load_coverage(args.run_id)
     recs = doc.get("records") or []

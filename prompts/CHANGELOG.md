@@ -4,20 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
-## 4.69 — 2026-12-06 (R2 of the 2026-12-06 03:55Z retro: a living page's dated revision notes in the claim scope)
+## 4.69 — 2026-12-06 (the 2026-12-06 03:55Z retro, R2 and two sub-agent notes: revision notes in the claim scope, covered-story marks on probe items, re-dated news leads)
 
 ### Why
 
 R2 of the 2026-12-06 03:55Z retro, deferred in 4.68, was measured instead of guessed. An update on the GL.iNet incident kept "a state file dated 20 November 2026 or later" while the RemoteToHome page it cites had widened that to 19 November twice: once at the end of the same check-table row and once in a dated note in a second table ("*Added 27 November 2026:* a file dated 19 November counts too"). The iteration 1 scope pointed the verifier at the row, and the 360-character window ended mid-row, before the sentence that moved the boundary. Every pass read the window it was pointed at and passed the claim. 4.68 deferred R2 on the worry that a term match would grow every pass. Run over the 12-06 scope, a bounded rule adds one passage to one claim of 18 claim-page pairs, and that one is the note that would have caught the defect.
 
+Two sub-agent notes of the same fire named call costs that never became suggestions. S3 spent most of its calls proving that seven of eight Cloud Security Alliance lab notes and six news items were stories the brief already carried (CODESYS, Veeam, PingIDM, the FBI advisory), one coverage check each, because the slice showed the titles with no link to the coverage the planner already holds. S1 lost a coverage check and a WebSearch on each of three old articles (heise pieces from May, an October story) that Google News showed as published the day before.
+
 ### What changed
 
 - `tools/claim_ledger.py`: `revision_notes()` finds the dated revision notes of a cited page (Added, Updated, Revised, Corrected with a day-month or ISO date), scores each with the lead of its table row or the sentences before it, and offers at most one per claim as a third passage marked `revision note:`. A note qualifies only when it shares at least two of the claim's distinctive terms with weight 1.0 or more, and is skipped when the chosen window already holds it. Notes rank by how many of the claim's terms they share, then by weight: on the 12-06 page a note naming the claim's date alone outweighed the row naming its file, date, product and restart. Test: `test_revision_note_widens_a_boundary`.
+- `tools/coverage_lookup.py` `title_matcher()` and `tools/plan_sweep.py`: every unseen probe item whose title or link names an in-window entry's CVE, a whole registry name or alias of its entity keys, or a distinctive single word of one carries `[covered? <term> → <entry>]` in the slice and in `--items`. A single word counts only when at most six registry records carry it and the entry store writes it capitalized nearly every time, so TeamCity, PingIDM and Acronis count and "government" or "fuite" do not. On the 12-06 slices it marks 8 of 192 unseen items, 7 of them the covered story. The slice header tells the agent to open a marked item only for a development the entry lacks and to triage a false match as new.
+- `tools/fetch_source.py` `news-search --resolve` and the planner's press sweep: a lead the resolver cannot find, whose Google date falls inside the span of a publisher news sitemap holding 30 or more articles (36 hours where the span is unknown), carries "probably an older article Google re-dated, take its date from the page first". Tages-Anzeiger's news sitemap spans two days and 154 articles, and a lead Google dated inside that span was missing from it. Publishers whose sitemaps the container cannot read (heise) get no mark.
 - `.claude/agents/cti-verification.md` and Phase 5.7 of `prompts/cti-run.md` describe the third passage: the claim answers to the page as its notes leave it, and a claim that keeps a boundary a note has moved is a finding on that clause.
 
 ### What stays
 
-The two word-overlap windows, their 360-character size and the page-grouped scope. `LIVING_RE` and the fresh-read rule. The composer-side re-read of a cited page's revision notes from 4.68 stays the first defence: this passage is the verifier's second look at the same class.
+The two word-overlap windows, their 360-character size and the page-grouped scope. `LIVING_RE` and the fresh-read rule. The composer-side re-read of a cited page's revision notes from 4.68 stays the first defence: this passage is the verifier's second look at the same class. A covered-story mark never hides an item and a re-dating mark never drops a lead: both are pointers, and the dedup decision stays with `coverage_lookup.py check`.
 
 ---
 
