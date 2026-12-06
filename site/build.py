@@ -2620,6 +2620,10 @@ def entry_section_key(entry: dict[str, Any]) -> str | None:
     return KIND_DAILY_SECTION.get(entry.get("kind") or "")
 
 
+# A CVE id inside prose: not part of a longer id on either side.
+_CVE_IN_PROSE_RE = re.compile(r"(?<![\w-])CVE-\d{4}-\d{4,7}(?!\d)")
+
+
 def entry_cve_ids(entry: dict[str, Any]) -> list[str]:
     out: list[str] = []
     for c in entry.get("cves") or []:
@@ -10948,9 +10952,17 @@ def build_entities(
 
     # --- CVE entities ---------------------------------------------------
     cve_entries: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    # An entry that names a CVE in its prose without listing it in cves[]
+    # (a related or historical bug) is a mention: a tagged row on the CVE's
+    # timeline, outside every aggregate, the graph and the co-occurrence.
+    cve_mentions: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for e in entries:
-        for cid in entry_cve_ids(e):
+        listed = entry_cve_ids(e)
+        for cid in listed:
             cve_entries[cid].append(e)
+        prose = "\n".join(str(e.get(k) or "") for k in ("title", "headline", "body"))
+        for cid in sorted(set(_CVE_IN_PROSE_RE.findall(prose)) - set(listed)):
+            cve_mentions[cid].append(e)
     cves_seen_by_id: dict[str, dict[str, Any]] = {}
     for c in cves_seen_raw.get("cves", []) or []:
         if isinstance(c, dict) and c.get("id"):
@@ -11067,6 +11079,11 @@ def build_entities(
         latest = max(ents, key=lambda x: (entry_last_changed_at(x), x["id"]), default=None)
         rec["latest_entry_id"] = latest["id"] if latest else ""
         rec["entry_count"] = len(ents)
+        if cve_mentions.get(cid):
+            rec["appearances"] = sorted(
+                rec["appearances"]
+                + [{**_entry_appearance(m), "mention": True} for m in cve_mentions[cid]],
+                key=lambda a: (a["date"], a["entry_id"]))
         rec["external_refs"] = [
             {"label": "NVD", "url": f"https://nvd.nist.gov/vuln/detail/{cid}"},
             {"label": "cve.org", "url": f"https://www.cve.org/CVERecord?id={cid}"},
@@ -12015,8 +12032,11 @@ def render_entity_page(
         "No published entry is about this entity yet"
         + (" · the story timeline above lists the entries that mention it."
            if n_mentions else
-           " · an entry attaches by registry key, by the entity's name or a "
-           "public alias in its title or body, or (for CVE entities) by exact CVE id.")
+           (" · an entry is about a CVE when it lists the CVE in its CVE table, "
+            "and an entry that only names it appears above as a mention."
+            if etype == "cve" else
+            " · an entry attaches by registry key, or by the entity's name or a "
+            "public alias in its title or body."))
     ),
     prefix=prefix,
     entries_by_id=entries_by_id,
@@ -12805,7 +12825,7 @@ def build_graph_payload(
                         "label": cid,
                         "title": cent.get("title") or cid,
                         "exploited": _cve_exploited(cid),
-                        "entries": len(cent.get("appearances") or []),
+                        "entries": int(cent.get("entry_count") or 0),
                         "first": cent.get("first_covered") or "",
                         "last": cent.get("last_covered") or "",
                     }

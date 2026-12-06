@@ -1421,6 +1421,31 @@ if build.ATTACK_TECHNIQUES:
     assert_eq("TTP profile comes from subject entries only",
               sorted(_unc["techniques"]), ["T1190"])
 
+# A CVE an entry names in prose without listing it in cves[] gets a mention
+# row on its timeline, outside the subject set, the aggregates and the graph.
+_e_cve_about = mk_entry("cve-subject-fixture", cves=[{"id": "CVE-2026-1111", "status": ["patch-available"]}],
+                        body="The flaw follows CVE-2017-11882 in the same component.")
+_e_cve_named = mk_entry("cve-named-fixture", day="2026-07-04", ts="2026-07-04T04:00:00Z",
+                        body="A kit chains CVE-2026-1111 with CVE-2026-11112 for access.")
+_e_cve_longer = mk_entry("cve-longer-fixture", day="2026-07-05", ts="2026-07-05T04:00:00Z",
+                         body="Only CVE-2026-11112 and XCVE-2026-1111 appear here.")
+_cm_seen = {"cves": [{"id": "CVE-2017-11882", "title": "Equation Editor", "first_seen": "2026-07-03"}]}
+_cm_ents, _cm_m = build_entities({}, [_e_cve_about, _e_cve_named, _e_cve_longer],
+                                 _cm_seen, SOURCES_RAW, day_pages)
+_cm = {e["key"]: e for e in _cm_ents}
+assert_eq("a listed CVE keeps its subject entry only",
+          [e["id"] for e in _cm_m["CVE-2026-1111"]], [_e_cve_about["id"]])
+assert_eq("the listed CVE's timeline adds the entry that names it as a mention",
+          {a["entry_id"]: a["mention"] for a in _cm["CVE-2026-1111"]["appearances"]},
+          {_e_cve_about["id"]: False, _e_cve_named["id"]: True})
+assert_eq("the listed CVE's entry count stays the subject count", _cm["CVE-2026-1111"]["entry_count"], 1)
+assert_eq("a CVE on file only named in prose shows that entry as a mention",
+          [(a["entry_id"], a["mention"]) for a in _cm["CVE-2017-11882"]["appearances"]],
+          [(_e_cve_about["id"], True)])
+assert_eq("a prose-only CVE has no subject entry", _cm["CVE-2017-11882"]["entry_count"], 0)
+assert_true("a longer or prefixed id is not a mention",
+            _e_cve_longer["id"] not in {a["entry_id"] for a in _cm["CVE-2026-1111"]["appearances"]})
+
 _ins = build.entry_insights(_e_unc_about)
 assert_eq("takeaway lifted from the main analysis, capitalised",
           _ins["takeaway"], "The edge appliance is the entry point, so patch it first.")
