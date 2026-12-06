@@ -852,6 +852,7 @@ landing = render_live_brief_page(
     latest_day="2026-07-01",
 )
 assert_in("landing is canonical at the root", '<link rel="canonical" href="https://x.example/" />', landing)
+assert_in("landing's Action Items point at the hunt backlog", 'on the <a href="hunt/">hunt backlog</a>', landing)
 assert_in("landing carries the server-rendered timeline", "data-brief-timeline", landing)
 assert_in("landing h1 is the functional brief title", '<h1 class="livehead-h">', landing)
 assert_not_in("feed heading stays a h2", '<h1 class="feedhead-title">', landing)
@@ -2675,6 +2676,8 @@ assert_in("hunt page links the JSON twin", 'href="../data/hunts.json"', _h_page)
 assert_in("hunt item carries its watch keys for the watched badge",
           'data-entities="' + " ".join(build.entry_watch_keys(_h_hi_old)), _h_page)
 assert_in("hunt page marks its nav link active", 'href="../hunt/" aria-current="page"', _h_page)
+assert_in("hunt backlog is in the subnav", 'href="../hunt/"', build._subnav_html("../", ""))
+assert_in("hunt backlog is in the mobile drawer", 'href="../hunt/"', build._more_menu_links("../", drawer=True))
 assert_not_in("hunt page carries no semicolon in its own copy",
               "; ", _h_page[_h_page.index("<h1>Hunt backlog"):_h_page.index('id="critical"')])
 _exp_intel = build.render_entity_intel({"key": "actor:unc9999", "type": "actor", "title": "UNC9999"},

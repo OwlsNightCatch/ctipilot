@@ -4132,7 +4132,8 @@ def render_live_brief_page(
         '<h2 class="section-head" id="action-items-h">Action items '
         f'<span class="verif-count" data-action-count>({n_act})</span></h2>'
         '<p class="muted action-panel__note">Do-now tasks recorded on the findings in this '
-        "window. Each one links the finding it comes from.</p>"
+        "window. Each one links the finding it comes from. Detection work for the last "
+        f'30 days is on the <a href="{prefix}hunt/">hunt backlog</a>.</p>'
         '<button class="action-panel__copy" type="button" data-copy-actions hidden>'
         "Copy as checklist</button>"
         f'{actions_list or empty_actions}'
@@ -4157,6 +4158,8 @@ def render_live_brief_page(
          "Every vulnerability on file with its full appearance trail."),
         ("attack/", "ATT&CK", _fmt_n("attack_techniques_covered"),
          "Technique coverage matrix mapped from every entry, Navigator-ready."),
+        ("hunt/", "Hunt backlog", _fmt_n("hunt_items"),
+         "The Detection and Triage lines of the last 30 days, by priority."),
         ("graph/", "Graph", None,
          "The interactive threat graph · typed, sourced entity relationships."),
         ("sources/", "Sources", _fmt_n("sources"),
@@ -13840,6 +13843,8 @@ def main() -> int:
         "sources": len(sources["sources"]),
         "attack_techniques_covered": len(attack_usage),
     }
+    hunts = build_hunts(entries, ref_ts=ref, site_url=site_url)
+    counts["hunt_items"] = len(hunts["items"])
     emit_html(
         "",
         render_live_brief_page(
@@ -14078,7 +14083,6 @@ def main() -> int:
         ),
         lastmod=ref.strftime("%Y-%m-%d"),
     )
-    hunts = build_hunts(entries, ref_ts=ref, site_url=site_url)
     emit_html(
         "hunt/",
         render_hunt_page(hunts, entries_by_id, site_url=site_url, cachebust=cachebust,
