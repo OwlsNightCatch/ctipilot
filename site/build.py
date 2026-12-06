@@ -41,6 +41,7 @@ Outputs (written under site/_site/):
     /data/actions.json             do-now tasks of every entry changed in the last 14 days
                                    (the "what do I do now" poll surface for agents)
     /data/cves.json                every analysed CVE: cvss / exploited / kev / fixed / entries
+    /data/cves.csv                 the same records as CSV rows for a SIEM lookup table
     /data/briefbook.json           last-35-days entries+runs with pre-rendered card HTML
                                    (+ each entry's markdown_url · the raw-source endpoint,
                                    absolute permalink / markdown_permalink, last_changed_at)
@@ -69,7 +70,9 @@ render gracefully with em-dash cells.
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import math
 import os
@@ -5841,6 +5844,44 @@ def build_cves_payload(
         "generated_at": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "cves": out,
     }
+
+
+CVES_CSV_COLUMNS = (
+    "cve", "cvss", "exploited", "kev", "max_priority", "status", "products",
+    "affected", "fixed", "entry_count", "last_changed_at", "latest_entry_url",
+)
+
+
+def cves_csv(payload: dict[str, Any], *, site_url: str) -> str:
+    """data/cves.csv · the cves.json records as one CSV row per CVE, for a
+    SIEM lookup table (a Splunk lookup, an Elastic enrich index loaded by
+    file upload). Lists are joined with "|", booleans are true or false,
+    free text loses its line breaks, and latest_entry_url is the permalink
+    of the newest citing entry."""
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(CVES_CSV_COLUMNS)
+
+    def _flat(v: Any) -> str:
+        return " ".join(str(v).split()) if v not in (None, "") else ""
+
+    for cid, rec in sorted((payload.get("cves") or {}).items()):
+        ids = rec.get("entry_ids") or []
+        w.writerow([
+            cid,
+            _flat(rec.get("cvss")),
+            "true" if rec.get("exploited") else "false",
+            "true" if rec.get("kev") else "false",
+            _flat(rec.get("max_priority")),
+            "|".join(str(s) for s in rec.get("status_union") or []),
+            "|".join(str(s) for s in rec.get("products") or []),
+            _flat(rec.get("affected")),
+            _flat(rec.get("fixed")),
+            str(len(ids)),
+            _flat(rec.get("last_changed_at")),
+            f"{site_url}entries/{ids[0]}/" if ids else "",
+        ])
+    return buf.getvalue()
 
 
 # === CVE LIST (filtered view of /entities/) ===========================
@@ -13085,6 +13126,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 
 - [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
 - [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at
+- [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, and the card HTML
@@ -14304,6 +14346,7 @@ def main() -> int:
     atomic_write_text(
         OUT / "data" / "cves.json", json.dumps(cves_payload, sort_keys=True)
     )
+    atomic_write_text(OUT / "data" / "cves.csv", cves_csv(cves_payload, site_url=site_url))
     attack_payload = build_attack_data_payload(
         entities_list, generated_at=ref.strftime("%Y-%m-%dT%H:%M:%SZ")
     )

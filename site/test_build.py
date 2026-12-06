@@ -2856,6 +2856,34 @@ assert_eq("misp event uuid is the uuid of the entry's STIX report id",
                          "report", f"entry:{_ME['id']}").split("--", 1)[1])
 
 # ---------------------------------------------------------------------
+# data/cves.csv (SIEM lookup table)
+# ---------------------------------------------------------------------
+print("== cves.csv ==")
+import csv as _csv  # noqa: E402
+_cp = {"cves": {
+    "CVE-2026-2": {"cvss": "9.8", "exploited": True, "kev": True, "max_priority": "critical",
+                   "status_union": ["exploited", "cisa-kev"], "products": ["product:acme-vpn"],
+                   "affected": "Acme VPN 9.0 to 9.4,\nall editions", "fixed": "9.5", "entry_ids":
+                   ["2026-12-02/b", "2026-12-01/a"], "last_changed_at": "2026-12-02T04:00:00Z"},
+    "CVE-2026-1": {"cvss": None, "exploited": False, "kev": False, "max_priority": "routine",
+                   "status_union": [], "products": [], "affected": None, "fixed": "",
+                   "entry_ids": [], "last_changed_at": None},
+}}
+_rows = list(_csv.reader(_b.cves_csv(_cp, site_url="https://ctipilot.ch/").splitlines()))
+assert_eq("cves.csv header", tuple(_rows[0]), _b.CVES_CSV_COLUMNS)
+assert_eq("cves.csv one row per CVE, sorted", [r[0] for r in _rows[1:]], ["CVE-2026-1", "CVE-2026-2"])
+_r2 = dict(zip(_rows[0], _rows[2]))
+assert_eq("cves.csv booleans and joined lists",
+          (_r2["exploited"], _r2["kev"], _r2["status"], _r2["products"]),
+          ("true", "true", "exploited|cisa-kev", "product:acme-vpn"))
+assert_eq("cves.csv free text keeps its comma and loses its line break",
+          _r2["affected"], "Acme VPN 9.0 to 9.4, all editions")
+assert_eq("cves.csv latest entry permalink and count",
+          (_r2["latest_entry_url"], _r2["entry_count"]), ("https://ctipilot.ch/entries/2026-12-02/b/", "2"))
+_r1 = dict(zip(_rows[0], _rows[1]))
+assert_eq("cves.csv empty fields stay empty", (_r1["cvss"], _r1["affected"], _r1["latest_entry_url"]), ("", "", ""))
+
+# ---------------------------------------------------------------------
 # Result
 # ---------------------------------------------------------------------
 print()
