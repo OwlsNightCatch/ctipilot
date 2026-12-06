@@ -7,10 +7,34 @@ Measured 2026-12-06 from each fire's `work/<run-id>/usage.json` (`tools/session_
 | Fire | Prompt | Published | Verifier passes | Estimated USD | Billed USD | Main calls (peak) |
 |---|---|---|---|---|---|---|
 | 2026-12-04 03:55Z | v4.64 | 3 new, 4 updated | 16 (6 iterations, 3 shards) | 33.90 | 34.58 | 168 (556K) |
-| 2026-12-05 03:55Z | v4.66 | 3 new | 12 (4 iterations, up to 4 shards) | 34.77 | | 206 (303K, 2 compactions) |
-| 2026-12-06 03:55Z | v4.67 | 0 new | 3 (3 iterations) | 12.55 | 13.37 | 51 (295K) |
+| 2026-12-05 03:55Z | v4.66 | 3 new, 4 updated | 12 (4 iterations, up to 4 shards) | 34.77 | | 206 (303K, 2 compactions) |
+| 2026-12-06 03:55Z | v4.67 | 0 new, 2 updated | 3 (3 iterations) | 12.55 | 13.37 | 51 (295K) |
 
 A quiet window costs about 12 to 13 USD. A busy one costs about 34 USD, and the difference is almost all verification and the main agent's fix work between passes.
+
+## Before and after, per agent
+
+The cleanest baseline is the 2026-12-02 16:11Z fire on v4.40, the last fire measured before the call-economy work (v4.43 onward). Its numbers come from the session transcript (`2026-12-02-context-anatomy.md`), the later ones from each fire's `usage.json`. Cache reads are the measured quantity that tracks cost most closely, because every call re-reads its agent's context. The 12-03 figure is the billed one (its `usage.json` estimate reads 39.2M).
+
+| Fire | Prompt | New / updated | All calls | Sonnet cache reads | Reads per new or updated entry |
+|---|---|---|---|---|---|
+| 2026-12-02 16:11Z | v4.40 | 1 / 2 | 562 | 115.8M | 38.6M |
+| 2026-12-03 03:56Z | v4.61 | 0 / 3 | 284 | 40.8M | 13.6M |
+| 2026-12-04 03:55Z | v4.64 | 3 / 4 | 709 | 128.2M | 18.3M |
+| 2026-12-05 03:55Z | v4.66 | 3 / 4 | 836 | 123.3M | 17.6M |
+| 2026-12-06 03:55Z | v4.67 | 0 / 2 | 314 | 41.6M | 20.8M |
+
+A fire with the baseline's workload or a little less now reads about 41M tokens instead of 116M, about 64% less. A busy fire publishing more than twice the baseline's output reads about what the baseline did. At the 12-04 ratio of billed dollars to cache reads, the baseline fire cost about 31 USD, against 12 to 13 USD billed for the comparable fires of 12-03 and 12-06.
+
+Per agent, baseline against the two quiet fires of 12-03 and 12-06:
+
+| Agent group | 16:11Z calls / reads | 12-03 calls / reads | 12-06 calls / reads |
+|---|---|---|---|
+| Main | 101 / 34.6M | 61 / 13.8M | 51 / 10.8M |
+| Research S1 to S4 | 328 / 57.5M | 171 / 20.0M | 195 / 24.5M |
+| Verifier passes | 133 / 23.6M over 137 claim verdicts | 52 / 5.5M over 50 | 68 / 6.4M over 50 |
+
+Verifier reads per claim verdict fell from 172K at the baseline to 51K and 66K on the busy fires of 12-04 and 12-05, where sharding and page-grouped scopes pay most. On quiet fires a pass's fixed start (its definition, the brief, the scope) dominates and a claim costs 111K to 128K. The quality bar did not move to get there: the double-CLEAN gate, the wide post-fix scope and the reasoning effort are the same as at the baseline.
 
 ## Where a busy fire's money goes (2026-12-04)
 
