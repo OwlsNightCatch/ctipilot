@@ -115,6 +115,19 @@ By class: scope 18, date 9, exploitation 9, attribution 6, modality 6, count 5, 
 
 The mechanical shapes among these are already gated. Composition narration has been a WARN since v4.68 (widened in v4.71 and v4.73), em dashes and sourcing-note length since v4.17, and source dates against the page's publication date since v4.35. Every first-pass narration finding of 12-04 to 12-06 predates the v4.68 check or matches a shape v4.73 added. What remains is semantic: a claim stronger than its page. No regex can judge whether "must rotate" drops the page's "for exposed instances". That is the cold reader's job, and the first pass is where it pays. A gate check that flags an exploitation claim whose cited pages carry no in-the-wild vocabulary was replayed over the 88 such clauses of the entries of 2026-11-20 to 12-06: it found no real defect and four false ones (an Italian and a Norwegian page, "blocking attacks", a negated clause), so it was not added. The composition rules that bound it (claim the page's modality, cite each clause to the page that carries it, name a disagreement instead of resolving it) are already in `cti-run.md` Phase 4 § Compose from the claim table. The next audit should check whether the busy-fire truth count falls once v4.68 to v4.73 have run for a week, and should not tighten the verifier scope to get there.
 
+## Gate candidates measured on 2026-12-06 evening (v4.85)
+
+A review of the verifier checklist against the gate proposed moving four recurring finding shapes into `check_run.py`. Each was replayed over the November and December entries before deciding, with page checks limited to the bodies this container had cached (the 2026-12-02 and 12-06 fires).
+
+| Candidate | Replay | Decision |
+|---|---|---|
+| `cves[].cvss` on a cited page | 141 scores, 60 found on a readable cited page, 0 missing, 81 behind an unreadable page | added to `field-tokens` (v4.85) |
+| a changeable status ("not yet", "still unpatched", "no fix yet") with no date in its sentence | 51 status sentences, 6 undated, 1 a real status claim (the rest use "unpatched" as an adjective) | not added |
+| an exploited CVE whose cited page states no known exploitation | 20 exploited entries with cached pages, 1 such page, and that entry already names the vendor's statement | not added |
+| a count ("38 flaws", "21 vulnerabilities") that no cited page prints | 8 checkable counts, 6 found, both misses correct counts of an advisory's CVE table | not added |
+
+The rejected three stay the verifier's: each is a judgment about what the page means, which the replay shows a pattern cannot make without flagging correct text.
+
 ## Where to read the numbers
 
 - `work/<run-id>/usage.json` per fire, `python3 tools/retro.py digest --since <date>` for one cost line per fire.
