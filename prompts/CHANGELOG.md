@@ -4,6 +4,71 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.84 — 2026-12-06 (the research agents get the gate's bar and the policy watch, and stale cross-references are fixed)
+
+### Why
+
+Two read-only reviews checked what the research agents are told against what the main agent's gate requires, and every cross-reference between the prompts against its target.
+
+The research side never received PD-11. `plan_sweep.py`'s EUVD header and the S1 mission listed its vulnerability limb as "pre-auth, internet-facing class, exploited, a constituency product", which reads as any one qualifying, while the gate needs exploitation, imminent mass exploitation (pre-auth RCE on exposed edge plus public PoC plus verified scanning) or mechanics that force the timeline. On 2026-12-04 and 12-05 S1 returned Veeam, TeamViewer, Jira, Shibboleth, ZKTeco BioTime and ManageEngine items that fit the loose wording, and the gate dropped all six as borderline. Across December the agents returned 132 new items and 22 were published.
+
+S2 is told to sweep the standing policy watch every fire, but the list lived only in `cti-run.md`, which sub-agents never read. The real briefs pointed S2 at "your definition", which did not carry it, and widened the "what moved since the last fire" shortcut from windows under 12 hours to windows under 30 hours, so no daily fire ran the full watch.
+
+Smaller gaps on the research side:
+- the late-coverage rule kept only an exploited CVE, while PD-7(e) also keeps an imminently exploitable exposure
+- the S4 mission asked for dwell time, which PD-4 skips as a vanity metric, while the incident floor uses one incident's discovery story as transfer ground
+- both press-facing missions still ordered full `news-search` sweeps the planner already runs
+- the single-source rule allowed one source only under a carve-out, while the gate accepts a plain single-source with its reason
+- `cve_table` was limited to S1, and the CNA score had no stated source
+- `developing_window_hours` reached the agents but no rule used it
+- the S4 mission said never to name the victim, which the gate means only for out-of-nexus incidents
+- the `sitemap` recipe was missing from the agent's tool list, although rule 4 says "sitemap first".
+
+The cross-reference review found 11 stale targets. The most serious: `cti-verification.md` told a verifier to give a `revision_bound` claim the verdict F8, which `verify_close.py` refuses, so the pass would fail its close (v4.82 introduced it).
+
+### What changed
+
+- `.claude/agents/cti-research.md`:
+  - A § relevance bar states PD-11's four limbs, the regular-patch-cycle drop and how doubt resolves, with the December evidence.
+  - The late rule, the six-call bound and the `late` field now read "exploited or imminently exploitable exposure".
+  - A developing story may reach back to `developing_window_hours`.
+  - A single primary with no independent second source returns single-source with its reason.
+  - Every CVE-bearing item writes a `cve_table`, with the CNA's score.
+  - The borderline example carries its reopen condition.
+  - Rule 4 names `sitemap <URL> --prefix`.
+  - The `sector-lens` duty sweeps the policy watch for what moved inside the window: authority records first, then one OR-joined `news-search` per language.
+- `tools/compose_prompts.py`: the `org-policy-watch` block is composed into `cti-research.md` too.
+- `prompts/cti-run.md`:
+  - S2's watch rule drops the 12-hour shortcut and says a brief never restates or narrows the list.
+  - PD-4 skips dwell-time and breakout-time statistics and keeps one incident's discovery story.
+  - The Deltas sentence covers fix-check passes.
+  - The incident-floor pointer names § `priority: high`.
+- `prompts/research-missions.md`:
+  - S1 states the strict imminent-exploitation profile.
+  - S2 and S4 triage the planner's press sweep first.
+  - S2's watch is "in your definition".
+  - S4 asks how the intrusion was found instead of dwell time, and names an in-nexus victim.
+- `tools/plan_sweep.py`: the EUVD header states PD-11(b) as the gate does.
+- `.claude/agents/cti-verification.md`:
+  - A `revision_bound` claim the earlier state cannot settle is `unreadable` with an F8 finding.
+  - The brief and the role list name fix-check.
+  - Check 15 flags dwell-time statistics.
+- `prompts/quality-audit.md`:
+  - Step 0 notes the branch switch the audit keeps.
+  - The truth-pass spawn message points at the Phase 1 paragraph that defines it.
+  - The `retro-backlog` sentence moves to item 14.
+- `prompts/entry-template.md`: the run-record `borderline-drop` line carries its reopen clause.
+- `prompts/check-run-fixes.md`:
+  - The `--role` list includes fix-check.
+  - The source shape points at `state_edit.py source-add --shape`.
+- `docs/operating.md`:
+  - The check labels the gate really emits.
+  - "Before the Phase 6 push" instead of "before Phase 4".
+
+### What stays
+
+The gate itself and PD-11's wording in `cti-run.md` are unchanged. `cti-run.md` stays the source of the bar, and the research definition carries a copy because sub-agents never read `cti-run.md`. A critical/high lead keeps its full effort, and doubt about a relevant item's severity still resolves toward returning it. The policy-watch list stays configured once in `config/org-profile.yaml`.
+
 ## 4.83 — 2026-12-06 (the composer's rules and the verifier's checks say the same thing)
 
 ### Why

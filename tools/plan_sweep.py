@@ -1263,7 +1263,8 @@ def render_euvd(doc: dict, triaged: dict | None = None) -> str:
     import fetch_source as fs
     head = ["## enisa-euvd window (read by the planner: do not fetch the listings again)",
             "Triage these lines like probe items: drill a record only when its product and mechanics "
-            "can clear PD-11 (pre-auth, internet-facing class, exploited, a constituency product), "
+            "can clear PD-11(b) (exploited, or pre-auth on an internet-facing class with a public PoC and "
+            "scanning, or mechanics that force the timeline, on a product the constituency runs), "
             "through the vendor advisory its record references. A CVE already in cves_seen is covered "
             "ground: `coverage_lookup.py check` before treating it as new."]
     if doc.get("error"):

@@ -9,7 +9,7 @@ every agent in the workflow sees the same organization context:
 
     prompts/cti-run.md                    blocks: daily-mission, org-data, org-policy-watch
     prompts/verification.md               blocks: org-certs
-    .claude/agents/cti-research.md        blocks: research-mission, research-audience, research-org, org-certs
+    .claude/agents/cti-research.md        blocks: research-mission, research-audience, research-org, org-certs, org-policy-watch
     .claude/agents/cti-verification.md    blocks: verify-context
 
 Managed block shape (content between the markers is REPLACED on --write):
@@ -58,8 +58,11 @@ TARGETS: list[tuple[str, list[str]]] = [
     # run's S2 (home region & sector) domain.
     ("prompts/cti-run.md", ["daily-mission", "org-data", "org-policy-watch"]),
     ("prompts/verification.md", ["org-certs"]),
+    # v4.84: the policy watch is composed into the research definition too,
+    # since S2 sweeps it and never saw the list (it lived only in cti-run.md).
     (".claude/agents/cti-research.md",
-     ["research-mission", "research-audience", "research-org", "org-certs"]),
+     ["research-mission", "research-audience", "research-org", "org-certs",
+      "org-policy-watch"]),
     (".claude/agents/cti-verification.md", ["verify-context"]),
 ]
 

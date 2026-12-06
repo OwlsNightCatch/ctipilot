@@ -319,7 +319,7 @@ bridge_uses, sources_changed, entities_added, verification iterations). Body:
 ````markdown
 ## Verification & coverage notes
 
-- {borderline-drop: <title> — <reason>}
+- {borderline-drop: <title> — <reason>. Reopen on <the fact that would change the call>.}
 - {Single-source: <entry id> — <carve-out or [SINGLE-SOURCE] note>}
 - {Contradiction: <topic> — A says X; B says Y; entries report <framing>.}
 - {out-of-window: <title> — primary source <date>, window_hours=<N>}
