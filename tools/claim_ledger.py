@@ -377,6 +377,53 @@ def scored_passages(claim_text: str, page: str, k: int = 1) -> list[tuple[float,
     return out
 
 
+_REVISION_RE = re.compile(
+    r"\b(?:Added|Updated|Revised|Corrected|Correction|Update|Revision)\b[ *:,(]{0,3}"
+    r"(?:on |in )?(?:\d{1,2}(?:st|nd|rd|th)? (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+    r"(?: \d{4})?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}(?:, \d{4})?"
+    r"|\d{4}-\d\d-\d\d)")
+_NOTE_CHARS = 300
+
+
+def revision_notes(claim_text: str, page: str, skip: list[str] | None = None,
+                   k: int = 1) -> list[str]:
+    """Up to k dated revision notes of the page ("Added 27 November 2026: a
+    file dated 19 November counts too") that share at least two distinctive
+    tokens with the claim and sit outside the windows already chosen (v4.68,
+    R2 of the 2026-12-06 retro: a living page widened a boundary in a dated
+    note and in a sentence past the window's cut, the claim kept the old
+    boundary, and every pass read the window it was pointed at)."""
+    toks = {t.lower() for t in _TOKEN_RE.findall(claim_text) if t.lower() not in _STOP}
+    marks = list(_REVISION_RE.finditer(page or ""))
+    if not toks or not marks:
+        return []
+    low = page.lower()
+    weight = {t: (3.0 if re.match(r"^(?:cve-|\d)", t) else 1.0) / max(1, low.count(t)) ** 0.5
+              for t in toks if t in low}
+    ranked = []
+    for i, m in enumerate(marks):
+        end = min(m.start() + _NOTE_CHARS, marks[i + 1].start() if i + 1 < len(marks) else len(page))
+        cell = page.find(" | ", m.end() + 40, end)
+        note = page[m.start():cell if cell > 0 else end].strip(" *|")
+        if any(note[:60] in frag for frag in skip or []):
+            continue
+        # the note is scored with what it qualifies: the lead of its table row
+        # or the sentences just before it (a note in a check table names the
+        # file and the date of the row, not the claim's subject)
+        lead = page[max(0, m.start() - 300):m.start()]
+        row = lead.rfind(" | | ")
+        nlow = (lead[row + 5:] if row >= 0 else lead).lower() + " " + note.lower()
+        shared = [t for t in weight if t in nlow]
+        score = sum(weight[t] for t in shared)
+        if len(shared) >= 2 and score >= 1.0:
+            # the note sharing the most of the claim's terms first: on the
+            # 2026-12-06 page a note naming the claim's date alone outscored
+            # the row of the claim's file, date, product and restart
+            ranked.append((len(shared), score, note + ("…" if cell < 0 and end < len(page) else "")))
+    ranked.sort(key=lambda x: (-x[0], -x[1]))
+    return [f"revision note: {n}" for _, _, n in ranked[:k]]
+
+
 def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
     """The windows of `scored_passages`: a pointer for the verifier, never the
     boundary of what it reads."""
@@ -555,9 +602,11 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         c["fetch"] = "fresh" if fresh else "cache"
         if fresh:
             fresh_pages.update(c["urls"])
-        found = []
+        found, notes = [], []
         for u in c["urls"][:2]:
-            found += [f"{u} :: {p}" for p in passages(c["text"], page_cache[u] or "")]
+            got = passages(c["text"], page_cache[u] or "")
+            found += [f"{u} :: {p}" for p in got]
+            notes += [f"{u} :: {n}" for n in revision_notes(c["text"], page_cache[u] or "", got)]
         if not c["urls"]:
             # a summary, headline or record sentence restates the body: point
             # at the best window across the pages its entry cites (v4.48)
@@ -567,8 +616,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
                     page_cache[u] = _cache_text(u, run_id, root)
                 ranked += [(sc, f"{u} :: {p}") for sc, p in scored_passages(c["text"], page_cache[u] or "")]
             found = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
-        if found:
-            c["passages"] = found[:2]
+        if found or notes:
+            c["passages"] = found[:2] + notes[:1]
     info["bodies"] = {u: f for u in sorted(page_cache) if page_cache[u]
                       and (f := _cache_file(u, run_id, root))}
     info["cached_pages"] = sum(1 for v in page_cache.values() if v)

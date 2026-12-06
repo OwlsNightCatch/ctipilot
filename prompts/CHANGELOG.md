@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.69 — 2026-12-06 (R2 of the 2026-12-06 03:55Z retro: a living page's dated revision notes in the claim scope)
+
+### Why
+
+R2 of the 2026-12-06 03:55Z retro, deferred in 4.68, was measured instead of guessed. An update on the GL.iNet incident kept "a state file dated 20 November 2026 or later" while the RemoteToHome page it cites had widened that to 19 November twice: once at the end of the same check-table row and once in a dated note in a second table ("*Added 27 November 2026:* a file dated 19 November counts too"). The iteration 1 scope pointed the verifier at the row, and the 360-character window ended mid-row, before the sentence that moved the boundary. Every pass read the window it was pointed at and passed the claim. 4.68 deferred R2 on the worry that a term match would grow every pass. Run over the 12-06 scope, a bounded rule adds one passage to one claim of 18 claim-page pairs, and that one is the note that would have caught the defect.
+
+### What changed
+
+- `tools/claim_ledger.py`: `revision_notes()` finds the dated revision notes of a cited page (Added, Updated, Revised, Corrected with a day-month or ISO date), scores each with the lead of its table row or the sentences before it, and offers at most one per claim as a third passage marked `revision note:`. A note qualifies only when it shares at least two of the claim's distinctive terms with weight 1.0 or more, and is skipped when the chosen window already holds it. Notes rank by how many of the claim's terms they share, then by weight: on the 12-06 page a note naming the claim's date alone outweighed the row naming its file, date, product and restart. Test: `test_revision_note_widens_a_boundary`.
+- `.claude/agents/cti-verification.md` and Phase 5.7 of `prompts/cti-run.md` describe the third passage: the claim answers to the page as its notes leave it, and a claim that keeps a boundary a note has moved is a finding on that clause.
+
+### What stays
+
+The two word-overlap windows, their 360-character size and the page-grouped scope. `LIVING_RE` and the fresh-read rule. The composer-side re-read of a cited page's revision notes from 4.68 stays the first defence: this passage is the verifier's second look at the same class.
+
+---
+
 ## 4.68 — 2026-12-06 (the 2026-12-06 03:55Z fire's retro: victim channels and in-place advisories watched, repeated keys refused, a page's older statements re-read)
 
 ### Why

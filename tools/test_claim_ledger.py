@@ -194,6 +194,27 @@ def test_tags_and_passages():
     assert cl.passages("nothing in common here", "zzz " * 100) == []
 
 
+def test_revision_note_widens_a_boundary():
+    # 2026-12-06: the check table's row said "dated 20 November 2026 or later",
+    # a dated note in the same row widened it to 19 November, and the claim
+    # kept the old boundary. The note is offered beside the window.
+    row = ("| State file | `ls -la /etc/state_info` | The file exists, has size 0 and a date of "
+           "20 November 2026 or later on a router that does not use AstroWarp. *Added 27 November "
+           "2026:* a file dated 19 November counts too. After a restart nothing shows which it was | | ")
+    page = ("Intro. " * 120 + "The state file is empty and dated 2026-11-20 or later on a router. "
+            + "filler words here. " * 80 + row + "Other. " * 60
+            + "*Updated 30 November 2026:* the forum copy changed its wording. " + "tail. " * 40)
+    claim = "an empty state file dated 2026-11-20 or later on a router that does not use AstroWarp"
+    got = cl.passages(claim, page)
+    notes = cl.revision_notes(claim, page, got)
+    assert notes and notes[0].startswith("revision note: Added 27 November 2026"), notes
+    assert "19 November counts too" in notes[0] and "| |" not in notes[0], notes
+    # a note sharing nothing with the claim is never offered, nor one inside the window
+    assert cl.revision_notes("Cisco fixed CVE-2026-1 in 17.9", page, got) == []
+    assert cl.revision_notes(claim, page, got + [notes[0][len("revision note: "):]]) == []
+    assert cl.revision_notes(claim, "no dated notes on this page at all " * 20) == []
+
+
 def test_passages_prefer_rare_tokens_and_cover_unlinked_claims():
     # a platform list repeats the product and its versions, the sentence that
     # carries the claim names the CVE once: the pointer goes to the sentence
