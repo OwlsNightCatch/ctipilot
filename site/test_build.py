@@ -2434,6 +2434,7 @@ assert_in("landing action item links its finding", 'class="action-ref" href="ent
 assert_true("landing action items sit below the timeline",
             _land.index("data-action-items") > _land.index("data-brief-timeline"))
 assert_in("feed counts link down to the action items", 'href="#action-items"><b data-window-act>1</b>', _land)
+assert_in("the checklist copy button waits for the script", 'data-copy-actions hidden>Copy as checklist</button>', _land)
 assert_in("brief config carries the alarm window", '"alarm_days": 7', _land)
 _land_none = render_live_brief_page(
     [E_HIGH], [RUN], all_entries=[E_HIGH], all_runs=[RUN], ref_ts=REF_TS,

@@ -44,7 +44,9 @@ theme / accessibility toggles, AI-bar dismiss, copy-link, an entry page's
 "Copy for ticket" (a case-ready Markdown summary the build writes into a
 hidden textarea: priority, title, permalink, rating, CVEs, products, ATT&CK
 ids, actions, the four guidance lines, sources), and the landing page's
-window selector + load-older and "since your last visit" marks). With JS disabled the site is fully
+window selector + load-older, "since your last visit" marks and the Action
+items' "Copy as checklist", a Markdown checklist of the items shown with
+each one's finding link, for shift handover). With JS disabled the site is fully
 readable: the landing page serves its server-rendered default 24 h
 timeline; only re-windowing and the chip filters need JS.
 

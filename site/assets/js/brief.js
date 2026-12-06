@@ -412,6 +412,44 @@
       if (more) more.hidden = !hasOlder;
     }
 
+    // Shift handover: the action items as shown (window and chip filters
+    // applied) become a Markdown checklist, each item linking its finding.
+    function toMd(node) {
+      var out = '';
+      node.childNodes.forEach(function (c) {
+        if (c.nodeType === 3) { out += c.nodeValue; return; }
+        if (c.nodeType !== 1) return;
+        var tag = c.tagName.toLowerCase();
+        if (tag === 'a' && c.href) out += '[' + c.textContent.trim() + '](' + c.href + ')';
+        else if (tag === 'code') out += '`' + c.textContent + '`';
+        else out += toMd(c);
+      });
+      return out;
+    }
+    var copyActs = actionsEl && actionsEl.querySelector('[data-copy-actions]');
+    if (copyActs && navigator.clipboard && navigator.clipboard.writeText) {
+      copyActs.hidden = false;
+      copyActs.addEventListener('click', function () {
+        var items = actionsEl.querySelectorAll('[data-action-list] .action-list__item');
+        var label = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex].textContent : '';
+        var lines = ['Action items, ' + (document.title || 'live brief').split('·')[0].trim()
+          + (label ? ', ' + label : '') + ', as of ' + stamp(refTs), ''];
+        Array.prototype.forEach.call(items, function (li) {
+          var body = li.querySelector('.action-list__body');
+          var ref = li.querySelector('.action-ref');
+          var refLabel = ref && ref.querySelector('.action-ref__label');
+          var text = body ? toMd(body).replace(/\s+/g, ' ').trim() : '';
+          if (!text) return;
+          lines.push('- [ ] ' + text + (ref ? ' (finding: [' + (refLabel ? refLabel.textContent.trim() : 'open') + '](' + ref.href + '))' : ''));
+        });
+        var original = copyActs.textContent;
+        navigator.clipboard.writeText(lines.join('\n') + '\n').then(function () {
+          copyActs.textContent = 'Copied ' + (lines.length - 2) + ' item' + (lines.length - 2 === 1 ? '' : 's');
+          setTimeout(function () { copyActs.textContent = original; }, 1800);
+        });
+      });
+    }
+
     function load() {
       fetch(sitePrefix() + (cfg.briefbook_url || 'data/briefbook.json'))
         .then(function (r) { return r.ok ? r.json() : null; })

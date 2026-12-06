@@ -4121,6 +4121,8 @@ def render_live_brief_page(
         f'<span class="verif-count" data-action-count>({n_act})</span></h2>'
         '<p class="muted action-panel__note">Do-now tasks recorded on the findings in this '
         "window. Each one links the finding it comes from.</p>"
+        '<button class="action-panel__copy" type="button" data-copy-actions hidden>'
+        "Copy as checklist</button>"
         f'{actions_list or empty_actions}'
         "</section>"
     )
