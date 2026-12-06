@@ -4,6 +4,22 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.70 — 2026-12-06 (a bound for a research lead that will not resolve)
+
+### Why
+
+The 2026-12-06 03:55Z S2 spent about 35 of roughly 90 calls on one lead, a foreign tax portal's outage, through relays in two languages and the authority's own site. No primary confirmed the vector and the item ended borderline, as it would have after the first handful of calls. The research definition bounds triage (titles before drilling), dedup and claims, but nothing told an agent when to stop on a lead below the critical/high bar that keeps failing to reach a primary.
+
+### What changed
+
+- `.claude/agents/cti-research.md` § Your slice: a lead below the critical/high bar that has reached neither a primary nor a second independent source after about six calls is closed, returned as borderline with its reopen condition or dropped with that reason. A critical/high lead keeps its full effort. The number is a guide, like every non-termination number in the prompts.
+
+### What stays
+
+No time limit on any agent, the one continuation per domain, the completeness duty on critical and high signal, and the borderline item with its reopen condition, which is how a later fire picks the lead up when its primary appears.
+
+---
+
 ## 4.69 — 2026-12-06 (the 2026-12-06 03:55Z retro, R2 and two sub-agent notes: revision notes in the claim scope, covered-story marks on probe items, re-dated news leads)
 
 ### Why
