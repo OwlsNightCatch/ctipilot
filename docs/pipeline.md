@@ -1127,7 +1127,9 @@ is built entirely from `runs/**` frontmatter.
    which the main agent and every research agent read once.
    `coverage_lookup.py check <run-id> <CVE…> "<name>" <url>` (or `--file`
    with the run's candidate list) prints the full record of every entry a
-   candidate matches. The main agent never writes a new entry for a
+   candidate matches (a name more than three in-window entries carry
+   prints its three most relevant whole and a line for each other, and
+   an entry appears whole once per call, v4.76). The main agent never writes a new entry for a
    candidate whose CVE ids or entity keys match an in-window entry from
    **any** run in those 14 days: the candidate is either an `updates[]`
    record on that entry (material delta) or nothing.

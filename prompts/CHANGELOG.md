@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.76 — 2026-12-06 (coverage check: a busy name prints its own entry whole, each entry once per call)
+
+### Why
+
+The 2026-12-06 fire's S1 ran one `coverage_lookup.py check` for an FBI notice on ARTEX and got 20,409 characters back: eight in-window entries carry `tool:artex`, each printed whole, and an entry two items matched printed twice. S1 then carried that output through 61 more calls, about 550,000 cache-read tokens for one lookup. The entry it needed, the ARTEX umbrella entry, was seventh by recency.
+
+### What changed
+
+- `tools/coverage_lookup.py check`: a name that more than three in-window entries carry prints three whole and one line (id, kind, priority, last activity, title) for each other, with a pointer to `entries/<id>.md`. The three are ranked by the title leading with the name, the title naming it, the key being the entry's first entity, the key at all, then recency, so the entity's own entry comes first. An entry already printed in the same call appears as a one-line pointer. CVE matches still print every entry whole.
+- The same ARTEX and FBI check now prints 12,417 characters with the umbrella entry first.
+- `.claude/agents/cti-research.md` § Dedup before drilling describes the cap. New test `test_a_busy_name_prints_its_own_entry_whole_and_each_record_once_per_call`. Both banners move to v4.76.
+
+### What stays
+
+CVE and URL matches, the store-wide CVE index, the borderline-drop lines, the registry lines and the `entity` subcommand are unchanged. A match is still never a new entry.
+
+---
+
 ## 4.75 — 2026-12-06 (covered-story marks: a trailing product word needs its name beside it)
 
 ### Why

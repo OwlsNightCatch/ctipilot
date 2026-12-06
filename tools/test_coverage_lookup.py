@@ -99,6 +99,28 @@ def test_name_matches_window_headline_and_short_names_stay_exact():
     assert "NO MATCH" in "\n".join(cl.check_name(idx, "Nonexistent Group"))
 
 
+def test_a_busy_name_prints_its_own_entry_whole_and_each_record_once_per_call():
+    idx = _index()
+    recs = {}
+    for i, title in enumerate(["Unit 99 sees agent campaigns", "Vendor bug exploited by a crew",
+                               "Canon Crew: the umbrella entry", "Report on agent tooling",
+                               "Another relay of agent activity"]):
+        rid = f"2026-11-2{i}/rec-{i}"
+        recs[rid] = dict(WINDOW_REC, id=rid, title=title, headline=title, cves=[],
+                         entities=(["actor:canon-crew"] if i == 2 else ["tool:x", "actor:canon-crew"]),
+                         last_changed_at=f"2026-12-0{5 - i}T00:00:00Z")
+    idx.window = recs
+    printed: set = set()
+    out = cl.check_name(idx, "Canon Crew", printed=printed)
+    full = [ln for ln in out if ln.startswith("  IN-WINDOW") and "records)" in ln]
+    short = [ln for ln in out if "also names it" in ln]
+    assert len(full) == cl.NAME_FULL_RECORDS and len(short) == 2, out
+    assert "rec-2" in full[0], full  # the entity's own entry leads although it is older
+    again = cl.check_name(idx, "UNC9999", printed=printed)
+    assert any("printed above" in ln for ln in again), again
+    assert not any("summary:" in ln for ln in again), again
+
+
 def test_entity_mode_skips_the_window():
     out = "\n".join(cl.check_name(_index(), "Paper Tiger", with_window=False))
     assert "REGISTRY actor:canon-crew" in out and "IN-WINDOW" not in out, out

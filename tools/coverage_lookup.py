@@ -478,7 +478,25 @@ class Index:
         return exact or partial[:8]
 
 
-def _full_record(r: dict) -> list:
+# A name that many in-window entries carry (ARTEX had eight on 2026-12-06)
+# prints this many whole, the most relevant first, and a line for each other.
+NAME_FULL_RECORDS = 3
+
+
+def _short_record(r: dict, why: str) -> list:
+    return [f"  IN-WINDOW {r['id']} ({r.get('kind')}/{r.get('priority')}, last activity "
+            f"{r.get('last_changed_at')}) {why}: {_clip(r.get('title'), 160)}"]
+
+
+def _full_record(r: dict, printed: set | None = None) -> list:
+    """An in-window entry's record, whole the first time a `check` call prints
+    it and as a pointer after that (the S1 dedup check of 2026-12-06 printed
+    the same ARTEX records once per name it was given, 20,000 characters the
+    agent then carried through 61 calls)."""
+    if printed is not None:
+        if r["id"] in printed:
+            return _short_record(r, "printed above")
+        printed.add(r["id"])
     out = [f"  IN-WINDOW {r['id']} ({r.get('kind')}/{r.get('priority')}, "
            f"last activity {r.get('last_changed_at')}, {r.get('update_count')} records)",
            f"    title: {r.get('title')}",
@@ -509,12 +527,12 @@ def _window_cutoff(idx: Index) -> str:
         return ""
 
 
-def check_cve(idx: Index, cve: str) -> list:
+def check_cve(idx: Index, cve: str, printed: set | None = None) -> list:
     cve = cve.upper()
     out = [f"{cve}:"]
     hits = [r for r in idx.window.values() if cve in [c.upper() for c in r.get("cves") or []]]
     for r in hits:
-        out += _full_record(r)
+        out += _full_record(r, printed)
     store = [e for e in idx.entries if e["id"] not in idx.window and cve in
              [str(c.get("id", "")).upper() for c in e.get("cves") or [] if isinstance(c, dict)]]
     cutoff = _window_cutoff(idx)
@@ -547,7 +565,8 @@ def check_url(idx: Index, url: str) -> list:
     return out
 
 
-def check_name(idx: Index, name: str, with_window: bool = True) -> list:
+def check_name(idx: Index, name: str, with_window: bool = True,
+               printed: set | None = None) -> list:
     out = [f"{name!r}:"]
     keys = idx.resolve_names(name)
     canon = []
@@ -573,15 +592,31 @@ def check_name(idx: Index, name: str, with_window: bool = True) -> list:
             out.append(f"  … {len(hits) - 5} older entries carry it")
     if with_window:
         q = _norm(name)
-        seen = set()
+        hits = []
         for r in idx.window.values():
-            hit = any(k in (r.get("entities") or []) for k in canon)
+            by_key = any(k in (r.get("entities") or []) for k in canon)
+            hit = by_key
             if not hit and len(q) >= 4:
                 hay = " " + _norm(f"{r.get('title')} {r.get('headline')}") + " "
                 hit = f" {q} " in hay
-            if hit and r["id"] not in seen:
-                seen.add(r["id"])
-                out += _full_record(r)
+            if hit:
+                title = " " + _norm(str(r.get("title") or "")) + " "
+                names = {q} | {_norm(str((idx.registry.get(k) or {}).get("name") or "")) for k in canon}
+                names.discard("")
+                ents = r.get("entities") or []
+                rank = (any(title.startswith(f" {n} ") for n in names),   # the entity's own entry
+                        any(f" {n} " in title for n in names),
+                        bool(ents) and ents[0] in canon,
+                        by_key,
+                        str(r.get("last_changed_at") or ""))
+                hits.append((rank, r))
+        hits.sort(key=lambda t: t[0], reverse=True)
+        for i, (_rank, r) in enumerate(hits):
+            out += (_full_record(r, printed) if i < NAME_FULL_RECORDS
+                    else _short_record(r, "also names it"))
+        if len(hits) > NAME_FULL_RECORDS:
+            out.append(f"  ({len(hits) - NAME_FULL_RECORDS} more carry it, one line each above: "
+                       "read entries/<id>.md for one that fits the candidate better)")
     if len(out) == 1:
         out.append("  NO MATCH (no registry key, name or alias; no in-window entry names it)")
     return out
@@ -598,13 +633,14 @@ def _items(args) -> list:
 def cmd_check(args) -> int:
     idx = Index(args.run_id)
     drops = recent_drops(args.run_id[:10], 7)
+    printed: set = set()
     for item in _items(args):
         if CVE_RE.match(item):
-            lines = check_cve(idx, item)
+            lines = check_cve(idx, item, printed)
         elif re.match(r"^https?://", item, re.I):
             lines = check_url(idx, item)
         else:
-            lines = check_name(idx, item)
+            lines = check_name(idx, item, printed=printed)
         print("\n".join(lines + drop_matches(item, drops)))
     return 0
 
