@@ -552,9 +552,14 @@ def test_routine_constituency_incident_may_carry_an_empty_mapping():
         assert "ok-commune" not in failed, failed
         for eid in ("notable", "abroad", "private", "threat"):
             assert f"{eid}:" in failed, (eid, failed)
+        assert not any("ok-commune" in w for w in cr.WARNS), cr.WARNS
         cr.FAILS.clear()
         cr.check_attack_mapping(es[:1], attack, enforce=True)
         assert any("ok-commune" in f for f in cr.FAILS), "without the profile the rule stays strict"
+        cr.FAILS.clear(); cr.WARNS.clear()
+        long = entry("long", body=" ".join(["word"] * 130) + "\n\n**Defender takeaway:** " + " ".join(["x"] * 60))
+        cr.check_attack_mapping([long], attack, enforce=True, profile=profile)
+        assert not cr.FAILS and any("long:" in w and "130 words" in w for w in cr.WARNS), (cr.FAILS, cr.WARNS)
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 

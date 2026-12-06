@@ -3924,6 +3924,20 @@ ATTACK_REQUIRED_KINDS = {"threat", "incident", "vulnerability"}
 ATTACK_EXPECTED_KINDS = {"research", "annual-report"}
 
 
+FLOOR_PROSE_WORDS = 120  # v4.79: two sentences plus the transfer ground
+_FLOOR_LABEL_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*")
+_FLOOR_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+
+
+def _floor_prose_words(body: str) -> int:
+    """Words of the main analysis before the labelled lines (links as their
+    text, headings and changelog sections left out)."""
+    main, _ = cm.split_update_sections(body or "")
+    paras = [p.strip() for p in re.split(r"\n\s*\n", main.strip())]
+    prose = [p for p in paras if p and not p.startswith("#") and not _FLOOR_LABEL_RE.match(p)]
+    return len(_FLOOR_LINK_RE.sub(r"\1", " ".join(prose)).split())
+
+
 def _constituency_incident(e: dict, profile: dict[str, Any] | None) -> bool:
     """v4.79: a `routine` incident whose victim is in the constituency (the
     profile's home region in `regions` and its sector in `sectors`) may ship
@@ -4093,9 +4107,17 @@ def check_attack_mapping(scope_entries: list[dict], attack: dict[str, Any],
             continue
         kind = str(e.get("kind") or "")
         if not fm and kind in ATTACK_REQUIRED_KINDS and _constituency_incident(e, profile):
-            ok("attack-mapping",
-               f"{eid}: routine constituency incident with an empty techniques[] "
-               "(v4.79: its sources state no behavior beyond the impact)")
+            words = _floor_prose_words(e.get("body") or "")
+            if words > FLOOR_PROSE_WORDS:
+                n_issues += 1
+                warn("incident-floor",
+                     f"{eid}: routine constituency incident with an empty techniques[] runs "
+                     f"{words} words before its labelled lines (bound {FLOOR_PROSE_WORDS}): the "
+                     "incident floor is two sentences plus the transfer ground")
+            else:
+                ok("attack-mapping",
+                   f"{eid}: routine constituency incident with an empty techniques[] "
+                   "(v4.79: its sources state no behavior beyond the impact)")
         elif not fm and kind in ATTACK_REQUIRED_KINDS:
             n_issues += 1
             msg = (f"{eid}: {kind} entry with empty techniques[] — attacker-behavior "

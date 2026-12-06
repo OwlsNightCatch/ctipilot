@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.80 — 2026-12-06 (a bound on the v4.79 floor entry, and the record summary stays within its section)
+
+### Why
+
+Two first-pass finding shapes recur in the 2026-12-04 and 2026-12-05 fires. A routine incident at the floor ran three long sentences before its labelled lines and drew the same F11 on two passes. A changelog record's summary said more than its section: an unconditional "must rotate" over Microsoft's "for exposed instances, rotate", a researcher who withholds exploit details read as saying none is public, and two summaries about what the entry now carries. The verifier checks the summary against the section (check 10(d)), but the composition step never said so, so each case cost a pass. v4.79 also opened an empty-mapping incident, which needs a mechanical bound so it cannot grow into a long entry with nothing to hunt.
+
+### What changed
+
+- `tools/check_run.py`: an empty-mapping constituency incident with more than 120 words of prose before its labelled lines WARNs (`incident-floor`). Entries at the floor measure 84 to 101 words, and the Infomaniak entry the verifier called too long measures 129. Test extended in `tools/test_check_run.py`.
+- `prompts/cti-run.md` § The incident floor names the bound. Phase 4 § Updating step 4: every fact and hedge in a record summary is one its section states, and the entry's own fields are never its subject.
+
+### What stays
+
+v4.79's carve-out and the verifier's check 10(d) are unchanged. The bound applies only to the empty-mapping entries v4.79 allows, and a WARN is fixed before commit like any other.
+
+---
+
 ## 4.79 — 2026-12-06 (a constituency incident with no stated behavior is kept, not dropped)
 
 ### Why
