@@ -152,6 +152,8 @@ _site/
 │                                         #   an entry item's content adds its Exposure/Detection/Triage/takeaway lines
 ├── feed-<sector>.xml ×8                  # sector slices of the per-entry feed
 ├── feed-signal.xml                       # act-now slice: critical, high or exploited entries and their updates
+├── misp/                                 # MISP feed (site/misp_model.py): manifest.json, one
+│                                         #   <uuid>.json event per entry, hashes.csv
 ├── stix/                                 # STIX 2.1 bundle endpoints (site/stix_model.py):
 │   ├── index.html                        #   human discovery page (mapping, id guarantees, ingestion)
 │   ├── bundle.json                       #   full corpus (reports, entity SDOs, vulnerabilities,
@@ -222,6 +224,23 @@ reference closure (median about ten objects), linked from the entry's
 Record group for a one-finding import.
 Optional dev-only validation (never CI — the build stays stdlib):
 `pip install stix2-validator && stix2_validator site/_site/stix/bundle.json`.
+
+## MISP feed (`misp_model.py` → `/misp/`)
+
+The same entries as a static MISP feed: `manifest.json` (event uuid to its
+header), one `<uuid>.json` per entry and `hashes.csv` (md5 of each
+attribute value and its event uuid). A MISP instance adds
+`<site>/misp/` as a feed with source format "MISP Feed". The event uuid is
+the uuid of the entry's STIX report id, so one finding has one id in both
+exports. Attributes are `vulnerability` (each CVE), `link` (permalink and
+cited sources) and `text` (summary, Exposure, Detection, Triage and
+takeaway lines), all `to_ids: false`. Tags are `type:OSINT`, the
+`admiralty-scale` taxonomy, the `mitre-attack-pattern` galaxy in its
+`"<name> - <id>"` value format, and plain `ctipilot:` tags. The event
+timestamp moves with every changelog record, so a pull refreshes a
+corrected entry. Only `manifest.json` goes into the build manifest's hash
+map. Optional dev-only check: load an event with PyMISP's
+`MISPEvent().load_file(path)`.
 
 ## Discoverability (SEO + machine-readability)
 

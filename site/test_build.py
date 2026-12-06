@@ -2760,6 +2760,102 @@ assert_true("STIX schema declares legacy_unverified",
             "legacy_unverified" in stix_model.extension_schema("extension-definition--x")["properties"])
 
 # ---------------------------------------------------------------------
+# MISP feed export (site/misp_model.py, /misp/)
+# ---------------------------------------------------------------------
+print("== misp feed ==")
+import hashlib as _hl  # noqa: E402
+import misp_model  # noqa: E402
+_ME = {
+    "id": "2026-12-01/acme-vpn-rce", "date": "2026-12-01", "slug": "acme-vpn-rce",
+    "title": "Acme VPN: pre-auth RCE exploited", "headline": "Acme VPN RCE exploited",
+    "summary": "Attackers exploit the flaw.", "kind": "vulnerability", "priority": "critical",
+    "discovered_at": "2026-12-01T04:00:00Z",
+    "updates": [{"at": "2026-12-02T05:00:00Z", "type": "update"},
+                {"at": "2026-12-03T06:00:00Z", "type": "correction", "internal": True}],
+    "classification": {"reliability": "A", "credibility": 2},
+    "cves": [{"id": "CVE-2026-1111"}, {"id": "CVE-2026-1111"}, {"id": "CVE-2026-2222"}],
+    "sources": [{"url": "https://acme.example/psirt/1", "publisher": "Acme", "role": "primary"},
+                {"title": "no url"}],
+}
+_ORG = {"name": "CTIPilot", "uuid": "00000000-0000-5000-8000-000000000001"}
+_EVU = "11111111-1111-5111-8111-111111111111"
+_kw = dict(event_uuid=_EVU, org=_ORG, permalink="https://ctipilot.ch/entries/2026-12-01/acme-vpn-rce/",
+           cve_ids=["CVE-2026-1111", "CVE-2026-2222"], technique_ids=["T1190", "T9999"],
+           technique_names={"T1190": "Exploit Public-Facing Application"},
+           entity_tags=['ctipilot:actor="Example Group"'],
+           guidance={"exposure": "Acme VPN 9.x on the internet.", "detection": "New child processes of the VPN daemon.",
+                     "triage": None, "takeaway": "Patch before the weekend."})
+_doc = misp_model.entry_event(_ME, **_kw)
+_ev = _doc["Event"]
+_tags = [t["name"] for t in _ev["Tag"]]
+assert_eq("misp event uuid is the given (STIX report) uuid", _ev["uuid"], _EVU)
+assert_eq("misp critical maps to threat level 1", _ev["threat_level_id"], "1")
+assert_eq("misp notable maps to 2, routine to 3, unknown to 4",
+          [misp_model.entry_event(dict(_ME, priority=p), **_kw)["Event"]["threat_level_id"]
+           for p in ("notable", "routine", "")], ["2", "3", "4"])
+assert_eq("misp timestamp follows the latest record of any type (an internal correction too)",
+          _ev["timestamp"], str(misp_model.epoch("2026-12-03T06:00:00Z")))
+assert_eq("misp date is the discovery day", _ev["date"], "2026-12-01")
+assert_true("misp OSINT and Admiralty taxonomy tags",
+            {"type:OSINT", 'admiralty-scale:source-reliability="a"',
+             'admiralty-scale:information-credibility="2"'} <= set(_tags))
+assert_true("misp ATT&CK galaxy tag in the galaxy's value format",
+            'misp-galaxy:mitre-attack-pattern="Exploit Public-Facing Application - T1190"' in _tags)
+assert_true("misp no galaxy tag for an id without a name", not any("T9999" in t for t in _tags))
+assert_true("misp entity and priority tags", {'ctipilot:actor="Example Group"', 'ctipilot:priority="critical"'} <= set(_tags))
+_attrs = _ev["Attribute"]
+assert_true("misp every attribute is to_ids false (no IOCs)", all(a["to_ids"] is False for a in _attrs))
+assert_eq("misp one vulnerability attribute per CVE",
+          sorted(a["value"] for a in _attrs if a["type"] == "vulnerability"), ["CVE-2026-1111", "CVE-2026-2222"])
+assert_eq("misp guidance lines as text attributes, an absent Triage line left out",
+          [a["comment"] for a in _attrs if a["type"] == "text"], ["Summary", "Exposure", "Detection", "Defender takeaway"])
+assert_eq("misp links: permalink, then each cited source with a URL",
+          [(a["comment"], a["value"]) for a in _attrs if a["type"] == "link"],
+          [("Entry permalink", "https://ctipilot.ch/entries/2026-12-01/acme-vpn-rce/"),
+           ("Acme (primary source)", "https://acme.example/psirt/1")])
+assert_eq("misp attribute uuids are deterministic", misp_model.entry_event(_ME, **_kw), _doc)
+assert_eq("misp attribute uuids are unique", len({a["uuid"] for a in _attrs}), len(_attrs))
+assert_true("misp legacy entries carry the not re-verified tag",
+            'ctipilot:verification="legacy-not-re-verified"' in
+            [t["name"] for t in misp_model.entry_event(dict(_ME, legacy_unverified=True), **_kw)["Event"]["Tag"]])
+_files = misp_model.feed_files(
+    [_ME, dict(_ME, id="2026-12-01/other", title="Other")],
+    event_uuid_of=lambda e: _EVU if e["id"] == _ME["id"] else "22222222-2222-5222-8222-222222222222",
+    org=_ORG, permalink_of=lambda e: "https://ctipilot.ch/" + e["id"] + "/",
+    cve_ids_of=lambda e: ["CVE-2026-1111"], technique_ids_of=lambda e: ["T1190"],
+    technique_names={"T1190": "Exploit Public-Facing Application"},
+    entity_tags_of=lambda e: [], guidance_of=lambda e: {})
+_man = json.loads(_files["manifest.json"])
+assert_eq("misp manifest lists every event file",
+          sorted(_man), sorted(k[:-5] for k in _files if k.endswith(".json") and k != "manifest.json"))
+assert_true("misp manifest header carries integer levels and timestamp",
+            all(isinstance(_man[u][k], int) for u in _man for k in ("analysis", "threat_level_id", "timestamp")))
+_hrows = _files["hashes.csv"].splitlines()
+assert_true("misp hashes.csv rows are md5,event-uuid",
+            all(re.fullmatch(r"[0-9a-f]{32},[0-9a-f-]{36}", r) for r in _hrows) and _hrows)
+assert_true("misp hashes.csv carries the CVE value",
+            f"{_hl.md5(b'CVE-2026-1111').hexdigest()},{_EVU}" in _hrows)
+_misp_dir = Path(tempfile.mkdtemp())
+_old_out = _b.OUT
+try:
+    _b.OUT = _misp_dir
+    (_misp_dir / "misp").mkdir()
+    (_misp_dir / "misp" / "stale-event.json").write_text("{}", encoding="utf-8")
+    _sha, _cnt = _b.write_misp_feed([dict(_ME, entities=[])], {}, site_url="https://ctipilot.ch/")
+finally:
+    _b.OUT = _old_out
+_written = sorted(p.name for p in (_misp_dir / "misp").iterdir())
+assert_eq("misp writer: one event, the manifest and hashes.csv, a stale event removed",
+          (len(_written), "stale-event.json" in _written, "manifest.json" in _written, "hashes.csv" in _written),
+          (3, False, True, True))
+assert_eq("misp writer counts events", _cnt, {"misp_events": 1})
+_evfile = next(p for p in (_misp_dir / "misp").iterdir() if p.name not in ("manifest.json", "hashes.csv"))
+assert_eq("misp event uuid is the uuid of the entry's STIX report id",
+          _evfile.stem,
+          stix_model.sid(stix_model.make_namespace(_b.DEFAULT_SITE_URL, _b.STIX_SETTINGS["id_namespace"]),
+                         "report", f"entry:{_ME['id']}").split("--", 1)[1])
+
+# ---------------------------------------------------------------------
 # Result
 # ---------------------------------------------------------------------
 print()

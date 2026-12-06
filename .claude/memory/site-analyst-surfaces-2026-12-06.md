@@ -1,6 +1,6 @@
 ---
 name: Analyst surfaces added 2026-12-06
-description: Contracts behind the browser watch list, timeline.json, /hunt/, per-entry layer and STIX, window layers and the /ops/ cost table, and what must not be confused with them
+description: Contracts behind the browser watch list, timeline.json, /hunt/, per-entry layer and STIX, window layers, the /misp/ feed and the /ops/ cost table, and what must not be confused with them
 type: project
 ---
 
@@ -11,6 +11,7 @@ Added in the 2026-12 platform review. Normative text: site/README.md, docs/pipel
 - **/hunt/ and data/hunts.json** list the main analysis's Detection line (and Triage line, null when absent) of every entry whose `entry_last_changed_at` is in the last 30 days, by priority then newest. Corrections count because a corrected Detection line matters to a detection engineer.
 - **Per-entry files beside each permalink:** `attack-layer.json` (entries that map a technique) and `stix.json` (the report and its reference closure). Neither goes into the build manifest's hash map, one per entry would bloat it.
 - **/attack/ window layers** (`layer-7d.json`, `layer-30d.json`, `layer-all.json`) are anchored to `reference_ts`, the latest run time, not the wall clock, so a rebuild without new content writes identical files.
+- **/misp/ feed** (`site/misp_model.py`): one event per entry under the uuid of its STIX report id, knowledge attributes only (CVE, links, guidance text), every attribute `to_ids: false`. Never add an indicator type or set `to_ids` true: the store is IOC-free and a MISP consumer would push such values to blocklists. Only `misp/manifest.json` enters the build manifest's hash map.
 - **/ops/ Cost** reads each retrospective's `facts.usage` and the run record's first verifier iteration. `retro.py digest` prints the same verifier load per fire (v4.81). The audit compares busy fires' first-pass truth counts and never narrows the verifier scope to lower them.
 
 **Why:** these were built for the Tier 2/3 audience and the operator's token-cost concern. Their contracts are easy to break from a session that only reads build.py.

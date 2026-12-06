@@ -78,6 +78,7 @@ import re
 import shutil
 import sys
 import tempfile
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -120,6 +121,7 @@ from content_model import (  # noqa: E402
 # docs/customization.md.
 import branding_config  # noqa: E402  (sibling module; sys.path[0] is site/)
 import stix_model  # noqa: E402  (sibling module; the STIX 2.1 derived layer)
+import misp_model  # noqa: E402  (sibling module, the MISP feed derived layer)
 
 BRANDING = branding_config.load_branding()
 
@@ -6670,6 +6672,11 @@ def render_feeds_page(*, site_url: str, cachebust: str,
   <h2 class="section-head">STIX 2.1</h2>
   <p>For TIP platforms (OpenCTI and friends) the same content ships as pull-model <a href="{prefix}stix/">STIX 2.1 bundle endpoints</a> · full corpus, rolling window, entity graph, and the same sector slices · with deterministic object ids, so re-ingestion is idempotent.</p>
 </section>
+
+<section style="margin-top:1.6rem">
+  <h2 class="section-head">MISP feed</h2>
+  <p>A MISP instance subscribes to the knowledge base as a feed: Sync Actions, Feeds, add a feed with source format <strong>MISP Feed</strong> and the URL <a class="mono" href="{prefix}misp/manifest.json">{_escape(site_url)}misp/</a>. One event per entry (the event uuid is the uuid of the entry's STIX report id), carrying a <code>vulnerability</code> attribute per CVE, <code>link</code> attributes for the permalink and every cited source, and <code>text</code> attributes for the summary and the Exposure, Detection, Triage and takeaway lines. Tags use the <code>admiralty-scale</code> taxonomy for the entry's rating and the <code>mitre-attack-pattern</code> galaxy for its techniques. Every attribute is <code>to_ids: false</code>, because the store is IOC-free: the feed correlates CVEs and sources with your other events and puts the guidance beside them, it never feeds a blocklist. An event's timestamp moves with every changelog record, so a pull refreshes corrected entries.</p>
+</section>
 """
     return base_template(
         title=f"RSS feeds · {SITE_NAME}",
@@ -9952,6 +9959,69 @@ def write_stix_outputs(
     return hashes, counts, rows
 
 
+def write_misp_feed(
+    entries: list[dict[str, Any]],
+    registry: dict[str, Any],
+    *,
+    site_url: str,
+) -> tuple[str, dict[str, int]]:
+    """Write the static MISP feed under /misp/ (site/misp_model.py): one
+    event per entry, manifest.json and hashes.csv. A MISP instance adds it
+    as a feed of format "MISP Feed" with the URL <site>/misp/. Event uuids
+    are the uuid part of the entry's STIX report id. Returns the sha256 of
+    manifest.json (the manifest's hash map carries only that file, one
+    event file per entry would bloat it) and counts."""
+    ns = stix_model.make_namespace(DEFAULT_SITE_URL, STIX_SETTINGS["id_namespace"])
+    techniques = (ATTACK or {}).get("techniques") or {}
+    technique_names = {tid: str(rec.get("name") or "") for tid, rec in techniques.items()
+                       if isinstance(rec, dict)}
+
+    def _event_uuid(e: dict) -> str:
+        return stix_model.sid(ns, "report", f"entry:{e['id']}").split("--", 1)[1]
+
+    def _cve_ids(e: dict) -> list[str]:
+        seen: list[str] = []
+        for c in e.get("cves") or []:
+            if isinstance(c, dict) and c.get("id") and str(c["id"]) not in seen:
+                seen.append(str(c["id"]))
+        return seen
+
+    def _entity_tags(e: dict) -> list[str]:
+        out: list[str] = []
+        for key in e.get("entities") or []:
+            canon = content_model.resolve_entity_key(registry, str(key))
+            rec = registry.get(canon)
+            if not isinstance(rec, dict) or rec.get("merged_into"):
+                continue
+            etype = str(rec.get("type") or "")
+            if etype in misp_model.ENTITY_TAG_TYPES and rec.get("name"):
+                out.append(f'ctipilot:{etype}={misp_model.quoted(str(rec["name"]))}')
+        return sorted(set(out))
+
+    files = misp_model.feed_files(
+        entries,
+        event_uuid_of=_event_uuid,
+        org={"name": STIX_SETTINGS["publisher_name"],
+             "uuid": str(uuid.uuid5(ns, "misp-org"))},
+        permalink_of=lambda e: site_url + entry_url_path(e),
+        cve_ids_of=_cve_ids,
+        technique_ids_of=lambda e: [t for t in content_model.entry_technique_ids(e, techniques)
+                                    if t in technique_names],
+        technique_names=technique_names,
+        entity_tags_of=_entity_tags,
+        guidance_of=_alert_guidance,
+    )
+    out_dir = OUT / "misp"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for stale in out_dir.glob("*.json"):
+        if stale.name not in files:
+            stale.unlink()
+    for name, text in files.items():
+        atomic_write_text(out_dir / name, text)
+    manifest_sha = hashlib.sha256(files["manifest.json"].encode("utf-8")).hexdigest()
+    return manifest_sha, {"misp_events": len(files) - 2}
+
+
 def render_stix_page(rows: list[tuple[str, str, str, int]], *, site_url: str,
                      cachebust: str, prefix: str, canonical: str) -> str:
     """Human discovery page for the /stix/ bundle endpoints — what a
@@ -13020,6 +13090,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [briefbook.json]({site_url}data/briefbook.json): last 35 days of entries + runs; each entry carries `permalink` and `markdown_permalink` (absolute), `last_changed_at`, and the card HTML
 - Raw entry Markdown: append `index.md` to any entry permalink ({site_url}entries/YYYY-MM-DD/slug/index.md) for the exact source file, frontmatter + body
 - One entry as STIX 2.1: append `stix.json` to any entry permalink for a bundle of its report and every object the report references
+- [MISP feed]({site_url}misp/manifest.json): add {site_url}misp/ as a feed of format "MISP Feed". One event per entry ({site_url}misp/<uuid>.json, the uuid of its STIX report id) with CVE, link and guidance-text attributes, all to_ids false, Admiralty and ATT&CK galaxy tags, plus hashes.csv
 - [search.json]({site_url}data/search.json): site-wide search index (days, entries, entities, techniques, sources)
 - [graph.json]({site_url}data/graph.json): the entity graph, typed and sourced relationships plus derived co-occurrence
 - [attack.json]({site_url}data/attack.json): ATT&CK technique usage per entity, evidence-bound to entries
@@ -14247,6 +14318,8 @@ def main() -> int:
     stix_hashes, stix_counts, stix_rows = write_stix_outputs(
         entries, registry, cves_raw, site_url=site_url, ref=ref
     )
+    misp_manifest_sha, misp_counts = write_misp_feed(entries, registry, site_url=site_url)
+    stix_counts.update(misp_counts)
     emit_html(
         "stix/",
         render_stix_page(
@@ -14269,6 +14342,7 @@ def main() -> int:
         },
         "pages": manifest_pages,
         "stix": stix_hashes,
+        "misp": {"misp/manifest.json": misp_manifest_sha},
         "counts": dict(counts, tags=len(tag_index), regions=len(region_index),
                        sectors=len(sector_index), **stix_counts),
     }

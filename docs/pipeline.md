@@ -1248,6 +1248,18 @@ is built entirely from `runs/**` frontmatter.
   cross-brief connections, and re-ingestion is idempotent. Deliberately
   no TAXII server: a static host cannot satisfy the TAXII 2.1 media-type
   / header / filtering MUSTs.
+- **`/misp/`: the MISP feed** (`site/misp_model.py`, 2026-12-06). The
+  store as a static feed a MISP instance subscribes to by URL (source
+  format "MISP Feed"): `manifest.json`, one `<uuid>.json` event per entry
+  and `hashes.csv`. The event uuid is the uuid of the entry's STIX report
+  id. Attributes are `vulnerability` (each CVE), `link` (the permalink and
+  every cited source) and `text` (the summary and the Exposure, Detection,
+  Triage and takeaway lines where the entry has them), all `to_ids: false`
+  because the store is IOC-free. Tags: `type:OSINT`, the `admiralty-scale`
+  taxonomy for the rating, the `mitre-attack-pattern` galaxy per mapped
+  technique, and plain `ctipilot:` tags for priority, kind, registry
+  entities and the legacy label. The event timestamp follows the latest
+  changelog record of any type, like the STIX report's `modified`.
 - **Entity pages, trends, ops, search** — all derived from entries +
   registry + runs, same URLs as v2. An entity page is laid out for the
   analyst who pivots onto it to decide what to do: at-a-glance tiles

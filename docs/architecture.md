@@ -817,6 +817,11 @@ entries, `data/briefbook.json` without the card HTML) when the reader changes th
   store keys make re-ingestion idempotent; no TAXII server (static
   hosting cannot satisfy the TAXII 2.1 MUSTs) — docs on the rendered
   `/stix/` page and in [`site/README.md`](../site/README.md).
+- The MISP feed under `/misp/` (`site/misp_model.py`): `manifest.json`,
+  one event per entry under the uuid of its STIX report id, and
+  `hashes.csv`, for a MISP instance that adds the URL as a "MISP Feed".
+  Knowledge attributes only (CVE, links, guidance text, all `to_ids:
+  false`), documented on the rendered `/feeds/` page.
 
 The site is read-only with respect to the rest of the repo: it reads
 `entries/`, `entities/`, `runs/`, `state/`, `sources/`, `README.md`,
