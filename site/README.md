@@ -131,6 +131,8 @@ _site/
 │                                         #   defender insights first, then typed relationships,
 │                                         #   timeline (mentions tagged), pivots, ATT&CK (collapsed),
 │                                         #   attack-layer.json (Navigator layer, score = entry count)
+├── attack/{index.html,layer-*.json}     # ATT&CK coverage matrix + entity overlap picker, and the
+│                                         #   brief's coverage as Navigator layers (7d, 30d, all)
 ├── graph/index.html                      # interactive threat graph (canvas, assets/js/graph.js)
 ├── cves/ · topics/                       # type-filtered views + legacy redirect stubs
 ├── sources/{index.html,<id>/…}           # source list + detail (entry-based citations)

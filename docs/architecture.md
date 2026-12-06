@@ -775,7 +775,8 @@ entries, `data/briefbook.json` without the card HTML) when the reader changes th
   universe, led by the action items and defender insights of the entries
   about the entity, with the derived ATT&CK-technique section (collapsed)
   and a per-entity Navigator layer (`attack-layer.json`, and one per
-  mapped entry beside its permalink); `/cves/` and
+  mapped entry beside its permalink, plus 7-day, 30-day and store-wide
+  layers under `/attack/`); `/cves/` and
   `/topics/` type-filtered list views (legacy per-id URLs are
   meta-refresh redirect stubs to the canonical).
 - `/attack/` the ATT&CK coverage matrix (pinned release, store-wide heat,

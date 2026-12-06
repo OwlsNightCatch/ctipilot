@@ -11900,6 +11900,67 @@ def entry_navigator_layer(entry: dict[str, Any]) -> dict[str, Any] | None:
     return layer
 
 
+# The /attack/ page's static Navigator layers: (file label, days or None
+# for the whole store, link text). Score = entries mapping the technique
+# whose latest activity falls inside the window.
+ATTACK_WINDOW_LAYERS: tuple[tuple[str, int | None, str], ...] = (
+    ("7d", 7, "last 7 days"),
+    ("30d", 30, "last 30 days"),
+    ("all", None, "whole store"),
+)
+
+
+def window_navigator_layers(
+    entries: list[dict[str, Any]],
+    tech_by_entry: dict[str, list[str]],
+    *,
+    ref: datetime,
+) -> list[tuple[str, str, int, dict[str, Any]]]:
+    """[(file name, link text, technique count, layer)] for every
+    ATTACK_WINDOW_LAYERS window that maps at least one technique. A
+    detection engineer lays the window's layer over their own coverage
+    layer to see which techniques the brief reported that they cannot
+    see."""
+    out: list[tuple[str, str, int, dict[str, Any]]] = []
+    for label, days, text in ATTACK_WINDOW_LAYERS:
+        cutoff = (ref - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ") if days else ""
+        usage: dict[str, list[str]] = defaultdict(list)
+        for e in entries:
+            eid = str(e.get("id") or "")
+            if days and (content_model.entry_activity_ts(e) or "") < cutoff:
+                continue
+            for tid in tech_by_entry.get(eid) or []:
+                usage[tid].append(eid)
+        layer = attack_navigator_layer({"key": f"window:{label}",
+                                        "title": text, "techniques": dict(usage)})
+        if layer is None:
+            continue
+        n_entries = len({eid for v in usage.values() for eid in v})
+        # A store-wide technique can carry hundreds of entries: the comment
+        # keeps the newest 25 ids (ids start with the date) and a count.
+        for rec in layer["techniques"]:
+            ids = sorted(set(usage.get(rec["techniqueID"]) or []), reverse=True)
+            if len(ids) > 25:
+                rec["comment"] = (f"{len(ids)} entries, newest: "
+                                  + ", ".join(ids[:25]))
+        scope = (f"entries with activity in the {text} up to "
+                 f"{ref.strftime('%Y-%m-%d %H:%M')} UTC") if days else "every published entry"
+        layer["name"] = f"{SITE_NAME} ATT&CK coverage, {text}"
+        layer["description"] = (
+            f"MITRE ATT&CK techniques mapped by {n_entries} {SITE_NAME} "
+            f"{'entry' if n_entries == 1 else 'entries'}: {scope}. Score = number "
+            f"of entries mapping the technique. Pinned dataset: ATT&CK v{ATTACK_VERSION}."
+        )
+        layer["metadata"] = [
+            {"name": "source", "value": SITE_NAME},
+            {"name": "window", "value": label},
+            {"name": "generated_at", "value": ref.strftime("%Y-%m-%dT%H:%M:%SZ")},
+            {"name": "attack_version", "value": ATTACK_VERSION},
+        ]
+        out.append((f"layer-{label}.json", text, len(usage), layer))
+    return out
+
+
 def build_attack_data_payload(
     entities_list: list[dict[str, Any]], *, generated_at: str
 ) -> dict[str, Any]:
@@ -11949,6 +12010,7 @@ def render_attack_matrix_page(
     cachebust: str,
     prefix: str,
     canonical: str,
+    window_layers: list[tuple[str, str, int]] | None = None,
 ) -> str:
     """/attack/ — the Navigator-style coverage matrix. Server-rendered:
     the full enterprise matrix in official tactic order, cells heat-shaded
@@ -12124,6 +12186,16 @@ def render_attack_matrix_page(
         + "</script>"
     )
 
+    # Static Navigator layers of the brief's recent and store-wide
+    # coverage (window_navigator_layers), written next to this page.
+    layer_links = ""
+    if window_layers:
+        layer_links = "\n  · Navigator layers: " + " · ".join(
+            f'<a href="{_escape(fname)}" download title="{n} technique'
+            f'{"s" if n != 1 else ""}">{_escape(text)}</a>'
+            for fname, text, n in window_layers
+        )
+
     body = f"""
 <h1>ATT&CK coverage matrix</h1>
 <p class="subtitle" style="max-width:64rem">
@@ -12138,7 +12210,7 @@ def render_attack_matrix_page(
   · {n_covered} of {len(active)} active techniques covered
   ({n_covered - n_covered_subs} of {n_active_parents} parent · {n_covered_subs} sub)
   · {len(mapped_entities)} entities with mappings
-  · updated via <code>tools/attack_data.py</code>
+  · updated via <code>tools/attack_data.py</code>{layer_links}
   · definitions © <a href="https://attack.mitre.org/resources/legal-and-branding/terms-of-use/"
       target="_blank" rel="noopener noreferrer">The MITRE Corporation</a>
 </p>
@@ -12699,7 +12771,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 - [graph.json]({site_url}data/graph.json): the entity graph, typed and sourced relationships plus derived co-occurrence
 - [attack.json]({site_url}data/attack.json): ATT&CK technique usage per entity, evidence-bound to entries
 - [STIX 2.1]({site_url}stix/): [bundle.json]({site_url}stix/bundle.json) (full), [recent.json]({site_url}stix/recent.json), [entities.json]({site_url}stix/entities.json) (entity graph) and per-sector bundles, stable ids
-- ATT&CK Navigator layers: {site_url}entities/<key>/attack-layer.json for every entity with mapped techniques, and <entry permalink>attack-layer.json for every entry that maps one
+- ATT&CK Navigator layers: {site_url}entities/<key>/attack-layer.json for every entity with mapped techniques, and <entry permalink>attack-layer.json for every entry that maps one, plus {site_url}attack/layer-7d.json, layer-30d.json and layer-all.json (the brief's coverage by window, score = entry count)
 - [RSS]({site_url}feeds/): daily digest, per-entry (one item per changelog record too), an act-now slice ({site_url}feed-signal.xml: critical, high or exploited findings and their updates), and sector-sliced feeds
 - [sitemap.xml]({site_url}sitemap.xml)
 """
@@ -13747,12 +13819,16 @@ def main() -> int:
         ),
         lastmod=ref.strftime("%Y-%m-%d"),
     )
+    attack_window_layers = window_navigator_layers(entries, tech_by_entry_all, ref=ref)
+    for fname, _text, _n, layer in attack_window_layers:
+        atomic_write_text(OUT / "attack" / fname, json.dumps(layer, indent=1, sort_keys=True))
     emit_html(
         "attack/",
         render_attack_matrix_page(
             entities_list, attack_usage,
             site_url=site_url, cachebust=cachebust,
             prefix="../", canonical=site_url + "attack/",
+            window_layers=[(f, t, n) for f, t, n, _l in attack_window_layers],
         ),
         lastmod=ref.strftime("%Y-%m-%d"),
     )

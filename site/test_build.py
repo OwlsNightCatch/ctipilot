@@ -1914,6 +1914,31 @@ if build.ATTACK_TECHNIQUES:
     assert_in("matrix shows the pinned version", build.ATTACK_VERSION, _page)
     assert_in("matrix embeds the JS config island", 'id="attack-config"', _page)
     assert_in("directory row anchors the technique", 'id="T1190"', _page)
+    assert_not_in("matrix without window layers links none", "layer-7d.json", _page)
+    # Window layers: the brief's coverage over 7 days, 30 days and the store.
+    _w_old = mk_entry("w-old", day="2026-06-01", ts="2026-06-01T04:00:00Z", techniques=["T1059"])
+    _w_new = mk_entry("w-new", day="2026-07-08", ts="2026-07-08T04:00:00Z", techniques=["T1190"])
+    _wl = build.window_navigator_layers(
+        [_w_old, _w_new], build.techniques_by_entry([_w_old, _w_new]),
+        ref=datetime(2026, 7, 9, tzinfo=timezone.utc))
+    _wl_by = {f: (t, n, l) for f, t, n, l in _wl}
+    assert_eq("window layers: 7d, 30d and the store", sorted(_wl_by),
+              ["layer-30d.json", "layer-7d.json", "layer-all.json"])
+    _scored = lambda l: sorted(t["techniqueID"] for t in l["techniques"] if "score" in t)
+    assert_eq("7-day layer keeps only the recent entry's technique",
+              _scored(_wl_by["layer-7d.json"][2]), ["T1190"])
+    assert_eq("store layer keeps both", _scored(_wl_by["layer-all.json"][2]), ["T1059", "T1190"])
+    assert_eq("window layer names its window in the metadata",
+              {m["name"]: m["value"] for m in _wl_by["layer-30d.json"][2]["metadata"]}["window"], "30d")
+    assert_eq("no window layer without a mapped entry",
+              build.window_navigator_layers([], {}, ref=datetime(2026, 7, 9, tzinfo=timezone.utc)), [])
+    _page_wl = build.render_attack_matrix_page(
+        _ents_atk, {"T1190": [_e_hi["id"]]},
+        site_url="https://example.test/", cachebust="cb",
+        prefix="../", canonical="https://example.test/attack/",
+        window_layers=[(f, t, n) for f, t, n, _l in _wl])
+    assert_in("matrix links the 7-day layer", 'href="layer-7d.json" download', _page_wl)
+    assert_in("matrix links the store layer", ">whole store</a>", _page_wl)
     # Client payload.
     _payload = build.build_attack_data_payload(_ents_atk, generated_at="2026-07-09T00:00:00Z")
     _pl_fox = next(e for e in _payload["entities"] if e["key"] == "actor:testfox")
