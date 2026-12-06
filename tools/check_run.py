@@ -4737,14 +4737,20 @@ _META_REF_RE = re.compile(
 # action"). The verifier filed it as F11 on every fire of 2026-12-03 to
 # 2026-12-06, mostly in record summaries, which render on the revision
 # history and in the feed. Checked on text this fire wrote: a new entry, this
-# fire's own sections and this fire's record summaries.
+# fire's own sections and this fire's record summaries. v4.71: an ordinal
+# action counts only beside an edit verb or "now/item/line", because a kill
+# chain reads "The first action after tunnelling through the WAGO controller
+# was" and a takedown "a new action against the botnet".
 _COMPOSITION_RE = re.compile(
     r"\bthe entry(?:'s)? (?:now |also |still |already )?(?:carries|carry|lists|adds|says|states|names|"
     r"keeps|drops|gives|records|notes|tracks|covers|count|unfixed|own)\b"
     r"|\bthe entry now\b"
     r"|\b(?:this|the|new|update|correction|improvement) section (?:adds|states|notes|records|says|names)\b"
     r"|\bthe main analysis\b|\bcovered here\b"
-    r"|\b(?:the|a) (?:first|second|third|new|shortened|replaced|old) action\b|\bthe action line\b"
+    r"|\b(?:adds?|added|drops?|dropped|replac(?:es|ed)|rewr(?:ites|ote)|keeps?|shortens?|shortened)"
+    r" (?:the|a) (?:first|second|third|new|old) action\b"
+    r"|\b(?:the|a) (?:first|second|third|new|old) action (?:now|item|line)\b"
+    r"|\b(?:the|a) (?:shortened|replaced|reworded) action\b|\bthe action line\b"
     r"|\bthe labelled lines?\b",
     re.IGNORECASE,
 )

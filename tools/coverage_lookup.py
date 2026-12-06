@@ -193,6 +193,23 @@ _NAME_WORD_RE = re.compile(r"(?<![.!?:]\s)\b([A-Za-z][A-Za-z0-9-]{4,})\b")
 _BODY_NOISE_RE = re.compile(r"\]\([^)]*\)|https?://\S+|`[^`]*`|\b[\w.]+(?:-[\w.]+){2,}\b")
 
 
+_BRAND_KINDS = {"product", "tool", "malware"}
+
+
+def _coined(name: str) -> list[str]:
+    """The tokens of a name that are coined rather than ordinary words: an
+    inner capital (pCloud, TeamCity), letters mixed with digits
+    (CyberAv3ngers), or capitals inside a name that is not all capitals
+    (ZOHOMURK in "Mustang Panda ZOHOMURK", never BRONZE in "BRONZE
+    SANDCASTLE")."""
+    toks = re.findall(r"[A-Za-z0-9]+", name)
+    styled = all(t.isupper() or t.isdigit() for t in toks)
+    return [t for t in toks
+            if re.search(r"[a-z][A-Z]", t)
+            or (re.search(r"[A-Za-z]", t) and re.search(r"\d", t))
+            or (t.isupper() and len(t) >= 5 and not styled)]
+
+
 def _as_list(value) -> list:
     if isinstance(value, list):
         return value
@@ -207,10 +224,20 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     entries a probe item's title or link points at: a CVE id, a whole
     registry name or alias of an entry's entity key, or a distinctive single
     word of one (v4.69). A single word counts only when few registry records
-    carry it (a product family, never a vendor every record names) and the
-    entry store writes it capitalized nearly every time, so a product name
-    (TeamCity, PingIDM, Acronis) counts and a word that merely sits in an
-    alias ("government", "fuite") does not. A pointer for the agent, never a
+    carry it (a product family, never a vendor every record names), the
+    entry store writes it capitalized nearly every time and in few entries
+    (about one in a hundred), so a product name (TeamCity, PingIDM, Acronis)
+    counts and a word that merely sits in an alias ("government", "fuite")
+    or names a platform (Kubernetes, macOS) does not. Product, tool and
+    malware names lend any such word. Actor, campaign, incident, report,
+    trend and policy names are descriptive ("attack on French supermarkets",
+    "BRONZE SANDCASTLE"), so they lend only a coined token (pCloud,
+    CyberAv3ngers) that no product, tool or malware name carries, and
+    otherwise count only as whole names. A product, tool, malware or actor
+    term points at an entry only when that entry's title or headline names
+    it, so an entry that lists Red Hat Enterprise Linux among the affected
+    platforms is not the story of every RHEL advisory (v4.71). A pointer for
+    the agent, never a
     verdict: a covered story can carry a development the entry lacks. On the
     2026-12-06 fire S3 spent most of its calls proving that seven of eight
     lab notes and six news items were covered stories."""
@@ -224,42 +251,67 @@ def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = Non
     registry = cm.load_registry() if registry is None else registry
     labels: dict[str, set] = {}
     word_records: dict[str, int] = {}
+    singles: dict[str, set] = {}
+    product_words: set = set()
     for key, ent in registry.items():
         if not isinstance(ent, dict) or ent.get("merged_into"):
             continue
-        names = {_norm(x) for x in [ent.get("name")] + list(ent.get("aliases") or []) if isinstance(x, str)}
+        raw = [x for x in [ent.get("name")] + list(ent.get("aliases") or []) if isinstance(x, str)]
+        names = {_norm(x) for x in raw}
         names.discard("")
         labels[key] = names
         for w in {w for n in names for w in n.split()}:
             word_records[w] = word_records.get(w, 0) + 1
+        if key.split(":", 1)[0] in _BRAND_KINDS:
+            singles[key] = {w for n in names for w in n.split()}
+            product_words |= singles[key]
+        else:
+            singles[key] = {t.lower() for x in raw for t in _coined(x)}
+    singles = {k: v - product_words if k.split(":", 1)[0] not in _BRAND_KINDS else v
+               for k, v in singles.items()}
     cap: dict[str, int] = {}
     low: dict[str, int] = {}
+    docs: dict[str, int] = {}
+    n_entries = 0
     for path in (root / "entries").glob("*/*.md"):
+        n_entries += 1
         text = path.read_text(encoding="utf-8", errors="replace")
         head, sep, body = text.partition("\n---")
         text = _BODY_NOISE_RE.sub(" ", body if sep else text)
+        here = set()
         for m in _NAME_WORD_RE.finditer(text):
             w = m.group(1)
             bucket = cap if any(ch.isupper() for ch in w) else low
             bucket[w.lower()] = bucket.get(w.lower(), 0) + 1
+            here.add(w.lower())
+        for w in here:
+            docs[w] = docs.get(w, 0) + 1
+    max_docs = max(8, n_entries // 100)
 
     def name_like(w: str) -> bool:
         c, lo = cap.get(w, 0), low.get(w, 0)
-        return c >= 2 and lo <= 0.1 * (c + lo) and w not in _MONTHS_DAYS
+        return (c >= 2 and lo <= 0.1 * (c + lo) and docs.get(w, 0) <= max_docs
+                and w not in _MONTHS_DAYS)
 
     cves: dict[str, set] = {}
     terms: dict[str, set] = {}
     for r in coverage.get("records") or []:
         for c in _as_list(r.get("cves")):
             cves.setdefault(c.upper(), set()).add(r["id"])
+        ident = f" {_norm(str(r.get('title') or '') + ' ' + str(r.get('headline') or ''))} "
         for key in _as_list(r.get("entities")):
+            story = key.split(":", 1)[0] not in _BRAND_KINDS | {"actor"}
             for name in labels.get(key, ()):
                 words = name.split()
+                found = []
                 if len(name) >= 5 and (len(words) >= 3 or any(word_records.get(w, 0) < 3 for w in words)):
-                    terms.setdefault(name, set()).add(r["id"])
-                for w in words:
-                    if len(w) >= 5 and not w.isdigit() and word_records.get(w, 0) <= 6 and name_like(w):
-                        terms.setdefault(w, set()).add(r["id"])
+                    found.append(name)
+                found += [w for w in words
+                          if w in singles.get(key, ()) and len(w) >= 5 and not w.isdigit()
+                          and word_records.get(w, 0) <= 6 and name_like(w)]
+                for term in found:
+                    if story or f" {term} " in ident:
+                        terms.setdefault(term, set()).add(r["id"])
 
     def match(title: str, link: str = "") -> list[tuple[str, str]]:
         out: list[tuple[str, str]] = []

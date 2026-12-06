@@ -4,6 +4,30 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.71 — 2026-12-06 (covered-story marks without ordinary words, composition check without kill-chain prose, probe timeouts fall back)
+
+### Why
+
+A cold review of the 4.68 to 4.70 diff found three defects, each confirmed by replay.
+
+The 4.69 covered-story marks let ordinary words through when they sat in a descriptive registry name. The Danfoss incident's alias "attaque des frigos Intermarché Super U Leclerc" lent "super", which the entry store writes capitalized, so four Super League and Super-G headlines and the FBI "Super Intelligence" alert pointed at the Danfoss entry on the 12-06 slices. The incident's own name lent "French" the same way, and other names lent "European", "African", "Basel" and "Bronze" (BRONZE SANDCASTLE). A product an entry merely lists among the affected platforms had the same effect: every Red Hat Enterprise Linux advisory pointed at the NFS2ROOT entry, every Synology and Zimbra advisory at the nginx entry. Over the unseen probe items of the eight intel fires of 2026-12-02 to 2026-12-06 (7,360 items), the name-based marks numbered 393, and many pointed at an entry that is not about the thing the title names. The 4.69 figure (8 of 192, 7 right) was measured on the rendered slices and missed these.
+
+The 4.68 composition check matched "the first action" in attacker prose: an entry of 2026-08-09 reads "The first action after tunnelling through the WAGO controller was to open the SCADA server's" and a takedown reads "a new action against the botnet". A new entry written that way would have carried a warning the fire must clear by rewriting correct prose. The 4.68 replay covered entries since November only.
+
+The 4.69 listing fallback did not fire when the probe subprocess itself ran past its 45-second budget, because that error reads "timeout after 45s", not "timed out".
+
+### What changed
+
+- `tools/coverage_lookup.py` `title_matcher()`: product, tool and malware names lend any distinctive word as before. Actor, campaign, incident, report, trend and policy names lend only a coined token (an inner capital as in pCloud, letters with digits as in CyberAv3ngers, capitals inside a name that is not all capitals) that no product, tool or malware name carries, and otherwise count as whole names only. A single word also needs the entry store to write it in at most about one entry in a hundred, which keeps platforms out (Kubernetes, macOS). A product, tool, malware or actor term points at an entry only when that entry's title or headline names it. Over the same 7,360 items the name-based marks drop from 393 to 207. The remaining ones name the entry's own product, vendor or story, and the one homonym left is Comet (Perplexity's browser against GL.iNet's Comet KVM). On the 12-06 items they drop from 11 to 4, all four right. Test: `test_title_matcher_keeps_descriptive_names_and_platforms_out`.
+- `tools/check_run.py` reader-text-internals: an ordinal action ("the first action", "a new action") counts as composition narration only beside an edit verb ("adds a second action") or followed by "now", "item" or "line", and "the shortened action" or "the replaced action" stays. Replayed over every entry in the store: no hit is threat prose.
+- `tools/plan_sweep.py` `listing_fallback`: a probe that runs out of its own time budget reads the listing page too.
+
+### What stays
+
+The marks stay pointers that never hide an item, and the slice header still tells the agent to triage a false match as new. The composition check still runs only on text the fire wrote. The fallback still reads the record's own listing page with the same prefix and keeps the first error when the listing fails too.
+
+---
+
 ## 4.70 — 2026-12-06 (a bound for a research lead that will not resolve)
 
 ### Why

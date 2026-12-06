@@ -568,6 +568,9 @@ def test_a_refused_sitemap_is_read_through_the_listing_page():
         got_argv, got = ps.listing_fallback(rec, argv, first, NOW - timedelta(hours=24))
         assert got_argv[1] == rec["url"] and "--prefix" in got_argv, got_argv
         assert got["items"] and "sitemap refused (upstream HTTP 403)" in got["fallback"], got
+        # a sitemap that hangs past the probe budget falls back too (v4.71)
+        hung = ps.listing_fallback(rec, argv, {"error": "timeout after 45s"}, NOW - timedelta(hours=24))
+        assert hung[0][1] == rec["url"] and "timeout after 45s" in hung[1]["fallback"], hung
         # a non-refusal error, or a record without a listing of its own, stays as it was
         same = ps.listing_fallback(rec, argv, {"error": "parse error"}, NOW)
         assert same == (argv, {"error": "parse error"}), same

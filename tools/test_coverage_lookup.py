@@ -135,8 +135,10 @@ def test_title_matcher_names_covered_stories_without_generic_words():
         (root / "entries" / "2026-12-05" / "a.md").write_text(body, encoding="utf-8")
         cov = {"records": [
             {"id": "2026-12-05/pingidm-kev", "cves": ["CVE-2026-80325"],
+             "title": "Ping Identity PingIDM flaws exploited",
              "entities": ["product:ping-identity-pingidm", "incident:city-portal-outage"]},
             {"id": "2026-12-02/teamcity-bypass", "cves": "['CVE-2026-136858']",
+             "headline": "TeamCity build-agent takeover",
              "entities": "['product:jetbrains-teamcity']"}]}
         reg = {"product:ping-identity-pingidm": {"name": "Ping Identity PingIDM"},
                "incident:city-portal-outage": {"name": "City government portal outage"},
@@ -150,6 +152,39 @@ def test_title_matcher_names_covered_stories_without_generic_words():
         # "government" sits in an alias but the store writes it lowercase: no hint
         assert m("Attacks against government networks") == []
         assert cl.title_matcher("no-such-run", root)("PingIDM") == []
+
+
+def test_title_matcher_keeps_descriptive_names_and_platforms_out():
+    """v4.71: an incident alias lends no ordinary word ("Super" of "Super U"
+    marked every Super League headline), a platform an entry merely lists
+    (Red Hat Enterprise Linux) points at no entry whose title or headline
+    lacks it, and a coined victim name (pCloud) still counts."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries" / "2026-12-05").mkdir(parents=True)
+        body = ("---\nid: x\n---\nShoppers at Super U and Leclerc stores. The French chains "
+                "said French stores reopened. Users of pCloud Pass and the pCloud vaults. "
+                "Builds of Red Hat Enterprise Linux are fixed. The Ruthenium kernel too.\n")
+        (root / "entries" / "2026-12-05" / "a.md").write_text(body, encoding="utf-8")
+        cov = {"records": [
+            {"id": "2026-10-13/fridge-attack", "title": "Refrigeration controllers attacked",
+             "entities": ["incident:fridge-attack"]},
+            {"id": "2026-12-02/pcloud", "title": "pCloud Pass intrusion",
+             "entities": ["incident:pcloud-intrusion"]},
+            {"id": "2026-11-27/nfs2root", "title": "NFS2ROOT: Linux nfsd heap overflow",
+             "headline": "fixed in RHEL 9", "entities": ["product:red-hat-enterprise-linux"]}]}
+        reg = {"incident:fridge-attack": {"name": "Refrigeration attack on French stores (2026)",
+                                          "aliases": ["attaque des frigos Super U Leclerc"]},
+               "incident:pcloud-intrusion": {"name": "pCloud Pass intrusion (November 2026)"},
+               "product:red-hat-enterprise-linux": {"name": "Red Hat Enterprise Linux"}}
+        m = cl.title_matcher("2026-12-06T0355Z-intel", root, coverage=cov, registry=reg)
+        assert m("Super League: YB wins again") == []
+        assert m("French group buys a Dutch firm") == []
+        assert m("attaque des frigos Super U Leclerc : enquete") == [
+            ("attaque des frigos super u leclerc", "2026-10-13/fridge-attack")]
+        assert m("pCloud confirms vault access") == [("pcloud", "2026-12-02/pcloud")]
+        assert m("Red Hat Enterprise Linux (libfontenc): Schwachstelle") == []
 
 
 def test_research_drops_keep_the_subject_and_check_prints_the_reason():

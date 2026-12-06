@@ -314,7 +314,7 @@ def probe_feed(feed_url: str | list, timeout: int = 45) -> dict:
 _WP_FEED_RE = re.compile(r"/feed/?(?:\?|$)")
 
 
-_REFUSED_RE = re.compile(r"HTTP 403|HTTP 429|refus|reset by peer|timed out")
+_REFUSED_RE = re.compile(r"HTTP 403|HTTP 429|refus|reset by peer|timed out|timeout after")
 
 
 def listing_fallback(s: dict, argv: list, res: dict, since: datetime) -> tuple[list, dict]:
