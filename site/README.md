@@ -146,7 +146,7 @@ _site/
 ├── ops/index.html                        # operations dashboard, built from runs/** frontmatter
 │                                         #   (+ § Cost: measured usage per fire from retros/** facts.usage)
 ├── feeds/index.html                      # feed discovery
-├── feed.xml                              # one item per day page (last 30)
+├── feed.xml                              # one item per completed day page (last 14)
 ├── feed-items.xml                        # one item per ENTRY (pubDate = discovered_at) + one item per
 │                                         #   changelog record (guid <url>#update-<at>, pubDate = at) (last 50);
 │                                         #   an entry item's content adds its Exposure/Detection/Triage/takeaway lines

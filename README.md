@@ -21,11 +21,11 @@ The site deploys automatically on every push to `main` that touches the content 
 
 ## RSS feeds
 
-[`/feeds/`](https://ctipilot.ch/feeds/) is the single discovery page; every page advertises the two main feeds via `<link rel="alternate" type="application/rss+xml">` autodiscovery.
+[`/feeds/`](https://ctipilot.ch/feeds/) is the single discovery page for the RSS feeds and every machine-readable endpoint a SOC integrates (`data/alerts.json`, `data/actions.json`, `data/hunts.json`, `data/cves.csv`, the STIX 2.1 bundle, the MISP feed under `/misp/`, `llms.txt`). Every page advertises the two main feeds via `<link rel="alternate" type="application/rss+xml">` autodiscovery.
 
 | URL | Contents | Truncation |
 |-----|----------|------------|
-| [`/feed.xml`](https://ctipilot.ch/feed.xml) | One item per day page | last 30 |
+| [`/feed.xml`](https://ctipilot.ch/feed.xml) | One item per completed day page | last 14 |
 | [`/feed-items.xml`](https://ctipilot.ch/feed-items.xml) | One item per published entry **plus one item per update / correction** | last 50 |
 | [`/feed-public-sector.xml`](https://ctipilot.ch/feed-public-sector.xml) | Per-entry slice — sector: public-sector | last 50 |
 | [`/feed-signal.xml`](https://ctipilot.ch/feed-signal.xml) | Act-now slice: critical or high entries and entries with an exploited or KEV-listed CVE, with their updates | last 50 |
