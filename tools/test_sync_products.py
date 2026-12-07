@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Stdlib-only offline self-test for `tools/sync_products.py`.
+
+    python3 tools/test_sync_products.py
+
+Works on an in-memory registry and synthetic entries (no file under
+entities/ is read or written): an existing product keeps every curated
+field, a seed spelling and a registered alias resolve to their record, a
+vendor-only string is never an entity, and the block splices in place while
+the rest of the registry stays byte-identical.
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("sync_products_under_test", _HERE / "sync_products.py")
+sp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sp)
+cm = sp.content_model
+
+REGISTRY_HEAD = ('schema: 1\nentities:\n  - key: "actor:x"\n    type: actor\n    name: "X"\n'
+                 '    aliases: []\n    nexus: null\n    summary: "An actor."\n    first_seen: 2026-07-08\n')
+REGISTRY = {
+    "actor:x": {"key": "actor:x", "type": "actor", "name": "X"},
+    "product:acme-widget": {
+        "key": "product:acme-widget", "type": "product", "name": "Acme Widget",
+        "aliases": ["Acme Widget Pro"], "summary": "Curated summary.", "first_seen": "2026-08-01",
+        "relations": [{"to": "actor:x", "type": "related-to", "source": "2026-08-01/a",
+                       "note": "kept"}],
+    },
+}
+ENTRIES = [
+    {"id": "2026-11-01/a", "date": "2026-11-01",
+     "affected_products": ["Acme Widget Pro", "Acme  Widget 3.2", "Microsoft Exchange Server 2019"]},
+    {"id": "2026-07-15/b", "date": "2026-07-15", "affected_products": ["Acme Widget 3.2", "Microsoft"]},
+]
+
+
+def _build():
+    return sp.build_records(ENTRIES, REGISTRY)
+
+
+def test_curated_fields_survive_and_aliases_only_grow():
+    recs, resolved = _build()
+    acme = {r["key"]: r for r in recs}["product:acme-widget"]
+    assert acme["summary"] == "Curated summary." and acme["name"] == "Acme Widget"
+    assert acme["relations"] == REGISTRY["product:acme-widget"]["relations"]
+    assert acme["aliases"] == ["Acme Widget 3.2", "Acme Widget Pro"], acme["aliases"]
+    assert acme["first_seen"] == "2026-07-15", "the earliest entry date wins"
+    assert resolved["Acme Widget Pro"] == resolved["Acme Widget 3.2"] == "product:acme-widget"
+
+
+def test_seed_spelling_resolves_to_its_canonical_record():
+    recs, resolved = _build()
+    key = resolved["Microsoft Exchange Server 2019"]
+    assert key == "product:microsoft-exchange-server", key
+    ex = {r["key"]: r for r in recs}[key]
+    assert ex["name"] == "Microsoft Exchange Server"
+    assert "Exchange Server" in ex["aliases"], "unseen seed aliases are carried too"
+
+
+def test_vendor_only_string_is_never_an_entity():
+    recs, resolved = _build()
+    assert resolved["Microsoft"] == ""
+    assert not any(r["name"] == "Microsoft" for r in recs)
+
+
+def test_splice_replaces_the_block_and_keeps_the_rest():
+    recs, _ = _build()
+    block = sp.render_block(recs)
+    first = sp.splice(REGISTRY_HEAD, block)
+    assert first.startswith(REGISTRY_HEAD) and first.endswith(sp.BLOCK_END)
+    again = sp.splice(first + "  # trailing comment\n", block)
+    assert again == first + "  # trailing comment\n", "a second splice is a no-op"
+    doc = cm.parse_yaml_subset(first)
+    keys = [e["key"] for e in doc["entities"]]
+    assert keys[0] == "actor:x" and "product:acme-widget" in keys and "product:microsoft-exchange-server" in keys
+    acme = [e for e in doc["entities"] if e["key"] == "product:acme-widget"][0]
+    assert acme["summary"] == "Curated summary." and acme["relations"][0]["note"] == "kept"
+
+
+def test_a_block_without_its_end_marker_stops():
+    try:
+        sp.splice(REGISTRY_HEAD + sp.BLOCK_START + "  - key: x\n", "")
+    except SystemExit as exc:
+        assert "end marker" in str(exc)
+    else:
+        raise AssertionError("a truncated block must stop the tool")
+
+
+def main() -> int:
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    failed = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok   {t.__name__}")
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            print(f"  FAIL {t.__name__}: {exc!r}")
+    print(f"{len(tests) - failed}/{len(tests)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
