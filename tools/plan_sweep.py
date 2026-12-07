@@ -1220,6 +1220,7 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
     errors: dict = {}
     seen: set = set()
     old = 0
+    batches = []
     for lang, query in queries.items():
         try:
             out = search(query, langs=lang, days=days, count=PRESS_FETCH, country=country, run_id=run_id,
@@ -1228,6 +1229,25 @@ def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | 
             errors[lang] = f"{type(exc).__name__}: {exc}"[:160]
             continue
         hidden += int(out.get("hidden_seen") or 0)
+        batches.append((lang, out))
+        terms = [t.strip() for t in query.split(" OR ") if t.strip()]
+        # what Google returned, the articles an earlier fire listed included
+        got = len(out.get("items") or []) + int(out.get("hidden_seen") or 0)
+        if days > 1 and got >= PRESS_FETCH - 1 and len(terms) > 1:
+            # v4.98: Google News answers an OR query with its hundred most
+            # relevant articles, not the newest, so a week's sweep is cut
+            # across every day. The 2026-12-07 German query returned 99 of 100
+            # for seven days; its seven terms asked one by one returned 29
+            # Swiss articles against 22, among them the Bernexpo and Maerki
+            # Baumann breaches. A saturated multi-day query is asked term by
+            # term as well (a day's window stays well under the cap).
+            for term in terms:
+                try:
+                    batches.append((lang, search(term, langs=lang, days=days, count=PRESS_FETCH,
+                                                 country=country, run_id=run_id, **memory)))
+                except Exception as exc:  # noqa: BLE001
+                    errors[f"{lang} {term}"] = f"{type(exc).__name__}: {exc}"[:160]
+    for lang, out in batches:
         errors.update(out.get("errors") or {})
         for it in out.get("items") or []:
             try:

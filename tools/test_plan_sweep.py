@@ -701,6 +701,48 @@ def test_press_sweep_fetches_deep_enough_to_keep_the_home_press():
     assert len(doc["items"]) == ps.PRESS_MAX_ITEMS
 
 
+def test_a_saturated_week_long_press_query_is_asked_term_by_term():
+    # v4.98: the 2026-12-07 seven-day German query returned 99 of Google's 100
+    # most relevant articles; asked term by term it gave 29 Swiss articles
+    # against 22. A day's query stays one call.
+    now = datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc)
+    asked = []
+
+    def search(query, langs, days, count, country, run_id, **kw):
+        asked.append((langs, query))
+        if " OR " in query:
+            rows = [(f"Foreign story {langs} {n}", "https://www.example.de") for n in range(100)]
+        elif query in ("Datenleck", "fuite de données"):
+            rows = [(f"Datenleck bei Bernexpo {langs}", "https://www.nau.ch")]
+        else:
+            rows = []
+        return {"items": [{"title": t, "publisher": "P", "publisher_site": site, "lang": langs,
+                           "published": "Fri, 04 Dec 2026 10:00:00 GMT"} for t, site in rows], "hidden_seen": 0}
+
+    doc = ps.press_sweep("2026-12-07T1400Z-audit", now, 170, region="switzerland", search=search,
+                         resolve=lambda items, budget: None)
+    de_terms = [q for lang, q in asked if lang == "de" and " OR " not in q]
+    assert de_terms == ["Cyberangriff", "Hackerangriff", "Cyberattacke", "Ransomware", "Datenleck",
+                        "Datendiebstahl", "DDoS"], de_terms
+    assert doc["items"][0]["title"].startswith("Datenleck bei Bernexpo"), doc["items"][:2]
+    asked.clear()
+    ps.press_sweep("2026-12-07T0400Z-intel", now, 24, region="switzerland", search=search,
+                   resolve=lambda items, budget: None)
+    assert all(" OR " in q for _, q in asked) and len(asked) == 3, asked
+
+    # an audit's memory hides what the intel fires listed: Google's answer was
+    # still saturated
+    def hiding(query, langs, days, count, country, run_id, **kw):
+        out = search(query, langs, days, count, country, run_id)
+        if " OR " in query:
+            out = {"items": out["items"][:30], "hidden_seen": 70}
+        return out
+    asked.clear()
+    ps.press_sweep("2026-12-07T1400Z-audit", now, 170, region="switzerland", search=hiding,
+                   resolve=lambda items, budget: None)
+    assert len(asked) > 3, asked
+
+
 def test_press_sweep_puts_foreign_headlines_without_a_security_word_last():
     # 2026-12-06: the query matches article text, so a stock analysis whose body
     # mentions an attack carries no security word in its title. Among the

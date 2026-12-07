@@ -522,7 +522,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   the home country's press sweep (one OR-joined incident query per
   language on its Google News edition, the window only, home outlets
   first, `PRESS_SWEEP` keyed by the profile's `home_region`) and closes
-  `slice.S4.md` with it, `slice.S2.md` pointing there. A general-press
+  `slice.S4.md` with it, `slice.S2.md` pointing there. Since v4.98 a
+  query over more than a day that comes back at Google's cap of a hundred
+  is asked term by term as well, because the cap keeps the most relevant
+  articles of the whole span, not the newest. A general-press
   feed with 15 or more unseen headlines and no security word is quiet, and
   one with few shows its security headlines and three others. Since
   2026-12-06 that trim also applies to a `general-news` press feed under

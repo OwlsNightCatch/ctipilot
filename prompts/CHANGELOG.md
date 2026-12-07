@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.98 — 2026-12-07 (a saturated week-long press query is asked term by term)
+
+### Why
+
+The planner's home-country press sweep asks Google News one OR-joined incident query per language. Google answers with its hundred most relevant articles for the span, not the newest. A day's window stays well under that cap, but the audit's seven-day window does not: on 2026-12-07 the German query returned 99 articles for seven days. Its seven terms asked one by one returned 29 Swiss articles against 22, among them the Bernexpo credential theft (30,000 customers) and the attack claim on the Maerki Baumann bank. A live dry run of an audit's sweep listed 21 Swiss headlines instead of 9 in seven seconds, the Bernexpo report among them, which no intel fire of the week had listed.
+
+Testing also showed that a broader early-signal query (IT outages, phishing, security gaps) adds almost nothing Swiss in a day's window (0, 0 and 1 article over two days in French, Italian and German), so the query terms stay as they are.
+
+### What changed
+
+- `tools/plan_sweep.py` `press_sweep`: a query over more than one day that returns at least 99 articles, counting those an earlier fire listed, is asked once per OR term as well, and the answers merge into the same deduplicated list, home outlets first. A day's sweep stays one call per language. Test in `test_plan_sweep.py`.
+- `docs/architecture.md`: the press sweep note.
+
+### What stays
+
+The queries, the 45-line cap, the home-first order, the memory of what earlier fires listed and the intel fire's one call per language.
+
 ## 4.97 — 2026-12-07 (cves[] rows point at their CVE and their fixed version)
 
 ### Why
