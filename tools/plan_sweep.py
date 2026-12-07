@@ -60,6 +60,7 @@ import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -824,6 +825,14 @@ _PRESS_TITLE_RE = re.compile(
 # feeds whose every item is security material by construction (advisories,
 # CERT notices, research): a headline vocabulary would only reorder them
 _ALL_SECURITY_CATEGORIES = {"vulns", "vendor-psirt", "research", "active-breaking", "discovery"}
+
+
+def _release_tag(month: str) -> str:
+    """`2026-12` as Microsoft's release tag `2026-Dec`, or the placeholder."""
+    try:
+        return datetime.strptime(month, "%Y-%m").strftime("%Y-%b")
+    except ValueError:
+        return "<YYYY-Mon>"
 
 
 def security_first(row: dict, shown: int | None = None, categories=(), general_news: bool = False) -> dict:
@@ -1633,7 +1642,15 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                                + (f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else "")
                                + (" [listed before: its lastmod moved, not a new post]"
                                   if i.get("relisted") else ""))
-                if len(items) > shown:
+                if len(items) > shown and str(pr.get("feed") or "").startswith("msrc"):
+                    # v4.115: a Patch Tuesday lists about 1,100 rows, ranked with the
+                    # bar first, and `msrc triage` prints the whole bar in one call
+                    months = Counter(str(i.get("published") or "")[:7] for i in items)
+                    tag = _release_tag(months.most_common(1)[0][0])
+                    out.append(f"  - … {len(items) - shown} more in the probe, ranked below these: `python3 tools/fetch_source.py "
+                               f"--run <run-id> msrc triage {tag}` prints the release's every row at the bar "
+                               "in one call (never `--items` for a release day)")
+                elif len(items) > shown:
                     out.append(f"  - … {len(items) - shown} more: `python3 tools/plan_sweep.py "
                                f"<run-id> --items {r['id']}`")
             else:

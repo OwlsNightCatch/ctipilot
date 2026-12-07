@@ -4850,7 +4850,7 @@ def msrc_recent(top: int = 20) -> dict[str, Any]:
     return {"source": "msrc-recent", "count": len(items), "items": items}
 
 
-def msrc_feed(rows: list[dict], limit: int | None = None) -> dict:
+def msrc_feed(rows: list[dict], limit: int | None = None, complete_since: str | None = None) -> dict:
     """Microsoft's own CVEs, new or revised, in `feed`'s JSON shape, which the
     planner's probe reads (v4.64). `rows` are SUG vulnerability records
     (`msrc_own_changes`). A revision Microsoft calls "an informational change
@@ -4861,7 +4861,9 @@ def msrc_feed(rows: list[dict], limit: int | None = None) -> dict:
     Rows go in `msrc_rank` order, each rank newest revision first, and `limit`
     cuts after the ranking (v4.115): a Patch Tuesday lists about 1,100 rows at
     one release time, and the slice shows a record's first twelve, so the
-    exploited, disclosed and pre-auth network rows come first."""
+    exploited, disclosed and pre-auth network rows come first. `complete_since`
+    is the start of the span the rows cover whole, which tells the planner the
+    feed is not short when its oldest kept row is later."""
     items = []
     for x in sorted(rows, key=msrc_rank):
         cve = str(x.get("cveNumber") or "")
@@ -4885,10 +4887,20 @@ def msrc_feed(rows: list[dict], limit: int | None = None) -> dict:
                                + (f" (revised: {note[:160]})" if revised else ""),
                       "link": MSRC_CVE_PAGE + cve,
                       "published": str(x.get("latestRevisionDate") or x.get("releaseDate") or "")})
-    return {"source": "msrc-recent", "items": items[:limit] if limit else items}
+    out = {"source": "msrc-recent", "items": items[:limit] if limit else items}
+    if complete_since:
+        out["complete_since"] = complete_since
+    return out
 
 
-def msrc_own_changes(days: int = 7) -> list[dict]:
+MSRC_FEED_DAYS = 7
+
+
+def _msrc_since(days: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def msrc_own_changes(days: int = MSRC_FEED_DAYS, since: str | None = None) -> list[dict]:
     """Microsoft's own CVEs released or revised in the last `days`, newest
     revision first. The guide also lists every Linux kernel CVE Azure Linux
     ships and every Chromium CVE Edge takes (its 200 newest on 2026-12-03
@@ -4897,7 +4909,7 @@ def msrc_own_changes(days: int = 7) -> list[dict]:
     Vulnerability", or the exploited flag) the second. Every matching row is
     read (v4.115: the 200 newest of a Patch Tuesday's 1,092 could miss its
     zero-day), and `msrc_feed` ranks them."""
-    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since = since or _msrc_since(days)
     rows = _msrc_rows(f"latestRevisionDate gt {since} and {MSRC_OWN}")
     return sorted(rows, key=lambda x: _msrc_when(x, "latestRevisionDate"), reverse=True)
 
@@ -6702,8 +6714,12 @@ def main(argv: list[str]) -> int:
                 json.dump(msrc_release(args.release, args.count), sys.stdout, indent=2)
             elif args.msrc_cmd == "recent":
                 # the feed: Microsoft's own CVEs released or revised in seven days
-                json.dump(msrc_feed(msrc_own_changes(7), max(args.count, 200)) if args.feed
-                          else msrc_recent(args.count), sys.stdout, indent=2)
+                if args.feed:
+                    since = _msrc_since(MSRC_FEED_DAYS)
+                    json.dump(msrc_feed(msrc_own_changes(since=since), max(args.count, 200), complete_since=since),
+                              sys.stdout, indent=2)
+                else:
+                    json.dump(msrc_recent(args.count), sys.stdout, indent=2)
             elif args.msrc_cmd == "triage":
                 sys.stdout.write(msrc_triage(args.release, args.since))
                 return 0

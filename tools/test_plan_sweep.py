@@ -144,6 +144,23 @@ def test_items_an_earlier_fire_triaged_are_remembered():
         _sh.rmtree(root)
 
 
+def test_a_release_day_points_msrc_at_its_triage():
+    # v4.115: a Patch Tuesday's rows go past the twelve the slice shows
+    feed = _feed(*[(f"CVE-2026-{n} Windows X Vulnerability", f"https://msrc.microsoft.com/update-guide/"
+                    f"vulnerability/CVE-2026-{n}", "2026-12-01T16:00:00Z") for n in range(20)])
+    assert ps.assess({}, 24, NOW, {}, feed).get("reaches_back_to") == "2026-12-01T16:00Z"
+    # the recipe read its whole seven days: not a short feed
+    r = {**ps.assess({}, 24, NOW, {}, {**feed, "complete_since": "2026-11-25T04:00:00Z"}), "feed": "msrc recent 60"}
+    assert "reaches_back_to" not in r, r
+    text = ps.render_slice("S1", [{"id": "msrc-update-guide", "probe": r}], 24)
+    assert "8 more in the probe, ranked below these: `python3 tools/fetch_source.py --run <run-id> msrc triage 2026-Dec`" \
+        in text, text
+    assert "--items msrc-update-guide`" not in text, text
+    other = ps.render_slice("S1", [{"id": "r1", "probe": {**r, "feed": "https://x.example/rss"}}], 24)
+    assert "8 more: `python3 tools/plan_sweep.py <run-id> --items r1`" in other, other
+    assert ps._release_tag("2026-12") == "2026-Dec" and ps._release_tag("") == "<YYYY-Mon>"
+
+
 def test_each_slice_opens_with_its_own_mission():
     for d, words in (("S1", "in-the-wild exploitation"), ("S2", "home-region"),
                      ("S3", "primary technical research"), ("S4", "disclosed incidents")):

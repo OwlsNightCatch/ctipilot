@@ -64,6 +64,8 @@ def test_feed_ranks_flags_and_limits():
     assert "[publicly disclosed]" in titles[1] and "[pre-auth network]" in titles[2], titles
     assert "[exploitation more likely]" in titles[3], titles
     assert len(fs.msrc_feed(ROWS)["items"]) == len(ROWS)
+    assert "complete_since" not in feed
+    assert fs.msrc_feed(ROWS, complete_since="2026-12-01T04:00:00Z")["complete_since"] == "2026-12-01T04:00:00Z"
 
 
 def test_feed_publication_on_a_later_utc_day_is_not_a_revision():
