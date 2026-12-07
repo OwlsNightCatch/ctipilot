@@ -508,7 +508,8 @@ every edit is recorded in the run record's `sources_changed[]`.
   the last seven days (`msrc recent --feed`, every row of the window since
   v4.115, exploited, publicly disclosed and pre-auth network rows at CVSS
   9.0+ first, so a Patch Tuesday's zero-day tops the twelve rows the slice
-  shows, and `msrc triage <YYYY-Mon>` prints a release's bar in one call),
+  shows, and `msrc triage <YYYY-Mon>` prints a release's bar in one call,
+  suite [`tools/test_fetch_source_msrc.py`](../tools/test_fetch_source_msrc.py)),
   8-K filings that report Item 1.05
   (`sec-edgar 8k --feed`) and the deployment country's ransomware.live
   claims (`ransomware-live claims --country CH --feed`), so CERT-EU and
