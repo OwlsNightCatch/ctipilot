@@ -587,7 +587,8 @@ every edit is recorded in the run record's `sources_changed[]`.
 - [`tools/claim_ledger.py`](../tools/claim_ledger.py) — Phase 5.7 helper:
   writes the exact claim scope each verifier pass answers for
   (`first` and `confirmation`: every claim; `post-fix`: changed claims,
-  remediated surfaces, earlier defect classes and a seeded quarter;
+  remediated surfaces, the previous pass's defect classes (v4.113) and a
+  seeded quarter;
   `fix-check`, v4.60, after a low-residual early exit: the changed claims
   and the entry fields that restate them; since v4.39 every pass reads the
   fire's cached bodies, and since v4.53 fetches fresh only for living

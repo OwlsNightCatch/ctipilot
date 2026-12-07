@@ -809,7 +809,7 @@ def _advisory(block: str, code: str) -> bool:
             or (summary.startswith("(pre-existing)") and code != "F4"))
 
 
-def _previous_defect_classes(work: Path, upto: int) -> list[str]:
+def _previous_defect_classes(work: Path, upto: int, *, last_only: bool = False) -> list[str]:
     """Classes an earlier iteration of this run found defective, from two
     places: the finding codes that name a class (F13 attribution, F14 count,
     F5 uncited, F18 actions), and an explicit `class:` key the main agent
@@ -818,9 +818,16 @@ def _previous_defect_classes(work: Path, upto: int) -> list[str]:
     cold. v4.31: only findings that count. An advisory finding (F11,
     `(low confidence)`, non-F4 `(pre-existing)`) and a remediation line the
     main agent declined add no class: on 2026-12-02 they turned eight classes
-    into a sweep of 73 of 81 claims."""
+    into a sweep of 73 of 81 claims.
+
+    last_only (v4.113, the post-fix sweep): the classes of iteration upto-1
+    alone. That pass already read every claim of the earlier classes cold
+    (its own sweep, or every claim on a first or confirmation pass), so a
+    class it found clean is not swept again. Cumulative classes swept 101 of
+    129 claims on the 2026-12-06 audit's third pass and 69 of 94 claims a
+    confirmation pass had just read clean on the 2026-12-04 fire's fifth."""
     classes: set[str] = set()
-    for n in range(1, upto):
+    for n in range(upto - 1 if last_only else 1, upto):
         for path in sorted(work.glob(f"verification.iter{n}*.findings.yaml")):
             text = path.read_text(encoding="utf-8")
             for block in _finding_records(text):
@@ -880,7 +887,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     """The exact claim set a verifier pass answers for, with tags, a fetch
     mode and pre-located passages. first / confirmation: every claim.
     post-fix: changed claims, the other claims of every entry a changed
-    claim sits in, every claim of a class an earlier pass found defective,
+    claim sits in, every claim of a class the previous pass found defective,
     and a seeded random share of the rest. fix-check (v4.60, after a rule-5
     early exit's remediation): the changed claims and the claims that restate
     them (the entry's title, headline, summary and immediate action) only,
@@ -896,8 +903,12 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     unknown = sorted(set(classes or []) - set(CLASS_NAMES))
     if unknown:
         raise SystemExit(f"claim_ledger: unknown class(es) {unknown}; use {', '.join(CLASS_NAMES)}")
+    # a post-fix pass sweeps what the previous pass found. The header of a
+    # first or confirmation pass (every claim in scope anyway) lists every
+    # class this fire found, for the strict reading (v4.113)
     defect_classes = [] if role == "fix-check" else sorted(
-        set(classes or []) | set(_previous_defect_classes(work, iteration)))
+        set(classes or []) | set(_previous_defect_classes(
+            work, iteration, last_only=role == "post-fix")))
     info = {"role": role, "changed": len(changed_ids), "defect_classes": defect_classes}
     if role in ("first", "confirmation") or iteration == 1:
         scope = list(claims)
@@ -1158,7 +1169,7 @@ def _pages_block(claims: list[dict], bodies: dict, reread: set[str] | None = Non
 
 PAGE_CHECKS = ("quote-literal", "citation-cve", "citation-tokens", "field-tokens", "source-date")
 ROLE_TEXT = {"first": "every claim in scope",
-             "post-fix": "the changed claims, the remediated entries, the earlier defect classes "
+             "post-fix": "the changed claims, the remediated entries, the defect classes the previous pass found "
                          "and a seeded sample (the scope file's `why` says which)",
              "confirmation": "every claim in scope, read cold",
              "fix-check": "only the claims the early-exit fixes changed and the sentences that "
@@ -1467,9 +1478,10 @@ def main(argv=None) -> int:
                          "changed / remediated-entry / class-sweep set (default 0.25)")
     ap.add_argument("--classes", default="",
                     help="post-fix: defect classes to sweep (comma list of "
-                         f"{', '.join(CLASS_NAMES)}); F13/F14/F5/F18 findings and the `class` "
-                         "column of work/<run-id>/remediation.iter<N>.txt add theirs "
-                         "automatically")
+                         f"{', '.join(CLASS_NAMES)}); the previous pass's F13/F14/F5/F18 findings "
+                         "and the `class` column of work/<run-id>/remediation.iter<N-1>.txt add "
+                         "theirs automatically (v4.113: a class an earlier sweep read clean is "
+                         "not swept again)")
     ap.add_argument("--coverage", type=int, metavar="N",
                     help="report how many in-scope claims the iteration-N verifier rows answered "
                          "(scope.iterN[.sK].yaml when written, else the full ledger)")

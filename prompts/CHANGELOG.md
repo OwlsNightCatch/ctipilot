@@ -4,6 +4,21 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.113 — 2026-12-07 (a post-fix pass sweeps the classes the previous pass found)
+
+### Why
+
+A post-fix verifier pass sweeps every claim of a defect class this fire found, and `tools/claim_ledger.py` gathered those classes from every earlier pass. The pass before had already read every claim of the older classes cold, through its own sweep or as a first or confirmation pass, so the sweep re-read claims an independent pass had just found clean. On the 2026-12-06 audit the third pass swept 101 of its 129 claims, 28 of them in classes the second pass had read clean. On the 2026-12-04 fire the fifth pass swept 69 of its 94 claims although the fourth, a confirmation pass, had read all of them and found no defect in any class. The 2026-12-02, 12-04 and 12-05 fires' third passes carried 5, 8 and 6 such claims. Across those five passes 116 claim readings found nothing new by construction, at roughly three to four cents a claim.
+
+### What changed
+
+- `tools/claim_ledger.py`: a post-fix pass takes its defect classes from the previous iteration's counted findings and remediation lines only, plus any `--classes` the main agent passes. A first or confirmation pass, which reads every claim anyway, still lists every class the fire found in its header, for the strict reading. A test covers both, and fails on the old code.
+- `prompts/cti-run.md` (the role table), `prompts/verification.md`, `prompts/quality-audit.md` (the audit's shard rule) and `.claude/agents/cti-verification.md` (the scope header and "Defect classes travel, findings do not") say which classes a pass sweeps. README, CLAUDE.md, `docs/routines.md` and `docs/architecture.md` follow.
+
+### What stays
+
+The first and confirmation scopes (every claim), the changed claims, the rest of each remediated surface with its restating fields, the seeded quarter of the rest, the fix-check scope, the cache and living-advisory rules and the two-consecutive-CLEAN publish gate are unchanged. A class the previous pass found defective is still swept whole, so a class that keeps failing is swept on every pass.
+
 ## 4.112 — 2026-12-07 (updates that change nothing, decision lines that miss the update, summaries that list absences)
 
 ### Why

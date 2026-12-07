@@ -368,6 +368,23 @@ def test_post_fix_scope_and_shards():
         assert "entries/U1.md" in brief and "entries/U2.md" not in brief, brief
         assert "entry_record.py review" not in brief and "Read no review file" in brief, brief
         assert "No whole-run checks" in brief and "checks 19 and 20)" not in brief, brief
+        # v4.113: iteration 3 sweeps the classes iteration 2 found, not iteration 1's
+        # (iteration 2 read every date and count claim cold and found them clean)
+        (work / "claims.iter2.yaml").write_text(cl._dump(new, {"run_id": run}), encoding="utf-8")
+        (work / "verification.iter2.findings.yaml").write_text(
+            "- code: F3\n  class: version\n  item: y\n", encoding="utf-8")
+        third = [dict(c) for c in new]
+        third[2] = _claim("f" * 10, "E2", "body", "E2 was seen on 2026-11-29.", [url])
+        s3, i3 = cl.build_scope([dict(c) for c in third], run_id=run, iteration=3,
+                                role="post-fix", work=work, sample=0.0, root=root)
+        w3 = {c["claim_id"]: c["why"] for c in s3}
+        assert i3["defect_classes"] == ["version"], i3
+        assert "d" * 10 not in w3, w3                    # count class read clean by iteration 2
+        assert w3["f" * 10] == "changed" and w3.get("e" * 10) == "class-sweep", w3
+        conf, ic = cl.build_scope([dict(c) for c in third], run_id=run, iteration=3,
+                                  role="confirmation", work=work, root=root)
+        assert ic["defect_classes"] == ["count", "date", "version"], ic   # header: every class
+        assert len(conf) == len(third)
         post = cl.brief_text(run, 2, "post-fix", "", None, [], upd, [], [])
         assert "entry_record.py review" in post and "checks 19 and 20" in post and "entries/U2.md" in post
         full, finfo = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
