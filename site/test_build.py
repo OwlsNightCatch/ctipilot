@@ -1567,6 +1567,13 @@ assert_eq(
     True,
 )
 assert_eq(
+    "a final NEEDS_FIXES below the cap is labelled residuals, at the cap cap-breach",
+    (">residuals<" in build._ops_final_needs_fixes_pill({"n": 3}),
+     ">cap-breach<" in build._ops_final_needs_fixes_pill({"n": 8}),
+     ">residuals<" in build._ops_final_needs_fixes_pill({"n": "?"})),
+    (True, True, True),
+)
+assert_eq(
     "cap-breach with residuals does not count (iters=5, resid=2)",
     _verification_clean_publish({"verification_iterations": 5, "verification_residual_count": 2}),
     False,

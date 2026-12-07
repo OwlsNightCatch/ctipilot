@@ -143,9 +143,9 @@ commit body. Never hand-edit the dataset and never hardcode tactic or
 technique tables anywhere — releases genuinely drift (v19 replaced Defense
 Evasion with Stealth + Defense Impairment). Revoked ids keep resolving
 via `revoked_by` forwarding, so updating the pin never breaks entries that
-cite an older release's ids; after an update, `tools/check_run.py` WARNs
-(`attack-mapping`) wherever a *new* entry still references a
-revoked/deprecated id.
+cite an older release's ids; after an update, `tools/check_run.py` FAILs (`attack-mapping`) a
+revoked/deprecated id on the run's own new and updated entries and WARNs
+on it store-wide (`--all`).
 
 ## Source-health snapshot
 
@@ -169,8 +169,8 @@ python3 tools/source_candidates.py --json         # machine-readable
 
 Live at [`/ops/`](https://ctipilot.ch/ops/). Built entirely from the frontmatter of the run records under `runs/**`, rendered server-side at build time. Surfaces:
 
-- **Recent runs** — one row per fire: kind (intel/audit), gap/window hours, `entries_published` (new entries) / `entries_updated` (existing entries the fire appended a changelog record to, listed in `updated_entry_ids`), deep-dive picks, sub-agent allocation per S1–S4 (+S5; audit passes and G1–G3 on audit fires), fetch failures, verification iterations + residuals, entries dropped by verification, prompt version executed.
-- **Stale active sources** — sources marked `active` in `sources/sources.json` whose `last_successful_fetch` is more than 7 days old. Useful for spotting a quietly broken source or a rotation bias.
+- **Recent runs** — one row per fire: kind (intel/audit), main model, prompt version, duration, `entries_published` (new entries) / `entries_updated` (existing entries the fire appended a changelog record to, listed in `updated_entry_ids`), sub-agent allocation per S1–S4 (audit passes on audit fires), fetch failures, `sources.json` edits, publish status and the verification verdict. The latest-run panel adds the entries dropped by verification and each iteration's findings.
+- **Stale sources** live on [`/sources/`](https://ctipilot.ch/sources/) (the "Stale only" filter), not on the Ops dashboard: active sources whose `last_successful_fetch` is more than 7 days old, beside each source's reliability, status and lifecycle counters.
 - **Source health** — the recipe-level probe snapshot from `state/source_health.json`, floating only the unsolved problems (`needs-bridge` / `needs-demote` / `needs-content-fix` / `stale-content`).
 - **Cost**: one row per fire with measured usage (the retrospective's `facts.usage`, from `tools/session_usage.py`): estimated USD, calls, cache reads, output and thinking, the main agent's peak context, the costliest sub-agent, and the verifier's passes after its first pass's truth and editorial findings, with the median of the last seven intel fires. A busy fire costs about three times a quiet one, and the difference follows the verifier passes (`docs/measurements/2026-12-06-cost-review.md`).
 
@@ -182,9 +182,9 @@ Operator-side signals to watch:
 | `entries_published` at zero across many consecutive intel runs | Legitimate on quiet intraday windows; suspicious over multiple days. Read the run-record bodies (verification notes) — they must say *why* windows were quiet (out-of-window drops, dedup, borderline drops). |
 | `verification_residual_count` non-zero on consecutive runs | Verifier is finding the same residual issue repeatedly. Check the run records' verification notes; if a check needs adjusting, edit the agent definition (`.claude/agents/cti-verification.md`) and bump the prompt version. |
 | `verification-confirmation` FAIL/WARN on `tools/check_run.py` | A v3.23+ run record's final verdict is CLEAN but the previous iteration was not also CLEAN (double-CLEAN gate). FAIL pre-commit when there was room to confirm; WARN when the record explains it (`verification.confirmation_waived`, a first CLEAN landing exactly at the iteration cap, or an audit's `verification.budget_cut`). A CLEAN `fix-check` pass after a NEEDS_FIXES (decision rule 5) passes. On v3.23–v4.0 records a same-model confirming pair also WARNs (the retired rotation era); from v4.1 the single `sonnet`-pinned definition runs every iteration and that shape is normal. Repeated waivers mean the loop is being short-circuited — investigate the run notes. |
-| `cap-breach` pill on the Ops dashboard | Verifier's final iteration returned `NEEDS_FIXES` — the run published at the safety-valve cap, not on a CLEAN verdict. Three or more cap-breaches in a 7-day window is the threshold to investigate prompt drift; the verifier is either finding real defects (signal: research sub-agent quality regression) or chasing fabricated ones (signal: verifier prompt regression). |
+| `residuals` or `cap-breach` pill on the Ops dashboard | The verifier's final iteration returned `NEEDS_FIXES`. `residuals` (below the cap) is normal: decision rule 5 publishes a low-residual loop after one fix-check with the residuals logged. `cap-breach` means the loop reached the 8-iteration cap and published fail-open. Any `cap-breach`, or the same residual class on several consecutive fires, is the signal to investigate: the verifier is either finding real defects (research or composition regression) or chasing fabricated ones (verifier prompt regression). |
 | Any WARN surviving past an audit | The zero-warning discipline (v3.28) holds `check_run.py --all` at **0 warn · 0 fail** after every audit: runs fix their own fixable warnings pre-commit; the audit fixes the rest at root cause or — settled history on run records only, which stay immutable — acknowledges them with a reason in `state/warning_acknowledgments.json` (reported separately as `N acknowledged`, counted as zero). A WARN that outlives an audit means the sweep was skipped; a growing ledger means history is being acknowledged instead of causes being fixed — review the ledger diff in the audit commits. |
-| Same source on the stale list for >14 days | The source is dead, blocked, or its canonical URL changed. Open it manually; if the publisher restructured, update `url` in `sources/sources.json` and let the agent recover; if the publisher is gone, demote it. |
+| Same source under the `/sources/` "Stale only" filter for >14 days | The source is dead, blocked, or its canonical URL changed. Open it manually; if the publisher restructured, update `url` in `sources/sources.json` and let the agent recover; if the publisher is gone, demote it. |
 | `fetch_failures` spike on one sub-agent | Either a publisher block (frequent on CISA / NCSC.ch — KEV, CSAF and the NCSC.ch hub are routed via [`tools/fetch_source.py`](../tools/fetch_source.py), and other cisa.gov pages via `WebFetch` since v4.18) or a transient network event. If it persists across runs for the same host, add the host to the bridge fetcher. |
 | Prompt version not bumped after a prompt edit | `tools/check_run.py` cross-checks the run record's `prompt_version` against `prompts/CHANGELOG.md`; this should never happen in production. If it does, the prompt-versioning rule (CLAUDE.md) was skipped — restore the bump. |
 
@@ -196,7 +196,7 @@ The research sub-agents the runs spawn (S1–S4 + conditional S5 on intel runs, 
 
 | Role | Toolset |
 |---|---|
-| `cti-verification` | **Read-only**: `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch`, plus `Bash` for env-var self-identification and the read-only `tools/fetch_source.py` bridge. Never `Write`/`Edit` — the verifier reports; the main agent owns all edits. |
+| `cti-verification` | `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch` and `Bash`, no `Write`/`Edit`. `Bash` runs the `tools/fetch_source.py` bridge, writes the pass's own verdict files under `work/<run-id>/` (claims, findings, notes, a progress line) and runs `tools/verify_close.py`, which renders the report. Never entries, state or git: the verifier reports, the main agent owns all edits. |
 | `cti-research` | Read-only **plus** `Write`/`Edit`/`Bash` scoped by contract to `work/<run-id>/` artefacts (findings YAMLs, url-liveness ledger appends, timestamp checkpoints). Never entries, state, or git. |
 
 The main agent retains the full toolset (it has to write the entries and the run record and push the commit). Sub-agents never compose published content and never touch git directly.

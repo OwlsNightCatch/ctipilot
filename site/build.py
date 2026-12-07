@@ -7550,6 +7550,25 @@ def _ops_canonical_model(name: Any) -> str:
     return f"Claude {m.group(1).capitalize()} {m.group(2)}"
 
 
+VERIFIER_ITERATION_CAP = 8  # prompts/cti-run.md Phase 5.7, cap 8 with fail-open
+
+
+def _ops_final_needs_fixes_pill(it: dict[str, Any]) -> str:
+    """The pill for a run whose last verifier iteration was NEEDS_FIXES.
+    At the 8-iteration cap the fail-open valve fired (`cap-breach`); below
+    it the loop published with logged residuals under decision rule 5
+    (a low-residual fix-check), which is normal and not drift."""
+    try:
+        n = int(it.get("n"))
+    except (TypeError, ValueError):
+        n = 0
+    if n >= VERIFIER_ITERATION_CAP:
+        return ('<span class="ops-pill ops-pill--crit" title="the 8-iteration cap fired: '
+                'published without a CLEAN verdict">cap-breach</span>')
+    return ('<span class="ops-pill ops-pill--warn" title="published below the cap with the '
+            'residual findings logged (decision rule 5)">residuals</span>')
+
+
 def _ops_model_label(model: Any, model_id: Any = None) -> str:
     """Resolve a run/sub-agent record's model to a canonical Ops tag, preferring
     the self-reported friendly `model` but falling back to the canonical
@@ -8880,10 +8899,8 @@ def _ops_render_verification_iterations(
         a_count = it.get("advisory", 0)
         dur = _ops_format_duration(it.get("duration_seconds"))
         is_final = iter_idx == final_idx
-        cap_breach_badge = (
-            ' <span class="ops-pill ops-pill--crit" title="cap-breach safety valve fired · brief published without CLEAN at the final iteration">cap-breach</span>'
-            if is_final and verdict == "NEEDS_FIXES" else ""
-        )
+        cap_breach_badge = (" " + _ops_final_needs_fixes_pill(it)
+                            if is_final and verdict == "NEEDS_FIXES" else "")
 
         f_rows: list[str] = []
         for fd in findings:
@@ -8961,8 +8978,8 @@ def _ops_render_verification_iterations(
         cap_breach_note = (
             '<div class="ops-iter ops-iter--no-detail">'
             f'<h4 class="ops-iter__head">Iteration <span class="mono">#{_escape(str(n))}</span> '
-            '<span class="ops-pill ops-pill--crit">cap-breach</span></h4>'
-            '<p class="muted">Cap-breach iteration recorded no per-finding detail. '
+            f'{_ops_final_needs_fixes_pill(cap_breach_iter)}</h4>'
+            '<p class="muted">The final NEEDS_FIXES iteration recorded no per-finding detail. '
             'The dashboard cannot show WHAT the verifier flagged. '
             'See <code>.claude/agents/cti-verification.md</code> § Findings summary for the contract.</p>'
             '</div>'

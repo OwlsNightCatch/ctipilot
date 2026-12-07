@@ -244,9 +244,11 @@ mapping that is itself the finding) — the same technical register and
 depth as a v2 brief item, described as
 observable behavior (telemetry classes in vendor-neutral terms; platform
 artifacts as examples) so a human analyst or an automated triage agent
-can match an alert against it. Threat/incident/research bodies close with
-`**Defender takeaway:**` and, where the cited mechanism supports a
-benign-lookalike discriminator, a `**Triage:**` line. Deep-dive entries
+can match an alert against it. Every entry closes with the labelled lines
+its sources support, in this order: `**Exposure:**`, `**Detection:**`,
+`**Triage:**` (only with an honest benign-lookalike discriminator) and
+`**Defender takeaway:**`, which every entry carries (`labelled-lines` FAILs
+a new entry without it). Deep-dive entries
 carry the complete deep-dive narrative (Background paragraph, kill chain,
 hunt concepts, mitigation). No IOCs, no rule code, no vanity metrics,
 English only.
@@ -312,9 +314,11 @@ English only.
   `affected`/`fixed` version fields to campaign/threat entries; empty when
   the entry is not product-specific.
 - **`sources[]`** — ≥ 1 unless `closed_sources` is non-empty. First entry is
-  the most primary (vendor PSIRT > vendor research blog > research-lab post >
-  regulator filing > victim disclosure > national CERT/CSIRT > MITRE/NVD >
-  ENISA EUVD > news). Homepage / listing / category / per-CVE-database URLs
+  the most primary, `role: primary` (PD-12: the vendor advisory, CERT
+  advisory, research post, regulator filing or victim disclosure is the
+  substance and news is discovery, and for a CVE the order is vendor advisory >
+  national CERT > ENISA EUVD > researcher write-up > aggregator, and NVD and
+  MITRE per-CVE pages are never cited). Homepage / listing / category / per-CVE-database URLs
   are FAIL-blocked (same pattern list as v2, in `tools/check_run.py`).
 - **`evidence[]`** — required when any CVE `status` includes `exploited` and
   on every `immediate_action` entry. Each quote must be a verbatim substring
@@ -370,7 +374,7 @@ English only.
 | `critical` | "stop reading and act now" — the v2 Immediate-Action bar, unchanged and still intentionally extremely high | callout above TL;DR; `immediate_action` block REQUIRED; notification hooks fire |
 | `high` | leads the window — a reader who reads only the TL;DR must see it | TL;DR bullet (headline + summary) |
 | `notable` | standard item | section body |
-| `routine` | marginal but worth the record (e.g. hygiene CVE kept for awareness) | section body, after notable |
+| `routine` | hygiene a responder still acts on, held short (incl. the incident floor for a constituency incident whose sources state no behaviour) | section body, after notable |
 
 `priority: critical` ⇔ `immediate_action` present (both directions —
 enforced by `tools/check_run.py`). The bar for `critical` is ALL of: newly
@@ -591,8 +595,10 @@ completeness is verified deliberately (the intel run's Phase 2 completeness
 sweep; the verifier's coverage + missed-angle checks), not assumed.
 
 - Each `vulnerability` entry must demand action **beyond the regular patch
-  cycle** — actively exploited, imminent mass exploitation, pre-auth RCE on
-  an exposed edge with public PoC, or another out-of-band response. A CVE
+  cycle** (PD-11 b in `prompts/cti-run.md`): exploited in the wild, mass
+  exploitation imminent (pre-auth RCE on an exposed edge plus a public PoC
+  plus verified scanning), or otherwise forcing an out-of-band response
+  through its own mechanics. A CVE
   the normal patch cadence already handles, with no exploitation or
   exposure-driven urgency, is out of scope even at high CVSS.
 - **Deep-dive treatment** is reserved for an item that earns the long form
@@ -1372,3 +1378,20 @@ Since v4.85 it also checks the `cves[].cvss` score the same way (the CNA
 or EUVD record is cited when the advisory prints none).
 
 
+
+v4.64 addition: `labelled-lines` (FAIL on a new entry without a
+`**Defender takeaway:**` paragraph in its main analysis, WARN on an updated
+one; WARN when a new entry with an exploited or KEV-listed CVE has no
+`**Detection:**` paragraph, and when the labelled lines are out of the
+Exposure, Detection, Triage, Defender takeaway order or repeated).
+
+v4.79 addition: `incident-floor` (WARN when a `routine` constituency
+incident kept with an empty `techniques[]` runs more than 120 words before
+its labelled lines: the floor is two sentences plus the transfer ground).
+
+v4.89 addition: `status-as-of` (WARN when a run's new or changed text states
+an open fix status that can change, such as "no patch yet" or "a fix is
+pending", without the date it was read).
+
+The full gate also runs `tool-tests`: every `tools/test_*.py` suite offline
+(FAIL on any failing suite, skipped by `--fast`).
