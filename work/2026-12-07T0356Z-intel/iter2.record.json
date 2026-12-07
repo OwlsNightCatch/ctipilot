@@ -1,0 +1,80 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-07T04:31:20Z",
+ "ended_at": "2026-12-07T04:37:52Z",
+ "duration_seconds": 392,
+ "verdict": "NEEDS_FIXES",
+ "truth": 2,
+ "editorial": 0,
+ "advisory": 7,
+ "claims_in_scope": 53,
+ "claims_checked": 53,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F14",
+   "summary": "Run-record Published paragraph (ExtendThemes sentence) still carries the pre-fix scope. Wordfence (https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) says: 'Our investigation found attacker-controlled notifications on two vendor-operated feeds. In the attack we examined, Kubio was the only plugin for which we observed the malicious notice execute', 'The SiteLeads and iConvert feeds were clean when we checked them', and the legacy-feed notice 'was cached but failed the plugins' date check'. The two poisoned feeds (kubiobuilder.com, extendthemes.com) are polled by five plugins (Kubio and the four legacy ones); eight is the count of plugins that print a notice unescaped, and JavaScript ran only through Kubio. The corrected entry says so, the record does not. Fix: 'attacker notices on two vendor feeds polled by five plugins, JavaScript observed to run only in Kubio, all eight ExtendThemes plugins printing notices unescaped, hidden administrators created on a Kubio site'.",
+   "entry": "runs/2026-12-07/2026-12-07T0356Z-intel",
+   "remediation_applied": "Run-record Published sentence now states two feeds polled by five plugins, JavaScript observed only in Kubio, all eight plugins printing notices unescaped. The registry summary and the eight relation notes had the same eight-plugins-poll framing and are corrected (SiteLeads and the iConvert plugins: own feed clean)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The Exchange Team post hedges three of the four: 'Inline images might not display correctly in the recipients OWA reading pane', 'OWACalendar.Proxy healthset might start showing unhealthy once the mitigation is in effect', 'Published calendars might not work with error 500'; only Print Calendar is stated flat ('does not work'). The line states them as certain effects ('missing inline images' is also stronger than 'might not display correctly'). Fix: carry the hedge ('can show', 'may fail') so a responder does not read an absent symptom as a failed mitigation.",
+   "entry": "2026-12-07/exchange-server-se-owa-cross-site-scripting-cve-2026-145693",
+   "remediation_applied": "Passage re-read (post: Print Calendar does not work; inline images, health set and published calendars hedged with might). Triage line carries the hedges."
+  },
+  {
+   "code": "F13",
+   "summary": "The disambiguation asserts what Gambit's ARTEX is. Gambit (https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents) says only 'The same threat actor, or more precisely “Ling” - its rebranded ARTEX, employed very different techniques depending on the target.' and, in another passage, 'ARTEX test markers appeared in push notifications received by users of a mobile application', which reads like a tool's artifacts. Nowhere does it call ARTEX an actor's earlier name or say it is not the framework; the store's own coverage uses 'rebranded' for the framework (Microsoft entry: 'a modified version of ARTEX, rebranded Hounded'). Replace the clause with what the page carries, for example: Gambit calls it Ling, its rebranded ARTEX, and does not say whether that ARTEX is the open-source penetration-testing framework other coverage tracks under that name.",
+   "entry": "2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes",
+   "remediation_applied": "Clause replaced with what the page carries: Gambit calls it Ling, its rebranded ARTEX, and does not say whether that ARTEX is the open-source framework; no tie to the retail operator."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Gambit's summary bullet says 'While many of today’s autonomous attacks are noisy and relatively easy to spot' and its FAQ says 'Many of today's autonomous AI attacks are relatively noisy'; the body says 'out-of-the-box agentic attacks are generally noisy'. 'most' is a stronger quantifier than the two 'many' statements about today's autonomous attacks. Use 'many' (or Gambit's 'generally noisy' for out-of-the-box agentic attacks).",
+   "entry": "2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes",
+   "remediation_applied": "Section sentence now says many of today's autonomous attacks are noisy."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) The record summary repeats the 'most' quantifier; Gambit says 'many of today’s autonomous attacks are noisy'. Change together with the section sentence.",
+   "entry": "2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes",
+   "remediation_applied": "Record summary changed to many, amended through entry_record."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Wordfence (https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) writes 'Kubio was the only plugin for which we observed the malicious notice execute. The matching notice on the legacy feed was cached but failed the plugins’ date check in our tests.' The clause drops 'observed' and 'in our tests', turning an observation limit into a flat statement (the summary keeps it: 'no execution was observed'). Restore 'observed' and 'in Wordfence's tests'.",
+   "entry": "2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven",
+   "remediation_applied": "Body restored to what Wordfence observed and tested."
+  },
+  {
+   "code": "F7",
+   "summary": "(low confidence) The new section sits on the Strix/Cairn/Hermes retail-campaign entry and, after saying Gambit does not tie the Ling actor to that operator, presents the parking operator, bus company, retailer and print-on-demand cases without saying whether Gambit ties them to it either. The synthesis page (https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents) introduces the retail campaign only as 'one of our previous investigations' and never states that these four victims belong to it. A reader of this entry will take them as the campaign's victims, and the entry's techniques gained T1525, T1552.005 and T1078.004 from them. Add one clause saying the post does not say whether these victims belong to that campaign (or confine the update to what the page does tie to it, e.g. its Cairn attack-graph and 'nearly 150 companies targeted in that week' passages).",
+   "entry": "2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes",
+   "remediation_applied": "Passage re-read (the page ties the retailer cases to a campaign only in the testimony passage, not the parking, bus and print-on-demand cases). One sentence added: the post does not say whether the victims below belong to that retail campaign."
+  },
+  {
+   "code": "F11",
+   "summary": "The Triage line carries no discriminator, only the caveat that server logs look normal; the discriminators Wordfence gives (404 on /wp-admin/x, the cache-rebuild.php request, the notification transient) are already in Detection. Either name the discriminator here or drop the label; the techniques list also leaves unmapped the masquerade Wordfence describes ('poses as \"WP Object Cache Extension\" version 1.1.3 by \"CachePress Team\"', mu-plugin names from 'a pool of 19 legitimate-sounding names'), T1036.",
+   "entry": "2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven",
+   "remediation_applied": "Triage label dropped (no honest discriminator beyond Detection), its lookalike fact folded into Detection's web-log sentence; T1036 added to techniques for the fake plugin and the must-use plugins posing as legitimate ones."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The registry description of the entry's incident key (shown by coverage_lookup.py) says eight plugins poll the two poisoned feeds, the framing the entry itself corrected. Wordfence says the four older plugins poll extendthemes.com, Kubio polls kubiobuilder.com, and SiteLeads and iConvert request their own product sites' feeds, which were clean. Align the registry text with the entry.",
+   "entry": "2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven",
+   "remediation_applied": "Registry summary aligned with the entry (see 1)."
+  }
+ ],
+ "subagent_tokens": 279241,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 5,
+  "bridge_fetches": 6
+ }
+}

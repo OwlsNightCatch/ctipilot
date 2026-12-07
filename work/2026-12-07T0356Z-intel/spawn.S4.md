@@ -1,0 +1,11 @@
+# Brief: S4 — run 2026-12-07T0356Z-intel
+
+1. Run id: 2026-12-07T0356Z-intel. Today is 2026-12-07, current time 2026-12-07T03:56Z (UTC). window_hours = 26, developing_window_hours = 72 (gap to previous intel fire 24 h; intraday-to-standard window, zero new items is a healthy outcome).
+2. Domain: S4 Incidents & disclosures. Slice: work/2026-12-07T0356Z-intel/slice.S4.md.
+3. Dedup: work/2026-12-07T0356Z-intel/prior_coverage_brief.research.md; for any candidate run `python3 tools/coverage_lookup.py check 2026-12-07T0356Z-intel …`; entities through `coverage_lookup.py entity`. A match is an update-of candidate with its delta, never a new item.
+4. Ledgers: work/2026-12-07T0356Z-intel/url-liveness.tsv (WebFetch reads), work/2026-12-07T0356Z-intel/claimed.tsv (`tools/claim.py`). Body cache through `fetch_source.py --run 2026-12-07T0356Z-intel`. Close with `python3 tools/findings_close.py 2026-12-07T0356Z-intel S4`.
+5. Watchlist tasking: suppliers (none configured, no-op; send the line in the findings notes)
+6. Domain extras for this fire:
+   - Press-sweep headlines are in slice.S4.md (home outlets first), then the revision watch's victim-page changes. Apply the PD-11 breach gate.
+   - Open backlog row (held until 2026-12-12): AIM Consulting SA (Ticino MSP, Canobbio), listed by the Aurora extortion group on 2026-11-26, client list the claimant says names a cantonal bank and public bodies. Test: `python3 tools/fetch_source.py --run 2026-12-07T0356Z-intel news-search "AIM Consulting Canobbio" --langs it,de,fr --days 14` and `ransomware-live search "AIM Consulting"`. Publish-ready only on a victim or Swiss-authority confirmation; else say what you found.
+   - Re-check (borderline-drops, reopen conditions): Mixpanel intrusion (reopen on a Swiss or public-sector customer named); IONOS Public Cloud (reopen on a Swiss customer or location, stated vector or actor, or confirmed customer-data theft); Gironde Numerique (reopen on stated vector, a Swiss public IT provider named, or the actor claiming a Swiss body); Planet IC Schwerin (reopen on a named vector or tool, second source for the AI use, or a Swiss communal/cantonal customer); Inception/Roche (reopen on a stated access path or Swiss public body named).

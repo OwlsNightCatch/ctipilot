@@ -1,0 +1,2 @@
+- Fix-check of iteration 2's remediation. The fixes are narrowings and removals; check that no new claim crept in. The Triage line of the ExtendThemes entry was dropped and its lookalike fact folded into Detection: check that sentence against the Wordfence page, and the T1036 mapping against the fake-plugin and must-use plugin passages.
+- The registry summary and relation notes of `incident:extendthemes-poisoned-notification-feeds-2026-12` were corrected to the entry's scope (five plugins poll the poisoned feeds, all eight print notices unescaped).

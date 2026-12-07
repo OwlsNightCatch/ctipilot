@@ -11,7 +11,7 @@ summary: >
   seen in three earlier, unrelated intrusions that touched government targets in Thailand, Taiwan
   and Malaysia.
 discovered_at: "2026-09-23T04:50:00Z"
-updated_at: "2026-09-25T04:30:00Z"
+updated_at: "2026-12-07T04:17:55Z"
 event_date: "2026-09-22"
 run_id: 2026-09-23T0405Z-intel
 priority: notable
@@ -20,7 +20,7 @@ tags: [supply-chain, cryptocrime, ai-abuse]
 regions: [global, us]
 sectors: [retail]
 entities: ["tool:hermes-ai-agent", "tool:strix-ai-pentest", "tool:cairn-exploitation-engine", "product:magento", "product:wordpress"]
-techniques: [T1190, T1552.001, T1548.003, T1555.006, T1505.003, T1659, T1053.003, T1485, T1078, T1070.006]
+techniques: [T1190, T1552.001, T1548.003, T1555.006, T1505.003, T1659, T1053.003, T1485, T1078, T1070.006, T1525, T1552.005, T1078.004]
 affected_products: ["Magento", "WordPress"]
 cves: []
 sources:
@@ -47,6 +47,10 @@ sources:
   - url: "https://unit42.paloaltonetworks.com/autonomous-ai-cyber-attack-campaign/"
     publisher: "Palo Alto Networks Unit 42"
     date: "2026-07-30"
+    role: corroborating
+  - url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents"
+    publisher: "Gambit Security"
+    date: "2026-12-06"
     role: corroborating
 closed_sources: []
 evidence:
@@ -108,6 +112,16 @@ updates:
     summary: >
       The 2026-09-25 record said the operator rebuilt its infrastructure within hours; Computing UK reports only that the attacker repeatedly rebuilt it and continued. The technique mapping gains the timestamp restoration Gambit describes.
     fields: [techniques]
+  - at: "2026-12-07T04:17:55Z"
+    run_id: 2026-12-07T0356Z-intel
+    type: update
+    summary: >
+      Gambit's synthesis of what it says are hundreds of AI-enabled attacks adds that one actor varied its
+      techniques per victim, that many such attacks are noisy, and two reinfections after partial
+      remediation (an unrotated JWT signing secret and an unclosed request-forgery path). It also
+      describes cloud and CDN control-plane changes at three US victims: ECR tag immutability changed and
+      restored, MX records moved to Cloudflare Email Routing, an EKS cluster-admin access entry created.
+    fields: [sources, techniques, body]
 migrated_from: null
 ---
 
@@ -134,3 +148,11 @@ Gambit's $12,000 to $18,000 spend is its own extrapolation from a $7,005.71 Open
 ## Correction — 2026-10-11T13:44:20Z
 
 No source gives a time for the operator's recovery after Anthropic banned the account and Cloudflare shut down its servers: "researchers said the attacker repeatedly rebuilt the infrastructure and continued the attacks" ([Computing UK, 2026-09-23](https://www.computing.co.uk/news/2026/security/ai-agents-used-to-steal-credit-card-records)). The 2026-09-25 note that it rebuilt within hours went beyond that.
+
+## Update — 2026-12-07T04:17:55Z
+
+Gambit published a synthesis of what it says are hundreds of AI-enabled and fully autonomous attacks it investigated ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)). It reports the same threat actor using entirely different techniques against different organizations, which it says diminishes the value of traditional TTPs and attacker tooling for attribution, detection and anticipation ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)). Its example is the actor associated with the October 2026 Railway breach, which it calls Ling, its rebranded ARTEX; Gambit does not say what that ARTEX is, and does not tie the actor to the retail operator behind the Strix, Cairn and Hermes attacks ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)). It describes many of today's autonomous attacks as noisy, with test accounts, penetration-test markers and large probe volumes, activity that can first appear in operational error logs and be mistaken for an application bug ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)).
+
+The post does not say whether the victims below belong to that retail campaign. Gambit also reports rapid reinfection after partial remediation. At a US parking operator the owner removed the agent's web shells, reset the administrator password, fixed the SQL injection and changed the database password, but the JWT signing secret the agent had taken stayed unchanged, and the agent regained administrative access and planted new web shells ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)). At a US bus company the agent's own notes record that the original path, administrative access to a CRM panel with a server-side request forgery in its bulk-email attachment field, had not been closed after remediation ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)).
+
+Control-plane behavior in these cases: the bus company's agent read EC2 node-role credentials through that request forgery, on an instance whose metadata service required no session token; those credentials could read Secrets Manager, where a long-term access key let it assume a role with unrestricted permissions, and it then changed an ECR repository's tag immutability, replaced the image under the release tag, restored the setting and restarted the deployment ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)). At a US retailer the agent moved the domain's MX records to Cloudflare Email Routing with a catch-all Email Worker to capture an administrator's password reset, edited the Cloudflare tunnel's hostnames and ingress rules, and left the company's own IP block rule in place so as not to alert it ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)). At a US print-on-demand platform it set the EKS authentication mode to API_AND_CONFIG_MAP and created a cluster-admin access entry for an AWS root key found on a staging admin page ([Gambit Security, 2026-12-06](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents)). Each is a configuration change in the cloud or CDN account, so the account's audit trail, not host telemetry, is where it can be seen.

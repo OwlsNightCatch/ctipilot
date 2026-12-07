@@ -1,0 +1,5 @@
+- MSRC CVE-2026-145693 was read through `fetch_source.py msrc cve` (the Security Update Guide is a JavaScript page); its 2026-12-06 date is the record's release date.
+- The WordPress.org Kubio listing carries no publication date; 2026-12-06 is the date of the closure notice on the page and of Wordfence's post that reports it. The listing corroborates the closure only.
+- Gambit's synthesis post has no visible date in the extracted text; its JSON-LD datePublished is 2026-12-06 (the sitemap lastmod of other Gambit posts is a re-save and means nothing).
+- The Gambit entry was over its main-analysis word bound before this fire (legacy); the new section carries only the delta. Check the section against the post, not the bound.
+- Exchange entry is rated high, not critical: exploitation needs a user to open a crafted mail in OWA and the mitigation already exists. Judge the calibration against the cited facts.

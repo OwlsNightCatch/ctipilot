@@ -1,0 +1,41 @@
+# Brief verify.iter2.s2: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-07T0356Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the earlier defect classes and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-07T0356Z-intel/scope.iter2.s2.yaml. Write verification.iter2.s2.claims.yaml, verification.iter2.s2.findings.yaml and verification.iter2.s2.notes.yaml under work/2026-12-07T0356Z-intel/ and close with `python3 tools/verify_close.py 2026-12-07T0356Z-intel iter2.s2` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-07T0356Z-intel --diff --out work/2026-12-07T0356Z-intel/verify.iter2.s2.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes.md (update, fields sources, techniques, body)
+- Run record: runs/2026-12-07/2026-12-07T0356Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-07T0356Z-intel --pre-verify at 2026-12-07T04:30:51Z):
+  - PASS quote-literal: 3 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 3 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 13 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 1 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 1 source date(s) match the publication date their page marks; 2 page(s) mark none; 2 not in the cache
+  - summary: 67 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-07T0356Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-07T0356Z-intel/verification.iter1*.findings.yaml and work/2026-12-07T0356Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 3. F3 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven: The title asserts that all eight plugins run the attacker JavaScript and create hidden administrators. Wordfence (https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) says 'Kubio was the only plugin for which we ob… | applied: Passage re-read (Wordfence: Kubio was the only plugin for which the notice was observed to execute; no execution observed through the other seven). Title now names Kubio as the plugin that ran the script and the seven siblings as sharing t…
+- 4. F3 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven: Wordfence names the two poisoned feeds as kubiobuilder.com (Kubio) and extendthemes.com (the four legacy plugins: Colibri, Mesmerize, Materialis, One Page Express). SiteLeads, iConvert Email Marketer and iConvert Promoter request their own… | applied: Passage re-read (kubiobuilder.com for Kubio and extendthemes.com for the four older plugins; SiteLeads and iConvert feeds clean). Summary now names one feed per plugin group and says no execution was observed through the other seven.
+- 5. F3 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven: Same defect as the summary, in the opening clause. The page says 'its unescaped content can run arbitrary JavaScript in the browser of any logged-in user who opens wp-admin' (a dropped hedge: the notice executed only through Kubio, the leg… | applied: Same passages. Opening body clause now names the two feeds by plugin group and says the JavaScript can run; paragraph two says the SiteLeads and iConvert feeds were clean and all seven siblings stay vulnerable.
+- 6. F3 2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes: The sentence chains the EC2 role credentials straight to the ECR change. Gambit (https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents) says 'The EksNodeRole credentials had read access to AWS Secrets Manager. Among the 30 o… | applied: Passage re-read (EksNodeRole credentials read Secrets Manager, a long-term key assumed a wildcard role, later pushed a modified image to ECR). Hop added to the sentence.
+- 7. F4 2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes: The new section describes control-plane changes at three victims: a US bus company (ECR), a US retailer (MX records, Cloudflare tunnel) and a US print-on-demand platform (EKS access entry). The fourth victim in the section, the US parking… | applied: Record summary changed from four to three US victims (bus company, retailer, print-on-demand platform), amended through entry_record.
+- 8. F13 2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes: Gambit's post ties 'Ling - its rebranded ARTEX' to the actor behind the October 2026 Railway breach and its AI-platform-provider and agent-runtime-startup targets ('The same threat actor, or more precisely "Ling" - its rebranded ARTEX, emp… | applied: Passage re-read (the Ling and ARTEX sentence belongs to the Railway-breach discussion). Section now names it as Gambit's example, says Gambit does not tie it to the retail operator, and tool:artex is dropped from entities; the record's fie…
+- 9. F15 2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes: In the store, ARTEX is registry key tool:artex, an open-source multi-agent LLM penetration-testing framework carried by 10+ entries (Storm-0940, FBI FLASH, Sophos CTU, Accenture APEX). Gambit uses ARTEX as the earlier name of an actor ('Li… | applied: Same edit: one clause says Gambit's ARTEX is an actor's earlier name, not the penetration-testing framework of that name.
+- 10. F8 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven: Two supported detection tells dropped out. (1) Wordfence: 'because the image source is the relative path x, each page view that displays the notice can generate a 404 request for /wp-admin/x in the server's access logs' (the earliest web-l… | applied: Passage re-read (404 for /wp-admin/x and the notification transient lines). Both tells added with the Wordfence citation; the uncited generic web-log sentence replaced.
+- 11. F16 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven: Rated notable, yet Wordfence reports an active compromise: the poisoned Kubio notice 'had no time boundary and a display delay of zero days, so Kubio showed it as soon as the feed had been cached', Kubio has 'more than 80,000 active instal… | applied: Facts support high: an active compromise with no display delay on a plugin with more than 80,000 installations, the feed still serving the payload at last check, plugins closed so no download fix, and an action inside seven days. Priority…
+
+## Notes from the main agent
+
+- Finding 1 of iteration 1 (Exchange priority) was declined with a rebuttal in the Deltas: judge the stated rebuttal against the cited facts (the mitigation has existed since May and applies automatically on a June 2026 or newer build), not against the May entry's phase.
+- verify_in_this_iteration: Delta 8 and 9 (Ling and ARTEX): the section must not say or imply that Gambit ties Ling to the retail operator, and `tool:artex` must be gone from the entity list.
+- verify_in_this_iteration: Delta 3 to 5 (ExtendThemes): every statement about which plugins poll the poisoned feeds and which plugin executed the notice must match the Wordfence page.
+- ExtendThemes priority moved from notable to high (Delta 11); the run record's notes carry the new rating.
