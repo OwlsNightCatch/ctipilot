@@ -4,6 +4,20 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.92 — 2026-12-07 (the coverage brief is read when triage needs it)
+
+### Why
+
+Phase 0 step 2 had the main agent read the full coverage brief (48K characters on 2026-12-07) before planning the sweep. Nothing in Phases 0 and 1 uses it: the backlog step and the KEV sweep go through `coverage_lookup.py check` and `kev_window_diff.py`, and the research agents read the slim view. On the 2026-12-07 fire it rode 47 calls before triage, about 1.0M cache reads.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 0 step 2 still generates and describes the brief and says to read it when the research agents have returned. Phase 2 opens with that read, before the findings digest.
+
+### What stays
+
+The brief's content, the slim research view and every dedup rule. The read happens once, in Phase 2, where triage and the new-entry-versus-changelog decision use it.
+
 ## 4.91 — 2026-12-07 (the intel fire reads its prompt in three parts, each when it reaches it)
 
 ### Why
