@@ -849,7 +849,19 @@ def _content_assess(s: dict[str, Any], *, timeout: float, now: datetime) -> dict
         except ValueError:
             dates.extend(_dates_in(d, now))
     dated = True
-    if not dates:
+    # v4.96: an HTML listing read as an undated sitemap (`dated_by: none ...`)
+    # carries no item dates. A date in a headline or a link path is not one
+    # (rbb24's politics desk read 96 days stale from an older article's URL),
+    # so its age stays unjudged, as for any undated page.
+    undated_listing = False
+    if text.lstrip().startswith("{"):
+        try:
+            undated_listing = str(json.loads(text).get("dated_by") or "").startswith("none")
+        except (ValueError, AttributeError):
+            pass
+    if undated_listing:
+        dated = False
+    elif not dates:
         dates = _dates_in(text + "\n" + (raw or ""), now)
         # A listing that shows its posts' dates carries several of them; one or
         # two dates on a page are its own metadata (published / modified), which
@@ -889,7 +901,7 @@ def _content_assess(s: dict[str, Any], *, timeout: float, now: datetime) -> dict
                 lists = [payload.get(k) for k in ("hits", "items", "results", "vulnerabilities", "vulns")]
                 structured_hits = any(isinstance(v, list) and v for v in lists)
                 item_lists = [v for v in lists if isinstance(v, list) and v]
-                if item_lists:
+                if item_lists and not undated_listing:
                     # Date a query API by its results, not by the query window it
                     # echoes back (SEC EDGAR's `end` is always today).
                     item_dates = _dates_in(json.dumps(item_lists, ensure_ascii=False), now)

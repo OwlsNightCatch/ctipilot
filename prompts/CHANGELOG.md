@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.96 — 2026-12-07 (a probe for every listing the planner can read)
+
+### Why
+
+The planner probes a record only when it has a feed, a sitemap or a listing recipe. 38 active or candidate records had none (15 active, 23 candidates), so whenever one entered a slice through rotation, a research agent read its listing by hand to learn it was quiet. The 2026-12-07 03:55Z fire's S2 retro counted about 20 of its 85 tool calls on such records. A probed record is either skipped as quiet or arrives in the slice with its unseen items listed.
+
+Testing the new probes also showed the health check calling an undated listing stale. rbb24's politics listing, read as an undated sitemap, was judged 96 days stale from a date in an older article's link path.
+
+### What changed
+
+- `sources/sources.json`: 23 records gained a probe, each tested live and read `relevant` by the health check.
+  - Sitemaps: transluce, plc2shell-limes, tdg-ch-geneve (its news sitemap, with publication dates), lumen-black-lotus-labs (the blog sitemap lists the Black Lotus Labs posts, the query-index recipe stays in its notes for filtering), and Aargau's press export read as a sitemap (ag-ch-medienmitteilungen).
+  - HTML listings read as undated sitemaps under `--prefix`, compared with the last fire's read: us-treasury-ofac, vaud-soc-cyber-threat-review, bs-ch-medienmitteilungen, cdt-ch-ticino, vd-ch-press-releases, vd-grand-conseil, balbooa-blog, openjdk-vulnerability-advisories, nau-ch, previdian, accenture-apex-labs, tio-ch-attacco-informatico, bacs-press, swarmcha-se, dsb-basel-stadt and rbb24-recherche (with `content_scope: general-news`, a politics desk).
+  - ibm-support-security-bulletins through `enisa-euvd vendor IBM --feed`, dpo-partage through its RSS feed.
+- `tools/fetch_source.py`: a page that a listing names in its query (Aargau's `medienmitteilungen?mm=<title slug>-<uuid>_de`) takes its slug title from there, so the probe lists Aargau's releases by title, not as thirty lines of "medienmitteilungen". Test in `test_fetch_source_extract.py`.
+- `tools/source_health.py`: a listing whose payload says `dated_by: none` is never dated from its headlines or link paths, so its age stays unjudged like any undated page. Test in `test_source_health.py`.
+- 15 records stay without a probe, each for a reason. cisa-kev and enisa-euvd have their own window tools. github-advisory and redhat-product-security-cve are reference sources read per CVE. ccb-belgium answers 403, msrc-blog and nict-cynex-lettice are JavaScript shells, f6-press-releases resets the connection and trellix times out. prodaft's sitemap stops at 2024-10-08. govcert-at publishes no stream (cert-at carries it). The EC press RSS has no cyber filter (`text=cyber` is a full-text search of about ten items a day). parlament-ch-odata and mozilla-ca-compliance-bugzilla answer only JSON, and apa-ots is up for retirement.
+
+### What stays
+
+The probe logic, the slice rules and the quiet and press filters. A record without a probe still enters a slice through rotation. The first fire after this change reads the 16 undated listings as a baseline and compares from the next fire on.
+
 ## 4.95 — 2026-12-07 (exploited edge and management flaws are critical)
 
 ### Why

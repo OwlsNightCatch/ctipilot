@@ -992,6 +992,16 @@ def test_an_html_listing_reads_as_an_undated_sitemap():
     assert rel["count"] == 2 and rel["prefix"] == "https://cert.example/blog/", rel
 
 
+def test_a_page_named_in_its_query_takes_its_title_from_that_slug():
+    ag = ("https://www.ag.ch/de/medien/medienmitteilungen?mm=leitung-kantonaler-sozialdienst-neu-geregelt-"
+          "066e5fa6-1f30-4e97-9af3-7fa13b97cdca_de")
+    assert fs._slug_title(ag) == "leitung kantonaler sozialdienst neu geregelt", fs._slug_title(ag)
+    # a short id, a paging or tracking parameter and a plain path slug keep the path
+    assert fs._slug_title("https://www.bacs.admin.ch/de/nsb?id=99736") == "nsb"
+    assert fs._slug_title("https://example.org/blog/my-post-title.html?utm_source=feed") == "my post title"
+    assert fs._slug_title("https://example.org/news/a-longer-path-title?page=2") == "a longer path title"
+
+
 def test_dirindex_rows_parse_apache_and_nginx_listings():
     apache = ('<img src="/icons/back.gif" alt="[PARENTDIR]"> <a href="/community/">Parent Directory</a>   -\n'
               '<a href="?C=M;O=A">Last modified</a>\n'

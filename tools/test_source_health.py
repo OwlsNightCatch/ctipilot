@@ -246,6 +246,39 @@ def test_large_interstitial_with_no_security_vocabulary_is_a_shell():
     assert sh._walled("ok", res["content_shell_markers"])
 
 
+def test_an_undated_listing_is_not_dated_from_its_headlines_or_links():
+    """v4.96: rbb24's politics listing read as an undated sitemap was called
+    stale from a date in an older article's link path."""
+    import json as _json
+    items = [{"title": f"Regional politics story {i} warnung sicherheit", "published": "",
+              "link": f"https://news.example/politik/beitrag/2026/0{1 + i % 6}/0{1 + i % 8}/story-{i}.html"}
+             for i in range(12)]
+    body = _json.dumps({"source": "sitemap", "count": 12, "dated_by": "none (an HTML listing)",
+                        "items": items})
+    real = sh._content_fetch
+    sh._content_fetch = lambda s, timeout: ("health_cmd", body, body, [])
+    try:
+        res = sh._content_assess({"id": "listing", "url": "https://news.example/politik/",
+                                  "content_scope": "general-news",
+                                  "health_cmd": ["sitemap", "https://news.example/politik/"]},
+                                 timeout=1.0, now=_NOW)
+    finally:
+        sh._content_fetch = real
+    assert res["newest_item"] is None and res["content_verdict"] == "relevant", res
+    # a dated sitemap keeps its item dates
+    dated = _json.dumps({"source": "sitemap", "count": 12, "dated_by": "lastmod",
+                         "items": [dict(i, published="2026-03-0%d" % (1 + n % 9)) for n, i in enumerate(items)]})
+    sh._content_fetch = lambda s, timeout: ("health_cmd", dated, dated, [])
+    try:
+        res = sh._content_assess({"id": "listing", "url": "https://news.example/politik/",
+                                  "content_scope": "general-news",
+                                  "health_cmd": ["sitemap", "https://news.example/politik/"]},
+                                 timeout=1.0, now=_NOW)
+    finally:
+        sh._content_fetch = real
+    assert res["newest_item"] is not None and res["content_verdict"] == "stale", res
+
+
 def test_dump_state_one_record_per_line_round_trips():
     import json as _json
     state = {"schema_version": 4, "schema": "x", "last_updated": "2026-12-02T04:00:00Z",

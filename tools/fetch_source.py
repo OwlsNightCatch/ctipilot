@@ -3425,9 +3425,23 @@ def listing_links(body: str, page_url: str, prefix: str) -> list[dict]:
     return [{"loc": u, "title": titles[u]} for u in order]
 
 
+_QUERY_SLUG_RE = re.compile(r"^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+){3,}$")
+_SLUG_TAIL_RE = re.compile(r"[-_](?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?(?:_[a-z]{2})?$", re.I)
+
+
 def _slug_title(url: str) -> str:
-    slug = urllib.parse.urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    parts = urllib.parse.urlsplit(url)
+    slug = parts.path.rstrip("/").rsplit("/", 1)[-1]
     slug = re.sub(r"\.(html?|php|aspx?)$", "", slug)
+    # v4.96: a listing that names each page in its query (Aargau's press
+    # releases, `medienmitteilungen?mm=<title slug>-<uuid>_de`) titles it by
+    # that slug, not by the path every page shares
+    query = [v for _, v in urllib.parse.parse_qsl(parts.query) if _QUERY_SLUG_RE.match(v)]
+    if query:
+        best = max(query, key=len)
+        trimmed = _SLUG_TAIL_RE.sub("", best)
+        if len(trimmed) > len(slug):
+            slug = trimmed
     return re.sub(r"[-_]+", " ", urllib.parse.unquote(slug)).strip()
 
 
