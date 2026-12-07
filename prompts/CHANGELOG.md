@@ -4,6 +4,32 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.112 — 2026-12-07 (updates that change nothing, decision lines that miss the update, summaries that list absences)
+
+### Why
+
+A reader-side review of the 24 new entries and 31 reader-facing records of the 2026-12-01 to 12-07 intel fires found the entries strong where most rules already reach: 18 Detection lines specific enough to write a hunt from, no IOCs, no generic actions, and official product names on 22 of 24. Four recurring patterns cost the reader.
+
+- **Re-floats on deltas that change no decision.** About ten records were `update`s, each floating its entry back to the top of the brief, for a Metasploit module on a flaw already exploited, a credit change, or a vendor table that added products without a fix.
+- **The update never reached the decision lines.** A 2026-12-02 record reported the Canadian Cyber Centre saying two Veeam Service Provider Console flaws are exploited. Both CVEs stayed `patch-available` and the entry stayed `notable`. Two other entries kept a takeaway the update had overtaken.
+- **Summaries spent a clause on an absence.** 11 of 24 summaries carry a "names no actor" or "no victim is named" clause, and six run 99 to 140 words. Each such clause is also an absence claim the verifier must settle against every mention on the page (v4.90).
+- **The Defender takeaway opened with the source's advice** (four entries), and **Triage missed a discriminator its source gave** or held a mitigation's side effects (three).
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 § Updating an existing entry:
+  - Step 2: a delta that changes nothing the reader does (an exploit module for a flaw already exploited, a product added without its fix, a moved date or credit, commentary the source does not tie to the finding) is an internal record where it moves a field, else nothing.
+  - Step 3: a delta that changes exploitation, a fix or scope moves `cves[].status`, `priority` and every labelled line and action it bears on, in the same record.
+- `prompts/cti-run.md` Phase 4:
+  - Frontmatter `summary`: the current state only. An absence appears there only where it drives the decision.
+  - § The actionability contract item 4: the takeaway opens with the decision.
+  - § Triage-ready item 3: a timing, velocity or sequence figure the source reports is a discriminator, and a mitigation's side effects go under Exposure.
+- `.claude/agents/cti-verification.md` check 13 (h): such an `update` should have been internal or nothing.
+
+### What stays
+
+What an `update` is for (a new fix, an exploitation-status change, a new actor, victim or CVE in the chain), the supersession sweep, the labelled lines and their order, PD-11 and the watchlists (empty by the operator's choice). The review's other proposals were not adopted. A constituency-ground clause on every Exposure line would add a sentence to entries whose nexus is the deployed product itself. An ATT&CK for ICS pin is a larger change than one entry justifies.
+
 ## 4.111 — 2026-12-07 (a campaign's CVEs reach their own entries)
 
 ### Why

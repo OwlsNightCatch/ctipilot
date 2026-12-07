@@ -158,7 +158,7 @@ the page text.
     - (e) the main analysis does not contradict the new state (F4);
     - (f) the analysis a `correction` changed is right now, and `discovered_at`, `run_id` and the path are untouched;
     - (g) **supersession**: title, headline, summary, analysis, labelled lines, actions and `cves[]` are read against the newest section. A statement it disproves ("not confirmed" after a confirmation, "no patch" after the fix, a superseded count) is F4 when it asserts a falsehood and F9 otherwise, quoting both. A second "Defender takeaway (updated)" beside the original is F11. An `actions[]` list that kept a superseded action is F18;
-    - (h) **record type**: an `update` that only re-reads unchanged material (it re-floats the entry as news) should have been a `correction` or `improvement`, and a reader-facing section whose only content is metadata narration should have been `internal: true` (F11). Pipeline internals in a section (field names, record-keeping) are F11.
+    - (h) **record type**: an `update` that only re-reads unchanged material (it re-floats the entry as news) should have been a `correction` or `improvement`, an `update` whose delta changes nothing the reader does (an exploit module for a flaw already exploited, a product added without its fix, a moved date or credit, v4.112) should have been internal or nothing, and a reader-facing section whose only content is metadata narration should have been `internal: true` (F11). Pipeline internals in a section (field names, record-keeping) are F11.
 
 11. **Contradictions** between sources cited for the same item that the entry resolves silently are F9.
 
