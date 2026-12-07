@@ -4,6 +4,27 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.94 — 2026-12-07 (the audit's truth ledgers become a tool)
+
+### Why
+
+Every quality audit since 2026-10-18, eight in a row, gave its retrospective truth passes a whole-entry claim ledger and had each pass answer every claim with a verdict row. The 2026-12-06 audit's five passes answered all 1,433 claims of their ledgers. No prompt asked for it, and no tool built it: each audit copied the same 36-line `make_truth_ledgers.py` from the last one's work directory, a script that calls private functions of `tools/claim_ledger.py` and breaks when they change. The verifier definition still said a truth pass writes its per-entry verdict file *in place of* claim rows, which is the opposite of what the passes did.
+
+The measured cost of the main agent's own output was also wrong for an agent that compacts. `tools/session_usage.py` stopped counting a tool result's re-reads at the next compaction, but counted the agent's own output as re-read to the end of the session. On the 2026-12-06 audit (four compactions) it showed 59.6M estimated token reads against 102M measured cache reads, more than its share.
+
+### What changed
+
+- `tools/claim_ledger.py --truth TA <entry file>…` writes `work/<run-id>/truth-TA.ledger.yaml`: every claim of every listed entry (frontmatter fields, the main analysis, every changelog section and record summary, with class tags), each entry named once on a `# entry:` line above its claims and no per-claim `kind` line, which takes about a fifth off a ledger (170K to 139K characters on the 2026-12-06 batch TA). `--truth-coverage TA` lists every ledger claim without a row in `truth-TA.claims.yaml`, and every row that names no ledger claim. Replayed over the 2026-12-06 batches, it gives the audit's claim ids for every sentence not edited since.
+- `prompts/quality-audit.md` Phase 1: one Bash call writes every batch's ledger before the spawn message, the brief names its ledger, and a pass returns its claim rows, checked by `--truth-coverage`, beside the per-entry verdict file.
+- `.claude/agents/cti-verification.md` § Audit fires: a truth pass reads its ledger, writes both files, and stamps `ended_at` only once the coverage check prints none missing.
+- `tools/session_usage.py`: the agent's own output is re-read up to the first compaction after it, the same span a tool result rides.
+- `CLAUDE.md` key commands and `docs/architecture.md` name the two flags, and the architecture note names v4.93's rating and action codes.
+- Tests: `test_claim_ledger.py` (the ledger's surfaces, grouping and coverage) and `test_session_usage.py` (own output across a compaction).
+
+### What stays
+
+The truth passes' checks, the per-entry verdict file `run_record.py facts` counts, the batches and their names. A truth pass still closes without `verify_close.py`, and the intel fire's verifier scopes keep their format.
+
 ## 4.93 — 2026-12-07 (a rating or action claim takes its own verdict code)
 
 ### Why

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -175,6 +176,37 @@ def test_without_base_scope_is_unchanged():
         assert "body" in got, "no base: a declared body is listed whole"
     finally:
         s.close()
+
+
+def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the_rows():
+    root = Path(tempfile.mkdtemp(prefix="claim-ledger-truth-"))
+    try:
+        path = root / "entries" / "2026-05-10" / "example-flaw.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(BASE.replace("tags: [vulnerability]\n---", RECORD + "tags: [vulnerability]\n---", 1)
+                        + OWN_SECTION, encoding="utf-8")
+        work = root / "work" / RUN
+        work.mkdir(parents=True)
+        line = cl.truth_ledger(RUN, "TA", ["entries/2026-05-10/example-flaw.md"], work, root=root)
+        assert "1 entries" in line and "truth-TA.ledger.yaml" in line, line
+        text = (work / "truth-TA.ledger.yaml").read_text(encoding="utf-8")
+        surfaces = set(re.findall(r'^    surface: "(.*)"$', text, re.M))
+        # the main analysis, both sections and both record summaries, whatever fire wrote them
+        assert {"title", "body", f"section {EARLIER}", f"section {OWN}",
+                f"record {EARLIER}", f"record {OWN}"} <= surfaces, surfaces
+        assert text.count("  # entry: 2026-05-10/example-flaw (") == 1 and "\n    entry:" not in text, text[:600]
+        ids = re.findall(r"^  - claim_id: (\w+)$", text, re.M)
+        rows = "claims:\n" + "".join(f"  - {{claim_id: {i}, verdict: ok, source_url: null, passage: ''}}\n"
+                                      for i in ids[:-1])
+        (work / "truth-TA.claims.yaml").write_text(rows, encoding="utf-8")
+        rc, out = cl.truth_coverage(work, "TA")
+        assert rc == 1 and f"missing {ids[-1]}" in out, out
+        (work / "truth-TA.claims.yaml").write_text(
+            rows + f"  - {{claim_id: {ids[-1]}, verdict: F3, source_url: null, passage: ''}}\n", encoding="utf-8")
+        rc, out = cl.truth_coverage(work, "TA")
+        assert rc == 0 and f"{len(ids)}/{len(ids)} claims answered" in out, out
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def _claim(cid, entry, surface, text, urls=(), kind="cited"):

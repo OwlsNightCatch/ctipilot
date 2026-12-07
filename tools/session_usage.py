@@ -164,6 +164,7 @@ def measure(path: Path, since: datetime | None) -> dict:
     calls: dict[str, dict] = {}
     order: list[str] = []
     compactions = 0
+    boundaries: list[int] = []        # calls made before each compaction
     uses: dict[str, str] = {}          # tool_use id -> "Tool: what it read"
     kinds: dict[str, tuple] = {}       # tool_use id -> (tool name, fetch_source.py runs in it)
     results: list[list] = []  # [tool_use id, chars, calls made before it arrived, calls when it left]
@@ -173,6 +174,7 @@ def measure(path: Path, since: datetime | None) -> dict:
             continue
         if doc.get("type") == "system" and doc.get("subtype") == "compact_boundary":
             compactions += 1
+            boundaries.append(len(order))
             for r in results:  # a compaction summarises what came before: it is re-read no more
                 r[3] = len(order) if r[3] is None else r[3]
             continue
@@ -263,13 +265,19 @@ def measure(path: Path, since: datetime | None) -> dict:
         details = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
         return max(0, int(u.get("output_tokens") or 0) - int(details.get("thinking_tokens") or 0))
     outs = [_visible(calls[mid]["usage"]) for mid in order]
+
+    def _left(i: int) -> int:
+        # A call's output is re-read up to the first compaction after it, the
+        # same span a tool result rides (v4.94: the 2026-12-06 audit, with four
+        # compactions, showed 59.6M against about a quarter of that).
+        return next((b for b in boundaries if b > i), total)
     row["context_mix"] = {
         "results": {k: {"n": n, "chars": c, "token_reads_est": int(w / CHARS_PER_TOKEN)}
                     for k, (n, c, w) in sorted(mix.items(), key=lambda kv: -kv[1][2])},
         # The agent's own visible output (tool inputs such as a written entry,
         # and text) is re-read by the calls after it. Thinking is left out: how
         # long the harness keeps it is not in the transcript.
-        "own_output_token_reads_est": sum(o * (total - i - 1) for i, o in enumerate(outs))}
+        "own_output_token_reads_est": sum(o * max(0, _left(i) - i - 1) for i, o in enumerate(outs))}
     row["cost_usd_est"] = None if unpriced and not row["cost_usd_est"] else round(row["cost_usd_est"], 2)
     # The agents' own telemetry line, measured (v4.64): the 2026-12-03 03:56Z
     # S3 and S4 reported bridge_fetches 0, and S2 called its 120 an estimate.

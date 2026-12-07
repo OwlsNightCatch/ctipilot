@@ -213,6 +213,15 @@ def test_the_context_mix_names_the_classes_that_fill_the_context():
     assert mix["Read prompts"] == {"n": 1, "chars": 4_000, "token_reads_est": int(4_000 * 4 / su.CHARS_PER_TOKEN)}
     assert row["context_mix"]["own_output_token_reads_est"] == 100 * 4 + 10 * 3 + 10 * 2 + 10 * 1, row["context_mix"]
     assert row["telemetry"]["bridge_fetches"] == 1, row["telemetry"]
+    with tempfile.TemporaryDirectory() as t:  # own output, too, is re-read only up to a compaction
+        path = Path(t) / "b.jsonl"
+        _write(path, [use("m1", "2026-12-02T18:00:00Z", "t1", "Bash", {"command": "ls"}, out=100),
+                      use("m2", "2026-12-02T18:01:00Z", "t2", "Bash", {"command": "ls"}),
+                      {"type": "system", "subtype": "compact_boundary", "timestamp": "2026-12-02T18:02:00Z"},
+                      use("m3", "2026-12-02T18:03:00Z", "t3", "Bash", {"command": "ls"}, out=50),
+                      use("m4", "2026-12-02T18:04:00Z", "t4", "Bash", {"command": "ls"})])
+        row = su.measure(path, None)
+    assert row["context_mix"]["own_output_token_reads_est"] == 100 * 1 + 50 * 1, row["context_mix"]
 
 
 def test_write_saves_usage_json_and_no_transcript_is_not_an_error():

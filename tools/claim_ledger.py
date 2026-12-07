@@ -35,6 +35,13 @@ every claim has a row.
     python3 tools/claim_ledger.py <run-id> --findings N    # v4.50: the pass's verdict and
                                                            # model lines, coverage and every
                                                            # finding, numbered for ingest
+    python3 tools/claim_ledger.py <run-id> --truth TA <entry.md>...
+                                                           # v4.94: the audit's whole-entry
+                                                           # ledger for truth pass TA,
+                                                           # work/<run-id>/truth-TA.ledger.yaml
+    python3 tools/claim_ledger.py <run-id> --truth-coverage TA
+                                                           # its truth-TA.claims.yaml rows
+                                                           # against that ledger
 
 Scope: the run's NEW entries (whole entry) and, on entries the run UPDATED,
 the sections this run wrote plus every frontmatter field its records declare.
@@ -185,6 +192,63 @@ def _base_keys(e: dict, base: str, root: Path = ROOT) -> set[tuple] | None:
     for sec in sections:
         claims += _prose_claims(e["id"], f"section {sec.get('at')}", sec.get("body") or "")
     return {(c["claim_id"], tuple(c["urls"])) for c in claims}
+
+
+def entry_claims(e: dict) -> list[dict]:
+    """Every claim of one entry, whole (v4.94): the frontmatter fields, the
+    main analysis, every changelog section and every record summary. The
+    quality audit's retrospective truth passes answer for these; the eight
+    audits from 2026-10-18 built the same set with a script each copied from
+    the last one's work directory."""
+    main, sections = cm.split_update_sections(e.get("body") or "")
+    claims = _field_claims(e, None) + _prose_claims(e["id"], "body", main)
+    for sec in sections:
+        claims += _prose_claims(e["id"], f"section {sec.get('at')}", sec.get("body") or "")
+    for r in e.get("updates") or []:
+        if isinstance(r, dict) and r.get("summary"):
+            t = re.sub(r"\s+", " ", str(r["summary"])).strip()
+            claims.append({"claim_id": _cid(e["id"], f"record {r.get('at')}", t), "entry": e["id"],
+                           "surface": f"record {r.get('at')}", "kind": "record-summary",
+                           "text": t, "urls": []})
+    return claims
+
+
+def truth_ledger(run_id: str, batch: str, paths: list[str], work: Path, root: Path = ROOT) -> str:
+    """Write work/<run-id>/truth-<batch>.ledger.yaml and return the summary line."""
+    claims: list[dict] = []
+    seen: set[str] = set()
+    for p in paths:
+        path = Path(p) if Path(p).is_absolute() else root / p
+        if not path.is_file():
+            raise SystemExit(f"claim_ledger: {p}: no such entry file")
+        for c in entry_claims(cm.load_entry(path)):
+            if c["claim_id"] not in seen:
+                seen.add(c["claim_id"])
+                c["tags"] = tags(c["text"])
+                claims.append(c)
+    by_kind: dict[str, int] = {}
+    for c in claims:
+        by_kind[c["kind"]] = by_kind.get(c["kind"], 0) + 1
+    header = {"run_id": run_id, "batch": batch, "entries": len(paths), "claims": len(claims),
+              "by_kind": json.dumps(by_kind, sort_keys=True)}
+    (work / f"truth-{batch}.ledger.yaml").write_text(_dump(claims, header, by_entry=True), encoding="utf-8")
+    return f"truth ledger {batch}: {len(paths)} entries, {len(claims)} claims -> work/{run_id}/truth-{batch}.ledger.yaml"
+
+
+def truth_coverage(work: Path, batch: str) -> tuple[int, str]:
+    """The truth pass's claim rows against its ledger: every claim answered."""
+    ledger = _load_ids(work / f"truth-{batch}.ledger.yaml")
+    if not ledger:
+        return 2, f"truth coverage {batch}: no ledger at truth-{batch}.ledger.yaml"
+    answered = _load_ids(work / f"truth-{batch}.claims.yaml")
+    missing = sorted(ledger - answered)
+    extra = sorted(answered - ledger)
+    lines = [f"truth coverage {batch}: {len(ledger & answered)}/{len(ledger)} claims answered; "
+             f"{len(missing)} missing" + (f"; {len(extra)} rows name no ledger claim (a typo in the id?)"
+                                          if extra else "")]
+    lines += [f"  missing {cid}" for cid in missing[:40]]
+    lines += [f"  unknown {cid}" for cid in extra[:10]]
+    return (0 if not missing and not extra else 1), "\n".join(lines)
 
 
 def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]:
@@ -888,14 +952,23 @@ def shard(scope: list[dict], k: int, offset: int = 0) -> list[list[dict]]:
 
 
 def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
-          reread: list[str] | set[str] | None = None) -> str:
+          reread: list[str] | set[str] | None = None, by_entry: bool = False) -> str:
     lines = [f"# {k}: {v}" for k, v in header.items()]
     lines.append("claims:")
+    last = None
     for c in claims:
+        if by_entry and c["entry"] != last:
+            # v4.94: a truth ledger names each entry once, above its claims,
+            # and leaves out `kind` (together a fifth of a 170K ledger)
+            last = c["entry"]
+            n = sum(1 for x in claims if x["entry"] == last)
+            lines.append(f"  # entry: {last} ({n} claims)")
         lines.append(f"  - claim_id: {c['claim_id']}")
-        lines.append(f"    entry: {c['entry']}")
+        if not by_entry:
+            lines.append(f"    entry: {c['entry']}")
         lines.append(f"    surface: {json.dumps(c['surface'], ensure_ascii=False)}")
-        lines.append(f"    kind: {c['kind']}")
+        if not by_entry:
+            lines.append(f"    kind: {c['kind']}")
         lines.append(f"    text: {json.dumps(c['text'], ensure_ascii=False)}")
         if c["urls"]:
             lines.append("    urls: [" + ", ".join(json.dumps(u) for u in c["urls"]) + "]")
@@ -1292,6 +1365,11 @@ def main(argv=None) -> int:
     ap.add_argument("--findings", type=int, metavar="N",
                     help="print iteration N's verdict and model lines, claim coverage and every finding "
                          "(numbered as ingest numbers them), then exit (v4.50)")
+    ap.add_argument("--truth", nargs="+", metavar=("BATCH", "ENTRY"),
+                    help="v4.94: write the whole-entry ledger of audit truth pass BATCH (TA, TB, ...) "
+                         "over the ENTRY files that follow it")
+    ap.add_argument("--truth-coverage", metavar="BATCH",
+                    help="v4.94: check truth-BATCH.claims.yaml answers every claim of truth-BATCH.ledger.yaml")
     ap.add_argument("--base", metavar="REF",
                     help="on updated entries keep only claims changed since git REF "
                          "(default: work/<run-id>/base.sha, written in Phase 0)")
@@ -1302,6 +1380,17 @@ def main(argv=None) -> int:
     if base is None and (work / "base.sha").is_file():
         base = (work / "base.sha").read_text(encoding="utf-8").strip() or None
 
+    if args.truth:
+        batch, paths = args.truth[0].removeprefix("truth-").removeprefix("T"), args.truth[1:]
+        batch = f"T{batch}"
+        if not paths:
+            raise SystemExit("claim_ledger: --truth BATCH needs the batch's entry files after it")
+        print(truth_ledger(args.run_id, batch, paths, work))
+        return 0
+    if args.truth_coverage:
+        rc, text = truth_coverage(work, "T" + args.truth_coverage.removeprefix("truth-").removeprefix("T"))
+        print(text)
+        return rc
     if args.findings:
         print(findings_text(work, args.findings))
         args.coverage = args.findings

@@ -597,6 +597,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   each page once. Since v4.90 a claim that says what a page does not say
   carries `mentions:`, every mention of its names on that page's cached
   body, so the verifier settles the absence without reading the page whole.
+  Since v4.94 `--truth TA <entry file>…` writes the quality audit's
+  whole-entry ledger for truth pass TA (every claim of every listed entry,
+  grouped by entry) and `--truth-coverage TA` checks the pass's claim rows
+  against it.
 - [`tools/findings_close.py`](../tools/findings_close.py) — Phase 1 helper
   (v4.55): a research agent closes its sweep with one call, which checks
   every claim passage and evidence quote against the fire's cached bodies
@@ -608,7 +612,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   as YAML and closes with one call, which checks every claim in scope has a
   verdict row and every failing verdict a finding, stamps `ended_at`, renders
   `verification.<tag>.md` with ingest's counts and prints the return block.
-  A gap writes nothing.
+  A gap writes nothing. Since v4.93 a `rating` claim also takes F12, F16 and
+  F17 and an action claim F18, so a calibration finding names a row that
+  carries its code.
 - [`tools/findings_digest.py`](../tools/findings_digest.py) — Phase 2 (v4.43)
   helper: the main agent triages the research agents' findings through it
   instead of reading the YAML files whole (per item: novelty,
