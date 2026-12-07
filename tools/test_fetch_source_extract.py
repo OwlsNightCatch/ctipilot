@@ -854,6 +854,55 @@ def test_api_listings_print_feed_items_for_the_probe():
     assert per[0]["cves"] == ["CVE-2026-4", "CVE-2026-5", "CVE-2026-6"], per
 
 
+def test_ghsa_rows_lines_and_feed():
+    from datetime import datetime, timezone
+    # v4.102: GitHub's reviewed advisories, compact; withdrawn ones dropped
+    raw = [
+        {"ghsa_id": "GHSA-aaaa", "cve_id": "CVE-2026-1", "html_url": "https://github.com/advisories/GHSA-aaaa",
+         "summary": "Foo:  auth bypass", "severity": "critical", "published_at": "2026-12-06T10:00:00Z",
+         "cvss_severities": {"cvss_v3": {"score": 9.8}, "cvss_v4": {"score": None}},
+         "vulnerabilities": [{"package": {"ecosystem": "npm", "name": "foo"}},
+                             {"package": {"ecosystem": "npm", "name": "foo"}}]},
+        {"ghsa_id": "GHSA-bbbb", "cve_id": None, "html_url": "https://github.com/advisories/GHSA-bbbb",
+         "summary": "Bar RCE", "severity": "critical", "published_at": "2026-12-01T10:00:00Z",
+         "cvss_severities": {"cvss_v4": {"score": 9.3}}, "vulnerabilities": []},
+        {"ghsa_id": "GHSA-cccc", "withdrawn_at": "2026-12-02T00:00:00Z", "published_at": "2026-12-06T11:00:00Z"}]
+    rows = fs.ghsa_rows(raw)
+    assert [r["id"] for r in rows] == ["GHSA-aaaa", "GHSA-bbbb"], rows
+    assert rows[0]["cvss"] == 9.8 and rows[0]["packages"] == ["npm:foo"] and rows[0]["summary"] == "Foo: auth bypass"
+    assert rows[1]["cvss"] == 9.3 and rows[1]["cve"] == ""
+    feed = fs.ghsa_feed(rows)
+    assert feed["items"][0] == {"title": "Foo: auth bypass (npm:foo, CVSS 9.8)",
+                                "link": "https://github.com/advisories/GHSA-aaaa",
+                                "published": "2026-12-06T10:00:00Z", "cves": ["CVE-2026-1"]}, feed
+    assert feed["items"][1]["cves"] == [] and feed["items"][1]["title"] == "Bar RCE (?, CVSS 9.3)"
+    lines = fs.ghsa_lines(rows, days=2, now=datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc))
+    assert len(lines) == 2 and lines[1].startswith("2026-12-06T10:00Z | GHSA-aaaa | CVE-2026-1 | 9.8 | npm:foo"), lines
+
+
+def test_ghsa_listing_page_rows_when_the_api_is_rate_limited():
+    page = """<div class="Box-row Box-row--focus-gray p-0 js-navigation-item"  >
+      <a href="/advisories/GHSA-vm84-8c4p-64hx" class="Link--primary h4 js-navigation-open" data-pjax>
+        Algernon: Authorization bypass &amp; more
+      </a>
+      <span title="Severity: critical" class="Label Label--danger">Critical</span>
+      <div class="mt-1"><span class="text-bold">CVE-2026-68548</span> was published for
+        <span>github.com/xyproto/algernon</span> (Go)
+        <relative-time datetime="2026-12-04T21:14:58Z" class="no-wrap">Dec 4, 2026</relative-time></div></div>
+    <div class="Box-row Box-row--focus-gray p-0 js-navigation-item"  >
+      <a href="/advisories/GHSA-aaaa-bbbb-cccc" class="Link--primary">No CVE yet</a>
+      <span title="Severity: critical">Critical</span> was published for <span>left-pad</span> (npm)
+      <relative-time datetime="2026-12-03T01:00:00Z">Dec 3</relative-time></div>
+    <nav class="paginate-container"></nav>"""
+    rows = fs.ghsa_html_rows(page)
+    assert [r["id"] for r in rows] == ["GHSA-vm84-8c4p-64hx", "GHSA-aaaa-bbbb-cccc"], rows
+    assert rows[0] == {"date": "2026-12-04T21:14:58", "id": "GHSA-vm84-8c4p-64hx", "cve": "CVE-2026-68548",
+                       "severity": "critical", "cvss": None, "packages": ["Go:github.com/xyproto/algernon"],
+                       "summary": "Algernon: Authorization bypass & more",
+                       "url": "https://github.com/advisories/GHSA-vm84-8c4p-64hx"}, rows[0]
+    assert rows[1]["cve"] == "" and rows[1]["packages"] == ["npm:left-pad"], rows[1]
+
+
 def test_broadcom_listing_rows_lines_and_feed():
     from datetime import datetime, timezone
     # v4.64: the portal's listing API, a revised advisory dated by its revision

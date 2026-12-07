@@ -174,6 +174,8 @@ FEED_LISTINGS = {
     "sec-edgar": lambda n: ["sec-edgar", "8k", "--feed"],
     # v4.64: Broadcom's advisory listing (VMware, Tanzu, Symantec, CA)
     "broadcom": lambda n: ["broadcom", n, "--feed"],
+    # v4.102: GitHub's reviewed advisories through the REST API, compact
+    "ghsa": lambda n: ["ghsa", "100", "--feed"],
     # ransomware.live's claims only through a health_cmd that names the
     # deployment's --country and --feed: the global list is about a hundred
     # claims a day

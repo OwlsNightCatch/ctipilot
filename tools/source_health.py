@@ -113,11 +113,7 @@ API_BRIDGE_CMD: dict[str, list[str]] = {
     "cert-eu": ["cert-eu", "recent", "1"],
     "sec-disclosures-edgar": ["sec-edgar", "8k"],
     "ransomware-live": ["url", "https://api.ransomware.live/v2/recentvictims"],
-    # github.com/advisories is blocked by the egress proxy (repo-scoped session,
-    # not a UA refusal); the reachable substitute is OSV.dev, which mirrors the
-    # full GitHub Advisory Database. Canary on a permanent GHSA id (Log4Shell)
-    # verifies the OSV recipe still resolves.
-    "github-advisory": ["osv", "vuln", "GHSA-jfh8-c2jp-5v3q"],
+    # github-advisory: its health_cmd (`ghsa 100 --feed`, v4.102) is the recipe
     # The EUVD front page is a JS app; its documented recipe is the JSON API.
     "enisa-euvd": ["enisa-euvd", "recent", "exploited"],
 }

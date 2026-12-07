@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.102 — 2026-12-07 (GitHub's reviewed advisories as a compact probe)
+
+### Why
+
+`github-advisory` sat in S1's slice on every fire of 2026-12-04 to 12-07, and S1 read it by hand each time: the REST API's JSON (30 to 100 records, each with its full Markdown description) or the listing page through `extract`. Every one of those reads ended in a drop ("developer libraries without constituency exposure or exploitation"), so most of it was context spent to learn the source was quiet. The record had no probe because v4.96 took it for a per-CVE reference source. The unauthenticated API also allows only 60 calls an hour per address, and the container's egress shares one, so it answered 403 on 2026-12-05 and again during this change.
+
+### What changed
+
+- `tools/fetch_source.py ghsa [N] [--days D] [--severity S] [--feed]`: GitHub's reviewed advisories, one line each (published, GHSA, CVE, CVSS, ecosystem and package, summary, advisory URL). A 403 or 429 from the API falls back to the listing page, 25 rows a page, newest first, without CVSS. Tests in `test_fetch_source_extract.py`.
+- `tools/plan_sweep.py`: `ghsa` is a listing recipe the probe reads (`FEED_LISTINGS`).
+- `sources/sources.json`: `github-advisory` is probed through `ghsa 100 --feed`, so a quiet day is skipped and a new advisory reaches S1 as one line. `tools/source_health.py` drops the OSV canary the health_cmd replaces, and `state/source_health.json` reads the record relevant.
+- `.claude/agents/cti-research.md`: the recipe line, with the rule to read a GHSA only when its package runs in the estate or exploitation is reported.
+
+### What stays
+
+The relevance gate (a library advisory with no exploitation and no exposure in the estate still fails PD-11), the `osv` recipe for per-CVE lookups, and the rule to cite the project's own advisory.
+
 ## 4.101 — 2026-12-07 (an over-length analysis can be shortened)
 
 ### Why

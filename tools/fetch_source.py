@@ -2800,6 +2800,127 @@ def broadcom_feed(rows: list[dict]) -> dict:
     return {"source": BROADCOM_SA_LIST, "items": items}
 
 
+# v4.102: GitHub's reviewed advisories through the REST API, one compact line
+# each. S1 read this source by hand in every fire of 2026-12-04 to 12-07 and
+# took up to 100 records with their full Markdown descriptions into context
+# to learn that most were developer libraries; the API needs no key.
+GHSA_API = "https://api.github.com/advisories"
+
+
+def ghsa_rows(raw: list) -> list[dict]:
+    """{date, id, cve, severity, cvss, packages, summary, url} per advisory,
+    withdrawn ones left out."""
+    rows = []
+    for x in raw or []:
+        if not isinstance(x, dict) or x.get("withdrawn_at"):
+            continue
+        sev = x.get("cvss_severities") or {}
+        score = None
+        for key in ("cvss_v4", "cvss_v3"):
+            s = (sev.get(key) or {}).get("score") if isinstance(sev.get(key), dict) else None
+            if s:
+                score = s
+                break
+        if score is None and isinstance(x.get("cvss"), dict):
+            score = x["cvss"].get("score")
+        pkgs = []
+        for v in x.get("vulnerabilities") or []:
+            pk = (v or {}).get("package") or {}
+            name = f"{pk.get('ecosystem') or '?'}:{pk.get('name') or '?'}"
+            if name not in pkgs:
+                pkgs.append(name)
+        rows.append({"date": str(x.get("published_at") or "")[:19], "id": str(x.get("ghsa_id") or ""),
+                     "cve": str(x.get("cve_id") or ""), "severity": str(x.get("severity") or ""),
+                     "cvss": score, "packages": pkgs,
+                     "summary": " ".join(str(x.get("summary") or "").split()),
+                     "url": str(x.get("html_url") or "")})
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return rows
+
+
+_GHSA_ROW_RE = re.compile(r'<div class="Box-row[^"]*js-navigation-item".*?(?=<div class="Box-row|<nav|\Z)', re.S)
+
+
+def ghsa_html_rows(page: str) -> list[dict]:
+    """The same rows from github.com/advisories, 25 a page. The unauthenticated
+    API allows 60 calls an hour per address and the container's egress shares
+    one, so it answers 403 on some fires (2026-12-05 S1). The listing page
+    carries id, title, severity, CVE, package, ecosystem and the publication
+    time, but no CVSS score."""
+    rows = []
+    for block in _GHSA_ROW_RE.findall(page or ""):
+        m = re.search(r'href="/advisories/(GHSA-[\w-]+)"[^>]*>\s*(.*?)\s*</a>', block, re.S)
+        if not m:
+            continue
+        when = re.search(r'<relative-time datetime="([^"]+)"', block)
+        sev = re.search(r'title="Severity: (\w+)"', block)
+        cve = re.search(r"\b(CVE-\d{4}-\d{4,})\b", block)
+        pkg = re.search(r"for\s*<span>\s*([^<]+?)\s*</span>\s*\(([^)]+)\)", block)
+        rows.append({"date": (when.group(1) if when else "")[:19], "id": m.group(1),
+                     "cve": cve.group(1) if cve else "", "severity": (sev.group(1) if sev else "").lower(),
+                     "cvss": None,
+                     "packages": [f"{pkg.group(2).strip()}:{pkg.group(1).strip()}"] if pkg else [],
+                     "summary": html.unescape(" ".join(re.sub(r"<[^>]+>", "", m.group(2)).split())),
+                     "url": f"https://github.com/advisories/{m.group(1)}"})
+    return rows
+
+
+def ghsa_advisories(count: int, severity: str) -> list[dict]:
+    count = max(1, min(count, 100))
+    url = (f"{GHSA_API}?type=reviewed&severity={urllib.parse.quote(severity)}"
+           f"&per_page={count}&sort=published&direction=desc")
+    code, body, _ = fetch(url, accept="application/vnd.github+json", max_bytes=MAX_BODY_BYTES_JSON)
+    if code == 200:
+        return ghsa_rows(json.loads(body.decode("utf-8", errors="replace")))
+    if code not in (403, 429):
+        raise RuntimeError(_http_error(code, url, body))
+    # rate-limited: the listing page, newest published first
+    rows: list[dict] = []
+    query = urllib.parse.quote(f"type:reviewed severity:{severity}")  # default order: newest published
+    for page in range(1, (count + 24) // 25 + 1):
+        purl = f"https://github.com/advisories?query={query}&page={page}"
+        pcode, pbody, _ = fetch(purl, accept="text/html, */*;q=0.5")
+        if pcode != 200:
+            if rows:
+                break
+            raise RuntimeError(f"API {code}, listing: " + _http_error(pcode, purl, pbody))
+        got = ghsa_html_rows(pbody.decode("utf-8", errors="replace"))
+        if not got:
+            break
+        rows += got
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return rows[:count]
+
+
+def ghsa_lines(rows: list[dict], days: int | None = None, now: datetime | None = None) -> list[str]:
+    now = now or datetime.now(timezone.utc)
+    cut = (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S") if days else ""
+    keep = [r for r in rows if r["date"] >= cut]
+    out = [f"# ghsa: {len(keep)} of {len(rows)} reviewed advisory(ies)"
+           + (f" published in the last {days} day(s)" if days else "")
+           + ", newest first (published | GHSA | CVE | CVSS | ecosystem:package | summary | advisory). "
+           "Most name a developer library: one matters when the package runs as a server, identity, "
+           "CI or edge component in the constituency's estate, or a source reports exploitation. "
+           "Cite the project's own advisory or release the GHSA links."]
+    for r in keep:
+        pk = ", ".join(r["packages"][:3]) + (f", … {len(r['packages']) - 3} more" if len(r["packages"]) > 3 else "")
+        out.append(f"{r['date'][:16]}Z | {r['id']} | {r['cve'] or '-'} | {r['cvss'] if r['cvss'] is not None else '?'} | "
+                   f"{pk or '?'} | {r['summary']} | {r['url']}")
+    return out
+
+
+def ghsa_feed(rows: list[dict]) -> dict:
+    """The advisories in `feed`'s JSON shape, which the planner's probe reads."""
+    items = []
+    for r in rows:
+        pk = ", ".join(r["packages"][:2]) + (" …" if len(r["packages"]) > 2 else "")
+        cv = f", CVSS {r['cvss']}" if r["cvss"] is not None else ""
+        items.append({"title": f"{r['summary']} ({pk or '?'}{cv})", "link": r["url"],
+                      "published": f"{r['date']}Z" if r["date"] else "",
+                      "cves": [r["cve"]] if r["cve"] else []})
+    return {"source": GHSA_API, "items": items}
+
+
 # v4.64: an Apache or nginx autoindex listing, one row per file with its
 # last-modified stamp (Shibboleth publishes its advisories as PGP-signed text
 # files in one, and the 2026-12-02 SP flaw reached the fire only through
@@ -5805,6 +5926,12 @@ def main(argv: list[str]) -> int:
     p_bc.add_argument("--segment", default=",".join(BROADCOM_DEFAULT_SEGMENTS),
                       help="comma list of " + ", ".join(f"{k} ({v})" for k, v in BROADCOM_SEGMENTS.items()))
     p_bc.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
+    p_gh = sub.add_parser("ghsa", help="GitHub's reviewed security advisories (REST API, no key), one "
+                          "line each, newest first (v4.102)")
+    p_gh.add_argument("count", nargs="?", type=int, default=50, help="advisories to read (at most 100)")
+    p_gh.add_argument("--severity", default="critical", help="critical, high, medium or low")
+    p_gh.add_argument("--days", type=int, default=None, help="only advisories published in the last N days")
+    p_gh.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_di = sub.add_parser("dirindex", help="an Apache or nginx directory listing, one line per file, "
                           "newest first (date | file | heading | url) (v4.64)")
     p_di.add_argument("url")
@@ -6149,6 +6276,18 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write("\n")
             else:
                 print("\n".join(broadcom_lines(rows, args.days)))
+            return 0
+        if args.cmd == "ghsa":
+            try:
+                rows = ghsa_advisories(args.count, args.severity)
+            except (RuntimeError, OSError, ValueError) as exc:
+                print(f"ghsa: {exc}", file=sys.stderr)
+                return 1
+            if args.feed:
+                json.dump(ghsa_feed(rows), sys.stdout, indent=1)
+                sys.stdout.write("\n")
+            else:
+                print("\n".join(ghsa_lines(rows, args.days)))
             return 0
         if args.cmd == "dirindex":
             code, body, _ = fetch(args.url, accept="text/html, */*;q=0.5")
