@@ -236,15 +236,17 @@ def truth_ledger(run_id: str, batch: str, paths: list[str], work: Path, root: Pa
     # entries and pages whole, and every one of the five ran to about 300K
     # tokens of context and compacted. The per-claim passages stay out: they
     # more than doubled a ledger (69K of 146K characters for two entries),
-    # and a truth pass greps each page once for all its claims.
+    # and a truth pass greps each page once for all its claims. They stay on
+    # the claims for the pages block, which files an unlinked claim (title,
+    # summary, cves[] row, rating, record summary) under the page its best
+    # passage is on (`also:`): popped first, 39% of a batch sat under no page.
     claims, info = build_scope(claims, run_id=run_id, iteration=1, role="first", work=work, root=root)
-    for c in claims:
-        c.pop("passages", None)
     header = {"run_id": run_id, "batch": batch, "entries": len(paths), "claims": len(claims),
               "by_kind": json.dumps(by_kind, sort_keys=True),
               "cached_pages": f"{info['cached_pages']}/{info['cited_pages']}"}
     (work / f"truth-{batch}.ledger.yaml").write_text(
-        _dump(claims, header, bodies=info["bodies"], reread=info["reread"], by_entry=True), encoding="utf-8")
+        _dump(claims, header, bodies=info["bodies"], reread=info["reread"], by_entry=True,
+              print_passages=False), encoding="utf-8")
     return (f"truth ledger {batch}: {len(paths)} entries, {len(claims)} claims, "
             f"{info['cached_pages']}/{info['cited_pages']} cited pages cached "
             f"-> work/{run_id}/truth-{batch}.ledger.yaml")
@@ -1063,7 +1065,8 @@ def shard(scope: list[dict], k: int, offset: int = 0) -> list[list[dict]]:
 
 
 def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
-          reread: list[str] | set[str] | None = None, by_entry: bool = False) -> str:
+          reread: list[str] | set[str] | None = None, by_entry: bool = False,
+          print_passages: bool = True) -> str:
     lines = [f"# {k}: {v}" for k, v in header.items()]
     lines.append("claims:")
     last = None
@@ -1093,7 +1096,7 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
             lines.append("    revision_bound: true")
         if c.get("cve_uncached"):
             lines.append("    cve_uncached: true  # no cached page of this entry names the CVE")
-        for i, p in enumerate(c.get("passages") or []):
+        for i, p in enumerate((c.get("passages") or []) if print_passages else []):
             if i == 0:
                 lines.append("    passages:")
             lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")

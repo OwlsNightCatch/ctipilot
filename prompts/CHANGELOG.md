@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.109 — 2026-12-07 (the trim rule reads one way, and audit truth ledgers file every claim under a page)
+
+### Why
+
+A cold review of v4.100 to v4.108 found two defects. Phase 4 § Updating an existing entry gave a length-only trim two opposite rules. Step 2 (v4.101) says its summary names what was cut, and step 4 (v4.82) says an editorial trim is declared through `fields` only and never narrated. The verifier's check 13 (d) carried the same pair, so a verifier reading it literally could file F11 against the summary step 2 asks for. The gate was never the problem, because it skips internal records.
+
+The second defect was in `tools/claim_ledger.py`, on the audit path (v4.104). `truth_ledger` dropped each claim's passages before writing the ledger. The pages block files a claim that has no link of its own (title, headline, summary, `cves[]` row, rating, action, record summary) under the page its best passage is on, and it reads that page from those same passages. So in a truth ledger no claim was ever filed that way. Rebuilt for the 2026-12-06 audit's TA batch, 137 of 347 claims sat under no page. A truth pass walking page by page would meet them only when `--truth-coverage` reported them missing.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 § Updating an existing entry, step 4: the never-narrated rule covers an editorial trim inside a reader-facing record. The internal length-only trim of step 2 is named as the exception, and its summary names what was cut.
+- `.claude/agents/cti-verification.md` check 13 (d): the same scope, and the internal trim's summary is never F11.
+- `tools/claim_ledger.py`: `_dump` takes `print_passages`, and `truth_ledger` passes `False` instead of dropping the passages. The ledger still prints no per-claim passages, and its pages block now files each unlinked claim under its best passage's page (`also:`). `tools/test_claim_ledger.py` asserts that a title claim is filed there.
+
+### What stays
+
+The v4.101 trim path and its gate tolerance, the v4.82 removal rule for reader-facing records, the truth ledger's size (no per-claim passages), and every intel scope, whose passages and pages block are unchanged.
+
 ## 4.108 — 2026-12-07 (the Detection line carries the source's own detection classes)
 
 ### Why

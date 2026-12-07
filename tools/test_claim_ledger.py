@@ -191,7 +191,8 @@ def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the
         (work / "quote-bodies").mkdir(parents=True)
         key = hashlib.sha1(b"https://example.org/statement").hexdigest()[:16]
         (work / "quote-bodies" / f"{key}.extract.txt").write_text(
-            "The vendor counted forty affected customers in its statement. " * 10, encoding="utf-8")
+            "Example flaw statement. " + "The vendor counted forty affected customers in its statement. " * 10,
+            encoding="utf-8")
         line = cl.truth_ledger(RUN, "TA", ["entries/2026-05-10/example-flaw.md"], work, root=root)
         assert "1 entries" in line and "truth-TA.ledger.yaml" in line and "1/" in line, line
         text = (work / "truth-TA.ledger.yaml").read_text(encoding="utf-8")
@@ -201,6 +202,11 @@ def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the
         assert '"https://example.org/statement": {fetch: cache, body: work/' in pages, pages
         assert '"https://example.org/kev": {fetch: fresh, body: null' in pages, pages
         assert "    passages:" not in text and "    fetch: cache" in text, text[:800]
+        # an unlinked claim is filed under the page its best passage is on, so a
+        # pass walking page by page meets it (before the fix 39% sat under none)
+        title_id = re.search(r'^  - claim_id: (\w+)\n    surface: "title"$', text, re.M).group(1)
+        statement = next(l for l in pages.splitlines() if '"https://example.org/statement"' in l)
+        assert f"also: [{title_id}" in statement, statement
         surfaces = set(re.findall(r'^    surface: "(.*)"$', text, re.M))
         # the main analysis, both sections and both record summaries, whatever fire wrote them
         assert {"title", "body", f"section {EARLIER}", f"section {OWN}",
