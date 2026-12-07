@@ -4,6 +4,20 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.107 — 2026-12-07 (a source's conditions and withheld details stay as written)
+
+### Why
+
+The same first verifier passes of 2026-12-02 to 12-07 held two more classes no phrasing rule named. Six findings dropped a condition the source put on its claim, so a conditional statement read as unconditional: "in the default configuration" on a Zammad flaw, "for this check" on a triage rule, "under specific circumstances" on an escalation path, and Microsoft's "for exposed instances" on secret rotation, lost in an Azure entry's headline, record summary and section. Four findings on one 2026-12-05 entry turned Limes' "we are intentionally withholding exploitation details" into a statement that no proof of concept is public.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 § Canonical phrasing: the v4.106 bullet names conditions beside bounds ("in the default configuration", "for exposed instances", "for this check") and says they stay in every title, summary and action that restates the claim. The "Exploitation status" bullet adds that a source withholding its exploit details is written as withholding them, never as an absence.
+
+### What stays
+
+The v4.106 set rule, every other phrasing rule, the verifier's checks and finding codes, and the verifier scope.
+
 ## 4.106 — 2026-12-07 (a property of one member is written for that member)
 
 ### Why
