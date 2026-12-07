@@ -4,6 +4,22 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.105 — 2026-12-07 (a review view without the repeated paragraphs)
+
+### Why
+
+The 89 review views the 2026-12-06 audit's closing verifiers read held 2.1M characters, and every view stays in its shard's context for the rest of the pass (eight of those nine spawns ran to about 300K tokens). Across the 128 views of 2026-12-04 to 12-07, the word diff at the end of a view was the largest part (26 %): a paragraph is one line in an entry file, so a one-word correction printed the whole paragraph a second time under the view that already shows it. Unchanged `sources[]` records were another 10 %, shown whole although the fire left them alone.
+
+### What changed
+
+- `tools/entry_record.py review --diff`: each changed line keeps ten unchanged words on each side of a change, and an addition over 40 words is shortened to its first and last twelve words with a pointer to the current text above. Removed text stays whole, because the view shows only the current state. On the 128 views this cuts the diff by 35 %.
+- `tools/entry_record.py review`: `sources[]` records unchanged since the base fold to a count with their line range, like earlier evidence. One audit view went from 51K to 41K characters.
+- `.claude/agents/cti-verification.md`: the description of the review file says so. Test in `test_entry_record.py`.
+
+### What stays
+
+The current state whole (every frontmatter key but the folded lists, the main analysis, this run's records and sections, the newest section), every folded part one `Read` with offset away, and every check of check 10.
+
 ## 4.104 — 2026-12-07 (the audit's truth ledgers walk each cited page once)
 
 ### Why

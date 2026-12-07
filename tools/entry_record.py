@@ -489,7 +489,7 @@ def outline(root: Path, entry_id: str) -> str:
     return "\n".join(out)
 
 
-COLLAPSE_KEYS = ("updates", "evidence")
+COLLAPSE_KEYS = ("updates", "evidence", "sources")  # v4.105: sources[] too
 _TOP_KEY_RE = re.compile(r"^[A-Za-z_][\w-]*:")
 
 
@@ -537,16 +537,59 @@ def review_base(root: Path, run_id: str) -> str:
     return sha if re.fullmatch(r"[0-9a-f]{7,40}", sha) else "HEAD"
 
 
+_DIFF_SEG_RE = re.compile(r"(\[-.*?-\]|\{\+.*?\+\})", re.S)
+DIFF_CONTEXT_WORDS = 10
+DIFF_LONG_ADD_WORDS = 40
+
+
+def _compact_diff_line(line: str, ctx: int = DIFF_CONTEXT_WORDS, long_add: int = DIFF_LONG_ADD_WORDS) -> str:
+    """One word-diff line with its unchanged words trimmed to `ctx` on each
+    side of a change, and a long addition shortened to its ends (v4.105). A
+    paragraph is one line, so a one-word fix printed the whole paragraph a
+    second time under the view that already shows it: the diff was 26 % of
+    the 128 review files of 2026-12-04 to 12-07. Removed text stays whole,
+    because the view shows only the current state."""
+    parts = [s for s in _DIFF_SEG_RE.split(line) if s]
+    if not any(_DIFF_SEG_RE.fullmatch(s) for s in parts):
+        return line
+    out: list[str] = []
+    for k, seg in enumerate(parts):
+        if seg.startswith("{+") and seg.endswith("+}"):
+            words = seg[2:-2].split()
+            if len(words) > long_add:
+                seg = ("{+" + " ".join(words[:12]) + f" … ({len(words)} words, whole in the current state "
+                       "above) … " + " ".join(words[-12:]) + "+}")
+            out.append(seg)
+            continue
+        if seg.startswith("[-") and seg.endswith("-]"):
+            out.append(seg)
+            continue
+        words = seg.split()
+        lead, trail = seg[:len(seg) - len(seg.lstrip())], seg[len(seg.rstrip()):]
+        first, last = k == 0, k == len(parts) - 1
+        if first and len(words) > ctx:
+            seg = "… " + " ".join(words[-ctx:]) + trail
+        elif last and len(words) > ctx:
+            seg = lead + " ".join(words[:ctx]) + " …"
+        elif not first and not last and len(words) > 2 * ctx:
+            seg = lead + " ".join(words[:ctx]) + " … " + " ".join(words[-ctx:]) + trail
+        out.append(seg)
+    return "".join(out)
+
+
 def review_diff(root: Path, entry_id: str, base: str = "HEAD") -> str:
     """What the fire changed in the entry, word by word (v4.53: the verifiers
-    ran this `git diff` as a call of its own after every review)."""
+    ran this `git diff` as a call of its own after every review), each change
+    with ten words of context (v4.105)."""
     rel = entry_path(root, entry_id).relative_to(root).as_posix()
     proc = subprocess.run(["git", "diff", "-U0", "--word-diff=plain", base, "--", rel],
                           capture_output=True, text=True, cwd=root, timeout=30)
-    body = [ln for ln in proc.stdout.splitlines()
+    body = [ln if ln.startswith("@@") else _compact_diff_line(ln) for ln in proc.stdout.splitlines()
             if not ln.startswith(("diff --git", "index ", "--- ", "+++ "))]
     head = (f"## This fire's changes, word by word (git diff -U0 --word-diff=plain {base}: "
-            "removed [-...-], added {+...+}, @@ gives the line numbers)")
+            "removed [-...-], added {+...+}, @@ gives the line numbers; unchanged words trimmed to "
+            f"{DIFF_CONTEXT_WORDS} on each side of a change, an addition over {DIFF_LONG_ADD_WORDS} words "
+            "shortened to its ends: the view above holds the current text whole)")
     if proc.returncode != 0:
         return head + "\n\n(no diff: " + (proc.stderr.strip().splitlines() or ["git failed"])[-1] + ")\n"
     return head + "\n\n" + ("\n".join(body) if body else "(no change against the base)") + "\n"

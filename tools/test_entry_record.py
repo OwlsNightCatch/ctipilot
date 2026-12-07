@@ -440,6 +440,23 @@ def test_review_folds_untouched_history():
         s.close()
 
 
+def test_review_diff_trims_context_and_long_additions():
+    """v4.105: a one-word fix no longer prints its whole paragraph a second
+    time, a long addition is shortened to its ends, removed text stays whole."""
+    words = " ".join(f"w{i}" for i in range(60))
+    line = er._compact_diff_line(f"{words} [-old wording-]{{+new wording+}} {words}")
+    assert line.startswith("… w50 ") and line.endswith(" w9 …"), line
+    assert "[-old wording-]{+new wording+}" in line and "w20" not in line, line
+    long_add = "{+" + " ".join(f"a{i}" for i in range(80)) + "+}"
+    got = er._compact_diff_line("Lead " + long_add)
+    assert "(80 words, whole in the current state above)" in got and "a40" not in got and "a79+}" in got, got
+    removed = "[-" + " ".join(f"r{i}" for i in range(80)) + "-]"
+    assert er._compact_diff_line(removed) == removed
+    assert er._compact_diff_line("short [-a-]{+b+} tail") == "short [-a-]{+b+} tail"
+    assert er._compact_diff_line('  - url: "https://x.example/"') == '  - url: "https://x.example/"'
+    assert "sources" in er.COLLAPSE_KEYS
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
