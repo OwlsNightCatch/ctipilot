@@ -1,0 +1,4 @@
+- Finding 1 of iteration 1 (Exchange priority) was declined with a rebuttal in the Deltas: judge the stated rebuttal against the cited facts (the mitigation has existed since May and applies automatically on a June 2026 or newer build), not against the May entry's phase.
+- verify_in_this_iteration: Delta 8 and 9 (Ling and ARTEX): the section must not say or imply that Gambit ties Ling to the retail operator, and `tool:artex` must be gone from the entity list.
+- verify_in_this_iteration: Delta 3 to 5 (ExtendThemes): every statement about which plugins poll the poisoned feeds and which plugin executed the notice must match the Wordfence page.
+- ExtendThemes priority moved from notable to high (Delta 11); the run record's notes carry the new rating.

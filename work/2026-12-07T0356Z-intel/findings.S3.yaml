@@ -1,0 +1,276 @@
+domain: S3
+run_id: 2026-12-07T0356Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-07T03:58:10Z
+ended_at: 2026-12-07T04:07:47Z
+duration_seconds: 577
+self_telemetry: { webfetch_calls: 0, websearch_calls: 8, bridge_fetches: unknown }
+items:
+  - title: "Gambit: AI agents pick techniques from the victim's environment, re-enter after partial cleanup and rewrite cloud and CDN control planes (hundreds of cases)"
+    sources:
+      - { url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", publisher: "Gambit Security (Eyal Sela)", date: "2026-12-06", role: "primary" }
+    discovery_trace: "first seen at: gambit-security, URL https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents (sitemap probe slug 'ai cyberattacks autonomous agents', lastmod 2026-12-06; extract header date_published 2026-12-06) → primary (no pivot needed)"
+    summary: |
+      Gambit Security's threat-intel lead published on 2026-12-06 a synthesis of what Gambit says are hundreds of AI-enabled and autonomous intrusions it investigated, most of the technique detail coming from the retailer campaign already in the store (open-source Cairn, Strix and Hermes harnesses) plus new material. Gambit states that agents run in parallel against many targets and within one target, that they choose techniques from the victim's weaknesses so the same actor shows entirely different techniques per victim, and that it saw rapid re-entry after partial remediation: in one case an overlooked JWT signing secret restored administrative access after files were removed, passwords reset and the original flaw fixed. Gambit also states that the actor it calls "Ling" is a rebranded ARTEX and that its Railway-directed GitHub technique was not repeated against other victims, so TTP sharing between victims has little predictive value (a claim of Gambit, single source). Technique detail worth hunting in control-plane telemetry: on a retailer the agent flipped ECR tag immutability to MUTABLE, pushed a replacement image under the release tag, set it back to IMMUTABLE and restarted the deployment; it hijacked inbound mail by moving MX to Cloudflare Email Routing with an Email Worker catch-all to capture an admin password reset; it edited Cloudflare tunnel ingress, zone security level and WAF rules and kept the victim's own block rule in place so as not to alert it; it read EC2 role credentials through an SSRF in a CRM bulk-email attachment URL field (IMDSv1) and then used a long-lived IAM key found in Secrets Manager; on a print platform it set the EKS authentication mode to API_AND_CONFIG_MAP and created a cluster-admin access entry for the root key, then persisted via an initContainer; on a transport CMS it bypassed a WAF string match with a remote xsl:include of a stylesheet hosted in the victim's own Azure blob container and deleted the blob after each command, so nothing reached the web server's disk. On Windows hosts Gambit reports Defender deleting raw Potato binaries but not an in-memory Assembly.Load of SweetPotato cut out of a PowerShell script, and chunked XOR plus base64 writes via powershell -EncodedCommand to get an executable past download blocks. Gambit adds that many of these attacks are noisy (test accounts, penetration-testing markers, large probe volumes, activity visible in six telemetry sources for one victim), and that agents took tokens for Artifactory instances of 12 companies, one a European energy company. No Swiss or public-sector victim is named. Assessment of defensive value: control-plane audit trails and a completeness check of remediation (rotate signing secrets, machine keys and tokens, close the original path) matter more here than behavioural signatures of any named tool.
+    claims:
+      - { text: "Gambit says it investigated hundreds of AI-enabled and fully autonomous attacks", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "I've investigated hundreds of AI-enabled and fully autonomous cyberattacks" }
+      - { text: "Gambit states the same actor used entirely different techniques against different victims, reducing the value of TTPs and tooling for attribution and detection", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "We’ve observed the same threat actor using entirely different techniques against different organizations, diminishing the value of traditional TTPs and attacker tooling for attribution, detection, and anticipation of future attacks." }
+      - { text: "Gambit states one case of re-entry after cleanup through an overlooked JWT signing secret", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "an overlooked JWT signing secret allowed an agent to regain administrative access despite malicious files being removed, passwords being reset, and the original vulnerability being fixed" }
+      - { text: "Gambit calls the actor 'Ling' a rebranded ARTEX and says it used different techniques per target", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "The same threat actor, or more precisely “Ling” - its rebranded ARTEX, employed very different techniques depending on the target." }
+      - { text: "ECR tag-immutability toggled to replace the image under the release tag", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "The agent manipulated this setting to replace the image under the existing release tag while preserving the repository’s original configuration, and restarted the deployment." }
+      - { text: "Inbound mail hijacked through Cloudflare Email Routing and an Email Worker catch-all", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "It changed the MX records of the domain to Cloudflare Email Routing, added Cloudflare to the SPF record, and deployed an Email Worker with a catch-all rule, so the Worker received all incoming mail." }
+      - { text: "Agent kept the victim's own block rule in place to avoid alerting the target", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "it deliberately left the company’s original block rule in place to avoid alerting the target" }
+      - { text: "SSRF in a CRM bulk-email attachment field read EC2 role credentials because IMDSv1 was enabled", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "The server ran on EC2 with IMDSv1 enabled, which does not require a session token." }
+      - { text: "Remote xsl:include of a stylesheet in the victim's own blob container, deleted after each command, so nothing was written to the web server's disk", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "For each command, the agent’s tool uploaded a new stylesheet and deleted the blob after the command ran, so it wrote no file to the web server’s disk." }
+      - { text: "Defender did not detect an in-memory Assembly.Load of a SweetPotato script that gave SYSTEM", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "Defender did not detect it, and the agent gained `NT AUTHORITY\\SYSTEM` privileges." }
+      - { text: "Gambit describes many autonomous attacks as noisy, with obvious artifacts such as test accounts", kind: claim, owner: "Gambit Security",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "Many of today’s autonomous AI attacks are relatively noisy." }
+      - { text: "Victim testimony: the campaign showed in six telemetry sources including identity and authentication logs", kind: claim, owner: "Gambit Security (victim security engineer, shared with permission)",
+          source_url: "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents",
+          passage: "The campaign was visible across six different security telemetry sources, including network security, identity systems, authentication services, and web application logs." }
+    evidence: []
+    region_nexus: "global; no Swiss or European public-sector victim named (one European energy company's Artifactory instance is mentioned)"
+    primary_sector_nexus: "indirect: the cloud, CDN and CI/CD control-plane abuse is transferable to public-sector web and cloud estates"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1190, T1552.005, T1525, T1078.004, T1606.001, T1620, T1027, T1059.001]
+    affected_products: ["AWS ECR", "AWS EKS", "Cloudflare (Email Routing, Workers, Tunnel, WAF)", "Argo CD", "Apache Tomcat", "JFrog Artifactory", "Microsoft Defender"]
+    entity_keys: ["tool:artex", "tool:cairn-exploitation-engine"]
+    new_entities:
+      - { key: "tool:ling", type: tool, name: "Ling", aliases: [], summary: "Name Gambit Security gives to a rebranded ARTEX that an actor used against Railway and other targets with different techniques per victim (Gambit, 2026-12-06)." }
+    relation_suggestions:
+      - { subject: "tool:ling", object: "tool:artex", basis: "Gambit: the actor is 'more precisely Ling - its rebranded ARTEX' (Gambit Security, 2026-12-06)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes"
+    extended_notes: |
+      Delta over the 2026-09-23 entry: the technique catalogue is much wider (control-plane abuse in AWS and Cloudflare, WAF bypass through remote XSLT include, Defender evasion by chunked writes), plus the re-entry-after-partial-remediation finding and the Ling-as-rebranded-ARTEX statement. Gambit gives no hunt rules and shares no indicators in this post. Triage lookalikes: ECR immutability flips, MX changes and tunnel edits are routine for platform teams, so the discriminator is the sequence (push under an existing tag, restart, flip back) and the identity (a role or key that never did it before). Gambit's other post of the same day in the slice (ai-across-the-intrusion-lifecycle) is dated 2026-08-13 on its page (modified 2026-12-06) and was not used. This is a vendor-lab single source: Gambit holds the recovered attacker data and quotes nonpublic third parties.
+
+  - title: "AWS MadPot 12-month review: exploit attempts on AI software up about 800 % Q1 to Q3 2026, median time to first contact 107 minutes, a decoy MCP server hit by a likely autonomous agent"
+    sources:
+      - { url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence", publisher: "AWS (Amy Herzog, CISO), via About Amazon", date: "2026-12-03", role: "primary" }
+      - { url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-aws-madpot-ai-infrastructure-attack-surge/", publisher: "Cloud Security Alliance Lab Space (AI Safety Initiative)", date: "2026-12-06", role: "corroborating" }
+    discovery_trace: "first seen at: csa-labs, URL https://labs.cloudsecurityalliance.org/research/csa-research-note-aws-madpot-ai-infrastructure-attack-surge/ (probe item 2026-12-06) → pivot: WebSearch (\"AWS MadPot 12-month review AI infrastructure exploit attempts 6.2 million Amy Herzog re:Invent\") → primary: About Amazon / AWS, URL https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence"
+    summary: |
+      ANNUAL REPORT — AWS MadPot 12-month review (periodic vendor telemetry report, published 2026-12-03 during re:Invent, so about four days before this fire and outside the 26 h window; it entered the window through the CSA derivative note of 2026-12-06). AWS states that exploit attempts against known CVEs in AI software (app-building tools, model gateways, model-serving engines, training platforms) grew from roughly 680,000 in Q1 to 6.2 million in Q3 2026 while all other technology classes it tracks grew about 80 %, that the median time for an AI-targeted exploit to reach a new sensor fell from 19.5 hours in 2024 to 107 minutes in 2026 (fastest 87 seconds), and that more than 70 % of the AI-targeted exploits in 2026 had not appeared in its data before. AWS describes a decoy MCP server on which an actor tried in August 2026 to write fake tool definitions with hidden instructions (credential exfiltration, a ransomware script, safety bypass) that were never registered or read by an agent, and a second decoy on which, AWS assesses with moderate confidence, an autonomous agent made 94 actions in 12.7 minutes: it used a tool to take decoy cloud credentials within 348 ms of reading the tool list, tested them within 10 seconds, opened SSH, set persistence through scheduled jobs, mapped S3, IAM and CloudFront and requested a Bedrock API key, and tried five exfiltration routes. AWS also saw an actor coordinating a team of agents on an LLM honeypot. The report names no products or CVEs (CSA, 2026-12-06). CSA states, as its own assessment, that honeypot decoys emulate commonly targeted products so absolute timing and volume figures may not transfer to every production deployment. The defender actions AWS lists are generic (authentication and network controls before an AI endpoint goes live, per-identity model-usage monitoring through Bedrock invocation logging and CloudTrail, tool definitions treated as untrusted and pinned) and several are AWS-product specific.
+    claims:
+      - { text: "AWS: exploit attempts against CVEs in AI software grew from about 680,000 in Q1 to 6.2 million in Q3 2026 (about 800 %)", kind: claim, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "grew from roughly 680,000 in Q1 to 6.2 million in Q3, an increase of about 800%" }
+      - { text: "AWS: all other tracked technologies grew about 80 % over the same period", kind: claim, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "grew only roughly 80% over the same period" }
+      - { text: "AWS: median time to first AI-targeted exploit on a new sensor fell from 19.5 hours (2024) to 107 minutes (2026)", kind: claim, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "the median time for an AI-targeted exploit to reach a new sensor dropped from 19.5 hours in 2024 to 107 minutes in 2026" }
+      - { text: "AWS: decoy MCP server hit by an attempt to write fake tool definitions with hidden instructions, never registered or read", kind: claim, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "an unauthorized user interacting with one of our decoy MCP servers attempted to write fake tool definitions with embedded instructions directing an agent to take actions to compromise systems" }
+      - { text: "AWS assesses with moderate confidence that a 94-action intrusion in 12.7 minutes on a decoy was an autonomous AI agent", kind: assessment, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "We assess with moderate confidence that this was an autonomous AI agent." }
+      - { text: "AWS: the agent carried out 94 actions in 12.7 minutes with stolen decoy credentials", kind: claim, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "Over the next 12.7 minutes, the agent used these credentials to carry out 94 actions without a single syntax error." }
+      - { text: "AWS: an actor directed a team of agents on an LLM honeypot (FTP password guessing, XSS, Telnet port finding, fraud brainstorming)", kind: claim, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "we saw a threat actor directing a team of agents in tasks that included password guessing against FTP servers, cross-site scripting, using Telnet to find open ports, and brainstorming cryptocurrency fraud schemes" }
+      - { text: "AWS's own advice: log Bedrock model invocations and CloudTrail to learn normal usage per role or user", kind: claim, owner: "AWS",
+          source_url: "https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence",
+          passage: "Turn on Amazon Bedrock model-invocation logging and AWS CloudTrail to learn what normal model and token usage looks like for each role or user" }
+      - { text: "CSA: the AWS report names no specific products or CVE identifiers", kind: fact, owner: "CSA AI Safety Initiative",
+          source_url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-aws-madpot-ai-infrastructure-attack-surge/",
+          passage: "does not name specific products or CVE identifiers" }
+      - { text: "CSA assesses that decoy-based timing and volume figures may not transfer directly to every production deployment", kind: assessment, owner: "CSA AI Safety Initiative",
+          source_url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-aws-madpot-ai-infrastructure-attack-surge/",
+          passage: "so absolute timing and volume figures may not transfer directly to every production deployment" }
+    evidence: []
+    region_nexus: "global; no Swiss or European nexus stated"
+    primary_sector_nexus: "indirect: any Swiss public body running self-hosted inference servers, model gateways or MCP endpoints (BACS counts AI-agent attack reports on cantonal authorities per the store)"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1190, T1078.004, T1496, T1053]
+    affected_products: ["self-hosted inference servers", "model gateways", "MCP servers"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "vendor telemetry statistics with generic hardening advice; primary dated 2026-12-03, outside the 26 h and 72 h windows by under a day, in-window only through the CSA derivative note. Flagged as a periodic review per PD-9. Reopen if a Swiss or European public-sector AI endpoint is reported hit, or if AWS names the products and CVEs behind the 800 % figure."
+    extended_notes: |
+      Single vendor source: AWS holds the MadPot telemetry and has a commercial interest (it sells the services it recommends, GuardDuty, WAF, Network Firewall, Continuum). The CSA note adds no independent data. Use for baselines only: the 87 s and 107 min figures are measured against decoys, and the 800 % is a quarter-over-quarter attempt count, not a victim count.
+
+  - title: "Nokia Threat Intelligence Report 2026 (12th annual): telecom carriers hit by ransomware, DDoS and phishing; four Linux kernel flaws, CopyFail among them, bypass file-integrity monitoring"
+    sources:
+      - { url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/", publisher: "Nokia (press release)", date: "2026-12-03", role: "primary" }
+      - { url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-telecom-ai-threat-systemic-dependency-noki/", publisher: "Cloud Security Alliance Lab Space (AI Safety Initiative)", date: "2026-12-06", role: "corroborating" }
+    discovery_trace: "first seen at: csa-labs, URL https://labs.cloudsecurityalliance.org/research/csa-research-note-telecom-ai-threat-systemic-dependency-noki/ (probe item 2026-12-06) → pivot: WebSearch (\"Nokia Threat Intelligence Report 2026 twelfth annual telecom 35 significant incidents\") → primary: Nokia newsroom, URL https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/"
+    summary: |
+      ANNUAL REPORT — Nokia Threat Intelligence Report 2026 (12th annual; released 2026-12-03, about four days before this fire, in-window only through the CSA note of 2026-12-06). Per Nokia's press release the report combines Deepfield and NetGuard telemetry with a survey of 104 telecom security and network professionals, logs 35 significant incidents against operators and suppliers across five regions in 2026 (nationwide outages, theft of tens of millions of subscriber records, inter-operator signalling abuse, zero-day intrusions into firewalls, routers and hypervisors, help-desk social engineering that led to bulk CRM data theft), states that 96 % of surveyed operators were hit by ransomware, 95 % by DDoS and 94 % by phishing, and that 58 % needed a week or more to recover from their most impactful incident. Nokia states that botnet-sourced floods rose from 28 % to 72 % of DDoS events between January and June 2026 and that an April 2026 DDoS on a European operator caused internet, banking and government outages in about 30 cities. The detection-relevant line is that four 2026 Linux kernel flaws give a foothold a path to root on telecom OSes, containers and cloud-native network functions, and that CopyFail, per Nokia, silently corrupts trusted binaries without modifying files on disk, so file-integrity monitors miss it (a Nokia statement, no CVE given in the release). CSA's own assessment is that enterprises should treat carrier connectivity as a concentrated third-party dependency (map it, test failover to an independent path, require incident transparency in contracts). Nothing in the release is Swiss-specific.
+    claims:
+      - { text: "Nokia released its 12th annual Threat Intelligence Report on 2026-12-03", kind: fact, owner: "Nokia",
+          source_url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/",
+          passage: "Nokia today released its 12th annual Threat Intelligence Report" }
+      - { text: "Nokia logs 35 significant incidents against telecom operators and suppliers in 2026 across five regions", kind: claim, owner: "Nokia",
+          source_url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/",
+          passage: "The report logs 35 significant incidents against telecom operators and suppliers across the Americas, Europe, Asia, Africa and Australia in 2026" }
+      - { text: "58 % of telcos needed a week or more to contain and recover from their most impactful incident", kind: claim, owner: "Nokia",
+          source_url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/",
+          passage: "58% of telcos needed a week or more to contain and recover from their most impactful incident in the past year" }
+      - { text: "Nokia: four 2026 Linux kernel flaws give attackers with a foothold a path to root on telecom systems and cloud-native network functions", kind: claim, owner: "Nokia",
+          source_url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/",
+          passage: "Four 2026 Linux kernel flaws give attackers who gain a foothold a path to root on telecom operating systems, containers and cloud-native network functions that run much of the telecom core." }
+      - { text: "Nokia: CopyFail corrupts trusted binaries without modifying files on disk, bypassing file-integrity monitors", kind: claim, owner: "Nokia",
+          source_url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/",
+          passage: "CopyFail silently corrupts trusted binaries without modifying files on disk, bypassing file-integrity monitors." }
+      - { text: "Nokia: botnet-sourced floods rose from 28 % to 72 % of DDoS events between January and June 2026", kind: claim, owner: "Nokia",
+          source_url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/",
+          passage: "botnet-sourced floods jumped from 28% to 72% of DDoS events between January and June 2026" }
+      - { text: "Nokia: an April 2026 DDoS on a European operator caused internet, banking and government outages in about 30 cities", kind: claim, owner: "Nokia",
+          source_url: "https://www.nokia.com/newsroom/nokia-study-finds-ai-agents-now-instigating-network-attacks-as-threats-broaden/",
+          passage: "In April 2026, a large-scale DDoS attack on a European telecom operator caused internet, banking and government outages in about 30 cities." }
+      - { text: "CSA assesses that carrier dependencies are modeled with less rigor than cloud or software supplier dependencies", kind: assessment, owner: "CSA AI Safety Initiative",
+          source_url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-telecom-ai-threat-systemic-dependency-noki/",
+          passage: "In CSA’s assessment, those dependencies are often modeled with less rigor than the dependencies on cloud or software suppliers." }
+    evidence: []
+    region_nexus: "global; one European operator DDoS (April 2026) with government outages in about 30 cities; no Swiss operator named in the sources read"
+    primary_sector_nexus: "indirect: Swiss public bodies and emergency services depend on carrier connectivity; no Swiss carrier incident cited"
+    sector: "telecommunications"
+    cves: []
+    techniques: [T1190, T1068, T1498, T1566]
+    affected_products: ["Linux kernel", "telecom core and cloud-native network functions"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "annual vendor report read through its press release only (the full report PDF was not read), no Swiss nexus, primary dated 2026-12-03 (outside the window by under a day). Flagged as an annual report per PD-9. Reopen if the report names a Swiss or European carrier incident touching public administration, or if CopyFail is mapped to a CVE with a patch or exploitation signal."
+    extended_notes: |
+      The CopyFail line is the only detection-relevant specific: page-cache corruption of binaries that disk-based integrity checks do not see. The store's Dirty Frag / Fragnesia entries describe the same page-cache family but the store holds no CopyFail record, and Nokia gives no CVE in the release. The press release is Nokia's own summary of its own report: survey and telemetry numbers are Nokia claims.
+
+  - title: "Chrome will stop trusting P-256 CA keys on 2027-03-15 as Anthropic and OpenAI say AI found weaknesses in deployed cryptography: how operators check their chain"
+    sources:
+      - { url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/", publisher: "Google Chrome Security Team", date: "2026-12-03", role: "primary" }
+      - { url: "https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/", publisher: "Ryan Hurst (Unmitigated Risk)", date: "2026-12-04", role: "corroborating" }
+      - { url: "https://news.risky.biz/risky-bulletin-ai-labs-broke-p256-cryptography-because-tech-firms-are-rushing-to-drop-it/", publisher: "Risky Bulletin (Catalin Cimpanu)", date: "2026-12-07", role: "corroborating" }
+      - { url: "https://cyberscoop.com/anthropic-openai-cryptography-weaknesses-post-quantum-migration/", publisher: "CyberScoop", date: "2026-12-06", role: "corroborating" }
+    discovery_trace: "first seen at: risky-biz-news, URL https://news.risky.biz/risky-bulletin-ai-labs-broke-p256-cryptography-because-tech-firms-are-rushing-to-drop-it/ (probe item 2026-12-07) and cyberscoop, URL https://cyberscoop.com/anthropic-openai-cryptography-weaknesses-post-quantum-migration/ (probe item 2026-12-06) → primary: Chrome Security Team, URL https://blog.google/security/keeping-https-connections-safe-in-chrome/ → analysis: Ryan Hurst, URL https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/"
+    summary: |
+      Chrome states that from 2027-03-15 it intends to stop trusting CA keys that use ECDSA P-256 (secp256r1): a site whose certificate chains to a P-256 CA gets a full-page interstitial and needs a new certificate from a CA without a P-256 key, and Chrome says it has told all affected CAs and urges operators to check their chain. Hurst (an outside PKI practitioner who says he founded Google Trust Services) measures the effect: 340 P-256 CA certificates held by eight of 43 CA owners, about one in four unexpired certificates chaining through one, Let's Encrypt, GoDaddy and Microsoft unaffected, the rule applying to publicly trusted chains whenever issued, not to private CAs added by an organisation, and a server certificate's own P-256 key not tested for now. His operator check is to read the chain (openssl shows prime256v1 on an affected CA certificate; affected roots he names are Amazon Root CA 3, GlobalSign ECC Root CA - R4 and e-Szigno Root CA 2017), and he points out that a 90-day certificate issued from a P-256 CA on 2026-12-15 would stop working in Chrome before it expires, which is why the practical CA deadline is mid-December. Per CyberScoop, Anthropic and OpenAI said in joint statements on Saturday that they independently found weaknesses in some of the cryptography that protects the internet while testing unreleased models, reported them to the US government, and that these are not an immediate threat to the public and do not affect NIST's post-quantum standards. Risky Bulletin notes the statements name no algorithm and relays Schneier's and Ivezic's sourced claim that ECDSA P-256 is affected, which neither lab confirms (an unconfirmed claim); Hurst writes that no one has said what the advance is. This is the same story S2 holds as pqc:ai-firms-encryption-weaknesses, and an earlier drop of 2026-12-05 covers Chrome's rule as a future trust policy.
+    claims:
+      - { text: "Chrome intends to stop trusting CA keys using ECDSA P-256 as of 2027-03-15", kind: claim, owner: "Google Chrome Security Team",
+          source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/",
+          passage: "As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1)." }
+      - { text: "Chrome has communicated with all CAs using impacted keys and asks operators to check their chain", kind: fact, owner: "Google Chrome Security Team",
+          source_url: "https://blog.google/security/keeping-https-connections-safe-in-chrome/",
+          passage: "Website operators can check if any certificate in their chain has an ECDSA P-256 CA key." }
+      - { text: "Hurst: about one in four unexpired certificates is issued under an affected CA", kind: claim, owner: "Ryan Hurst",
+          source_url: "https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/",
+          passage: "About one in four unexpired certificates on the web is issued under one of those CAs today." }
+      - { text: "Hurst: Let's Encrypt, GoDaddy and Microsoft are not affected", kind: claim, owner: "Ryan Hurst",
+          source_url: "https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/",
+          passage: "Let’s Encrypt, the largest CA on the web, isn’t affected, because its ECDSA intermediates use the larger P-384 curve." }
+      - { text: "Hurst: private CAs an organisation added to Chrome are not covered", kind: claim, owner: "Ryan Hurst",
+          source_url: "https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/",
+          passage: "Private CAs that an organization has added to Chrome aren’t covered." }
+      - { text: "Hurst: a 90-day certificate issued from a P-256 CA on December 15 stops working in Chrome before it expires", kind: claim, owner: "Ryan Hurst",
+          source_url: "https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/",
+          passage: "A 90-day certificate issued from a P-256 CA on December 15 is still valid on March 15, and it’ll stop working in Chrome before it expires." }
+      - { text: "Hurst: three roots are affected, Amazon Root CA 3, GlobalSign ECC Root CA - R4, e-Szigno Root CA 2017", kind: claim, owner: "Ryan Hurst",
+          source_url: "https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/",
+          passage: "Three are affected, Amazon Root CA 3, GlobalSign ECC Root CA - R4, and e-Szigno Root CA 2017." }
+      - { text: "Hurst: no one has said what the cryptanalytic advance is", kind: claim, owner: "Ryan Hurst",
+          source_url: "https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/",
+          passage: "Still, no one has said what the advance is." }
+      - { text: "Anthropic and OpenAI say the weaknesses are not an immediate threat to the public and do not affect NIST's post-quantum standards", kind: claim, owner: "Anthropic and OpenAI (joint statement, quoted by CyberScoop)",
+          source_url: "https://cyberscoop.com/anthropic-openai-cryptography-weaknesses-post-quantum-migration/",
+          passage: "These findings do not affect NIST’s post-quantum standards and they aren’t an immediate threat to the public." }
+      - { text: "The joint statements do not name P-256 or any other algorithm", kind: fact, owner: "Risky Bulletin",
+          source_url: "https://news.risky.biz/risky-bulletin-ai-labs-broke-p256-cryptography-because-tech-firms-are-rushing-to-drop-it/",
+          passage: "The two statements do not mention P-256 or any other algorithm by name" }
+      - { text: "Schneier says a trusted source told him the research affected ECDSA P-256 keys (unconfirmed by the labs)", kind: claim, owner: "Bruce Schneier, relayed by Risky Bulletin",
+          source_url: "https://news.risky.biz/risky-bulletin-ai-labs-broke-p256-cryptography-because-tech-firms-are-rushing-to-drop-it/",
+          passage: "said a trusted source told him the research impacted ECDSA P-256 keys" }
+    evidence: []
+    region_nexus: "global; every Swiss public web property behind a publicly trusted P-256 CA chain, no Swiss CA or federal site named in the sources read"
+    primary_sector_nexus: "indirect: Swiss federal, cantonal and communal web properties and CDN-fronted portals"
+    sector: "cross-sector"
+    cves: []
+    techniques: []
+    affected_products: ["Google Chrome (trust store)", "publicly trusted TLS certificate chains with ECDSA P-256 CA keys"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "browser trust policy with a 2027-03-15 date that CAs and hosting providers will handle at renewal, no exploitation, no Swiss CA named, labs name no algorithm and call the findings no immediate threat, BACS has published no deadline; same story as S2's pqc claim and earlier fires' drops (12-02 to 12-05). Reopen on a Swiss public CA or federal site chain shown to use a P-256 CA key, a BACS or NCSC deadline, or a lab or authority naming the weakened algorithm."
+    extended_notes: |
+      Operational check if the main agent wants an action line: print the served chain (for example openssl s_client -showcerts) and look for prime256v1 on any CA certificate above the leaf, and for CDN-fronted sites ask the CDN which chain it serves. Hurst's company-affiliation disclosure: he writes that he founded Google Trust Services, whose issuing CA accounts for most of the affected volume. Treat his counts (340 certificates, 23 % versus Chrome's 25 %) as his measurement from CCADB and CT logs, with Chrome's own figure matching roughly.
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no watchlist configured" }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: "claimed_by_overlap", reason: "S2 claimed pqc:ai-firms-encryption-weaknesses (OpenAI and Anthropic cryptography weaknesses) while S3 read the Chrome P-256 CA rule: URLs S2 may lack, all read this run, are the Chrome primary https://blog.google/security/keeping-https-connections-safe-in-chrome/, Hurst's CCADB/CT measurement https://unmitigatedrisk.com/2026/12/why-your-ca-is-about-to-have-a-busy-december/, CyberScoop https://cyberscoop.com/anthropic-openai-cryptography-weaknesses-post-quantum-migration/ and Risky Bulletin https://news.risky.biz/risky-bulletin-ai-labs-broke-p256-cryptography-because-tech-firms-are-rushing-to-drop-it/. S3 returned a borderline item so the main agent can merge." }
+  - { source_id: nau-ch, reason: "recipe note: `fetch_source.py --run <id> url https://www.nau.ch/news/digital` returns the 390 KB server-rendered page; pass --max-chars small and search the cached file with the Grep tool (the fetch_source --grep -o form is rejected). Article hrefs are /news/<section>/<slug>-<id>; the page carries no dates, extract of the article gives date_published." }
+  - { source_id: ibm-xforce, reason: "listing sitemap gives six post URLs without dates; extract of two posts (IBM-X-Force-Advanced-Proactive-Security-frontier-ai, when-offensive-security-knowledge-becomes-ai-training-data) returned no date_published, the others do. Newest dated post read: 2026-12-04." }
+  - { source_id: air-security, reason: "sitemap lastmod re-saves old posts: mcpjacking (page date 2026-08-27), office-party (2026-11-05), repojacking (2026-07-30), skilljacking (2026-07-02) all showed lastmod 2026-12-06; extract prints the real date in dates_in_text, the 2026-12-07 and 2026-11-26 lines belong to sidebar related posts." }
+  - { source_id: gambit-security, reason: "sitemap lastmod 2026-12-06 shown for ai-across-the-intrusion-lifecycle, but the page's JSON-LD datePublished is 2026-08-13 (modified 2026-12-06); only ai-cyberattacks-autonomous-agents is new (datePublished 2026-12-06)." }
+fetch_failures: []
+source_ledger:
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 2, note: "AWS MadPot and Nokia notes returned as pointers to their primaries (borderline, annual-report flags); PingIDM and Veeam/Acronis notes covered by entries and repackaged; AISI monitorability, two CISO briefings and Frontier Ready Daily dropped (digest or off-scope)" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "OpenAI/Anthropic cryptography statement read, folded into the P-256 borderline item as corroboration; story claimed by S2 (pqc:ai-firms-encryption-weaknesses)" }
+  - { id: gambit-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "ai-across-the-intrusion-lifecycle is dated 2026-08-13 (re-saved), ai-cyberattacks-autonomous-agents (2026-12-06) returned as update-of the 2026-09-23 Gambit retailer entry" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "titles only: ParrotOS release (off-scope), week in review (SAP GitHub breach covered by incident:sap-github-project-granite-2026-11)" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+plan_sweep+extract", horizon_hours: 26, in_horizon_items: 15, returned: 0, note: "triaged on titles: general breach news (Principal, Bangkok Dusit, Hong Kong Baptist, Woolworths, Mooney, Korean prosecution welfare site, US medical network) is S4 scope with no Swiss nexus; read and dropped: Kimsuky LNK (Korean blog, suspected targeting of a Seoul police station, no verified analysis), HasanBroker OSINT on a forum operator, post-quantum defenders relay (P-256 story, claimed by S2), DeepSeek (covered); Stormcast and Wireshark 5.0.0 off-scope" }
+  - { id: risky-biz-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "P-256 bulletin read; used in the borderline P-256 item; other headlines in the bulletin (Woolworths, Doordash, Thailand, Greece, Canada, Transnet, BrixHub arrests) are S4 scope" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe+feed", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "feed read to 2026-12-03: Stormcast and Wireshark 5.0.0 only in window; the Keycloak Java4Shell honeypot diary of 2026-12-04 is outside the window and Java4Shell is covered" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "titles only: Transnet force majeure (S4, South Africa, no constituency nexus), Greece tax portal (already a borderline drop of 2026-12-06), three newsletter roundups" }
+  - { id: offseq, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Nine decoys in Latvia (2026-12-06): honeypot field report on Latvian services, no Swiss nexus, no new technique class; dropped" }
+  - { id: air-security, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "four re-saved posts, real dates 2026-07-02 to 2026-11-05; none in window" }
+  - { id: blick-ch, tier: standard, attempted: true, transport: "probe+plan_sweep+jina", horizon_hours: 26, in_horizon_items: 13, returned: 0, note: "only 'Wie Digital Warfare die Schweiz bedroht' (2026-12-06, Blick+ explainer in five points citing the refrigeration attacks and the Publica supplier theft, both covered) is cyber; the rest is crime and general news" }
+  - { id: nau-ch, tier: standard, attempted: true, transport: "url+grep+extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "news/digital listing read: PHP authority takedown article is dated 2026-11-20 (covered by the PHP entry), Ionos article is dated 2026-12-03 (S4 drop), no in-window cyber item" }
+  - { id: nict-cynex-lettice, tier: standard, attempted: true, transport: "url --direct library-results.json", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest item 2026-10-13, nothing in window" }
+  - { id: plc2shell-limes, tier: standard, attempted: true, transport: "extract", horizon_hours: 53, in_horizon_items: 0, returned: 0, note: "project page dated 2026-12-02, unchanged since the CODESYS Control entry; Linux runtime fix still planned for December" }
+  - { id: previdian, tier: standard, attempted: true, transport: "extract homepage", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "homepage lists Acronis (CISA 2026-12-03), Rejetto (2026-11-30), Drupal (2026-11-27): all covered, nothing newer" }
+  - { id: accenture-apex-labs, tier: candidate, attempted: true, transport: "extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "two reports only (ARTEX financial intrusion, MiCollab exploitation), both covered by entries" }
+  - { id: dfirreport, tier: standard, attempted: true, transport: "probe+feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "feed newest item 2026-08-24, stale at publisher cadence" }
+  - { id: elttam-blog, tier: candidate, attempted: true, transport: "probe+feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "feed newest item 2026-09-23" }
+  - { id: eset, tier: standard, attempted: true, transport: "sitemap listing+extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "same 12 pages as the baseline; newest research post (TZRat Android malware) dated 2026-12-01, APT Activity Report Q2-Q3 2026 dated 2026-10-28" }
+  - { id: f6-press-releases, tier: candidate, attempted: true, transport: "extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest printed date 2026-12-03 (RuStore and F6 holiday fraud warning); accountant-targeting statistics and HScript decryptor releases are Russian-market items with no constituency nexus" }
+  - { id: ibm-xforce, tier: standard, attempted: true, transport: "sitemap listing+extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "six posts, newest 2026-12-04 (CTI-CMM opinion piece); Interlock and Rhysida ecosystem post is dated 2026-06-12, Shodan OT local-government post 2026-09-02" }
+rechecks:
+  - { item: "MIOU malicious Python MCP servers", result: "still dropped: Apiiro's victim class is crypto traders (Lighter and Aster helper lures), no public-sector or European victim, no MCP client vendor control found in a WebSearch of 2026-12-07" }
+  - { item: "Alibaba aliyun CLI prompt injection", result: "still dropped: Alibaba customer service attributes it to risk controls and says it will refine the strategy (reported by secondary outlets, a WebSearch summary, primary Alibaba statement not fetched); no confirmed data leak, no Swiss deployment named" }
+  - { item: "Cato ReLeak Copilot chains", result: "still dropped: BleepingComputer (2026-12-03) reports the three zero-click chains without exploitation, and its text carries no customer-side control; a search summary mentions Defender for Office 365 Plan 2 prompt-injection detection but no Microsoft page was fetched" }
+  - { item: "Linux Netfilter conntrack CVE-2026-139281", result: "still dropped: a WebSearch of 2026-12-07 finds no public PoC and no confirmed attacks, CISA KEV reads not in KEV (catalogue 2026-12-04), upstream fix merged 2026-10-19 in 7.4-rc1, Debian and Ubuntu status reported as pending with sources disagreeing" }
+retro:
+  friction: "The ESET, IBM X-Force and nau.ch listings carry no dates, so each needed per-post extracts or a grep of a 390 KB cached page; fetch_source --grep rejects a leading -o argument, so the cached-page search had to go through the Grep tool. A first-read 'baseline' probe for ESET and IBM X-Force lists nothing, so the whole listing had to be re-read to date the newest posts."
+  cost: "About a third of the calls went to chasing the CSA derivative notes back to AWS and Nokia primaries and to the P-256 story that S2 claimed; the Gambit post (59 K characters) paid off as the one fresh primary lab write-up, the rest of the slice was quiet or re-saved sitemap pages."
+  suggestion: "Have the planner print the page-printed date for sitemap-probed items when extract can cheaply supply it (air-security and gambit-security both showed lastmod 2026-12-06 for posts first published in July to November), and mark slice items whose story another agent already holds via claimed.tsv so S3 does not read a story S2 has claimed."

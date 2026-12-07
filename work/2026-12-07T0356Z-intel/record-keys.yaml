@@ -1,0 +1,45 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: unregistered
+    url_tried: https://www.unhcr.org/news/speeches-and-statements/unhcrs-statement-cybersecurity-incident-involving-integrated-refugee
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, jina, webfetch]
+    mitigation_applied: none, the statement is dated 2026-12-04 (outside the window) and single-source, so it was not returned
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: no KEV addition in the 26 h window, so no row needed a disposition
+  - id: msrc-update-guide
+    method: tools/fetch_source.py msrc cve CVE-2026-145693
+    outcome: the Security Update Guide record of the Exchange OWA flaw, published as a new entry
+  - id: ransomware-live
+    method: tools/fetch_source.py ransomware-live search and claims
+    outcome: leak-site claims for Nestle and AIM Consulting read as leads only, both dropped or held
+  - id: news-search
+    method: tools/fetch_source.py news-search with --resolve (press sweep and S4 Ticino queries)
+    outcome: LG Energy Solution lead found and resolved, AIM Consulting returned no article
+sources_changed:
+  - id: msrc-update-guide
+    change: "last_successful_fetch set to 2026-12-07 and quiet counter reset: its record of CVE-2026-145693 was used"
+  - id: wordfence
+    change: "last_successful_fetch set to 2026-12-07: its ExtendThemes post was used"
+  - id: gambit-security
+    change: "last_successful_fetch set to 2026-12-07 and quiet counter reset: its synthesis post was used"
+  - id: csa-labs
+    change: "last_successful_fetch set to 2026-12-07 and quiet counter reset: read for the AWS and Nokia lead"
+  - id: cyberscoop
+    change: "last_successful_fetch set to 2026-12-07: read in the cryptography thread"
+  - id: risky-biz-news
+    change: "last_successful_fetch set to 2026-12-07: read in the cryptography thread"
+  - id: ransomware-live
+    change: "last_successful_fetch set to 2026-12-07 and quiet counter reset: claims read for Nestle and AIM Consulting"
+  - id: frenchbreaches
+    change: "last_successful_fetch set to 2026-12-07 and quiet counter reset: Nestle claim read"
+  - id: dcod-ch
+    change: "last_successful_fetch set to 2026-12-07 and quiet counter reset: cryptography thread read"
+  - id: cash-ch-awp
+    change: "last_successful_fetch set to 2026-12-07: cryptography thread read"
