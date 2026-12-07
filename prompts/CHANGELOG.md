@@ -4,6 +4,20 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.108 — 2026-12-07 (the Detection line carries the source's own detection classes)
+
+### Why
+
+Four first-pass verifier findings (F8) of the 2026-12-02 to 12-07 intel fires were detection classes a cited source listed for behaviour the entry described, and the entry left out. Onapsis listed six telemetry classes for an SAP flaw and the entry carried three, a Zimbra entry dropped the file-system check its sources gave, and the ExtendThemes entry dropped two access-log tells Wordfence documented. Each cost a fix and a post-fix re-read, and the dropped classes are the ones a hunter acts on.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 § The actionability contract, item 2 (`**Detection:**`): where a cited source publishes detection or hunting guidance, the line carries every telemetry class it names for behaviour the entry describes, grouped by class, never a selection and never an attacker-chosen name (PD-3).
+
+### What stays
+
+The one-to-three-sentence size of each labelled line, the telemetry-class-first order, the post-patch compromise check, the no-IOC rule, and the verifier's checks.
+
 ## 4.107 — 2026-12-07 (a source's conditions and withheld details stay as written)
 
 ### Why
