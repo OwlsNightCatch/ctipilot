@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.117 — 2026-12-07 (an Oracle advisory triaged in one call)
+
+### Why
+
+Oracle publishes a Critical Patch Update each quarter and a Critical Security Patch Update in every other month, on the third Tuesday (the next is 2026-12-15). Each page carries 600 to 1,300 risk-matrix rows in 20 to 33 tables: November's held 643 rows, 55 of them remotely exploitable without authentication at CVSS 9.0+, October's 1,295 rows with 90 at that bar. With `--run` an `extract` read prints the first 20,000 characters of a 160,000-character page, so the 2026-11-18 S1 wrote its own parser to count the rows. The S1 bar for a scheduled release (exploited, publicly disclosed or pre-auth network at CVSS 9.0+) is the same for Oracle as for Microsoft, and v4.115 gave Microsoft a one-call triage.
+
+### What changed
+
+- `tools/fetch_source.py`: `oracle triage <YYYY-Mon | advisory URL>` reads the advisory once (the run's body cache when `--run` is set, so a later citation read costs nothing) and prints its counts, the latest revision note, the sentence naming the Security Alerts Oracle released since the last advisory, every CVE remotely exploitable without authentication at CVSS 9.0+ (one line each: score, vector, protocol, product family, every product and component it hits, affected versions), the 9.0+ rows that need a login, and the pre-auth rows below 9.0 counted by family. A release tag maps to `cpu<mon><year>` in January, April, July and October and to `cspu<mon><year>` otherwise. November printed in 10,500 characters, October in 17,000.
+- `tools/plan_sweep.py`: an Oracle advisory the probe lists in the slice carries a pointer to `oracle triage <its URL>`. A Security Alert does not, since it covers one CVE.
+- `tools/test_fetch_source_oracle.py` (new, offline): the counts, revision and alert lines, one line per CVE across products, the login rows, the family count, a page without matrices, and the tag mapping. `tools/test_plan_sweep.py` covers the pointer and fails on the old planner.
+- `.claude/agents/cti-research.md` lists the recipe, `prompts/research-missions.md` S1 names it beside `msrc triage`, the `oracle-cpu` record's notes say when to run it, and `docs/architecture.md` describes it.
+
+### What stays
+
+The advisory page is the citation, and the triage's counts orient the agent and are never cited. Security Alerts are read whole with `extract`. The S1 bar is unchanged.
+
 ## 4.116 — 2026-12-07 (a name two records share is seen before an entry keys one, one record per product)
 
 ### Why

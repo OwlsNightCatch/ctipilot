@@ -161,6 +161,18 @@ def test_a_release_day_points_msrc_at_its_triage():
     assert ps._release_tag("2026-12") == "2026-Dec" and ps._release_tag("") == "<YYYY-Mon>"
 
 
+def test_an_oracle_advisory_points_at_its_triage():
+    feed = _feed(("Oracle Critical Security Patch Update Advisory - December 2026",
+                  "https://www.oracle.com/security-alerts/cspudec2026.html", "2026-12-01T20:00:00Z"),
+                 ("Security Alert CVE-2026-1", "https://www.oracle.com/security-alerts/alert-cve-2026-1.html",
+                  "2026-12-01T21:00:00Z"))
+    r = ps.assess({}, 24, NOW, {}, feed)
+    text = ps.render_slice("S1", [{"id": "oracle-cpu", "probe": r}], 24)
+    assert ("    `python3 tools/fetch_source.py --run <run-id> oracle triage "
+            "https://www.oracle.com/security-alerts/cspudec2026.html` prints") in text, text
+    assert "oracle triage https://www.oracle.com/security-alerts/alert-cve" not in text, text
+
+
 def test_threat_watch_without_a_coverage_index_says_so():
     doc = ps.threat_watch("1999-01-01T0000Z-nosuchrun", NOW, 24, search=lambda *a, **k: {"items": []})
     assert "no coverage index" in doc.get("error", ""), doc

@@ -827,6 +827,9 @@ _PRESS_TITLE_RE = re.compile(
 _ALL_SECURITY_CATEGORIES = {"vulns", "vendor-psirt", "research", "active-breaking", "discovery"}
 
 
+ORACLE_ADVISORY_RE = re.compile(r"^https://www\.oracle\.com/security-alerts/c(?:s)?pu[a-z]{3}\d{4}\.html$")
+
+
 def _release_tag(month: str) -> str:
     """`2026-12` as Microsoft's release tag `2026-Dec`, or the placeholder."""
     try:
@@ -1648,6 +1651,10 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                                + (f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else "")
                                + (" [listed before: its lastmod moved, not a new post]"
                                   if i.get("relisted") else ""))
+                    if ORACLE_ADVISORY_RE.match(str(i.get("link") or "")):
+                        # v4.117: an Oracle advisory carries 600 to 1,300 risk-matrix rows
+                        out.append(f"    `python3 tools/fetch_source.py --run <run-id> oracle triage {i['link']}` "
+                                   "prints its counts and every row at the bar in one call")
                 if len(items) > shown and str(pr.get("feed") or "").startswith("msrc"):
                     # v4.115: a Patch Tuesday lists about 1,100 rows, ranked with the
                     # bar first, and `msrc triage` prints the whole bar in one call

@@ -512,6 +512,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   9.0+ first, so a Patch Tuesday's zero-day tops the twelve rows the slice
   shows, and `msrc triage <YYYY-Mon>` prints a release's bar in one call,
   suite [`tools/test_fetch_source_msrc.py`](../tools/test_fetch_source_msrc.py)),
+  Oracle's security RSS (each advisory it lists in the window carries a
+  pointer to `oracle triage <URL>`, which prints the counts and the rows at
+  the bar of its 600 to 1,300 risk-matrix rows in one call since v4.117,
+  suite [`tools/test_fetch_source_oracle.py`](../tools/test_fetch_source_oracle.py)),
   8-K filings that report Item 1.05
   (`sec-edgar 8k --feed`) and the deployment country's ransomware.live
   claims (`ransomware-live claims --country CH --feed`), so CERT-EU and

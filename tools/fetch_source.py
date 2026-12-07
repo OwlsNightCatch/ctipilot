@@ -4826,6 +4826,155 @@ def msrc_triage(release: str, since: str | None = None, rows: list[dict] | None 
     return "\n".join(out) + "\n"
 
 
+_ORACLE_TAG_RE = re.compile(r"^(\d{4})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$")
+_ORACLE_CPU_MONTHS = {"Jan", "Apr", "Jul", "Oct"}
+
+
+def oracle_advisory_url(target: str) -> str:
+    """A release tag (`2026-Dec`) or an advisory URL -> the advisory URL. The
+    quarterly Critical Patch Update (Jan, Apr, Jul, Oct) is cpu<mon><year>,
+    every other month's Critical Security Patch Update cspu<mon><year>."""
+    target = target.strip()
+    if target.startswith("https://www.oracle.com/security-alerts/"):
+        return target
+    m = _ORACLE_TAG_RE.match(target)
+    if not m:
+        raise ValueError(f"not a release tag YYYY-Mon or an oracle.com/security-alerts/ URL: {target!r}")
+    year, mon = m.groups()
+    kind = "cpu" if mon in _ORACLE_CPU_MONTHS else "cspu"
+    return f"https://www.oracle.com/security-alerts/{kind}{mon.lower()}{year}.html"
+
+
+def _oracle_cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def _oracle_score(cell: str) -> float:
+    try:
+        return float(cell)
+    except ValueError:
+        return 0.0
+
+
+def _clip_words(text: str, limit: int) -> str:
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",") + " …"
+
+
+def oracle_triage(text: str, url: str = "") -> str:
+    """One Oracle Critical Patch Update or Critical Security Patch Update
+    triaged in one print (v4.117): the counts, the latest revision note, the
+    Security Alerts the page names, every row remotely exploitable without
+    authentication at CVSS 9.0+ (one line per CVE, its products joined),
+    the 9.0+ rows that need a login, and the pre-auth rows below 9.0 counted
+    by product family. The November 2026 page carried 643 rows in 20 risk
+    matrices, which S1 parsed with a script of its own. `text` is the page's
+    `extract` read. The counts orient the triage: an entry cites the page."""
+    lines = text.splitlines()
+    title = next((ln.split(":", 1)[1].strip().strip('"') for ln in lines[:12] if ln.startswith("title:")), url)
+    # the extract's metadata head (dates_in_text quotes the page) is no body
+    if lines and lines[0].strip() == "---":
+        end = next((n for n in range(1, len(lines)) if lines[n].strip() == "---"), 0)
+        lines = lines[end + 1:]
+    stated = re.search(r"contains (\d[\d,]*) new security patches across", text)
+    revision = ""
+    alerts = ""
+    rows = []                 # (family, product, component, protocol, preauth, score, vector, versions, cve)
+    families = []
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("| Date | Note"):
+            revs = [_oracle_cells(x) for x in lines[i + 2:i + 30] if x.startswith("| ")]
+            revs = [r for r in revs if len(r) >= 2 and re.match(r"\d{4}-", r[0])]
+            if revs:
+                revision = f"{revs[0][0]}: {revs[0][1]}"
+        if not alerts and "released Security Alerts on" in ln:
+            alerts = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", ln).strip("* ")
+        if ln.startswith("| CVE ID"):
+            head = _oracle_cells(ln)
+            family = ""
+            for back in range(i - 1, max(i - 60, 0), -1):
+                m = re.search(r"new security patches.*? for (Oracle [^.]+?)\.(?:\s|$)", lines[back])
+                if m:
+                    family = m.group(1).strip()
+                    break
+            families.append(family)
+            rem = next((n for n, h in enumerate(head) if h.startswith("Remote Exploit")), None)
+            has_product = len(head) > 1 and head[1] == "Product"
+            ver = next((n for n, h in enumerate(head) if h.startswith("Supported Versions")), None)
+            j = i + 1
+            while j < len(lines) and lines[j].startswith("|"):
+                c = _oracle_cells(lines[j])
+                if rem is not None and c and re.match(r"CVE-\d{4}-\d+$", c[0]) and len(c) > rem + 5:
+                    product = c[1] if has_product else family
+                    component = c[2] if has_product else c[1]
+                    vector = f"AV:{c[rem + 2][:1]} AC:{c[rem + 3][:1]} PR:{c[rem + 4][:1]} UI:{c[rem + 5][:1]}"
+                    versions = c[ver] if ver is not None and ver < len(c) else ""
+                    rows.append((family, product, component, c[3] if has_product else c[3], c[rem] == "Yes",
+                                 _oracle_score(c[rem + 1]), vector, versions, c[0]))
+                j += 1
+            i = j
+            continue
+        i += 1
+    if not rows:
+        return f"# {title}: no risk-matrix rows parsed from the page, read it with `extract`\n"
+    cves = {r[8] for r in rows}
+    pre = [r for r in rows if r[4]]
+    bar = [r for r in pre if r[5] >= 9.0]
+    login = [r for r in rows if not r[4] and r[5] >= 9.0]
+    out = [f"# {title}: "
+           + (f"{stated.group(1)} patches stated, " if stated else "")
+           + f"{len(rows)} risk-matrix rows ({len(cves)} CVEs) in {len(families)} matrices, "
+           f"{len(pre)} rows remotely exploitable without authentication, {len(bar)} of them at CVSS 9.0+, "
+           f"{len(login)} rows at 9.0+ that need a login."]
+    if revision:
+        out.append(f"# Latest revision {revision}")
+    if alerts:
+        out.append(f"# {alerts}")
+
+    def merged(sel: list) -> list:
+        by: dict = {}
+        for r in sel:
+            by.setdefault(r[8], []).append(r)
+        return sorted(by.items(), key=lambda kv: (-max(x[5] for x in kv[1]), kv[1][0][0], kv[0]))
+
+    groups = merged(bar)
+    out.append(f"## At the bar: remotely exploitable without authentication at CVSS 9.0+ "
+               f"({len(groups)} CVEs, {len(bar)} rows)")
+    for cve, rs in groups:
+        top = max(rs, key=lambda x: x[5])
+        products = sorted({f"{x[1]} ({x[2]})" for x in rs})
+        line = (f"{cve} · CVSS {top[5]:g} {top[6]} · {top[3]} · {top[0] or 'family not stated'} · "
+                + ", ".join(products[:4]) + (f" and {len(products) - 4} more" if len(products) > 4 else ""))
+        if top[7]:
+            line += f" · versions {_clip_words(top[7], 90)}"
+        out.append(line)
+    lgroups = merged(login)
+    out.append(f"## CVSS 9.0+ that needs a login ({len(lgroups)} CVEs)")
+    for cve, rs in lgroups:
+        top = max(rs, key=lambda x: x[5])
+        out.append(f"{cve} · CVSS {top[5]:g} {top[6]} · " + ", ".join(sorted({f"{x[1]} ({x[2]})" for x in rs})[:3]))
+    below = Counter(r[0] or "family not stated" for r in pre if r[5] < 9.0)
+    out.append(f"## Remotely exploitable without authentication below 9.0, by family ({sum(below.values())} rows)")
+    out.append(" · ".join(f"{k} {v}" for k, v in sorted(below.items(), key=lambda kv: (-kv[1], kv[0]))))
+    return "\n".join(out) + "\n"
+
+
+def oracle_triage_read(target: str) -> str:
+    """Read the advisory once (the run's body cache when --run is set) and
+    triage it."""
+    url = oracle_advisory_url(target)
+    text = cache_get(url, "extract")
+    if text is None:
+        text, method = extract_page(url)
+        print(f"# extract: served via {method}", file=sys.stderr)
+        cache_put(url, "extract", text)
+    return oracle_triage(text, url)
+
+
 def msrc_recent(top: int = 20) -> dict[str, Any]:
     """Newest CVEs across all releases via SUG OData. Useful for "what's
     in this month's Patch Tuesday" without knowing the release tag yet."""
@@ -6275,6 +6424,13 @@ def main(argv: list[str]) -> int:
     p_msrc_releases = msrc_sub.add_parser("releases", help="most-recent N monthly release tags from the CVRF index")
     p_msrc_releases.add_argument("count", type=int, nargs="?", default=24)
 
+    p_oracle = sub.add_parser("oracle", help="Oracle Critical Patch Update and Critical Security Patch Update advisories")
+    oracle_sub = p_oracle.add_subparsers(dest="oracle_cmd", required=True)
+    p_oracle_triage = oracle_sub.add_parser("triage", help="one advisory's risk matrices triaged in one print: counts, "
+                                            "the latest revision, every row remotely exploitable without "
+                                            "authentication at CVSS 9.0+, the 9.0+ rows that need a login")
+    p_oracle_triage.add_argument("target", help="release tag YYYY-Mon (2026-Dec) or the advisory URL")
+
     # Microsoft Security Blog (RSS-driven; supports topic-filtered feed)
     p_msft = sub.add_parser("msft-secblog", help="Microsoft Security Blog (RSS)")
     msft_sub = p_msft.add_subparsers(dest="msft_cmd", required=True)
@@ -6699,6 +6855,13 @@ def main(argv: list[str]) -> int:
         if args.cmd == "sitemap":
             json.dump(sitemap_recent(args.sitemap_url, args.count, args.prefix), sys.stdout, indent=2)
             sys.stdout.write("\n")
+            return 0
+        if args.cmd == "oracle":
+            try:
+                sys.stdout.write(oracle_triage_read(args.target))
+            except ValueError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 2
             return 0
         if args.cmd == "msrc":
             if args.msrc_cmd == "cvrf":
