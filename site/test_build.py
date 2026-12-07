@@ -1574,6 +1574,12 @@ assert_eq(
     (True, True, True),
 )
 assert_eq(
+    "a long CVE title clips at a word boundary within the index width",
+    (len(build._clip_words("word " * 100, build.CVE_INDEX_TITLE_CHARS)) <= build.CVE_INDEX_TITLE_CHARS + 1,
+     build._clip_words("a heap overflow in the Base64 decoder", build.CVE_INDEX_TITLE_CHARS)),
+    (True, "a heap overflow in the Base64 decoder"),
+)
+assert_eq(
     "free-text source changes file under a kind, fetch-state bookkeeping apart",
     [build._source_change_kind(t) for t in (
         "last_successful_fetch set to 2026-12-07 and quiet counter reset: its post was used",

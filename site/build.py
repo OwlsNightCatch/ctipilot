@@ -5985,12 +5985,20 @@ def render_cve_list_page(
         year = _cve_year(c["id"])
         if year:
             year_counts[year] = year_counts.get(year, 0) + 1
+        # a state title can run to several hundred characters (a run once
+        # wrote a whole finding into it): the row shows a clipped title, the
+        # tooltip and the filter keep the whole of it
+        full_title = " ".join(str(c.get("title", "") or "").split())
+        short_title = _clip_words(full_title, CVE_INDEX_TITLE_CHARS)
+        title_html = (f'<td class="cve-t" title="{_escape(full_title)}">{_escape(short_title)}</td>'
+                      if short_title != full_title else f'<td class="cve-t">{_escape(full_title)}</td>')
         rows.append(
             f'<tr data-cve-year="{_escape(year)}"'
             + (' data-cve-exploited="1"' if facts.get("exploited") else "")
+            + (f' data-cve-haystack="{_escape(full_title)}"' if short_title != full_title else "")
             + ">"
             f'<td class="cve-id"><a href="{prefix}entities/{_escape(c["id"])}/">{_escape(c["id"])}</a></td>'
-            f'<td class="cve-t">{_escape(c.get("title", "") or "")}</td>'
+            + title_html +
             f'<td class="cve-cvss num nowrap">{cvss_html}</td>'
             f'<td class="cve-exp nowrap">{exp_html}</td>'
             f'<td class="cve-fixed">{fixed_html}</td>'
@@ -8422,6 +8430,9 @@ def entry_watch_keys(entry: dict[str, Any]) -> list[str]:
     return _unique([*(entry.get("entities") or []),
                     *_ENTRY_PRODUCT_KEYS.get(str(entry.get("id") or ""), []),
                     *entry_cve_ids(entry)])
+
+
+CVE_INDEX_TITLE_CHARS = 180
 
 
 def _clip_words(text: str, limit: int) -> str:

@@ -828,7 +828,7 @@
       var cveYear = chipValue('cve-year');
       document.querySelectorAll('[data-filter-table="cves"] tbody tr').forEach(function (tr) {
         var matchYear = cveYear === 'all' || (tr.dataset.cveYear || '') === cveYear;
-        show(tr, matchYear && (!q || hay(tr).indexOf(q) >= 0));
+        show(tr, matchYear && (!q || hay(tr, tr.dataset.cveHaystack).indexOf(q) >= 0));
       });
       var t = document.querySelector('[data-filter-table="cves"]');
       listEmpty(scope, t && (t.closest('.data-wrap') || t), n);
