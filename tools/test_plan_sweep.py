@@ -207,6 +207,9 @@ def test_feedless_record_is_probed_through_its_sitemap():
     assert ps._probe_argv({"id": "y", "rss_url": "https://y.example/feed"}) == \
         ["feed", "https://y.example/feed", n]
     assert ps._probe_argv({"id": "z", "url": "https://z.example/blog"}) is None
+    # a record the container is walled out of never probes through the metered reader
+    assert ps._probe_argv({"id": "w", "fetch_method": "webfetch", "rss_url": "https://w.example/feed/"}) == \
+        ["feed", "https://w.example/feed/", n, "--no-jina"]
     # v4.54: a parsed listing recipe with feed-shaped --json is probed like a feed
     assert ps._probe_argv({"id": "adobe-psirt", "health_cmd": ["adobe", "20"]}) == ["adobe", n, "--feed"]
     # v4.64: Broadcom's listing API through the record's own count

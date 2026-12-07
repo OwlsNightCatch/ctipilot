@@ -289,6 +289,29 @@ def test_a_feed_refusing_the_feed_accept_header_is_read_with_a_browsers():
     assert len(out["items"]) == 1 and len(calls) == 2, (out, calls)
 
 
+def test_feed_no_jina_never_calls_the_reader():
+    """The planner's probe of a webfetch record: a refused direct read fails
+    without the metered reader, and the default still falls back to it."""
+    saved = (fs.fetch_text, fs._jina_feed_items)
+    def refused(url, **_k):
+        raise RuntimeError(f"upstream HTTP 403 Forbidden for {url}")
+    fs.fetch_text = refused
+    fs._jina_feed_items = lambda *a, **k: (_ for _ in ()).throw(AssertionError("no reader"))
+    try:
+        try:
+            fs.feed_recent("https://w.example/feed/", 5, jina=False)
+        except RuntimeError as exc:
+            assert "the reader was not tried (--no-jina)" in str(exc) and "HTTP 403" in str(exc), exc
+        else:
+            raise AssertionError("a refused read must fail")
+        fs._jina_feed_items = lambda *a, **k: [{"title": "t", "link": "https://w.example/a", "published": "",
+                                               "summary": ""}]
+        out = fs.feed_recent("https://w.example/feed/", 5)
+        assert out["method"] == "jina" and len(out["items"]) == 1, out
+    finally:
+        fs.fetch_text, fs._jina_feed_items = saved
+
+
 def test_transport_error_is_one_line_not_a_traceback():
     saved = (fs.fetch, sys.stderr)
     def timeout(url, **_k):

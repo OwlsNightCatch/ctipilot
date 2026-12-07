@@ -136,7 +136,10 @@ def _probe_argv(s: dict) -> list | None:
         return argv[:2] + [str(count)] + [a for a in argv[2:] if not a.isdigit()]
     url = _feed_url(s)
     if url:
-        return ["feed", url, str(PROBE_ITEMS)]
+        # A record the container is walled out of reads through WebFetch, and
+        # the metered reader relayed the same block every fire (horizon3-ai,
+        # 2026-12-05 to 12-07): its probe tries the direct read only.
+        return ["feed", url, str(PROBE_ITEMS)] + (["--no-jina"] if s.get("fetch_method") == "webfetch" else [])
     if isinstance(cmd, list) and cmd and FEED_LISTINGS.get(str(cmd[0])):
         # a parsed listing recipe that prints feed-shaped JSON (v4.54: Adobe's
         # bulletin API was read by hand twice in the 2026-12-02 20:49Z fire,

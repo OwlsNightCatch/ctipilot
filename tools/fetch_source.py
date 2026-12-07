@@ -3841,14 +3841,18 @@ def _summary_text(summary: str) -> str:
     return summary
 
 
-def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
+def feed_recent(feed_url: str, count: int = 20, jina: bool = True) -> dict[str, Any]:
     """Fetch any RSS/Atom feed and return the most-recent N items as
     `{source, feed, count, items: [{title, link, published, summary}]}`.
     The agent then `url`-fetches per-article `link`s for the full body.
 
     Backup transport: if the direct feed GET fails (anti-bot 403 / TLS / DNS)
     or the raw body parses to zero items, fall through to the r.jina.ai reader
-    (`method: jina` in the result) so a feed behind a WAF is still readable."""
+    (`method: jina` in the result) so a feed behind a WAF is still readable.
+    `jina=False` (`--no-jina`) skips it: the planner's probe of a record the
+    container is walled out of (`fetch_method: webfetch`), where the reader
+    relayed the same block on metered credit every fire (horizon3-ai,
+    2026-12-05 to 12-07)."""
     host = (urllib.parse.urlparse(feed_url).hostname or "").lower()
     method = "direct"
     items: list[dict[str, str]] = []
@@ -3880,7 +3884,11 @@ def feed_recent(feed_url: str, count: int = 20) -> dict[str, Any]:
                 f"feed unreadable for {feed_url}: {direct_err.split(' for ', 1)[0]}, no feed at this "
                 "address (the reader was not tried). Look for the feed link on the site's homepage."
             ) from None
-    if not items:
+    if not items and not jina:
+        if direct_err:
+            raise RuntimeError(f"feed unreadable for {feed_url}: direct=({direct_err}), "
+                               "the reader was not tried (--no-jina)")
+    elif not items:
         try:
             items = _jina_feed_items(feed_url, max(1, int(count)))
             method = "jina"
@@ -6055,6 +6063,8 @@ def main(argv: list[str]) -> int:
     p_feed = sub.add_parser("feed", help="Generic RSS/Atom feed fetcher — works on any HTTPS feed URL")
     p_feed.add_argument("feed_url", help="full feed URL, e.g. https://thedfirreport.com/feed/")
     p_feed.add_argument("count", type=int, nargs="?", default=20)
+    p_feed.add_argument("--no-jina", action="store_true", help="never fall back to the metered "
+                        "reader (the planner's probe of a webfetch record)")
 
     p_sitemap = sub.add_parser("sitemap", help="a feedless blog's sitemap as feed-shaped items: "
                                "slug titles, lastmod dates (a listing signal, never a citation date). "
@@ -6526,7 +6536,7 @@ def main(argv: list[str]) -> int:
             sys.stdout.write("\n")
             return 0
         if args.cmd == "feed":
-            json.dump(feed_recent(args.feed_url, args.count), sys.stdout, indent=2)
+            json.dump(feed_recent(args.feed_url, args.count, jina=not args.no_jina), sys.stdout, indent=2)
             sys.stdout.write("\n")
             return 0
         if args.cmd == "sitemap":
