@@ -4,6 +4,21 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.91 — 2026-12-07 (the intel fire reads its prompt in three parts, each when it reaches it)
+
+### Why
+
+Every section the main agent holds is re-read on each of its later calls. The 2026-12-07 fire read all of `cti-run.md` (153K characters) at the start, as v4.50 asked, and its transcript shows the three parts riding 50 later calls each: 4.1M of the main agent's 16.2M cache reads were the prompt. Phases 2 to 7 (about 90K characters) are first needed when the research agents return, about call 54 of 93 on that fire, and Phases 5 to 7 only once the entries are on disk. The audit has read this file in parts since v4.45.
+
+### What changed
+
+- `prompts/cti-run.md` banner: read the file in three parts, each when the fire reaches it. Part 1 now (the top to the `## Phase 2` line, about 64K characters), part 2 when the research agents have returned (`## Phase 2` to `## Phase 5`, about 46K), part 3 when the entries are on disk (`## Phase 5` to the end, about 44K). Each part is one message of parallel `Read`s of at most 300 lines.
+- The end of Phase 1 says to read part 2 before triage, and the end of Phase 4 says to read part 3 before the state update and the gate.
+
+### What stays
+
+The file's content and order are unchanged, and nothing a phase needs sits in a later part: Phases 0 and 1 only point forward by name. On the 2026-12-07 numbers the change saves about 1.3M main-agent cache reads a fire (about 8% of the main agent) and lowers its peak context by the two later parts until it reaches them. After a compaction the main agent still re-reads the section it is in from disk.
+
 ## 4.90 — 2026-12-07 (an absence claim carries every mention of its names)
 
 ### Why

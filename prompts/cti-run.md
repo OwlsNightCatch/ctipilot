@@ -1,8 +1,8 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.90: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.91: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
-> **Reading this file (v4.50):** it is about 800 lines, more than one `Read` returns (the tool refuses a call over 25,000 tokens, about 400 lines here). Read it in ONE message as parallel `Read`s of 300 lines each (offsets 1, 301 and 601, one more per 300 lines `wc -l` adds).
+> **Reading this file (v4.91): in three parts, each when the fire reaches it.** Every section you hold is re-read on each later call, and on 2026-12-07 the whole file, read at the start, rode about fifty calls before Phase 2 needed any of it. `grep -n '^## ' prompts/cti-run.md` prints the section lines. Part 1, now: from the top to the `## Phase 2` line. Part 2, when the research agents have returned: `## Phase 2` to the `## Phase 5` line. Part 3, when the entries are on disk: `## Phase 5` to the end. Read each part in one message of parallel `Read`s of at most 300 lines (the tool refuses a call over 25,000 tokens, about 400 lines here). The end of Phase 1 and the end of Phase 4 say when to read the next part. (The quality audit reads this file by its own rule in `prompts/quality-audit.md`.)
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, **fired on an operator-chosen cadence**: several times a day, once a day, or anything else. The operator tunes the schedule at will and the prompt is cadence-agnostic and self-healing (the window is always derived from the gap to the last run, PD-7). The main agent composes entries and owns the publishing chain. Parallel research and cold-reader verification are delegated to sub-agents defined under [`.claude/agents/`](../.claude/agents/). Main agent and sub-agents may run on different models: every agent self-identifies (§ Self-identification).
 >
@@ -382,6 +382,8 @@ Without `--tokens` the tool measures the agent's final context from its transcri
 
 `sources_attempted` and `sources_used` come from the agent's findings ledger restricted to its slice. A missing header line stays `unknown`/`null`, never an invented value. An agent that ran out of work before covering its slice gets **one** continuation spawn on the uncovered records (its findings file says which). A second shortfall is a `Coverage gaps:` line.
 
+**Now read part 2 of this file** (`## Phase 2` to the `## Phase 5` line, v4.91), then triage.
+
 ---
 
 ## Phase 2: Verification & triage pass (main context)
@@ -558,6 +560,8 @@ The run record's `model` / `model_id` come verbatim from the model line the harn
 - **Say what the reader needs, then stop**, in every entry, section and note: mechanism, affected and fixed versions, exploitation status, the labelled lines, nothing after them. The test for every sentence: would a Tier 2 responder lose something if it were cut? A quiet window's run-record notes are one paragraph.
 - **Rules apply at the scope they state**. Where one seems to conflict with the situation, apply it and note the tension in the run record.
 - **Do the defined work, then stop.** The gate and the Phase 5.7 loop are the review: no self-started review rounds, no sub-agent the phases do not name, no tool, doc or source change the fire did not need. Narration is one line per phase start or change of direction, in the same message as the next tool call. An improvement you noticed but did not need is one line in the run record for the next audit.
+
+**Now read part 3 of this file** (`## Phase 5` to the end, v4.91) before the state update and the gate.
 
 ---
 
