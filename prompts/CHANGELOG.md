@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.95 — 2026-12-07 (exploited edge and management flaws are critical)
+
+### Why
+
+Recommendation 6 of the 2026-12-06 audit, an operator decision. The store had no `critical` entry since 2026-10-21. In November, vCenter CVE-2026-123890 (an exploited authentication bypass) and Barracuda ESG CVE-2026-116606 met the bar on their facts and were filed `high`. On 2026-12-07 the Exchange OWA flaw CVE-2026-145693 was filed `high` while its verifier argued for `critical`. "Unsure means `high`" was absorbing a fact pattern, not a doubt about facts, and `critical` is the only class that sends the operator a push notification. The operator chose: such a flaw is `critical`, unless a vendor mitigation is already in place by default.
+
+### What changed
+
+- `prompts/cti-run.md` § `priority: critical`: a flaw exploited in the wild and first reported in the window, which an unauthenticated attacker reaches over the network on widely deployed edge, mail, identity or management infrastructure, is `critical` without a Swiss victim. A vendor mitigation already in place by default on supported builds, applied without the defender's hand, keeps it `high`, with the action to confirm the mitigation took and find the servers it misses. A mitigation the defender has to apply is no exception. "Unsure means `high`" covers doubt about the facts only.
+- `.claude/agents/cti-verification.md` check 13: a `high` on that pattern without such a mitigation is F16.
+- `prompts/quality-audit.md` Phase 3b: the audit re-grades a `high` on the pattern only while its action is still current.
+- `.claude/memory/operator-directive-2026-12-07-critical-bar.md` records the decision, and that the 2026-12-07 Exchange entry stays `high` under it (its mitigation applies automatically on June 2026 or newer builds).
+
+### What stays
+
+Every other part of the `critical` bar and its disqualifiers, the `high` bar, and the notification policy. Weeks-old, fully actioned entries of the pattern stay as filed.
+
 ## 4.94 — 2026-12-07 (the audit's truth ledgers become a tool)
 
 ### Why

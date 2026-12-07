@@ -1,6 +1,6 @@
 # CTI Quality Audit: Master Prompt
 
-> **Prompt version:** v4.94: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
+> **Prompt version:** v4.95: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). Print this banner at run start.
 >
 > **Runtime:** Claude Code routine on Anthropic-managed cloud infrastructure, fired **on an operator-chosen cadence** (typically weekly, recommended after the day's intel fires, the prompt is schedule-agnostic and self-healing: the window is always the gap since the previous full audit). Same delegation model as the intel run: the main agent owns diffing, root-causing, fixing and publishing. Bulk source fetching runs in sub-agents.
 >
@@ -156,7 +156,7 @@ Institutionalizes recommendation 3 of the 2026-07-11 audit: *"the `high` share (
 
 1. Compute the `priority` distribution store-wide and over the trailing calendar month (grep `entries/**` frontmatter, the 2026-07 store baseline: 15 critical / 335 high / 564 notable / 1 routine, `high` ≈ 37 %).
 2. Collect the priority-calibration findings (**F16**) from the month's run records' `verification.iterations[].findings`: the drift signal the verifier loop already produces.
-3. Judge against the bars, which are fixed references the review never tunes: `critical` clears stop-reading-and-act-now (rare because the bar is extreme, never because a number caps it, a long critical-free streak under real exploitation pressure is itself a signal to check). `high` genuinely TL;DR-worthy (every `high` headline tops the rendered 24 h window, the generous direction burns the notification channel). `notable` not absorbing items that plainly clear a higher bar (under-alerting is the same defect in reverse).
+3. Judge against the bars, which are fixed references the review never tunes: `critical` clears stop-reading-and-act-now (rare because the bar is extreme, never because a number caps it, a long critical-free streak under real exploitation pressure is itself a signal to check). `high` genuinely TL;DR-worthy (every `high` headline tops the rendered 24 h window, the generous direction burns the notification channel). `notable` not absorbing items that plainly clear a higher bar (under-alerting is the same defect in reverse). Since v4.95 the `critical` bar names the exploited edge and management pattern (`cti-run.md` § `priority: critical`, the operator's decision of 2026-12-07 on recommendation 6 of the 2026-12-06 audit): a `high` on that pattern without a vendor mitigation in place by default is mis-prioritized, and is re-graded by a `correction` only while its action is still current (a weeks-old, fully actioned entry stays as filed).
 4. Ship the outcome as a `## Priority calibration` section in the audit report: distribution table, month-over-month movement, F16 summary, verdict. Only when drift is confirmed against **concrete mis-prioritized entries** does a calibration edit to `prompts/cti-run.md` priority guidance ship (versioning rule applies). A judgment call the audit shouldn't own alone becomes an operator recommendation.
 
 ---
