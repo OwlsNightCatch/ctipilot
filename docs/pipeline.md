@@ -687,6 +687,10 @@ record's own `name` or one of its `aliases` (compared case-insensitively, and
 `validate_registry` FAILs anything else). Set it when registering a name
 that is an English word, a person's first name, or another vendor's product
 name, and make sure every entry about the entity keys it explicitly.
+`coverage_lookup.py entity` prints a `SHARES THE NAME` line for every other
+live record whose name or alias carries the looked-up name (v4.116), so a
+composer keys the record the source describes and says which one is meant
+where a reader could take it for the other.
 
 **Merging duplicates — `merged_into` tombstones.** Because keys are
 permanent and hundreds of published entries reference them by key, a
@@ -742,6 +746,12 @@ Two consequences worth stating plainly:
   spelling to the winner's `aliases` (or tombstone it with `merged_into`) and
   re-run the tool. Every entry that named the old spelling follows, because
   none of them ever stored the key.
+- **A name with or without its leading vendor word is one product (v4.116).**
+  A new spelling ("LiteLLM 1.80") resolves to the record that already holds
+  the other form ("BerriAI LiteLLM"), and the tool tombstones a record of the
+  bare name onto the vendor-qualified one unless it carries a summary or
+  relations or another record's edge points at it. Only one leading word is
+  dropped, and a bare name two vendors' records share folds onto neither.
 - **Products never phrase-match prose.** A product name is ordinary technical
   vocabulary — an entry that says "a PHP deserialization bug" is not coverage
   *of* PHP — so unlike every curated entity type, a product attaches only
