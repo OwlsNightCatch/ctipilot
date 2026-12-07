@@ -352,6 +352,9 @@ def test_research_drops_keep_the_subject_and_check_prints_the_reason():
     assert cl.drop_matches("rabbitmq oauth2", drops)[0].startswith("  DROPPED by 2026-12-01T0356Z-intel")
     assert cl.drop_matches("Keycloak", drops) == []
     assert cl.drop_matches("CVE-2026-1422", drops) == [], "a CVE id is matched whole"
+    again = drops + [("2026-11-30T0355Z-intel", "SimpleSAMLphp saml2 logout forgery — no exploitation")]
+    got = cl.drop_matches("SimpleSAMLphp saml2", again)
+    assert len(got) == 3 and got[0].startswith("  DROPPED 2 times") and "2026-11-30T0355Z-intel" in got[0], got
 
 
 def test_unkeyed_lists_designations_two_entries_name_that_no_record_carries():

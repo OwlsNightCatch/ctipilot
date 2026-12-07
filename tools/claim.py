@@ -16,7 +16,8 @@ Exit codes and what the agent does with them:
      drill. Add `claimed_by: <agent>` to the ledger row and hand any source URL
      the holder may lack in coverage_gaps.
   2  possible: no shared identifier, but another agent's live claim reads like
-     the same story (most of the shorter key's or key-and-title's words). Read that claim. The
+     the same story (most of the shorter key's or key-and-title's words, or two
+     proper names and most of the shorter set of them). Read that claim. The
      same story: as for 3. A different one: claim it again with --force.
 
 Why a tool: on the 2026-12-02 15:07Z fire S2 and S4 both drilled the Czech
@@ -63,6 +64,15 @@ page pages detail details content contents view www com org net amp feed categor
 """.split())
 OVERLAP = 0.6
 MIN_SHARED = 3
+# v4.89: capitalised words that name no particular story (dates, the home
+# country, institution kinds), left out of the name sets below.
+NAME_STOP = set("""
+january february march april may june july august september october november december
+jan feb mar apr jun jul aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday
+swiss switzerland schweiz suisse svizzera federal canton cantonal confederation government ministry
+office agency authority department city municipality european europe union national state
+""".split())
+NAME_RE = re.compile(r"[0-9A-Za-zÀ-ÿ]+")
 
 
 def ledger(run_id: str) -> Path:
@@ -111,7 +121,15 @@ def identifiers(key: str, title: str) -> dict:
         "key_set": plain_key if not URL_RE.search(key) else set(),
         "words": _content_words(words),
         "key_words": _content_words(key_words),
+        "names": _names(URL_RE.sub(" ", text)),
     }
+
+
+def _names(text: str) -> set:
+    """The proper names in a key and title: words with a capital letter, less
+    dates, the home country and institution kinds (OpenAI, Anthropic, Chrome)."""
+    return {w for w in _content_words({_fold(x) for x in NAME_RE.findall(text) if any(c.isupper() for c in x)})
+            if w not in NAME_STOP}
 
 
 def _content_words(words: set) -> set:
@@ -168,6 +186,15 @@ def match(agent: str, key: str, title: str, claims: list[dict]) -> tuple[str, li
         common = _alike(me["key_words"], them["key_words"]) or _alike(me["words"], them["words"])
         if common:
             possible.append((c, "same words: " + ", ".join(sorted(common))))
+            continue
+        # v4.89: two names in common read as one story under different keys
+        # (2026-12-07: S2's "OpenAI and Anthropic find weaknesses in internet
+        # encryption" and S3's "Anthropic OpenAI joint statement on
+        # cryptography" shared three of twelve words and both agents drilled
+        # it). Different CVEs on both sides are different stories.
+        names = _alike(me["names"], them["names"])
+        if len(names) >= 2 and not (me["cves"] and them["cves"]):
+            possible.append((c, "same names: " + ", ".join(sorted(names))))
     if held:
         return "held", held
     if own:

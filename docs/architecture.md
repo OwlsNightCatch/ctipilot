@@ -499,7 +499,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   Synacktiv) is compared with that memory: the probe lists the pages added
   since an earlier fire's read, and a first read only records them
   (`baseline`). The memory holds eight-digit keys joined per source, and a
-  source that read the same sitemap as another points at it.
+  source that read the same sitemap as another points at it. Since v4.89 a
+  lastmod sitemap's unseen page that an earlier fire's probe already listed
+  is marked as an old page whose lastmod moved and goes after the new
+  ones, and a row whose every unseen page is one, all on one lastmod, is
+  quiet (a re-save below the eight-page bar).
   Since v4.64 the probe also reads MSRC's own CVEs released or revised in
   the last seven days (`msrc recent --feed`), 8-K filings that report Item 1.05
   (`sec-edgar 8k --feed`) and the deployment country's ransomware.live
@@ -533,7 +537,8 @@ every edit is recorded in the run record's `sources_changed[]`.
   press sweep's lines and `news-search --run` carry the same marks. A mark
   is a pointer and never hides a line. A press or news lead missing from a
   full publisher news sitemap whose span covers its Google date is marked
-  as probably re-dated (v4.69).
+  as probably re-dated (v4.69), never when the lead is under three hours
+  old or newer than the sitemap's own newest article (v4.89).
 - [`tools/revision_watch.py`](../tools/revision_watch.py) — revision watch
   (v4.40): `check` re-reads every vendor or CERT advisory an entry active in
   the last 14 days cites, compares it with the newest earlier snapshot
@@ -556,11 +561,15 @@ every edit is recorded in the run record's `sources_changed[]`.
   and CISA ICS advisories are read through their CSAF record. Files in
   GitHub disclosure and vulnerability-tracker repositories (Mandiant's MNDT
   disclosures, Rapid7's Zimbra tracker) are watched as well (2026-12-06).
+  Since v4.89 a page that answers HTTP 404 or 410 is listed as `gone`,
+  apart from the unreadable ones: a dead citation the quality audit
+  repoints (step 15).
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses
   (another agent's claim shares a CVE id, URL or key) or asks (another
-  claim reads like the same story). `--release` frees a dropped story.
+  claim reads like the same story, or from v4.89 shares two proper names
+  with it). `--release` frees a dropped story.
 - [`tools/wait_agents.py`](../tools/wait_agents.py) — the wait after every
   spawn batch (v4.28): blocks inside one tool call until the named
   sub-agents returned (their `.ended_at` marker) or stalled (60 minutes

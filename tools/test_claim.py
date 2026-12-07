@@ -139,6 +139,24 @@ def test_a_url_slug_matches_its_entity_string_twin():
     assert rc == 2 and "S2" in out, out
 
 
+def test_two_shared_names_ask_even_when_the_words_differ():
+    # 2026-12-07 03:55Z: S2 and S3 both drilled one story under different keys
+    _fresh()
+    _claim("S2", "pqc:ai-firms-encryption-weaknesses",
+           "OpenAI and Anthropic find weaknesses in internet encryption, urge post-quantum migration")
+    rc, out = _claim("S3", "https://www.anthropic.com/news/joint-statement-cryptography",
+                     "Anthropic OpenAI joint statement on cryptography weaknesses, P-256 phase-out, Chrome distrust")
+    assert rc == 2 and "same names: anthropic, openai" in out, out
+    # one shared name, or the home country and a month, is no match
+    _fresh()
+    _claim("S4", "Qilin Swiss dental chain", "Qilin lists a Swiss dental chain, December 2026")
+    assert _claim("S2", "Akira Swiss canton school", "Akira lists a Swiss cantonal school, December 2026")[0] == 0
+    # two names on two stories with different CVEs: different stories
+    _fresh()
+    _claim("S1", "CVE-2026-1111", "Microsoft Exchange OWA spoofing")
+    assert _claim("S3", "CVE-2026-2222", "Microsoft Exchange EWS deserialisation")[0] == 0
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

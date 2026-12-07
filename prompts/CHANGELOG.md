@@ -4,21 +4,43 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
-## 4.89 — 2026-12-07 (an open vendor status carries its date before the verifier sees it)
+## 4.89 — 2026-12-07 (an open vendor status carries its date before the verifier sees it, and the 2026-12-07 fire's review)
 
 ### Why
 
 The verifier's rule is that a status that can change reads "as of <date>" (check 8, canonical phrasing, F11). On 2026-12-04 it raised that finding three times in one fire: a title saying "no update yet", a summary saying the vendor "has no security update yet" and a quoted "we are currently preparing a fixed build", all undated. The fix in iteration 1 dated the summary and the body but not the title and headline, and iteration 2 raised it again, so one missed surface cost a whole verifier pass. Nothing mechanical looked for it.
+
+The 2026-12-07 03:55Z fire (the first on v4.88, two new entries and one update for 14.60 USD) showed six more defects and its retro six suggestions:
+
+- The press sweep marked the LG Energy Solution leads "probably an older article Google re-dated" although the story was hours old: a publisher's news sitemap had not caught up with an eight-minute-old article.
+- air-security's five "new" sitemap pages carried one lastmod and every one sat in the 2026-12-06 fires' known sets, below the eight-page re-save bar, and one of gambit's two was an old post. S3 opened them to date them.
+- A watchTowr FAQ an entry cites answered HTTP 404 after its rename, and the revision watch listed it among the unreadable pages with no hint that the citation is dead.
+- S1 swept the Security Update Guide by hand for the exploited flag because the slice header named the record's `msrc recent 10`, not the `msrc recent 60 --feed` the probe had run (its lines already carried the flag).
+- horizon3-ai is pinned to WebFetch since the 2026-12-06 audit, but its failed-probe line still sent the agent to a walled `extract` first.
+- S2 and S3 drilled one story under different keys ("OpenAI and Anthropic find weaknesses in internet encryption" and "Anthropic OpenAI joint statement on cryptography"): three of twelve words in common is below the ask bar (retro R1).
+- The fix-check had to remove an uncited fact a limit clause had brought in ("Gambit does not say whether that ARTEX is the open-source framework other coverage tracks", retro R3).
+- A note like "the fifth fire to drop this thread" took the verifier several greps (retro R6).
 
 ### What changed
 
 - `tools/check_run.py` `status-as-of` (WARN, run scope): text this fire wrote that says "no fix yet", "is preparing a fixed build", "fixes pending" or "has not released a patch" with no date in the same sentence warns before the verifier is spawned. It reads a new entry's title, headline, summary, actions and main analysis, and on an updated entry this fire's own sections plus the fields its record names. A store-wide probe found three such sentences, all real (Axis and two vendors in the nginx2root summary). A broader wording that also matched "no fix" and "unpatched" hit 31 sentences, most of them durable states or entry vectors, and was not adopted.
 - `prompts/check-run-fixes.md`: the fix row (add "as of <the day the page was read>" on every surface that carries the status, or quote the vendor's dated words, and never drop the status or guess it still holds).
 - `tools/test_check_run.py`: the check's surfaces, its run scope and the durable states it leaves alone.
+- `tools/fetch_source.py` news-search: a lead under three hours old (`REDATED_FRESH_HOURS`), or newer than the newest article the publisher's news sitemap lists (`sitemap_until`, now returned beside `sitemap_since`), is never marked re-dated.
+- `tools/plan_sweep.py` `mark_relisted`: a lastmod sitemap's unseen page that an earlier fire's probe listed is marked `[listed before: its lastmod moved, not a new post]` and goes after the new pages. A row whose every unseen page is one, two or more on one lastmod, is quiet (a re-save below the bulk bar). A single moved page stays with a note, since an advisory's revision can matter. `--items` shows the mark too.
+- `tools/plan_sweep.py` slice header: a listing recipe the probe ran in another form reads "probed as `<command> --feed`: the probe lines below are that read". A failed probe on a record whose `fetch_method` is `webfetch` sends the agent to `WebFetch` for the listing and to `extract` only for its posts.
+- `tools/revision_watch.py`: a page that answers HTTP 404 or 410 is a `gone` row (with the fire that last read it) rendered apart from the unreadable ones, and `prompts/quality-audit.md` Phase 2 step 15 says how the audit repoints such a dead citation (an internal `correction` naming `sources` where every claim stands, a reader-facing one where a claim loses its only page).
+- `tools/claim.py`: a claim that shares two proper names with another agent's live claim, most of the shorter name set, asks (exit 2) as a same-words match does. Dates, the home country and institution kinds are no names, and two claims with different CVEs never ask. Replayed over every intel fire's claim ledger since November (1,946 cross-agent pairs) it raised the one true pair and nothing else.
+- `tools/coverage_lookup.py check`: a candidate the drop window's fires dropped more than once gets a first line counting the drops with their run ids.
+- `prompts/cti-run.md` Phase 5.7 fix sweep: a fifth class, a limit clause ("the post does not say …") states only that limit, with no new descriptive fact around it.
+- `docs/architecture.md` (the five tool changes) and `docs/measurements/2026-12-06-cost-review.md` (the 12-07 fire in both tables and the per-agent table).
+- Tests: `test_plan_sweep.py` (relisted pages, the probed-as header, the webfetch-first line), `test_revision_watch.py` (a 404 is gone, a timeout stays unreadable), `test_claim.py` (two shared names ask, one does not, different CVEs never), `test_coverage_lookup.py` (the drop count), `test_fetch_source_news.py` (the fresh and trailing-sitemap guards).
 
 ### What stays
 
 The verifier still owns every other dating judgement (a revision named without its read day, a status inferred from silence). The check is run scope only, so `--all` is unchanged and the existing nginx2root sentence is the audit's to date through a changelog record.
+
+The probe keeps every relisted page that is not part of a same-lastmod re-save in the slice, so an in-place advisory revision still reaches S1. claim.py's refusal (exit 3) still needs a shared CVE id, URL or key, and names only ever ask. The retro's R2 (the run record's Published sentences as ledger claims) is deferred: fix-sweep class (4) already asks for it and the s1 shard caught the one case by hand. R4's `msrc recent --since/--min-cvss/--json` was not built, because `msrc recent` already prints JSON and the probe's `--feed` list is that sweep. The Wordfence and Trac reads that rotated through spent reader keys behaved as designed (the host answers the container with an HTTP 202 challenge, and the free tier served the page). The verifier's F16 for critical on the Exchange OWA entry, declined by the main agent, is left to the audit's priority calibration.
 
 ## 4.88 — 2026-12-06 (cisa-kev stays true to the KEV list, and no-patch entries stay watched)
 

@@ -171,6 +171,20 @@ def test_a_failed_probe_names_its_cause_and_the_reader_that_works():
     assert "`WebFetch`" not in ps.render_slice("S3", [rec], 24)
     rec["probe"]["error"] = "feed unreadable: direct=(The read operation timed out); jina returned no items"
     assert "`WebFetch`" in ps.render_slice("S3", [rec], 24)
+    # a record already pinned to WebFetch goes there first, with no walled extract call
+    rec["fetch_method"] = "webfetch"
+    text = ps.render_slice("S3", [rec], 24)
+    assert "read the listing with `WebFetch` (the record's fetch method" in text and "extract <url>` once" not in text
+
+
+def test_a_listing_recipe_names_the_command_the_probe_ran():
+    rec = {"id": "msrc-update-guide", "publisher": "MSRC", "url": "https://msrc.example/", "recipe": "msrc recent 10",
+           "probe": {"state": "new", "feed": "msrc recent 60",
+                     "items": [{"title": "CVE-1 X [exploited]", "link": "https://msrc.example/x",
+                                "published": "2026-12-02T01:00Z"}]}}
+    assert "probed as `msrc recent 60 --feed`" in ps.render_slice("S1", [rec], 24)
+    rec["probe"]["feed"] = "https://x.example/feed/"
+    assert "probed as" not in ps.render_slice("S1", [rec], 24)
 
 
 def test_stale_feed():
@@ -287,6 +301,33 @@ def test_a_site_wide_resave_is_flagged_not_listed():
     assert r["state"] == "quiet" and r["bulk_rewrite"]["relisted"] == 9 and "items" not in r, r
     r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), set(list(links)[:5]))
     assert r["state"] == "new" and len(r["items"]) == 4 and "5 listed by an earlier fire" in r["note"], r
+
+
+def test_a_page_an_earlier_fire_listed_is_marked_as_a_moved_lastmod():
+    # 2026-12-07 03:55Z: air-security re-saved five old pages on one lastmod
+    # (one of them already cited), gambit added one post and re-dated an old one
+    air = _feed(*[(s, f"https://air.example/blog-posts/{s}", "2026-12-02T01:02:00Z")
+                  for s in ("mcpjacking", "office-party", "plugin4shell", "repojacking", "skilljacking")])
+    air_known = {ps._url_key(f"https://air.example/blog-posts/{s}")
+                 for s in ("mcpjacking", "office-party", "plugin4shell", "repojacking", "skilljacking")}
+    cited = {ps._norm_url("https://air.example/blog-posts/plugin4shell"): "2026-09-22/plugin4shell"}
+    r = ps.mark_relisted(ps.bulk_rewrite(ps.assess({}, 24, NOW, cited, air), air_known), air_known)
+    assert r["state"] == "quiet" and r["relisted"] == 4 and "items" not in r and "re-save" in r["note"], r
+    gambit = _feed(("ai across the intrusion lifecycle", "https://gb.example/blog-posts/ai-across", "2026-12-02T01:55:00Z"),
+                   ("ai cyberattacks autonomous agents", "https://gb.example/blog-posts/ai-agents", "2026-12-02T01:29:00Z"))
+    known = {ps._url_key("https://gb.example/blog-posts/ai-across")}
+    r = ps.mark_relisted(ps.assess({}, 24, NOW, {}, gambit), known)
+    assert r["state"] == "new" and [i.get("relisted") for i in r["items"]] == [None, True], r
+    assert "note" not in r, r
+    text = ps.render_slice("S3", [{"id": "gambit", "probe": r}], 24)
+    assert text.count("[listed before: its lastmod moved") == 1 and "ai-agents> [" not in text, text
+    # a single old page whose lastmod moved stays (a revision can matter), with a note
+    one = ps.mark_relisted(ps.assess({}, 24, NOW, {}, _feed(gambit_item := (
+        "ai across the intrusion lifecycle", "https://gb.example/blog-posts/ai-across", "2026-12-02T01:55:00Z"))),
+        known)
+    assert one["state"] == "new" and one["items"][0]["relisted"] and "revision" in one["note"], (gambit_item, one)
+    # nothing known: the row is unchanged
+    assert ps.mark_relisted(ps.assess({}, 24, NOW, {}, gambit), set()) == ps.assess({}, 24, NOW, {}, gambit)
 
 
 def test_listed_links_remember_every_probed_item_for_a_week():

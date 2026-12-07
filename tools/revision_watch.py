@@ -125,6 +125,9 @@ SIGNAL = re.compile(
 # Cisco rows as churn and the entries kept a wrong affected product and a fixed
 # release Cisco no longer listed until the 2026-12-06 audit. Marked `!` in the
 # slice so the row is checked against the entry, never waved through.
+# a read that failed because the page is no longer there (fetch_source prints
+# "upstream HTTP 404 for <url>"), told apart from a reader that failed
+GONE = re.compile(r"\bHTTP (?:404|410)\b")
 REVNOTE = re.compile(
     r"\b(?:changed|added|removed|updated|corrected|moved)\b[^\n]{0,160}?"
     r"\b(?:not affected|affected|vulnerable|fixed releases?|fixed versions?|first fixed|"
@@ -549,7 +552,12 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
     for url, (text, err) in zip(urls, reads):
         why = err or readable(text, url)
         if why:
-            unreadable.append({"url": url, "entries": pages[url], "why": why, "victim": url in victim})
+            row = {"url": url, "entries": pages[url], "why": why, "victim": url in victim}
+            if GONE.search(why):
+                # v4.89: removed or moved, not a reader failure (2026-12-07: a
+                # watchTowr FAQ an entry cites answered 404 after its rename)
+                row.update(gone=True, since=(prior.get(url) or {}).get("run_id"))
+            unreadable.append(row)
             continue
         old = prior.get(url)
         if partial(url, text, old):
@@ -651,8 +659,14 @@ def render(doc: dict, victim: bool = False) -> str:
             + (f"{len(doc.get('partial') or [])} partial, " if doc.get("partial") else "") + 
             f"{doc.get('unchanged', 0) - doc.get('unchanged_victim', 0)} unchanged)")
     out = [head, ""]
-    bad = mine(doc.get("unreadable"))
-    tail = ([f"Unreadable this fire (the snapshot keeps the last good read; open one by hand only when "
+    gone = [u for u in mine(doc.get("unreadable")) if u.get("gone")]
+    bad = [u for u in mine(doc.get("unreadable")) if not u.get("gone")]
+    tail = ([f"Gone (HTTP 404 or 410: the publisher removed or moved the page, a dead citation the quality "
+             f"audit repoints, so open one only when its entry's fix or exploitation status rests on it alone): "
+             + "; ".join(f"{u['url']} ({', '.join(u['entries'])}"
+                         + (f", last read by {u['since']}" if u.get("since") else "") + ")" for u in gone[:10])
+             + (f"; … {len(gone) - 10} more" if len(gone) > 10 else ""), ""] if gone else [])
+    tail += ([f"Unreadable this fire (the snapshot keeps the last good read; open one by hand only when "
              f"its entry's exploitation or fix status rests on it): "
              + "; ".join(f"{u['url']} ({u['why']})" for u in bad[:10])
              + (f"; … {len(bad) - 10} more" if len(bad) > 10 else ""), ""] if bad else [])

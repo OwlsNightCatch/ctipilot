@@ -298,6 +298,13 @@ def test_a_lead_missing_from_a_full_news_sitemap_is_marked_redated():
     spanned = dict(miss, sitemap_since="2026-12-04T07:31:37Z")
     assert fs._likely_redated({"published": format_datetime(now - timedelta(hours=40))}, spanned, now)
     assert not fs._likely_redated({"published": format_datetime(now - timedelta(hours=50))}, spanned, now)
+    # 2026-12-07: a lead minutes old, or newer than the sitemaps' newest article,
+    # is not yet in them (SRF and bluewin on LG Energy Solution)
+    assert not fs._likely_redated({"published": format_datetime(now - timedelta(minutes=8))}, miss, now)
+    assert not fs._likely_redated({"published": format_datetime(now - timedelta(hours=2))}, spanned, now)
+    trailing = dict(spanned, sitemap_until=(now - timedelta(hours=6)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    assert not fs._likely_redated({"published": format_datetime(now - timedelta(hours=4))}, trailing, now)
+    assert fs._likely_redated({"published": format_datetime(now - timedelta(hours=8))}, trailing, now)
     line = fs.render_news({"query": "SAP", "country": "DE", "days": 2, "count": 1, "items": [
         {"title": "SAP patch", "publisher": "heise", "publisher_site": "https://www.heise.de",
          "published": fresh, "lang": "de", "redated": 120}]})

@@ -4102,6 +4102,7 @@ def news_resolve(title: str, site: str, *, min_score: float = 0.7, published: st
             stamps.append(d if d.tzinfo else d.replace(tzinfo=timezone.utc))
         if stamps:
             out["sitemap_since"] = min(stamps).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            out["sitemap_until"] = max(stamps).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return out
 
 
@@ -4115,6 +4116,11 @@ def redated_note(item: dict[str, Any]) -> str:
 
 REDATED_MIN_ARTICLES = 30
 REDATED_HOURS = 36
+# A publisher's news sitemap trails its newest articles (2026-12-07: SRF's and
+# bluewin's LG Energy Solution pieces, 56 and 8 minutes old at the sweep, were
+# marked re-dated). A lead this young, or newer than the sitemaps' own newest
+# article, is never judged.
+REDATED_FRESH_HOURS = 3
 
 
 def _likely_redated(item: dict[str, Any], hit: dict[str, Any], now: datetime | None = None) -> bool:
@@ -4132,6 +4138,15 @@ def _likely_redated(item: dict[str, Any], hit: dict[str, Any], now: datetime | N
         return False
     when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
     now = now or datetime.now(timezone.utc)
+    if now - when < timedelta(hours=REDATED_FRESH_HOURS):
+        return False
+    try:
+        until = datetime.fromisoformat(str(hit.get("sitemap_until") or "").replace("Z", "+00:00"))
+        until = until if until.tzinfo else until.replace(tzinfo=timezone.utc)
+        if when > until:
+            return False
+    except ValueError:
+        pass
     since = None
     try:
         since = datetime.fromisoformat(str(hit.get("sitemap_since") or "").replace("Z", "+00:00"))

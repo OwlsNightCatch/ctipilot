@@ -191,6 +191,12 @@ def drop_matches(item: str, drops: list) -> list[str]:
             hit = low in t or (len(words) > 0 and all(w in t for w in words))
         if hit:
             out.append(f"  DROPPED by {rid} (borderline-drop, reopen only when the reason no longer holds): {text}")
+    if len(out) > 1:
+        # v4.89: a note like "the fifth fire to drop this thread" took the
+        # 2026-12-07 verifier several greps over earlier run records
+        rids = [ln.split("DROPPED by ", 1)[1].split(" ", 1)[0] for ln in out]
+        out.insert(0, f"  DROPPED {len(out)} times by the fires of the drop window ({', '.join(rids)}, newest "
+                      "first), each line below with its reason")
     return out
 
 

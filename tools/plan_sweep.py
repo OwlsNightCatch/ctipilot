@@ -724,6 +724,40 @@ def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
                      + ": take each post's date from the listing page before triaging")}
 
 
+def mark_relisted(row: dict, listed: set | None = None) -> dict:
+    """A lastmod sitemap's unseen page that an earlier fire's probe already
+    listed is an old page whose lastmod moved, a revision or a re-save, not a
+    new post (2026-12-07 03:55Z: air-security's five "new" pages all carried
+    one lastmod and every one sat in the 2026-12-06 fires' known sets, and one
+    of gambit's two was an old post). Each such item is marked and goes after
+    the new pages. Where every unseen page is one and two or more share one
+    lastmod, the sitemap was re-saved and the row is quiet. A single moved page
+    stays, since an advisory's revision can matter."""
+    if row.get("bulk_rewrite") or not listed:
+        return row
+    items = row.get("items") or []
+    unseen = [i for i in items if "seen_in" not in i and "triaged_in" not in i]
+    again = [i for i in unseen if _norm_url(i.get("link") or "") in listed
+             or _url_key(i.get("link") or "") in listed]
+    if not again:
+        return row
+    for i in again:
+        i["relisted"] = True
+    stamps = {str(i.get("published") or "")[:16] for i in again}
+    if len(again) == len(unseen) and len(again) >= 2 and len(stamps) == 1:
+        return {"feed": row.get("feed"), "via": row.get("via"), "state": "quiet",
+                "relisted": len(again),
+                "note": (f"its {len(again)} unseen pages all carry the lastmod {stamps.pop()} and an earlier "
+                         "fire's probe listed every one of them: a re-save, not new posts")}
+    ordered = [i for i in items if not i.get("relisted")] + [i for i in items if i.get("relisted")]
+    row = {**row, "items": ordered}
+    if len(again) == len(unseen):
+        row["note"] = ((row["note"] + " · ") if row.get("note") else "") + (
+            "an earlier fire's probe listed every unseen page: each lastmod moved on an old page, a revision "
+            "or a re-save, so open one only where a revision would matter")
+    return row
+
+
 # v4.64: words a security story's headline carries in the constituency's
 # press languages. It only orders a busy feed's items (security_first), so a
 # false hit costs one shown slot and a miss leaves an item where it was.
@@ -999,7 +1033,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                 if res.get("dated_by") != "news:publication_date":
                     # a news sitemap's dates are publication dates: nine on one
                     # day are nine articles, not a re-save (csa-labs, 2026-12-04)
-                    row = bulk_rewrite(row, listed.get(s["id"]))
+                    row = mark_relisted(bulk_rewrite(row, listed.get(s["id"])), listed.get(s["id"]))
             probes[s["id"]] = security_first(row, categories=s.get("category") or (),
                                              general_news=s.get("content_scope") == "general-news")
     if euvd_job is not None:
@@ -1344,7 +1378,15 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 + "]")
         out.append(head)
         out.append(f"url {r.get('url')}" + (f" · feed {r['rss_url']}" if r.get("rss_url") else "")
-                   + (f" · recipe `{r['recipe']}`" if r.get("recipe") else ""))
+                   + (f" · recipe `{r['recipe']}`" if r.get("recipe") else "")
+                   # v4.89: what the probe ran, where it is not the recipe as written
+                   # (the 2026-12-07 S1 re-swept `msrc recent` by hand for the exploited
+                   # flag the probe's `msrc recent 60 --feed` lines already carried)
+                   + (f", probed as `{(r.get('probe') or {})['feed']} --feed`: the probe lines below are that "
+                      "read, so re-run it only for what they leave out"
+                      if r.get("recipe") and (r.get("probe") or {}).get("feed")
+                      and not str(r["probe"]["feed"]).startswith("http")
+                      and str(r["probe"]["feed"]) != r["recipe"] else ""))
         pr = r.get("probe")
         if pr:
             state = pr.get("state")
@@ -1377,7 +1419,9 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                 shown = shown_count(pr)
                 for i in items[:shown]:
                     out.append(f"  - {str(i.get('published') or '')[:10]} {i.get('title')} <{i.get('link')}>"
-                               + (f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else ""))
+                               + (f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else "")
+                               + (" [listed before: its lastmod moved, not a new post]"
+                                  if i.get("relisted") else ""))
                 if len(items) > shown:
                     out.append(f"  - … {len(items) - shown} more: `python3 tools/plan_sweep.py "
                                f"<run-id> --items {r['id']}`")
@@ -1389,7 +1433,12 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                     # a host read timeout too (from 2026-12-02 11:00Z every sophos.com
                     # path timed out from the container while WebFetch read the
                     # feed), never the probe's own subprocess timeout
-                    out.append("  the host refuses or stalls this container: read the listing with "
+                    out.append("  the host refuses or stalls this container: read the listing with `WebFetch` "
+                               "(the record's fetch method, outbound-links template), and each post with "
+                               "`extract` first" if r.get("fetch_method") == "webfetch" else
+                               # v4.89: a record already pinned to WebFetch (horizon3-ai from
+                               # 2026-12-06) cost one walled extract call a fire before it
+                               "  the host refuses or stalls this container: read the listing with "
                                "`fetch_source.py extract <url>` once, and where that fails too, with "
                                "`WebFetch` (the reader outside the container, outbound-links template)")
         if r.get("notes_tail"):
@@ -1505,6 +1554,7 @@ def probe_items(run_id: str, ids: list[str]) -> str:
             mark = (f" [seen in {i['seen_in']}]" if i.get("seen_in")
                     else f" [triaged in {i['triaged_in']}]" if i.get("triaged_in")
                     else f" [covered? {'; '.join(i['covered'])}]" if i.get("covered") else "")
+            mark += " [listed before: its lastmod moved]" if i.get("relisted") else ""
             out.append(f"  - {str(i.get('published') or '')[:16]} {i.get('title')} <{i.get('link')}>{mark}")
     return "\n".join(out) + "\n"
 

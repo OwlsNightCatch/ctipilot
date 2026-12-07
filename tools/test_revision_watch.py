@@ -219,6 +219,22 @@ def test_an_unreadable_read_keeps_the_old_snapshot():
     assert len(doc["changed"]) == 1 and doc["changed"][0]["since"] == "2026-12-01T0400Z-intel"
 
 
+def test_a_page_that_answers_404_is_gone_not_unreadable():
+    _store()
+    _check("2026-12-01T0400Z-intel", BASE)
+    when = datetime(2026, 12, 2, 4, 0, tzinfo=timezone.utc)
+    doc = rw.check("2026-12-02T0400Z-intel", when, days=14, workers=1, fetcher=lambda u: (
+        None, f"fetch_source: upstream HTTP 404 for {u}: the page does not exist at this address"))
+    gone = [u for u in doc["unreadable"] if u.get("gone")]
+    assert gone and gone[0]["url"] == ADV and gone[0]["since"] == "2026-12-01T0400Z-intel", doc["unreadable"]
+    text = rw.render(doc)
+    assert "Gone (HTTP 404 or 410" in text and "last read by 2026-12-01T0400Z-intel" in text, text
+    assert "Unreadable this fire" not in text, text
+    doc = rw.check("2026-12-03T0400Z-intel", when, days=14, workers=1,
+                   fetcher=lambda u: (None, "fetch_source: transport timed out"))
+    assert not any(u.get("gone") for u in doc["unreadable"]) and "Unreadable this fire" in rw.render(doc)
+
+
 def test_per_request_tokens_are_not_revisions():
     a = "Contact [email](https://x.example/cdn-cgi/l/email-protection#a1b2c3d4)"
     b = "Contact [email](https://x.example/cdn-cgi/l/email-protection#ffeedd00)"
