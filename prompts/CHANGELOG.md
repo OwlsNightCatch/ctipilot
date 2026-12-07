@@ -4,6 +4,35 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.100 — 2026-12-07 (a window review for the audit, the last fire's drops in the state brief, and coherence fixes)
+
+### Why
+
+The audit's Phase 3 and its monthly calibration derived their metrics by hand on every fire: the priority mix, the `actions[]` spread, `techniques[]` density, entries with many records, unpublished runs, weak or silent essential sources, expired backlog rows and CVE overlaps without a link. Each audit wrote its own ad-hoc Python over the store for them.
+
+Phase 1 item 6 asks the main agent to pick re-checks among the last fire's `borderline-drop:` lines, but those lines sat only in the last run record, which the fire no longer reads whole. The subjects reached the brief only when the main agent opened that record.
+
+Three verifier findings of the 2026-12-04 and 12-05 fires recurred with no rule behind them: a derived count stated without its scope (Rapid7's Zimbra tracker, "26 of 32 flaws unfixed"), an age written instead of its date ("fourteen-month-old", matching neither cited date), and an incident date put on the act where the source dates only its detection (the Infomaniak backup download).
+
+A cold read of the prompts and both agent definitions for coherence found these defects: the revision watch described without its no-patch arm (v4.88) in three places, the deferred coverage-brief read tagged with the wrong version, the audit truth pass's checks not naming the priority bar, the Admiralty rating or the IOC rule, the truth-pass file shapes left unstated, the deltas block's vocabulary out of step with the main agent's (declined and partial, not rejected and deferred), the research summary template silent on what counts as an IOC, an audit warning class missing from Phase 3b item 8, and four phrases saying the press sweep or the EUVD window closes a slice that the planner closes with victim-page changes or the revision watch.
+
+### What changed
+
+- `tools/window_review.py` (new, test in `test_window_review.py`): one print over a time window with the priority mix and high share (flagged above a quarter), the `actions[]` spread with entries carrying three or more, classification codes, `techniques[]` density of threat, incident and vulnerability entries, entries with three or more reader-facing records, runs whose publish status is neither ok nor main-only, non-relevant health verdicts of non-demoted sources, essential sources no window entry cites, backlog rows past or without expiry, and CVE-sharing pairs with no `references[]` link. The audit's Phase 3 runs it first into `work/<run-id>/window-review.md`, and Phase 3b item 1 runs it from the month start.
+- `tools/run_summary.py`: the state brief lists the subjects of the last intel fire's `borderline-drop:` lines. `cti-run.md` Phase 0 step 3 and Phase 1 item 6 say so, with `coverage_lookup.py check` for the reason. Test in `test_run_summary.py`.
+- `.claude/agents/cti-verification.md` check 8: **Counts and ages** (an unscoped derived count is F14, an age written instead of its date F11, F3 when wrong) and **Incident dates** (a date put on the act where the source dates only its detection or the notice is F3).
+- `.claude/agents/cti-verification.md` § Audit fires: the truth pass checks 1 to 11 plus the priority bar of check 13 and the Admiralty rating (F17) on its `rating` claim and the IOC rule of check 18, and the `entries:` and `leads_6a:` row shapes of `truth-T<batch>.yaml` are stated. The deltas block reads applied, declined or partial.
+- `.claude/agents/cti-research.md`: the summary template names what counts as an IOC and what does not. The revision watch line, like `cti-run.md` and `research-missions.md`, includes advisories behind an entry that still marks a CVE no-patch.
+- `prompts/quality-audit.md` Phase 3b item 8: an audit may carry the `verification-confirmation` WARN of a loop the spawn budget cut at an unconfirmed CLEAN, explains it and leaves it to the next audit to acknowledge.
+- Slice wording in `research-missions.md`, `cti-research.md` and `quality-audit.md`: the press sweep sits near the end of `slice.S4.md`, before any victim-page changes, and the EUVD window near the end of `slice.S1.md`, before the revision watch.
+- `cti-run.md`: the deferred coverage-brief read carries its real tag, v4.92.
+- `sources/sources.json`: the `horizon3-ai` note records that a Google News `site:` query is no probe for it (it missed the five disclosures of 2026-12-03 and 12-04).
+- `docs/architecture.md`: the window_review note.
+
+### What stays
+
+Every gate, verdict code, phase contract and termination bound. The audit still judges each metric itself, and the review only prints them. The coverage brief is still read in Phase 2.
+
 ## 4.99 — 2026-12-07 (advisory probes for the KEV vendors the registry did not name)
 
 ### Why

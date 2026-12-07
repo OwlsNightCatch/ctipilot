@@ -648,6 +648,14 @@ every edit is recorded in the run record's `sources_changed[]`.
   `publish_run.py close` writes it to `work/<run-id>/usage.json`, the retro
   carries it as `facts.usage`, and `retro.py digest` prints a cost line per
   fire.
+- [`tools/window_review.py`](../tools/window_review.py) — the audit's
+  Phase 3 window metrics in one print (v4.100): priority mix and `high`
+  share, the `actions[]` distribution, classification codes, `techniques[]`
+  density of behaviour kinds, entries with three or more reader-facing
+  records, run records whose publish amendment never landed, non-relevant
+  source verdicts, essential sources no window entry cites, backlog rows
+  past expiry and entries sharing a CVE with no link. Facts and lists, no
+  verdicts: the audit judges what each listed item needs.
 - [`tools/run_record.py`](../tools/run_record.py) — run-record plumbing:
   `facts` / `fill` generate counts, clocks and the generated meta-claims,
   `subagent` records each spawn, `verification ingest|render` turns the

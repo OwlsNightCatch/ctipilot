@@ -150,6 +150,19 @@ def test_the_pd7_window_comes_from_the_last_intel_fire():
                     "developing_window_hours": 72}, none
 
 
+def test_the_state_brief_lists_the_last_intel_fires_drop_subjects():
+    summary = {"now": "2026-12-08T03:55:00Z",
+               "runs": {"last_intel_run": {"run_id": "r1"}, "last_run": {"run_id": "r1"},
+                        "last_intel_drops": ["Nokia Threat Intelligence Report 2026 (S3)"]},
+               "sources": {"active_count": 1, "candidate_ids": [], "demoted_ids": []},
+               "cves": {"count": 0, "recent": []},
+               "window24h": {"operational_total": 0, "entries_by_kind": {}, "entries_updated": 0,
+                             "critical_count": 0, "high_count": 0, "deep_dives_today": 0}}
+    text = rs.brief(summary)
+    assert "borderline drops of the last intel fire: 1" in text, text
+    assert "  - Nokia Threat Intelligence Report 2026 (S3)" in text, text
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

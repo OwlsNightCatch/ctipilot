@@ -390,6 +390,20 @@ def build_summary(now: datetime, recent_days: int, gap_runs: int,
     except Exception as exc:  # noqa: BLE001
         out["backlog_open"] = [{"error": str(exc)}]
 
+    # --- The last intel fire's borderline drops (v4.100) ---------------------
+    # Phase 1 brief item 6 hands a research agent a drop of the last fire worth
+    # re-checking, while the coverage brief that lists the drops is read only
+    # in Phase 2 (v4.92), so the state brief carries their subjects.
+    out["runs"]["last_intel_drops"] = []
+    if last_intel:
+        try:
+            import coverage_lookup  # noqa: PLC0415
+            out["runs"]["last_intel_drops"] = [
+                coverage_lookup._drop_subject(m.group(1))
+                for m in coverage_lookup.DROP_RE.finditer(str(last_intel.get("body") or ""))]
+        except Exception as exc:  # noqa: BLE001
+            out["runs"]["last_intel_drops"] = [f"(unreadable: {exc})"]
+
     # --- 24 h budget snapshot (entries/**) ----------------------------------
     since = now - timedelta(hours=24)
     by_kind: dict = {}
@@ -461,6 +475,12 @@ def brief(summary: dict) -> str:
     lines.append(f"- last 24 h: {w['operational_total']} new entries {w['entries_by_kind']}, "
                  f"{w['entries_updated']} updated, critical {w['critical_count']}, high "
                  f"{w['high_count']}, deep dives today {w['deep_dives_today']}")
+    drops = r.get("last_intel_drops") or []
+    lines.append(f"- borderline drops of the last intel fire: {len(drops)}"
+                 + (" (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)"
+                    if drops else ""))
+    for d in drops:
+        lines.append(f"  - {d}")
     bl = summary.get("backlog_open") or []
     lines.append(f"- open backlog rows: {len(bl)}")
     for row in bl:
