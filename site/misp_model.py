@@ -140,10 +140,21 @@ def entry_event(entry: dict, *, event_uuid: str, org: dict, permalink: str,
     ts = str(epoch(last_change(entry)))
     ev_uuid = uuid.UUID(event_uuid)
     attributes: list[dict] = []
+    by_value: dict[tuple[str, str], dict] = {}
 
     def add(atype: str, value: str, comment: str) -> None:
         value = value.strip()
         if not value:
+            return
+        # MISP refuses a second attribute with the same type, category and value
+        # in one event (valueIsUnique): a source cited by several changelog
+        # records merges into one attribute, its comments joined. The uuid stays
+        # seeded with the first comment, so it never moves for an attribute
+        # that was already unique.
+        same = by_value.get((atype, value))
+        if same is not None:
+            if comment not in same["comment"].split(" | "):
+                same["comment"] += " | " + comment
             return
         attributes.append({
             "uuid": str(uuid.uuid5(ev_uuid, f"{atype}|{comment}|{value}")),
@@ -156,6 +167,7 @@ def entry_event(entry: dict, *, event_uuid: str, org: dict, permalink: str,
             "distribution": INHERIT_DISTRIBUTION,
             "timestamp": ts,
         })
+        by_value[(atype, value)] = attributes[-1]
 
     summary = "\n\n".join(p.strip() for p in (entry.get("headline"), entry.get("summary"))
                           if isinstance(p, str) and p.strip())

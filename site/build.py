@@ -12928,8 +12928,8 @@ def build_graph_payload(
             "label": ent.get("title") or ent["key"],
             "nexus": ent.get("nexus") or None,
             "entries": len(ent.get("appearances") or []),
-            "first": ent.get("first_covered") or "",
-            "last": ent.get("last_covered") or "",
+            "first": ent.get("first_covered") or None,
+            "last": ent.get("last_covered") or None,
         }
 
     edges: list[dict[str, Any]] = []
@@ -13003,8 +13003,8 @@ def build_graph_payload(
                         "title": cent.get("title") or cid,
                         "exploited": _cve_exploited(cid),
                         "entries": int(cent.get("entry_count") or 0),
-                        "first": cent.get("first_covered") or "",
-                        "last": cent.get("last_covered") or "",
+                        "first": cent.get("first_covered") or None,
+                        "last": cent.get("last_covered") or None,
                     }
                 edges.append({
                     "source": ekey, "target": cid, "kind": "cve",

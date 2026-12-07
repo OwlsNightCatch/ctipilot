@@ -2919,6 +2919,13 @@ assert_eq("misp links: permalink, then each cited source with a URL",
           [(a["comment"], a["value"]) for a in _attrs if a["type"] == "link"],
           [("Entry permalink", "https://ctipilot.ch/entries/2026-12-01/acme-vpn-rce/"),
            ("Acme (primary source)", "https://acme.example/psirt/1")])
+_dup = misp_model.entry_event(dict(_ME, sources=_ME["sources"] + [
+    {"url": "https://acme.example/psirt/1", "publisher": "Acme", "role": "update"},
+    {"url": "https://acme.example/psirt/1", "publisher": "Acme", "role": "primary"}]), **_kw)["Event"]["Attribute"]
+assert_eq("misp a source cited again merges into one link attribute, its comments joined once each",
+          [(a["comment"], a["uuid"]) for a in _dup if a["value"] == "https://acme.example/psirt/1"],
+          [(c, a["uuid"]) for a in _attrs if a["value"] == "https://acme.example/psirt/1"
+           for c in ["Acme (primary source) | Acme (update source)"]])
 assert_eq("misp attribute uuids are deterministic", misp_model.entry_event(_ME, **_kw), _doc)
 assert_eq("misp attribute uuids are unique", len({a["uuid"] for a in _attrs}), len(_attrs))
 assert_true("misp legacy entries carry the not re-verified tag",
