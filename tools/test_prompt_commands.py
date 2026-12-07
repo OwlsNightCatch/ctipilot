@@ -13,8 +13,10 @@ captures each tool's own argparse parser (it stops `main()` at the first
 found in fenced blocks and inline code, with placeholders replaced by
 stand-ins. Documentation shorthand is expanded rather than skipped:
 `[optional]` groups are included, each alternative of `{a | b}` is checked
-on its own, and ellipses are dropped. The `health_cmd` argv of every source
-record is parsed the same way. Offline and stdlib-only.
+on its own, and ellipses are dropped. A bridge recipe named without its
+prefix (`msrc triage <tag>`) is parsed as a `fetch_source.py` command that
+may elide arguments. The `health_cmd` argv of every source record is parsed
+the same way. Offline and stdlib-only.
 """
 from __future__ import annotations
 
@@ -109,6 +111,35 @@ def expand(raw: str) -> list[str]:
     return [" ".join(raw.split())]
 
 
+_FS_SUBCOMMANDS: list[str] = []
+
+
+def fetch_source_subcommands() -> list[str]:
+    """The bridge fetcher's subcommand names, read from its own parser once."""
+    if not _FS_SUBCOMMANDS:
+        parser = tool_parser("fetch_source")
+        for action in (parser._actions if parser else []):
+            if isinstance(action, argparse._SubParsersAction):
+                _FS_SUBCOMMANDS.extend(action.choices)
+    return _FS_SUBCOMMANDS
+
+
+def bare_recipe_spans(prose: str, subcommands: list[str]) -> list[str]:
+    """Inline code that names a bridge recipe without the `python3
+    tools/fetch_source.py` prefix (`msrc triage <tag>`, `oracle triage
+    <YYYY-Mon>`): the research definition lists about ninety this way, and
+    a renamed subcommand or flag there misleads an agent as surely as in a
+    full command (v4.117). One word alone (`extract`) names a recipe in
+    prose and is no command, and `[word]` is a placeholder."""
+    out = []
+    for span in re.findall(r"`([^`\n]+)`", prose):
+        words = span.split()
+        if "python3 tools/" in span or len(words) < 2 or words[0] not in subcommands:
+            continue
+        out.append(re.sub(r"\[([a-z][a-z_-]*)\]", r"PH:\1", span))
+    return out
+
+
 def commands() -> list[tuple[str, str, str, bool]]:
     """(source file, tool, argument string, partial) for every command,
     deduplicated. A partial command elides its remaining arguments, so a
@@ -133,6 +164,11 @@ def commands() -> list[tuple[str, str, str, bool]]:
             else:
                 prose.append(line)
         spans += re.findall(r"`([^`\n]*python3 tools/[^`\n]*)`", "\n".join(prose))
+        for span in bare_recipe_spans("\n".join(prose), fetch_source_subcommands()):
+            for cmd in expand(span):
+                if ("fetch_source", cmd) not in seen:
+                    seen.add(("fetch_source", cmd))
+                    found.append((rel, "fetch_source", cmd, True))
         for span in spans:
             for m in _CMD_RE.finditer(span):
                 tool, args = m.group(1), m.group(2).strip()
@@ -247,6 +283,19 @@ def test_expand_shorthand():
     assert expand('--out "work/${RUN_ID}/state-summary.json"') == ['--out "work/$RUN_ID/state-summary.json"']
     assert expand("--lookup T…") == ["--lookup T"]
     assert expand("--only PH:id[,PH:id…]") == ["--only PH:id,PH:id"]
+
+
+def test_bare_recipe_spans_are_checked():
+    subs = fetch_source_subcommands()
+    assert "oracle" in subs and "msrc" in subs, subs
+    prose = ("Use `oracle triage PH:tag` and `msrc traige 2026-Dec`, never `extract` alone, "
+             "`sitemap PH:url [count] --prefix PH:p`, and `python3 tools/fetch_source.py url PH:URL`.")
+    spans = bare_recipe_spans(prose, subs)
+    assert spans == ["oracle triage PH:tag", "msrc traige 2026-Dec", "sitemap PH:url PH:count --prefix PH:p"], spans
+    parser = tool_parser("fetch_source")
+    assert parse(parser, *tokens(spans[0])) is None
+    assert "invalid choice" in parse(parser, *tokens(spans[1]))
+    assert parse(parser, *tokens(spans[2])) is None
 
 
 def test_a_broken_command_is_reported():
