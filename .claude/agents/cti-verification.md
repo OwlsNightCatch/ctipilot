@@ -199,7 +199,7 @@ Take the name and the id from the model line the harness injects into your own s
 
 **Step 1: one call completes the files and closes the pass** (v4.53). In a single `Bash` call, under `work/<run-id>/`, append the claims file's last rows and write the other two with heredocs:
 
-- `verification.<tag>.claims.yaml`: a top-level `claims:` list, one row per claim in your scope: `- {claim_id: <id>, verdict: ok|F1|F3|F4|F5|F13|F14|unreadable, source_url: <the page you checked it on, or null>, passage: "<the verbatim passage that supports or contradicts it, at most 200 chars>"}`. Every F verdict also appears as a finding that names its `claim_id`.
+- `verification.<tag>.claims.yaml`: a top-level `claims:` list, one row per claim in your scope: `- {claim_id: <id>, verdict: ok|F1|F3|F4|F5|F13|F14|unreadable, source_url: <the page you checked it on, or null>, passage: "<the verbatim passage that supports or contradicts it, at most 200 chars>"}`. A `rating` claim may also take F12, F16 or F17, and an `actions[N]` or `immediate_action` claim F18 (v4.93), so a calibration or action-item finding names a row that carries it, never one marked `ok`. Every F verdict also appears as a finding that names its `claim_id`.
 - `verification.<tag>.findings.yaml`: the findings records, unfenced (`[]` on CLEAN), one per finding as in § Report structure.
 - `verification.<tag>.notes.yaml`: `model:` (your model line, § Self-identification), `deltas:` (post-fix: a list, one line per prior finding, confirmed fixed or what is still wrong), `coverage:` ("no missed angle found" or the F10 count), `retro:` (a list of at most three lines, § Report structure) and `telemetry:` (`webfetch_calls=NN websearch_calls=NN bridge_fetches=NN urls_checked=NN`).
 

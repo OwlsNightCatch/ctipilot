@@ -41,6 +41,19 @@ sys.path.insert(0, str(TOOLS))
 import run_record as rr  # noqa: E402
 
 VERDICTS = {"ok", "unreadable", "F1", "F3", "F4", "F5", "F13", "F14"}
+# v4.93: a rating or action claim carries its own editorial codes, so a
+# priority, classification or action-item finding names a row that says so
+# instead of one marked ok (the 2026-12-07 verifier had no code for its F16).
+RATING_VERDICTS = {"F12", "F16", "F17"}
+ACTION_VERDICTS = {"F18"}
+
+
+def _allowed(surface: str) -> set[str]:
+    if surface == "rating":
+        return VERDICTS | RATING_VERDICTS
+    if surface.startswith("actions[") or surface == "immediate_action":
+        return VERDICTS | ACTION_VERDICTS
+    return VERDICTS
 HEADINGS = {
     "F1": "Broken / unreachable URLs", "F2": "Generic URLs", "F3": "Citation does not support the claim",
     "F4": "Unsupported / hallucinated facts", "F5": "Claims missing inline citation",
@@ -69,10 +82,14 @@ def _load(path: Path, what: str, problems: list[str]):
         return None
 
 
-def _scope(path: Path) -> tuple[list[str], dict]:
+def _scope(path: Path) -> tuple[list[str], dict, dict[str, str]]:
     text = path.read_text(encoding="utf-8")
     head = dict(re.findall(r"^# (\w+): (.*)$", text, re.M))
-    return re.findall(r"^  - claim_id: ([0-9a-f]{10})\s*$", text, re.M), head
+    ids = re.findall(r"^  - claim_id: ([0-9a-f]{10})\s*$", text, re.M)
+    surfaces = {m.group(1): m.group(2).strip().strip('"')
+                for m in re.finditer(r"^  - claim_id: ([0-9a-f]{10})\s*\n(?:    (?!surface:).*\n)*?"
+                                     r"    surface: (.*)$", text, re.M)}
+    return ids, head, surfaces
 
 
 def _ids(value) -> list[str]:
@@ -90,7 +107,7 @@ def check(work: Path, tag: str) -> tuple[list[str], dict]:
     scope_path = work / f"scope.{tag}.yaml"
     if not scope_path.is_file():
         return [f"scope.{tag}.yaml: missing (the tag names the pass: iter1, iter2.s1, ...)"], {}
-    scope_ids, head = _scope(scope_path)
+    scope_ids, head, surfaces = _scope(scope_path)
     claims = _load(work / f"verification.{tag}.claims.yaml", "one verdict row per claim", problems)
     findings = _load(work / f"verification.{tag}.findings.yaml", "the findings, [] on CLEAN", problems)
     notes = _load(work / f"verification.{tag}.notes.yaml", "model, coverage, retro, telemetry", problems)
@@ -137,8 +154,10 @@ def check(work: Path, tag: str) -> tuple[list[str], dict]:
         v = str(r.get("verdict") or "").strip()
         if cid in verdict_of:
             problems.append(f"claim {cid}: two verdict rows")
-        if v not in VERDICTS:
-            problems.append(f"claim {cid or '?'}: verdict {v or '(none)'} is not one of {', '.join(sorted(VERDICTS))}")
+        allowed = _allowed(surfaces.get(cid, ""))
+        if v not in allowed:
+            problems.append(f"claim {cid or '?'}: verdict {v or '(none)'} is not one of "
+                            f"{', '.join(sorted(allowed))} (its surface: {surfaces.get(cid) or '?'})")
         verdict_of[cid] = v
     missing = [c for c in scope_ids if c not in verdict_of]
     for cid in missing[:40]:

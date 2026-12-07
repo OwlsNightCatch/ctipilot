@@ -137,6 +137,22 @@ def test_unquoted_all_digit_ids_match_their_scope_ids():
     assert not [p for p in problems if "no verdict row" in p or "outside scope" in p or "no finding names" in p], problems
 
 
+def test_a_rating_row_takes_its_editorial_codes_and_a_body_row_does_not():
+    work = _work("claims:\n  - {claim_id: aaaaaaaaaa, verdict: F16, source_url: null, passage: \"\"}\n"
+                 "  - {claim_id: bbbbbbbbbb, verdict: F18, source_url: null, passage: \"\"}\n",
+                 "- code: F16\n  claim_id: aaaaaaaaaa\n  entry: 2026-12-03/widget-rce\n  summary: high, not critical\n"
+                 "- code: F18\n  claim_id: bbbbbbbbbb\n  entry: 2026-12-03/widget-rce\n  summary: generic\n")
+    scope = (work / "scope.iter2.s1.yaml").read_text(encoding="utf-8")
+    (work / "scope.iter2.s1.yaml").write_text(scope.replace('surface: "body"', 'surface: "rating"').replace(
+        'surface: "summary"', 'surface: "actions[0]"'), encoding="utf-8")
+    problems, _ = vc.check(work, "iter2.s1")
+    assert not problems, problems
+    (work / "scope.iter2.s1.yaml").write_text(scope, encoding="utf-8")
+    problems, _ = vc.check(work, "iter2.s1")
+    assert any("aaaaaaaaaa: verdict F16 is not one of" in p and "surface: body" in p for p in problems), problems
+    assert any("bbbbbbbbbb: verdict F18 is not one of" in p for p in problems), problems
+
+
 def test_a_bad_tag_is_refused():
     assert vc.main([RUN, "truth-TA"]) == 2
 

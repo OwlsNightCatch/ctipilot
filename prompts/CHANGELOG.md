@@ -4,6 +4,22 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.93 — 2026-12-07 (a rating or action claim takes its own verdict code)
+
+### Why
+
+v4.87 made an entry's ratings one `rating` claim, so a priority or classification fix changes a claim id and a later pass re-reads it. The verdict rows still allowed only the truth codes and F5. On 2026-12-07 a verifier that judged the Exchange entry critical rather than high had no code for that row, marked it `ok` and named it in an F16 finding (its retro, verify.iter1.s2). The row then said the rating was fine while the finding said it was not, and the claim's coverage count showed nothing to re-read.
+
+### What changed
+
+- `tools/verify_close.py` reads each scope claim's `surface`. A `rating` claim also takes F12, F16 and F17, and an `actions[N]` or `immediate_action` claim F18. Any other claim keeps the truth codes, F5, `ok` and `unreadable`, and a code outside its surface's set is refused with the surface named.
+- `.claude/agents/cti-verification.md` § Return format names the two extra sets, and that a calibration or action-item finding names a row that carries its code, never one marked `ok`.
+- `tools/test_verify_close.py`: a rating row takes F16 and an action row F18, and the same codes on a body or summary row are refused.
+
+### What stays
+
+The finding codes, their truth, editorial and advisory classes and the verdict counts. A rating or action finding is editorial as before. Every F verdict still needs a finding that names its claim.
+
 ## 4.92 — 2026-12-07 (the coverage brief is read when triage needs it)
 
 ### Why
