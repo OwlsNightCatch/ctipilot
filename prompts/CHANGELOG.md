@@ -4,6 +4,22 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.99 — 2026-12-07 (advisory probes for the KEV vendors the registry did not name)
+
+### Why
+
+The 2026 KEV additions (331 to 2026-12-04) name 126 vendors. A check against the source registry found 67 that no record names. F5 and ManageEngine were the largest gaps among edge and identity products the constituency runs: the store reached BIG-IP flaws only through BSI WID and the press, and ManageEngine only through its research blog (manageengine-metal), whose sitemap carries no advisories. Sixteen more vendor names recur in the KEV list or run widely at public bodies (PaperCut print servers, SmarterMail, UniFi, GeoServer behind cantonal geoportals, PingIDM, Workspace ONE UEM, ownCloud, ONLYOFFICE, TrueConf, the FreePBX and Switchvox phone systems, Hikvision cameras, Ahsay backup, Kentico, and the AI-serving stacks LiteLLM and Langflow) and none had a feed or a record, so their advisories reached S1 only through a CERT relay, KEV itself or the 9.0 EUVD window.
+
+### What changed
+
+- `sources/sources.json`: two candidate records with EUVD vendor probes. `f5-security-advisories` (F5's K-articles are JS shells, so bodies come from `WebFetch` or BSI WID) and `manageengine-security-advisories` (Zohocorp records, pages read with `extract`).
+- `sources/sources.json`: `euvd-exploited-vendor-watch` reads the sixteen vendor names above too. Thirty-three vendors read in 14 s and listed 15 advisories for the seven days to 2026-12-07. n8n, Gitea and WSO2 stay off, as each files several low-score EUVD records a week and their exploited flaws reach S1 through KEV and the 9.0 window.
+- `state/source_health.json`: all three records read relevant.
+
+### What stays
+
+The probe mechanics, the rule to read and cite the vendor advisory an item links (never the EUVD page), and the vendors with their own records.
+
 ## 4.98 — 2026-12-07 (a saturated week-long press query is asked term by term)
 
 ### Why
