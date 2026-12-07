@@ -1573,6 +1573,19 @@ assert_eq(
      ">residuals<" in build._ops_final_needs_fixes_pill({"n": "?"})),
     (True, True, True),
 )
+_days_html = build.render_days_index_page(
+    {"2026-11-30": [{"id": "x", "priority": "routine", "headline": "Routine incident headline",
+                     "discovered_at": "2026-11-30T04:00:00Z"}],
+     "2026-12-06": []},
+    site_url="https://example.test/", cachebust="x", prefix="../", canonical="https://example.test/daily/",
+    updates_by_day={"2026-12-06": [{"id": "y", "headline": "Updated headline", "updated_at": "2026-12-06T15:00:00Z",
+                                    "updates": [{"at": "2026-12-06T15:00:00Z", "type": "update", "summary": "s"}]}]})
+assert_eq(
+    "the daily archive leads a routine-only day with its finding and counts a day of updates",
+    ("Routine incident headline" in _days_html, "No new finding, 1 update to prior coverage" in _days_html,
+     "Quiet window" in _days_html),
+    (True, True, False),
+)
 assert_eq(
     "a long CVE title clips at a word boundary within the index width",
     (len(build._clip_words("word " * 100, build.CVE_INDEX_TITLE_CHARS)) <= build.CVE_INDEX_TITLE_CHARS + 1,

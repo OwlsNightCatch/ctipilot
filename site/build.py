@@ -4444,17 +4444,27 @@ def render_days_index_page(
     cachebust: str,
     prefix: str,
     canonical: str,
+    updates_by_day: dict[str, list[dict[str, Any]]] | None = None,
 ) -> str:
     """/briefs/ · the day archive: every published day page, newest
-    first, as an `.arc` list with a live text filter."""
+    first, as an `.arc` list with a live text filter. A day with no new
+    finding but changelog records on earlier ones says so, with the
+    newest updated entry, rather than calling itself quiet."""
     rows: list[str] = []
     for day in sorted(days.keys(), reverse=True):
         entries = days[day]
         n = len(entries)
         cves = len({c for e in entries for c in entry_cve_ids(e)})
         crit = sum(1 for e in entries if e.get("priority") == "critical")
-        top = select_tldr_entries(entries)
+        # a day of routine findings only has no TL;DR pick, so its top
+        # story falls back to the newest finding rather than a bare label
+        top = select_tldr_entries(entries) or sorted(
+            entries, key=lambda e: (str(e.get("discovered_at") or ""), e.get("id") or ""), reverse=True)
         heads = [_strip_md_emphasis(str(e.get("headline") or e.get("title") or "")) for e in top]
+        upd_entries = (updates_by_day or {}).get(day, [])
+        n_upd = sum(len(update_records_in(e, None, None, day=day)) for e in upd_entries)
+        upd_heads = [_strip_md_emphasis(str(e.get("headline") or e.get("title") or ""))
+                     for e in sorted(upd_entries, key=lambda e: str(e.get("updated_at") or ""), reverse=True)]
         try:
             dt_ = datetime.strptime(day, "%Y-%m-%d")
             short = dt_.strftime("%a %d %b %Y")
@@ -4466,14 +4476,21 @@ def render_days_index_page(
         # the filter haystack ("sep 2026", "september", "2026-09-29").
         haystack = " ".join(
             [day, short, long_] + heads + [e.get("title") or "" for e in entries]
-            + [c for e in entries for c in entry_cve_ids(e)]
+            + [c for e in entries for c in entry_cve_ids(e)] + upd_heads
         ).lower()
+        upd_txt = f"{n_upd} update" + ("" if n_upd == 1 else "s")
         if n:
-            count_txt = f"{n} finding" + ("" if n == 1 else "s") + (f" · {crit} critical" if crit else "")
+            count_txt = (f"{n} finding" + ("" if n == 1 else "s") + (f" · {crit} critical" if crit else "")
+                         + (f" · {upd_txt}" if n_upd else ""))
             title_txt = _inline_text(_clip_words(heads[0], 150)) if heads else "Findings"
             more = [h for h in heads[1:3] if h]
             sub = (_inline_text(_clip_words(" · ".join(more), 170)) if more
                    else (f"{cves} CVE" + ("" if cves == 1 else "s") if cves else ""))
+        elif n_upd:
+            count_txt = upd_txt
+            title_txt = "No new finding, " + upd_txt + " to prior coverage"
+            sub = (_inline_text(_clip_words("Updated: " + " · ".join(h for h in upd_heads[:2] if h), 170))
+                   if upd_heads else "")
         else:
             count_txt = "run record only"
             title_txt = "Quiet window"
@@ -13929,6 +13946,7 @@ def main() -> int:
             cachebust=cachebust,
             prefix="../",
             canonical=site_url + "daily/",
+            updates_by_day=updates_by_day,
         ),
         lastmod=max(day_pages) if day_pages else "",
     )
