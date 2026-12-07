@@ -288,7 +288,8 @@ _TOKEN_RE = re.compile(r"CVE-\d{4}-\d{4,7}|\d+(?:\.\d+)+|\d{4}-\d\d-\d\d|[A-Za-z
 _STOP = {"that", "this", "with", "from", "which", "their", "there", "where", "when", "have",
          "been", "were", "they", "them", "than", "then", "into", "also", "only", "more", "most",
          "such", "these", "those", "would", "could", "about", "after", "before", "under", "over",
-         "says", "said", "page", "advisory", "entry"}
+         "says", "said", "page", "advisory", "entry", "whether", "belong", "belongs", "below",
+         "between", "because", "should", "within", "without", "neither", "either"}
 
 
 def tags(text: str) -> list[str]:
@@ -393,6 +394,12 @@ def _strip_meta_head(text: str) -> str:
 def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
     """The run's cached body for `url` (tools/fetch_source.py --run cache):
     the extract first, then raw html (tags stripped), url, jina, pdf."""
+    return next(_cache_texts(url, run_id, root), None)
+
+
+def _cache_texts(url: str, run_id: str, root: Path = ROOT):
+    """Every readable cached copy of `url`, in `_CACHE_MODES` order (v4.90: an
+    absence claim's mentions are counted in the raw page too)."""
     key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     base = root / "work" / run_id / "quote-bodies"
     for mode in _CACHE_MODES:
@@ -418,8 +425,7 @@ def _cache_text(url: str, run_id: str, root: Path = ROOT) -> str | None:
             text = re.sub(r"<[^>]+>", " ", text)
         text = re.sub(r"\s+", " ", text)
         if len(text) > 200:
-            return text
-    return None
+            yield text
 
 
 def scored_passages(claim_text: str, page: str, k: int = 1) -> list[tuple[float, str]]:
@@ -531,6 +537,74 @@ def revision_bound(claim_text: str, pages: list[str]) -> bool:
     notes (v4.82)."""
     return bool(_REVISION_BOUND_RE.search(claim_text or "")) and any(
         _REVISION_RE.search(pg or "") for pg in pages)
+
+
+# v4.90: a claim that says what a page does NOT say (a limit clause). One
+# pre-located passage cannot settle it, so verifiers read the page whole (155
+# of 2,671 scoped claims from 2026-11-29 to 2026-12-07, and the 2026-12-07
+# passes read Gambit's 59K-character post whole three times for two of them).
+ABSENCE_RE = re.compile(
+    r"\b(?:does|do|did) not (?:say|state|name|tie|link|mention|attribute|confirm|disclose|specify|"
+    r"describe|identify|give|list|connect|report|publish|indicate|explain)\b"
+    r"|\b(?:not|never) (?:stated|named|disclosed|specified|mentioned|attributed|confirmed)\b"
+    r"|\bwithout (?:naming|saying|stating|attributing)\b|\bsays nothing\b|\bis silent\b"
+    r"|\bnor\b[^.;]{0,60}\bsays?\b", re.I)
+_NAME_RE = re.compile(r"\b[A-Z][A-Za-z0-9]*(?:[-.][A-Za-z0-9]+)*\b")
+_NAME_SKIP = {"The", "This", "That", "These", "Those", "It", "Its", "Neither", "Nor", "No", "Not", "A", "An",
+              "In", "On", "Of", "For", "And", "But", "Or", "As", "At", "By", "To", "With", "Which", "Who",
+              "What", "Whether", "Where", "When", "There", "Their", "They", "He", "She", "We", "Our"}
+_MONTH_NAMES = {"January", "February", "March", "April", "May", "June", "July", "August", "September",
+                "October", "November", "December"}
+MENTION_TERMS = 4      # names or words a claim's mention list covers
+MENTION_SHOWN = 4      # mentions shown per term, the rest counted
+MENTION_SIDE = 90      # characters either side of a mention
+
+
+def mention_terms(claim_text: str) -> list[str]:
+    """The names an absence claim rests on: those after its first limit verb,
+    then its others, or where it names none, its longest content words."""
+    m = ABSENCE_RE.search(claim_text or "")
+    if not m:
+        return []
+    after, before = claim_text[m.end():], claim_text[:m.start()]
+    names: list[str] = []
+    for part in (after, before):
+        for w in _NAME_RE.findall(part):
+            if w not in _NAME_SKIP and w not in _MONTH_NAMES and not w.isdigit() and w not in names:
+                names.append(w)
+    if len(names) < 2:
+        words = sorted({w for w in re.findall(r"[a-z][a-z-]{5,}", after.lower()) if w not in _STOP},
+                       key=lambda w: (-len(w), w))
+        names += [w for w in words if w not in names][:MENTION_TERMS - len(names)]
+    return names[:MENTION_TERMS]
+
+
+def mentions(claim_text: str, url: str, copies: list[str]) -> list[str]:
+    """Every mention of an absence claim's terms on the page's cached body, as
+    `<url> :: <term> ×N: «…» | «…»`, with a line where the raw page holds more
+    than the extract. The verifier settles "the page does not say X" from
+    these lines and reads the page whole only where they are cut short."""
+    if not copies:
+        return []
+    out = []
+    for term in mention_terms(claim_text):
+        # a name matches whole, a plain word with its endings (retail, retailers)
+        rx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(term)
+                        + (r"(?![A-Za-z0-9])" if term[:1].isupper() else r"[a-z]{0,3}(?![A-Za-z0-9])"), re.I)
+        hits = list(rx.finditer(copies[0]))
+        shown = []
+        for h in hits[:MENTION_SHOWN]:
+            a, b = max(0, h.start() - MENTION_SIDE), min(len(copies[0]), h.end() + MENTION_SIDE)
+            shown.append(("…" if a else "") + copies[0][a:b].strip() + ("…" if b < len(copies[0]) else ""))
+        line = f"{url} :: {term} ×{len(hits)}" + (": «" + "» | «".join(shown) + "»" if shown else
+                                                  ": not on the cached body")
+        if len(hits) > MENTION_SHOWN:
+            line += f" (+{len(hits) - MENTION_SHOWN} more: grep the page for them)"
+        more = max((len(rx.findall(c)) for c in copies[1:]), default=0)
+        if more > len(hits):
+            line += f" · the raw page has {more}: grep `other` too"
+        out.append(line)
+    return out
 
 
 def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
@@ -751,6 +825,14 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             found = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
         if found or notes:
             c["passages"] = found[:2] + notes[:3 if bound else 1]
+        if ABSENCE_RE.search(c["text"]):
+            # the claim's own first page, or an uncited claim's best passage page
+            u = (c["urls"] or [str(p).split(" :: ", 1)[0] for p in found[:1]] or [None])[0]
+            if u:
+                got = mentions(c["text"], u, list(_cache_texts(u, run_id, root)))
+                if got:
+                    c["absence"] = True
+                    c["mentions"] = got
     # every living page the scope reaches, not only those `living` happened to
     # test: `any` stops at a claim's first fresh page, and a page reached only
     # through an uncited claim's passage is never tested (v4.86)
@@ -828,6 +910,10 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
         for i, p in enumerate(c.get("passages") or []):
             if i == 0:
                 lines.append("    passages:")
+            lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
+        for i, p in enumerate(c.get("mentions") or []):
+            if i == 0:
+                lines.append("    mentions:  # absence claim: every mention of its terms on the cached body")
             lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
     if bodies is not None:
         lines += _pages_block(claims, bodies, set(reread or ()))

@@ -594,7 +594,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   with its own post-fix deltas, and
   reports coverage so an incomplete pass's CLEAN never counts. Since v4.53
   the scope groups its claims by cited page (`pages:`), so a verifier reads
-  each page once.
+  each page once. Since v4.90 a claim that says what a page does not say
+  carries `mentions:`, every mention of its names on that page's cached
+  body, so the verifier settles the absence without reading the page whole.
 - [`tools/findings_close.py`](../tools/findings_close.py) — Phase 1 helper
   (v4.55): a research agent closes its sweep with one call, which checks
   every claim passage and evidence quote against the fire's cached bodies

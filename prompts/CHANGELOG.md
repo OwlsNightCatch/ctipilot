@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.90 — 2026-12-07 (an absence claim carries every mention of its names)
+
+### Why
+
+A claim that says what a page does not say ("Gambit does not say whether that ARTEX is …", "does not tie the actor to the Strix, Cairn and Hermes attacks", "the post does not say whether the victims belong to that campaign") cannot be settled from one pre-located passage: the verifier has to see every place the page names the term. So it read the page whole. On the 2026-12-07 fire three passes read Gambit's 58K-character post whole for two such clauses, and one pass that relied on the passage missed the page's second ARTEX mention (the test-marker caption) and had to be caught by the next pass. Across the scopes of 2026-11-29 to 2026-12-07, 155 of 2,671 claims (6%) were absence claims.
+
+### What changed
+
+- `tools/claim_ledger.py`: `ABSENCE_RE` finds a limit clause (does not say, name, tie, state, mention, attribute, confirm and the like). For such a claim the scope carries `mentions:`, one line per term the limit rests on (the names after the limit verb, then the claim's other names, or where it names none its longest content words, at most four): `<url> :: <term> ×N: «…» | «…»`, up to four mentions shown with 90 characters either side, `×0: not on the cached body` where the body never carries the term, and a note where the raw page holds more mentions than the extract. On the real Gambit page the two clauses take about 1.5K characters each and show both ARTEX mentions, Strix and Hermes absent, and the one retail passage.
+- `.claude/agents/cti-verification.md`: the `mentions` field. The verifier settles the absence from these lines and reads further only where a list is cut short, the raw page holds more or a mention's context is too short. A fact the claim adds beside the limit is still checked like any clause (F5 when no page carries it).
+- `tools/test_claim_ledger.py`: term choice, the mention lines on the extract and the raw page, a claim without a limit left alone, word endings (retail, retailers).
+- `docs/architecture.md`: the claim ledger paragraph.
+
+### What stays
+
+Passages, the page-by-page walk, the fresh-fetch rules and every verdict code are unchanged. A mention list is a pointer like a passage: it never replaces reading the page where the lines cannot decide.
+
 ## 4.89 — 2026-12-07 (an open vendor status carries its date before the verifier sees it, and the 2026-12-07 fire's review)
 
 ### Why

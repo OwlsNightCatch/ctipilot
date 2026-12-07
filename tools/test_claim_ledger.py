@@ -475,6 +475,49 @@ def test_cache_text_drops_the_metadata_head_but_keeps_stated_dates():
     assert cl._strip_meta_head("---\nno closing fence") == "---\nno closing fence"
 
 
+def test_an_absence_claim_lists_every_mention_of_its_names():
+    # 2026-12-07: "Gambit does not say whether that ARTEX is ..." needed the
+    # page's second ARTEX mention, and three passes read the 58K post whole
+    import hashlib
+    import tempfile as _tf
+    assert cl.mention_terms("Gambit does not tie the actor to the Strix, Cairn and Hermes attacks.") == \
+        ["Strix", "Cairn", "Hermes", "Gambit"]
+    assert cl.mention_terms("The post does not say whether the victims below belong to that retail campaign.") == \
+        ["campaign", "victims", "retail"]
+    assert cl.mention_terms("Cairn is used in this campaign.") == []
+    run = "2026-12-07T0356Z-intel"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        work = root / "work" / run
+        (work / "quote-bodies").mkdir(parents=True)
+        url = "https://lab.example/blog-posts/ai-attacks"
+        key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "filler " * 60 + "The actor Ling, its rebranded ARTEX, used other tools. "
+            + "more " * 120 + "ARTEX test markers appeared in push notifications. " + "tail " * 60
+            + "We uncovered a campaign against retailers with Cairn. " + "end " * 40, encoding="utf-8")
+        (work / "quote-bodies" / f"{key}.html.txt").write_text(
+            f"<!-- {url} -->\n<html><body>" + "x " * 150 + "ARTEX one. ARTEX two. ARTEX three. Cairn."
+            + "</body></html>", encoding="utf-8")
+        claims = [_claim("a" * 10, "E1", "section", "Its example is Ling, its rebranded ARTEX; the lab does not "
+                         "say whether that ARTEX is a known framework, and does not tie it to the Strix attacks.",
+                         [url]),
+                  _claim("b" * 10, "E1", "section", "Ling used other tools against the platform.", [url])]
+        scope, _ = cl.build_scope([dict(c) for c in claims], run_id=run, iteration=1, role="first",
+                                  work=work, root=root)
+        absent = next(c for c in scope if c["claim_id"] == "a" * 10)
+        lines = absent.get("mentions") or []
+        artex = next(x for x in lines if " :: ARTEX ×2" in x)
+        assert "test markers" in artex and "the raw page has 3" in artex, artex
+        assert any(" :: Strix ×0: not on the cached body" in x for x in lines), lines
+        assert "mentions" not in next(c for c in scope if c["claim_id"] == "b" * 10)
+        dumped = cl._dump(scope, {"run_id": run})
+        assert "    mentions:  # absence claim" in dumped, dumped
+    page = "We uncovered a campaign against retailers. A retail chain was hit."
+    got = cl.mentions("It does not say the retail victims belong to it.", "u", [page])
+    assert any(" :: retail ×2" in x for x in got), got
+
+
 def test_uncited_claims_fall_back_to_the_entry_sources():
     import hashlib
     import tempfile as _tf
