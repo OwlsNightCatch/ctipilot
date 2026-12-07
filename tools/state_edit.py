@@ -87,11 +87,21 @@ _NO_FIX_RE = re.compile(r"\b(?:not fixed|unfixed|no fix(?:ed release)?|no patch|
                         re.IGNORECASE)
 
 
+# The CVE index shows a title's first 180 characters (site/build.py
+# CVE_INDEX_TITLE_CHARS): 297 of 1,810 stored titles ran past it on
+# 2026-12-07, the longest a whole finding of 795.
+TITLE_CHARS = 180
+
+
 def cmd_cve(args) -> int:
     cid = args.cve_id.strip().upper()
     if not CVE_RE.match(cid):
         print(f"state_edit: {cid!r} is not a CVE id", file=sys.stderr)
         return 2
+    if args.title and len(args.title) > TITLE_CHARS:
+        print(f"note {cid}: the title is {len(args.title)} characters and the CVE index shows "
+              f"{TITLE_CHARS}. A title is one line, product, flaw class and fix state, the rest "
+              "belongs to the entry")
     data, style = load(CVES)
     date = args.date or _today()
     for rec in data["cves"]:

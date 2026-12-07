@@ -8432,7 +8432,7 @@ def entry_watch_keys(entry: dict[str, Any]) -> list[str]:
                     *entry_cve_ids(entry)])
 
 
-CVE_INDEX_TITLE_CHARS = 180
+CVE_INDEX_TITLE_CHARS = 180  # tools/state_edit.py TITLE_CHARS notes a longer one at write time
 
 
 def _clip_words(text: str, limit: int) -> str:

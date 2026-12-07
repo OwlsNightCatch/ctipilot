@@ -86,6 +86,21 @@ def test_a_bump_flags_a_title_that_says_not_fixed():
         assert "check CVE" not in out.getvalue(), out.getvalue()
 
 
+def test_an_over_long_title_gets_a_note():
+    import contextlib, io
+    with Sandbox():
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert se.main(["cve", "CVE-2026-3001", "--title", "word " * 50, "--source",
+                            "https://a.example/advisory", "--date", "2026-12-03"]) == 0
+        assert "the CVE index shows 180" in out.getvalue(), out.getvalue()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert se.main(["cve", "CVE-2026-3002", "--title", "Alpha: auth bypass, fixed in 2.0",
+                            "--source", "https://a.example/advisory", "--date", "2026-12-03"]) == 0
+        assert "note" not in out.getvalue(), out.getvalue()
+
+
 def test_new_cve_needs_title_and_source():
     with Sandbox():
         assert se.main(["cve", "CVE-2026-3000"]) == 2
