@@ -4803,10 +4803,10 @@ def msrc_triage(release: str, since: str | None = None, rows: list[dict] | None 
             str(x.get("severity") or ""), f"CVSS {x.get('baseScore')} {' '.join(vec.split('/')[:4])}".strip(),
             ", ".join(flags), str(x.get("latestSoftwareRelease") or "")) if p)
 
-    others = ", ".join(f"{d} {n}" for d, n in sorted(days.items()) if d != main_day)
+    others = ", ".join(f"{n} on {d}" for d, n in sorted(days.items()) if d != main_day)
     out = [f"# MSRC {release}: {len(rows)} Microsoft CVEs" + (f" released or revised since {since}" if since else "")
            + f" ({', '.join(f'{k} {v}' for k, v in sev.most_common())}), {main_n} released {main_day}"
-           + (f", the rest on {others}" if others else "") + ".",
+           + (f", {others}" if others else "") + ".",
            f"# Exploited {n_rank[0]} · publicly disclosed {n_rank[1]} · pre-auth network at CVSS 9.0+ {len(preauth)}"
            f" ({sum(1 for x in preauth if x.get('customerActionRequired') is False)} of them cloud rows with no"
            f" customer action) · Exploitation More Likely {n_rank[3]}.",

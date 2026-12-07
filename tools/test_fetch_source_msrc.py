@@ -81,7 +81,7 @@ def test_triage_prints_counts_bar_likely_and_cloud():
     out = fs.msrc_triage("2026-Dec", rows=ROWS)
     lines = out.splitlines()
     assert lines[0].startswith("# MSRC 2026-Dec: 6 Microsoft CVEs (Important 5, Critical 1), 5 released 2026-12-08,"
-                               " the rest on 2026-12-03 1."), lines[0]
+                               " 1 on 2026-12-03."), lines[0]
     assert lines[1] == ("# Exploited 1 · publicly disclosed 1 · pre-auth network at CVSS 9.0+ 2 (1 of them cloud"
                         " rows with no customer action) · Exploitation More Likely 1."), lines[1]
     i = lines.index("## At the bar: exploited, publicly disclosed, or pre-auth network at CVSS 9.0+ needing the"
