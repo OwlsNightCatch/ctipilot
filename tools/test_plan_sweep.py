@@ -161,6 +161,20 @@ def test_a_release_day_points_msrc_at_its_triage():
     assert ps._release_tag("2026-12") == "2026-Dec" and ps._release_tag("") == "<YYYY-Mon>"
 
 
+def test_threat_watch_without_a_coverage_index_says_so():
+    doc = ps.threat_watch("1999-01-01T0000Z-nosuchrun", NOW, 24, search=lambda *a, **k: {"items": []})
+    assert "no coverage index" in doc.get("error", ""), doc
+    assert ps.threat_watch_names("1999-01-01T0000Z-nosuchrun") is None
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        ps.print_plan({"run_id": "r", "window_hours": 24, "probed": 0, "probes": {}, "plan": {},
+                       "press": {"items": 12}, "threat_watch": {"error": doc["error"], "names": []}})
+    assert "press sweep: 12 headline(s) (end of slice.S4.md) · active-threat watch failed: no coverage index" \
+        in buf.getvalue(), buf.getvalue()
+
+
 def test_each_slice_opens_with_its_own_mission():
     for d, words in (("S1", "in-the-wild exploitation"), ("S2", "home-region"),
                      ("S3", "primary technical research"), ("S4", "disclosed incidents")):

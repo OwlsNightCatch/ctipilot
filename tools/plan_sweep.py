@@ -1398,16 +1398,17 @@ def _coined(name: str) -> bool:
 
 
 def threat_watch_names(run_id: str, *, coverage: dict | None = None, registry: dict | None = None,
-                       limit: int = THREAT_WATCH_NAMES) -> list[str]:
+                       limit: int = THREAT_WATCH_NAMES) -> list[str] | None:
     """The actor, campaign, malware and tool names the window's threat,
     incident and research entries carry most, a key on a high or critical
     entry weighing two more, ties to the latest activity. Short names only
-    (two words at most): a descriptive campaign title matches no headline."""
+    (two words at most): a descriptive campaign title matches no headline.
+    None when the run has no coverage index to read them from."""
     if coverage is None:
         try:
             coverage = coverage_lookup.load_coverage(run_id)
         except (SystemExit, ValueError, OSError):
-            return []
+            return None
     registry = cm.load_registry() if registry is None else registry
     weight: dict = {}
     last: dict = {}
@@ -1441,6 +1442,11 @@ def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list[s
     48 h memory), a line only where its title names a watched name (an
     ordinary-word name beside a security word). {} when nothing is watched."""
     names = threat_watch_names(run_id) if names is None else names
+    if names is None:
+        # the index comes from Phase 0's build_prior_coverage.py: without it the
+        # watch has no names, which probe.json says instead of a silent nothing
+        return {"names": [], "error": "no coverage index for this run: run build_prior_coverage.py "
+                                      "before plan_sweep.py"}
     if not names:
         return {}
     import fetch_source as fs
@@ -1725,6 +1731,15 @@ def print_plan(doc: dict) -> None:
                       "record(s) (in slice.S1.md)"
                       + (f", {ev['earlier']} triaged by an earlier fire and folded" if ev.get("earlier") else "")
                       + (", TRUNCATED" if ev.get("truncated") else "")))
+    pr, tw = doc.get("press"), doc.get("threat_watch")
+    if pr or tw:
+        # v4.115: a sweep that failed or had no names shows here, not only in probe.json
+        print("  " + " · ".join(p for p in (
+            (f"press sweep failed: {pr['error']}" if pr.get("error") else
+             f"press sweep: {pr.get('items', 0)} headline(s) (end of slice.S4.md)") if pr else "",
+            (f"active-threat watch failed: {tw['error']}" if tw.get("error") else
+             f"active-threat watch: {tw.get('items', 0)} headline(s) on {len(tw.get('names') or [])} name(s) "
+             "(end of slice.S3.md)") if tw else "") if p))
     print(f"  agent slices → work/{doc['run_id']}/slice.S*.md (JSON twins for tools) · "
           f"probe → work/{doc['run_id']}/probe.json")
 
