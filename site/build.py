@@ -7127,7 +7127,10 @@ def render_trends_page(entries: list[dict[str, Any]], *,
         if recent:
             momentum.append((ent, recent, prior, dates[-1]))
         first = ent.get("first_covered") or dates[0]
-        if first >= d30:
+        # new names a reader may not know yet are threats, not the products
+        # they hit: one incident registered nine plugins and filled the list
+        # (2026-12-07)
+        if first >= d30 and etype not in {"product", "policy", "trend"}:
             fresh.append((ent, first, len(dates)))
     momentum.sort(key=lambda t: (-t[1], -(t[1] - t[2]), t[0].get("title", "").lower()))
     fresh.sort(key=lambda t: (t[1], t[0].get("title", "").lower()), reverse=True)
@@ -7160,7 +7163,7 @@ def render_trends_page(entries: list[dict[str, Any]], *,
     momentum_panel = (
         '<div class="ops-chart-card">'
         '<h3 class="section-head" style="margin-top:0">Most active entities · last 30 days</h3>'
-        '<p class="chart-note muted">Actors, malware, campaigns and tools by entry count, '
+        '<p class="chart-note muted">Actors, malware, campaigns, tools, incidents and the products they hit, by entry count, '
         'vs the 30 days before. Click through for the full dossier, timeline and TTP profile.</p>'
         '<div class="data-wrap"><table class="data">'
         '<thead><tr><th>Entity</th><th>Type</th><th class="num">30d</th><th class="num">Prior 30d</th><th>Δ</th><th>Last seen</th></tr></thead>'
@@ -11985,10 +11988,18 @@ def render_entity_page(
     # A flag means at least one referencing entry carries it, so the badge
     # says so: a bare "single-source" beside a product with 67 sources read
     # as a verdict on the whole record (site review 2026-12-06).
+    # The single-source family (plain, national CERT, victim disclosure)
+    # folds into one badge: two glued badges, the second a narrowing of the
+    # first, read as a stutter (site review 2026-12-07).
+    flags = [str(f).lower() for f in (entity.get("flags") or [])]
+    flag_groups: dict[str, list[str]] = {}
+    for f in flags:
+        flag_groups.setdefault("single-source" if f.startswith("single-source") else f, []).append(f)
     flag_badges = "".join(
-        f'<span class="badge" title="At least one entry about this record carries this verification status">'
-        f'incl. {_escape(VERIFICATION_BADGE_LABEL.get(str(f).lower(), str(f).lower()))} entries</span>'
-        for f in (entity.get("flags") or [])
+        ' <span class="badge" title="At least one entry about this record carries this verification status'
+        + (": " + _escape(", ".join(VERIFICATION_BADGE_LABEL.get(m, m) for m in members)) if len(members) > 1 else "")
+        + f'">incl. {_escape(VERIFICATION_BADGE_LABEL.get(group, group))} entries</span>'
+        for group, members in flag_groups.items()
     )
     summary_html = (
         f'<p class="subtitle" style="max-width:60rem">{_escape(entity["summary"])}</p>'
