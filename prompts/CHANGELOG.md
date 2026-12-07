@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.111 — 2026-12-07 (a campaign's CVEs reach their own entries)
+
+### Why
+
+A second independent check, of 2026-11-24 to 11-30, listed 35 critical and high items. The store covered 24, one partly. A fire saw and dropped the other 10, 9 of them correctly under today's rules, and none went unseen. Every slow item traced to a cause already fixed (the probe, the press sweep, v4.110), except one that no rule covered.
+
+GreyNoise's GT13 report of 2026-11-23 names six CVEs the actor "used or attempted to exploit": Rejetto HFS CVE-2026-61500, Check Point CVE-2026-16232, NetScaler CVE-2025-5777, Ivanti CVE-2024-21893, Windows Netlogon CVE-2026-41089 and Linux kernel CVE-2026-98432. The 2026-11-25 entry lists only the first two. So an alert on Netlogon or kernel exploitation does not find the campaign. The kernel entry still says only `patch-available`, although a state-linked actor tried the flaw against government targets.
+
+### What changed
+
+- `.claude/agents/cti-research.md`, the `cve_table` contract: a campaign or incident report's CVEs all go in the item's `cve_table`, each in the report's own words, and through one `coverage_lookup.py check` call. A covered CVE whose entry does not state the use comes back as an `update-of` item.
+- `prompts/cti-run.md` Phase 2 item 6: a threat or incident entry's `cves[]` carries every CVE its primary states the actor used or tried in the wild, with status `exploited` (an attempt included, as KEV counts one) while the body keeps the report's own word. A covered one whose entry lacks that use is also an update on it.
+
+### What stays
+
+The CVE overlap gate (a new entry sharing a CVE declares the older entry in `references[]`), the per-CVE source rule, PD-11, and the update-versus-drop judgment for every other delta.
+
 ## 4.110 — 2026-12-07 (advisory titles that hide severity, the word bound, and Mitel's listing)
 
 ### Why
