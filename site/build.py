@@ -8114,7 +8114,22 @@ def render_ops_page(
     else:
         clean_rate_kind = "crit"
     distinct_models_str = str(len(distinct_models)) if distinct_models else "·"
-    distinct_models_sub = ", ".join(sorted(distinct_models)[:3]) if distinct_models else "no model recorded"
+    # the newest run's own models (main agent first), so the subtitle names
+    # what runs today rather than the first three names of the alphabet
+    latest_models: list[str] = []
+    if runs_desc:
+        r0 = runs_desc[0]
+        pairs = [(r0.get("model"), r0.get("model_id"))]
+        pairs += [(a.get("model"), a.get("model_id")) for a in (r0.get("sub_agents") or {}).values()
+                  if isinstance(a, dict)]
+        pairs += [(it.get("model"), it.get("model_id"))
+                  for it in ((r0.get("verification") or {}).get("iterations") or []) if isinstance(it, dict)]
+        for m, mid in pairs:
+            c = _ops_model_label(m, mid)
+            if c != "unknown" and c not in latest_models:
+                latest_models.append(c)
+    distinct_models_sub = (f"the latest run: {', '.join(latest_models)}" if latest_models
+                           else "no model recorded")
 
     # Primary row — the operator's first look: freshness, verification quality,
     # sub-agent reliability. Each carries a status colour. Volume / cadence /
@@ -8340,7 +8355,51 @@ _SOURCES_CHANGE_BADGE = {
     "demoted": "crit",
     "recategorised": "neutral", "url": "neutral",
     "reliability": "warn", "fetch_method": "warn",
+    "status": "warn", "notes": "neutral", "edit": "neutral", "fetch-state": "neutral",
 }
+
+# `sources_changed[].change` is free text in the records ("last_successful_fetch
+# set to 2026-12-07: its ExtendThemes post was used", "candidate added
+# (reliability A, rss): ..."), so the panel files each under a kind by its
+# opening words. About two thirds are fetch-state bookkeeping (the last
+# successful fetch, the quiet and failure counters), which the panel folds
+# into one line so the real edits stand out.
+_SOURCE_CHANGE_KINDS = (
+    (("promot", "candidate promoted"), "promoted"),
+    (("demot",), "demoted"),
+    (("recover",), "recovered"),
+    (("last_successful_fetch", "consecutive_quiet_periods", "consecutive_fetch_failures",
+      "consecutive_failures", "quiet counter", "failure counter", "bookkeeping",
+      "fetch_failure", "successful fetch", "contributing run"), "fetch-state"),
+    (("candidate added", "added", "new candidate", "new source", "registered",
+      "discovery -> candidate"), "added"),
+    (("fetch_method", "fetch-method", "health_cmd", "recipe"), "fetch_method"),
+    (("rss_url", "url", "feed"), "url"),
+    (("reliability",), "reliability"),
+    (("category", "recategor", "content_scope"), "recategorised"),
+    (("status",), "status"),
+    (("note",), "notes"),
+)
+
+
+def _source_change_kind(change: Any) -> str:
+    text = str(change or "").strip().lstrip("'\"> ").lower()
+    if text in _SOURCES_CHANGE_BADGE:
+        return text
+    squeezed = text.replace(" ", "")
+    if "candidate->active" in squeezed:
+        return "promoted"
+    if "->demoted" in squeezed:
+        return "demoted"
+    for prefixes, kind in _SOURCE_CHANGE_KINDS:
+        if text.startswith(prefixes):
+            return kind
+    # a batch line ("20 essential and rotation sources were fetched ...:
+    # last_successful_fetch -> ...") and the older counter spelling
+    if (text[:1].isdigit() or text.startswith(("roughly", "about"))) and (
+            "last_succ" in text or "quiet" in text):
+        return "fetch-state"
+    return "edit"
 
 
 # Ids that get a /sources/<id>/ page this build (filled in main()). A run
@@ -8421,24 +8480,35 @@ def _ops_render_run_sources_changed(run: dict[str, Any], *, prefix: str) -> str:
     if not sc:
         body = '<p class="muted">No source-list edits recorded for this run.</p>'
     else:
-        counts = Counter(c.get("change") for c in sc)
+        kinds = [_source_change_kind(c.get("change")) for c in sc]
+        counts = Counter(kinds)
         summary = " · ".join(f"{n} {k}" for k, n in counts.most_common())
-        rows = "".join(
-            f'<tr><td class="mono">{_source_ref(str(c.get("id", "?")), prefix=prefix)}</td>'
-            f'<td><span class="ops-pill ops-pill--{_SOURCES_CHANGE_BADGE.get(c.get("change"), "neutral")}">{_escape(c.get("change", "?"))}</span></td>'
-            f'<td class="mono muted">{_escape(str(c.get("from") or "·"))} → {_escape(str(c.get("to") or "·"))}</td>'
-            f'<td class="muted">{_escape(c.get("reason", ""))}</td></tr>'
-            for c in sc
-        )
-        table = (
-            '<div class="data-wrap"><table class="data">'
-            '<thead><tr><th>Source</th><th>Change</th><th>From → To</th><th>Reason</th></tr></thead>'
-            f'<tbody data-pager-rows>{rows}</tbody></table></div>'
-        )
-        body = (
-            f'<p class="muted ops-latest__failures-help">{_escape(summary)}.</p>'
-            + _ops_pager_wrap(table, pagesize=10, size_select=False)
-        )
+        edits = [c for c, k in zip(sc, kinds) if k != "fetch-state"]
+        bookkeeping = sorted({str(c.get("id", "?")) for c, k in zip(sc, kinds) if k == "fetch-state"})
+        # the kind tally only beside a table: alone it repeats the bookkeeping line
+        parts = [f'<p class="muted ops-latest__failures-help">{_escape(summary)}.</p>'] if edits else []
+        if edits:
+            rows = "".join(
+                f'<tr><td class="mono">{_source_ref(str(c.get("id", "?")), prefix=prefix)}</td>'
+                f'<td><span class="ops-pill ops-pill--{_SOURCES_CHANGE_BADGE.get(k, "neutral")}">{_escape(k)}</span></td>'
+                + (f'<td class="mono muted">{_escape(str(c.get("from") or "·"))} → {_escape(str(c.get("to") or "·"))}</td>'
+                   if c.get("from") or c.get("to") else '<td class="mono muted">·</td>')
+                + f'<td class="muted">{_escape(" · ".join(x for x in (str(c.get("change") or "").strip(), str(c.get("reason") or "").strip()) if x and x.lower() != k))}</td></tr>'
+                for c, k in ((c, _source_change_kind(c.get("change"))) for c in edits)
+            )
+            table = (
+                '<div class="data-wrap"><table class="data">'
+                '<thead><tr><th>Source</th><th>Change</th><th>From → To</th><th>What and why</th></tr></thead>'
+                f'<tbody data-pager-rows>{rows}</tbody></table></div>'
+            )
+            parts.append(_ops_pager_wrap(table, pagesize=10, size_select=False))
+        if bookkeeping:
+            links = ", ".join(_source_ref(i, prefix=prefix) for i in bookkeeping)
+            parts.append(
+                f'<p class="muted ops-latest__failures-help">Fetch-state bookkeeping only '
+                f'(last successful fetch, quiet and failure counters) on {len(bookkeeping)} '
+                f'source{"s" if len(bookkeeping) != 1 else ""}: {links}.</p>')
+        body = "".join(parts)
     return (
         '<div class="ops-latest__failures">'
         '<h3 class="ops-mini-head">Sources changed (this run)</h3>'
@@ -9505,11 +9575,15 @@ def _ops_render_runs_table(runs: list[dict[str, Any]], palette: dict[str, str], 
         items_upd = r.get("entries_updated")
         items_upd_str = str(items_upd) if items_upd is not None else "·"
         sc = [c for c in (r.get("sources_changed") or []) if isinstance(c, dict)]
-        if sc:
-            sc_counts = Counter(c.get("change") for c in sc)
-            sc_tip = ", ".join(f"{n} {k}" for k, n in sc_counts.most_common())
+        sc_counts = Counter(_source_change_kind(c.get("change")) for c in sc)
+        sc_edits = len(sc) - sc_counts.get("fetch-state", 0)
+        sc_tip = ", ".join(f"{n} {k}" for k, n in sc_counts.most_common())
+        if sc_edits:
+            # the count is the real edits, fetch-state bookkeeping only in the tooltip
             src_delta_html = (f'<span class="ops-pill ops-pill--neutral" title="{_escape(sc_tip)}">'
-                              f'{len(sc)}</span>')
+                              f'{sc_edits}</span>')
+        elif sc:
+            src_delta_html = f'<span class="muted" title="{_escape(sc_tip)}">0</span>'
         else:
             src_delta_html = '<span class="muted">0</span>'
 
@@ -9553,7 +9627,7 @@ def _ops_render_runs_table(runs: list[dict[str, Any]], palette: dict[str, str], 
         '<th title="S3 (intel) / 3rd audit pass">S3</th>'
         '<th title="S4 (intel) / 4th audit pass">S4</th>'
         '<th title="Fetch failures (coverage gaps)">Fetch fail</th>'
-        '<th title="sources/sources.json edits this run (hover for breakdown)">Src Δ</th>'
+        '<th title="sources/sources.json edits this run, fetch-state bookkeeping left out (hover for breakdown)">Src Δ</th>'
         '<th title="Publish follow-through (Phase 7): ok / main-only / pending">Pub</th>'
         '<th title="Verification verdict · ×2 = double-CLEAN confirmed by two consecutive CLEAN passes (v3.23+)">Verif</th>'
         '</tr></thead>'

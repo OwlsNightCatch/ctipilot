@@ -1574,6 +1574,26 @@ assert_eq(
     (True, True, True),
 )
 assert_eq(
+    "free-text source changes file under a kind, fetch-state bookkeeping apart",
+    [build._source_change_kind(t) for t in (
+        "last_successful_fetch set to 2026-12-07 and quiet counter reset: its post was used",
+        "candidate added (reliability A, rss): a strong publisher",
+        "status candidate->active (3rd contributing run)",
+        "notes appended: the feed returns oldest first",
+        "20 sources were fetched but carried nothing in-window: consecutive_quiet_periods +1",
+        "fetch_method -> extract", "rss_url set", "demoted", None)],
+    ["fetch-state", "added", "promoted", "notes", "fetch-state", "fetch_method", "url", "demoted", "edit"],
+)
+_sc_html = build._ops_render_run_sources_changed({"sources_changed": [
+    {"id": "src-a", "change": "last_successful_fetch set to 2026-12-07: used"},
+    {"id": "src-b", "change": "consecutive_quiet_periods 1 -> 2"},
+    {"id": "src-c", "change": "candidate added (reliability B, rss): new PSIRT"}]}, prefix="")
+assert_eq(
+    "the sources-changed panel tables the real edit and folds the bookkeeping into one line",
+    (_sc_html.count("<tr><td"), "Fetch-state bookkeeping only" in _sc_html, "on 2 sources" in _sc_html),
+    (1, True, True),
+)
+assert_eq(
     "cap-breach with residuals does not count (iters=5, resid=2)",
     _verification_clean_publish({"verification_iterations": 5, "verification_residual_count": 2}),
     False,
