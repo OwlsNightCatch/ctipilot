@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.110 — 2026-12-07 (advisory titles that hide severity, the word bound, and Mitel's listing)
+
+### Why
+
+An independent check of 2026-12-01 to 12-07 listed 32 critical and high items a Swiss public-sector SOC needed from national CERTs, KEV, vendor advisories and the press. The store covered 21, 8 were below the bar on reflection, and 3 were seen and dropped by a fire. Every item that was not published had reached a fire's probe or findings, so no source was missing. Three platform causes stood out.
+
+- On the 2026-12-02 03:55Z fire, S1 dropped the CERT-FR listing items of 2026-12-01 as "none critical or exploited" from their titles. CERT-FR's titles name the product, not the severity, and one was the critical Shibboleth SP forged-session flaw, published eight hours later through another path.
+- The 2026-12-06 fire gave "the entry sits at its word bound" as one reason to drop the FBI's notice of new scripted targets as an update. The v4.65 rule already puts a fact that supersedes nothing in the record's section, so the bound was never a valid reason.
+- Mitel published the exploited MiCollab and MiVB SVI advisory MISA-2026-0015 on 2026-12-02 without a CVE. The record's probe read only Mitel's EUVD records, so it saw nothing on the 12-04 to 12-07 fires, and the advisory reached the store two days later through CERT-FR.
+
+### What changed
+
+- `.claude/agents/cti-research.md` § Triage titles before drilling: where an advisory title names the product and not the severity, the product decides. An advisory on identity, SSO or federation, VPN or edge, mail, or management software is opened with one `--grep` call before it is dropped.
+- `prompts/cti-run.md` Phase 4 § Updating an existing entry, step 3: the bound never decides whether a development ships, and a delta that clears PD-11 goes in its section.
+- `sources/sources.json` `mitel-security-advisories` (state, not prompt): the probe reads the advisory listing itself (`sitemap <listing> 20 --prefix <MISA page prefix>`, 28 advisories read directly), so a new advisory reaches S1's slice with or without a CVE.
+
+### What stays
+
+Title triage for everything else, the relevance bar, the v4.65 section rule, the word bound and its gate check, and the EUVD vendor probes of the other records. The third miss, a Swiss wastewater plant incident dropped on 2026-12-03 for lack of a technique, predates the v4.79 incident floor, which now keeps such an incident as a `routine` entry.
+
 ## 4.109 — 2026-12-07 (the trim rule reads one way, and audit truth ledgers file every claim under a page)
 
 ### Why
