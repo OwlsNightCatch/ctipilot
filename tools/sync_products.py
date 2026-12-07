@@ -141,6 +141,63 @@ def _seed_index() -> dict[str, tuple[str, str]]:
     return out
 
 
+def _drop_first_word(name: str) -> str:
+    """The name without a leading vendor word, or "" when its first word is
+    no vendor-shaped word ("@injectivelabs/sdk-ts (npm)" keeps "(npm)" out)
+    or what remains is no product name of its own."""
+    parts = str(name or "").split(" ", 1)
+    if len(parts) != 2 or not re.fullmatch(r"[A-Za-z][A-Za-z0-9.&-]*", parts[0]):
+        return ""
+    rest = parts[1].strip()
+    if not re.match(r"[A-Za-z0-9]", rest) or rest.lower() in content_model.PRODUCT_NON_ENTITIES:
+        return ""
+    return rest
+
+
+def _vendor_pair_target(name: str, recs: dict) -> str:
+    """The live record one product name names with or without its leading
+    vendor word, when exactly one does: "Visual Studio Code" and
+    "Microsoft Visual Studio Code", "LiteLLM" and "BerriAI LiteLLM" are one
+    product, and two records for them split its page (ten such pairs on
+    2026-12-07). Only one word is dropped, so "RSFiles for Joomla" never
+    folds onto "Joomla", and a bare name two vendors' records share
+    ("Access Manager") folds onto neither."""
+    fold = content_model._fold_product_label
+    live = {k: r for k, r in recs.items() if not r["merged_into"]}
+    want = fold(name)
+    shorter = fold(_drop_first_word(name))
+    hits = set()
+    for k, r in live.items():
+        if shorter and fold(r["name"]) == shorter:
+            hits.add(k)
+        if want and fold(_drop_first_word(r["name"])) == want:
+            hits.add(k)
+    return hits.pop() if len(hits) == 1 else ""
+
+
+def fold_vendor_pairs(recs: dict, registry: dict | None = None) -> list[tuple[str, str]]:
+    """Tombstone each uncurated record whose name is another live record's
+    name without its leading vendor word onto that record, and return the
+    (folded, survivor) pairs. A record with a summary or relations, or one
+    another record's edge points at, is left for a person."""
+    fold = content_model._fold_product_label
+    targeted = {str(r.get("to")) for ent in (registry or {}).values() if isinstance(ent, dict)
+                for r in (ent.get("relations") or []) if isinstance(r, dict)}
+    by_short: dict[str, list[str]] = defaultdict(list)
+    for k, r in recs.items():
+        if not r["merged_into"] and _drop_first_word(r["name"]):
+            by_short[fold(_drop_first_word(r["name"]))].append(k)
+    out = []
+    for k, r in sorted(recs.items()):
+        if r["merged_into"] or r["summary"] or r["relations"] or k in targeted:
+            continue
+        survivors = [s for s in by_short.get(fold(r["name"]), []) if s != k]
+        if len(survivors) == 1:
+            r["merged_into"] = survivors[0]
+            out.append((k, survivors[0]))
+    return out
+
+
 def build_records(entries: list[dict], registry: dict) -> tuple[list[dict], dict[str, str]]:
     """(product records in key order, raw string -> resolved key)."""
     existing = _existing_products(registry)
@@ -160,6 +217,12 @@ def build_records(entries: list[dict], registry: dict) -> tuple[list[dict], dict
             "merged_into": str(ent.get("merged_into") or ""),
             "relations": [r for r in (ent.get("relations") or []) if isinstance(r, dict)],
         }
+
+    # fold first, so this run's spellings already land on the survivor
+    if fold_vendor_pairs(recs, registry):
+        alias_index = content_model.product_alias_index(
+            {**registry, **{k: {**registry[k], "merged_into": r["merged_into"]}
+                            for k, r in recs.items() if r["merged_into"]}})
 
     resolved: dict[str, str] = {}
     raw_dates: dict[str, list[str]] = defaultdict(list)
@@ -181,6 +244,8 @@ def build_records(entries: list[dict], registry: dict) -> tuple[list[dict], dict
         if not key:
             key = content_model.product_key(raw)
             name = content_model.product_display_name(raw)
+            if key and key not in recs:
+                key = _vendor_pair_target(name, recs) or key
         if not key:
             resolved[raw] = ""      # vendor-only string: never an entity
             continue

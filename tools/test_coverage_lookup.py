@@ -162,6 +162,29 @@ def test_entity_mode_prints_the_entries_that_carry_the_key_with_their_paths():
     assert "old-widget-flaw" not in out, out
 
 
+def test_entity_mode_names_the_other_records_that_share_the_name():
+    idx = _index()
+    idx._registry = {
+        "actor:brand-crew": {"type": "actor", "name": "Brand Crew", "aliases": ["Falcon"],
+                             "ambiguous_labels": ["Falcon"]},
+        "product:crowdstrike-falcon": {"type": "product", "name": "CrowdStrike Falcon"},
+        "malware:falcon-c2": {"type": "malware", "name": "Falcon C2", "summary": "A browser C2."},
+        "incident:falcon-c2-breach-2026-11": {"type": "incident", "name": "Falcon C2 breach"},
+        "tool:falcon-loader": {"type": "tool", "name": "Falcon Loader",
+                               "relations": [{"to": "actor:brand-crew", "type": "attributed-to"}]},
+        "product:old-falcon": {"type": "product", "name": "Old Falcon", "merged_into": "product:crowdstrike-falcon"},
+    }
+    idx._entries = []
+    out = cl.check_name(idx, "Falcon", with_window=False)
+    shares = [ln.split(" — ")[0] for ln in out if ln.startswith("  SHARES THE NAME")]
+    assert shares == ["  SHARES THE NAME product:crowdstrike-falcon", "  SHARES THE NAME malware:falcon-c2"], out
+    assert out[1].startswith("  REGISTRY actor:brand-crew"), out
+    assert "key the one the source describes" in out[-1], out
+    # a name no other record carries prints no collision block
+    assert not any("SHARES" in ln for ln in cl.check_name(idx, "Brand Crew", with_window=False))
+    assert "—" not in out[-1] and ";" not in out[-1]
+
+
 def test_brief_line_truncates_and_marks():
     rec = dict(WINDOW_REC, deep_dive=True, cves=[f"CVE-2026-{1000 + i}" for i in range(8)],
                actions=["a", "b"])

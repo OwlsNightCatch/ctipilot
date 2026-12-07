@@ -521,6 +521,42 @@ class Index:
                 partial.append(key)
         return exact or partial[:8]
 
+    def name_collisions(self, name: str, keys: list) -> list:
+        """Live records outside `keys` that carry `name` as a whole word in a
+        longer name or alias ("Falcon" in "CrowdStrike Falcon" and "Falcon
+        C2" while the exact match is an alias of an actor), and records that
+        list it in `ambiguous_labels`. A bare `name` in an entry could mean
+        any of them (v4.116: F15 findings of 2026-11-12 and 2026-12-07)."""
+        q = _norm(name)
+        if len(q) < 3:
+            return []
+        keys = set(keys)
+
+        def ambiguous_of(ent: dict) -> bool:
+            return q in {_norm(x) for x in (ent.get("ambiguous_labels") or []) if isinstance(x, str)}
+        out = []
+        for key, ent in self.registry.items():
+            if key in keys or not isinstance(ent, dict) or ent.get("merged_into"):
+                continue
+            # a record about the match is no collision: an edge to it, or an
+            # incident, campaign, report, trend or policy whose name carries it
+            if any(isinstance(r, dict) and r.get("to") in keys for r in (ent.get("relations") or [])):
+                continue
+            if any(isinstance(r, dict) and r.get("to") == key
+                   for k in keys for r in ((self.registry.get(k) or {}).get("relations") or [])):
+                continue
+            kind = key.split(":", 1)[0]
+            if kind in ("incident", "campaign", "report", "trend", "policy") and not ambiguous_of(ent):
+                continue
+            # a product line and its editions share their names by design
+            if kind == "product" and all(k.split(":", 1)[0] == "product" for k in keys):
+                continue
+            labels = [ent.get("name")] + list(ent.get("aliases") or [])
+            normed = [_norm(x) for x in labels if isinstance(x, str)]
+            if ambiguous_of(ent) or any(f" {q} " in f" {n} " for n in normed):
+                out.append(key)
+        return out[:8]
+
 
 # A name that many in-window entries carry (ARTEX had eight on 2026-12-06)
 # prints this many whole, the most relevant first, and a line for each other.
@@ -657,6 +693,14 @@ def check_name(idx: Index, name: str, with_window: bool = True,
                    + (f" (aliases: {aliases})" if aliases else "")
                    + (f" — {_clip(ent.get('summary'), 220)}" if ent.get("summary") else ""))
         canon.append(target)
+    collide = []
+    for k in (idx.name_collisions(name, set(keys) | set(canon)) if keys else []):
+        ent = idx.registry.get(k) or {}
+        collide.append(f"  SHARES THE NAME {k} — {ent.get('name')}"
+                       + (f" — {_clip(ent.get('summary'), 120)}" if ent.get("summary") else ""))
+    if collide:
+        collide.append("  A bare name in an entry could mean any record above: key the one the source "
+                       "describes, and say which one it is where a reader could take it for another.")
     if not with_window and canon:
         # v4.55: the entries that carry the key, newest activity first, with
         # their paths, so an agent never greps the store to find one (an S2
@@ -697,7 +741,7 @@ def check_name(idx: Index, name: str, with_window: bool = True,
                        "read entries/<id>.md for one that fits the candidate better)")
     if len(out) == 1:
         out.append("  NO MATCH (no registry key, name or alias; no in-window entry names it)")
-    return out
+    return out + collide
 
 
 def _items(args) -> list:

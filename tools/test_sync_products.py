@@ -91,6 +91,56 @@ def test_a_block_without_its_end_marker_stops():
         raise AssertionError("a truncated block must stop the tool")
 
 
+def _prod(key, name, **kw):
+    return {"key": key, "type": "product", "name": name, "aliases": [], **kw}
+
+
+def test_a_name_with_or_without_its_vendor_word_is_one_product():
+    reg = {"product:berriai-litellm": _prod("product:berriai-litellm", "BerriAI LiteLLM"),
+           "product:macos": _prod("product:macos", "macOS"),
+           "product:apple-macos": _prod("product:apple-macos", "Apple macOS"),
+           "product:microsoft-visual-studio-code": _prod("product:microsoft-visual-studio-code",
+                                                         "Microsoft Visual Studio Code"),
+           "product:joomla": _prod("product:joomla", "Joomla"),
+           "product:oracle-access-manager": _prod("product:oracle-access-manager", "Oracle Access Manager"),
+           "product:netiq-access-manager": _prod("product:netiq-access-manager", "NetIQ Access Manager"),
+           "product:npm": _prod("product:npm", "npm")}
+    ents = [{"id": "2026-12-01/a", "date": "2026-12-01",
+             "affected_products": ["LiteLLM 1.80.2", "Visual Studio Code 1.106", "RSFiles for Joomla 3.2",
+                                   "Access Manager 12.4", "@injectivelabs/sdk-ts (npm)"]}]
+    recs, resolved = sp.build_records(ents, reg)
+    assert resolved["LiteLLM 1.80.2"] == "product:berriai-litellm", resolved
+    assert resolved["Visual Studio Code 1.106"] == "product:microsoft-visual-studio-code", resolved
+    assert resolved["RSFiles for Joomla 3.2"] == "product:rsfiles-for-joomla", resolved
+    assert resolved["Access Manager 12.4"] == "product:access-manager", "two vendors share it: no fold"
+    by = {r["key"]: r for r in recs}
+    assert by["product:macos"]["merged_into"] == "product:apple-macos", by["product:macos"]
+    again, _ = sp.build_records(ents, {r["key"]: r for r in recs})
+    assert again == recs, "one pass settles: a second run changes nothing"
+    for k in ("product:joomla", "product:npm", "product:access-manager", "product:berriai-litellm"):
+        assert not by[k]["merged_into"], (k, by[k])
+
+
+def test_a_curated_or_already_folded_record_is_left_alone():
+    reg = {"product:windows-server": _prod("product:windows-server", "Windows Server", summary="Curated."),
+           "product:microsoft-windows-server": _prod("product:microsoft-windows-server",
+                                                     "Microsoft Windows Server"),
+           "product:visual-studio-code": _prod("product:visual-studio-code", "Visual Studio Code",
+                                               merged_into="product:vscode"),
+           "product:vscode": _prod("product:vscode", "VS Code"),
+           "product:microsoft-visual-studio-code": _prod("product:microsoft-visual-studio-code",
+                                                         "Microsoft Visual Studio Code")}
+    reg["product:nginx-plus"] = _prod("product:nginx-plus", "NGINX Plus")
+    reg["product:f5-nginx-plus"] = _prod("product:f5-nginx-plus", "F5 NGINX Plus")
+    reg["incident:x"] = {"key": "incident:x", "type": "incident", "name": "X",
+                         "relations": [{"to": "product:nginx-plus", "type": "affects", "source": "2026-12-01/x"}]}
+    recs, _ = sp.build_records([], reg)
+    by = {r["key"]: r for r in recs}
+    assert not by["product:windows-server"]["merged_into"], "a summary is a person's call"
+    assert not by["product:nginx-plus"]["merged_into"], "an edge points at it: a person's call"
+    assert by["product:visual-studio-code"]["merged_into"] == "product:vscode", "a fold is never redone"
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

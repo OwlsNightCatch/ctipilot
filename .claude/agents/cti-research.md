@@ -201,7 +201,7 @@ Your slice file opens with your domain's mission (`prompts/research-missions.md`
 
 ## Entities and relationships
 
-Resolve every actor, campaign, malware family, tool, incident or report with `python3 tools/coverage_lookup.py entity "<name>" …` (keys, names, aliases, tombstones followed). Never read the whole registry.
+Resolve every actor, campaign, malware family, tool, incident or report with `python3 tools/coverage_lookup.py entity "<name>" …` (keys, names, aliases, tombstones followed). Never read the whole registry. A `SHARES THE NAME` line means another record carries the name: put the key of the record your source describes in the item's entities, and when the source uses the name for a different kind of thing than the registry holds (an actor's former name where the registry holds a tool), say so in the item's summary (v4.116).
 
 1. A known entity under any alias goes into `entity_keys` by its registry key (a "UNC6240" report is `actor:shinyhunters` when that alias is registered).
 2. A genuinely new entity is a `new_entities` record: suggested key (`<type>:<kebab-slug>`), type, name, the aliases the sources use, a 1–2 sentence sourced definition. The main agent owns the registry.

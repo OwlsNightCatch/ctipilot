@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.116 — 2026-12-07 (a name two records share is seen before an entry keys one, one record per product)
+
+### Why
+
+The verifier flagged an unmarked name collision (F15) in two fires, and the composer had no rule to avoid it. On 2026-12-07 Gambit called an actor "Ling, its rebranded ARTEX", the composer keyed `tool:artex` (the AI penetration-testing framework ten entries carry) and wrote "the same threat actor" with nothing to say the name meant something else there. On 2026-11-12 a Falcon C2 entry did not say it was not CrowdStrike Falcon. `coverage_lookup.py entity "Falcon"` printed only the actor that carries "Falcon" as an alias: its name matching stopped at the first exact hit, so the product and the malware with "Falcon" in their names never showed. Run over every registry name and alias, eleven names are carried by a second, unrelated record (Sandworm and the Sandworm Mode malware, Helix and Helix Kitten, Hermes, Cairn, Red Agent among them).
+
+The same sweep found ten products registered twice, once with and once without the vendor's name: LiteLLM's coverage was split 8 and 4 between `product:litellm` and `product:berriai-litellm`, macOS 2 and 9, Langflow 6 and 1, Windows Server 1 and 13. Each half is its own product page, so a reader asking what happened to LiteLLM saw part of it.
+
+### What changed
+
+- `tools/coverage_lookup.py`: `entity` and `check` print a `SHARES THE NAME` line for every other live record that carries the name inside a longer name or alias or lists it in `ambiguous_labels`, and one line on what to do. A record about the match is left out (an edge to it, or an incident, campaign, report, trend or policy), and so is a product line's other editions. Store-wide, eleven names print such lines. Test: `test_entity_mode_names_the_other_records_that_share_the_name`, which fails on the old lookup.
+- `prompts/cti-run.md` Phase 4 entity paragraph: a name that means two things is keyed only to the record whose summary matches what the source describes, the source's thing is registered under its own key when it is new, and the body says which one is meant wherever a reader could take it for the other. Phase 0 step 4 says `entity` names the other records. `.claude/agents/cti-research.md` asks the researcher to carry the right key and to say in the item when the source uses the name for a different kind of thing.
+- `tools/sync_products.py`: a product name with or without one leading vendor word is one product. A new spelling resolves to the record that exists ("LiteLLM 1.80" to `product:berriai-litellm`), and a record of the bare name is tombstoned onto the vendor-qualified one unless it carries a summary or relations or another record's edge points at it (those are a person's call). A first word that is no vendor-shaped word ("@injectivelabs/sdk-ts (npm)"), a two-word difference ("RSFiles for Joomla") and a bare name two vendors' records share ("Access Manager") never fold. The ten pairs are folded in `entities/registry.yaml` (the Azure API Management incident's `affects` edge now points at the surviving record), and entries that keyed the bare record resolve through its tombstone. Test: `test_a_name_with_or_without_its_vendor_word_is_one_product`, which fails on the old tool.
+- `docs/architecture.md` describes both.
+
+### What stays
+
+Registry keys are permanent and no entry is rewritten. The verifier's F15 check is unchanged, as are `ambiguous_labels` and the site's prose attachment (store-wide, only one entity page gains an entry through a short name inside another record's longer name). A product family and its editions keep their own records.
+
 ## 4.115 — 2026-12-07 (a Patch Tuesday triaged in one call, the MSRC probe ranked)
 
 ### Why

@@ -465,7 +465,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   the compact coverage brief (`brief`, one line per entry, about 10k
   tokens), the full matching records for a candidate (`check`, by CVE,
   name or URL, with the store-wide CVE index for coverage older than the
-  window) and registry resolution (`entity`). This machinery is the
+  window) and registry resolution (`entity`, which since v4.116 also
+  names every other live record carrying the name, so a codename two
+  things share is seen before an entry keys one). This machinery is the
   mechanical heart of the no-repetition discipline.
 - [`tools/plan_sweep.py`](../tools/plan_sweep.py) — Phase 0 helper (v4.26):
   writes the S1 to S4 source slices `work/<run-id>/slice.S*.md` and a
@@ -767,9 +769,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   `product:` record in `entities/registry.yaml` per `affected_products[]`
   name the store carries, in one marked block at the end of the file. It
   keeps every curated field and never renames a key, and Phase 5 runs it
-  after the registry edits. `--check` reports drift (the gate's
-  `product-entities` check names the same command), `--report` shows what
-  resolved where.
+  after the registry edits. A name with or without its leading vendor word
+  ("LiteLLM" and "BerriAI LiteLLM") is one product: a new spelling resolves
+  to the record that already exists, and an uncurated record of the bare
+  name is tombstoned onto the vendor-qualified one (v4.116). `--check`
+  reports drift (the gate's `product-entities` check names the same
+  command), `--report` shows what resolved where.
 - [`tools/compose_prompts.py`](../tools/compose_prompts.py) — see
   § `config/org-profile.yaml` above.
 
