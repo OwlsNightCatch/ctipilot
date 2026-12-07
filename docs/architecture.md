@@ -597,6 +597,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   each page once. Since v4.90 a claim that says what a page does not say
   carries `mentions:`, every mention of its names on that page's cached
   body, so the verifier settles the absence without reading the page whole.
+  Since v4.97 a `cves[]` row points at the window holding its CVE id and the
+  window holding its fixed version, and is marked `cve_uncached` when no
+  cached page of its entry names the CVE.
   Since v4.94 `--truth TA <entry file>…` writes the quality audit's
   whole-entry ledger for truth pass TA (every claim of every listed entry,
   grouped by entry) and `--truth-coverage TA` checks the pass's claim rows

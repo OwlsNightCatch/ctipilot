@@ -671,6 +671,90 @@ def mentions(claim_text: str, url: str, copies: list[str]) -> list[str]:
     return out
 
 
+_CVE_SURFACE_RE = re.compile(r"^cves\[(CVE-\d{4}-\d{4,7})\]$", re.IGNORECASE)
+# the keys of a cves[] claim's JSON text: every advisory table header carries them
+_CVE_KEYS = {"cvss", "status", "affected", "fixed", "auth", "vector", "null", "none", "true", "false"}
+
+
+def cve_passages(cve_id: str, claim_text: str, pages: dict[str, str | None],
+                 k: int = 2) -> list[str]:
+    """Up to k windows across the entry's cached pages for a cves[] claim: the
+    window holding the CVE id that shares most of the record's values (score,
+    versions, status words) first, an earlier mention on an earlier page
+    breaking ties, then the window holding the record's fixed version when
+    the first lacks it, else the next window holding the id (v4.97). Word overlap alone pointed 22 of 26
+    such claims of the 2026-11-19 to 12-02 fires at a window without the id:
+    the record's keys (cvss, affected, fixed) sit in every table header, and
+    four verifier passes of the 2026-12-06 audit looked every row up by hand."""
+    cid = cve_id.lower()
+    toks = {t.lower() for t in _TOKEN_RE.findall(claim_text)
+            if t.lower() not in _STOP and t.lower() not in _CVE_KEYS and t.lower() != cid}
+    ranked = []
+    for u, page in pages.items():
+        low = (page or "").lower()
+        start = hits = 0
+        while hits < 20:
+            i = low.find(cid, start)
+            if i < 0:
+                break
+            hits += 1
+            start = i + len(cid)
+            a = max(0, i - 120)
+            frag = page[a:a + _PASSAGE_CHARS]
+            fl = frag.lower()
+            score = 1.0 + sum(3.0 if re.match(r"^\d", t) else 1.0 for t in toks if t in fl)
+            ranked.append((score, u, a, frag))
+    ranked.sort(key=lambda x: -x[0])
+
+    def fmt(u: str, a: int, frag: str) -> str:
+        return f"{u} :: " + ("…" if a else "") + frag.strip() + "…"
+
+    out: list[str] = []
+    used: list[tuple[str, int]] = []
+    if ranked:
+        _, u0, a0, frag0 = ranked[0]
+        out.append(fmt(u0, a0, frag0))
+        used.append((u0, a0))
+        # the fixed version mostly sits in the advisory's shared resolution or
+        # affected-products table, away from the CVE's own paragraph (23 of 25
+        # rows): point the second passage at it, on the first passage's page
+        # where it is there too
+        try:
+            fixed = str(json.loads(claim_text).get("fixed") or "")
+        except (ValueError, AttributeError):
+            fixed = ""
+        ver = (re.findall(r"\d+(?:\.\d+)+", fixed) or [""])[0]
+        if ver and ver not in frag0 and k > 1:
+            best = None
+            for u, page in pages.items():
+                low = (page or "").lower()
+                start = hits = 0
+                while hits < 20:
+                    i = low.find(ver, start)
+                    if i < 0:
+                        break
+                    hits += 1
+                    start = i + len(ver)
+                    a = max(0, i - 120)
+                    frag = page[a:a + _PASSAGE_CHARS]
+                    fl = frag.lower()
+                    score = (sum(3.0 if re.match(r"^\d", t) else 1.0 for t in toks if t in fl)
+                             + (3.0 if cid in fl else 0.0) + (0.5 if u == u0 else 0.0))
+                    if best is None or score > best[0]:
+                        best = (score, u, a, frag)
+            if best:
+                out.append(fmt(best[1], best[2], best[3]))
+                used.append((best[1], best[2]))
+    for _, u, a, frag in ranked[1:]:
+        if len(out) >= k:
+            break
+        if any(u == uu and abs(a - aa) < _PASSAGE_CHARS for uu, aa in used):
+            continue
+        used.append((u, a))
+        out.append(fmt(u, a, frag))
+    return out
+
+
 def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
     """The windows of `scored_passages`: a pointer for the verifier, never the
     boundary of what it reads."""
@@ -887,6 +971,18 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
                     page_cache[u] = _cache_text(u, run_id, root)
                 ranked += [(sc, f"{u} :: {p}") for sc, p in scored_passages(c["text"], page_cache[u] or "")]
             found = [p for _, p in sorted(ranked, key=lambda x: -x[0])[:2]]
+        m = _CVE_SURFACE_RE.match(c["surface"])
+        if m:
+            # v4.97: a cves[] row is pointed at the windows that hold its id
+            pool = c["urls"] or entry_urls.get(c["entry"], [])[:16]
+            for u in pool:
+                if u not in page_cache:
+                    page_cache[u] = _cache_text(u, run_id, root)
+            got = cve_passages(m.group(1), c["text"], {u: page_cache[u] for u in pool})
+            if got:
+                found = got
+            else:
+                c["cve_uncached"] = True
         if found or notes:
             c["passages"] = found[:2] + notes[:3 if bound else 1]
         if ABSENCE_RE.search(c["text"]):
@@ -980,6 +1076,8 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
             lines.append(f"    fetch: {c['fetch']}")
         if c.get("revision_bound"):
             lines.append("    revision_bound: true")
+        if c.get("cve_uncached"):
+            lines.append("    cve_uncached: true  # no cached page of this entry names the CVE")
         for i, p in enumerate(c.get("passages") or []):
             if i == 0:
                 lines.append("    passages:")

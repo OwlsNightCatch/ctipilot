@@ -14,6 +14,7 @@ the fire left alone stays out.
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -575,6 +576,45 @@ def test_uncited_claims_fall_back_to_the_entry_sources():
         scope, _ = cl.build_scope([rec], run_id=run, iteration=1, role="first", work=work, root=root)
         assert scope[0].get("passages") and scope[0]["passages"][0].startswith(src + " :: "), scope
         assert "2026-11-28" in scope[0]["passages"][0], scope
+
+
+def test_a_cves_row_points_at_its_cve_and_its_fixed_version():
+    # v4.97: word overlap pointed 22 of 26 cves[] rows at a window without
+    # their id (the record's keys sit in every table header), and the fixed
+    # version mostly lives in a shared resolution table
+    import hashlib
+    import tempfile as _tf
+    run = "2026-12-02T0355Z-intel"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        src = "https://psirt.example/advisory/1"
+        (root / "entries" / "2026-12-02").mkdir(parents=True)
+        (root / "entries" / "2026-12-02" / "cop.md").write_text(
+            "---\ntitle: \"COP\"\nsources:\n  - url: \"" + src + "\"\n    role: primary\n---\nBody.\n",
+            encoding="utf-8")
+        work = root / "work" / run
+        (work / "quote-bodies").mkdir(parents=True)
+        key = hashlib.sha1(src.encode("utf-8")).hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {src} -->\n| CVE | CVSS | Affected | Fixed | Status |\n" + "Intro text. " * 30
+            + "Hard-coded credentials allow administrative access (CVE-2026-137285). " + "Detail. " * 60
+            + "Command injection in the API (CVE-2026-137288). " + "Detail. " * 60
+            + "Resolution: upgrade Central On-Premises to 2.5.8.13 and above. " + "End. " * 30,
+            encoding="utf-8")
+        text = json.dumps({"id": "CVE-2026-137285", "cvss": "9.8", "status": ["patch-available"],
+                           "affected": "below 2.5.8.13", "fixed": "2.5.8.13 and above", "auth": "pre-auth",
+                           "vector": "network"})
+        row = _claim("c" * 10, "2026-12-02/cop", "cves[CVE-2026-137285]", text, kind="frontmatter")
+        gone = _claim("d" * 10, "2026-12-02/cop", "cves[CVE-2026-999999]",
+                      text.replace("137285", "999999"), kind="frontmatter")
+        scope, _ = cl.build_scope([row, gone], run_id=run, iteration=1, role="first", work=work, root=root)
+        got = next(c for c in scope if c["claim_id"] == "c" * 10)
+        assert len(got["passages"]) == 2 and "CVE-2026-137285" in got["passages"][0], got
+        assert "2.5.8.13 and above" in got["passages"][1], got
+        assert "cve_uncached" not in got
+        miss = next(c for c in scope if c["claim_id"] == "d" * 10)
+        assert miss.get("cve_uncached") is True, miss
+        assert "    cve_uncached: true" in cl._dump(scope, {"run_id": run})
 
 
 def test_brief_is_written_from_disk_and_never_overwritten():

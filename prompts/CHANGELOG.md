@@ -4,6 +4,22 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.97 — 2026-12-07 (cves[] rows point at their CVE and their fixed version)
+
+### Why
+
+Four verifier passes of the 2026-12-06 audit (iterations 1 to 4, shard 2) said the same thing: `cves[]` rows carried no usable passage, so each row's affected range and fixed version were looked up by hand. Measured over the cached bodies of the 2026-11-19 to 12-02 fires, 26 `cves[]` rows named a CVE that a cached page of their entry carries, and the word-overlap pointer held that CVE id for 4 of them. The row's JSON keys (cvss, affected, fixed, status) sit in every advisory's table header and drew the pointer there. The fixed version mostly sits in the advisory's shared resolution or affected-products table, away from the CVE's own paragraph (23 of 25 rows).
+
+### What changed
+
+- `tools/claim_ledger.py`: a `cves[]` claim's first passage is the window holding its CVE id that shares most of the record's values, and its second is the window holding the record's fixed version when the first lacks it, else the id's next window. On the same 26 rows, all 26 first passages now hold the CVE id and 25 of 25 rows with a fixed version have it in a passage. A row whose CVE no cached page of the entry names is marked `cve_uncached: true`, so the verifier reads the CNA record or the advisory that lists it at once. Test in `test_claim_ledger.py`.
+- `.claude/agents/cti-verification.md`: the `passages` field describes the `cves[]` pointers and `cve_uncached`.
+- `docs/architecture.md`: the claim_ledger note.
+
+### What stays
+
+Word-overlap passages for every other claim, the passage count, the scope roles and the verdict rules. A passage stays a pointer, never the verdict.
+
 ## 4.96 — 2026-12-07 (a probe for every listing the planner can read)
 
 ### Why
