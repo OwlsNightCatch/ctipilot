@@ -4,6 +4,20 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.118 — 2026-12-07 (a shared name is a lead for the verifier, not a finding)
+
+### Why
+
+Since v4.116 `coverage_lookup.py entity` and `check` print a `SHARES THE NAME` line for every other record that carries a name. The verifier runs both, and its F15 rule said only that a codename reused with no disambiguation is a finding. Every entry about Sandworm would now show the Sandworm Mode malware beside it, and a cold pass could read the line as a reason to ask for a disambiguating clause the entry does not need.
+
+### What changed
+
+- `.claude/agents/cti-verification.md` F15: a `SHARES THE NAME` line is a lead. The finding needs the entry to use the name where a reader could take it for the other record, and an entry whose text and key already name its record is clean.
+
+### What stays
+
+F15 and its category are unchanged, and so is the composer's v4.116 rule.
+
 ## 4.117 — 2026-12-07 (an Oracle advisory triaged in one call)
 
 ### Why
