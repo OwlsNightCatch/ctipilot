@@ -606,7 +606,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   Since v4.94 `--truth TA <entry file>…` writes the quality audit's
   whole-entry ledger for truth pass TA (every claim of every listed entry,
   grouped by entry) and `--truth-coverage TA` checks the pass's claim rows
-  against it.
+  against it. Since v4.104 that ledger closes with the same `pages:` block,
+  so a truth pass walks each cited page once, reads the cached body and
+  re-reads only the pages marked `fetch: fresh`.
 - [`tools/findings_close.py`](../tools/findings_close.py) — Phase 1 helper
   (v4.55): a research agent closes its sweep with one call, which checks
   every claim passage and evidence quote against the fire's cached bodies
@@ -727,8 +729,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   before it is published (`amend`), and lists the fields a record must name
   (`diff`, the `changelog-fields` rule). `kev-tag` (v4.88) adds `cisa-kev`
   to CVEs the entry already calls exploited and writes one internal record
-  or joins the fire's record. Edits the frontmatter as text and
-  re-parses the result. Offline suite:
+  or joins the fire's record. `review` (v4.53) prints an updated entry for
+  its verifier: the current state whole, unchanged `updates[]`,
+  `evidence[]` and `sources[]` records and untouched earlier sections
+  folded to a line each, and with `--diff` the fire's word diff, trimmed
+  since v4.105 to the changed words and their nearby context. Edits the
+  frontmatter as text and re-parses the result. Offline suite:
   [`tools/test_entry_record.py`](../tools/test_entry_record.py).
 - [`tools/compose_prompts.py`](../tools/compose_prompts.py) — see
   § `config/org-profile.yaml` above.
