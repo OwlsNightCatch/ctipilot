@@ -2921,6 +2921,58 @@ def ghsa_feed(rows: list[dict]) -> dict:
     return {"source": GHSA_API, "items": items}
 
 
+# v4.102: Red Hat's own CVE triage through its security data API (no key).
+# S1 read the JSON by hand on three of the four fires of 2026-12-04 to 12-07.
+REDHAT_CVE_API = "https://access.redhat.com/hydra/rest/securitydata/cve.json"
+
+
+def redhat_cve_rows(raw: list) -> list[dict]:
+    rows = []
+    for x in raw or []:
+        if not isinstance(x, dict) or not x.get("CVE"):
+            continue
+        rows.append({"date": str(x.get("public_date") or "")[:19], "cve": str(x["CVE"]),
+                     "severity": str(x.get("severity") or ""), "cvss": x.get("cvss3_score") or None,
+                     "cwe": str(x.get("CWE") or ""),
+                     "summary": " ".join(str(x.get("bugzilla_description") or "").split()),
+                     "url": f"https://access.redhat.com/security/cve/{str(x['CVE']).lower()}"})
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return rows
+
+
+def redhat_cves(days: int, severities: list[str], now: datetime | None = None) -> list[dict]:
+    now = now or datetime.now(timezone.utc)
+    after = (now - timedelta(days=max(1, days))).strftime("%Y-%m-%d")
+    rows = []
+    for sev in severities:
+        url = f"{REDHAT_CVE_API}?after={after}&severity={urllib.parse.quote(sev)}&per_page=200"
+        code, body, _ = fetch(url, accept="application/json", max_bytes=MAX_BODY_BYTES_JSON)
+        if code != 200:
+            raise RuntimeError(_http_error(code, url, body))
+        rows += redhat_cve_rows(json.loads(body.decode("utf-8", errors="replace")))
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return rows
+
+
+def redhat_cve_lines(rows: list[dict], days: int) -> list[str]:
+    out = [f"# redhat-cve: {len(rows)} CVE(s) Red Hat made public in the last {days} day(s), newest "
+           "first (public | CVE | Red Hat severity | CVSS 3 | CWE | component: flaw | Red Hat CVE page). "
+           "Red Hat rates the flaw for its own builds, often an upstream library it ships. The CVE page "
+           "carries the statement, mitigation and fixed builds; the upstream advisory is the primary."]
+    for r in rows:
+        out.append(f"{r['date'][:16]}Z | {r['cve']} | {r['severity']} | {r['cvss'] or '?'} | {r['cwe'] or '-'} | "
+                   f"{r['summary']} | {r['url']}")
+    return out
+
+
+def redhat_cve_feed(rows: list[dict]) -> dict:
+    items = [{"title": f"{r['summary']} ({r['cve']}, Red Hat {r['severity']}"
+                       + (f", CVSS {r['cvss']}" if r["cvss"] else "") + ")",
+              "link": r["url"], "published": f"{r['date']}Z" if r["date"] else "", "cves": [r["cve"]]}
+             for r in rows]
+    return {"source": REDHAT_CVE_API, "items": items}
+
+
 # v4.64: an Apache or nginx autoindex listing, one row per file with its
 # last-modified stamp (Shibboleth publishes its advisories as PGP-signed text
 # files in one, and the 2026-12-02 SP flaw reached the fire only through
@@ -5926,6 +5978,11 @@ def main(argv: list[str]) -> int:
     p_bc.add_argument("--segment", default=",".join(BROADCOM_DEFAULT_SEGMENTS),
                       help="comma list of " + ", ".join(f"{k} ({v})" for k, v in BROADCOM_SEGMENTS.items()))
     p_bc.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
+    p_rh = sub.add_parser("redhat-cve", help="CVEs Red Hat made public in the last N days, one line each, "
+                          "with its own severity (security data API, no key, v4.102)")
+    p_rh.add_argument("--days", type=int, default=3)
+    p_rh.add_argument("--severity", default="critical", help="comma list: critical, important, moderate, low")
+    p_rh.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_gh = sub.add_parser("ghsa", help="GitHub's reviewed security advisories (REST API, no key), one "
                           "line each, newest first (v4.102)")
     p_gh.add_argument("count", nargs="?", type=int, default=50, help="advisories to read (at most 100)")
@@ -6276,6 +6333,18 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write("\n")
             else:
                 print("\n".join(broadcom_lines(rows, args.days)))
+            return 0
+        if args.cmd == "redhat-cve":
+            try:
+                rows = redhat_cves(args.days, [s.strip() for s in args.severity.split(",") if s.strip()])
+            except (RuntimeError, OSError, ValueError) as exc:
+                print(f"redhat-cve: {exc}", file=sys.stderr)
+                return 1
+            if args.feed:
+                json.dump(redhat_cve_feed(rows), sys.stdout, indent=1)
+                sys.stdout.write("\n")
+            else:
+                print("\n".join(redhat_cve_lines(rows, args.days)))
             return 0
         if args.cmd == "ghsa":
             try:

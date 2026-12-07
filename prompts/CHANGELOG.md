@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.103 — 2026-12-07 (Red Hat's critical CVEs as a compact probe)
+
+### Why
+
+The same pattern as `github-advisory` (v4.102): S1 read Red Hat's security data API by hand on three of the four fires of 2026-12-04 to 12-07 (`url --direct` on the CVE JSON with an `after` date), because `redhat-product-security-cve` had no probe. Red Hat publishes its own severity for every CVE in a component it ships (the kernel, OpenSSL, mbedTLS, Node libraries), and its `critical` rating is a useful early signal for the Linux server stack. One of those reads fed an entry.
+
+### What changed
+
+- `tools/fetch_source.py redhat-cve [--days D] [--severity S] [--feed]`: one line per CVE Red Hat made public in the span (date, CVE, Red Hat severity, CVSS 3, CWE, component and flaw, the Red Hat CVE page). Test in `test_fetch_source_extract.py`.
+- `tools/plan_sweep.py`: `redhat-cve` is a listing recipe the probe reads, its span widened to the record's lookback.
+- `sources/sources.json`: `redhat-product-security-cve` is probed through `redhat-cve --days 3 --feed` (critical only), and `state/source_health.json` reads it.
+- `.claude/agents/cti-research.md`: the recipe line, with the rule that the upstream advisory stays the primary.
+
+### What stays
+
+PD-11 and PD-12. A Red Hat `critical` on an upstream library with no exploitation and no exposure in the estate still fails the gate, and the Red Hat page is cited for Red Hat's statement and fixed builds only.
+
 ## 4.102 — 2026-12-07 (GitHub's reviewed advisories as a compact probe)
 
 ### Why

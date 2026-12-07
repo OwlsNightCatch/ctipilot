@@ -903,6 +903,23 @@ def test_ghsa_listing_page_rows_when_the_api_is_rate_limited():
     assert rows[1]["cve"] == "" and rows[1]["packages"] == ["npm:left-pad"], rows[1]
 
 
+def test_redhat_cve_rows_lines_and_feed():
+    raw = [{"CVE": "CVE-2026-1", "severity": "critical", "public_date": "2026-12-03T10:36:42Z",
+            "bugzilla_description": "mbedtls:  auth bypass", "CWE": "CWE-295", "cvss3_score": "9.1"},
+           {"CVE": "CVE-2026-2", "severity": "critical", "public_date": "2026-12-04T17:00:23Z",
+            "bugzilla_description": "kernel: UAF", "CWE": None, "cvss3_score": None},
+           {"severity": "critical"}]
+    rows = fs.redhat_cve_rows(raw)
+    assert [r["cve"] for r in rows] == ["CVE-2026-2", "CVE-2026-1"], rows
+    assert rows[1]["url"] == "https://access.redhat.com/security/cve/cve-2026-1" and rows[1]["summary"] == "mbedtls: auth bypass"
+    feed = fs.redhat_cve_feed(rows)
+    assert feed["items"][1]["title"] == "mbedtls: auth bypass (CVE-2026-1, Red Hat critical, CVSS 9.1)", feed
+    assert feed["items"][0]["title"] == "kernel: UAF (CVE-2026-2, Red Hat critical)" and feed["items"][0]["cves"] == ["CVE-2026-2"]
+    lines = fs.redhat_cve_lines(rows, 3)
+    assert lines[1] == ("2026-12-04T17:00Z | CVE-2026-2 | critical | ? | - | kernel: UAF | "
+                        "https://access.redhat.com/security/cve/cve-2026-2"), lines
+
+
 def test_broadcom_listing_rows_lines_and_feed():
     from datetime import datetime, timezone
     # v4.64: the portal's listing API, a revised advisory dated by its revision

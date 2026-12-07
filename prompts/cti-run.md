@@ -1,6 +1,6 @@
 # CTI Intelligence Run: Master Prompt
 
-> **Prompt version:** v4.102: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
+> **Prompt version:** v4.103: bump in `prompts/CHANGELOG.md` whenever you edit this file. Carry the version through to the run record (`prompt_version` in `runs/<date>/<run-id>.md`). The routine should print this banner at the start of the run so the operator can verify which version executed.
 >
 > **Reading this file (v4.91): in three parts, each when the fire reaches it.** Every section you hold is re-read on each later call, and on 2026-12-07 the whole file, read at the start, rode about fifty calls before Phase 2 needed any of it. `grep -n '^## ' prompts/cti-run.md` prints the section lines. Part 1, now: from the top to the `## Phase 2` line. Part 2, when the research agents have returned: `## Phase 2` to the `## Phase 5` line. Part 3, when the entries are on disk: `## Phase 5` to the end. Read each part in one message of parallel `Read`s of at most 300 lines (the tool refuses a call over 25,000 tokens, about 400 lines here). The end of Phase 1 and the end of Phase 4 say when to read the next part. (The quality audit reads this file by its own rule in `prompts/quality-audit.md`.)
 >

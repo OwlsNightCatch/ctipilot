@@ -176,6 +176,8 @@ FEED_LISTINGS = {
     "broadcom": lambda n: ["broadcom", n, "--feed"],
     # v4.102: GitHub's reviewed advisories through the REST API, compact
     "ghsa": lambda n: ["ghsa", "100", "--feed"],
+    # v4.102: Red Hat's critical CVEs, the span widened to the lookback
+    "redhat-cve": lambda n: ["redhat-cve", "--days", "3", "--feed"],
     # ransomware.live's claims only through a health_cmd that names the
     # deployment's --country and --feed: the global list is about a hundred
     # claims a day
