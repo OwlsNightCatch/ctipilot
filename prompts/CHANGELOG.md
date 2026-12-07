@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.101 — 2026-12-07 (an over-length analysis can be shortened)
+
+### Why
+
+The main analysis is bound to 550 words (1,100 for a deep dive), but no record type could shorten one that is already over. A cut changes the body by more than the 12 words an `internal: true` record may carry, and a non-internal record needs a section with a reader-facing delta, which a trim does not have. The 2026-12-06 audit carried this as recommendation 3 for the third week (Zammad 1,021 words, eMudhra 878, AhsayCBS 599, Publica 1,100), and 219 non-legacy entries are over their bound store-wide.
+
+### What changed
+
+- `tools/check_run.py` `changelog-fields`: an internal `improvement` on an entry whose committed analysis is over its bound may cut any number of words from the main analysis, provided it adds or rewords no more than the 12 words any internal record may, and leaves the earlier changelog sections untouched. An internal `correction`, or a trim on an analysis within its bound, is held to the old rule. Test in `test_check_run.py`.
+- `prompts/cti-run.md` Phase 4 § Updating step 2: the length-only trim is an internal record, with its summary naming what was cut.
+- `.claude/agents/cti-verification.md` check 10(d): the verifier reads such a trim's word diff and flags (F10) a cut sentence that held a fact the reader acts on and that the entry no longer states.
+- `tools/window_review.py`: lists the window-active entries over their bound and counts the store's. `prompts/quality-audit.md` Phase 3 item 5 shortens each listed entry through one internal `improvement`. Test in `test_window_review.py`.
+- `tools/entry_record.py outline`: the OVER hint names the trim path.
+- `docs/pipeline.md` (the `internal` field and the `changelog-fields` check) and `docs/architecture.md`.
+
+### What stays
+
+The bounds, the rule that an update supersedes in place rather than adding, and every other internal-record limit. A trim never removes a fact the entry still needs, and a removal the cited source forces is still a reader-facing `correction`.
+
 ## 4.100 — 2026-12-07 (a window review for the audit, the last fire's drops in the state brief, and coherence fixes)
 
 ### Why

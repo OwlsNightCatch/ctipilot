@@ -810,6 +810,53 @@ def test_changelog_fields_names_only_what_moved():
         _sh.rmtree(root, ignore_errors=True)
 
 
+def test_internal_improvement_may_cut_an_over_length_analysis():
+    import shutil as _sh
+    import tempfile as _tf
+    root = Path(_tf.mkdtemp())
+    run_id = "2026-12-08T0355Z-intel"
+    entry = root / "entries" / "2026-11-27" / "x.md"
+    entry.parent.mkdir(parents=True)
+    para = lambda n, w: " ".join(f"{w}{i}" for i in range(n)) + "."
+
+    def text(main, rtype=None):
+        recs = "" if rtype is None else (
+            "updates:\n  - at: \"2026-12-08T04:14:35Z\"\n    run_id: " + run_id + f"\n    type: {rtype}\n"
+            "    summary: \"s\"\n    fields: [body]\n    internal: true\n")
+        return "---\nid: 2026-11-27/x\nrun_id: 2026-11-27T0355Z-intel\ntitle: \"T\"\n" + recs + "---\n\n" + main + "\n"
+    keep, cut = para(400, "k"), para(200, "c")
+    try:
+        git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, check=True)
+        git("init", "-q"); git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t")
+        entry.write_text(text(keep + " " + cut), encoding="utf-8")
+        git("add", "-A"); git("commit", "-qm", "base")
+        # 600 words over the 550 bound: cutting 200 is a length-only trim.
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text(keep, "improvement"), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert not cr.FAILS, cr.FAILS
+        # The same cut as an internal correction still needs a section.
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text(keep, "correction"), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
+        # A trim that also adds a sentence is a reader-facing change.
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text(keep + " " + para(20, "n"), "improvement"), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
+        # Within the bound, a cut is no length trim.
+        git("add", "-A"); entry.write_text(text(keep), encoding="utf-8"); git("add", "-A")
+        git("commit", "-qm", "short")
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text(para(300, "k"), "improvement"), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        _sh.rmtree(root, ignore_errors=True)
+
+
 def test_labelled_lines_takeaway_and_order():
     cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
     try:

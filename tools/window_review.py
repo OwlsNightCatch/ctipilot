@@ -50,6 +50,13 @@ MANY_ACTIONS = 3
 MANY_RECORDS = 3
 PUBLISHED = ("ok", "main-only")
 LIST_CAP = 25
+_LINK_TEXT_RE = re.compile(r"\[([^\]\n]*)\]\((?:https?://)[^)\s]*\)")
+
+
+def main_words(body: str) -> int:
+    """The main analysis's words as the gate counts them (check_run.py `_main_words`)."""
+    main, _ = cm.split_update_sections(body or "")
+    return len(re.sub(r"\s+", " ", _LINK_TEXT_RE.sub(r"\1", main)).split())
 
 
 def _ts(value) -> datetime | None:
@@ -153,6 +160,16 @@ def review(entries: list, runs: list, sources: list, health: dict, backlog: list
                 seen_pairs.add((a, b))
                 pairs.append((cid, a, b))
 
+    over = []
+    store_over = 0
+    for e in entries:
+        bound = 1100 if e.get("deep_dive") else 550
+        words = main_words(e.get("body") or "")
+        if words > bound and not str(e.get("migrated_from") or "").startswith("briefs/"):
+            store_over += 1
+            if e["id"] in active_ids:
+                over.append((e["id"], words, bound))
+
     return {"since": since, "until": until, "new": n_new, "touched": len(touched),
             "records": dict(rec_types), "priority": dict(prio),
             "high_share": (prio.get("high", 0) / n_new) if n_new else 0.0,
@@ -163,7 +180,7 @@ def review(entries: list, runs: list, sources: list, health: dict, backlog: list
             "unpublished": unpublished, "weak_sources": weak,
             "essential_uncited": essential_uncited,
             "backlog_expired": expired, "backlog_unconditioned": unconditioned,
-            "cve_pairs": pairs}
+            "cve_pairs": pairs, "over_bound": sorted(over), "store_over_bound": store_over}
 
 
 def render(d: dict) -> str:
@@ -234,6 +251,14 @@ def render(d: dict) -> str:
     rows = ([f"- past expiry {b['held_until']}: {b['item']}" for b in d["backlog_expired"]]
             + [f"- no expiry or condition: {b['item']}" for b in d["backlog_unconditioned"]])
     out.extend(rows or ["no open row past its expiry"])
+    out.append("")
+
+    out.append("## Main analyses over their bound (an internal `improvement` that only cuts sentences shortens one, v4.101)")
+    out.extend([f"- {eid}: {w} words (bound {b})" for eid, w, b in d["over_bound"][:LIST_CAP]]
+               or ["no entry active in the window"])
+    if len(d["over_bound"]) > LIST_CAP:
+        out.append(f"- and {len(d['over_bound']) - LIST_CAP} more")
+    out.append(f"store-wide, legacy entries left out: {d['store_over_bound']}")
     out.append("")
 
     out.append("## Entries sharing a CVE with no link between them (item 13)")

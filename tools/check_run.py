@@ -5600,6 +5600,15 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
             # grade fix; a rewritten claim is not. Measure the change in the
             # prose itself (link targets stripped), in words.
             import difflib
+            # v4.101: a length-only trim of an analysis over its bound is an
+            # internal `improvement` too. Sentences cut from the main analysis
+            # (nothing added, earlier sections untouched) tell the reader
+            # nothing new, and without this path an over-length entry had no
+            # record that could shorten it (2026-12-06 audit, recommendation 3).
+            bound = 1100 if after.get("deep_dive") else 550
+            trim = (any(str(r.get("type")) == "improvement" for r in recs)
+                    and _main_words(body_before) > bound
+                    and kept[1:] == prior[1:])
             def _words(parts):
                 # Removing inline ATT&CK ids (techniques[] carries the mapping) or
                 # a defanged indicator (never allowed in an entry) is a policy
@@ -5625,9 +5634,9 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                 # opcode is a replace, so only what was inserted counts.
                 narration = any(rx.search(gone) for rx in (_META_REF_RE, _SELF_REF_RE,
                                                           _FIELD_REF_RE, _HOUSE_REF_RE))
-                if narration and tag == "delete":
+                if (narration or trim) and tag == "delete":
                     continue
-                if narration and tag == "replace" and (j2 - j1) <= 2:
+                if (narration or trim) and tag == "replace" and (j2 - j1) <= 2:
                     changed_words += j2 - j1
                     continue
                 changed_words += max(i2 - i1, j2 - j1)
@@ -5635,7 +5644,8 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                 problems.append(f"{eid}: the analysis changed by {changed_words} words but this fire's "
                                 "only record is `internal: true` — a reader-facing change needs a "
                                 "non-internal record and its section (internal records may only "
-                                "re-point a citation or re-word a few words)")
+                                "re-point a citation, re-word a few words, or, as an `improvement` "
+                                "on an analysis over its bound, cut sentences without adding any)")
     for m in problems:
         report("changelog-fields", m)
     for m in over:

@@ -94,6 +94,19 @@ def test_backlog_rows_past_expiry_and_without_one():
     assert "past expiry 2026-12-01: a" in wr.render(d)
 
 
+def test_over_length_analyses_list_active_entries_and_count_the_store():
+    long = " ".join(["w"] * 600)
+    entries = [_entry("new", "2026-12-02T00:00:00Z", body=long),
+               _entry("old", "2026-10-02T00:00:00Z", body=long),
+               _entry("legacy", "2026-05-02T00:00:00Z", body=long, migrated_from="briefs/x.md"),
+               _entry("deep", "2026-12-03T00:00:00Z", body=long, deep_dive=True),
+               _entry("cited", "2026-12-04T00:00:00Z", body=" ".join(["[w](https://x.example/a)"] * 549))]
+    d = _run(entries)
+    assert d["over_bound"] == [("new", 600, 550)], d["over_bound"]
+    assert d["store_over_bound"] == 2
+    assert "- new: 600 words (bound 550)" in wr.render(d)
+
+
 def test_since_forms():
     assert wr.parse_since("2026-12-01") == SINCE
     assert wr.parse_since("2026-12-01T00:00Z") == SINCE

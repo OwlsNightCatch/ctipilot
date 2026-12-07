@@ -456,7 +456,8 @@ def outline(root: Path, entry_id: str) -> str:
            f"title {len(title)}/{TITLE_MAX} chars · headline {len(head)}/{HEADLINE_MAX} chars",
            f"main analysis {words}/{limit} words ({_cite_words(main)} in citation anchors), "
            f"headroom {limit - words}"
-           + ("  OVER: an update supersedes sentences in place, it does not add to them" if words > limit else ""),
+           + (("  OVER: an update supersedes sentences in place, it does not add to them, "
+              "and a fire with nothing else to change cuts sentences through one internal improvement (v4.101)") if words > limit else ""),
            f"changelog: {len(ups)} record(s)" + (f", last {ups[-1].get('type')} {ups[-1].get('at')} "
                                                  f"by {ups[-1].get('run_id')}" if ups else ""),
            "frontmatter: " + ", ".join(k for k in fm if k != "updates"),

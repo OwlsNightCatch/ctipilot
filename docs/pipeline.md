@@ -426,7 +426,9 @@ updates:
                                     # "body" when the main analysis itself was edited (corrections)
     internal: false                 # optional (v4.2): true = a pipeline-internal fix (metadata /
                                     # frontmatter hygiene, structured-field corrections with no
-                                    # reader-facing delta). Internal records have NO body section,
+                                    # reader-facing delta, and from v4.101 an `improvement` that
+                                    # only cuts sentences from an analysis over its bound).
+                                    # Internal records have NO body section,
                                     # are never rendered anywhere on the site, and never move
                                     # updated_at — the changelog documents them for the operator only
     merged_from: null               # optional: the entry id folded into this record by the v4.0
@@ -1321,7 +1323,7 @@ v4.17 additions (run scope, gated on the run's prompt version):
 `changelog-fields` (a record's `fields` must name every frontmatter field
 its fire changed, plus `body` for an analysis edit; an analysis edit of more
 than 12 words carried only by `internal: true` records FAILs, since an
-internal record may only re-point a citation or re-word a few words); `dedup-extended` (two new entries
+internal record may only re-point a citation or re-word a few words, or from v4.101 cut sentences from an analysis over its bound as an `improvement`); `dedup-extended` (two new entries
 of one fire sharing a CVE, or a new entry sharing another entry's primary
 source URL plus an entity or most of its title, FAIL unless declared in
 `references[]`); `run-integrity` (iteration counter vs iterations listed,
