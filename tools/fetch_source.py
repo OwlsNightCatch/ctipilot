@@ -3271,6 +3271,7 @@ def ncsc_nl_csaf(advisory_id: str) -> Any:
 # `defusedxml`-style guards on the parser.
 
 import xml.etree.ElementTree as _ET  # noqa: E402  (after _check_url above)
+from collections import Counter  # noqa: E402
 from datetime import datetime, timedelta, timezone  # noqa: E402
 from email.utils import parsedate_to_datetime  # noqa: E402
 
@@ -4603,8 +4604,8 @@ def _msrc_fetch_strict_json(url: str) -> dict[str, Any]:
 def msrc_cvrf(release: str) -> dict[str, Any]:
     """Fetch the full CVRF JSON for a monthly MSRC release. `release` is
     `YYYY-Mon` (e.g. `2026-May`). Returns the publisher's CVRF document
-    verbatim. ~2–3 MB; sub-agents should normally prefer `msrc release`
-    or `msrc cve` instead of pulling this in full."""
+    verbatim. The 2026-Nov document is about 40 MB, so sub-agents use
+    `msrc triage`, `msrc release` or `msrc cve` instead of pulling this in full."""
     if not _MSRC_RELEASE_RE.match(release):
         raise ValueError(f"refused: invalid MSRC release {release!r} (expected YYYY-Mon, e.g. 2026-May)")
     return _msrc_fetch_strict_json(f"{MSRC_CVRF_BASE}/cvrf/{release}")
@@ -4695,6 +4696,136 @@ def msrc_release(release: str, top: int = 50, only_security: bool = True) -> dic
     }
 
 
+MSRC_PAGE_ROWS = 500    # the SUG service returns at most this many records a call
+MSRC_MAX_ROWS = 3000
+MSRC_OWN = "isMariner eq false and (endswith(cveTitle,'Vulnerability') or exploited eq 'Yes')"
+
+
+def _msrc_rows(flt: str, cap: int = MSRC_MAX_ROWS) -> list[dict]:
+    """Every SUG vulnerability record `flt` matches, paged with `$skip` (v4.115).
+    The November 2026 release held 1,114 Microsoft CVEs, 1,092 of them released
+    on Patch Tuesday, and one call returns 500. No `$orderby`: the backend takes
+    one sort field, so rows sharing a release time would page unstably, while
+    the unsorted order paged the 1,114 rows in three calls with no repeat."""
+    rows: list[dict] = []
+    seen: set[str] = set()
+    fetched = 0
+    while fetched < cap:
+        qs = urllib.parse.urlencode({"$filter": flt, "$top": str(MSRC_PAGE_ROWS), "$skip": str(fetched)},
+                                    quote_via=urllib.parse.quote)
+        page = _msrc_fetch_strict_json(f"{MSRC_SUG_BASE}/vulnerability?{qs}").get("value", []) or []
+        fetched += len(page)
+        for x in page:
+            cve = str(x.get("cveNumber") or "")
+            if cve and cve not in seen:
+                seen.add(cve)
+                rows.append(x)
+        if len(page) < MSRC_PAGE_ROWS:
+            break
+    return rows
+
+
+def _msrc_score(x: dict) -> float:
+    try:
+        return float(x.get("baseScore") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _msrc_preauth_network(x: dict) -> bool:
+    vec = str(x.get("vectorString") or "")
+    return "AV:N" in vec and "PR:N" in vec
+
+
+def msrc_rank(x: dict) -> int:
+    """Where a Security Update Guide row sits in a Patch Tuesday triage (v4.115):
+    0 exploited (the flag, or Microsoft's "Exploitation Detected"), 1 publicly
+    disclosed, 2 reachable over the network without authentication at CVSS 9.0
+    or more and needing the customer's action, 3 "Exploitation More Likely",
+    4 the rest. Ranks 0 to 2 are S1's bar for a scheduled release."""
+    assessment = str(x.get("latestSoftwareRelease") or "").lower()
+    if x.get("exploited") == "Yes" or "detected" in assessment:
+        return 0
+    if x.get("publiclyDisclosed") == "Yes":
+        return 1
+    if (_msrc_score(x) >= 9.0 and _msrc_preauth_network(x)
+            and x.get("customerActionRequired") is not False):
+        return 2
+    if "more likely" in assessment:
+        return 3
+    return 4
+
+
+def _msrc_when(x: dict, field: str) -> datetime:
+    try:
+        return datetime.fromisoformat(str(x.get(field) or "").replace("Z", "+00:00")).astimezone(timezone.utc)
+    except ValueError:
+        return datetime.min.replace(tzinfo=timezone.utc)
+
+
+def msrc_triage(release: str, since: str | None = None, rows: list[dict] | None = None) -> str:
+    """One release's Microsoft CVEs triaged in one print (v4.115): the counts,
+    every row at S1's bar (exploited, publicly disclosed, pre-auth network at
+    CVSS 9.0+ needing the customer's action), the "Exploitation More Likely"
+    rows below it, and the cloud rows Microsoft fixed with no customer action.
+    On 2026-11-11 S1 paged 1,383 records through the API by hand to find these.
+    `since` keeps rows released or revised on or after that date (a mid-month
+    revision sweep). The counts orient the triage: an entry cites the per-CVE
+    pages, or a page that states a count itself."""
+    if not _MSRC_RELEASE_RE.match(release):
+        raise ValueError(f"refused: invalid MSRC release {release!r} (expected YYYY-Mon, e.g. 2026-Dec)")
+    if since and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", since):
+        raise ValueError(f"refused: --since {since!r} (expected YYYY-MM-DD)")
+    if rows is None:
+        rows = _msrc_rows(f"releaseNumber eq '{release}' and {MSRC_OWN}")
+    if since:
+        rows = [x for x in rows if max(str(x.get("releaseDate") or "")[:10],
+                                       str(x.get("latestRevisionDate") or "")[:10]) >= since]
+    if not rows:
+        return (f"# MSRC {release}: no Microsoft CVE" + (f" released or revised since {since}" if since else "")
+                + " (a release Microsoft has not published yet lists none)\n")
+    days = Counter(str(x.get("releaseDate") or "")[:10] for x in rows)
+    main_day, main_n = days.most_common(1)[0]
+    sev = Counter(str(x.get("severity") or "unrated") for x in rows)
+    ranked = sorted(rows, key=lambda x: (msrc_rank(x), -_msrc_score(x), str(x.get("cveNumber"))))
+    bar = [x for x in ranked if msrc_rank(x) <= 2]
+    likely = [x for x in ranked if msrc_rank(x) == 3]
+    cloud = [x for x in ranked if x.get("customerActionRequired") is False]
+    preauth = [x for x in rows if _msrc_score(x) >= 9.0 and _msrc_preauth_network(x)]
+    n_rank = Counter(msrc_rank(x) for x in rows)
+
+    def line(x: dict) -> str:
+        vec = str(x.get("vectorString") or "").replace("CVSS:3.1/", "")
+        flags = [f for f, on in (("exploited", msrc_rank(x) == 0), ("publicly disclosed", x.get("publiclyDisclosed") == "Yes"),
+                                 ("pre-auth network", _msrc_preauth_network(x))) if on]
+        return " · ".join(p for p in (
+            str(x.get("cveNumber")), str(x.get("releaseDate") or "")[:10], str(x.get("cveTitle") or ""),
+            str(x.get("severity") or ""), f"CVSS {x.get('baseScore')} {' '.join(vec.split('/')[:4])}".strip(),
+            ", ".join(flags), str(x.get("latestSoftwareRelease") or "")) if p)
+
+    others = ", ".join(f"{d} {n}" for d, n in sorted(days.items()) if d != main_day)
+    out = [f"# MSRC {release}: {len(rows)} Microsoft CVEs" + (f" released or revised since {since}" if since else "")
+           + f" ({', '.join(f'{k} {v}' for k, v in sev.most_common())}), {main_n} released {main_day}"
+           + (f", the rest on {others}" if others else "") + ".",
+           f"# Exploited {n_rank[0]} · publicly disclosed {n_rank[1]} · pre-auth network at CVSS 9.0+ {len(preauth)}"
+           f" ({sum(1 for x in preauth if x.get('customerActionRequired') is False)} of them cloud rows with no"
+           f" customer action) · Exploitation More Likely {n_rank[3]}.",
+           f"# Each row's page is {MSRC_CVE_PAGE}<CVE>: cite it, and `msrc cve <CVE>` caches its text (FAQ,"
+           " mitigations, revisions) for a quote. These counts orient the triage, never a citation.",
+           "", f"## At the bar: exploited, publicly disclosed, or pre-auth network at CVSS 9.0+ needing the"
+           f" customer's action ({len(bar)})"]
+    out += [line(x) for x in bar] or ["none"]
+    out += ["", f"## Exploitation More Likely, below the bar ({len(likely)})"]
+    out += [" · ".join(p for p in (str(x.get("cveNumber")), str(x.get("tag") or x.get("cveTitle") or ""),
+                                   str(x.get("impact") or ""), f"CVSS {x.get('baseScore')}") if p)
+            for x in likely] or ["none"]
+    if cloud:
+        out += ["", f"## Cloud rows Microsoft fixed with no customer action ({len(cloud)})",
+                ", ".join(f"{x.get('cveNumber')} ({x.get('tag') or x.get('cveTitle')}, CVSS {x.get('baseScore')})"
+                          for x in cloud)]
+    return "\n".join(out) + "\n"
+
+
 def msrc_recent(top: int = 20) -> dict[str, Any]:
     """Newest CVEs across all releases via SUG OData. Useful for "what's
     in this month's Patch Tuesday" without knowing the release tag yet."""
@@ -4719,48 +4850,56 @@ def msrc_recent(top: int = 20) -> dict[str, Any]:
     return {"source": "msrc-recent", "count": len(items), "items": items}
 
 
-def msrc_feed(rows: list[dict]) -> dict:
+def msrc_feed(rows: list[dict], limit: int | None = None) -> dict:
     """Microsoft's own CVEs, new or revised, in `feed`'s JSON shape, which the
     planner's probe reads (v4.64). `rows` are SUG vulnerability records
     (`msrc_own_changes`). A revision Microsoft calls "an informational change
     only" (an FAQ wording, an acknowledgement) is left out, and any other
     carries its revision text: the 2026-10-26 addition of Edge to an
-    exploited CVE was such a revision, and no fire saw it."""
+    exploited CVE was such a revision, and no fire saw it.
+
+    Rows go in `msrc_rank` order, each rank newest revision first, and `limit`
+    cuts after the ranking (v4.115): a Patch Tuesday lists about 1,100 rows at
+    one release time, and the slice shows a record's first twelve, so the
+    exploited, disclosed and pre-auth network rows come first."""
     items = []
-    for x in rows:
+    for x in sorted(rows, key=msrc_rank):
         cve = str(x.get("cveNumber") or "")
         revs = x.get("revisions") or []
         last = revs[-1] if revs and isinstance(revs[-1], dict) else {}
         note = " ".join(re.sub(r"<[^>]+>", " ", html.unescape(str(last.get("description") or ""))).split())
-        revised = str(x.get("latestRevisionDate") or "")[:10] > str(x.get("releaseDate") or "")[:10]
+        # a row whose one revision is its publication is new, not revised (the
+        # dates can differ by a day across the US time-zone offset)
+        revised = (str(x.get("latestRevisionDate") or "")[:10] > str(x.get("releaseDate") or "")[:10]
+                   and not (len(revs) <= 1 and note.lower().startswith("information published")))
         if revised and "informational change only" in note.lower():
             continue
-        flags = [f for f, on in (("exploited", x.get("exploited") == "Yes"),
-                                 ("publicly disclosed", x.get("publiclyDisclosed") == "Yes")) if on]
+        rank = msrc_rank(x)
+        flags = [f for f, on in (("exploited", rank == 0),
+                                 ("publicly disclosed", x.get("publiclyDisclosed") == "Yes"),
+                                 ("pre-auth network", rank == 2),
+                                 ("exploitation more likely", rank == 3)) if on]
         items.append({"title": f"{cve} {x.get('cveTitle') or ''}".strip()
                                + (f" [{', '.join(flags)}]" if flags else "")
                                + (f" (CVSS {x['baseScore']})" if x.get("baseScore") else "")
                                + (f" (revised: {note[:160]})" if revised else ""),
                       "link": MSRC_CVE_PAGE + cve,
                       "published": str(x.get("latestRevisionDate") or x.get("releaseDate") or "")})
-    return {"source": "msrc-recent", "items": items}
+    return {"source": "msrc-recent", "items": items[:limit] if limit else items}
 
 
-def msrc_own_changes(days: int = 7, top: int = 200) -> list[dict]:
+def msrc_own_changes(days: int = 7) -> list[dict]:
     """Microsoft's own CVEs released or revised in the last `days`, newest
     revision first. The guide also lists every Linux kernel CVE Azure Linux
     ships and every Chromium CVE Edge takes (its 200 newest on 2026-12-03
     reached back one day and held no Microsoft CVE): `isMariner eq false`
     drops the first, and Microsoft's naming ("<product> <impact>
-    Vulnerability", or the exploited flag) the second."""
+    Vulnerability", or the exploited flag) the second. Every matching row is
+    read (v4.115: the 200 newest of a Patch Tuesday's 1,092 could miss its
+    zero-day), and `msrc_feed` ranks them."""
     since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    qs = urllib.parse.urlencode({
-        "$filter": (f"isMariner eq false and latestRevisionDate gt {since} and "
-                    "(endswith(cveTitle,'Vulnerability') or exploited eq 'Yes')"),
-        "$orderby": "latestRevisionDate desc",
-        "$top": str(max(1, min(int(top), 200))),
-    }, quote_via=urllib.parse.quote)
-    return _msrc_fetch_strict_json(f"{MSRC_SUG_BASE}/vulnerability?{qs}").get("value", []) or []
+    rows = _msrc_rows(f"latestRevisionDate gt {since} and {MSRC_OWN}")
+    return sorted(rows, key=lambda x: _msrc_when(x, "latestRevisionDate"), reverse=True)
 
 
 def msrc_releases(top: int = 24) -> dict[str, Any]:
@@ -6104,7 +6243,7 @@ def main(argv: list[str]) -> int:
     # Microsoft MSRC Update Guide (SPA-backed by public CVRF + SUG OData APIs)
     p_msrc = sub.add_parser("msrc", help="Microsoft MSRC Update Guide — SPA backed by anonymous CVRF + SUG OData APIs")
     msrc_sub = p_msrc.add_subparsers(dest="msrc_cmd", required=True)
-    p_msrc_cvrf = msrc_sub.add_parser("cvrf", help="full CVRF JSON for one monthly release (e.g. 2026-May) — ~2–3 MB")
+    p_msrc_cvrf = msrc_sub.add_parser("cvrf", help="full CVRF JSON for one monthly release (e.g. 2026-May), about 40 MB for a 1,100-CVE release: `msrc triage` for a triage")
     p_msrc_cvrf.add_argument("release", help="release tag YYYY-Mon, e.g. 2026-May")
     p_msrc_cve = msrc_sub.add_parser("cve", help="per-CVE detail JSON from the SUG OData API")
     p_msrc_cve.add_argument("cve", help="CVE id, e.g. CVE-2026-41089")
@@ -6115,6 +6254,12 @@ def main(argv: list[str]) -> int:
     p_msrc_recent.add_argument("count", type=int, nargs="?", default=20)
     p_msrc_recent.add_argument("--feed", action="store_true", help="feed-shaped JSON for the planner's probe: "
                                "Microsoft's own CVEs released or revised in the last seven days")
+    p_msrc_triage = msrc_sub.add_parser("triage", help="one release's Microsoft CVEs triaged in one print: counts, "
+                                        "the rows at S1's bar (exploited, publicly disclosed, pre-auth network at "
+                                        "CVSS 9.0+), Exploitation More Likely, cloud rows with no customer action")
+    p_msrc_triage.add_argument("release", help="release tag YYYY-Mon, e.g. 2026-Dec")
+    p_msrc_triage.add_argument("--since", metavar="YYYY-MM-DD",
+                               help="only rows released or revised on or after this date")
     p_msrc_releases = msrc_sub.add_parser("releases", help="most-recent N monthly release tags from the CVRF index")
     p_msrc_releases.add_argument("count", type=int, nargs="?", default=24)
 
@@ -6557,8 +6702,11 @@ def main(argv: list[str]) -> int:
                 json.dump(msrc_release(args.release, args.count), sys.stdout, indent=2)
             elif args.msrc_cmd == "recent":
                 # the feed: Microsoft's own CVEs released or revised in seven days
-                json.dump(msrc_feed(msrc_own_changes(7, max(args.count, 200))) if args.feed
+                json.dump(msrc_feed(msrc_own_changes(7), max(args.count, 200)) if args.feed
                           else msrc_recent(args.count), sys.stdout, indent=2)
+            elif args.msrc_cmd == "triage":
+                sys.stdout.write(msrc_triage(args.release, args.since))
+                return 0
             elif args.msrc_cmd == "releases":
                 json.dump(msrc_releases(args.count), sys.stdout, indent=2)
             sys.stdout.write("\n")

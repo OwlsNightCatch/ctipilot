@@ -505,7 +505,11 @@ every edit is recorded in the run record's `sources_changed[]`.
   ones, and a row whose every unseen page is one, all on one lastmod, is
   quiet (a re-save below the eight-page bar).
   Since v4.64 the probe also reads MSRC's own CVEs released or revised in
-  the last seven days (`msrc recent --feed`), 8-K filings that report Item 1.05
+  the last seven days (`msrc recent --feed`, every row of the window since
+  v4.115, exploited, publicly disclosed and pre-auth network rows at CVSS
+  9.0+ first, so a Patch Tuesday's zero-day tops the twelve rows the slice
+  shows, and `msrc triage <YYYY-Mon>` prints a release's bar in one call),
+  8-K filings that report Item 1.05
   (`sec-edgar 8k --feed`) and the deployment country's ransomware.live
   claims (`ransomware-live claims --country CH --feed`), so CERT-EU and
   MSRC, both essential, cost S1 no call on a quiet day. A PSIRT with no feed

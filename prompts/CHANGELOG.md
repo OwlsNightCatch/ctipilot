@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.115 — 2026-12-07 (a Patch Tuesday triaged in one call, the MSRC probe ranked)
+
+### Why
+
+Microsoft's November 2026 release lists 1,114 of its own CVEs in the Security Update Guide, 1,092 of them released on Patch Tuesday (2026-11-10). The planner's MSRC probe read the 200 newest by revision time and the S1 slice showed the first twelve, so on a release day the zero-day (CVE-2026-124194, Outlook, the one row flagged exploited) reached S1 only if it happened to sort among them. The 2026-11-11 S1 met it through its KEV listing and built the release overview by paging 1,383 records through the API by hand, and a zero-day KEV does not list the same day would have had no mechanical route. The listing recipes did not help: `msrc release` prints the newest 50 rows of a release, which in November were Azure Linux and Chromium rows, and `msrc cvrf` prints the release's whole CVRF document, about 40 MB. The next Patch Tuesday is 2026-12-08, which the 2026-12-09 fire reads.
+
+### What changed
+
+- `tools/fetch_source.py`:
+  - `msrc triage <YYYY-Mon> [--since YYYY-MM-DD]` reads every Microsoft row of a release in pages of 500 and prints, in one call, the counts (severity, release days, exploited, publicly disclosed, pre-auth network at CVSS 9.0+, Exploitation More Likely), every row at S1's bar (exploited or "Exploitation Detected", publicly disclosed, or reachable over the network without authentication at CVSS 9.0+ and needing the customer's action) with its severity, vector and Microsoft's exploitability assessment, the Exploitation More Likely rows below the bar, and the cloud rows Microsoft fixed with no customer action. On 2026-Nov it took 5 seconds and printed 8,600 characters with 19 rows at the bar, the Outlook zero-day first.
+  - The probe's `msrc recent --feed` reads every row of its seven-day window (paged, no `$orderby`, since rows sharing one release time page unstably under a one-field sort) and ranks them before the cut: exploited, publicly disclosed, pre-auth network at CVSS 9.0+, Exploitation More Likely, then the rest, each rank newest revision first. Replayed on November's release, the twelve rows the slice shows are the zero-day and eleven pre-auth 9.0+ rows. Titles carry the flag that ranked them, and a row whose one revision is its publication is no longer marked revised.
+  - `msrc cvrf` states its real size.
+- `tools/test_fetch_source_msrc.py` (new, offline): the ranking, the ranked and cut feed, the revision mark, the triage print and its refusals, and paging until a short page with repeats dropped. All six fail on the old code.
+- `.claude/agents/cti-research.md` lists `msrc triage` among the structured recipes, `prompts/research-missions.md` S1 names it for the scheduled-release question, the `msrc-update-guide` record's notes say when to run it, and `docs/architecture.md` describes the ranked probe.
+
+### What stays
+
+The S1 bar for a scheduled release, the per-CVE page as the citation and `msrc cve` for a quote are unchanged. The triage's counts orient the agent and are never cited. Other vendors' releases are still read from their own tables.
+
 ## 4.114 — 2026-12-07 (NCSC.ch hub posts keep their identity, an English watch on the window's active threats)
 
 ### Why
