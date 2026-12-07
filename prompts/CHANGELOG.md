@@ -4,6 +4,20 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.106 — 2026-12-07 (a property of one member is written for that member)
+
+### Why
+
+Across the first verifier passes of the 2026-12-02 to 12-07 intel fires, ten findings were one composition defect in two forms. A property the source states for one member of a set was written for the whole set: the ExtendThemes title, summary and opening clause said the eight plugins ran the attacker's notice where Wordfence saw it run only through Kubio, a Zimbra sentence gave "both flaws" a prerequisite the cited page states for one, and a changelog record said BSI and CERT-FR differ where only NCSC-NL did. Or the sentence dropped a bound the source put on its own claim ("the task data does not show", "on unpatched servers"). The scope-words rule covers the explicit words ("all", "only") and missed both forms, so each cost a fix and a post-fix re-read.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 § Canonical phrasing: a "Members of a set" bullet after "Scope words". A property one member carries is written for that member, and the source's own bound on a claim stays in the sentence.
+
+### What stays
+
+Every other phrasing rule, the verifier's scope checks and finding codes (F3, F4 and F14 with class `scope`), and the verifier scope.
+
 ## 4.105 — 2026-12-07 (a review view without the repeated paragraphs)
 
 ### Why
