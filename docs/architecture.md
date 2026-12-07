@@ -736,6 +736,23 @@ every edit is recorded in the run record's `sources_changed[]`.
   since v4.105 to the changed words and their nearby context. Edits the
   frontmatter as text and re-parses the result. Offline suite:
   [`tools/test_entry_record.py`](../tools/test_entry_record.py).
+- [`tools/state_edit.py`](../tools/state_edit.py) (v4.26): the one writer
+  of `state/cves_seen.json` and `sources/sources.json`. `cve` adds a record
+  or bumps `last_seen` (an existing title or source stays unless
+  `--replace`), `cve-remove` drops an invalid id, `source` sets fields and
+  appends a dated note, `source-add` appends a candidate record, `promote`
+  flips the candidates that published entries of three or more runs cite
+  (`publish_run.py close` runs it) and `check` confirms both files are in
+  their canonical serialization. Every write leaves the rest of the file
+  byte-identical. Offline suite:
+  [`tools/test_state_edit.py`](../tools/test_state_edit.py).
+- [`tools/sync_products.py`](../tools/sync_products.py): upserts one
+  `product:` record in `entities/registry.yaml` per `affected_products[]`
+  name the store carries, in one marked block at the end of the file. It
+  keeps every curated field and never renames a key, and Phase 5 runs it
+  after the registry edits. `--check` reports drift (the gate's
+  `product-entities` check names the same command), `--report` shows what
+  resolved where.
 - [`tools/compose_prompts.py`](../tools/compose_prompts.py) — see
   § `config/org-profile.yaml` above.
 
