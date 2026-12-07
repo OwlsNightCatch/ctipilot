@@ -11,10 +11,21 @@
 # (operator directive 2026-08-24: capture websites with trafilatura, keep
 # the metered jina reader strictly last-resort, avoid WebFetch summaries).
 #
+# Also PyYAML (2026-12-07): tools/findings_digest.py and findings_close.py
+# import it unconditionally and the verifier and retro tools fall back to it
+# for wrapped scalars. The base image carries it only as a dependency of
+# conan, so an image change would break every fire's Phase 2.
+#
 # Best-effort: failures are logged to stderr but never block the session —
 # fetch_source.py degrades gracefully when the module is absent.
 
 set -u
+
+if ! python3 -c "import yaml" 2>/dev/null; then
+    echo "[setup-deps] installing PyYAML…" >&2
+    python3 -m pip install --quiet --timeout 120 --retries 3 pyyaml >&2 \
+        || echo "[setup-deps] PyYAML install failed, so findings_digest.py cannot run" >&2
+fi
 
 if python3 -c "import trafilatura" 2>/dev/null; then
     exit 0
