@@ -2,9 +2,10 @@
 """Build the per-run dedup index from the entry store (v3).
 
 Scans `entries/` for every entry whose ACTIVITY falls within the window —
-folder date (first publication) OR the date of its latest `updates[]`
-changelog record (v4.0: one living entry per finding; an entry first
-published 40 days ago but updated 3 days ago is in-window coverage) —
+folder date (first publication) OR its `updated_at`, which only a
+non-internal `update` record moves (v4.0: one living entry per finding; an
+entry first published 40 days ago but updated 3 days ago is in-window
+coverage, while a correction or improvement alone does not re-enter it) —
 including entries published or updated by EARLIER RUNS TODAY (multiple fires
 per day are first-class) and emits two artefacts under `work/<run-id>/`:
 
