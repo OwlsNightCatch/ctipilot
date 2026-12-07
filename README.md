@@ -87,10 +87,24 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── check_run.py           # Phase 5.5 mechanical gate (must exit 0 before commit)
 │   ├── build_prior_coverage.py# Per-run dedup index from the entry store
 │   ├── run_summary.py         # Compact state digest + source rotation ranking
+│   ├── coverage_lookup.py     # Dedup lookups over the per-run coverage index
+│   ├── plan_sweep.py          # S1-S4 source slices plus the mechanical feed probe
+│   ├── revision_watch.py      # Changed advisories and victim pages behind recent entries
+│   ├── claim.py               # Research agents claim a story before drilling it
+│   ├── wait_agents.py         # Blocking wait for sub-agents inside one tool call
+│   ├── findings_close.py      # Closes a research agent's sweep against the cached bodies
+│   ├── findings_digest.py     # Phase 2 triage view of the research findings
+│   ├── verify_close.py        # Closes a verifier pass and renders its report
 │   ├── claim_ledger.py        # The claim ledger each verifier pass walks
 │   ├── kev_window_diff.py     # Every KEV addition in the window and its coverage state
 │   ├── entry_record.py        # Appends / amends one fire's changelog record on an entry
 │   ├── fold_entries.py        # Folds duplicate entries of one finding into the survivor
+│   ├── run_record.py          # Run-record plumbing: facts, clocks, verification block
+│   ├── publish_run.py         # Phases 6 and 7: close, commit, push, publish check
+│   ├── retro.py               # Run retrospectives: template, check, digest, dispose
+│   ├── session_usage.py       # Per-agent token use measured from the fire's transcripts
+│   ├── window_review.py       # The audit's window review: facts and lists per entry
+│   ├── state_edit.py          # The one writer of cves_seen.json and sources.json
 │   ├── sync_products.py       # affected_products[] to product entities in the registry
 │   ├── legacy_review.py       # Legacy re-verification queue (until the cleanup program retires it)
 │   ├── merge_state.py         # Structural three-way merge of the shared state files
@@ -99,7 +113,7 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── fetch_source.py        # Bridge fetcher: extract, structured recipes, PDF text, reader
 │   ├── source_candidates.py   # Cited-but-untracked publisher surfacing
 │   ├── source_health.py       # Recipe-level source accessibility and content probe
-│   └── test_*.py              # Offline suites (entry_record, check_run page checks, source_health, PDF reader)
+│   └── test_*.py              # Offline suites for most tools (attack_data, compose_prompts and merge_state carry --selftest)
 ├── site/                      # GitHub Pages reader (static-site generator, stdlib-only)
 │   ├── build.py               # SSG entrypoint: the live brief at /, day pages, entry pages, feeds, ops
 │   ├── content_model.py       # THE shared parser/validator for entries, registry, runs
