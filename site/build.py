@@ -2596,6 +2596,25 @@ VERIFICATION_BADGE_LABEL = {
 }
 
 
+def verification_flag_badges(flags: Any, *, suffix: str = "") -> str:
+    """The verification statuses entries about a record carry, as neutral
+    badges: "incl. single-source" means at least one referencing entry is
+    single-sourced, never a verdict on the record. The single-source family
+    (plain, national CERT, victim disclosure) folds into one badge whose
+    tooltip names its kinds: raw codes side by side read as a stutter
+    (site review 2026-12-07)."""
+    groups: dict[str, list[str]] = {}
+    for f in flags or []:
+        code = str(f).lower()
+        groups.setdefault("single-source" if code.startswith("single-source") else code, []).append(code)
+    return "".join(
+        ' <span class="badge" title="At least one entry about this record carries this verification status'
+        + (": " + _escape(", ".join(VERIFICATION_BADGE_LABEL.get(m, m) for m in members)) if len(members) > 1 else "")
+        + f'">incl. {_escape(VERIFICATION_BADGE_LABEL.get(group, group))}{_escape(suffix)}</span>'
+        for group, members in groups.items()
+    )
+
+
 def entry_url_path(entry: dict[str, Any]) -> str:
     """Site-root-relative permalink path for an entry, with trailing
     slash · `entries/2026-07-03/coolify-cve-2026-34038-rce/`."""
@@ -6100,10 +6119,7 @@ def render_topic_list_page(
     rows = []
     for t in topics:
         n = len(t.get("briefs", []))
-        flag_badges = "".join(
-            f'<span class="badge" title="Verification flag">{_escape(f.lower())}</span>'
-            for f in t.get("flags", [])
-        )
+        flag_badges = verification_flag_badges(t.get("flags"))
         brief_links = "".join(
             f'<a href="{prefix}daily/{_escape(b)}/" class="mono" style="margin-left:0.35rem">{_escape(b)}</a>'
             for b in (t.get("briefs", []) or [])[:5]
@@ -6738,9 +6754,9 @@ def render_feeds_page(*, site_url: str, cachebust: str,
         "to the audience you care about" if n_sector else ""
     )
     sector_disc = (
-        f" The {_count_words(n_sector, 'sector slice', bare=True)} "
-        f"{'is' if n_sector == 1 else 'are'} listed on this page."
-        if n_sector else ""
+        f" The act-now slice and the {_count_words(n_sector, 'sector slice', bare=True)} "
+        "are listed on this page only."
+        if n_sector else " The act-now slice is listed on this page only."
     )
     sector_section = (
         '<section style="margin-top:1.6rem">\n'
@@ -6809,7 +6825,7 @@ def render_feeds_page(*, site_url: str, cachebust: str,
 {signal_section}{sector_section}
 <section style="margin-top:1.6rem">
   <h2 class="section-head">Autodiscovery</h2>
-  <p>Every page on this site advertises the two main feeds via <code>&lt;link rel="alternate" type="application/rss+xml"&gt;</code> in the document head, so any feed reader pointed at the homepage finds them automatically. The act-now slice is listed on this page.{sector_disc}</p>
+  <p>Every page on this site advertises the two main feeds via <code>&lt;link rel="alternate" type="application/rss+xml"&gt;</code> in the document head, so any feed reader pointed at the homepage finds them automatically.{sector_disc}</p>
 </section>
 
 <section style="margin-top:1.6rem">
@@ -10758,10 +10774,7 @@ def render_entities_index_page(
     rows: list[str] = []
     for e in entities:
         n = len(e.get("appearances") or [])
-        flag_badges = "".join(
-            f'<span class="badge" title="Verification flag seen on referencing entries">{_escape(f.lower())}</span>'
-            for f in (e.get("flags") or [])
-        )
+        flag_badges = verification_flag_badges(e.get("flags"))
         url = _entity_url(e, prefix=prefix)
         etype = e.get("type", "") or ""
         rows.append(
@@ -12005,19 +12018,7 @@ def render_entity_page(
     # A flag means at least one referencing entry carries it, so the badge
     # says so: a bare "single-source" beside a product with 67 sources read
     # as a verdict on the whole record (site review 2026-12-06).
-    # The single-source family (plain, national CERT, victim disclosure)
-    # folds into one badge: two glued badges, the second a narrowing of the
-    # first, read as a stutter (site review 2026-12-07).
-    flags = [str(f).lower() for f in (entity.get("flags") or [])]
-    flag_groups: dict[str, list[str]] = {}
-    for f in flags:
-        flag_groups.setdefault("single-source" if f.startswith("single-source") else f, []).append(f)
-    flag_badges = "".join(
-        ' <span class="badge" title="At least one entry about this record carries this verification status'
-        + (": " + _escape(", ".join(VERIFICATION_BADGE_LABEL.get(m, m) for m in members)) if len(members) > 1 else "")
-        + f'">incl. {_escape(VERIFICATION_BADGE_LABEL.get(group, group))} entries</span>'
-        for group, members in flag_groups.items()
-    )
+    flag_badges = verification_flag_badges(entity.get("flags"), suffix=" entries")
     summary_html = (
         f'<p class="subtitle" style="max-width:60rem">{_escape(entity["summary"])}</p>'
         if entity.get("summary") else ""

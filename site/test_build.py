@@ -1587,6 +1587,13 @@ assert_eq(
     (True, True, False),
 )
 assert_eq(
+    "the single-source family folds into one badge, other statuses keep their own",
+    (build.verification_flag_badges(["single-source", "single-source-national-cert"]).count("<span"),
+     "incl. single-source" in build.verification_flag_badges(["single-source-victim"]),
+     build.verification_flag_badges(["single-source", "contradicted"]).count("<span")),
+    (1, True, 2),
+)
+assert_eq(
     "a long CVE title clips at a word boundary within the index width",
     (len(build._clip_words("word " * 100, build.CVE_INDEX_TITLE_CHARS)) <= build.CVE_INDEX_TITLE_CHARS + 1,
      build._clip_words("a heap overflow in the Base64 decoder", build.CVE_INDEX_TITLE_CHARS)),
