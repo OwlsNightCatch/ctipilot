@@ -52,6 +52,11 @@ def test_a_shared_cve_or_url_is_held():
     rc, out = _claim("S2", "http://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071/?x=1",
                      "Xen Orchestra updater")
     assert rc == 3 and "held by S1" in out, out
+    # v4.114: two NCSC.ch hub posts are two pages, not one host
+    rc, out = _claim("S1", "https://security-hub.ncsc.admin.ch/#/posts/13298", "Linux netfilter conntrack")
+    assert rc == 0, out
+    rc, out = _claim("S2", "https://security-hub.ncsc.admin.ch/#/posts/13304", "TeamViewer remote code execution")
+    assert rc == 0, out
 
 
 def test_free_text_keys_for_one_story_are_flagged_not_refused():

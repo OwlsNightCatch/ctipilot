@@ -883,5 +883,61 @@ def test_a_quiet_essential_record_shows_notes_only_on_a_feed_gap():
     assert "notes …" in gap and "does not carry" in gap, gap
 
 
+def test_a_hash_route_page_is_its_own_page():
+    # v4.114: NCSC.ch's security hub lists posts as host/#/posts/<id>. Dropping
+    # the fragment made every post the bare host, so a May entry citing one
+    # post marked the hub's three new advisories of 2026-12-04 as cited.
+    new = "https://security-hub.ncsc.admin.ch/#/posts/13298"
+    old = "https://security-hub.ncsc.admin.ch/#/posts/12551"
+    assert ps._norm_url(new) != ps._norm_url(old), ps._norm_url(new)
+    assert ps._norm_url(new + "/") == ps._norm_url(new.replace("https://", "http://"))
+    assert ps._norm_url("https://x.example/a/#section-2") == ps._norm_url("https://x.example/a")
+    assert not ps._is_page(ps._norm_url("https://security-hub.ncsc.admin.ch/"))
+    assert ps._is_page(ps._norm_url(new)) and ps._is_page(ps._norm_url("https://x.example/a"))
+    feed = _feed(("[Advisory] Linux Kernel: Firewall Bypass", new, "2026-12-02T03:00:00Z"),
+                 ("Old", "https://security-hub.ncsc.admin.ch/#/posts/12000", "2026-11-25T03:00:00Z"))
+    r = ps.assess({}, 24, NOW, {ps._norm_url(old): "2026-05-08/ivanti-epmm"}, feed)
+    assert r["state"] == "new" and not any("seen_in" in i for i in r.get("items") or []), r
+    r = ps.assess({}, 24, NOW, {ps._norm_url(new): "2026-12-02/linux-netfilter"}, feed)
+    assert r["state"] == "quiet", r
+
+def test_threat_watch_names_and_lines():
+    # v4.114: the names the window's threat entries carry most, one English
+    # query, a line only where the title names a watched name
+    reg = {"tool:artex": {"name": "ARTEX"}, "tool:coruna": {"name": "Coruna"},
+           "actor:gt13": {"name": "GT13"}, "product:okta": {"name": "Okta"},
+           "campaign:long": {"name": "Microsoft 365 device-code phishing (November 2026)"}}
+    cov = {"records": [
+        {"kind": "threat", "priority": "notable", "updated_at": "2026-12-02", "entities": ["tool:artex", "product:okta"]},
+        {"kind": "research", "priority": "notable", "discovered_at": "2026-12-03", "entities": ["tool:artex"]},
+        {"kind": "threat", "priority": "high", "discovered_at": "2026-11-25", "entities": ["actor:gt13", "campaign:long"]},
+        {"kind": "incident", "priority": "notable", "discovered_at": "2026-12-01", "entities": ["tool:coruna"]},
+        {"kind": "vulnerability", "priority": "critical", "discovered_at": "2026-12-04", "entities": ["tool:coruna"]}]}
+    names = ps.threat_watch_names("r", coverage=cov, registry=reg)
+    assert names == ["GT13", "ARTEX", "Coruna"], names
+    now = datetime(2026, 12, 7, 3, 56, tzinfo=timezone.utc)
+    asked = []
+
+    def search(query, langs, days, count, country, run_id):
+        asked.append((query, langs, days, country))
+        rows = [("China-linked hackers used Artex to breach CIA and FBI systems", "Sun, 06 Dec 2026 14:41:00 GMT"),
+                ("Deportivo Coruna win again", "Sun, 06 Dec 2026 15:00:00 GMT"),
+                ("Coruna exploit kit returns with new iOS chain", "Sun, 06 Dec 2026 16:00:00 GMT"),
+                ("Old ARTEX story", "Tue, 01 Dec 2026 09:00:00 GMT"),
+                ("Market wrap for the week", "Sun, 06 Dec 2026 10:00:00 GMT")]
+        return {"items": [{"title": t, "publisher": "P", "publisher_site": "https://news.example", "published": d}
+                          for t, d in rows], "hidden_seen": 1}
+
+    doc = ps.threat_watch("2026-12-07T0356Z-intel", now, 24, names=names, search=search,
+                          resolve=lambda items, budget: None)
+    assert asked == [('"GT13" OR "ARTEX" OR "Coruna"', "en", 1, "US")], asked
+    titles = [i["title"] for i in doc["items"]]
+    assert titles == ["Coruna exploit kit returns with new iOS chain",
+                      "China-linked hackers used Artex to breach CIA and FBI systems"], titles
+    assert doc["older"] == 1 and doc["off_topic"] == 2 and doc["hidden_seen"] == 1, doc
+    text = ps.render_threat_watch(doc)
+    assert "searched: GT13, ARTEX, Coruna" in text and "breach CIA and FBI" in text, text
+    assert ps.threat_watch("r", now, 24, names=[], search=search) == {}
+
 if __name__ == "__main__":
     sys.exit(main())

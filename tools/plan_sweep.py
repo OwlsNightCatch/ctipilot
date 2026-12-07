@@ -224,8 +224,24 @@ def _parse_date(value: str) -> datetime | None:
 
 
 def _norm_url(url: str) -> str:
+    """A page's identity: scheme, `www.` and a trailing slash dropped, lower
+    case. A route fragment (`#/posts/13298`, `#!/...`) names the page on a
+    hash-router site and is kept. Any other fragment is an anchor and goes
+    (v4.114: dropping every fragment turned each NCSC.ch security hub post
+    into the bare host, which 91 entries cite, so the hub's new advisories
+    read as cited and the hub as quiet whenever it posted)."""
     u = re.sub(r"^https?://(www\.)?", "", str(url or "").strip(), flags=re.I)
-    return u.split("#", 1)[0].rstrip("/").lower()
+    base, _, frag = u.partition("#")
+    base = base.rstrip("/")
+    if frag.startswith(("/", "!/")):
+        base += "#" + frag.lstrip("!").rstrip("/")
+    return base.lower()
+
+
+def _is_page(key: str) -> bool:
+    """A normalised URL that names a page, not a bare host: a host-only key
+    never marks an item cited or triaged (v4.114)."""
+    return "/" in key or "#" in key
 
 
 URL_KEY_LEN = 8
@@ -281,7 +297,9 @@ def cited_urls() -> dict:
     for e in cm.collect_entries():
         for s in e.get("sources") or []:
             if isinstance(s, dict) and s.get("url"):
-                out.setdefault(_norm_url(s["url"]), e["id"])
+                key = _norm_url(s["url"])
+                if _is_page(key):
+                    out.setdefault(key, e["id"])
     return out
 
 
@@ -489,7 +507,7 @@ def triaged_links(run_id: str, now: datetime, hours: int = TRIAGE_MEMORY_HOURS,
                 # a low-yield press feed its security headlines and three others
                 shown = shown_count(rec.get("probe") or {})
                 for i in items[:shown]:
-                    if i.get("link"):
+                    if i.get("link") and _is_page(_norm_url(i["link"])):
                         out[_norm_url(i["link"])] = d.name
     return out
 
@@ -991,13 +1009,15 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     watch: dict = {}
     watcher = euvd_job = None
     euvd: dict = {}
-    press_job = None
+    press_job = watch_job = None
     press: dict = {}
+    threats: dict = {}
     if probe:
         # v4.46: the window's critical EUVD records, read once for S1.
-        eex = ThreadPoolExecutor(max_workers=2)
+        eex = ThreadPoolExecutor(max_workers=3)
         euvd_job = eex.submit(euvd_window, now, window_hours)
         press_job = eex.submit(press_sweep, run_id, now, window_hours)
+        watch_job = eex.submit(threat_watch, run_id, now, window_hours)
         eex.shutdown(wait=False)
     if probe and revisions:
         # v4.40: the cited advisories are re-read alongside the feed probes.
@@ -1058,6 +1078,15 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             press = press_job.result() or {}
         except Exception as exc:  # noqa: BLE001 (the sweep never fails on the press)
             press = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+    if watch_job is not None:
+        try:
+            threats = watch_job.result() or {}
+        except Exception as exc:  # noqa: BLE001 (the sweep never fails on the watch)
+            threats = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+    if threats.get("items") and press.get("items"):
+        # a headline the home-country sweep already lists is one line
+        both = {str(i.get("title") or "").lower() for i in press["items"]}
+        threats["items"] = [i for i in threats["items"] if i["title"].lower() not in both]
     if watcher is not None:
         try:
             watch = watcher.result()
@@ -1105,7 +1134,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     # (v4.72: the press sweep's headlines too, where a follow-up on a covered
     # incident otherwise reads like a new one)
     press_items = (press or {}).get("items") or [] if isinstance(press, dict) else []
-    matcher = (coverage_lookup.title_matcher(run_id) if probes or press_items
+    matcher = (coverage_lookup.title_matcher(run_id) if probes or press_items or threats.get("items")
                else (lambda title, link="": []))
     for pr in probes.values():
         for item in (pr or {}).get("items") or []:
@@ -1114,7 +1143,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             hits = matcher(item.get("title") or "", item.get("link") or "")
             if hits:
                 item["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
-    for item in press_items:
+    for item in press_items + list(threats.get("items") or []):
         hits = matcher(item.get("title") or "", item.get("url") or "")
         if hits:
             item["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
@@ -1136,6 +1165,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             extra = render_press(press)
         if d == "S4" and watch and not watch.get("error") and watch.get("victim_pages"):
             extra = (extra + "\n" if extra else "") + revision_watch.render(watch, victim=True)
+        if d == "S3" and threats and not threats.get("error"):
+            extra = render_threat_watch(threats)
         if d == "S2" and press and not press.get("error"):
             extra = ("## Home-country press sweep\nThe planner's incident-headline sweep of the home "
                      "country's press is in `slice.S4.md` § Home-country press sweep: read it for "
@@ -1159,6 +1190,10 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
            "press": ({"error": press["error"]} if press.get("error") else
                      {"items": len(press.get("items") or []), "hidden_seen": press.get("hidden_seen", 0),
                       "older": press.get("older", 0), "errors": press.get("errors") or {}} if press else None),
+           "threat_watch": ({"error": threats["error"], "names": threats.get("names")} if threats.get("error") else
+                            {"names": threats.get("names"), "items": len(threats.get("items") or []),
+                             "hidden_seen": threats.get("hidden_seen", 0), "older": threats.get("older", 0),
+                             "off_topic": threats.get("off_topic", 0)} if threats else None),
            "revisions": ({"error": watch["error"]} if watch.get("error") else
                          {"pages": watch.get("pages", 0), "changed": len(watch.get("changed") or []),
                           "seeded": len(watch.get("seeded") or []),
@@ -1326,6 +1361,150 @@ def render_press(doc: dict) -> str:
         lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('lang')} | "
                      f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else "")
                      + fs.redated_note(it)
+                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
+    if doc.get("errors"):
+        lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
+    return "\n".join(lines) + "\n"
+
+
+# v4.114: the window's active threats in the English press. The home-country
+# sweep is local and the probes read publishers, so a development on a covered
+# campaign that broke in US newspapers reached no fire: on 2026-12-06 US
+# officials told the New York Times that China-linked operators likely used
+# ARTEX against CIA, FBI and USDA systems, and the only trace was two foreign
+# headlines that did not name the tool. One English query on the names the
+# window's threat, incident and research entries carry most finds it.
+THREAT_WATCH_NAMES = 10
+THREAT_WATCH_FETCH = 60
+THREAT_WATCH_MAX_ITEMS = 20
+THREAT_WATCH_PER_NAME = 8  # one busy name never fills the list (ARTEX held 18 of 20 on 2026-12-07)
+_THREAT_WATCH_TYPES = ("actor", "campaign", "malware", "tool")
+
+
+def _coined(name: str) -> bool:
+    """A name no ordinary headline carries: a digit, or a capital after the
+    first letter (ARTEX, CyberAv3ngers, GT13, DarkSword). An ordinary word
+    (Coruna, Cairn) counts only beside a security word in the title."""
+    return any(ch.isdigit() for ch in name) or any(ch.isupper() for ch in name[1:])
+
+
+def threat_watch_names(run_id: str, *, coverage: dict | None = None, registry: dict | None = None,
+                       limit: int = THREAT_WATCH_NAMES) -> list[str]:
+    """The actor, campaign, malware and tool names the window's threat,
+    incident and research entries carry most, a key on a high or critical
+    entry weighing two more, ties to the latest activity. Short names only
+    (two words at most): a descriptive campaign title matches no headline."""
+    if coverage is None:
+        try:
+            coverage = coverage_lookup.load_coverage(run_id)
+        except (SystemExit, ValueError, OSError):
+            return []
+    registry = cm.load_registry() if registry is None else registry
+    weight: dict = {}
+    last: dict = {}
+    for rec in coverage.get("records") or []:
+        if rec.get("kind") not in ("threat", "incident", "research"):
+            continue
+        at = str(rec.get("updated_at") or rec.get("discovered_at") or "")
+        bonus = 2 if rec.get("priority") in ("high", "critical") else 0
+        for key in rec.get("entities") or []:
+            if str(key).split(":", 1)[0] not in _THREAT_WATCH_TYPES:
+                continue
+            weight[key] = weight.get(key, 0) + 1 + bonus
+            last[key] = max(last.get(key, ""), at)
+    names: list[str] = []
+    for key in sorted(weight, key=lambda k: (weight[k], last[k]), reverse=True):
+        name = " ".join(str((registry.get(key) or {}).get("name") or "").split())
+        if not name or len(name.split()) > 2 or len(name) > 24 or re.search(r"[()\[\]:,]", name):
+            continue
+        if name.lower() not in {n.lower() for n in names}:
+            names.append(name)
+        if len(names) >= limit:
+            break
+    return names
+
+
+def threat_watch(run_id: str, now: datetime, window_hours: int, *, names: list[str] | None = None,
+                 search=None, resolve=None, skip_titles: set | None = None) -> dict:
+    """English headlines of the window naming the window's active threats
+    (threat_watch_names), from Google News' US edition: one OR query, the
+    window only, articles an earlier fire's agents saw left out (news-search's
+    48 h memory), a line only where its title names a watched name (an
+    ordinary-word name beside a security word). {} when nothing is watched."""
+    names = threat_watch_names(run_id) if names is None else names
+    if not names:
+        return {}
+    import fetch_source as fs
+    search = search or fs.news_search
+    resolve = resolve or fs.resolve_items
+    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
+    audit = str(run_id).endswith("-audit")
+    memory = {"memory_hours": int(window_hours) + 1} if audit else {}
+    query = " OR ".join(f'"{n}"' for n in names)
+    try:
+        out = search(query, langs="en", days=days, count=THREAT_WATCH_FETCH, country="US", run_id=run_id,
+                     **memory)
+    except Exception as exc:  # noqa: BLE001 (the watch never fails the plan)
+        return {"names": names, "error": f"{type(exc).__name__}: {exc}"[:200]}
+    since = now - timedelta(hours=window_hours + 1)
+    pats = [(n, re.compile(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", re.I)) for n in names]
+    skip = {t.lower() for t in (skip_titles or set())}
+    items, seen, old, off = [], set(), 0, 0
+    for it in out.get("items") or []:
+        try:
+            when = parsedate_to_datetime(str(it.get("published") or ""))
+        except (TypeError, ValueError):
+            when = None
+        if when is not None and when.tzinfo and when < since:
+            old += 1
+            continue
+        title = " ".join(str(it.get("title") or "").split())
+        title = title if len(title) <= 220 else title[:217].rstrip() + "..."
+        hit = [n for n, rx in pats if rx.search(title)]
+        if not hit or not (any(_coined(n) for n in hit) or _SECURITY_TITLE_RE.search(title)):
+            off += 1
+            continue
+        if title.lower() in seen or title.lower() in skip:
+            continue
+        seen.add(title.lower())
+        items.append({**it, "title": title, "_when": when, "watched": hit})
+    items.sort(key=lambda i: i["_when"] or now, reverse=True)
+    per: dict = {}
+    capped = []
+    for it in items:
+        lead = it["watched"][0].lower()
+        per[lead] = per.get(lead, 0) + 1
+        if per[lead] <= THREAT_WATCH_PER_NAME:
+            capped.append(it)
+    items = capped[:THREAT_WATCH_MAX_ITEMS]
+    if items:
+        try:
+            resolve(items, 60.0)
+        except Exception:  # noqa: BLE001
+            pass
+    return {"names": names, "days": days, "items": items, "hidden_seen": int(out.get("hidden_seen") or 0),
+            "older": old, "off_topic": off, "errors": out.get("errors") or {}}
+
+
+def render_threat_watch(doc: dict) -> str:
+    import fetch_source as fs
+    lines = ["## Active-threat press watch (run by the planner: Google News US edition, en, the window only)",
+             "English headlines naming the actors, campaigns, malware and tools the window's threat, incident "
+             f"and research entries carry most (searched: {', '.join(doc.get('names') or [])}). Each is a "
+             "candidate development on a covered story: drill a line only for what its entry lacks (a new "
+             "victim or victim class, a new vector, CVE or capability, an authority statement or attribution), "
+             "claim it first and pivot to the primary (the authority, the lab, the victim). A line that names a "
+             "government or critical-infrastructure victim gets a ledger note with its disposition."]
+    if doc.get("hidden_seen"):
+        lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
+    if not doc.get("items"):
+        lines.append("No in-window headline" + (" (the search failed: run it yourself)" if doc.get("errors") else "")
+                     + ".")
+    for it in doc.get("items") or []:
+        when = it["_when"].astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ") if it.get("_when") else "?"
+        host = re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0])
+        lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('title')}"
+                     + (f" → {it['url']}" if it.get("url") else "") + fs.redated_note(it)
                      + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
     if doc.get("errors"):
         lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))

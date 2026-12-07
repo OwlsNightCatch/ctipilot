@@ -83,7 +83,13 @@ def _norm_url(u: str) -> str:
     u = u.strip().rstrip(".,;:")
     u = re.sub(r"^https?://(www\.)?", "", u, flags=re.I)
     host, _, path = u.partition("/")
-    path = path.split("#", 1)[0].split("?", 1)[0].rstrip("/")
+    path, _, frag = path.partition("#")
+    path = path.split("?", 1)[0].rstrip("/")
+    # a route fragment is the page on a hash-router site (v4.114: two agents
+    # claiming different NCSC.ch hub posts shared the URL "host/" and the
+    # second was refused)
+    if frag.startswith(("/", "!/")):
+        path += "#" + frag.lstrip("!").rstrip("/")
     return f"{host.lower()}/{path}"
 
 

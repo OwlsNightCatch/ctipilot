@@ -101,6 +101,10 @@ def test_url_normalisation():
     cl.check_url(idx, "https://acme.example/advisories/AS-1", printed)
     again = "\n".join(cl.check_url(idx, "https://acme.example/advisories/AS-1", printed))
     assert "summary:" not in again and "2026-11-28/acme-gateway-rce" in again, again
+    # v4.114: a hash-router page keeps its route, an anchor still goes
+    hub = cl._norm_url("https://security-hub.ncsc.admin.ch/#/posts/13298")
+    assert hub != cl._norm_url("https://security-hub.ncsc.admin.ch/#/posts/12551"), hub
+    assert hub == cl._norm_url("http://security-hub.ncsc.admin.ch/#/posts/13298/")
 
 
 def test_alias_and_tombstone_resolve_to_the_canonical_key():

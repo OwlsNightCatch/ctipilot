@@ -78,10 +78,16 @@ def _norm(text: str) -> str:
 
 
 def _norm_url(url: str) -> str:
+    """As plan_sweep._norm_url: a route fragment (`#/posts/13298`) is the page
+    on a hash-router site and stays, any other fragment goes (v4.114: every
+    NCSC.ch security hub post matched every entry citing any hub post)."""
     u = str(url or "").strip()
     u = re.sub(r"^https?://(www\.)?", "", u, flags=re.I)
-    u = u.split("#", 1)[0]
-    return u.rstrip("/").lower()
+    base, _, frag = u.partition("#")
+    base = base.rstrip("/")
+    if frag.startswith(("/", "!/")):
+        base += "#" + frag.lstrip("!").rstrip("/")
+    return base.lower()
 
 
 def load_coverage(run_id: str) -> dict:

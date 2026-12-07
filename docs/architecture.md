@@ -525,7 +525,18 @@ every edit is recorded in the run record's `sources_changed[]`.
   `slice.S4.md` with it, `slice.S2.md` pointing there. Since v4.98 a
   query over more than a day that comes back at Google's cap of a hundred
   is asked term by term as well, because the cap keeps the most relevant
-  articles of the whole span, not the newest. A general-press
+  articles of the whole span, not the newest. Since v4.114 the planner
+  also closes `slice.S3.md` with an active-threat press watch: one English
+  OR query on Google News' US edition for the ten actor, campaign, malware
+  and tool names the window's threat, incident and research entries carry
+  most (a key on a high or critical entry weighing more), the window only,
+  a line only where its title names a watched name (an ordinary word such
+  as Coruna only beside a security word), at most eight lines a name and
+  twenty in all. The same release keeps a route fragment (`#/posts/13298`)
+  in the planner's, the coverage lookup's and the claim tool's URL keys:
+  dropping every fragment had made each NCSC.ch security hub post the bare
+  host, which 91 entries cite, so the hub's new advisories read as cited.
+  A general-press
   feed with 15 or more unseen headlines and no security word is quiet, and
   one with few shows its security headlines and three others. Since
   2026-12-06 that trim also applies to a `general-news` press feed under

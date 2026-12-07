@@ -4,6 +4,29 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.114 — 2026-12-07 (NCSC.ch hub posts keep their identity, an English watch on the window's active threats)
+
+### Why
+
+An independent gap check of 2026-12-04 to 12-07 found two misses, both from the platform rather than an agent's judgement.
+
+1. The planner, the coverage lookup and the claim tool reduced every URL to its part before `#`. NCSC.ch's security hub addresses each post as `security-hub.ncsc.admin.ch/#/posts/<id>`, so every post became the bare host, which 91 entries cite (86 distinct posts). On 2026-12-05 the hub's three new advisories (the Linux netfilter conntrack bypass CVE-2026-139281, TeamCity and HPE Networking Central) were all marked as cited by a May Ivanti entry, the hub read "quiet", and S1 never opened them. Two were covered elsewhere and the third had been dropped with a reason on 12-04, so no entry was lost this time, but the home CERT's feed was blind for any post. The claim tool had the same flaw: a second agent claiming a different hub post was refused as holding the same URL.
+2. On 2026-12-06 US officials told the New York Times that China-linked operators likely used ARTEX against CIA, FBI and USDA systems, a development on a campaign nine in-window entries carry. No fire saw it: the press sweep is the home country's, the probes read publishers, and the only trace was two foreign headlines that did not name the tool. One English query on ARTEX returns that story and three other developments of the same weekend (the ArtexPot research on ARTEX's own flaws, the FBI alert, an Atos report on a Latin American campaign).
+
+The check also found that TeamViewer, whose clients public bodies run and intruders abuse, had no source record when TV-2026-1017 (CVE-2026-125690, CVSS 10.0) appeared on 2026-12-07.
+
+### What changed
+
+- `tools/plan_sweep.py`, `tools/coverage_lookup.py`, `tools/claim.py`: a route fragment (`#/...`, `#!/...`) stays part of a URL's key and any other fragment still goes. The planner never lets a host-only key mark an item cited or triaged. Tests in all three suites fail on the old code.
+- `tools/plan_sweep.py` runs an active-threat press watch alongside the press sweep and closes `slice.S3.md` with it: one English OR query on Google News' US edition for the ten actor, campaign, malware and tool names the window's threat, incident and research entries carry most (a key on a high or critical entry weighs more, names of three words or more are left out), the window only, a line only where its title names a watched name (an ordinary word such as Coruna only beside a security word), at most eight lines a name and twenty in all, covered marks as on the press sweep, and a line the home-country sweep already lists left out. `probe.json` records the names and counts.
+- `prompts/research-missions.md` S3 asks what that press reported and whether a line adds a victim, vector, capability, authority statement or attribution the entry lacks.
+- `sources/sources.json`: `teamviewer-security-bulletins` as a candidate, probed through its listing (`sitemap <listing> 20 --prefix <bulletin prefix>`), so its first read is a baseline.
+- CLAUDE.md and `docs/architecture.md` describe both.
+
+### What stays
+
+The home-country press sweep, the probes, the covered marks and the claim rules are unchanged apart from the URL key. A line in the watch is a lead, never a verdict, and an update still needs its primary and must clear the gate. An NCSC.ch hub repost of a vendor advisory is not by itself a reason to reopen a drop.
+
 ## 4.113 — 2026-12-07 (a post-fix pass sweeps the classes the previous pass found)
 
 ### Why
