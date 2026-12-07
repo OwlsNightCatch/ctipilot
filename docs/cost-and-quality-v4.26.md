@@ -1,5 +1,7 @@
 # Cost and quality changes in v4.26
 
+> **Historical.** This note records the v4.26 changes and their 2026-12-02 baseline. The current measurement, with the per-fire trend and the per-agent split through v4.103, is [docs/measurements/2026-12-06-cost-review.md](measurements/2026-12-06-cost-review.md), and the Operations page's Cost section carries every measured fire.
+
 Prompt version 4.26 (2026-12-02) answers the operator's cost review of the 2026-11-29 quality audit and the intel fires of 2026-11-28 to 12-02. The goal is the same or better quality for fewer tokens. This note lists each change, the numbers it targets and how the next audit shows whether it worked. The normative text lives in `prompts/cti-run.md`, `prompts/quality-audit.md`, the two agent definitions and `prompts/CHANGELOG.md` (entry 4.26).
 
 ## The baseline

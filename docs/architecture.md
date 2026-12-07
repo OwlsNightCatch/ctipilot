@@ -744,6 +744,7 @@ System reference for operators, contributors, and curious readers. With one exce
 - [`docs/private-deployment.md`](private-deployment.md) — org-internal hosting: private repo + scheduled pull/build/serve.
 - [`docs/analytics.md`](analytics.md) — public-facing privacy disclosure (what we measure, what we don't).
 - [`docs/cost-and-quality-v4.26.md`](cost-and-quality-v4.26.md) — the v4.26 cost review: each change, the 2026-11-29 audit numbers it targets, where the next audit's numbers show whether it worked, and the revision pre-pass measurement ([`docs/measurements/revision_prepass.py`](measurements/revision_prepass.py)).
+- [`docs/measurements/`](measurements/): dated measurement notes. The current cost review is [`2026-12-06-cost-review.md`](measurements/2026-12-06-cost-review.md) (per-fire trend, before and after, per-agent split), which the v4.26 note above now points to as historical.
 
 ### `.github/workflows/` — CI
 
