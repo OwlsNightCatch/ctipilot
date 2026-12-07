@@ -30,8 +30,9 @@ Two jobs that used to cost the main agent and the research agents many turns:
      undated    feed read but its items carry no parseable date → slice
      failed     feed unreadable on both transports → rotation candidate
                 (the agent's fetch ladder may still read the page)
-     stale-feed newest item older than 60 days while the source is active
-                → rotation candidate (the feed may have moved)
+     stale-feed newest item older than the record's `max_staleness_days`
+                (default 60) while the source is active → rotation candidate
+                (the feed may have moved)
    Records without a feed are rotation candidates. Essential records are in
    their slice every fire whatever the probe says (the probe result rides
    along so the agent starts from it).
@@ -661,7 +662,11 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
     if short:
         return {"state": "partial", "items": fresh, "reaches_back_to": short,
                 "note": f"every item the feed holds is cited or triaged, but it reaches back only to {short}"}
-    if (now - newest).days > STALE_FEED_DAYS and not fresh:
+    # the record's own limit, as source_health.py reads it: a publisher of a
+    # post a month or a few a year (dfirreport 120 d, exodus-intelligence
+    # 260 d) is quiet, not stale, and its row filled the run record's
+    # `probe.failed` every fire (2026-12-07)
+    if (now - newest).days > int(s.get("max_staleness_days") or STALE_FEED_DAYS) and not fresh:
         return {"state": "stale-feed", "newest": newest.strftime("%Y-%m-%d")}
     note = (f"{len(fresh)} in-window item(s), all already cited or triaged by an earlier fire" if fresh
             else f"newest item {newest.strftime('%Y-%m-%d')}")

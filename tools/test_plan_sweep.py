@@ -190,6 +190,10 @@ def test_a_listing_recipe_names_the_command_the_probe_ran():
 def test_stale_feed():
     r = ps.assess({}, 24, NOW, {}, _feed(("Ancient", "https://x.example/z", "2026-08-01T00:00:00Z")))
     assert r["state"] == "stale-feed" and r["newest"] == "2026-08-01", r
+    # a low-cadence publisher's own limit holds: quiet, not stale
+    r = ps.assess({"max_staleness_days": 260}, 24, NOW, {},
+                  _feed(("Ancient", "https://x.example/z", "2026-08-01T00:00:00Z")))
+    assert r["state"] == "quiet", r
 
 
 def test_lookback_widens_the_window():
