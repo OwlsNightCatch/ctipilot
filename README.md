@@ -113,7 +113,7 @@ The site deploys automatically on every push to `main` that touches the content 
 │   ├── fetch_source.py        # Bridge fetcher: extract, structured recipes, PDF text, reader
 │   ├── source_candidates.py   # Cited-but-untracked publisher surfacing
 │   ├── source_health.py       # Recipe-level source accessibility and content probe
-│   └── test_*.py              # Offline suites for most tools (attack_data, compose_prompts and merge_state carry --selftest)
+│   └── test_*.py              # Offline suites, run by the gate on every fire (test_merge_state.py runs the merge_state and compose_prompts self-tests)
 ├── site/                      # GitHub Pages reader (static-site generator, stdlib-only)
 │   ├── build.py               # SSG entrypoint: the live brief at /, day pages, entry pages, feeds, ops
 │   ├── content_model.py       # THE shared parser/validator for entries, registry, runs
