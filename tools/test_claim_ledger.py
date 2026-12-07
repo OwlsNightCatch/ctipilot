@@ -14,6 +14,7 @@ the fire left alone stays out.
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 import os
 import re
@@ -187,10 +188,19 @@ def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the
         path.write_text(BASE.replace("tags: [vulnerability]\n---", RECORD + "tags: [vulnerability]\n---", 1)
                         + OWN_SECTION, encoding="utf-8")
         work = root / "work" / RUN
-        work.mkdir(parents=True)
+        (work / "quote-bodies").mkdir(parents=True)
+        key = hashlib.sha1(b"https://example.org/statement").hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+            "The vendor counted forty affected customers in its statement. " * 10, encoding="utf-8")
         line = cl.truth_ledger(RUN, "TA", ["entries/2026-05-10/example-flaw.md"], work, root=root)
-        assert "1 entries" in line and "truth-TA.ledger.yaml" in line, line
+        assert "1 entries" in line and "truth-TA.ledger.yaml" in line and "1/" in line, line
         text = (work / "truth-TA.ledger.yaml").read_text(encoding="utf-8")
+        # v4.104: each cited page once, with its cached body and read mode, and no
+        # per-claim passages (they more than doubled a ledger)
+        pages = text[text.index("\npages:"):]
+        assert '"https://example.org/statement": {fetch: cache, body: work/' in pages, pages
+        assert '"https://example.org/kev": {fetch: fresh, body: null' in pages, pages
+        assert "    passages:" not in text and "    fetch: cache" in text, text[:800]
         surfaces = set(re.findall(r'^    surface: "(.*)"$', text, re.M))
         # the main analysis, both sections and both record summaries, whatever fire wrote them
         assert {"title", "body", f"section {EARLIER}", f"section {OWN}",

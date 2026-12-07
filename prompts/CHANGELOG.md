@@ -4,6 +4,21 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.104 — 2026-12-07 (the audit's truth ledgers walk each cited page once)
+
+### Why
+
+The five truth passes of the 2026-12-06 audit (43 entries, about 1,430 claims, about 23 USD of the audit's 107) each ran to about 300K tokens of context and compacted. Their ledgers named each claim's URLs and nothing else, so a pass read its entries whole, then each cited page whole or through ad hoc `cat`, `sed` and `cached` calls (TB: 41 `fetch_source` reads, 23 `cached` reads, 9 `cat` and 18 `sed` calls), and after its compaction read its two largest entries whole a second time. The intel verifier's scope files have carried a `pages:` block since v4.53 that walks each page once with its cached body's path and its read mode.
+
+### What changed
+
+- `tools/claim_ledger.py --truth`: the ledger goes through the same scope machinery as an intel verifier pass. Each claim carries its read mode (`fetch: cache` on a body the audit's cited-page pre-pass cached, `fetch: fresh` on an uncached page or a living advisory), an absence claim carries its mention lines (v4.90), and a closing `pages:` block lists each cited page once with its cached body and the claims that rest on it. The summary line counts the cached pages. The per-claim passages stay out: on two window entries they took a ledger from 76K to 146K characters, and a truth pass greps each page once for all its claims instead. Test in `test_claim_ledger.py`.
+- `.claude/agents/cti-verification.md` (audit fires) and `prompts/quality-audit.md` Phase 1: the truth pass walks its batch page by page from that block, reads a `fetch: fresh` page again with `--fresh`, and reads a page whole only where the grep leaves a claim open.
+
+### What stays
+
+The audit mandate, the whole-entry scope of a truth pass (every claim of every listed entry), the batch bounds of § Session budget, and the verdict and coverage files. A cached body is the text the composer read, and a living advisory is still read fresh.
+
 ## 4.103 — 2026-12-07 (Red Hat's critical CVEs as a compact probe)
 
 ### Why

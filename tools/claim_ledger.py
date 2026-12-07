@@ -229,10 +229,25 @@ def truth_ledger(run_id: str, batch: str, paths: list[str], work: Path, root: Pa
     by_kind: dict[str, int] = {}
     for c in claims:
         by_kind[c["kind"]] = by_kind.get(c["kind"], 0) + 1
+    # The intel verifier's scope machinery (v4.104): each claim's read mode on
+    # the bodies the audit's cited-page pre-pass cached, the mention lines of
+    # an absence claim, and a `pages:` block that walks each page once with
+    # its cached body's path. The 2026-12-06 truth passes had URLs only, read
+    # entries and pages whole, and every one of the five ran to about 300K
+    # tokens of context and compacted. The per-claim passages stay out: they
+    # more than doubled a ledger (69K of 146K characters for two entries),
+    # and a truth pass greps each page once for all its claims.
+    claims, info = build_scope(claims, run_id=run_id, iteration=1, role="first", work=work, root=root)
+    for c in claims:
+        c.pop("passages", None)
     header = {"run_id": run_id, "batch": batch, "entries": len(paths), "claims": len(claims),
-              "by_kind": json.dumps(by_kind, sort_keys=True)}
-    (work / f"truth-{batch}.ledger.yaml").write_text(_dump(claims, header, by_entry=True), encoding="utf-8")
-    return f"truth ledger {batch}: {len(paths)} entries, {len(claims)} claims -> work/{run_id}/truth-{batch}.ledger.yaml"
+              "by_kind": json.dumps(by_kind, sort_keys=True),
+              "cached_pages": f"{info['cached_pages']}/{info['cited_pages']}"}
+    (work / f"truth-{batch}.ledger.yaml").write_text(
+        _dump(claims, header, bodies=info["bodies"], reread=info["reread"], by_entry=True), encoding="utf-8")
+    return (f"truth ledger {batch}: {len(paths)} entries, {len(claims)} claims, "
+            f"{info['cached_pages']}/{info['cited_pages']} cited pages cached "
+            f"-> work/{run_id}/truth-{batch}.ledger.yaml")
 
 
 def truth_coverage(work: Path, batch: str) -> tuple[int, str]:
