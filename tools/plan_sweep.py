@@ -1001,6 +1001,32 @@ def slice_record(s: dict, lookback: int) -> dict:
     return rec
 
 
+CATCH_UP_HOURS = 26   # a window over a day plus PD-7's two hours: the gap was longer than a day
+
+
+def take_rotation(ranked: list, size: int, recent: set, catch_up_window: float = 0) -> tuple:
+    """(taken, excluded_recent) from a domain's rotation candidates, oldest
+    sweep first. The candidates are the records the probe could not read
+    (no probe, failed, stale, an undated sitemap's first read), and each is
+    read over its own lookback, so one left out waits for a later fire
+    without losing what it published. S3 passes its window: when the gap was
+    longer than a day (a window over CATCH_UP_HOURS) every one is taken
+    (v4.119). A research post of the gap otherwise waited for rotation, and
+    the hand sweep of ten research blogs' listing pages that v3.21 added for
+    it after a 62 h outage is the probe's work since every one has a feed."""
+    if catch_up_window > CATCH_UP_HOURS:
+        return list(ranked), []
+    taken, excluded = [], []
+    for sid in ranked:
+        if len(taken) >= size:
+            break
+        if sid in recent and len(ranked) - len(excluded) > size:
+            excluded.append(sid)
+            continue
+        taken.append(sid)
+    return taken, excluded
+
+
 def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int,
           probe: bool, exclude_recent: bool, revisions: bool = True) -> dict:
     srcs = (json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
@@ -1123,15 +1149,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     for d in DOMAINS:
         ranked = sorted(rot_candidates[d], key=lambda s: (
             (rotation.get(s["id"]) or {}).get("rotation_key") or "0000-00-00", s["id"]))
-        taken = []
-        for s in ranked:
-            if len(taken) >= size:
-                break
-            if s["id"] in recent and len(ranked) - len(plan[d]["excluded_recent"]) > size:
-                plan[d]["excluded_recent"].append(s["id"])
-                continue
-            taken.append(s["id"])
-        plan[d]["rotation"] = taken
+        plan[d]["rotation"], plan[d]["excluded_recent"] = take_rotation(
+            [s["id"] for s in ranked], size, recent, window_hours if d == "S3" else 0)
 
     euvd_memory = euvd_triaged(run_id, now) if euvd and not euvd.get("error") else {}
     seen_cves = _seen_cves() if euvd and not euvd.get("error") else {}
@@ -1722,7 +1741,10 @@ def print_plan(doc: dict) -> None:
         print(f"  {d}: slice {len(p['essential']) + len(p['new']) + len(p['rotation'])} = "
               f"{len(p['essential'])} essential + {len(p['new'])} probe-new ({items} unseen items"
               + (f", {resaved} more in site-wide re-saves" if resaved else "") + ") + "
-              f"{len(p['rotation'])} rotation · {len(p['quiet'])} quiet (probe-swept)"
+              f"{len(p['rotation'])} rotation"
+              + (" (catch-up: every record the probe could not read)"
+                 if d == "S3" and doc.get("window_hours", 0) > CATCH_UP_HOURS and p["rotation"] else "")
+              + f" · {len(p['quiet'])} quiet (probe-swept)"
               + (f" · {len(p['excluded_recent'])} skipped as attempted by the last two fires"
                  if p["excluded_recent"] else ""))
     rv = doc.get("revisions")

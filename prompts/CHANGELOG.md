@@ -4,6 +4,21 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.119 — 2026-12-08 (a gap longer than a day needs no hand sweep of research blogs)
+
+### Why
+
+v3.21 told S3 to sweep the listing pages of its slice's blogs and of ten named research publishers (Microsoft TI, GTIG and Mandiant, Talos, Unit 42, Check Point, ESET, Kaspersky, SentinelOne, Proofpoint, Trend Micro) for the gap dates whenever the gap exceeded 24 hours, after a 62 hour outage in July missed two research-blog posts. That was before the planner probed feeds. Today every one of the ten has a feed or sitemap probe (quiet on 2026-12-07 except ESET's first sitemap read), the probe reads each feed over its record's whole lookback, which spans the gap, and a feed that stops inside the lookback goes to the agent with where it stops. The records the probe cannot read are exactly the rotation candidates, each read over its own lookback. So the hand sweep re-read pages the probe had already read, about a dozen listing reads on every catch-up fire, and the only thing a gap could still cost was latency: a rotation candidate beyond the cut of ten waited for a later fire. The intel routine was paused on 2026-12-07 at 22:22Z, so the next fire runs a catch-up window. A scratch plan over a 50 hour window on 2026-12-08 gave S3 47 records (39 probe-new, 8 rotation) with every named publisher probed.
+
+### What changed
+
+- `tools/plan_sweep.py`: `take_rotation()` holds the rotation cut, and in a window over 26 hours (a gap longer than a day) S3 takes every rotation candidate, so none waits. The printed plan says so on S3's line. Test: `test_a_catch_up_window_hands_s3_every_record_the_probe_could_not_read`.
+- `prompts/cti-run.md` Phase 0 step 7: the outage backfill duty is replaced by the sentence saying why a gap needs no hand sweep, and step 6 of the spawn brief no longer lists it among the domain extras (five of the last six S3 briefs spent a line saying it did not apply).
+
+### What stays
+
+PD-7's window formula, the catch-up and major-gap classes and their run-record lines, the 168 hour lookback cap and the rotation cut of every other domain and of S3 in a window of a day are unchanged.
+
 ## 4.118 — 2026-12-07 (a shared name is a lead for the verifier, not a finding)
 
 ### Why

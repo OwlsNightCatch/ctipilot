@@ -944,6 +944,17 @@ def test_a_hash_route_page_is_its_own_page():
     r = ps.assess({}, 24, NOW, {ps._norm_url(new): "2026-12-02/linux-netfilter"}, feed)
     assert r["state"] == "quiet", r
 
+def test_a_catch_up_window_hands_s3_every_record_the_probe_could_not_read():
+    ranked = [f"r{i}" for i in range(14)]
+    taken, excluded = ps.take_rotation(ranked, 10, {"r1"}, 26)
+    assert taken == ["r0"] + [f"r{i}" for i in range(2, 11)] and excluded == ["r1"], (taken, excluded)
+    # a gap of more than a day (window over 26 h): none waits for a later fire
+    taken, excluded = ps.take_rotation(ranked, 10, {"r1"}, 50)
+    assert taken == ranked and excluded == [], (taken, excluded)
+    # the other domains pass no window and keep the cut
+    assert len(ps.take_rotation(ranked, 10, set(), 0)[0]) == 10
+
+
 def test_threat_watch_names_and_lines():
     # v4.114: the names the window's threat entries carry most, one English
     # query, a line only where the title names a watched name
