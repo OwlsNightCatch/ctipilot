@@ -163,6 +163,34 @@ def test_the_state_brief_lists_the_last_intel_fires_drop_subjects():
     assert "  - Nokia Threat Intelligence Report 2026 (S3)" in text, text
 
 
+def test_sweep_gaps_names_the_tail_and_a_stretch_no_fire_swept():
+    from datetime import datetime, timezone
+    since = datetime(2026, 12, 6, 14, 6, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 13, 14, 5, tzinfo=timezone.utc)
+    runs = [{"run_id": f"2026-12-{d:02d}T0355Z-intel", "kind": "intel",
+             "started": f"2026-12-{d:02d}T03:55:00Z", "window_hours": 26} for d in (6, 7, 10, 11, 12, 13)]
+    runs.append({"run_id": "2026-12-08T0355Z-intel", "kind": "intel", "started": "2026-12-08T03:55:00Z",
+                 "window_hours": 26, "stood_down": "duplicate-run"})
+    runs.append({"run_id": "2026-12-06T1406Z-audit", "kind": "audit", "started": "2026-12-06T14:06:00Z",
+                 "window_hours": 170})
+    doc = rs.sweep_gaps(since, now, runs)
+    # the 12-06 fire's window ends before the audit window starts and is not listed
+    assert doc["fires"] == ["2026-12-07T0355Z-intel", "2026-12-10T0355Z-intel", "2026-12-11T0355Z-intel",
+                            "2026-12-12T0355Z-intel", "2026-12-13T0355Z-intel"], doc["fires"]
+    # 12-07 03:55 to the 12-10 fire's window start (12-09 01:55): the stood-down fire swept nothing
+    # the 12-07 fire's window (from 12-06 01:55) reaches back past the audit start
+    assert doc["unswept"] == [
+        {"from": "2026-12-07T03:55Z", "to": "2026-12-09T01:55Z", "hours": 46.0, "tail": False, "long": True},
+        {"from": "2026-12-13T03:55Z", "to": "2026-12-13T14:05Z", "hours": 10.2, "tail": True, "long": False},
+    ], doc["unswept"]
+    text = rs.render_sweep_gaps(doc)
+    assert "46 h, no intel fire swept it) LONG" in text and "next fire's window covers it" in text, text
+    assert "—" not in text and ";" not in text
+    covered = rs.sweep_gaps(since, now, [{"run_id": "x", "kind": "intel", "started": "2026-12-13T14:00:00Z",
+                                          "window_hours": 200}])
+    assert covered["unswept"][0]["hours"] == 0.1 and covered["unswept"][0]["tail"], covered
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

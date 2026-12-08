@@ -628,6 +628,71 @@ def render_unconfirmed(rows: list, since: str, totals: dict | None = None) -> st
     return "\n".join(lines) + "\n"
 
 
+LONG_UNSWEPT_HOURS = 30   # PD-7's catch-up class starts here: more than a missed hour or two
+
+
+def _utc(raw) -> datetime | None:
+    raw = str(raw or "").strip()
+    for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%MZ", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(raw, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+def sweep_gaps(since: datetime, now: datetime, runs: list | None = None) -> dict:
+    """What of [since, now] the intel fires swept (v4.120). Each intel fire
+    that did not stand down swept [started - window_hours, started]. The rest
+    is unswept: the tail after the last fire, which the next fire's window
+    covers, and any stretch with no fire at all (the schedule paused, a fire
+    failed before its record). The audit's re-sweep finds an item dated there
+    because no fire looked, not because a fire missed it."""
+    runs = cm.collect_runs() if runs is None else runs
+    spans, fires = [], []
+    for r in runs:
+        if r.get("kind") != "intel" or r.get("stood_down"):
+            continue
+        at = _utc(r.get("started"))
+        try:
+            hours = float(r.get("window_hours") or 24)
+        except (TypeError, ValueError):
+            hours = 24.0
+        if at is None or at <= since - timedelta(hours=hours) or at > now:
+            continue
+        spans.append((at - timedelta(hours=hours), at))
+        if at >= since:
+            fires.append(str(r.get("run_id")))
+    spans.sort()
+    unswept, edge = [], since
+    for lo, hi in spans:
+        if lo > edge:
+            unswept.append((edge, lo))
+        edge = max(edge, hi)
+    if edge < now:
+        unswept.append((edge, now))
+    rows = []
+    for lo, hi in unswept:
+        hours = round((hi - lo).total_seconds() / 3600, 1)
+        rows.append({"from": lo.strftime("%Y-%m-%dT%H:%MZ"), "to": hi.strftime("%Y-%m-%dT%H:%MZ"),
+                     "hours": hours, "tail": hi == now, "long": hours > LONG_UNSWEPT_HOURS})
+    return {"since": since.strftime("%Y-%m-%dT%H:%MZ"), "now": now.strftime("%Y-%m-%dT%H:%MZ"),
+            "fires": fires, "unswept": rows}
+
+
+def render_sweep_gaps(doc: dict) -> str:
+    lines = [f"# intel fires {doc['since']} to {doc['now']}: {len(doc['fires'])}"
+             + (f" ({doc['fires'][0]} to {doc['fires'][-1]})" if doc["fires"] else "")]
+    if not doc["unswept"]:
+        lines.append("unswept: none, every hour of the window lies inside a fire's window")
+    for u in doc["unswept"]:
+        why = ("after the last intel fire, the next fire's window covers it" if u["tail"]
+               else "no intel fire swept it")
+        lines.append(f"unswept: {u['from']} to {u['to']} ({u['hours']:g} h, {why})"
+                     + (" LONG" if u["long"] else ""))
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="write JSON here instead of stdout")
@@ -655,6 +720,10 @@ def main() -> int:
                          "without a confirmed CLEAN (early exit, cap, waiver, budget cut), "
                          "with their entries and final-iteration findings, and exit (v4.32, "
                          "the quality audit's truth-pass leads)")
+    ap.add_argument("--sweep-gaps", metavar="YYYY-MM-DDTHH:MMZ",
+                    help="print the intel fires since then and every stretch to --now that no "
+                         "fire's window swept, LONG past 30 h, and exit (v4.120, the audit's "
+                         "re-sweep disposition)")
     ap.add_argument("--brief", metavar="PATH",
                     help="also write the compact markdown digest the main agent reads "
                          "(v4.26; the full JSON stays the tools' input)")
@@ -666,6 +735,16 @@ def main() -> int:
         sys.stdout.write(render_unconfirmed(unconfirmed_fires(args.unconfirmed_since, runs=runs),
                                             args.unconfirmed_since,
                                             loop_outcomes(args.unconfirmed_since, runs=runs)))
+        return 0
+
+    if args.sweep_gaps:
+        since = _utc(args.sweep_gaps)
+        if since is None:
+            ap.error("--sweep-gaps takes YYYY-MM-DDTHH:MMZ (the audit window's start)")
+        until = _utc(args.now) if args.now else datetime.now(timezone.utc)
+        if until is None:
+            ap.error("--now takes YYYY-MM-DDTHH:MM:SSZ")
+        sys.stdout.write(render_sweep_gaps(sweep_gaps(since, until)))
         return 0
 
     # "now" is the Phase 0 network-verified start when the caller passes it

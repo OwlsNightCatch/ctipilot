@@ -694,7 +694,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   snapshot — what earlier runs already consumed). `--unconfirmed-since
   DATE` (v4.32) lists the fires that published without a confirmed CLEAN,
   with the final verifier findings whose fixes no pass re-read: the
-  quality audit's truth-pass leads (Phase 0 step 6a).
+  quality audit's truth-pass leads (Phase 0 step 6a). `--sweep-gaps
+  START --now NOW` (v4.120) lists the intel fires since START and every
+  stretch no fire's window swept (the tail after the last fire, and any
+  stretch with no fire, `LONG` past 30 h): the audit's re-sweep ships an
+  item dated there only at the critical/high bar and never counts it as
+  a miss.
 - [`tools/attack_data.py`](../tools/attack_data.py) — builds and updates
   the pinned MITRE ATT&CK dataset `attack/enterprise-attack.json` from the
   official `mitre-attack/attack-stix-data` releases: `--check` (pin vs

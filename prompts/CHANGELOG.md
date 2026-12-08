@@ -4,6 +4,22 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.120 — 2026-12-08 (the audit tells an unswept stretch from a missed item)
+
+### Why
+
+The audit's re-sweeps return everything in the window that would clear PD-11, and Phase 4 publishes every item the store lacks as missed coverage, through the full gates on the Opus main agent, and root-causes it. That is right for hours an intel fire swept. It is wrong for hours no fire looked at. On 2026-12-07 at 22:22Z the intel routine was paused after one fire of the week, and the audit routine was not. If the pause holds, 154 of the 2026-12-13 audit's 168 hours were never in front of a fire: the re-sweeps would return several days of the landscape, the audit would compose it on its Opus main agent at twice the intel main agent's per-token price (the 12-06 audit already cost 106.83 USD against 12.55 to 14.60 for a fire), and its report would count every item as a pipeline miss and look for a cause in the prompts. The normal tail after the last fire (10.2 hours on 12-06) has the same shape at a small scale: on 12-06 the audit recovered BACS's twelve AI-agent reports from it, which the next fire's window covered anyway.
+
+### What changed
+
+- `tools/run_summary.py --sweep-gaps START --now NOW`: the window's intel fires and every stretch no fire's window swept (a fire that did not stand down swept from its start minus its window to its start), the tail marked as the next fire's and any stretch past 30 hours marked `LONG`. Test: `test_sweep_gaps_names_the_tail_and_a_stretch_no_fire_swept`.
+- `prompts/quality-audit.md` Phase 0 step 1 runs it into `work/<run-id>/sweep-gaps.txt`. Phase 2: each G brief names the stretches, and an item dated in one returns as an item only at the critical/high bar (an exploited or imminently exploitable exposure, an active campaign or a confirmed incident touching the constituency), anything else as one `coverage_gaps` line. Phase 4: such an item ships through the same gates only at that bar, with an `unswept stretch` provenance line, is otherwise left to the next intel fire's window with one line in the report's § 4, and is never root-caused or counted in the coverage verdict. A `LONG` stretch is one § 5 line and one operator recommendation.
+- `docs/architecture.md` names the flag.
+
+### What stays
+
+The swept hours are audited as before: every item there that would clear PD-11 ships and is root-caused. A fire that started and left no run record is still a defect. PD-11's completeness bar for critical and high findings holds in every stretch, swept or not.
+
 ## 4.119 — 2026-12-08 (a gap longer than a day needs no hand sweep of research blogs)
 
 ### Why
