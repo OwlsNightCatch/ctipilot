@@ -83,7 +83,17 @@ classification:
 watchlist_hit: false
 actions:
   - "On every Check Point Security Management and Multi-Domain Security Management server, confirm the Jumbo Hotfix Accumulator is installed (R82.10 from Take 36, R82 from Take 118, R81.20 from Take 158), limit Trusted Clients to named administrator addresses, then search the Audit Logs View for \"Authentication method: Password based application token\" and for any unrecognised administrator name or source address; on a hit, treat the server as compromised, check /etc/ld.so.preload and unfamiliar SSH private keys and treat the firewall database, the internal CA and stored credentials as stolen, because GreyNoise saw the actor copy them from multiple servers and a patch does not evict that access."
-updates: []
+updates:
+  - at: "2026-12-10T04:57:29Z"
+    run_id: 2026-12-10T0355Z-intel
+    type: improvement
+    summary: >
+      GreyNoise's post also lists CVE-2025-5777 (Citrix NetScaler), CVE-2024-21893 (Ivanti),
+      CVE-2026-41089 (Windows NetLogon) and CVE-2026-98432 (Linux IPv4 use-after-free) among the flaws
+      GT13 used or attempted to exploit, without saying which succeeded; for CVE-2026-98432 the actor ran
+      a script on its relay host to check for the bug and then tried to drop IPv4 packets carrying IP
+      options with nftables.
+    fields: [body]
 migrated_from: null
 ---
 
@@ -98,3 +108,7 @@ The actor planted an SSH key on its relay, and GreyNoise concludes from scp deli
 **Detection:** in management-server audit logs, SmartConsole sessions authenticated by "Password based application token", which Check Point says to treat as suspicious and check for an unrecognised administrator name or address ([Check Point, 2026-09-24](https://support.checkpoint.com/results/sk/sk185169)); script-run, certificate-management and policy-unload events; outbound SSH or scp from management servers to the relay and other non-administrator hosts; unfamiliar SSH private keys and a registration in /etc/ld.so.preload, which GreyNoise says may indicate an implant; tunnelling-tool process creation. A server patched later still needs this check, reaching back to at least early October, since the actor held persistent access and copied the internal CA.
 
 **Defender takeaway:** install the fixed Jumbo Hotfix Accumulator and restrict Trusted Clients now, then treat any server with an unexplained application-token login as a compromised management plane: review policy changes and rebuild trust where the internal CA or stored credentials left.
+
+## Improvement — 2026-12-10T04:57:29Z
+
+GreyNoise's post says the actor used or attempted to exploit multiple CVEs, naming among others CVE-2025-5777 (Citrix NetScaler), CVE-2024-21893 (Ivanti), CVE-2026-41089 (Windows NetLogon) and CVE-2026-98432 (Linux IPv4 use-after-free), besides the Check Point and Rejetto HFS flaws above; it does not say which of them succeeded ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)). For CVE-2026-98432, GreyNoise saw the actor run a script on its relay host to check for the bug and then try to drop IPv4 packets carrying IP options with nftables, which it describes as protecting the relay from others who might exploit the bug ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)).

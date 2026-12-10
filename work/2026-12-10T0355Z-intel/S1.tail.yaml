@@ -1,0 +1,792 @@
+watchlist_sweep:
+  duty: products
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: product watchlist empty, sweep is a no-op
+candidate_sources: []
+coverage_gaps:
+- source_id: f5-security-advisories
+  reason: 'recipe failure: my.f5.com K-articles (K000163962, K000163963) are client-rendered and return no content on extract, url, jina (402) and WebFetch; working recipe: take versions and fixes from NCSC-NL advisories.ncsc.nl NCSC-2026-0552, CERT-FR CERTFR-2026-AVI-1712 and the EUVD records'
+- source_id: adobe-psirt
+  reason: extract and url --direct return 403 on helpx/trust pages; WebFetch with the outbound-links template works (ColdFusion APSB26-192 read that way, no cached body)
+- source_id: citrix-netscaler-security-bulletins
+  reason: 'community.citrix.com plan-ahead post returns 403 on every transport; the NetScaler bulletin of 2026-12-10 was not published at read time (EUVD citrix/netscaler 0 records, NCSC-CH hub has no new Citrix post): the next fire should read EUVD vendor citrix first'
+- source_id: progress-whatsup-gold
+  reason: community.progress.com security bulletins are client-rendered shells (extract, jina 402, WebFetch all empty); the WhatsUp Gold CVE-2026-124048 facts come only from the EUVD record; recipe missing
+- source_id: broadcom-vmware-security-advisories
+  reason: Symantec advisories (SYMSA39924, SYMSA39925, 39930) redirect to a Broadcom sign-in or return no body; Enterprise Security Group advisories (39635, 39673) read cleanly with extract and carry the update log
+- source_id: ncsc-ch-security-hub
+  reason: 'hub posts are API-only: `ncsc-csh post <id>` prints them but nothing is cached under a citable URL (the #/posts/<id> URL has no text body), so claim passages cannot be taken from NCSC-CH; liveness rows added for the post URLs'
+- source_id: git.kernel.org / www.debian.org
+  reason: Anubis proof-of-work challenge page on git.kernel.org and the Debian DSA www pages; security-tracker.debian.org reads cleanly and is the working route
+- source_id: horizon3-ai
+  reason: feed returns 403 on direct fetch; WebFetch of /attack-research/ is the working read (12 posts listed with dates), as the record notes say
+- source_id: exim.org
+  reason: static security advisory page under exim.org returns 404; lists.exim.org lurker message and Debian DSA-6697-1 are the readable routes
+- source_id: aikido-security
+  reason: 'HashiCorp HCP Terraform unauthorized access: S3 holds the claim; URL S3 may lack: https://www.aikido.dev/blog/hcp-terraform-unauthorized-access (2026-12-09)'
+- source_id: jina
+  reason: reader credit pool exhausted (HTTP 402) for the whole sweep; no source needed it as the only transport
+fetch_failures: []
+source_ledger:
+- id: advisories-ncsc-nl
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 21
+  returned: 3
+  note: 21 in-window advisories; 0552 (F5 APM), 0551 (WatchGuard), 0550 (.NET/HTTP.sys), 0549 (Ivanti ITSM/vTM) and 0548 (ColdFusion) read as corroboration for the items; 0547 Android and the rest regular-cycle drops
+- id: anssi-fr
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 35
+  returned: 1
+  note: '35 in-window CERT-FR avis triaged on titles and summaries; AVI-1712 (F5) read as corroboration; Microsoft, Chrome, Node.js, GitLab, Ivanti, Adobe, SAP and Mozilla bundles resolved through vendor primaries; Apereo CAS avis names no issue (campaign claimed_by: S3), Belden, Mattermost, HPE Aruba COP, Elastic ECK, MongoDB, Tenable OT, Schneider, Siemens carry no exploitation line: dropped'
+- id: bsi-de
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 109
+  returned: 0
+  note: 109 WID-SEC advisories triaged on titles; Unbound WID-SEC-2026-5154 (DoQ memory corruption, opt-in build, no exploitation) and Webmin WID-SEC-2026-5034 are drops, the rest regular-cycle Linux/Red Hat/Node.js/Laravel/xwiki
+- id: cert-eu
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 1
+  note: 2026-024 (IIS, .NET Framework, HTTP.sys) read as a source of the NemesIIS item; 2026-023 (Exchange CVE-2026-145693) already covered
+- id: cert-pl
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: 3 advisories (Natec Octopus 2, SDMC NME5410 mesh router, Quick.CMS) off-scope on titles
+- id: cisa-advisories
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 11
+  returned: 5
+  note: KEV alert of 2026-12-09 read (six rows, five items); Siemens, CEFALY and other ICS advisories dropped on titles (no exploitation, no constituency product signal)
+- id: cisa-kev
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 5
+  note: 'essential, probe quiet; structured read cisa-kev --since 2026-12-05: six window rows (CVE-2026-142748, -145717, -144435, -131530, -52910, -23871) all dispositioned, plus covered CVE-2026-145693'
+- id: enisa-euvd
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 8
+  note: 'essential, probe quiet; planner''s 9.0+ window list triaged: exploited-listing updates are the six KEV rows plus covered CVE-2026-145693; the other 9.0+ rows (Flock, Linux kernel CVE-2026-143754/-143551/-143522, MaxKey, Froxlor, JoomMap, Arista DANZ, LM Studio, Komodo, OnlyOffice, Unbound, Webmin, WhatsUp Gold, Erlang OTP, ZITADEL, Coolify and others) carry no exploited line and are regular-cycle drops; WhatsUp Gold CVE-2026-124048 (bulletin client-rendered, unreadable) reopens on exploitation or a public PoC; Webmin CVE-2026-149213 needs the non-default extauth setup'
+- id: ncsc-ch-security-hub
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 6
+  returned: 4
+  note: '6 in-window hub posts: 13320 (NemesIIS), 13328 (Ivanti ITSM), 13322 (Patch Tuesday), 13304 (TeamViewer) used as corroboration, 13300 (Exchange CVE-2026-145693) covered, 12829 (Veeam ONE/SPC revised 2026-12-08, entry covered, vendor page last modified 2026-08-25) churn drop; hub posts are API-only and cache no citable text'
+- id: ncsc-uk
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 1
+  note: NemesIIS exploitation alert read and cited; SIM-swap guidance off-scope
+- id: watchtowr
+  tier: essential
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 0
+  note: essential, probe quiet (newest item 2026-11-05); NemesIIS reporting came through watchtowr-intelligence
+- id: fortinet-psirt
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 16
+  returned: 1
+  note: '16 in-window PSIRT rows: FG-IR-26-290 (exploited), FG-IR-26-295, FG-IR-26-280 and FortiAuthenticator CVE-2026-149138 are in the Fortinet item; SNMP trap, capwap, iked, SSLVPN, FortiSIEM and other rows at or below CVSS 8.3 with no exploitation line dropped'
+- id: msrc-update-guide
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 197
+  returned: 4
+  note: 'msrc triage 2026-Dec (1331 CVEs): two exploited (CVE-2026-139934 and CVE-2026-145693, both covered), two publicly disclosed (Entra Connect item; Narrator CVE-2026-135312 physical access drop), 23 rows at the bar dispositioned in the Patch Tuesday item; NemesIIS item'
+- id: paloalto-psirt
+  tier: essential
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 13
+  returned: 1
+  note: '13 in-window advisories: PAN-OS CVE-2026-0342 item; Idira PAM medium rows and the Chromium monthly update dropped'
+- id: adobe-psirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 11
+  returned: 1
+  note: 11 bulletins read from the listing; ColdFusion APSB26-192 returned as a borderline item (WebFetch read); the other bulletins are priority 2/3 with no exploitation line
+- id: aikido-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 9
+  returned: 0
+  note: '9 posts: NemesIIS explainer is a lead only; HashiCorp HCP Terraform unauthorized access (https://www.aikido.dev/blog/hcp-terraform-unauthorized-access, 2026-12-09) and stolen release keys claimed_by: S3; listicles off-scope'
+- id: censys-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: '3 posts, marketing and commentary: dropped on titles'
+- id: chrome-releases
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 11
+  returned: 0
+  note: 'Chrome 159 stable read: critical ANGLE/Dawn bugs, page does not mention exploitation in the wild; regular update cycle, drop'
+- id: cisco-psirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 1
+  note: '3 advisories: Secure Email Gateway item; Node.js/Brotli and nginx bundle revisions are churn on covered entries'
+- id: flatt-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'pyxcp supply-chain attack write-up: engineering-tool package, no constituency nexus, dropped'
+- id: github-advisory
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 14
+  returned: 0
+  note: '14 advisories: GeoServer CVE-2026-129245 and CVE-2024-35233 already covered; CircleCI MCP, ZITADEL, Enclave: no exploitation, regular-cycle drops'
+- id: greynoise
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 2
+  note: NemesIIS tracker read (source of the NemesIIS item); GT13 post re-read for the backlog item
+- id: hadrian-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'refrigeration controller exposure post: ICS marketing research, dropped on title'
+- id: jpcert
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 2 alerts (Acrobat APSB26-204, Microsoft December) regular cycle, dropped
+- id: keycloak
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: Node.js adapter end-of-life notice, no vulnerability, dropped
+- id: mozilla-mfsa
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 6
+  returned: 0
+  note: 6 YAML-update commits on the advisory repository; advisories listing read, no exploited-in-the-wild line; dropped
+- id: mysites-guru
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 11
+  returned: 1
+  note: VirtueMart 4.8.11 backdoor item (borderline); Kunena, YOOtheme ZOO, JComments, JoomGallery fixes are regular-cycle drops
+- id: onapsis
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 'marketing posts, SAP November recap: dropped'
+- id: pwn-ai
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 10
+  returned: 0
+  note: imagemagick-policy post is a lastmod move on a 2026-03-30 post (claim released); xss2shell, pwnescape, kvmescape, firecracker escape are old posts re-dated by lastmod
+- id: rapid7-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: NemesIIS write-up and Patch Tuesday recap are corroboration only; not cited
+- id: searchlight-cyber
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 1
+  note: 115-page site-wide re-save; nemesiis writeup (2026-12-09) cited in the NemesIIS item; fail2install Drupal post is an old, covered post
+- id: snyk-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 'benchmark and secret-validation posts: off-scope, dropped'
+- id: socket-dev-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: 'Mops Stealer (S3 claim released as off-nexus), npm and NuGet staging features: dropped'
+- id: sonatype
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 'PQC and Log4Shell retrospective posts: dropped'
+- id: tenable-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: NemesIIS FAQ and Patch Tuesday recap are corroboration only; not cited
+- id: trail-of-bits
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'patching playbook post: dropped'
+- id: trendmicro-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 6
+  returned: 2
+  note: NemesIIS/IIS2Bleed/Exchange OWA post cited in the NemesIIS item; the other five posts are marketing or consumer lures
+- id: truesec
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 4
+  returned: 1
+  note: NemesIIS and TeamViewer posts cited; IIS2Bleed and Exchange posts corroboration only
+- id: trustwave-spiderlabs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: NemesIIS exploitation post read as a lead (not cited); holiday fraud post off-scope
+- id: vulncheck
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 1
+  note: NemesIIS analysis cited in the NemesIIS item
+- id: yeswehack
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 'dojo challenge and Singapore bug-bounty contract: dropped'
+- id: zdi
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'December Security Update Review: recap of the Patch Tuesday table read through msrc triage; dropped'
+- id: wordfence
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'August bounty report: dropped'
+- id: gitlab-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'GitLab 19.6.3, 19.5.10, 19.4.12 read: no critical RCE row, regular cycle, drop'
+- id: ivanti-psirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 1
+  note: 'December 2026 Security Update: ITSM CVE-2026-126124 and vTM CVE-2026-141275 returned as a borderline item (hub.ivanti.com is client-rendered: facts from NCSC-NL, CERT-FR and EUVD)'
+- id: sap-security-notes
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: 'December Patch Day (32 notes; CVSS 9.0+ rows CVE-2026-120171, -120164, -109795, -40477, -120166, -120172, -91403, -120161) read: no exploitation statement, one-line drop'
+- id: siemens-productcert
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 29
+  returned: 0
+  note: '29 ProductCERT items (SICAM FCM Configurator, Nozomi, CodeMeter, RUGGEDCOM revisions and others): industrial, no exploitation line, dropped on titles'
+- id: watchguard-psirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 1
+  note: Fireware OS (43 CVEs) and WatchGuard System Manager rows returned as a borderline item; not exploited per WatchGuard
+- id: citrix-netscaler-security-bulletins
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'plan-ahead post says the NetScaler bulletin arrives 2026-12-10; the community page returns 403 on every transport; EUVD vendor lookups for citrix and netscaler over 1 and 3 days return 0 records, NCSC-CH hub shows no new Citrix post: not yet published at read time'
+- id: bishopfox-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 'Arista Next Generation Firewall research (2 posts): not in constituency scope on titles, dropped'
+- id: atlassian-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 50
+  returned: 0
+  note: '50 advisories (Jira Service Management DC, Crucible, Crowd dependency-level DoS/IDOR/SQLi): dropped on titles, no critical row'
+- id: patchstack
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'Node.js December release recap: dropped'
+- id: cccs-alerts
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 22
+  returned: 0
+  note: '22 items: AL26-030 (NemesIIS) corroboration; Grafana, Fortra DCS, Cisco, F5, Adobe, Erlang, MongoDB, WatchGuard, Ivanti, Android, SAP, Microsoft rollups resolved through vendor or EUVD records (Erlang OTP CVE-2026-128875 9.2 is a crash, not exploited)'
+- id: hpe-networking-psirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'Atmos Security Client and Agent, 1 CVE: dropped'
+- id: drupal-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 32
+  returned: 0
+  note: '32 contrib SAs (Webform, others) all below the critical rating: dropped'
+- id: arista-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 8
+  returned: 0
+  note: 'advisories 0234-0239 read as titles; DANZ CVE-2026-136774 and CVE-2026-136805 (9.3, 9.1) carry no exploitation line: dropped'
+- id: nodejs-security-releases
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: '2026-12-09 Node.js releases read: highest severity high, regular cycle, drop'
+- id: ruby-lang-news
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'Ruby 4.1.0-preview2 release: dropped'
+- id: dotnet-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: 'December 2026 servicing post: the .NET fixes are the NemesIIS item''s patch'
+- id: veeam-kb-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: '3 KB posts (exclusions, UEFI recovery, Everpure plug-in): not security advisories, dropped'
+- id: safedep
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: 'Fivetran release-signing key and HashiCorp bot posts: claimed_by: S3 (HashiCorp CI breach); ClickFix cheats consumer lure dropped'
+- id: ncsc-nl-php2shell-tracker
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'software-list pull request merge (updated-software-list-20261201): tracker churn on covered PHP2Shell entries, dropped'
+- id: aws-security-bulletins
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 'RES ssh_keygen PAM module local privilege escalation and CDK bootstrap bucket: no exploitation, dropped'
+- id: oss-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 15
+  returned: 1
+  note: '15 posts: Apache HTTP Server 2.4.72 announcement used for the Apache item; Airflow provider CVEs and npm package reply are regular-cycle drops'
+- id: picus-security-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 4
+  returned: 0
+  note: NemesIIS explainer is a lead only; other posts are education pages
+- id: android-security-bulletin
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: 'December 2026 bulletin (3 patch levels, max 7.8): page does not mention exploitation, drop'
+- id: censys-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: 'CVE-2026-142748, CVE-2026-126260 and CVE-2026-145693 pages: exposure-count leads, the first and last are covered, CVE-2026-126260 not drilled (no exploitation lead)'
+- id: apache-httpd-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 1
+  note: httpd 2.4.72 vulnerabilities page cited in the Apache item
+- id: plone-security-announcements
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'Products.CMFPlone CVE-2026-147445 (max 5.3): dropped'
+- id: redhat-product-security-cve
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 0
+  note: 'Komodo and Komodo Periphery CVE-2026-133538/-133539 (9.8): default JWT secret and unauthenticated JSON-RPC in a self-hosted container manager, no exploitation line, dropped'
+- id: github-blog-git
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 5
+  returned: 0
+  note: '5 posts, availability report and product marketing: dropped'
+- id: cis-msisac-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 7
+  returned: 0
+  note: '7 bundles (Adobe, HP, WatchGuard, Ivanti, Microsoft, Mozilla) resolved through vendor primaries: dropped'
+- id: nginx-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'nginx 1.30.9 and 1.31.11 fixes (max 6.9 per F5): regular cycle, drop'
+- id: broadcom-vmware-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 8
+  returned: 1
+  note: '8 advisories: SEPM/Carbon Black/LiveUpdate/DLP update-of item for Java4Shell and PHPAfterShell; NemesIIS and IIS2Bleed advisories 39932 and 39930 list 0 CVEs (39930 returned no body, 39932 not read), Tanzu CVE-2026-111497 and RabbitMQ advisories are covered or earlier-triaged'
+- id: danfoss-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'dsa 2026 12 03 re-rendered page (lastmod churn): noted, dropped'
+- id: ubuntu-usn
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 10
+  returned: 0
+  note: '10 USNs (DCMTK, tar, libXi, Icinga 2, CUPS, D-Bus): regular cycle, dropped'
+- id: nsm-no
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'Norwegian Patch Tuesday summary: dropped'
+- id: watchtowr-intelligence
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 2
+  returned: 1
+  note: 'NemesIIS post and FAQ: source of the NemesIIS item'
+- id: eye-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'ARTEX resilience post: S3 topic, dropped'
+- id: debian-security-tracker
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 12
+  returned: 1
+  note: '12 DSAs: DSA-6697-1 exim4 used for the Exim item; DSA-6698-1 imagemagick (claim released: pwn.ai post is a 2026-03-30 lastmod move, no exploitation); thunderbird, firefox-esr, pgbouncer, glibc regular cycle'
+- id: anthropic-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 6
+  returned: 0
+  note: '6 pages (research listings): dropped'
+- id: rapid7-etr
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'NemesIIS ETR post: corroboration only, not cited'
+- id: jetbrains-teamcity-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 3
+  returned: 0
+  note: '3 posts (alternatives, roadmap, survey): the TeamCity CVE-2026-136858 post of 2026-12-04 is already covered'
+- id: euvd-exploited-vendor-watch
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 60
+  returned: 0
+  note: 60 rows scanned (GeoServer CVE-2026-129245 and CVE-2024-35233 covered; Jenkins plugins, ONLYOFFICE and the rest below the bar, no exploited marker beyond covered rows)
+- id: acronis-advisory-db
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 74
+  in_horizon_items: 1
+  returned: 0
+  note: 'SEC-12745 NemesIIS/IIS2Bleed advisory (no CVE listed): corroboration only, not cited'
+- id: f5-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 77
+  in_horizon_items: 13
+  returned: 1
+  note: '13 rows: BIG-IP APM CVE-2026-145717 and AI Guardrails CVE-2026-144435 item; NGINX Gateway Fabric rows (max 8.7) dropped; my.f5.com K000163962/K000163963 unreadable on every transport (versions from NCSC-NL, CERT-FR and EUVD)'
+- id: balbooa-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 0
+  note: first read of an undated sitemap (37 pages recorded), no items listed
+- id: ccb-belgium
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 0
+  note: probe quiet, no in-window items
+- id: horizon3-ai
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 0
+  note: 'feed 403 (probe failed); listing read with WebFetch: 12 posts, none new to the store (NemesIIS 2026-12-09 corroboration, WP Rocket CVE-2026-125812, vCenter CVE-2026-123890, Oracle EBS, sshole, mod_http2, Drupal installer and Cacti already covered; Jira CVE-2026-21606 dropped by an earlier fire; Cisco Finesse CVE-2026-20362 high-severity SSRF, no exploitation, dropped)'
+- id: mitel-security-advisories
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 0
+  note: first read of an undated sitemap (28 pages recorded), no items listed
+- id: msrc-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 0
+  note: probe quiet, no in-window posts
+- id: openjdk-vulnerability-advisories
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 74
+  in_horizon_items: 0
+  returned: 0
+  note: first read of an undated sitemap (36 pages recorded), no items listed
+- id: teamviewer-security-bulletins
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 77
+  in_horizon_items: 0
+  returned: 1
+  note: sitemap baseline (38 pages); TV-2026-1017 (CVE-2026-125690) read and returned as an item
+- id: revision-watch
+  tier: standard
+  attempted: true
+  transport: cache+extract
+  horizon_hours: 74
+  in_horizon_items: 23
+  returned: 2
+  note: '23 changed advisories triaged: Shibboleth SP (forensic pattern added 2026-12-08) and Synology SA-26:20/21 (DSM 6.2 fix) returned as update-of items; GeoServer FAQ, NFS2ROOT CVE-2026-99362 (entry already says Ubuntu unfixed), nginx.org advisories (max 6.9), Cisco nginx/Node.js bundles, Fortinet FG-IR-26-278, Arista 0228, Zimbra tracker, MSRC CVE-2026-139934 flag, Citrix CTX697367 and EUVD EPSS-only changes are churn drops; watchTowr PHP FAQ (404 Gone), Acronis SEC-12645 (unreadable) and Danfoss (re-render) noted only'
+retro:
+  friction: F5 K-articles are unreadable on every transport, which forced the F5 item onto NCSC-NL, CERT-FR and EUVD; Cisco and Fortinet advisory pages drop the CVE id in extract, so CVE-to-advisory mappings needed a second EUVD read; one msrc triage HTTP 429 (retry worked); a context compaction mid-sweep (part files and the progress log carried the state across it).
+  cost: The NemesIIS cluster (12 sources, Huntress, VulnCheck, Searchlight, GreyNoise, MSRC, CISA) and the Patch Tuesday table dispositions took the most calls and paid off in the lead item; the revision watch (23 advisories) produced two update-of items from about 30 reads.
+  suggestion: Have the planner print, for each KEV window row, the vendor advisory URL and a readable-or-not verdict (F5 my.f5.com, Broadcom Symantec sign-in, community.progress.com are known-unreadable) so the researcher does not probe each transport; and add the Broadcom ESG advisory update logs (pages 39635, 39673) to the revision watch because they carry SEPM scope changes the PHP and Java4Shell entries lack.
+self_telemetry:
+  webfetch_calls: 7
+  websearch_calls: 3
+  bridge_fetches: 60

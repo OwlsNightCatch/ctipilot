@@ -1,0 +1,54 @@
+# Brief verify.iter2.s3: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-10T0355Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-10T0355Z-intel/scope.iter2.s3.yaml. Write verification.iter2.s3.claims.yaml, verification.iter2.s3.findings.yaml and verification.iter2.s3.notes.yaml under work/2026-12-10T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-10T0355Z-intel iter2.s3` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution.md
+  - entries/2026-12-10/cve-2026-131530-cisco-secure-email-gateway-unauthenticated.md
+  - entries/2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-10T0355Z-intel --diff --out work/2026-12-10T0355Z-intel/verify.iter2.s3.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse.md (update, fields body, sources, techniques)
+  - entries/2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce.md (update, fields affected_products, entities, sources, body)
+- Run record: runs/2026-12-10/2026-12-10T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-10T0355Z-intel --pre-verify at 2026-12-10T05:25:32Z):
+  - PASS quote-literal: 22 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 17 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 144 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 123 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 15 source date(s) match the publication date their page marks; 21 page(s) mark none; 7 not in the cache
+  - summary: 68 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-10T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-10T0355Z-intel/verification.iter1*.findings.yaml and work/2026-12-10T0355Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 24. F14 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution: Neither the bulletin ('A vulnerability chain in TeamViewer clients could allow an attacker to execute code over a network') nor BleepingComputer ('this maximum-severity vulnerability affects TeamViewer Remote, TeamViewer Tensor, and TeamVi… | applied: TeamViewer Exposure: "whatever its configuration" and the inference removed; states the bulletin names no configuration condition and cites the bulletin for the server-side measure.
+- 25. F12 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution: BleepingComputer quotes the bulletin ('"A critical vulnerability chain in TeamViewer clients, reported through our bug bounty program, has been fixed.') and adds only a characterisation; the entry's own sourcing_note says the bulletin is t… | applied: TeamViewer verification set to single-source (the sourcing_note already said the bulletin is the only source).
+- 26. F8 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution: The bulletin's fixed-version table also lists TeamViewer Assist AR (Pilot) 15.84.322 Android and 15.84.425 iOS, Assist AR Smartglasses 15.84.317, Android TeamViewerSDK 15.84.316 and the v13.2 clients (Windows 13.2.36233, Linux 13.2.154025,… | applied: TeamViewer fixed list completed from the bulletin table (Host Android, Assist AR, Smartglasses, Android SDK, v13.2) in cves[].fixed and the body.
+- 30. F11 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution: The registry holds product:teamviewer-full-client, product:teamviewer-host, product:teamviewer-portable and product:teamviewer-quick-support, the four products affected_products names; with no entity keys a later TeamViewer update or dedup… | applied: TeamViewer entities[] now carries the four product keys.
+- 35. F18 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer: Ambiguous executable instruction: 'Update 8.0.1 to 8.0.2' reads as an upgrade path to 8.0.2, which is still affected (Fortinet's table: 'FortiManager 8.0 | 8.0.1 through 8.0.2 | Upgrade to 8.0.3 or above'). Reword as 'update units on 8.0.1… | applied: FortiManager: affected ranges stated as "8.0.1 through 8.0.2 and 7.6.8", target 8.0.3 or 7.6.9, local-in restriction scoped to FortiManager.
+- 36. F18 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer: Same ambiguity ('on 8.0.1 to 8.0.2 or 7.6.8 to 8.0.3 or 7.6.9' parses as upgrade paths ending at 8.0.2, an affected build). Also the local-in-policy workaround is given by Fortinet 'For FortiManager' only, yet the action applies it to ever… | applied: Same wording in actions[0].
+- 37. F14 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer: FG-IR-26-290 lists affected versions only ('8.0.1 through 8.0.2', '7.6.8') and states no sentence on configuration; 'whatever their configuration' is a universality claim the page does not make (it lists no prerequisite, which is not the s… | applied: FortiManager Exposure: "the advisory names no configuration condition".
+- 38. F11 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer: The parenthetical is true only for CVE-2026-147577; the same bundle's CVE-2026-149137 (unauthenticated code execution, CVSS 9.8) affects 7.4.0 to 7.4.11 and 7.2.0 to 7.2.12 (FG-IR-26-295, fixed in 7.4.12 and 7.2.13), so a 7.4 or 7.2 owner… | applied: FortiManager summary: "not affected by this CVE"; takeaway: "including units already on 8.0.2 or 7.6.8".
+- 52. F3 2026-12-10/cve-2026-131530-cisco-secure-email-gateway-unauthenticated: Cisco's advisory says 'private SSH keys that were used for this communication could be accessed on a compromised appliance'. The summary drops the hedge; write 'could expose' (the body keeps 'could be read'). | applied: Cisco summary: "could expose".
+- 53. F8 2026-12-10/cve-2026-131530-cisco-secure-email-gateway-unauthenticated: Cisco's advisory carries three triage facts the entry drops: (1) how to tell the engine version, 'run antispamstatus ironport' or 'antispamstatus multiscan' (Exposure names the threshold but not the check); (2) root access means 'attackers… | applied: Cisco Exposure, Detection and takeaway add the antispamstatus check, the cross-check of network and firewall logs, record-forensics-first and the TAC route for physical appliances (advisory passages re-read).
+- 54. F11 2026-12-10/cve-2026-131530-cisco-secure-email-gateway-unauthenticated: The store already holds 2026-10-15/cve-2026-76519-cisco-secure-email-gateway-file-write-root (another exploited, unauthenticated root flaw in the same product, whose headline counts a 'second exploited root flaw in four weeks') and shares… | applied: Cisco references[] declares the 2026-10-15 Cisco ESA entry.
+- 55. F3 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse: (low confidence) The Gulf News page is a Gulf News article by its own author that says 'The New York Times reported on Friday, citing US officials' and credits Reuters only for 'did not immediately respond to requests for comment, accordin… | applied: ARTEX: "Gulf News" label (page re-read), "relayed by Gulf News and The Next Web" in the record summary.
+- 56. F3 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse: (low confidence) The Next Web writes 'China-linked hackers using Artex also look likely to have hit the FBI’s National Crime Information Center and the Agriculture Department, some officials and experts said.' The section turns 'some offic… | applied: ARTEX: "Some officials and experts said".
+- 57. F11 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce: Record type (check 10h, v4.112): the delta is three Broadcom products added as affected with no fix, mitigation or exploitation, and the section tells the reader nothing to do. SEPM and DLP are widely deployed, so the main agent may keep i… | declined: Java4Shell record stays reader-facing: the delta names three more affected Broadcom products an owner can check against their estate; no fixed build or pointer to add (the Symantec advisory page is unreadable).
+
+## Notes from the main agent
+
+- PAN-OS (CVE-2026-0342): priority moved high to critical under v4.95 (vendor reports exploit attempts, exploit maturity Attacked, unauthenticated, network, firewall and Panorama, no default mitigation on PA-Series, VM-Series or Panorama), with a new immediate_action: check that the action names the fixed hotfixes the advisory lists and nothing the page does not say.
+- Linux (CVE-2026-52910): verification is now `single-source-national-cert` (CISA catalogue listing is the exploitation source, EUVD flag probably mirrors it); fixed list now matches the EUVD affected-products line. The EUVD cached body `9a6b12d3a2858ffc.extract.txt` holds the fixed releases and the CVE text.
+- F5 APM: the F5 CNA record in EUVD (EUVD-2026-151540) is a new corroborating source; the iRule workaround text is on the CVE record API only and is deliberately not cited.
+- Dragos: The Hacker News page (cached, `date_published` 2026-12-09) is a new corroborating source, cited for the Python-tool statement and CIP Security detail.
+- TeamViewer: verification is now single-source; fixed list completed from the bulletin's version table.
+- NemesIIS: body trimmed in place to the word bound while adding the legacy path handling prerequisite and interim measures; exposure window now "since 2026-12-08" throughout.
+- Apereo (2026-09-11 entry): CrowdStrike passages are in the raw cached body `a7f7d3ce218ca63d.html.txt`, the extract is truncated.
+- Run record: the notes now state four new entries plus one KEV-tag record for the KEV coverage.
+- verify_in_this_iteration: findings 14, 15, 16, 18, 21, 27, 42 to 51 and 53 are the ones with the largest text changes.

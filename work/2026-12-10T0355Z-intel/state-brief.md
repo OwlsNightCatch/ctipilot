@@ -1,0 +1,21 @@
+# State digest 2026-12-10T03:55:56Z
+
+- last intel run: 2026-12-07T0356Z-intel started 2026-12-07T03:56:03Z (publish_status ok)
+- window (PD-7): gap_hours 72 from 2026-12-07T0356Z-intel, window_hours 74, developing_window_hours 96 (gap over 24 h: outage backfill)
+- store: 1810 CVEs in cves_seen (145 seen in the last 14 days); sources 248 active, 109 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): none
+- last 24 h: 0 new entries {}, 0 updated, critical 0, high 0, deep dives today 0
+- borderline drops of the last intel fire: 6 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - Chrome distrust of P-256 CA keys from 2027-03-15 and the OpenAI and Anthropic cryptography-weakness statement (S2, S3)
+  - AWS MadPot 12-month review (S3)
+  - Nokia Threat Intelligence Report 2026 (S3)
+  - LG Energy Solution production halt and LG CNS VDI breach (S4)
+  - Emperador leak-site claim on Nestle (S4)
+  - UNHCR iRHIS incident statement of 2026-12-04 (S2)
+- open backlog rows: 5
+  - 2026-12-07 (2026-12-03T0356Z-intel (S4#1, verified, re-queued by the 2026-12-07 platform review)): Swiss wastewater treatment plant (operator and canton withheld): office network compromised for months, found only after a cantonal police warning in mid-August 2026 that traced back through fedpol… — held until 2026-12-21
+  - 2026-12-07 (platform review (2026-12-07, independent coverage check)): GreyNoise's GT13 report names six CVEs the actor "used or attempted to exploit", and the 2026-11-25 GT13 entry lists two (CVE-2026-61500, CVE-2026-16232). The other four are CVE-2025-5777… — held until 2026-12-21
+  - 2026-12-07 (platform review (2026-12-07, independent coverage check)): TeamViewer TV-2026-1017: a critical vulnerability chain in TeamViewer clients (TeamViewer Remote, Tensor and ONE), CVE-2026-125690, CVSS 3.1 10.0, lets an attacker execute code on affected devices… — held until 2026-12-21
+  - 2026-12-07 (platform review (2026-12-07, independent coverage check)): US officials say China-linked actors probably breached several US government systems (the CIA's unclassified open-source analysis system, the FBI's National Crime Information Center, the Department… — held until 2026-12-21
+  - 2026-11-28 (2026-11-28T0355Z-intel): AIM Consulting SA (Ticino managed-service provider, Canobbio) listed by the Aurora extortion group on 2026-11-26, with a client list the claimant says names a cantonal bank and public bodies and a… — held until 2026-12-12

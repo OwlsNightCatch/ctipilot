@@ -1,0 +1,105 @@
+{
+ "n": 3,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-10T05:37:58Z",
+ "ended_at": "2026-12-10T05:45:09Z",
+ "duration_seconds": 431,
+ "verdict": "NEEDS_FIXES",
+ "truth": 5,
+ "editorial": 0,
+ "advisory": 9,
+ "claims_in_scope": 266,
+ "claims_checked": 266,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "Huntress (https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet) says 'HTTP status codes don't reliably tell whether an exploit worked' and 'a 404 or 400 on a crafted path does not by itself show that a server is patched'. The entry drops 'reliably' and states 'proves nothing' where the page says 'does not by itself show'. Write 'do not reliably show whether an exploit worked; a 404 or 400 on a crafted path does not by itself show a server is patched'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS Detection: \"do not reliably show whether an exploit worked, and a 404 or 400 on a crafted path does not by itself show a server is patched\" (Huntress passage re-read); the CVSS 3.1 parenthetical and the reverse-shell clause were cut to hold the word bound."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) GreyNoise is not among the entry's sources and appears on no cited page except CERT-EU, which relays it: 'Searchlight Cyber ... has since reported that a proof-of-concept exploit was published by VulnCheck and that GreyNoise recorded in-the-wild exploitation [3]'. The VulnCheck, Huntress and watchTowr pages carry no GreyNoise mention. Say GreyNoise's report is relayed by CERT-EU from Searchlight Cyber, or drop GreyNoise from the list.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS sourcing_note: GreyNoise dropped from the list of exploitation sources (it appears only in CERT-EU's relay of Searchlight Cyber)."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) Neuchatel's release says 'en appliquant le correctif publie le 9 decembre 2026' while the body states Microsoft fixed the flaw on 2026-12-08 (MSRC 'Released 2026-12-08', revised 2026-12-09 only to remove table rows). The entry reports Neuchatel's date without noting it differs from the vendor's release date, so a reader cannot tell whether it is the same patch. One clause saying the release gives no patch name or CVE and its date differs from Microsoft's would settle it.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS Neuchatel clause: \"a patch it dates 2026-12-09, a day after Microsoft's release; its release names no CVE\" (page re-read: \"le correctif publie le 9 decembre 2026\", names Microsoft servers, no CVE)."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) Advisory, frontmatter hygiene: the update adds Schneider Electric Modicon M241, M251, M262, M660, PacDrive 3 LMC and VIVAVIS ACOS 750 to affected_products, and entities/registry.yaml now holds product:vivavis-acos-750 (first_seen 2026-12-01) and the five Schneider product keys, but no entry references them (entities stays empty), so the registry keys are orphaned and a lookup on these products finds no entry. Link the keys on the entry or leave the registry rows out.",
+   "entry": "2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol",
+   "remediation_applied": "CODESYS entities[] now lists the six product keys the update registered (Schneider Modicon M241, M251, M262, M660, PacDrive 3 LMC, VIVAVIS ACOS 750); the fire's record amended with entities."
+  },
+  {
+   "code": "F11",
+   "summary": "Advisory: work/2026-12-10T0355Z-intel/kev-window.txt (refreshed 05:35) and `python3 tools/kev_window_diff.py --since 2026-12-07` both print 'KEV additions since 2026-12-07: 7 (2 not covered by the store)'. The generated facts line says 1 because run_record.py overwrites the header count with the number of rows labelled NOT COVERED (CVE-2026-23871), leaving CVE-2026-144435 (MENTION-ONLY) out. The KEV paragraph below accounts for both, so one clause saying the facts line counts only the NOT COVERED row would remove the apparent mismatch.",
+   "entry": "runs/2026-12-10/2026-12-10T0355Z-intel",
+   "remediation_applied": "Run record KEV paragraph states that the generated facts line counts only the NOT COVERED row and CVE-2026-144435 is MENTION-ONLY."
+  },
+  {
+   "code": "F7",
+   "summary": "(low confidence) The entry stays priority routine, an incident naming no access vector and no actor, but this update grew its main analysis from 129 to 210 words before the labelled lines, above the two-sentences-plus-relevance floor of about 120 words (check_run.py FLOOR_PROSE_WORDS, applied by the gate only to routine incidents with an empty techniques[], and this entry maps T1530, so the gate does not bound it). Either the update's new facts (the encryption key reached, the data treated as exposed, a credential-rotation action for Swiss customers) justify a higher priority, or the main analysis should be trimmed back to the floor. Advisory only: priority is not a field this update declares.",
+   "entry": "2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily",
+   "remediation_applied": "Declined: Infomaniak: the entry has T1530 mapped, the routine floor of about 120 words applies to routine incidents with an empty techniques[], and this update's facts (encryption key reached, data treated as exposed, rotation action for customers) are the reader-facing delta; priority is not a field of this fire's record. Left routine and noted for the retro."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) NCSC-NL (https://advisories.ncsc.nl/advisory?id=NCSC-2026-0552) lists 'CVE-2026-145717 · CVSS 9.8 CVSS:3.1/AV:N/...' and never calls it the CVE record's score. F5's own CNA record, which the entry cites as the EUVD page (Assigner: f5), reads 'CVSS 4.0 base score 9.3' and gives no 3.1 score, and words the description differently. Attribute the 9.8 to NCSC-NL ('NCSC-NL lists it as CVSS 3.1 9.8') and name the EUVD copy of F5's CNA record as scoring it CVSS 4.0 9.3.",
+   "entry": "2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution",
+   "remediation_applied": "F5: NCSC-NL lists it as CVSS 3.1 9.8; the EUVD copy of F5's CNA record scores it CVSS 4.0 9.3 (cached EUVD body line 3 re-read), cited inline."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) BleepingComputer (datePublished 2026-12-08T11:41:24-05:00) says only 'In a statement published on its website and shared with BleepingComputer, Nestlé said it had engaged external cybersecurity experts' and gives no date for the statement; finanzen.ch is dated 2026-12-08 17:52 and also gives none. The pages date the reports, not the confirmation (the Cabal claim was 'On Monday', 2026-12-07). Safer: 'Nestlé said, in a statement BleepingComputer and Dow Jones reported on 2026-12-08, that ...'.",
+   "entry": "2026-12-10/nestle-investigates-an-incident-claimed-by-emperador",
+   "remediation_applied": "Nestle: \"said, in a statement reported on 2026-12-08, that it is investigating\" (summary)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the cited bulletin (https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844) says 'Our investigation into the exposure of the Signore1 signing key is complete and did not identify evidence that the key was compromised or exfiltrated' and that 'Our assessment of other potentially affected credentials, software releases, and distribution processes remains ongoing'. So the signing-key check is finished; only the other credentials and releases are open, as the entry's own second paragraph says. Narrow to 'the other exposed credentials HashiCorp has not finished assessing'.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp Exposure: \"the other credentials, releases and distribution processes HashiCorp has not finished assessing\" (bulletin: signing key investigation complete, the rest ongoing, re-read)."
+  },
+  {
+   "code": "F3",
+   "summary": "FG-IR-26-290 (https://fortiguard.fortinet.com/psirt/FG-IR-26-290) says the flaw 'may allow an unauthenticated attacker to execute unauthorized code or commands via crafted HTTP or HTTPS requests' and says only that exploitation in the wild was found on FortiManager, never that code execution was achieved. The summary drops the vendor's 'may allow' (the body keeps it): write 'may let' or 'which Fortinet says may allow'.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "FortiManager summary: \"may allow an unauthenticated attacker to run code or commands\"."
+  },
+  {
+   "code": "F3",
+   "summary": "Same dropped hedge as the summary: FG-IR-26-290 says 'may allow an unauthenticated attacker to execute unauthorized code or commands'. The headline states 'unauthenticated code execution' as established; a headline wording such as 'exploited: unauthenticated improper authentication' (the title's own words) or 'may allow unauthenticated code execution' keeps the vendor's modality.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "FortiManager headline: \"exploited, may allow unauthenticated code execution\" (104 chars)."
+  },
+  {
+   "code": "F3",
+   "summary": "immediate_action.action states the impact flatly; FG-IR-26-290 says 'may allow an unauthenticated attacker to execute unauthorized code or commands via crafted HTTP or HTTPS requests'. Restore 'may allow' (or 'Fortinet says may let an attacker run code without authentication'). The title and scoping of the restriction to FortiManager are now correct.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "FortiManager immediate_action: \"Fortinet says crafted HTTP or HTTPS requests ... may let an attacker run code without authentication\"."
+  },
+  {
+   "code": "F3",
+   "summary": "SpyCloud (https://spycloud.com/blog/artex-analysis-ai-driven-intrusion-and-targeting/) says 'each of these points of attribution could also fit other actors: the same activity runs from roughly 04:00 to 13:00 in Moscow, the logs cover only two days, and an agent can run unattended'. The page gives a Moscow clock window of 04:00 to 13:00 and never calls it a working day (04:00 to 13:00 is not a Moscow working day). Replace with 'the same activity runs from roughly 04:00 to 13:00 in Moscow, the logs cover only two days and an agent can run unattended'.",
+   "entry": "2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse",
+   "remediation_applied": "ARTEX section: SpyCloud's own wording, activity runs from roughly 04:00 to 13:00 in Moscow, logs cover two days, an agent can run unattended."
+  },
+  {
+   "code": "F11",
+   "summary": "Garbled grammar in reader-facing body text ('a flaw a path traversal'); FG-IR-26-295's title is 'Improper limitation of a pathname to a restricted directory in clusterd'. Write 'for a path traversal [CWE-22] flaw in the clusterd component'.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "FortiManager body: \"for a path traversal [CWE-22] flaw in the clusterd component\"."
+  }
+ ],
+ "subagent_tokens": 832635
+}

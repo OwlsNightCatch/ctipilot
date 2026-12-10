@@ -1,0 +1,9 @@
+- PAN-OS (CVE-2026-0342): priority moved high to critical under v4.95 (vendor reports exploit attempts, exploit maturity Attacked, unauthenticated, network, firewall and Panorama, no default mitigation on PA-Series, VM-Series or Panorama), with a new immediate_action: check that the action names the fixed hotfixes the advisory lists and nothing the page does not say.
+- Linux (CVE-2026-52910): verification is now `single-source-national-cert` (CISA catalogue listing is the exploitation source, EUVD flag probably mirrors it); fixed list now matches the EUVD affected-products line. The EUVD cached body `9a6b12d3a2858ffc.extract.txt` holds the fixed releases and the CVE text.
+- F5 APM: the F5 CNA record in EUVD (EUVD-2026-151540) is a new corroborating source; the iRule workaround text is on the CVE record API only and is deliberately not cited.
+- Dragos: The Hacker News page (cached, `date_published` 2026-12-09) is a new corroborating source, cited for the Python-tool statement and CIP Security detail.
+- TeamViewer: verification is now single-source; fixed list completed from the bulletin's version table.
+- NemesIIS: body trimmed in place to the word bound while adding the legacy path handling prerequisite and interim measures; exposure window now "since 2026-12-08" throughout.
+- Apereo (2026-09-11 entry): CrowdStrike passages are in the raw cached body `a7f7d3ce218ca63d.html.txt`, the extract is truncated.
+- Run record: the notes now state four new entries plus one KEV-tag record for the KEV coverage.
+- verify_in_this_iteration: findings 14, 15, 16, 18, 21, 27, 42 to 51 and 53 are the ones with the largest text changes.

@@ -1,0 +1,72 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: f5-security-advisories
+    url_tried: https://my.f5.com/manage/s/article/K000163962
+    fetch_method: bridge:extract
+    status_code: null
+    error_class: client-rendered-shell
+    attempted_methods: [bridge:extract, bridge:url, jina, webfetch]
+    mitigation_applied: versions and fixes read from NCSC-NL, CERT-FR and the EUVD records instead
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://community.progress.com/s/article/WhatsUp-Gold-Security-Bulletin
+    fetch_method: bridge:extract
+    status_code: null
+    error_class: client-rendered-shell
+    attempted_methods: [bridge:extract, jina, webfetch]
+    mitigation_applied: facts taken from the EUVD record only, item dropped as borderline
+    covered_anyway: false
+  - id: citrix-netscaler-security-bulletins
+    url_tried: https://community.citrix.com/
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, bridge:url, jina, webfetch]
+    mitigation_applied: bulletin not yet published at read time, EUVD vendor query showed no Citrix record
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://status.fortra.com/incidents/563daeea-043f-4ecb-9a16-f1dd19c77974
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, bridge:url, jina]
+    mitigation_applied: the Cobalt Strike vendor blog and trade press read instead
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.nestle.com/ask-nestle/our-company/answers/cyber-security-incident
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, bridge:url, jina]
+    mitigation_applied: statement read through BleepingComputer, Watson and Dow Jones
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.nytimes.com/2026/12/04/technology/
+    fetch_method: jina
+    status_code: null
+    error_class: captcha
+    attempted_methods: [bridge:extract, jina, websearch]
+    mitigation_applied: report cited only as relayed by Gulf News and The Next Web
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: seven additions in the window, four covered by new entries and one tagged on an existing entry, CVE-2026-144435 and CVE-2026-23871 dropped as borderline
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window and vendor
+    outcome: window 9.0+ records fed slice S1 and the F5, Citrix and Progress fallbacks
+  - id: parlament-ch-odata
+    method: tools/fetch_source.py url --direct against the OData Business entity
+    outcome: Federal Council answer 26.8086 read for the Publica update, the PQC statements read for the borderline drop
+  - id: ransomware-live
+    method: tools/fetch_source.py ransomware-live claims --country CH
+    outcome: Nestle two-group claim carried, AIM Consulting SA held as claim-only, Primarschule Wilen a claim with no confirmation and not queued
+  - id: pdf
+    method: tools/fetch_source.py pdf
+    outcome: Schneider SEVD PDF read, page 1 undecodable so no publication date and the PDF is not cited
+sources_changed:
+  - id: spycloud-labs
+    change: "candidate added (reliability B, bridge extract of the listing): first-hand exposed-server analysis of an ARTEX operator, primary for the US-government intrusion record"
+  - id: f5-security-advisories
+    change: "last_successful_fetch set to 2026-12-10 for the 52 sources this fire read and used, quiet and failure counters reset (one row for the whole batch)"

@@ -1,0 +1,168 @@
+  - title: "Shibboleth SP CVE-2026-145755 update: vendor added the forensic hunt pattern on 2026-12-08 (web-server access logs, ECP endpoint requests with a query string carrying SAMLResponse, Signature and SigAlg)"
+    sources:
+      - { url: "https://shibboleth.net/community/advisories/secadv_20261130.txt", publisher: "Shibboleth Project (security advisory, revised 2026-12-08)", date: "2026-12-08", role: "primary" }
+    discovery_trace: "first seen at: revision watch (slice.S1.md, advisory behind entry 2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the, changed lines 'Addition of forensic detection detail' and 'Note CVE assigned') → primary: Shibboleth advisory secadv_20261130.txt re-read this run (cached)"
+    summary: |
+      The Shibboleth Project revised its 2026-11-30 advisory on 2026-12-08 ("Addition of forensic detection detail" and "Note CVE assigned"). The addition closes the gap the covered entry marks as an inference: the vendor now states how to look for past or active exploitation of the OpenSAML-C ECP and SOAP request-forgery flaw. Scanning is done on the access logs of the web server running the Service Provider, not the SP's own logs. Attempts hit the ECP endpoint path (usually /Shibboleth.sso/SAML2/ECP); legitimate access to that endpoint normally carries no query string, while attacks carry a query string containing SAMLResponse, Signature and SigAlg parameters, and any such parameter is suspect with all three likely present in a successful exploit. The advisory also now states the CVE id, CVE-2026-145755. The entry currently says the vendor has not yet published the pattern and treats a hunt on ECP requests from unknown clients as an inference, so its Detection and takeaway lines should be replaced with the vendor's pattern: grep the web-server access log (Apache or IIS) for requests to the ECP path whose query string is non-empty or carries those three parameters, across the full retention period, since the flaw predates the fix. The fixed version stays OpenSAML-C 3.3.2 in Service Provider 3.6.1; nothing in the revision changes exploitation status (the entry's own sources are unchanged on that point).
+    claims:
+      - { text: "Vendor: scanning for older or active attacks is done from the access logs of the web server running the SP, not the SP's own logs", kind: fact, owner: "Shibboleth Project", source_url: "https://shibboleth.net/community/advisories/secadv_20261130.txt", passage: "Scanning for older or active attacks to exploit this vulnerability can be done based on the access logs of the web server running the SP (*not* the SP's own logs)." }
+      - { text: "Vendor: attempts hit the ECP endpoint path; legitimate access carries no query string; attacks carry SAMLResponse, Signature and SigAlg", kind: fact, owner: "Shibboleth Project", source_url: "https://shibboleth.net/community/advisories/secadv_20261130.txt", passage: "Normally legitimate access to that endpoint would not include any query string. Attacks will contain a query string containing SAMLResponse, Signature, and SigAlg parameters." }
+      - { text: "Vendor: all three parameters would likely be present in a successful exploit", kind: assessment, owner: "Shibboleth Project", source_url: "https://shibboleth.net/community/advisories/secadv_20261130.txt", passage: "Any parameters of that sort are suspect, but all three would likely be present in a successful exploit." }
+      - { text: "CVE id assigned: CVE-2026-145755; revision log 2026-12-08", kind: fact, owner: "Shibboleth Project", source_url: "https://shibboleth.net/community/advisories/secadv_20261130.txt", passage: "This vulnerability was assigned CVE-2026-145755." }
+      - { text: "Revision history: 2026-12-08 addition of forensic detection detail", kind: fact, owner: "Shibboleth Project", source_url: "https://shibboleth.net/community/advisories/secadv_20261130.txt", passage: "2026-12-08 - Addition of forensic detection detail." }
+    evidence: []
+    region_nexus: "Switzerland: Shibboleth SP is the SP software behind SWITCH AAI, so Swiss universities and public-sector federations are in scope (per the covered entry)"
+    primary_sector_nexus: "direct (federated identity, SWITCH AAI relying parties)"
+    sector: "public-sector"
+    cves: [CVE-2026-145755]
+    techniques: [T1190]
+    affected_products: ["Shibboleth Service Provider before 3.6.1 (OpenSAML-C before 3.3.2)"]
+    entity_keys: ["product:shibboleth-service-provider"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: update-of:2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the
+    extended_notes: |
+      Single source: the project's own advisory (vendor on its own product). The delta moves a detection recommendation from inference to a vendor-published pattern and adds the CVE id; it does not change fixed versions or exploitation status.
+    cve_table:
+      - { cve: CVE-2026-145755, product: "Shibboleth Service Provider / OpenSAML-C", cvss: "not read this run", epss: "unknown", kev: "not checked this run", exploited: "not stated by the advisory (the covered entry carries the status)", affected: "Service Provider before 3.6.1, OpenSAML-C before 3.3.2 (per the covered entry)", fixed: "OpenSAML-C 3.3.2 in SP 3.6.1 (per the covered entry)", type: "ECP and SOAP message request forgery", vector: "network", auth: "none", source: "https://shibboleth.net/community/advisories/secadv_20261130.txt" }
+
+  - title: "Synology SA-26:21 and SA-26:20 revised 2026-12-09: DSM 6.2 now has a fix (6.2.4-25556-9) for the unauthenticated OAuth API file-write flaw and the nginx memory-corruption set"
+    sources:
+      - { url: "https://www.synology.com/en-global/support/security/Synology_SA_26_21", publisher: "Synology", date: "2026-12-09", role: "primary" }
+      - { url: "https://www.synology.com/en-global/support/security/Synology_SA_26_20", publisher: "Synology", date: "2026-12-09", role: "primary" }
+    discovery_trace: "first seen at: revision watch (slice.S1.md, Synology_SA_26_20 and Synology_SA_26_21 changed lines 'Update fix status for DSM 6.2') → primary: both Synology advisories re-read this run (cached)"
+    summary: |
+      Synology revised SA-26:21 (CVE-2026-120382, the OAuth API argument-injection flaw that lets an unauthenticated remote attacker read or write arbitrary files) and SA-26:20 (the nginx-related flaws) on 2026-12-09 with the line "Update fix status for DSM 6.2": the DSM 6.2 branch is listed as Critical with the fix "Upgrade to 6.2.4-25556-9 or above". The covered entries list fixed builds for DSM 7.1 to 7.4, BeeStation OS and APM only, so a DSM 6.2 NAS had no listed fix before this revision. Operators of DSM 6.2 devices now have a patched build; the mitigation Synology gave earlier (deactivate the OAuth Service package for CVE-2026-120382) stands for hosts that cannot update. Exploitation status is unchanged: neither revision states exploitation.
+    claims:
+      - { text: "SA-26:21 revision 5 (2026-12-09): fix status updated for DSM 6.2", kind: fact, owner: "Synology", source_url: "https://www.synology.com/en-global/support/security/Synology_SA_26_21", passage: "Update fix status for DSM 6.2." }
+      - { text: "SA-26:21: DSM 6.2 Critical, upgrade to 6.2.4-25556-9 or above", kind: fact, owner: "Synology", source_url: "https://www.synology.com/en-global/support/security/Synology_SA_26_21", passage: "DSM 6.2 | Critical | Upgrade to 6.2.4-25556-9 or above." }
+      - { text: "SA-26:20 revision 6 (2026-12-09): fix status updated for DSM 6.2", kind: fact, owner: "Synology", source_url: "https://www.synology.com/en-global/support/security/Synology_SA_26_20", passage: "Update fix status for DSM 6.2." }
+      - { text: "SA-26:20: DSM 6.2 Critical, upgrade to 6.2.4-25556-9 or above", kind: fact, owner: "Synology", source_url: "https://www.synology.com/en-global/support/security/Synology_SA_26_20", passage: "DSM 6.2 | Critical | Upgrade to 6.2.4-25556-9 or above." }
+    evidence: []
+    region_nexus: "global; no Swiss deployment data in the sources (Synology NAS in public-sector networks is plausible but not evidenced here)"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-120382]
+    techniques: [T1190]
+    affected_products: ["Synology DiskStation Manager (DSM) 6.2"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: update-of:2026-11-22/synology-dsm-oauth-api-cve-2026-120382-unauth-file-write
+    extended_notes: |
+      Single source: the vendor on its own product. The same revision also touches the entry 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws through SA-26:20. The CVE ids of SA-26:20 were not re-read; the SA-26:21 CVE id comes from the covered entry and the advisory description printed in the revision lines.
+    cve_table:
+      - { cve: CVE-2026-120382, product: "Synology DiskStation Manager OAuth API", cvss: "9.8 per the covered entry (Synology)", epss: "unknown", kev: "not checked this run", exploited: "not stated in the revision", affected: "DSM 6.2 before 6.2.4-25556-9 (new row), plus the 7.x branches in the covered entry", fixed: "6.2.4-25556-9 or above (DSM 6.2)", type: "argument injection (CWE-88) in the OAuth API", vector: "network", auth: "none", source: "https://www.synology.com/en-global/support/security/Synology_SA_26_21" }
+
+  - title: "GT13 backlog: current exploitation status of the four CVEs GreyNoise names that the GT13 entry lacks (CVE-2025-5777, CVE-2024-21893, CVE-2026-41089, CVE-2026-98432)"
+    sources:
+      - { url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign", publisher: "GreyNoise", date: "2026-11-25", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2025-18497", publisher: "ENISA EUVD", date: "2025-07-10", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2024-19504", publisher: "ENISA EUVD", date: "2024-01-31", role: "corroborating" }
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-41089", publisher: "Microsoft MSRC", date: "2026-05-12", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-29681", publisher: "ENISA EUVD", date: "2026-05-12", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-102025", publisher: "ENISA EUVD", date: "2026-12-10", role: "corroborating" }
+    discovery_trace: "first seen at: spawn brief backlog item (b) → primary: GreyNoise GT13 post https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign (cached) → status from CISA KEV (`cisa-kev` structured recipe, 2026.12.09 catalogue), ENISA EUVD records (`enisa-euvd advisory`) and the MSRC CVE page (`msrc cve CVE-2026-41089`)"
+    summary: |
+      Facts requested by the brief, per CVE, so the covered GT13 entry's status can be corrected if stale. GreyNoise's post says the GT13 actor "used or attempted to exploit multiple CVEs", naming CVE-2026-61500 (Rejetto HFS), CVE-2025-5777 (Citrix NetScaler), CVE-2024-21893 (Ivanti), CVE-2026-41089 (Windows NetLogon), a Check Point SmartConsole auth bypass and CVE-2026-98432 (Linux IPv4 UAF); this is GreyNoise's claim about GT13's tooling, it does not say each CVE was used against a victim.
+
+      CVE-2025-5777 (NetScaler out-of-bounds read, CVSS 4.0 9.3): CISA KEV added it 2025-07-10 with ransomware use known (KEV tool read this run), and EUVD records it as exploited since 2025-07-10 (EPSS 99.92); the store already has it exploited and patch-available in 2026-07-10/citrixbleed-2-dragonforce-iab-kill-chain-stac3725. CVE-2024-21893 (Ivanti Connect Secure, Policy Secure and Neurons for ZTA SAML SSRF, CVSS 3.0 8.2): KEV added 2024-01-31 with ransomware use known, EUVD exploited since 2024-01-31 (EPSS 100.0); no store entry carries it, so a mention in the GT13 entry should say old, KEV-listed and long patched. CVE-2026-41089 (Windows Netlogon stack overflow, 9.8): not in KEV; MSRC's page for it still reads Exploited: No and Exploitation Less Likely (released 2026-05-12); EUVD lists EPSS 78.34 and no exploited-since date; the store entry 2026-05-13/cve-2026-41089-cve-2026-41096-cve-2026-41103-cve-2026-42898 already carries the Belgian CCB's exploitation report of 2026-05-29 and Microsoft's June statement of no evidence, and GreyNoise's list is a further, unconfirmed hint that the actor tried it. CVE-2026-98432 (Linux IPv4 TCP use-after-free via IP options, 9.8): not in KEV, no EUVD exploited-since flag (EPSS 86.66); GreyNoise's timeline says GT13 ran a self-check script for the bug and then tried to patch its own hop box with an nftables rule dropping IPv4 packets with IP options, which shows the actor knew the bug, not that it exploited victims with it; store status stays patch-available.
+    claims:
+      - { text: "GreyNoise: GT13 used or attempted to exploit multiple CVEs including CVE-2025-5777, CVE-2024-21893, CVE-2026-41089 and CVE-2026-98432", kind: claim, owner: "GreyNoise", source_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign", passage: "The threat actor used or attempted to exploit multiple CVEs, including, but not limited to:" }
+      - { text: "GreyNoise: GT13 self-checked for CVE-2026-98432 and then tried to patch the hop box with nftables", kind: claim, owner: "GreyNoise", source_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign", passage: "We observed the GT13 actor use a script to perform a self-check for a Linux IPv4 use-after-free bug (CVE-2026-98432)." }
+      - { text: "EUVD: CVE-2025-5777 exploited since 2025-07-10", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2025-18497", passage: "Exploited since Jul 10, 2025, 12:00:00 AM." }
+      - { text: "EUVD: CVE-2024-21893 exploited since 2024-01-31", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2024-19504", passage: "Exploited since Jan 31, 2024, 12:00:00 AM." }
+      - { text: "MSRC: CVE-2026-41089 not publicly disclosed, not exploited, Exploitation Less Likely", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-41089", passage: "Publicly disclosed: No. Exploited: No. Latest software release: Exploitation Less Likely." }
+      - { text: "EUVD: CVE-2026-41089 CVSS 9.8, EPSS 78.34, no exploited-since line", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-29681", passage: "EPSS: 78.34." }
+      - { text: "EUVD: CVE-2026-98432 CVSS 9.8, EPSS 86.66", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-102025", passage: "EPSS: 86.66." }
+    evidence: []
+    region_nexus: "global; GT13 targeted Check Point Security Management servers at 22 organisations (per the covered entry)"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2025-5777, CVE-2024-21893, CVE-2026-41089, CVE-2026-98432]
+    techniques: [T1190]
+    affected_products: ["Citrix NetScaler ADC and Gateway", "Ivanti Connect Secure, Policy Secure, Neurons for ZTA", "Windows Netlogon", "Linux kernel IPv4"]
+    entity_keys: ["actor:gt13"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: update-of:2026-11-25/greynoise-gt13-check-point-management-servers
+    extended_notes: |
+      KEV statuses come from the `cisa-kev` structured recipe (2026.12.09 catalogue: CVE-2025-5777 added 2025-07-10, ransomware known; CVE-2024-21893 added 2024-01-31, ransomware known; CVE-2026-41089 and CVE-2026-98432 not in KEV); the recipe's output is not a quotable cached page, so the claim rows use EUVD and MSRC. The GT13 entry's CVE-2026-41089 status in the store is the covered May entry's exploited flag, which rests on the Belgian CCB report that Microsoft disputed.
+    cve_table:
+      - { cve: CVE-2025-5777, product: "Citrix NetScaler ADC and Gateway", cvss: "9.3 (CVSS 4.0, EUVD)", epss: "99.92", kev: "yes, added 2025-07-10, ransomware known", exploited: "yes", affected: "NetScaler configured as Gateway or AAA virtual server (before the July 2025 fixes)", fixed: "per Citrix July 2025 builds (not re-read)", type: "out-of-bounds read, insufficient input validation", vector: "AV:N/AC:L/AT:N/PR:N/UI:N", auth: "none", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2025-18497" }
+      - { cve: CVE-2024-21893, product: "Ivanti Connect Secure, Policy Secure, Neurons for ZTA", cvss: "8.2 (CVSS 3.0, EUVD)", epss: "100.0", kev: "yes, added 2024-01-31, ransomware known", exploited: "yes", affected: "Connect Secure and Policy Secure 9.x and 22.x (before the 2024 fixes)", fixed: "per Ivanti 2024 patches (not re-read)", type: "SAML component server-side request forgery", vector: "AV:N/AC:L/PR:N/UI:N", auth: "none", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2024-19504" }
+      - { cve: CVE-2026-41089, product: "Windows Netlogon", cvss: "9.8", epss: "78.34", kev: "no", exploited: "MSRC: no; CCB reported yes in May per the covered entry; GreyNoise lists it among CVEs GT13 used or attempted", affected: "Windows domain controllers before the May 2026 update", fixed: "May 2026 Patch Tuesday", type: "stack-based buffer overflow", vector: "AV:N/AC:L/PR:N/UI:N", auth: "none", source: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-41089" }
+      - { cve: CVE-2026-98432, product: "Linux kernel IPv4 (inet_opt/ireq_opt)", cvss: "9.8", epss: "86.66", kev: "no", exploited: "no victim exploitation reported; GreyNoise saw GT13 self-check script and an nftables mitigation", affected: "Linux kernels with the TCP SYN-RECV option-ownership bug", fixed: "kernel and distribution updates (not re-read)", type: "use after free (free after RCU grace period)", vector: "AV:N/AC:L/PR:N/UI:N", auth: "none", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-102025" }
+
+  - title: "Linux kernel CVE-2026-52910 (BPF reuseport cBPF program freed without an RCU grace period) added to CISA KEV on 2026-12-09, six months after the fix; local privilege escalation"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-09", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034", publisher: "ENISA EUVD", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev (KEV window row CVE-2026-52910), URL https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog → pivot: ENISA EUVD record EUVD-2026-38034 (carries the kernel CVE text, fixed versions, exploited-since flag); the kernel.org commit pages sit behind a proof-of-work challenge and could not be read"
+    summary: |
+      CISA added CVE-2026-52910, a Linux kernel race in the BPF socket-reuseport code, to KEV on 2026-12-09 (title: Linux Kernel BPF Reuseport Race Condition Vulnerability), and ENISA's EUVD record lists exploitation since 2026-12-09. The kernel CVE text says a classic-BPF program attached to a UDP reuseport group is freed immediately by sk_reuseport_prog_free() while a concurrent sender is still using it, so replacing the program while traffic arrives gives a use-after-free (fix: free the cBPF program after an RCU grace period). The flaw has been public since June (EUVD published 2026-06-19, CVSS 3.1 7.8, AV:L/AC:L/PR:L), the code dates back to Linux 4.5, and stable fixes exist, for example in the 5.10.259, 6.1.176, 6.12.94, 6.18.36 and 7.0.13 lines per the EUVD patch data. Nothing in the two sources says who exploits it or how; a local attacker needs the ability to create sockets and attach a socket filter, which ordinary users have unless seccomp or sysctls limit it, so, inferred from the kernel text and the CVSS vector rather than stated by any source, the exploitation class is local privilege escalation on multi-user hosts and from container or unprivileged-user footholds (T1068).
+
+      Defender actions: confirm the distribution kernels (not only upstream versions) include the fix, since the EUVD list is upstream; the relevant exposure is shared Linux hosts, build runners and container hosts where untrusted code runs. Detection is hard from the sources alone: audit-level telemetry on socket option calls that attach BPF filters to reuseport groups by unprivileged processes, and unexpected privilege changes after such calls; no indicators were published. CISA's listing is the only exploitation evidence, with no vendor or researcher write-up found; the alert page text read does not mention ransomware use.
+    claims:
+      - { text: "CISA KEV lists CVE-2026-52910 as Linux Kernel BPF Reuseport Race Condition Vulnerability", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog", passage: "Linux Kernel BPF Reuseport Race Condition Vulnerability" }
+      - { text: "EUVD: exploited since 2026-12-09", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034", passage: "Exploited since Dec 9, 2026, 12:00:00 AM." }
+      - { text: "EUVD: CVSS 3.1 7.8 local, low privileges", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034", passage: "CVSS 3.1 base score 7.8, vector CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H." }
+      - { text: "Kernel CVE text: fix is freeing the reuseport cBPF program after an RCU grace period", kind: fact, owner: "Linux kernel CNA via EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034", passage: "bpf: Free reuseport cBPF prog after RCU grace period." }
+    evidence:
+      - { quote: "Linux Kernel BPF Reuseport Race Condition Vulnerability", attribution: "CISA KEV alert 2026-12-09", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog" }
+      - { quote: "Exploited since Dec 9, 2026, 12:00:00 AM.", attribution: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034" }
+    region_nexus: "global; any Linux estate"
+    primary_sector_nexus: "indirect (Linux servers, container hosts, build systems)"
+    sector: "public-sector"
+    cves: [CVE-2026-52910]
+    techniques: [T1068]
+    affected_products: ["Linux kernel (BPF socket reuseport) since 4.5 before the stable fixes"]
+    entity_keys: ["product:linux-kernel"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    late: true
+    extended_notes: |
+      Late: the flaw was disclosed and fixed in June 2026; exploitation entered the record on 2026-12-09 (KEV and EUVD, which are not independent: EUVD's exploited flag likely mirrors KEV). Not read: distribution advisories (Debian, Ubuntu, Red Hat) for fixed package versions. The git.kernel.org commit pages were unreadable behind a proof-of-work challenge.
+    cve_table:
+      - { cve: CVE-2026-52910, product: "Linux kernel BPF reuseport", cvss: "7.8 (CVSS 3.1, EUVD)", epss: "0.14", kev: "yes, added 2026-12-09", exploited: "yes per CISA KEV and EUVD (since 2026-12-09)", affected: "Linux kernels from 4.5 before the stable fixes", fixed: "5.10.259, 6.1.176, 6.12.94, 6.18.36, 7.0.13 (EUVD patch data, upstream numbers)", type: "use after free from missing RCU grace period (race condition)", vector: "AV:L/AC:L/PR:L/UI:N", auth: "local low-privileged", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034" }
+
+  - title: "WhatsApp for Android and WhatsApp Business CVE-2026-23871 (ad-reply URL validation leaks device IP) added to CISA KEV on 2026-12-09"
+    sources:
+      - { url: "https://www.facebook.com/security/advisories/cve-2026-23871", publisher: "Meta (WhatsApp security advisory)", date: "undated (the page prints no date; KEV listed it 2026-12-09)", role: "primary" }
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev (KEV window row CVE-2026-23871), URL https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog → primary: Meta advisory https://www.facebook.com/security/advisories/cve-2026-23871"
+    summary: |
+      Meta's advisory for CVE-2026-23871 says incomplete validation of external ad-reply URLs in WhatsApp for Android and WhatsApp Business for Android before 2.26.17.4 could cause a target's device to reveal its IP information to an attacker who sent media from an attacker-controlled URL when a crafted Click to WhatsApp ad-reply message was rendered in a message thread; Meta adds that the issue may have been abused in conjunction with specific spam messages. Affected: both apps from 2.20.198.3 before 2.26.17.4. CISA listed it in KEV on 2026-12-09 (title: WhatsApp Improper Input Validation Vulnerability). The impact is information disclosure of the device's network address on message render with no click; the sources give no actor, campaign or scope, and the EUVD score read in the earlier pass was low (3.5).
+    claims:
+      - { text: "Meta: incomplete validation of external ad-reply URLs could reveal the device IP when a crafted Click to WhatsApp ad-reply message is rendered; affected before 2.26.17.4", kind: fact, owner: "Meta", source_url: "https://www.facebook.com/security/advisories/cve-2026-23871", passage: "Incomplete validation of external ad-reply URLs in WhatsApp for Android and WhatsApp Business for Android before 2.26.17.4 could have caused a target's device to reveal its IP information to an attacker" }
+      - { text: "Meta: may have been abused in conjunction with specific spam messages", kind: claim, owner: "Meta", source_url: "https://www.facebook.com/security/advisories/cve-2026-23871", passage: "This issue may have been abused in conjunction with specific spam messages." }
+      - { text: "CISA KEV lists the WhatsApp CVE", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog", passage: "Meta Platforms WhatsApp Improper Input Validation Vulnerability" }
+    evidence:
+      - { quote: "This issue may have been abused in conjunction with specific spam messages.", attribution: "Meta", source_url: "https://www.facebook.com/security/advisories/cve-2026-23871" }
+    region_nexus: "global; WhatsApp on staff Android phones"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-23871]
+    techniques: []
+    affected_products: ["WhatsApp for Android and WhatsApp Business for Android 2.20.198.3 to before 2.26.17.4"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "KEV-listed, but the impact is device IP disclosure on a mobile messaging app with no actor or targeting information. Reopen if reporting ties the abuse to targeted spyware staging or to officials"
+    extended_notes: |
+      Verdict on the brief's KEV row: it does not clear PD-11(a) or (b) for a SOC (update the app via the store is the only action). Vendor page and KEV are the two sources; they are not independent on exploitation (KEV cites the vendor).
+    cve_table:
+      - { cve: CVE-2026-23871, product: "WhatsApp for Android, WhatsApp Business for Android", cvss: "3.5 (EUVD score read earlier; not re-read)", epss: "unknown", kev: "yes, added 2026-12-09", exploited: "may have been abused with spam messages (Meta); KEV-listed", affected: "2.20.198.3 before 2.26.17.4", fixed: "2.26.17.4", type: "incomplete validation of external ad-reply URLs (information disclosure)", vector: "network, crafted ad-reply message", auth: "none", source: "https://www.facebook.com/security/advisories/cve-2026-23871" }

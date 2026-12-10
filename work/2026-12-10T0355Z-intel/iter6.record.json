@@ -1,0 +1,81 @@
+{
+ "n": 6,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-10T06:07:15Z",
+ "ended_at": "2026-12-10T06:14:49Z",
+ "duration_seconds": 454,
+ "verdict": "NEEDS_FIXES",
+ "truth": 0,
+ "editorial": 1,
+ "advisory": 9,
+ "claims_in_scope": 177,
+ "claims_checked": 177,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "(low confidence) the title says the chain is 'fixed in 15.84.7' for 'TeamViewer clients' as a whole, but the bulletin (https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/) Fixed versions table gives 15.84.7 only for the Windows/Linux/macOS desktop clients, Portable and Windows ARM; mobile and AR builds are 15.84.325/.419/.326/.322/.425/.317/.316, v15.64 is 15.64.12, v14.7 is 14.7.48883, v13.2 is 13.2.36233/154025/154024. Scope the number ('fixed in 15.84.7 on current desktop clients') or drop it; cves[].fixed already lists every build.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "TeamViewer title: \"fixed in 15.84.7 on desktop\" (bulletin table gives 15.84.7 for desktop clients only; cves[].fixed lists every build)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) same gap as the title: the bulletin's Fixed versions table gives 15.84.7 for the current desktop clients only, other client families carry different fixed builds (mobile 15.84.3xx/4xx, legacy 15.64.12, 14.7.48883, 13.2.x). Add 'on desktop clients' or drop the version from the headline.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "TeamViewer headline: \"fixed (15.84.7 on desktop)\", 116 chars."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Dragos (https://www.dragos.com/blog/turntag-ics-malware-struvite) says 'The controllers it affected were those that adversary could access from the internet' and names MicroLogix 1100/1400 and CompactLogix as hit; it does not say every Rockwell controller is exposed, and the entry's own next sentence relays The Hacker News that TURNTAG fails against CompactLogix with CIP Security enabled. Name the families the page names (MicroLogix 1100/1400, CompactLogix; Dragos's inventory step adds ControlLogix) instead of 'any Rockwell controller'. This clause is not in the scope file.",
+   "entry": "2026-12-10/dragos-turntag-struvite-altered-values-on-about-300-internet",
+   "remediation_applied": "Dragos Exposure: an internet-reachable Rockwell controller is the exposed set, with MicroLogix 1100 and 1400 and CompactLogix the families Dragos names as hit (page re-read)."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) Dragos says a first wave 'locked operators out of nearly 2,000 MicroLogix controllers'; the cited Hacker News piece says that July 26-27 wave 'targeted about 1,800 MicroLogix controllers'. The entry uses Dragos's figure without noting the other count (targeted versus locked out may be different populations). Advisory: one clause naming both, or leave as Dragos's own number. Not in the scope file.",
+   "entry": "2026-12-10/dragos-turntag-struvite-altered-values-on-about-300-internet",
+   "remediation_applied": "Dragos: one sentence gives The Hacker News's about 1,800 MicroLogix controllers targeted in the first wave, cited, next to Dragos's nearly 2,000 locked out."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) the run record's 'Backlog rows' paragraph lists Primarschule Wilen as held, but state/coverage_backlog.md carries no Wilen row (grep count 0; the facts line says 2 open rows, Swiss wastewater and AIM Consulting SA). Either add the held row or say the claim was not carried and nothing was queued.",
+   "entry": "runs/2026-12-10/2026-12-10T0355Z-intel",
+   "remediation_applied": "Run record: Primarschule Wilen is a leak-site claim with no press or notice, not queued (the backlog holds verified in-scope items only); the bridge_uses outcome says the same."
+  },
+  {
+   "code": "F9",
+   "summary": "The Exchange Team blog (Updated Dec 08, Version 9.0) gives `.EOMT.ps1 -CVE 'CVE-2026-145693'`, but the MSRC guide the entry cites throughout and names as primary (fresh read this iteration, last revised 2026-12-06, Revisions lists only '1 2026-12-06: Information published') still says 'apply the mitigation manually using the Exchange on-premises Mitigation Tool (EOMT), specifying CVE-2026-42897 as described in the mitigation instructions'. The entry silently follows the blog and its Update section never says Microsoft's two pages now differ. Fix: state in the body or Update section that MSRC's guide (last revised 2026-12-06) still names CVE-2026-42897 while the revised blog gives -CVE CVE-2026-145693, and that the latest EOMT is the one to use.",
+   "entry": "2026-12-07/exchange-server-se-owa-cross-site-scripting-cve-2026-145693",
+   "remediation_applied": "Exchange Update section and record summary: MSRC's guide (last revised 2026-12-06, cached page re-read) still names CVE-2026-42897 for the tool while the revised blog gives -CVE CVE-2026-145693, and the blog tells readers to download the latest tool version."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) 'most' has the 2,261 hosts as antecedent, but Huntress's breakdown is Update #2 for the population at 21:00 UTC: 'As of December 9 at 21:00 UTC, we have seen more than 1,579 servers in about 1,437 organizations ... most of the compromised servers have only been probed so far. A minority of servers saw follow-on activity'. The 2,261 figure (Update #3) carries no breakdown. Name the 1,579-server population for the breakdown clause.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS: the breakdown clause is bound to \"of over 1,579 servers\" at 2026-12-09 21:00 UTC (Huntress Update #2); \"to confirm code execution\" cut to hold the word bound."
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary omits the section's second sentence (for CVE-2026-98432 the actor ran a script to check for the bug and then tried to drop IPv4 packets with IP options using nftables to protect its relay), so the summary states less than the section (check 10d). Add a clause or trim the section.",
+   "entry": "2026-11-25/greynoise-gt13-check-point-management-servers",
+   "remediation_applied": "GreyNoise record summary now carries the CVE-2026-98432 relay-host sentence the section states."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) HCSEC-2026-64 only says 'Our assessment of other potentially affected credentials, software releases, and distribution processes remains ongoing' and 'we have not identified evidence that published releases have been compromised'; the entry drops the 'potentially' and states exposure as fact. Suggested wording: such organizations may be exposed if the open assessment finds further credentials or releases affected.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp Exposure: \"may be exposed if the assessment HashiCorp has not finished finds further credentials, releases or distribution processes affected\"."
+  },
+  {
+   "code": "F11",
+   "summary": "This fire edited the 2026-11-29 section in place (added 'except DSM 6.2', 'as of 2026-11-29'), but the immutable 2026-11-29 record summary still reads 'so every branch affected by CVE-2026-120382 now has a fixed build', and the 2026-12-10 record summary does not declare the edit; section and record now disagree. Advisory only: the section text is correct against the revision table (rev 5, 2026-12-09, DSM 6.2); the residual is the same class as the accepted Shibboleth record residual.",
+   "entry": "2026-11-22/synology-dsm-oauth-api-cve-2026-120382-unauth-file-write",
+   "remediation_applied": "Synology 2026-12-10 record summary states that the 2026-11-29 section now says every affected branch except DSM 6.2 had a fixed release that day; the 2026-11-29 record itself is immutable and stays as it was published."
+  }
+ ],
+ "subagent_tokens": 760137
+}

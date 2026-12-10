@@ -1,0 +1,208 @@
+  - title: "Apache HTTP Server 2.4.72 (2026-12-09): 14 fixes incl. critical mod_http2 heap-corruption RCE (CVE-2026-137827, needs reverse-DNS lookups) and HTTP/2 mod_ssl client-certificate bypass races; no exploitation stated"
+    sources:
+      - { url: "https://httpd.apache.org/security/vulnerabilities_24.html", publisher: "Apache HTTP Server Project", date: "2026-12-09", role: "primary" }
+      - { url: "https://seclists.org/oss-sec/2026/q4/1073", publisher: "Apache HTTP Server security team (oss-security announcement)", date: "2026-12-09", role: "primary" }
+    discovery_trace: "first seen at: oss-security / Apache httpd announcement listed in the slice (record oss-security), URL https://seclists.org/oss-sec/2026/q4/1073 → primary: httpd.apache.org vulnerabilities_24 page https://httpd.apache.org/security/vulnerabilities_24.html"
+    summary: |
+      Apache HTTP Server 2.4.72, released 2026-12-09, fixes 14 security issues (1 critical, 4 important, 4 moderate, 5 low). The critical one, CVE-2026-137827 in mod_http2 (2.4.17 through 2.4.71), is a missing-synchronization bug that lets a remote attacker corrupt heap memory and crash a child process, possibly leading to remote code execution, via concurrent HTTP/2 requests to a resource that requires a reverse DNS lookup of the client address; per the advisory only servers with HTTP/2 enabled in a configuration that performs reverse DNS lookups of the client address (such as Require host or HostnameLookups On) are affected, and all mod_http2 releases from GitHub are affected too. Also fixed: CVE-2026-130807 (mod_ssl use-after-free in connection shutdown with HTTP/2, important), CVE-2026-121991 (mod_ssl use-after-free with per-directory SSLVerifyClient, important) and CVE-2026-106165 (mod_ssl race that lets an unauthenticated client bypass a per-directory or per-location SSLVerifyClient require setting over concurrent HTTP/2 requests on one TLS 1.2 connection, moderate). The page states no exploitation, no PoC, and no actor. Disposition against the relevance bar: a regular-cycle web-server release with an exposure-conditional RCE; sites that rely on per-location or per-directory client-certificate requirements over HTTP/2 should treat CVE-2026-106165 as a bypass of that access control and patch accordingly. Hardening until patched: disable HTTP/2 (Protocols h2 removal) where hostname lookups or per-location client-certificate rules are in use, or move the client-certificate requirement to the virtual-host level.
+    claims:
+      - { text: "Apache page: 2.4.72 fixes 14 security issues (1 critical, 4 important, 4 moderate, 5 low)", kind: fact, owner: "Apache HTTP Server security team", source_url: "https://seclists.org/oss-sec/2026/q4/1073", passage: "Apache HTTP Server 2.4.72: 14 security fixes (1 critical, 4 important, 4 moderate, 5 low)" }
+      - { text: "CVE-2026-137827: missing synchronization in mod_http2 2.4.17 through 2.4.71 corrupts heap memory via concurrent HTTP/2 requests to a resource needing reverse DNS lookup; possible RCE", kind: fact, owner: "Apache HTTP Server security team", source_url: "https://httpd.apache.org/security/vulnerabilities_24.html", passage: "Missing synchronization in mod_http2 in Apache HTTP Server 2.4.17 through 2.4.71 allows a remote attacker to corrupt heap memory and crash a child process, possibly leading to remote code execution, via concurrent HTTP/2 requests to a resource that requires a reverse DNS lookup of the client address." }
+      - { text: "CVE-2026-137827 affects only servers with HTTP/2 and configurations performing reverse DNS lookups of the client address such as Require host or HostnameLookups On", kind: fact, owner: "Apache HTTP Server security team", source_url: "https://seclists.org/oss-sec/2026/q4/1073", passage: 'Only servers with HTTP/2 enabled in a configuration which performs reverse DNS lookups of the client address (such as "Require host" or "HostnameLookups On") are affected.' }
+      - { text: "CVE-2026-106165: mod_ssl race lets an unauthenticated client bypass a per-directory or per-location SSLVerifyClient require setting via concurrent HTTP/2 requests on one TLS 1.2 connection", kind: fact, owner: "Apache HTTP Server security team", source_url: "https://httpd.apache.org/security/vulnerabilities_24.html", passage: "allows an unauthenticated client to bypass a per-directory or per-location SSLVerifyClient require setting, or cause a denial of service, via concurrent HTTP/2 requests on a single TLS 1.2 connection" }
+      - { text: "Upgrade to 2.4.72 fixes the issues", kind: fact, owner: "Apache HTTP Server security team", source_url: "https://httpd.apache.org/security/vulnerabilities_24.html", passage: "Users are recommended to upgrade to version 2.4.72, which fixes this issue." }
+    evidence: []
+    region_nexus: "global; Apache httpd with HTTP/2 and mTLS is common in public-sector portals"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-137827, CVE-2026-130807, CVE-2026-121991, CVE-2026-106165]
+    techniques: [T1190]
+    affected_products: ["Apache HTTP Server 2.4.17 through 2.4.71 (mod_http2, mod_ssl)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "regular patch-cycle web-server release; the critical RCE needs HTTP/2 plus reverse-DNS lookups; no exploitation or PoC stated. Reopen on a public PoC, scanning, or a KEV listing"
+    extended_notes: |
+      The two sources are the same project (the announcement and its CVE page), so this is one primary counted once; no independent report seen. The EUVD had no records for these CVE ids at the check.
+    cve_table:
+      - { cve: CVE-2026-137827, product: "Apache HTTP Server mod_http2", cvss: "not stated (Apache rating: critical)", epss: "unknown", kev: "no", exploited: "no exploitation stated", affected: "2.4.17 through 2.4.71, HTTP/2 enabled with reverse DNS lookup of the client address", fixed: "2.4.72", type: "missing synchronization, heap corruption (possible RCE)", vector: "network", auth: "none", source: "https://httpd.apache.org/security/vulnerabilities_24.html" }
+      - { cve: CVE-2026-130807, product: "Apache HTTP Server mod_ssl with HTTP/2", cvss: "not stated (Apache rating: important)", epss: "unknown", kev: "no", exploited: "no exploitation stated", affected: "2.4.17 through 2.4.71", fixed: "2.4.72", type: "use after free in connection shutdown", vector: "network", auth: "none", source: "https://httpd.apache.org/security/vulnerabilities_24.html" }
+      - { cve: CVE-2026-121991, product: "Apache HTTP Server mod_ssl", cvss: "not stated (Apache rating: important)", epss: "unknown", kev: "no", exploited: "no exploitation stated", affected: "2.4.26 through 2.4.71 with per-directory SSLVerifyClient", fixed: "2.4.72", type: "use after free in ssl_callback_SSLVerify", vector: "network", auth: "none", source: "https://httpd.apache.org/security/vulnerabilities_24.html" }
+      - { cve: CVE-2026-106165, product: "Apache HTTP Server mod_ssl with HTTP/2", cvss: "not stated (Apache rating: moderate)", epss: "unknown", kev: "no", exploited: "no exploitation stated", affected: "2.4.23 through 2.4.71", fixed: "2.4.72", type: "race condition, per-location authentication bypass", vector: "network", auth: "none", source: "https://httpd.apache.org/security/vulnerabilities_24.html" }
+
+  - title: "WatchGuard Fireware OS and WSM December release: pre-auth IKEv2 EAP-MSCHAPv2 heap overflow RCE (CVE-2026-93887) and unauthenticated WSM management-server auth bypass (CVE-2026-129093); WatchGuard not aware of exploitation"
+    sources:
+      - { url: "https://psirt.watchguard.com/CVE-2026-93887", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://psirt.watchguard.com/CVE-2026-129093", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0551", publisher: "NCSC-NL", date: "2026-12-09", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148403", publisher: "ENISA EUVD", date: "2026-12-08", role: "corroborating" }
+    discovery_trace: "first seen at: watchguard-psirt (slice record, 2026-12-08 bundle of 43 CVEs), URL https://psirt.watchguard.com/CVE-2026-93887 → primary (no pivot needed); corroboration: NCSC-NL NCSC-2026-0551 and EUVD records"
+    summary: |
+      WatchGuard's 2026-12-08 release fixes a large Fireware OS and WatchGuard System Manager (WSM) bundle (43 CVEs per the earlier read of the listing). The headline is CVE-2026-93887 (CVSS 9.3 per EUVD): a heap overflow in Fireware OS's IKEv2 EAP-MSCHAPv2 authentication that lets a remote, unauthenticated attacker execute arbitrary code with crafted network traffic; WatchGuard states exploitation requires Mobile VPN with IKEv2 using EAP-MSCHAPv2 to be enabled. Fixed in Fireware OS 2026.5, 12.12.5 and 12.5.23 (the default train is affected from 2025.1 before 2026.5 and 12.0 before 12.12.5). Second, CVE-2026-129093 (9.3): an improper-authentication flaw in the WSM Management Server and other WSM servers lets a remote unauthenticated attacker with network access to the server modify logging and service settings, read stored Log Server encryption keys and obtain CA-signed certificates with their private keys; fixed in WSM 2026.5 (affected from 12.0 before 2026.5). For both, WatchGuard states it is not aware of any exploitation in the wild. NCSC-NL's advisory lists further components (iked IKEv1 and IKEv2, FTP and WebFTP proxies, SIP and H.323 proxy, kernel modules, management server, CLI). Exposure check: Firebox devices with Mobile VPN IKEv2 and EAP-MSCHAPv2 enabled on the external interface, and WSM management servers reachable from untrusted networks. Both are edge-class flaws with no public PoC found in this run.
+    claims:
+      - { text: "CVE-2026-93887: heap overflow in IKEv2 EAP-MSCHAPv2 authentication allows a remote unauthenticated attacker to execute code via crafted traffic", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-93887", passage: "A heap overflow vulnerability in Fireware OS's IKEv2 EAP-MSCHAPv2 authentication process allows a remote, unauthenticated attacker to execute arbitrary code by sending specially crafted network traffic." }
+      - { text: "Exploitation requires Mobile VPN with IKEv2 using EAP-MSCHAPv2", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-93887", passage: "Exploitation requires that Mobile VPN with IKEv2 using EAP-MSCHAPv2 be enabled." }
+      - { text: "WatchGuard is not aware of exploitation of CVE-2026-93887", kind: claim, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-93887", passage: "WatchGuard is not aware of any exploitation of this vulnerability in the wild." }
+      - { text: "Fixed in Fireware OS 2026.5, 12.12.5, 12.5.23", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-93887", passage: "Fireware OS 2026.5, Fireware OS 12.12.5, Fireware OS 12.5.23" }
+      - { text: "CVE-2026-129093: WSM Management Server auth bypass lets an unauthenticated attacker modify settings, read Log Server keys and obtain CA-signed certificates with private keys", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-129093", passage: "allows a remote, unauthenticated attacker with network access to the server to modify logging and service settings, read stored Log Server encryption keys, and obtain CA-signed certificates with their private keys by sending specially crafted requests." }
+      - { text: "WatchGuard is not aware of exploitation of CVE-2026-129093; fixed in WSM 2026.5", kind: claim, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-129093", passage: "WatchGuard is not aware of any exploitation of this vulnerability in the wild." }
+      - { text: "NCSC-NL lists the CVE-2026-93887 heap overflow among the Fireware OS flaws fixed", kind: fact, owner: "NCSC-NL", source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0551", passage: "CVE-2026-93887 · A heap overflow vulnerability in Fireware OS's IKEv2 EAP-MSCHAPv2 authentication enables remote unauthenticated attackers to execute arbitrary code via specially crafted network traffic." }
+    evidence: []
+    region_nexus: "global; WatchGuard Firebox appliances are used by small public bodies and communes (not confirmed per body here)"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-93887, CVE-2026-129093]
+    techniques: [T1190]
+    affected_products: ["WatchGuard Fireware OS (Mobile VPN IKEv2 with EAP-MSCHAPv2)", "WatchGuard System Manager (WSM) Management Server"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "edge-device critical RCE and management-server auth bypass, but WatchGuard states no exploitation and no PoC found; configuration-conditional. Reopen on a PoC, exploitation report or KEV listing"
+    extended_notes: |
+      NCSC-NL's advisory (NCSC-2026-0551) is the national-CERT relay. The count of 43 CVEs is from the earlier listing read (not re-verified in this pass). Other CVEs of the bundle were not individually read.
+    cve_table:
+      - { cve: CVE-2026-93887, product: "WatchGuard Fireware OS (IKEv2 EAP-MSCHAPv2)", cvss: "9.3 (EUVD, WatchGuard CNA)", epss: "0.0", kev: "no", exploited: "WatchGuard not aware of exploitation", affected: "2025.1 up to before 2026.5; 12.0 up to before 12.12.5 (default train)", fixed: "2026.5, 12.12.5, 12.5.23", type: "heap overflow, pre-authentication RCE", vector: "network, Mobile VPN IKEv2 EAP-MSCHAPv2 enabled", auth: "none", source: "https://psirt.watchguard.com/CVE-2026-93887" }
+      - { cve: CVE-2026-129093, product: "WatchGuard System Manager Management Server", cvss: "9.3 (EUVD, WatchGuard CNA)", epss: "0.0", kev: "no", exploited: "WatchGuard not aware of exploitation", affected: "WSM 12.0 up to before 2026.5", fixed: "WSM 2026.5", type: "improper authentication", vector: "network access to the management server", auth: "none", source: "https://psirt.watchguard.com/CVE-2026-129093" }
+
+  - title: "Ivanti ITSM CVE-2026-126124 (CVSS 10.0 unauthenticated deserialization RCE) and Virtual Traffic Manager CVE-2026-141275 (9.8 admin authentication bypass) fixed in the December Ivanti release; no exploitation reported"
+    sources:
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148226", publisher: "ENISA EUVD (Ivanti CNA record)", date: "2026-12-08", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148207", publisher: "ENISA EUVD (Ivanti CNA record)", date: "2026-12-08", role: "primary" }
+      - { url: "https://security-hub.ncsc.admin.ch/#/posts/13328", publisher: "NCSC.ch (BACS) security hub", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: ivanti-psirt (slice record; the vendor hub page hub.ivanti.com is client-rendered and unreadable on every transport) → pivot: ENISA EUVD records carrying the Ivanti CNA text (EUVD-2026-148226 and -148207) and NCSC.ch hub post 13328 (listing line read via `ncsc-csh recent`)"
+    summary: |
+      Ivanti's December release fixes CVE-2026-126124, a deserialization-of-untrusted-data flaw in Ivanti IT Service Management that lets a remote unauthenticated attacker achieve remote code execution (CVSS 3.1 10.0, scope changed, per the Ivanti CNA record in EUVD): ITSM before 2026.3.1.3, and the on-premises ITSM before the November 2026 Security Patch for each of the 2025.3, 2025.4, 2026.1 and 2026.2 trains. The same release fixes CVE-2026-141275 in Ivanti Virtual Traffic Manager before 22.9R7 (CVSS 9.8): missing authentication that lets a remote unauthenticated attacker bypass administrator authentication and gain full administrative access to the application. NCSC.ch relayed the ITSM flaw on 2026-12-09 with exploitation status UNKNOWN. The vendor advisory itself (hub.ivanti.com) could not be read, so the Ivanti statement that it has no evidence of exploitation, noted in the earlier pass, is not quoted here; no source read in this run reports exploitation or a PoC.
+    claims:
+      - { text: "EUVD (Ivanti CNA): ITSM deserialization flaw allows a remote unauthenticated attacker to achieve RCE; affected before 2026.3.1.3 and the November 2026 security patches on the on-premises trains", kind: fact, owner: "Ivanti via ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148226", passage: "Deserialization of untrusted data in Ivanti IT Service Management before version 2026.3.1.3" }
+      - { text: "CVSS 3.1 10.0 for CVE-2026-126124", kind: fact, owner: "Ivanti via ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148226", passage: "CVSS 3.1 base score 10.0, vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H." }
+      - { text: "EUVD (Ivanti CNA): vTM before 22.9R7 allows an unauthenticated attacker to bypass administrator authentication and gain full administrative access", kind: fact, owner: "Ivanti via ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148207", passage: "Missing authentication in Ivanti Virtual Traffic Manager before version 22.9R7 allows a remote unauthenticated attacker to bypass administrator authentication, resulting in full administrative access to the application." }
+    evidence: []
+    region_nexus: "global; Ivanti ITSM and vTM in public-sector service desks and load-balancing tiers (not confirmed per body here)"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-126124, CVE-2026-141275]
+    techniques: [T1190]
+    affected_products: ["Ivanti IT Service Management before 2026.3.1.3 and on-premises before the November 2026 Security Patch (2025.3, 2025.4, 2026.1, 2026.2)", "Ivanti Virtual Traffic Manager before 22.9R7"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "unauthenticated 10.0 RCE in an on-premises ITSM product and a 9.8 vTM auth bypass, but no exploitation or PoC in any source read, and the vendor page was unreadable. Reopen on exploitation, a public PoC, or a KEV listing"
+    extended_notes: |
+      Sources are two EUVD copies of the Ivanti CNA records plus the NCSC.ch relay; the Ivanti advisory (hub.ivanti.com Security-Advisory-Ivanti-ITSM-Multiple-CVEs) is client-rendered and was not readable. The CNA data is Ivanti's own, so this is effectively single-source (vendor).
+    cve_table:
+      - { cve: CVE-2026-126124, product: "Ivanti IT Service Management", cvss: "10.0 (CVSS 3.1, Ivanti CNA)", epss: "0.0", kev: "no", exploited: "no evidence in the sources read", affected: "before 2026.3.1.3; on-premises before the Nov 2026 Security Patch of 2025.3, 2025.4, 2026.1, 2026.2", fixed: "2026.3.1.3; Nov 2026 Security Patch per train", type: "deserialization of untrusted data", vector: "AV:N/AC:L/PR:N/UI:N/S:C", auth: "none", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148226" }
+      - { cve: CVE-2026-141275, product: "Ivanti Virtual Traffic Manager", cvss: "9.8 (CVSS 3.1, Ivanti CNA)", epss: "0.0", kev: "no", exploited: "no evidence in the sources read", affected: "before 22.9R7", fixed: "22.9R7", type: "missing authentication (admin bypass)", vector: "AV:N/AC:L/PR:N/UI:N", auth: "none", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-148207" }
+
+  - title: "Adobe ColdFusion APSB26-192 (priority 2, 2026-12-08): unauthenticated XXE-to-code-execution CVE-2026-130526 at CVSS 10.0 plus three more critical flaws; Adobe not aware of exploits"
+    sources:
+      - { url: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192", publisher: "Adobe PSIRT (APSB26-192)", date: "2026-12-08", role: "primary" }
+      - { url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0548", publisher: "NCSC-NL", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: adobe-psirt (essential record; Adobe pages return 403 from the container) → primary read with WebFetch: https://www.adobe.com/trust/security/products/coldfusion/apsb26-192; corroboration: NCSC-NL NCSC-2026-0548"
+    summary: |
+      Adobe's APSB26-192 (published 2026-12-08, priority 2) covers 19 CVEs in ColdFusion 2025 (2025.14 and earlier) and 2023 (2023.26 and earlier), fixed in ColdFusion 2025.15 and 2023.27. The top row, CVE-2026-130526, is an XML External Entity flaw (CWE-611) rated Critical with CVSS 3.1 10.0 (AV:N/AC:L/PR:N/UI:N/S:C) and impact arbitrary code execution, which NCSC-NL's record words as enabling attackers to execute arbitrary code without user interaction. The other critical rows are a reflected XSS rated for privilege escalation (CVE-2026-138008, 9.3), a code injection (CVE-2026-136785, 9.0) and an input-validation flaw leading to code execution (CVE-2026-136790, 9.0). Adobe's bulletin says it is not aware of any exploits in the wild for any of the issues. ColdFusion is a historically heavily exploited product, which is why a 10.0 unauthenticated row without exploitation is returned here as borderline rather than dropped: after patching, review web-root and ColdFusion administrator logs and the lockdown guides Adobe links. The page gives no per-CVE exploitation detail or version nuance beyond the two fixed releases.
+    claims:
+      - { text: "Adobe is not aware of any exploits in the wild for any of the issues addressed", kind: claim, owner: "Adobe PSIRT", source_url: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192", passage: "Adobe is not aware of any exploits in the wild for any of the issues addressed in this update." }
+      - { text: "Adobe released a priority 2 update for ColdFusion", kind: fact, owner: "Adobe PSIRT", source_url: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192", passage: "Adobe has released a priority 2 security update for Adobe ColdFusion." }
+      - { text: "NCSC-NL record: CVE-2026-130526 CVSS 10.0, XXE enabling arbitrary code execution without user interaction", kind: fact, owner: "NCSC-NL", source_url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0548", passage: "ColdFusion contains an XML External Entity (XXE) vulnerability enabling attackers to execute arbitrary code without user interaction, significantly expanding the potential impact." }
+    evidence: []
+    region_nexus: "global; ColdFusion remains in use in some Swiss public-sector web applications (not confirmed per body here)"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-130526, CVE-2026-138008, CVE-2026-136785, CVE-2026-136790]
+    techniques: [T1190]
+    affected_products: ["Adobe ColdFusion 2025 (2025.14 and earlier)", "Adobe ColdFusion 2023 (2023.26 and earlier)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Adobe states no known exploits and rates priority 2; regular patch cycle for a historically exploited product. Reopen on exploitation, a public PoC or a KEV listing"
+    extended_notes: |
+      The Adobe page was read with WebFetch (the container gets 403 from adobe.com on extract and url --direct), so its quotes were compared by hand against the WebFetch result and a url-liveness row was appended. The vector, scores and credits of the other rows come from the same WebFetch read.
+    cve_table:
+      - { cve: CVE-2026-130526, product: "Adobe ColdFusion", cvss: "10.0 (CVSS 3.1, Adobe: AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H)", epss: "unknown", kev: "no", exploited: "Adobe not aware of exploits in the wild", affected: "ColdFusion 2025.14 and earlier; 2023.26 and earlier", fixed: "ColdFusion 2025.15; 2023.27", type: "XML external entity (CWE-611), arbitrary code execution", vector: "AV:N/AC:L/PR:N/UI:N", auth: "none", source: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192" }
+      - { cve: CVE-2026-138008, product: "Adobe ColdFusion", cvss: "9.3 (Adobe)", epss: "unknown", kev: "no", exploited: "Adobe not aware", affected: "as above", fixed: "2025.15; 2023.27", type: "reflected cross-site scripting (CWE-79), privilege escalation", vector: "per Adobe", auth: "per Adobe", source: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192" }
+      - { cve: CVE-2026-136785, product: "Adobe ColdFusion", cvss: "9.0 (Adobe)", epss: "unknown", kev: "no", exploited: "Adobe not aware", affected: "as above", fixed: "2025.15; 2023.27", type: "code injection (CWE-94)", vector: "per Adobe", auth: "per Adobe", source: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192" }
+      - { cve: CVE-2026-136790, product: "Adobe ColdFusion", cvss: "9.0 (Adobe)", epss: "unknown", kev: "no", exploited: "Adobe not aware", affected: "as above", fixed: "2025.15; 2023.27", type: "improper input validation (CWE-20), arbitrary code execution", vector: "per Adobe", auth: "per Adobe", source: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192" }
+
+  - title: "Exim 4.100.3 (2026-12-01): incomplete fix of CVE-2026-137702; remote SMTP heap out-of-bounds write ahead of an expansion step running as root (CVE-2026-141382); Debian DSA-6697-1 on 2026-12-09"
+    sources:
+      - { url: "https://lists.exim.org/lurker/message/20261201.121301.5e115441.en.html", publisher: "Exim maintainers (exim-announce)", date: "2026-12-01", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-140445", publisher: "ENISA EUVD", date: "2026-12-01", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-136941", publisher: "ENISA EUVD", date: "2026-11-27", role: "corroborating" }
+      - { url: "https://security-tracker.debian.org/tracker/DSA-6697-1", publisher: "Debian Security Tracker", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: debian (slice record, DSA-6697-1 exim4 security update 2026-12-09), URL https://security-tracker.debian.org/tracker/DSA-6697-1 → pivot: EUVD records EUVD-2026-140445 and -136941 → primary: exim-announce 4.100.3 message https://lists.exim.org/lurker/message/20261201.121301.5e115441.en.html (the exim.org advisory text file referenced by EUVD returned 404)"
+    summary: |
+      Exim 4.100.2 (late November) fixed CVE-2026-137702, a heap out-of-bounds write reachable by SMTP traffic in expansion code that runs as root; Exim 4.100.3, announced 2026-12-01 as "an additional security fix for one security issue", extends that fix because 4.100.2's was incomplete (EUVD for CVE-2026-141382: "Exim before 4.100.3 ... heap out-of-bounds write in expansion code running as root. NOTE: this issue occurs because of an incomplete fix for CVE-2026-137702"). The announcement rates it High, area SMTP reception, and says a remote attacker can cause a write outside an allocated area followed by an expansion operation done with root privilege. Both are CVSS 3.1 8.1 (AV:N/AC:H, no privileges, no user interaction); EUVD lists EPSS 0.48 for the first and 0.69 for the second. Debian's DSA-6697-1 (2026-12-09) ships trixie 4.98.2-1+deb13u7 as the fixed exim4. So a mail server patched to 4.100.2 is still exposed, and distributions that backported only the first fix need the second. Neither source reports exploitation or a PoC; a search found none. Exposure: any internet-facing Exim (a very common MTA on Debian and Ubuntu); detection from SMTP logs is limited to malformed or oversized header traffic preceding a crash or a new child process as root. Reopen condition for the main agent: exploitation reports, a PoC or a KEV listing.
+    claims:
+      - { text: "Exim announcement: additional fix, High severity, SMTP reception; extended version of the fix in 4.100.2", kind: fact, owner: "Exim maintainers", source_url: "https://lists.exim.org/lurker/message/20261201.121301.5e115441.en.html", passage: "Extended version of fix in 4.100.2" }
+      - { text: "Exim: a remote attacker can cause a write outside an allocated area followed by an expansion operation done with root privilege", kind: fact, owner: "Exim maintainers", source_url: "https://lists.exim.org/lurker/message/20261201.121301.5e115441.en.html", passage: "A remote attacker can cause a write outside an allocated area, followed by an expansion operation done with root privilege." }
+      - { text: "EUVD for CVE-2026-141382: Exim before 4.100.3, incomplete fix for CVE-2026-137702", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-140445", passage: "NOTE: this issue occurs because of an incomplete fix for CVE-2026-137702." }
+      - { text: "EUVD for CVE-2026-137702: Exim before 4.100.2 heap out-of-bounds write in expansion code running as root", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-136941", passage: "Exim before 4.100.2 allows attackers to send SMTP traffic that triggers a heap out-of-bounds write in expansion code running as root." }
+      - { text: "Debian DSA-6697-1: exim4 trixie fixed in 4.98.2-1+deb13u7", kind: fact, owner: "Debian Security Tracker", source_url: "https://security-tracker.debian.org/tracker/DSA-6697-1", passage: "trixie (security) | 4.98.2-1+deb13u7 | fixed" }
+    evidence: []
+    region_nexus: "global; Exim is a default MTA on Debian-family servers in many European administrations"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-141382, CVE-2026-137702]
+    techniques: [T1190]
+    affected_products: ["Exim before 4.100.3", "Debian exim4 trixie before 4.98.2-1+deb13u7"]
+    entity_keys: ["product:exim"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "remote SMTP-reachable heap write with root-run follow-up in a ubiquitous MTA and an incomplete first fix, but AC:H, no exploitation and no PoC found; disclosure predates the window (2026-11-25 and 2026-12-01). Reopen on a PoC, exploitation or KEV listing"
+    extended_notes: |
+      The exim.org static advisory text (EXIM-Security-2026-12-01.1) that EUVD references returned HTTP 404; the exim-announce mailing-list message is the primary read. Not read: the first announcement of 4.100.2 (lurker message 20261125.130455) and the bookworm status.
+    cve_table:
+      - { cve: CVE-2026-141382, product: "Exim", cvss: "8.1 (CVSS 3.1, EUVD)", epss: "0.69", kev: "no", exploited: "no exploitation reported in the sources read", affected: "Exim before 4.100.3", fixed: "4.100.3; Debian trixie exim4 4.98.2-1+deb13u7", type: "heap out-of-bounds write in header decode, followed by expansion as root (incomplete fix of CVE-2026-137702)", vector: "AV:N/AC:H/PR:N/UI:N", auth: "none", source: "https://lists.exim.org/lurker/message/20261201.121301.5e115441.en.html" }
+      - { cve: CVE-2026-137702, product: "Exim", cvss: "8.1 (CVSS 3.1, EUVD)", epss: "0.48", kev: "no", exploited: "no exploitation reported in the sources read", affected: "Exim before 4.100.2", fixed: "4.100.2 (incomplete; use 4.100.3)", type: "heap out-of-bounds write in expansion code running as root", vector: "AV:N/AC:H/PR:N/UI:N", auth: "none", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-136941" }
+
+  - title: "VirtueMart 4.8.11: a backdoored Joomla e-commerce extension update was served from VirtueMart's own update server on 2026-12-07 and used on at least one site; extension supply-chain compromise via the vendor forum"
+    sources:
+      - { url: "https://mysites.guru/blog/virtuemart-4-8-11-backdoor/", publisher: "mySites.guru", date: "2026-12-07", role: "primary" }
+    discovery_trace: "first seen at: mysites-guru (slice record, post dated 2026-12-07, revised 2026-12-09), URL https://mysites.guru/blog/virtuemart-4-8-11-backdoor/ → primary (the post is the discoverer's analysis); VirtueMart's own statement is linked in the post and was not fetched"
+    summary: |
+      mySites.guru (Joomla site-management vendor) reports that on 2026-12-07 VirtueMart's own update server offered Joomla sites an unannounced "VirtueMart 4.8.11" through the normal Joomla updater: a package that is the 4.8.10 release with three backdoored files added, no security fix, and a "more info" link that pointed at the real 4.8.10 advisory with the version number changed. The Joomla checksum check passed because the update XML listed the backdoored package's own hash. mySites.guru states the shells were seen in use on a site that installed the update, and says its connected sites were reporting 4.8.11 from 2026-12-01, six days before the attack VirtueMart describes, which VirtueMart's statement does not explain. VirtueMart took the XML and package off its server at 22:52:53 UTC on 2026-12-07 and, per mySites.guru, said the attacker broke in through its forum and swapped the update XML. Removing the package does not clean installed sites: a site on 4.8.11 should be treated as compromised and reinstalling 4.8.10 over it does not remove the dropped files. No CVE exists. Relevance: Joomla runs some Swiss communal and cantonal sites, but an e-commerce shop extension is rarely in public-administration scope; the transferable lesson is that update-server compromise bypassed signature-free checksum verification of an extension.
+    claims:
+      - { text: "mySites.guru: seen these shells used on a site that installed the update", kind: claim, owner: "mySites.guru", source_url: "https://mysites.guru/blog/virtuemart-4-8-11-backdoor/", passage: "This backdoor is already being exploited: we have seen these shells being used on a site that installed the update." }
+      - { text: "mySites.guru: a site on 4.8.11 should be treated as compromised; reinstalling 4.8.10 does not remove dropped files", kind: assessment, owner: "mySites.guru", source_url: "https://mysites.guru/blog/virtuemart-4-8-11-backdoor/", passage: "A site on 4.8.11 should be treated as compromised. Reinstalling 4.8.10 over the top does not remove the files the update dropped." }
+      - { text: "VirtueMart took the update XML and package off its server at 22:52:53 UTC on 7 December", kind: fact, owner: "mySites.guru", source_url: "https://mysites.guru/blog/virtuemart-4-8-11-backdoor/", passage: "VirtueMart took the update XML and the backdoored zip off its update server at 22:52:53 UTC on 7 December" }
+      - { text: "VirtueMart statement (as reported): attacker broke in through its forum and swapped the update XML", kind: claim, owner: "VirtueMart via mySites.guru", source_url: "https://mysites.guru/blog/virtuemart-4-8-11-backdoor/", passage: "the attacker broke in through its forum and swapped the update XML" }
+    evidence:
+      - { quote: "This backdoor is already being exploited: we have seen these shells being used on a site that installed the update.", attribution: "mySites.guru", source_url: "https://mysites.guru/blog/virtuemart-4-8-11-backdoor/" }
+    region_nexus: "global; Joomla sites with VirtueMart"
+    primary_sector_nexus: "indirect (Joomla in some communal and cantonal sites; VirtueMart itself unlikely)"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1195.002, T1505.003]
+    affected_products: ["VirtueMart 4.8.11 (the backdoored package) for Joomla"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "genuine supply-chain compromise with confirmed shell use, but the product (a Joomla shop extension) is outside the constituency's typical estate and the source is a single vendor blog. Reopen if a Swiss public body is named or VirtueMart's own statement confirms the scope"
+    extended_notes: |
+      Single source: the discoverer and affected-site vendor's own write-up (VirtueMart's statement at virtuemart.net was linked, not fetched). The post is dated 2026-12-07 and was revised through 2026-12-09. The earlier-than-announced 4.8.11 reports (from 2026-12-01) are unexplained per the post. The package hash and file names are omitted here.
+    cve_table: []
