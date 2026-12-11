@@ -1,0 +1,104 @@
+{
+ "n": 4,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-11T05:59:43Z",
+ "ended_at": "2026-12-11T06:07:14Z",
+ "duration_seconds": 451,
+ "verdict": "NEEDS_FIXES",
+ "truth": 6,
+ "editorial": 0,
+ "advisory": 7,
+ "claims_in_scope": 191,
+ "claims_checked": 191,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "the clause ends on the MSRC citation, but that page only carries the FAQ ('No, if you install the Exchange SE CU1, you must then install the December 2026 security update') and says nothing about the December update not addressing the flaw; that fact is the Exchange Team post's ('Does December 2026 update address recently disclosed CVE-2026-145693 Exchange vulnerability? No, the permanent fix ... is not yet available', https://techcommunity.microsoft.com/blog/exchange/released-december-2026-exchange-server-security-updates/4579442). The fact is true; add that post as a second citation on the clause (it is already in sources[] and cited earlier in the section). Introduced by the iteration 3 F9 fix.",
+   "entry": "2026-12-07/exchange-server-se-owa-cross-site-scripting-cve-2026-145693",
+   "remediation_applied": "Exchange: the Exchange Team post is cited on the clause saying the December update does not address this flaw, the MSRC citation stays on the FAQ clause"
+  },
+  {
+   "code": "F3",
+   "summary": "GTIG dates the investigations, not the access: 'Between July 2025 and July 2026, Google Threat Intelligence Group (GTIG) and Mandiant Consulting investigated multiple months-long intrusions conducted by a suspected People's Republic of China (PRC)-nexus cyber espionage cluster PLUME CASTLE' (the entry's own body says 'investigated'). The summary moves the window onto the actor's access; write 'investigated months-long intrusions between July 2025 and July 2026'. The same sentence's 'so patching and rebooting do not evict it' also drops the page's 'alone' ('standard patching or rebooting alone will not evict the threat actor once access is established').",
+   "entry": "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart",
+   "remediation_applied": "PLUME summary: GTIG and Mandiant investigated the intrusions between July 2025 and July 2026, and patching or rebooting alone does not evict it (page's \"alone\" restored)"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Tenable, cited in the entry, says 'Microsoft released out-of-band Windows updates on December 10 and says a restart is needed. Its update table marks some hotpatch packages as not requiring one' (the Windows Server 2025 and Windows 11 hotpatch packages, KB5143588 and KB5143587). The summary and immediate_action ('complete the restart today') state the restart without that exception; I read Tenable's account of Microsoft's table, not the table (the MSRC API extract carries none), and the cited MSRC FAQ says restart without qualification. Iteration 3 declined the same point for the main analysis; the summary and immediate_action have no word budget problem, so 'except the hotpatch packages' fits there.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS summary and immediate_action carry Tenable's note that some hotpatch packages need no restart"
+  },
+  {
+   "code": "F3",
+   "summary": "XRX26-022 (https://security.business.xerox.com/wp-content/uploads/2026/12/Xerox-Security-Bulletin-XRX26-022-SPAR-Release-122.xxx_.056.31800-R26-08-Fixes-PHP2Shell-.pdf) lists per model 'AltaLink C8270 | 122.040.036.21800 and previous | 122.040.056.31800 (R26-08 SPAR) and later' and 'VersaLink B625 | 122.025.036.21800 and previous | 122.025.056.31800 (R26-08 SPAR) and later'. A device on SPAR 122.xxx.056.31800 is fixed yet sits 'before release 123.xxx.006.29800', so the unbranched boundary marks patched 122 builds as affected. The `fixed` field gained the SPAR branch in this fire, `affected` was not brought into line. State the boundary per branch (122.xxx builds up to 122.xxx.036.21800, 123.xxx builds before 123.xxx.006.29800 or 30100).",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox cves[CVE-2026-109618].affected states the boundary per branch: 122.xxx builds up to 122.xxx.036.21800 (XRX26-022, all 16 model rows) and 123.xxx builds before 123.xxx.006.29800 or 30100"
+  },
+  {
+   "code": "F3",
+   "summary": "Same defect as the CVE-2026-109618 record: XRX26-022 gives '122.040.036.21800 and previous' as affected and '122.040.056.31800 (R26-08 SPAR) and later' as fixed, so 'before release 123.xxx.006.29800' over-reaches onto fixed 122.xxx SPAR builds. Apply the same per-branch boundary to both cves[] records.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox cves[CVE-2026-109619].affected, same"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited v7 PDF shows these rows as 'Mitigated' ('A System Software Patch to Reduce Exposure to PHP2Shell Vulnerabilities is available for these products') and prints Fiery's 'November 9-23, 2026' dates, but carries no 'Affected' status for them (its only 'Affected' row is the Fiery DFE). The earlier 'Affected' label (and the unchanged Fiery dates 'kept') are on the v6 PDF, which this clause does not cite. A comparison clause needs both revisions: add the v6 URL (https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf, rows 'Xerox EC8036, EC8056 Affected' and 'WorkCentre 3655, EC7836, EC7856 Affected', which I read) to the clause.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox section: the relabel clause cites v7 and v6"
+  },
+  {
+   "code": "F14",
+   "summary": "The CNIL (https://www.cnil.fr/fr/mise-en-demeure-dgfip) counts 'plus d'un million de particuliers et professionnels'; Silicon.fr splits the e-contacts figure into '352 926 particuliers et 251 143 professionnels' with SIREN numbers, i.e. businesses, and the ministry's 678,000 is 'particuliers et professionnels' too. 'People' is not the source's population. Write 'more than one million individuals and professionals', as the summary and section already do.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "DGFiP title: \"over one million individuals and professionals\" (145 to 156 characters, under the 160 bound)"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Inside IT (https://www.inside-it.ch/nestle-bestaetigt-unbefugten-zugriff-auf-geschaeftsdaten-20261210) gives the data classes as a preliminary result: 'Vorläufigen Untersuchungsergebnissen zufolge handelt es sich dabei unter anderem um Informationen über Mitarbeitende sowie bestimmte Daten von Konsumentinnen und Konsumenten und Geschäftspartnern'. The update section keeps 'preliminary findings point, among other things'; the frontmatter summary drops the hedge. BleepingComputer states the classes without a hedge, which is why this is low confidence. Fix: 'says preliminary findings point, among other things, to ...'.",
+   "entry": "2026-12-10/nestle-investigates-an-incident-claimed-by-emperador",
+   "remediation_applied": "Nestlé summary: preliminary findings point, among other things, to the data classes"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same dropped hedge as the summary: Inside IT reports the data classes as 'Vorläufigen Untersuchungsergebnissen zufolge ... unter anderem', and the section says 'preliminary findings point, among other things'. The record summary should say what the section says.",
+   "entry": "2026-12-10/nestle-investigates-an-incident-claimed-by-emperador",
+   "remediation_applied": "Nestlé record summary says the same"
+  },
+  {
+   "code": "F11",
+   "summary": "The XRX26-022 statement that the flaws are exploitable by an unauthenticated remote attacker is true (the bulletin says 'Both vulnerabilities can be exploited by an unauthenticated remote attacker'), but the 2026-12-11 section never states it (it covers scope, SPAR, CVSS 9.2, exploitation status and the 2026-11-13 revision). A record summary states what its section states: add the clause to the section or drop it from the record.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox section states that both flaws can be exploited by an unauthenticated remote attacker, so the record summary and the section agree"
+  },
+  {
+   "code": "F11",
+   "summary": "The entry is updated on 2026-12-11, 18 days after the last Fiery target date, and the newest Xerox revision read (v7, 2026-11-13; the bulletins index lists no later revision) still says 'Fiery patches are scheduled for release November 9-23, 2026'. A status that can change reads 'as of <date>': anchor the schedule to Xerox's 2026-11-13 revision and say whether any source states the patches shipped. 'its revision' also has Fiery as its nearest antecedent, name XRX26-016.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox summary and Defender takeaway anchor the Fiery schedule to the 2026-11-13 revision (v7, cited), and the section names XRX26-016; no cited source says the patches shipped"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) Read cold on 2026-12-11 the entry is 119 days old and its delta is a French regulator's formal notice listing control failures: no Swiss nexus, no exploited flaw, no decision within 7 days beyond the regular cycle, which the rubric puts at notable for an aged event. Low confidence because the priority was set at first publication and the entry now tracks a multi-incident thread, not a single victim; already raised and declined in iteration 3, restated for the record only.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "Declined: already declined in iteration 3: priority is unchanged by this fire and calibration of an older entry belongs to the monthly audit"
+  },
+  {
+   "code": "F11",
+   "summary": "Advisory only: the versions and fixed builds are right (PSIRT table: 8.0.2 through 8.0.5 -> 8.0.6, 7.6.5 through 7.6.9 -> 7.6.10, 7.4.10 through 7.4.12 -> 7.4.14, 7.2.12 -> 7.2.13), but the run-on list reads '7.2.12 to 8.0.6' as a cross-branch upgrade path until the closing 'respectively' is reached. A pairwise wording such as 'Upgrade FortiWeb 8.0.2 through 8.0.5 to 8.0.6, 7.6.5 through 7.6.9 to 7.6.10, 7.4.10 through 7.4.12 to 7.4.14 and 7.2.12 to 7.2.13 or above' reads without the re-parse.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb actions[0] pairs each affected range with its fixed build"
+  }
+ ],
+ "subagent_tokens": 848828,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 3,
+  "bridge_fetches": 49
+ }
+}

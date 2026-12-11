@@ -1,0 +1,182 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-11T05:32:16Z",
+ "ended_at": "2026-12-11T05:40:54Z",
+ "duration_seconds": 518,
+ "verdict": "NEEDS_FIXES",
+ "truth": 17,
+ "editorial": 2,
+ "advisory": 7,
+ "claims_in_scope": 223,
+ "claims_checked": 223,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The iteration-1 fix added 'the ministry's August count of 678,000' inside a clause whose only citation is The Register. The Register page (read fresh) carries the 2 million claim, the MFA-bypass claim and the retained-access claim, and never states 678,000 or any ministry count; that figure is on presse.economie.gouv.fr ('un total de 678 000 particuliers et professionnels'). Add a ministry citation after the aside, or cite the ministry for that figure.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "DGFiP: the aside \"against the ministry's August count of 678,000\" is dropped from the Register-cited clause; the count stays where the ministry page carries it"
+  },
+  {
+   "code": "F3",
+   "summary": "The CNIL page says 'le serveur professionnel des données cadastrales' and never uses the abbreviation SPDC (grep of the cached body and raw page finds no 'SPDC'); the abbreviation appears only on the Silicon.fr page. Low severity: drop '(SPDC)' from this CNIL-cited clause or introduce it in the Silicon.fr paragraph where 'the SPDC' is first used.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "DGFiP: \"(SPDC)\" removed from the CNIL-cited clause and introduced in the Silicon.fr clause that uses it"
+  },
+  {
+   "code": "F8",
+   "summary": "Revision-bound clause that does not say what it rests on. Mitel's revision history (read in the cached body) lists revision 2.0 only as 'Solution updated with additional compatibility for MiCollab hardening script.' and no archived copy of revision 1.0 was reachable, so the R2.1.0.9-2 reading of revision 1.0 rests solely on the CERT-FR and Canadian Cyber Centre relays of 2026-12-03. The section clause carries 'as CERT-FR relayed it'; the record summary states it as Mitel's own revision. Verdict unreadable; reword the summary to 'where CERT-FR's relay of revision 1.0 read R2.1.0.9-2 and earlier' and do not present it as a change Mitel's history lists.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel: record summary attributes the R2.1.0.9-2 reading of revision 1.0 to CERT-FR's relay (Mitel's revision history lists only the hardening-script change)"
+  },
+  {
+   "code": "F11",
+   "summary": "Reader-facing wording reads as self-contradictory: sources[] now lists the CISA alert beside the PSIRT page ('the only source'), and CISA is itself a national CERT that published the KEV alert ('no national CERT had relayed it'). Say 'the vendor advisory is the only source for the exploitation report' and 'no national CERT other than CISA had issued an advisory'. A WebSearch for CERT-FR, NCSC, BSI and CERT-EU advisories on the CVE found none, so the absence itself is not contradicted.",
+   "entry": "2026-12-10/cve-2026-0342-palo-alto-networks-pan-os-saml-signature-flaw",
+   "remediation_applied": "PAN-OS: sourcing_note says the advisory is the only source for the exploitation report and that no national CERT other than CISA had issued an advisory"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) Field Effect (cited in the entry) says 'HF3 permanently removes the Legacy API, which closes the configuration that the 4EverAble2Shell chain relied on ... Upgrading to HF3 is now the primary control and supersedes the interim step of disabling the Legacy API', and N-able's remediation page says 'HF3 also permanently removes access to the Legacy API'. The entry keeps the Legacy API check for servers it also tells to move to Hotfix 5 and does not mention Field Effect's reading. Either state that reading beside the hedge or drop the now-redundant check from actions[0].",
+   "entry": "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline",
+   "remediation_applied": "N-able (Field Effect re-read: \"HF3 permanently removes the Legacy API\"): the Legacy API check is out of actions[0] and the takeaway scopes it to a server not yet upgraded, with the \"no later hotfix fixes it\" hedge dropped"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) The entry stays 'high' with its underlying event 119 days old, a French single-victim breach with no Swiss nexus, and this fire's delta is a regulator's list of control failures with no new technique or actor and no decision within 7 days. The check-13 list calls 'a single-victim event older than 30 days' on a high F16, though the entry also tracks the wider ZeroBytes thread, so the call is advisory.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "Declined: priority is unchanged by this fire's record, the entry tracks the wider ZeroBytes thread and the regulator's 2026-12-10 formal notice is a new development on it; calibration belongs to the monthly audit"
+  },
+  {
+   "code": "F4",
+   "summary": "Body paragraph 'Distribution status' (line 183): the sentence was rewritten this fire but still says 'only'. Ubuntu's page (https://ubuntu.com/security/CVE-2026-99362, Last updated 10 December 2026) lists fixed 24.04 LTS noble kernels too: linux-aws-7.0 'Fixed in 7.0.0-1021.22~24.04.1', linux-azure-fde-7.0 'Fixed in 7.0.0-1023.23~24.04.1', linux-gcp-7.0 'Fixed in 7.0.0-1021.23~24.04.1', linux-oracle-7.0 'Fixed in 7.0.0-1020.24~24.04.1'; it also lists fixed 26.04 kernels for many other packages. The newest section of the same entry says so. The headline, summary and actions[0] were scoped to the generic kernel, this sentence was not. Fix: 'lists fixed generic linux kernels for 26.04 LTS and 26.10 only, with the generic 24.04 LTS and 22.04 LTS kernels marked vulnerable, work in progress'.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root body: \"lists a fixed generic linux kernel for 26.04 LTS and 26.10 only\""
+  },
+  {
+   "code": "F3",
+   "summary": "The page's rows for those exact package names on 24.04 LTS noble read 'linux-aws | 24.04 LTS noble | Vulnerable', 'linux-azure-fde | 24.04 LTS noble | Vulnerable', 'linux-oracle | 24.04 LTS noble | Vulnerable' and 'linux-gcp | 24.04 LTS noble | Vulnerable work in progress in 6.8.0-1081.88'. The fixed noble rows sit under the packages linux-aws-7.0, linux-azure-fde-7.0, linux-gcp-7.0 and linux-oracle-7.0. A reader who checks the named packages finds them vulnerable. Fix: name the four packages with the '-7.0' suffix (this fire's scoping fix introduced the wrong names).",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root section: package names carry the -7.0 suffix the Ubuntu page uses for the fixed 24.04 rows"
+  },
+  {
+   "code": "F3",
+   "summary": "Tenable (the only page that treats this, https://www.tenable.com/blog/cve-2026-105519-frequently-asked-questions-about-microsoft-iis-zero-day-vulnerability-patched) says 'Microsoft's advisory does not list the December 8 .NET Framework updates for NemesIIS as a fix for it' and 'Microsoft does not say whether the out-of-band update includes the December 8 .NET Framework updates for NemesIIS'; Microsoft's blog even says to 'Install the latest Windows and .NET Framework security updates applicable to your configuration'. 'Does not list as a fix' became 'does not carry this fix' and 'stay exposed', asserted as fact with no citation. The body sentence ('Tenable notes that Microsoft's advisory lists only the out-of-band Windows updates, not the 2026-12-08 .NET Framework updates') is right. Fix: state it as the advisory not listing the NemesIIS update, then 'install the Windows update even where NemesIIS is patched'. The same wording recurs in the headline's 'separate from NemesIIS' (supported as a separate flaw, fine), immediate_action and actions[0] (separate findings).",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS summary: Microsoft's advisory lists only the out-of-band Windows updates (Tenable), so NemesIIS-only servers should still take it"
+  },
+  {
+   "code": "F3",
+   "summary": "immediate_action restates the same escalation as the summary finding: Tenable says Microsoft's advisory 'lists only its out-of-band Windows updates, not the December 8 .NET Framework updates for NemesIIS', not that the NemesIIS update lacks the fix. Rephrase as 'Microsoft's advisory lists only the out-of-band Windows updates, not the NemesIIS .NET Framework update'.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS immediate_action reworded the same way"
+  },
+  {
+   "code": "F3",
+   "summary": "actions[0] gives as its reason a fact Tenable does not state ('Microsoft does not list its update as a fix for CVE-2026-105519'; 'Microsoft does not say whether the out-of-band update includes the December 8 .NET Framework updates'). Reword the reason to 'because Microsoft's advisory lists only the out-of-band Windows updates'.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS actions[0] reason reworded the same way"
+  },
+  {
+   "code": "F3",
+   "summary": "The absence claim is wrong as written. SOCRadar (https://socradar.io/blog/contracon-ransomware-the-gentlemen-krybit/) names CVE-2024-55591 and CVE-2025-24472, the FortiOS flaws Forescout's cited report covers: 'Matching account naming conventions and daily persistence cycles were documented in March 2025 reporting on the Mora_001 threat actor and its SuperBlack ransomware, which exploited CVE-2024-55591 and CVE-2025-24472', and it says the operator pivoted through 'vulnerable FortiGate firewalls'. It names no vulnerability as the access path into the 238 devices. Fix: 'SOCRadar names no vulnerability as the access path into these devices; it cites CVE-2024-55591 and CVE-2025-24472 only for the 2025 Mora_001 campaign'. Also useful to the reader: those two flaws are the ones Forescout ties to the same stitch.",
+   "entry": "2026-12-11/contracon-ransomware-affiliate-server-holds-fortigate-admin",
+   "remediation_applied": "Contracon Exposure: SOCRadar names no access-path vulnerability, cites CVE-2024-55591 and CVE-2025-24472 only for the 2025 Mora_001 campaign (passage re-read in the cached page), cited"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) (pre-existing) The cached EUVD record read this fire (https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-130020) shows 'dateUpdated: Dec 8, 2026, 12:59:40 PM', not 2026-11-28; text this fire did not change, and I cannot see what the 8 December update altered. Consider 'last updated 2026-11-28 when first read' or 'as read on <date>, updated 2026-12-08'.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root: the \"last updated on 2026-11-28\" clause is dropped; the EUVD record shows dateUpdated 8 Dec and carries the four versions"
+  },
+  {
+   "code": "F4",
+   "summary": "The XRX26-022 bulletin this fire added to sources[] does state it: 'Both vulnerabilities can be exploited by an unauthenticated remote attacker who sends crafted HTTP requests over the network ... No user interaction is required' and 'exploited remotely without authentication or user interaction', with CVSS:4.0/AV:N/PR:N/UI:N (https://security.business.xerox.com/wp-content/uploads/2026/12/Xerox-Security-Bulletin-XRX26-022-SPAR-Release-122.xxx_.056.31800-R26-08-Fixes-PHP2Shell-.pdf). Only XRX26-016 is silent on it. Rewrite the sentence to say XRX26-022 states the unauthenticated remote vector and XRX26-016 does not; the cves[].auth and vector values then rest on Xerox as well as CISA.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox sourcing_note: XRX26-022 states the unauthenticated remote vector, XRX26-016 does not"
+  },
+  {
+   "code": "F4",
+   "summary": "Xerox's bulletin index (https://security.business.xerox.com/en-us/documents/bulletins/) lists XRX26-016 as 'v7 ... November 13, 2026', and the v7 PDF (https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v7.pdf) says 'Updated: November 13, 2026', 'Our Product Security team has completed its review', 'Worldwide Ticketing Tool | Remediated | Fix applied by Xerox; no customer action required' and 'Supplies Tracker | Remediated | Vulnerable PHP component removed by Xerox'. The entry cites only the superseded v6 (2026-11-06) and states 'fix is in development' as current. Same stale state elsewhere: the Exposure line 'says its review of other products is still underway', the first paragraph 'Worldwide Ticketing Tool fix is in development', and the Fiery lines. Fix: read v7 and add a dated update record and section (Ticketing Tool and Supplies Tracker remediated, review complete, Fiery dates unchanged), then correct the summary, body and cves[] wording; the sources[] primary should point at v7.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox: v7 (updated 2026-11-13) read in full: Ticketing Tool and Supplies Tracker remediated by Xerox, review complete, Fiery dates unchanged; v7 added to sources[], summary, cves[], main analysis and the section corrected"
+  },
+  {
+   "code": "F4",
+   "summary": "XRX26-016 v7 (2026-11-13) lists 'Worldwide Ticketing Tool | Remediated | Fix applied by Xerox; no customer action required', so the affected and fixed fields keep a superseded state of the product (see the finding on claim 968934b225 for the page and v7 URL). Remove the product from affected or state it as remediated by Xerox without customer action.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox cves[CVE-2026-109618]: Ticketing Tool dropped from affected, fixed says remediated by Xerox (bulletin 2026-11-13)"
+  },
+  {
+   "code": "F4",
+   "summary": "Same as claim 07e2bda271 for CVE-2026-109619: XRX26-016 v7 (2026-11-13) says 'Worldwide Ticketing Tool | Remediated | Fix applied by Xerox; no customer action required'; the affected and fixed fields keep the superseded 'fix in development' state.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox cves[CVE-2026-109619]: same"
+  },
+  {
+   "code": "F3",
+   "summary": "The page scopes all of it to one victim: 'At one targeted telecom provider, VAPOR PANDA targeted the identity layer. They harvested signed SAML responses from verbose SSO debug logs on two identity provider (IdP) servers. VAPOR PANDA also obtained the domain's krbtgt account hash, forged a golden ticket ...' (https://www.crowdstrike.com/en-us/blog/new-details-vapor-panda-global-artex-campaign/). The section drops the bound and reads as general actor tradecraft; add 'at one telecommunications provider'.",
+   "entry": "2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries",
+   "remediation_applied": "Vapor Panda body: SAML harvest and golden ticket scoped to one targeted telecommunications provider"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The series ends in 'against a government entity in North America', which can be read as the target of all three items. The page puts the SAML harvest and golden ticket at 'one targeted telecom provider' and only the two phishing pages at 'a North America-based government entity' (https://www.crowdstrike.com/en-us/blog/new-details-vapor-panda-global-artex-campaign/). Separate the victims in the clause.",
+   "entry": "2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries",
+   "remediation_applied": "Vapor Panda summary: the victims are separated"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same ambiguity as the summary clause: the page attributes the SAML harvest and golden ticket to one telecom provider and the device-code phishing page to a North America-based government entity; the record summary lets 'against a government entity in North America' cover all three.",
+   "entry": "2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries",
+   "remediation_applied": "Vapor Panda record summary: the victims are separated"
+  },
+  {
+   "code": "F13",
+   "summary": "The record summary ties CISA's flag to Bitdefender's and Huntress's reports. The KEV feed record carries only knownRansomwareCampaignUse: \"Known\", CISA's alert of 2026-12-10 has no ransomware text and no Bitdefender mention, Bitdefender's advisory does not mention CISA's flag, and Truesec lists Bitdefender but not CISA. No cited page states what the flag rests on. State that CISA does not say what the flag rests on and that the public ransomware reports are Bitdefender's attempted Mallox deployments (no completed encryption reported) and Huntress's SentinelOne rollback check.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS record summary and section: CISA does not say what the ransomware flag rests on"
+  },
+  {
+   "code": "F13",
+   "summary": "'behind the flag' asserts that Bitdefender's telemetry is what CISA's known-ransomware flag stands on. The cited Bitdefender advisory says only 'we saw multiple attempted ransomware deployments on IIS servers, including ransomware detected as Mallox running as SYSTEM' and never mentions CISA or the KEV flag; CISA gives no basis. Reword as 'CISA does not say what the flag rests on; the public reports of ransomware attempts are Bitdefender's ...'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS section: \"the public reports of ransomware attempts are vendor telemetry\""
+  },
+  {
+   "code": "F3",
+   "summary": "The PSIRT page's field is 'Known Exploited' with the value 'No' (read through WebFetch: \"Known Exploited\" = No), which is absence of known exploitation, not a statement that the flaw is not exploited; the body carries the field correctly. The same sentence's 'lets an unauthenticated attacker' drops the advisory's 'may allow a remote unauthenticated attacker'. Say 'Fortinet's record lists it as not known to be exploited' and keep 'may allow'.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb summary: \"lists it as not known to be exploited\", \"may allow a remote unauthenticated attacker\""
+  },
+  {
+   "code": "F3",
+   "summary": "NCSC-CH post 13337 (read in full through the ncsc-csh recipe) says only 'The affected ranges begin at the CVE-2025-64446 fixed builds' and, in its summary, 'the actively exploited CVE-2025-64446'; it never describes CVE-2025-64446 as a path traversal. The fact is true (CISA KEV names it 'Fortinet FortiWeb Path Traversal Vulnerability') but is not on the cited page. Drop 'path traversal' or cite a page that carries it.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb body: \"path traversal\" dropped from the NCSC-CH-cited clause"
+  },
+  {
+   "code": "F18",
+   "summary": "The single action bundles the versioned upgrade with the stopgap hardening (Defender takeaway) and the administrator and configuration audit (Detection line, sourced from NCSC-CH's post-upgrade review), which the body already states. Keep the versioned upgrade as the action and leave the stopgap and the audit to the body.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb actions[0] is the versioned upgrade only"
+  },
+  {
+   "code": "F11",
+   "summary": "Summary, body and sourcing_note describe the entry's own citation list ('no page cited here', 'no source of its own here') instead of stating what the sources say; say 'neither Fortinet nor NCSC-CH describes an attack'.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb summary, body and sourcing_note state what the two sources say instead of describing the citation list"
+  }
+ ],
+ "subagent_tokens": 866691,
+ "telemetry": {
+  "webfetch_calls": 2,
+  "websearch_calls": 3,
+  "bridge_fetches": 61
+ }
+}

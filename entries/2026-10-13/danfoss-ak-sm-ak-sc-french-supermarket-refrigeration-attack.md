@@ -6,7 +6,7 @@ headline: "Danfoss AK-SM 800A: six unpatched pre-auth RCE flaws, Strict mode doe
 summary: >
   Coopérative U, Intermarché and E. Leclerc confirmed a cyberattack on their refrigeration systems overnight on 11 to 12 October 2026, a remotely forced defrost at hundreds of French stores, and on 2026-11-09 France's foreign ministry attributed that campaign, and only that campaign, to the Iranian unit Shahid Kaveh. More followed: more than 115 stores in at least six more countries and the first German shops on 2026-11-02, altered cold-room settings at three sites of the French blood service through a supplier, and, per SRF on 2026-11-05, a Köniz butcher and three Volg stores in Switzerland. CERT-FR reports numerous compromises of Danfoss AK-SM and AK-SC controllers and of Copeland xweb and Dixell xweb, and NCSC Switzerland rates the activity actively exploited. On 2026-11-11 Midnight Blue reported six pre-authentication remote-code-execution flaws in Danfoss AK-SM 800A firmware; it now says they remain in every version up to and including 5.4.0, lists them under CVE-2026-129713 and says a working proof-of-concept exploit has been developed, while Danfoss published that CVE on 2026-11-20 (CVSS 9.3, an unauthenticated stack overflow in AK-SM 8xxA firmware 5.4.0 and earlier, fix only in an announced 5.5.x) and CVE-2026-127057 (CVSS 9.9, default credentials on every legacy AK-SC 355 and AK-SM 800, no fix); CCB says updating, new passwords and Strict mode are insufficient, so removing internet exposure comes first, and BACS's statement of 2026-11-10 that updates fix the known flaws predates the report and does not cover the six. CISA added three older AK-SM 800A flaws (CVE-2023-25914, CVE-2023-25915 and CVE-2025-41450) to its exploited-vulnerabilities catalogue on 2026-11-25 without tying them to this campaign.
 discovered_at: "2026-10-13T03:41:00Z"
-updated_at: "2026-11-29T14:50:05Z"
+updated_at: "2026-12-11T04:45:10Z"
 event_date: "2026-10-12"
 run_id: 2026-10-13T0256Z-intel
 priority: high
@@ -312,6 +312,14 @@ sources:
     publisher: "CISA"
     date: "2026-11-24"
     role: corroborating
+  - url: "https://www.bacs.admin.ch/de/26-kuehlsysteme-de"
+    publisher: "BACS"
+    date: "2026-12-10"
+    role: corroborating
+  - url: "https://www.bacs.admin.ch/dam/de/sd-web/SrZt7FWjQoGM/20261210_Bericht_Cyberangriffe_Kuehlanlagen_DE.pdf"
+    publisher: "BACS (report)"
+    date: "2026-12-10"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "CERT-FR is aware of numerous compromises of the remote refrigeration-installation controllers Danfoss AK-SM and AK-SC series as well as Copeland xweb and Dixell xweb. (translated from French)"
@@ -492,10 +500,11 @@ evidence:
     source_url: "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json"
 verification: multi-source
 sourcing_note: >-
-  The October campaign rests on CERT-FR's alert and the French government's attribution of
-  2026-11-09 (Revolutionary Guard as sponsor, Shahid Kaveh as executing unit, for 11 to 12 October
-  only), while the second wave of 2026-11-02 and the German, Swiss and blood-service cases rest on
-  victim statements and press, with no authority naming a vector. The six AK-SM 800A flaws trace to
+  The October campaign rests on CERT-FR's alert and the French government's attribution
+  (Revolutionary Guard as sponsor, Shahid Kaveh as executing unit, for 11 to 12 October
+  only), while the second wave of 2026-11-02 and the German and blood-service cases rest on
+  victim statements and press, and BACS reports the Swiss cases and describes the attackers' approach in most cases as
+  unsophisticated. The six AK-SM 800A flaws trace to
   Midnight Blue's report alone, which CCB and BSI relay; its page prints only "November, 2026", so
   the 2026-11-11 date is BSI's.
 confidence: high
@@ -712,6 +721,17 @@ updates:
       note is also cut to two sentences on the entry's source base, dropping the per-source caveats it
       listed.
     fields: [sources, sourcing_note]
+  - at: "2026-12-11T04:45:10Z"
+    run_id: 2026-12-11T0355Z-intel
+    type: update
+    summary: >
+      BACS's report of 2026-12-10 puts the Swiss impact of the second wave at one company briefly closed
+      and about half a dozen supermarkets with attempts or early-caught manipulations, with two reports to
+      BACS in November. BACS assesses it as cybersabotage without ransom demand or sensitive-data theft
+      and reports that the attackers' approach was in most cases described as unsophisticated, through
+      default credentials or missing basic precautions, with newly found authentication-bypass flaws a
+      second possible route.
+    fields: [body, sources, sourcing_note]
 migrated_from: null
 ---
 
@@ -828,3 +848,9 @@ Danfoss's advisory for the two 2023 flaws lists AK-SM 800A software below 3.3 as
 ## Update — 2026-11-29T14:50:05Z
 
 Midnight Blue has revised its report: it now lists the six pre-authentication flaws under CVE-2026-129713 (CVSS 9.8) and gives the affected range as all versions up to and including 5.4.0, saying that version 5.4.0, released after its first publication, still contains them, and that a working proof-of-concept exploit has since been developed ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)). CISA's advisory ICSA-26-328-03 credits Carlo Meijer of Midnight Blue with reporting CVE-2026-129713 ([CISA, 2026-11-24](https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json)), while Danfoss's own advisory does not tie the CVE to the six ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). The two disagree on privilege: Midnight Blue says the exploited application runs as root, Danfoss speaks of hypothetical code execution with web-server privileges. No released firmware closes the flaws, so taking the management interface off the internet remains the protection. On the French attribution, the statement that the determination's basis could not be established is Reuters' own, not the Paris prosecutor's ([Reuters via NBC News, 2026-11-09](https://www.nbcnews.com/world/france/france-supermarket-cyberattacks-iran-revolutionary-guard-corps-accused-rcna608354)).
+
+## Update — 2026-12-11T04:45:10Z
+
+BACS published its report on the refrigeration attacks on 2026-12-10 (translated from German). It says the second wave also hit Switzerland: one company had to close briefly, and about half a dozen supermarkets saw only attempts or noticed manipulations early ([BACS, 2026-12-10](https://www.bacs.admin.ch/de/26-kuehlsysteme-de)). Only two reports reached BACS in November 2026, and its checks in October found that only a few control systems of the affected manufacturers were reachable from the internet in Switzerland ([BACS report, 2026-12-10](https://www.bacs.admin.ch/dam/de/sd-web/SrZt7FWjQoGM/20261210_Bericht_Cyberangriffe_Kuehlanlagen_DE.pdf)).
+
+BACS assesses the attacks as cybersabotage: the attackers made no ransom demand and took no particularly sensitive data ([BACS, 2026-12-10](https://www.bacs.admin.ch/de/26-kuehlsysteme-de)). It reports that in most cases the attackers' approach was described as unsophisticated, through default credentials or missing basic security precautions, names newly found authentication-bypass flaws as a second possible route, and says part of the systems were end of life ([BACS report, 2026-12-10](https://www.bacs.admin.ch/dam/de/sd-web/SrZt7FWjQoGM/20261210_Bericht_Cyberangriffe_Kuehlanlagen_DE.pdf)). It recommends remote access through one centrally managed access point and replacing default passwords immediately ([BACS report, 2026-12-10](https://www.bacs.admin.ch/dam/de/sd-web/SrZt7FWjQoGM/20261210_Bericht_Cyberangriffe_Kuehlanlagen_DE.pdf)).

@@ -1,0 +1,4 @@
+- Xerox XRX26-016 v7 (updated 2026-11-13) was added this fire as a source and is cached (`fetch_source.py pdf`); it keeps the Fiery target dates, the remediated AltaLink and VersaLink rows, the mitigated WorkCentre and AltaLink C80xx/B80xx rows and the not-impacted list of v6.
+- Fortinet PSIRT FG-IR-26-280 ("Known Exploited" = No) is readable only through WebFetch; the cached extract drops that panel.
+- Iteration 2's fixes dropped three clauses rather than rewording them: the DGFiP "ministry's August count" aside, the nfs2root "last updated on 2026-11-28" clause and the N-able "N-able does not say a later hotfix fixes it" hedge. Check that nothing else in those entries still leans on them.
+- The N-able check of the Legacy API stays in the Defender takeaway only, scoped to a server not yet upgraded; Field Effect (page dated 2026-11-09, updated 2026-11-16) says Hotfix 3 removes it.

@@ -1,11 +1,11 @@
 ---
 schema: 1
 kind: vulnerability
-title: 'N-able N-central: 33 alleged flaws published, and Hotfix 3 (build 2026.4.1.39, 2026-11-16) now fixes 17 more CVE ids and blocks the Legacy API permanently, which 4EverAble2Shell (Apache Axis CVE-2026-90436, exploited on at least 21 servers) and Agent2Shell need; N-able does not say either chain is fixed, and public proof-of-concept code exists for the 17'
-headline: 'N-central: move servers, Agents and Probes to Hotfix 4 (2026.4.1.40); 4EverAble2Shell exploited, PoCs public'
-summary: 'An independent researcher published proof-of-concept code on 2026-11-08 and 2026-11-09 for what Huntress counts as 33 critical flaws in N-able''s N-central appliance, and a second disclosure on 2026-11-12 added 4EverAble2Shell, a chain through Apache Axis (CVE-2026-90436) that works against Hotfix 2 when the Legacy API is on and is exploited on at least 21 production servers, and Agent2Shell, SYSTEM commands on managed Windows endpoints. Hotfix 2 (build 2026.4.1.26, 2026-11-10) fixed seven CVE ids and Hotfix 3 (build 2026.4.1.39, 2026-11-16) fixes 17 more, hardens how Agents and Probes authenticate and blocks the Legacy API permanently, but N-able does not name either chain or say it is fixed; Huntress reports public proof-of-concept code for all 17 and no exploitation of them in its partners'' environments. Hotfix 4 (build 2026.4.1.40, 2026-11-20) builds on Hotfix 3, updates N-central''s Java for CVE-2026-114938 and re-enables remote control and Intune, and N-able tells customers to move every on-premises server and every Agent and Probe to it, including those upgraded for an earlier hotfix.'
+title: 'N-able N-central: 33 alleged flaws with public proof-of-concept code, 4EverAble2Shell (Apache Axis CVE-2026-90436) exploited, Hotfix 5 the current fix target'
+headline: 'N-central: servers to Hotfix 5, Agents and Probes to Hotfix 4; 4EverAble2Shell exploited, PoCs public'
+summary: 'An independent researcher published proof-of-concept code on 2026-11-08 and 2026-11-09 for what Huntress counts as 33 critical flaws in N-able''s N-central appliance, and a second disclosure on 2026-11-12 added 4EverAble2Shell, a chain through Apache Axis (CVE-2026-90436) that works against Hotfix 2 when the Legacy API is on and is exploited on at least 21 production servers, and Agent2Shell, SYSTEM commands on managed Windows endpoints. Hotfix 2 (build 2026.4.1.26, 2026-11-10) fixed seven CVE ids and Hotfix 3 (build 2026.4.1.39, 2026-11-16) fixes 17 more, hardens how Agents and Probes authenticate and blocks the Legacy API permanently, but N-able does not name either chain or say it is fixed; Huntress reports public proof-of-concept code for all 17 and no exploitation of them in its partners'' environments. Hotfix 4 (build 2026.4.1.40, 2026-11-20) builds on Hotfix 3, updates N-central''s Java for CVE-2026-114938 and re-enables remote control and Intune, and N-able tells customers to move every on-premises server and every Agent and Probe to it, including those upgraded for an earlier hotfix. Hotfix 5 (2026-12-07) fixes CVE-2026-125958 and eight newer ids, CVE-2026-148703 to CVE-2026-148710, for which N-able says proof-of-concept exploits are public, and N-able asks on-premises customers to upgrade their server to it, with no Agent or Probe upgrade required for that hotfix.'
 discovered_at: '2026-11-10T03:51:00Z'
-updated_at: "2026-12-06T14:54:49Z"
+updated_at: "2026-12-11T04:43:08Z"
 event_date: '2026-11-09'
 run_id: 2026-11-10T0255Z-intel
 priority: high
@@ -326,9 +326,97 @@ cves:
     auth: admin-required
     status:
       - poc-public
-      - no-patch
-    affected: "N-central appliances that accept an .nsp update package from an authenticated administrator; N-able's CNA record says N-central through 24.6.1, while Rapid7 demonstrated the chain on 2026.3.1.10, and neither names a fixed build (CVSS 4.0 7.5 per both)"
-    fixed: "none yet; N-able told Rapid7 on 2026-12-02 that the fix will ship in N-central 2026.4 Hotfix 5"
+      - patch-available
+    affected: "N-central appliances that accept an .nsp update package from an authenticated administrator; N-able's CNA record says N-central through 24.6.1, while Rapid7 demonstrated the chain on 2026.3.1.10 (CVSS 4.0 7.5 per both)"
+    fixed: N-central 2026.4 Hotfix 5 (version 2026.4.1.57 per Rapid7), released 2026-12-07, which N-able's blog lists among the CVEs it addresses
+  - id: CVE-2026-148703
+    cvss: '8.7'
+    epss: null
+    type: sqli
+    vector: zero-click
+    auth: post-auth
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); the device filter import does not validate filter column names, so a low-privileged user runs SQL against the N-central database'
+    fixed: N-central 2026.4 Hotfix 5
+  - id: CVE-2026-148704
+    cvss: '8.6'
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: admin-required
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); root scripts use the stored UI Port setting unvalidated, so an attacker who can modify it runs operating system commands as root'
+    fixed: N-central 2026.4 Hotfix 5
+  - id: CVE-2026-148705
+    cvss: '8.7'
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: post-auth
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); web interface functions evaluate user text as OGNL expressions, an authenticated attacker writes files and runs code as the service account'
+    fixed: N-central 2026.4 Hotfix 5
+  - id: CVE-2026-148706
+    cvss: '8.7'
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: post-auth
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); a profile setting loads a Java class named by its stored value type, which a low-privileged user can change, giving code execution as the service account'
+    fixed: N-central 2026.4 Hotfix 5
+  - id: CVE-2026-148707
+    cvss: '8.6'
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: admin-required
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); custom branding passes user values unvalidated to the LESS stylesheet compiler, so an attacker who can edit branding settings runs code on the server'
+    fixed: N-central 2026.4 Hotfix 5
+  - id: CVE-2026-148708
+    cvss: '8.6'
+    epss: null
+    type: priv-esc
+    vector: zero-click
+    auth: post-auth
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); missing permission checks on the outbound mail relay and disk diagnostics pages and on automation policy information, so a low-privileged user changes mail relay settings and reads other customers automation policies'
+    fixed: N-central 2026.4 Hotfix 5
+  - id: CVE-2026-148709
+    cvss: '6.3'
+    epss: null
+    type: xss
+    vector: user-interaction
+    auth: pre-auth
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); reflected cross-site scripting in several web interface pages and a main panel loader that accepts another origin, script runs in the browser of an authenticated user who opens a crafted link'
+    fixed: N-central 2026.4 Hotfix 5
+  - id: CVE-2026-148710
+    cvss: '6.3'
+    epss: null
+    type: xss
+    vector: user-interaction
+    auth: post-auth
+    status:
+      - poc-public
+      - patch-available
+    affected: 'N-central before 2026.4.1 HF5 (CNA wording); stored text, including device and agent data and PSA integration data, is shown as HTML, script runs in the browser of an authenticated user who views the page'
+    fixed: N-central 2026.4 Hotfix 5
 sources:
   - url: https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains
     publisher: Huntress
@@ -418,6 +506,46 @@ sources:
     publisher: N-able CNA record (ENISA EUVD)
     date: '2026-11-10'
     role: corroborating
+  - url: https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available
+    publisher: N-able
+    date: '2026-12-07'
+    role: corroborating
+  - url: https://ravenai.sh/blog/one-port-to-root-them-all
+    publisher: RavenAI
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151498
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151499
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151500
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151501
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151502
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151503
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151504
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
+  - url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151505
+    publisher: ENISA EUVD (N-able as CNA)
+    date: '2026-12-09'
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: N-able said it has not seen active exploitation of the vulnerabilities as of November 9 at 15:15:00 UTC.
@@ -483,7 +611,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - Upgrade every on-premises N-central server to 2026.4 Hotfix 4 (build 2026.4.1.40) and every Agent and Probe to 2026.4.1.40 even if upgraded for an earlier hotfix, confirm the Legacy API is disabled and not reachable from the internet, and on any server that had the Legacy API on check the web logs for POST requests to the Axis endpoint /dms/services/ServerUI carrying a SOAP fault and the host for a symlink at the N-central flag file path, treating a hit as a full compromise, because public proof-of-concept code exists for all 17 new CVE ids, Hotfix 2 did not stop 4EverAble2Shell and N-able does not say a later hotfix fixes it.
+  - Upgrade every on-premises N-central server to 2026.4 Hotfix 5 and every Agent and Probe to 2026.4.1.40 even if upgraded for an earlier hotfix.
 updates:
   - at: '2026-11-11T03:49:03Z'
     run_id: 2026-11-11T0256Z-intel
@@ -572,6 +700,15 @@ updates:
       integration and direct Remote Control, and Tenable's revised FAQ no longer says N-able had no fix
       for the new exploits.
     fields: [actions, body, cves, headline, sources, summary]
+  - at: "2026-12-11T04:43:08Z"
+    run_id: 2026-12-11T0355Z-intel
+    type: update
+    summary: >
+      N-able released N-central 2026.4 Hotfix 5 on 2026-12-07, fixing CVE-2026-125958 and eight newer ids,
+      CVE-2026-148703 to CVE-2026-148710, for which N-able says proof-of-concept exploits are public.
+      On-premises customers upgrade the server to Hotfix 5 with no Agent or Probe upgrade required, and,
+      as of 2026-12-09, N-able has no definitive indicator-of-compromise procedure for them.
+    fields: [actions, body, cves, headline, sources, summary, title]
 migrated_from: null
 ---
 An independent researcher published what Huntress counts as 33 critical flaws in the N-central appliance, chaining into four exploits, and N-able took its hosted environments offline on 2026-11-09 ([Huntress, 2026-11-09](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)).
@@ -580,11 +717,11 @@ On 2026-11-10 N-able released N-central 2026.4 Hotfix 2, build 2026.4.1.26, for 
 
 On 2026-11-12 the researcher published a second set. 4EverAble2Shell is unauthenticated command execution as root that requires the Legacy API to be enabled, per BleepingComputer; it chains CVE-2026-90436, an Apache Axis 1.x deserialization flaw for which Apache does not expect a fix, with a root escalation in N-central's maintenance helper ([BleepingComputer, 2026-11-12](https://www.bleepingcomputer.com/news/security/new-n-able-4everable2shell-zero-day-exploited-hours-after-poc-released/); [Apache Axis project, 2026-11-06](https://openwall.com/lists/oss-security/2026/11/06/12); [Huntback, 2026-11-12](https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers)). Huntback counts at least 21 servers, 19 of them on Hotfix 2, in North America, South Africa and Europe but not Switzerland, and Previdian's sensors recorded attempts at the chain ([Huntback, 2026-11-12](https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers); [Previdian, 2026-11-12](https://previdian.com/VULN-2026-0009)). Agent2Shell is a set of more than ten issues in how the server talks to Windows Agents and Probes, two chains of which let an unauthenticated attacker who can reach the server run commands as SYSTEM on managed endpoints; N-able confirmed it also requires the non-default Legacy API ([The Hacker News, 2026-11-12](https://thehackernews.com/2026/11/new-n-central-exploits-work-against.html); [Huntress, 2026-11-13](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)). N-able has published indicators of compromise for customers that have not disabled the Legacy API ([Huntress, 2026-11-13](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)). Hotfix 3 of 2026-11-16 fixes 17 more CVE ids, hardens how Agents and Probes authenticate and blocks the Legacy API permanently, without naming 4EverAble2Shell or Agent2Shell or saying either is fixed ([N-able, 2026-11-16](https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/)); Huntress reports public proof-of-concept code for all 17 and no exploitation of them in its partners' environments ([Huntress, 2026-11-17](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)).
 
-**Exposure:** an on-premises N-central server, yours or an IT provider's, below build 2026.4.1.39, and for the second set any build up to Hotfix 2 when the Legacy API, off by default, is on and reachable ([Huntress, 2026-11-13](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)); an Agent or Probe not on Hotfix 3 can be impersonated ([N-able, 2026-11-16](https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/)). A compromised server reaches the systems N-central manages ([Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days)).
+**Exposure:** an on-premises N-central server, yours or an IT provider's, below Hotfix 5 ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151498)), and for the second set any build up to Hotfix 2 when the Legacy API, off by default, is on and reachable ([Huntress, 2026-11-13](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)); an Agent or Probe not on Hotfix 3 can be impersonated ([N-able, 2026-11-16](https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/)). A compromised server reaches the systems N-central manages ([Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days)).
 
 **Detection:** in N-central's authentication and audit logs from 2026-11-08 onward, unexpected logins, new administrator accounts and changes to stored credentials or API integrations; on managed endpoints, unscheduled software deployments, scripts and remote-control sessions ([Huntress, 2026-11-09](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains); [Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days)). For 4EverAble2Shell, Huntback names POST requests to the Axis endpoint /dms/services/ServerUI, a symlink at the N-central flag file path, a systemd unit or cron entry relaunching a miner and a hidden miner directory under /tmp or /var/tmp ([Huntback, 2026-11-12](https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers)). Huntress's Agent2Shell indicators are static analysis only: SYSTEM PowerShell with an encoded command spawned by the Agent, where an Agent child PowerShell is common and the command is what matters ([Huntress, 2026-11-13](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)).
 
-**Defender takeaway:** upgrade on-premises servers to Hotfix 4 (build 2026.4.1.40), then every Agent and Probe, those on an earlier hotfix included ([N-able, 2026-11-20](https://www.n-able.com/blog/n-able-vulnerability-remediation-update)), and confirm the Legacy API is disabled and not internet-reachable, because Hotfix 2 did not stop 4EverAble2Shell, 19 of the 21 compromised servers already ran it ([Huntback, 2026-11-12](https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers)) and N-able does not say a later hotfix fixes it; treat a hit as a full compromise and rotate the administrator, service and integration credentials the platform holds where activity looks unauthorised ([Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days)). Ask each IT provider managing your endpoints through N-central whether it runs a server on premises and has upgraded it.
+**Defender takeaway:** upgrade on-premises servers to Hotfix 5 ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)), then every Agent and Probe to Hotfix 4's build 2026.4.1.40 ([N-able, 2026-11-20](https://www.n-able.com/blog/n-able-vulnerability-remediation-update)), and, on a server not yet upgraded, confirm the Legacy API is disabled and not internet-reachable, because Hotfix 2 did not stop 4EverAble2Shell, 19 of the 21 compromised servers already ran it ([Huntback, 2026-11-12](https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers)); treat a hit as a full compromise and rotate the administrator, service and integration credentials the platform holds where activity looks unauthorised ([Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days)). Ask each IT provider managing your endpoints through N-central whether its on-premises server is upgraded.
 
 ## Update — 2026-11-11T03:49:03Z
 
@@ -617,3 +754,11 @@ Rapid7 disclosed CVE-2026-125958 on 2026-11-30, the third flaw of an unauthentic
 ## Update — 2026-12-06T14:54:49Z
 
 N-able released N-central 2026.4 Hotfix 4, build 2026.4.1.40, on 2026-11-20: it builds on Hotfix 3, updates the Java package N-central uses to fix CVE-2026-114938 and re-enables remote control and the Intune integration, and N-able tells on-premises customers to upgrade their servers to 2026.4.1.40 and every customer to move all Agents and Probes to that version, even those upgraded for an earlier hotfix ([N-able, 2026-11-20](https://www.n-able.com/blog/n-able-vulnerability-remediation-update)). N-able confirmed to Rapid7 on 2026-12-02 that CVE-2026-129271 and CVE-2026-125958 are two distinct vulnerabilities with distinct root causes, and that CVE-2026-125958 will be remediated in N-central 2026.4 Hotfix 5 ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). N-able itself says it temporarily disabled the N-central Intune integration and direct Remote Control, and Tenable's revised FAQ no longer says N-able had no fix for the new exploits ([N-able, 2026-11-20](https://www.n-able.com/blog/n-able-vulnerability-remediation-update); [Tenable, 2026-11-11](https://www.tenable.com/blog/able2shell-frequently-asked-questions-for-reported-n-able-n-central-zero-day-vulnerabilities)).
+
+## Update — 2026-12-11T04:43:08Z
+
+N-able released N-central 2026.4 Hotfix 5 on 2026-12-07 and, in a blog post updated on 2026-12-09, lists the CVEs it addresses, among them CVE-2026-125958, a root remote code execution through an unsigned upgrade-package upload ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)). ENISA's records, with N-able as the CNA, list eight newer ids, CVE-2026-148703 to CVE-2026-148710, all affecting N-central before 2026.4.1 HF5: an SQL injection in the device filter import (CVSS 4.0 8.7) ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151498)), a command injection as root through the stored UI Port setting (8.6) ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151499)), OGNL expression injection leading to code execution as the service account (8.7) ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151500)) and five more: an unsafe class load from a profile setting ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151501)), LESS injection through custom branding ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151502)), missing permission checks on mail relay settings and automation policies ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151503)) and reflected and stored cross-site scripting ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151504)) ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151505)).
+
+N-able says proof-of-concept exploits for the related CVEs have been publicly released, which increases the risk of exploitation, and asks partners to apply the hotfix as soon as possible; on-premises customers upgrade the server, no Agent or Probe upgrade is required for this hotfix, and N-able manages the upgrade for hosted environments ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)). RavenAI, which reported the eight CVEs, says it built four exploit chains from them, each ending in code execution on the appliance and two reaching root ([RavenAI, 2026-12-09](https://ravenai.sh/blog/one-port-to-root-them-all)). Its chains start, among others, from anyone who can send a link to a logged-in Technician, which needs one click and ends as root, from any authenticated UI user with any role, and from an unauthenticated network attacker whose planted content runs when a ProductAdmin opens an ordinary page ([RavenAI, 2026-12-09](https://ravenai.sh/blog/one-port-to-root-them-all)).
+
+As of 2026-12-09 N-able has not yet published a definitive indicator-of-compromise procedure for the new claims, and warns that some exploit paths may resemble legitimate N-central traffic, so a partial list of indicators could give false assurance ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)). Meanwhile it asks partners to preserve logs and other evidence, avoid changes that could destroy evidence, and contact N-able Support on suspicious administrator accounts, scripts, scheduled tasks, remote sessions or unexpected Agent or Probe activity ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)).

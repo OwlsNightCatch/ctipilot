@@ -1,0 +1,42 @@
+# State digest 2026-12-11T03:55:59Z
+
+- last intel run: 2026-12-10T0355Z-intel started 2026-12-10T03:55:56Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-10T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1821 CVEs in cves_seen (148 seen in the last 14 days); sources 248 active, 110 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): none
+- last 24 h: 10 new entries {'vulnerability': 7, 'threat': 1, 'incident': 2}, 10 updated, critical 5, high 0, deep dives today 0
+- borderline drops of the last intel fire: 30 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - F5 AI Guardrails CVE-2026-144435 (KEV) [CVE-2026-23871]
+  - Microsoft December Patch Tuesday bundle [CVE-2026-118158, CVE-2026-132575, CVE-2026-130196, CVE-2026-136562]
+  - Entra Connect Syncjacking CVE-2026-20961
+  - Apache httpd 2.4.72 CVE-2026-137827
+  - WatchGuard CVE-2026-93887 and CVE-2026-129093
+  - Ivanti ITSM and vTM CVE-2026-126124 and CVE-2026-141275
+  - Adobe ColdFusion APSB26-192 CVE-2026-130526
+  - Exim 4.100.3 CVE-2026-141382
+  - VirtueMart 4.8.11 backdoor
+  - FortiWeb CVE-2026-142383
+  - Abacus Research AG attack (S4)
+  - IONOS, InterNetX, SchlundTech and Strato intrusion
+  - Post-quantum lattice statements (Federal Council answer 26.8231, ANSSI, ENISA, CERT-AGID)
+  - UNHCR iRHIS incident
+  - JPCERT AI-resource hijacking
+  - ARTEX host-artifact detail (S3)
+  - Fortra incident behind the Cobalt Strike licence revocation
+  - Emperador BYOVD tooling (S3)
+  - Zscaler Cairn report
+  - NHN Cloud hypervisor and GPU container escape
+  - Accenture UNC6671 Work Panel
+  - AhnLab annual threat report
+  - Huntress Drupal module web shell (S3)
+  - US state unemployment portal wave (S4)
+  - INC Ransom claims on Maerki Baumann and Selvi (S4)
+  - Helsana portal takeover (S4)
+  - Chrome distrust of P-256 CA keys and the OpenAI and Anthropic cryptography statement
+  - AWS MadPot 12-month review and Nokia Threat Intelligence Report 2026
+  - Linux kernel CVE-2026-98432 and the Netlogon entry
+  - LG Energy Solution and LG CNS
+- open backlog rows: 2
+  - 2026-12-07 (2026-12-03T0356Z-intel (S4#1, verified, re-queued by the 2026-12-07 platform review)): Swiss wastewater treatment plant (operator and canton withheld): office network compromised for months, found only after a cantonal police warning in mid-August 2026 that traced back through fedpol… — held until 2026-12-21
+  - 2026-11-28 (2026-11-28T0355Z-intel): AIM Consulting SA (Ticino managed-service provider, Canobbio) listed by the Aurora extortion group on 2026-11-26, with a client list the claimant says names a cantonal bank and public bodies and a… — held until 2026-12-12

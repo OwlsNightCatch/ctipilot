@@ -1,0 +1,4 @@
+- Living pages in this pass: the MSRC records (CVE-2026-142748 revision 2.1, CVE-2026-145693 revision 1.1, CVE-2026-105519), the Mitel MISA-2026-0015 advisory (revision 2.0 of 2026-12-10), the Ubuntu CVE page for CVE-2026-99362 and the Xerox XRX26-022 bulletin. The cached copies were re-read fresh by the composer this fire; read a living page fresh only where a claim rests on its revision state.
+- The three new entries are single-vendor (PLUME CASTLE, Contracon) or one-assessor (CVE-2026-105519) by design, and the sourcing notes say so.
+- Updated entries over 550 words of main analysis before this fire (DGFiP 701) were left as they stood; judge only this fire's section and changed fields.
+- The N-able update's CVE-2026-148703 to -148710 rows take their CVSS from the ENISA EUVD records cited in sources[]; the N-able blog (2026-12-07) names Hotfix 5 and the eight CVEs.

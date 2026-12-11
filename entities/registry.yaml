@@ -7948,6 +7948,11 @@ entities:
     name: Citrix NetScaler Console
     aliases: []
     first_seen: 2026-11-13
+  - key: "product:citrix-storefront"
+    type: product
+    name: Citrix StoreFront
+    aliases: []
+    first_seen: 2026-12-11
   - key: "product:citrix-unicon-elux-scout"
     type: product
     name: Citrix Unicon eLux Scout
@@ -11757,6 +11762,16 @@ entities:
     name: WiFlyer WG3526 (ZBT WG3526 OEM)
     aliases: []
     first_seen: 2026-08-06
+  - key: "product:windows-10"
+    type: product
+    name: Windows 10
+    aliases: []
+    first_seen: 2026-12-11
+  - key: "product:windows-11"
+    type: product
+    name: Windows 11
+    aliases: []
+    first_seen: 2026-12-11
   - key: "product:windows-remote-management"
     type: product
     name: Windows Remote Management
@@ -11765,7 +11780,7 @@ entities:
   - key: "product:windows-server"
     type: product
     name: Windows Server
-    aliases: []
+    aliases: [Windows Server 2016, Windows Server 2019, Windows Server 2022, Windows Server 2025]
     first_seen: 2026-05-13
     merged_into: "product:microsoft-windows-server"
   - key: "product:windsurf"
@@ -14462,3 +14477,67 @@ entities:
         type: related-to
         source: "2026-12-10/nestle-investigates-an-incident-claimed-by-emperador"
         note: "The Cabal also listed Nestlé; BleepingComputer cannot say whether the two groups are connected"
+  - key: "actor:plume-castle"
+    type: actor
+    name: "PLUME CASTLE"
+    aliases: ["UNC6851"]
+    nexus: china-nexus
+    summary: "Suspected PRC-nexus espionage cluster (formerly UNC6851) that Google Threat Intelligence Group and Mandiant assess with high confidence ran months-long intrusions between July 2025 and July 2026 against telecommunications, aerospace and other organisations in North America and Europe through perimeter NetScaler appliances and external SharePoint servers; GTIG says the activity overlaps with what Microsoft tracks as Storm-2562 (GTIG, 2026-12-10)."
+    first_seen: 2026-12-11
+    relations:
+      - to: "malware:flashhill"
+        type: uses
+        source: "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart"
+        note: "GTIG: FLASHHILL bootkit replaces the NetScaler boot loader and survives firmware upgrades and configuration resets"
+      - to: "malware:coldstart"
+        type: uses
+        source: "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart"
+        note: "GTIG: memory-only COLDSTART framework reloaded on IIS and SharePoint servers through stolen ASP.NET keys"
+      - to: "product:microsoft-sharepoint"
+        type: exploits
+        source: "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart"
+        note: "GTIG: SharePoint authentication bypass CVE-2026-56164 exploited as a zero-day in May 2026"
+  - key: "malware:flashhill"
+    type: malware
+    name: "FLASHHILL"
+    aliases: []
+    nexus: null
+    summary: "Bootkit that replaces the flash boot loader of compromised NetScaler appliances, so firmware upgrades and configuration resets do not remove it; GTIG reports it re-infects the appliance's memory-backed root filesystem on every boot and carries a PHP webshell, a root shell and a trojanized archiving utility (GTIG, 2026-12-10)."
+    first_seen: 2026-12-11
+    relations:
+      - to: "product:citrix-netscaler"
+        type: affects
+        source: "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart"
+        note: "GTIG: installed on perimeter NetScaler appliances compromised through a vulnerability the report does not name"
+  - key: "malware:coldstart"
+    type: malware
+    name: "COLDSTART"
+    aliases: []
+    nexus: null
+    summary: "Memory-only post-exploitation framework that GTIG reports PLUME CASTLE reloads on Windows web servers after reboots by forging ViewState payloads with stolen ASP.NET machine keys, leaving little on disk (GTIG, 2026-12-10)."
+    first_seen: 2026-12-11
+    relations:
+      - to: "product:microsoft-iis"
+        type: affects
+        source: "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart"
+        note: "GTIG: runs inside IIS worker processes on compromised web servers"
+  - key: "campaign:contracon-ransomware-affiliate-2026-12"
+    type: campaign
+    name: "Contracon"
+    aliases: []
+    nexus: null
+    summary: "Ransomware-affiliate operation that SOCRadar found through an exposed staging server (2026-12-10): FortiGate admin session cookies for 238 devices in 27 countries, an automation-stitch backdoor, and ESXi and Windows encryptors branded Contracon that SOCRadar traces to The Gentlemen's toolkit, with Krybit's platform as the exfiltration channel; SOCRadar assesses Contracon as the affiliate's own label rather than an independent group."
+    first_seen: 2026-12-11
+    relations:
+      - to: "product:fortinet-fortigate"
+        type: affects
+        source: "2026-12-11/contracon-ransomware-affiliate-server-holds-fortigate-admin"
+        note: "SOCRadar: session cookies from 238 FortiGate devices and a stitch that recreates a hidden super_admin"
+      - to: "actor:thegentlemen"
+        type: related-to
+        source: "2026-12-11/contracon-ransomware-affiliate-server-holds-fortigate-admin"
+        note: "SOCRadar: encryptors originate from The Gentlemen's toolkit, a tooling-level link rather than operator identity"
+      - to: "actor:krybit"
+        type: related-to
+        source: "2026-12-11/contracon-ransomware-affiliate-server-holds-fortigate-admin"
+        note: "SOCRadar: Krybit's platform is the only exfiltration channel identified in the campaign"

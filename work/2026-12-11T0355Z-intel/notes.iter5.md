@@ -1,0 +1,4 @@
+- XRX26-022 lists 16 model rows, every one "122.xxx.036.21800 and previous" affected and "122.xxx.056.31800 (R26-08 SPAR) and later" fixed; the Xerox cves[].affected boundary is now stated per branch.
+- The Xerox v7 bulletin of 2026-11-13 is the newest revision the bulletins index lists; no cited source says the Fiery patches shipped.
+- Declined for the second time: DGFiP priority (advisory, low confidence); the IIS main analysis keeps "which need a restart" quoted from MSRC while the summary and immediate_action carry the Tenable hotpatch note.
+- PLUME summary was reworded so the July 2025 to July 2026 window dates GTIG's investigations, not the actor's access.

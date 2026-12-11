@@ -1,13 +1,8 @@
 ---
 schema: 1
 kind: incident
-title: >
-  France's tax authority says it cut the intruders' accounts in June and July and found no data theft;
-  it took the criminal's sale listing two months later to establish that 678,000 records had already
-  gone
-headline: >
-  DGFiP confirms a 678,000-record theft via a stolen agent account and a third party's credentials
-  — missed by its own post-intrusion access checks
+title: "France's tax authority DGFiP: intrusions through stolen agent and third-party credentials, CNIL notice counts over one million individuals and professionals"
+headline: "DGFiP stolen-credential intrusion: CNIL formal notice finds no MFA on two portals, personal PCs, no bulk-query alerts"
 summary: >
   France's Direction générale des Finances publiques confirmed on 2026-08-14 that intrusions in
   June and July 2026, using stolen credentials of a DGFiP agent and of an authorised third party,
@@ -15,11 +10,14 @@ summary: >
   accounts when it detected the intrusions, but its access reviews at the time did not reveal that data had
   been stolen; only investigations opened after the attacker advertised the dataset on 2026-08-12
   established the theft.
+  On 2026-12-10 the CNIL made public its formal notice to the ministry over two summer breaches, stating that data of more than one million individuals and professionals was stolen,
+  and found no multi-factor authentication on two remote-access portals, agents' personal computers used for access, no segmentation between local services and no alerting on atypical behaviour;
+  the ministry has six months to comply.
 discovered_at: "2026-08-15T04:47:00Z"
-updated_at: "2026-09-30T04:52:00Z"
+updated_at: "2026-12-11T04:44:40Z"
 event_date: 2026-08-14
 run_id: 2026-08-15T0412Z-intel
-priority: high
+priority: notable
 immediate_action: null
 tags:
   - data-breach
@@ -94,6 +92,14 @@ sources:
   - url: "https://thehackernews.com/2026/09/french-tax-data-theft-using-stolen.html"
     publisher: "The Hacker News"
     date: "2026-09-29"
+    role: corroborating
+  - url: "https://www.cnil.fr/fr/mise-en-demeure-dgfip"
+    publisher: "CNIL"
+    date: "2026-12-10"
+    role: corroborating
+  - url: "https://www.silicon.fr/cybersecurite-1371/fuites-de-donnees-la-cnil-met-la-dgfip-en-demeure-sous-six-231019"
+    publisher: "Silicon.fr"
+    date: "2026-12-10"
     role: corroborating
 closed_sources: []
 evidence:
@@ -231,18 +237,28 @@ updates:
       and ANSSI; The Hacker News, reading the full report, adds that the attack was unsophisticated, which is the
       opposite of the ministry's August explanation for the missed theft.
     fields: [title, summary, entities, techniques, sources, evidence, body]
+  - at: "2026-12-11T04:44:40Z"
+    run_id: 2026-12-11T0355Z-intel
+    type: update
+    summary: >
+      The CNIL made public on 2026-12-10 its formal notice to the French finance ministry over the two
+      summer DGFiP breaches, stating that data of more than one million individuals and professionals was
+      stolen where DGFiP's August statement counted 678,000. It found no multi-factor authentication on
+      two portals, personal computers used for access, no segmentation and no alerting, and gave the
+      ministry six months to comply.
+    fields: [body, headline, sources, summary, title, priority]
 migrated_from: null
 ---
 
 France's Ministry of Economy and Finance confirmed on 2026-08-14 that a malicious actor had obtained illegitimate access to the information system of the Direction générale des Finances publiques — the national tax authority — during June and July 2026, on the basis of credential impersonation of a DGFiP agent and of an authorised third party ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/)). Investigations conducted since 2026-08-12 established that before the accesses were cut, they had been used to view and extract data on a total of 678,000 individuals and businesses: tax data including the reference taxable income, the family quotient and the withholding-tax rate, and for companies the registered name and SIREN identifier, along with cadastral data on the addresses and surface areas of properties. DGFiP states that users' own *Espaces Finances publiques* accounts were not compromised, and it notified the CNIL as soon as the data theft was identified ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/)).
 
-The operationally interesting part is the sequence, and it is a failure mode worth copying into a playbook. By the ministry's account, DGFiP detected the intrusions and immediately cut off every account involved. ANSSI's later report qualifies that: neither exfiltration wave was detected by DGFiP's or ANSSI's monitoring ([ANSSI, 2026-09-29](https://cyber.gouv.fr/actualites/lanssi-publie-le-rapport-dincident-sur-les-cyberattaques-ayant-touche-la-dgfip/)), and a June password reset left one attacker session open on a second portal ([The Hacker News, 2026-09-29](https://thehackernews.com/2026/09/french-tax-data-theft-using-stolen.html)); the update below carries the detail. In the ministry's own words, the access reviews carried out at that point did not reveal that the intrusions had led to data theft, which it attributes to the sophistication of the attack. What surfaced the exfiltration was external: an actor using the alias ZeroBytes advertised the dataset on a cybercrime forum on 2026-08-12, and only the deep investigations that followed established the scope ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/) · [The Register, 2026-08-14](https://www.theregister.com/security/2026/08/14/french_tax_authority_admits_data_heist_after_crook_touts_2m_records/5287885)). Between containment and discovery lay roughly two months in which the organisation believed it had handled the incident. Two of the actor's claims go further than anything the government confirms, and the gap between them is worth holding onto. ZeroBytes advertised the database as containing details of more than 2 million French taxpayers — against the 678,000 the ministry has established — and claimed the access was obtained using stolen credentials and a multi-factor-authentication bypass technique; it also claimed to retain access to DGFiP's systems and offered to sell that alongside the data ([The Register, 2026-08-14](https://www.theregister.com/security/2026/08/14/french_tax_authority_admits_data_heist_after_crook_touts_2m_records/5287885)). DGFiP disputed the claim that ZeroBytes retained access in its statement of the following day ([The Register, 2026-08-14](https://www.theregister.com/security/2026/08/14/french_tax_authority_admits_data_heist_after_crook_touts_2m_records/5287885)); its own published statement addresses neither that claim nor the multi-factor element, and records instead further precautionary cut-offs of access to sensitive information systems while investigations continue to determine the precise nature and volume of extracted data ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/)).
+The operationally interesting part is the sequence, and it is a failure mode worth copying into a playbook. By the ministry's account, DGFiP detected the intrusions and immediately cut off every account involved. ANSSI's later report qualifies that: neither exfiltration wave was detected by DGFiP's or ANSSI's monitoring ([ANSSI, 2026-09-29](https://cyber.gouv.fr/actualites/lanssi-publie-le-rapport-dincident-sur-les-cyberattaques-ayant-touche-la-dgfip/)), and a June password reset left one attacker session open on a second portal ([The Hacker News, 2026-09-29](https://thehackernews.com/2026/09/french-tax-data-theft-using-stolen.html)); the update below carries the detail. In the ministry's own words, the access reviews carried out at that point did not reveal that the intrusions had led to data theft, which it attributes to the sophistication of the attack. What surfaced the exfiltration was external: an actor using the alias ZeroBytes advertised the dataset on a cybercrime forum on 2026-08-12, and only the deep investigations that followed established the scope ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/) · [The Register, 2026-08-14](https://www.theregister.com/security/2026/08/14/french_tax_authority_admits_data_heist_after_crook_touts_2m_records/5287885)). Between containment and discovery lay roughly two months in which the organisation believed it had handled the incident. Two of the actor's claims go further than anything the government confirms, and the gap between them is worth holding onto. ZeroBytes advertised the database as containing details of more than 2 million French taxpayers and claimed the access was obtained using stolen credentials and a multi-factor-authentication bypass technique; it also claimed to retain access to DGFiP's systems and offered to sell that alongside the data ([The Register, 2026-08-14](https://www.theregister.com/security/2026/08/14/french_tax_authority_admits_data_heist_after_crook_touts_2m_records/5287885)). DGFiP disputed the claim that ZeroBytes retained access in its statement of the following day ([The Register, 2026-08-14](https://www.theregister.com/security/2026/08/14/french_tax_authority_admits_data_heist_after_crook_touts_2m_records/5287885)); its own published statement addresses neither that claim nor the multi-factor element, and records instead further precautionary cut-offs of access to sensitive information systems while investigations continue to determine the precise nature and volume of extracted data ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/)).
 
 The access path carries no vulnerability: it is a valid agent account plus an authorised external party's credentials, which is the same shape as the compromised professional account at France's Ministère de l'Éducation nationale in July and the external service-provider account at Żabka. DGFiP's teams are working with the ministries' senior defence and security official and with ANSSI, and the authority will file a criminal complaint and contact each affected individual and business directly ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/)).
 
-**Defender takeaway:** cutting the compromised accounts is containment, not scoping. When a government record system is reached through valid credentials, the question that decides the incident's real size is what those sessions *read and exported* — bulk-query and export volumes per account, off-hours retrieval patterns, third-party accounts operating outside their normal scope — and that question has to be answered from query and data-access telemetry, not from the access-control review that follows an account takedown. An organisation that only verifies the accounts are closed can close an incident that is still open.
-
 **Triage:** a legitimate tax-administration account queries citizen and business records all day, so record access is not the signal. The discriminators are volume and shape against that account's own baseline — sustained bulk retrieval or export where the role's normal pattern is individual case lookups, activity outside the agent's working hours, and an authorised third-party account reaching record classes its contracted purpose never needed.
+
+**Defender takeaway:** cutting the compromised accounts is containment, not scoping. When a government record system is reached through valid credentials, the question that decides the incident's real size is what those sessions *read and exported* — bulk-query and export volumes per account, off-hours retrieval patterns, third-party accounts operating outside their normal scope — and that question has to be answered from query and data-access telemetry, not from the access-control review that follows an account takedown. An organisation that only verifies the accounts are closed can close an incident that is still open.
 
 ## Update — 2026-08-21T06:45:00Z
 
@@ -295,3 +311,11 @@ France's ANSSI delivered its incident report on the DGFiP intrusions to the Prim
 **Triage:** night-time logins, VPN or foreign-address connections and large volumes each cause false alarms alone; The Hacker News reports ANSSI's view that combined with a per-user request count they could have raised an alert ([The Hacker News, 2026-09-29](https://thehackernews.com/2026/09/french-tax-data-theft-using-stolen.html)).
 
 **Defender takeaway:** a password-reset runbook has to end every active session on every portal, not only the one that alerted, and each business application needs per-user request and volume limits that alert on their own.
+
+## Update — 2026-12-11T04:44:40Z
+
+On 2026-12-10 the CNIL made public its formal notice (mise en demeure) to the ministry over two data breaches of summer 2026, at the e-contacts application and the professional cadastral-data server, and states that fiscal and cadastral data of more than one million individuals and professionals were stolen ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)); the ministry's August statement counted 678,000 individuals and businesses ([Ministère de l'Économie et des Finances, 2026-08-14](https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-des-finances-publiques/)). The CNIL's president gave the ministry six months to comply ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)).
+
+The findings are failures of control, not a new technique. The CNIL found that DGFiP applied none of the retention periods defined for e-contacts, that two remote-access portals lacked multi-factor authentication, that agents could use personal computers to reach ministry applications, which let the attacker install spyware on those devices and take over several agent accounts, that the lack of segmentation between local services let the attacker reach taxpayer data across the whole national territory, that part of the e-contacts requests were not traced, and that no alerting could detect atypical behaviour on the two portals and on e-contacts ([CNIL, 2026-12-10](https://www.cnil.fr/fr/mise-en-demeure-dgfip)).
+
+Silicon.fr, reading the decision, adds that nearly thirty agent accounts were compromised, some through infostealer malware on agents' personal computers, and that on the professional cadastral-data server (SPDC) the attacker took over the account of a chartered surveyor whose mailbox it controlled, protected by a password and a one-time code sent by e-mail, which the CNIL president's decision says cannot count as a possession factor ([Silicon.fr, 2026-12-10](https://www.silicon.fr/cybersecurite-1371/fuites-de-donnees-la-cnil-met-la-dgfip-en-demeure-sous-six-231019)). It also reports 1.42 million queries to the SPDC between 2026-07-28 and 2026-08-09, 82 a minute for 12 days, without an alert, DGFiP learning of the attack from the attacker's own claim ([Silicon.fr, 2026-12-10](https://www.silicon.fr/cybersecurite-1371/fuites-de-donnees-la-cnil-met-la-dgfip-en-demeure-sous-six-231019)).

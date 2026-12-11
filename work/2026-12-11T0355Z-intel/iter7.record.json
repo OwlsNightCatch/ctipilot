@@ -1,0 +1,68 @@
+{
+ "n": 7,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-11T06:35:44Z",
+ "ended_at": "2026-12-11T06:42:34Z",
+ "duration_seconds": 410,
+ "verdict": "NEEDS_FIXES",
+ "truth": 0,
+ "editorial": 2,
+ "advisory": 5,
+ "claims_in_scope": 171,
+ "claims_checked": 171,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F18",
+   "summary": "The action sends the reader back into the body for the one thing it needs to be executable (which build is fixed), so it is not self-contained (F18 c). The Exposure line and cves[].fixed carry the builds. Fix: drop the pointer and say \"Install the 2026-12-10 out-of-band Windows update for each IIS server's Windows release and restart it where the package needs one (Tenable notes some hotpatch packages do not)\", keeping the NemesIIS clause.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS actions[0]: the Exposure-line pointer is gone; the action says to install the 2026-12-10 out-of-band update for each server's Windows release and restart it where the package needs one (Tenable notes some hotpatch packages do not)"
+  },
+  {
+   "code": "F18",
+   "summary": "The Windows 11 builds are left to the Exposure line (not executable without re-reading the entry, F18 c), and \"per Tenable:\" sits in front of build numbers Tenable does not print (its table lists only the KB numbers and says the hotpatch packages need no restart; the builds are on the two Microsoft Support KB pages, titles 'OS Builds 26300.10187, 26200.10187, and 26100.10187' and 'OS Build 26100.33922'). Fix: list the four Windows 11 builds (24H2 10.0.26100.10251, 25H2 10.0.26200.10251, 26H1 10.0.28000.3782, 26H2 10.0.26300.10251) in the action and move 'per Tenable' to the no-restart statement only.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS immediate_action lists the four Windows 11 builds (24H2, 25H2, 26H1, 26H2) and \"per Tenable\" now attaches to the no-restart statement only, the hotpatch builds being on the Microsoft Support KB pages"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The sourcing_note binds 'most of them' to the Swiss cases. BACS report section 2.3 (https://www.bacs.admin.ch/dam/de/sd-web/SrZt7FWjQoGM/20261210_Bericht_Cyberangriffe_Kuehlanlagen_DE.pdf) says 'Bei den meisten Fällen wurde die Vorgehensweise der Angreifer als wenig anspruchsvoll bezeichnet, da sich die Angreifer über Standardzugangsdaten Zugang zum System verschafften oder grundlegende Sicherheitsvorkehrungen fehlten' about the attack cases in general, and section 3.2 ties the weak-password route to 'Aussagen des Chefs der französischen Cybersicherheitsbehörde ANSSI zu den Angriffen in Frankreich' and to media reports; it names no vector for the Swiss cases. The section text and record summary ('in most cases ... described as unsophisticated') are worded correctly; fix the sourcing_note the same way, e.g. 'BACS reports the Swiss cases and describes the attackers' approach across the waves as unsophisticated in most cases'.",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "Danfoss sourcing_note: BACS \"describes the attackers' approach in most cases as unsophisticated\", no longer tied to the Swiss cases alone (BACS report section 2.3 and 3.2 re-read)"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) Pre-existing sourcing_note text, now plainly stale: the Hotfix 5 section and the Defender takeaway cite N-able's own blog directly ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available), which carries the CVE list, upgrade scope and the 2026-12-09 update), and the eight new ids' descriptions and scores come from N-able's CNA records in ENISA's database, not from Huntress. Consider 'N-able's statements are cited from its own posts and release notes where the entry names them, otherwise as the other sources relay them'. Advisory only.",
+   "entry": "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline",
+   "remediation_applied": "Declined: N-able sourcing_note \"N-able's statements are as those sources relay them\": advisory, low confidence, pre-existing text that is stale but not false; any fix adds prose to a note at its word bound and a fix-check closes by narrowing, so left for the audit"
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) Read literally the clause is false: BleepingComputer published 'Chinese hackers use ARTEX AI in automated attacks against 200 orgs' on 2026-11-02 (https://www.bleepingcomputer.com/news/security/chinese-hackers-use-artex-ai-in-automated-attacks-against-200-orgs/), naming Vapor Panda and citing CrowdStrike, and other outlets restate it. What the note presumably means is that no source independent of CrowdStrike's telemetry has corroborated the campaign. Narrow to e.g. 'no independent source has corroborated it; press coverage restates CrowdStrike's reports'. Also in the same sentence, 'transcripts recovered from an exposed ARTEX controller' is carried by the 2026-10-29 post (controller 'intermittently exposed ... ARTEX agent transcripts') but the 2026-12-10 post only says 'transcripts recovered from one ARTEX host' and does not say the host was exposed; the 'Two reports ... built on' framing spreads the exposed-controller basis to both.",
+   "entry": "2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries",
+   "remediation_applied": "Vapor Panda sourcing_note: dropped \"no second source has reported the campaign yet\" (BleepingComputer restated CrowdStrike on 2026-11-02) for \"the entry cites no source independent of CrowdStrike\"; the transcripts basis says exposed controller in the first report and one host in the second"
+  },
+  {
+   "code": "F11",
+   "summary": "The disputed exploitation field is a status of a living page that Fortinet can flip (the advisory prints only '2026-12-09: Initial publication' and was read 2026-12-11), yet the summary and body state it in the present tense with no 'as of <date>' (check 8); 'carried as' in the sourcing_note and body is composition-rationale phrasing for a reader-facing field (check 18). Suggest 'as of 2026-12-11, Fortinet's record lists ...' and 'treated as unconfirmed'. Advisory only.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb: \"As of 2026-12-11\" added to the summary and body statements of Fortinet's field; \"carried as\" replaced by \"treated as\" in the sourcing_note and body"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) Read cold, a single-victim event dated 2026-08-14 (119 days before 2026-12-11) with no Swiss nexus and no decision inside 7 days beyond the regular cycle matches check 13's 'single-victim event older than 30 days' pattern for a `high`; the CNIL notice is a regulatory finding of control failures (no MFA, personal PCs, no segmentation, no alerting) rather than a new technique or an exposure with a 7-day decision. Repeat of an earlier advisory finding that the main agent declined; `notable` would fit the bar.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "DGFiP priority high lowered to notable (the rubric says a single-victim event older than 30 days is notable at most and doubt resolves to notable; the CNIL notice adds a control-failure finding, no new technique or 7-day decision); record fields gain priority"
+  }
+ ],
+ "subagent_tokens": 844861,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 3,
+  "bridge_fetches": 55
+ }
+}

@@ -1,0 +1,248 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-11T05:12:29Z",
+ "ended_at": "2026-12-11T05:19:57Z",
+ "duration_seconds": 448,
+ "verdict": "NEEDS_FIXES",
+ "truth": 15,
+ "editorial": 11,
+ "advisory": 11,
+ "claims_in_scope": 204,
+ "claims_checked": 204,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F4",
+   "summary": "Rapid7's post (https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/, modified 2026-12-07) says 'the vendor released N-central 2026.4 Hotfix 5 (version 2026.4.1.57), which remediates CVE-2026-125958. All versions of N-central prior to 2026.4.1.57 are vulnerable.' So one of the two named records does name a fixed build, and the same record's `fixed` field now says Hotfix 5. Drop 'neither names a fixed build' (the N-able CNA record EUVD-2026-122957 gives only 'through 24.6.1') and, since Rapid7 and RavenAI carry it, name build 2026.4.1.57 in `fixed`.",
+   "entry": "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline",
+   "remediation_applied": "CVE-2026-125958 row: dropped \"neither names a fixed build\", fixed now names build 2026.4.1.57 per Rapid7 (passage re-read in the cached Rapid7 body)"
+  },
+  {
+   "code": "F3",
+   "summary": "The Exchange Team post was published 2026-12-08 (byline 'Dec 08, 2026', page data datePublished '12/8/2026', postTime 2026-12-08T10:03:45-08:00) and revised on 2026-12-09 and 2026-12-10 (its own 'Updates to this blog post' list). A revised-in-place page keeps its publication date as the label: label and sources[].date should read 2026-12-08, with 'updated on 2026-12-10' staying in the prose (it already names the revision).",
+   "entry": "2026-12-07/exchange-server-se-owa-cross-site-scripting-cve-2026-145693",
+   "remediation_applied": "Exchange Team post label and sources[].date set to 2026-12-08 (byline Dec 08, 2026 in the cached page; the 2026-12-10 revision stays in the prose)"
+  },
+  {
+   "code": "F9",
+   "summary": "The newest section carries the CNIL's count of more than one million (Silicon.fr breaks it down as 352,926 + 251,143 e-contacts and 430,975 + 1,079 SPDC), but the unchanged main analysis still presents 678,000 as the established total ('the gap between them is worth holding onto', comparing the actor's 2 million claim with the ministry's figure). A superseded count read against the newest section: date the main-analysis figure ('as of the ministry's 2026-08-14 statement') or point to the update, so the two do not read as one state.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "DGFiP main analysis now says \"the ministry's August count of 678,000\", word count unchanged"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) Silicon.fr says both 'La DGFIP n'a découvert l'attaque que par la revendication de l'attaquant, le 13 août' and, further down, that logs were analysed only on 12 August 'le jour où l'ANSSI l'a informée de la mise en vente de données fiscales'; the ministry's statement dates the claims to 'Mercredi 12 et jeudi 13 août' and its investigations to 'depuis le 12 août', and the entry's own main analysis and summary say the dataset was advertised and investigations opened on 2026-08-12. The section relays the 13 August date without noting the 12 August dates; attribute it ('per Silicon.fr') and state the 12 August notice, or drop the date.",
+   "entry": "2026-08-15/france-dgfip-tax-authority-credential-intrusion",
+   "remediation_applied": "dropped the 2026-08-13 date from the Silicon.fr clause, which conflicts with the 12 August dates elsewhere"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The MSRC FAQ answers 'will the Exchange Server be protected from this vulnerability? No, if you install the Exchange SE CU1, you must then install the December 2026 security update', which reads as if the December update contributes to protection, while the Exchange Team post says 'No, the permanent fix for CVE-2026-145693 is not yet available'. The section relays both and resolves the tension only by the uncited 'therefore'. Say in one clause what Microsoft's FAQ does and does not claim for the December update (it does not say the update fixes the flaw), or confine the FAQ sentence to the CU1 installation order.",
+   "entry": "2026-12-07/exchange-server-se-owa-cross-site-scripting-cve-2026-145693",
+   "remediation_applied": "Exchange: the CU1 FAQ sentence now says it sets the installation order, the \"therefore\" is gone"
+  },
+  {
+   "code": "F18",
+   "summary": "The single action bundles the Defender takeaway (upgrade to Hotfix 5, Agents and Probes to 2026.4.1.40, Legacy API check) with the body's **Detection:** hunt for 4EverAble2Shell ('POST requests to the Axis endpoint /dms/services/ServerUI, a symlink at the N-central flag file path') and a 60-word rationale; the hunt and rationale restate the body. Keep the start-now task (upgrade the server to Hotfix 5, confirm the Legacy API is off and unreachable) and leave the hunt and the 'because' clause to the body.",
+   "entry": "2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline",
+   "remediation_applied": "N-able action cut to the upgrade and the Legacy API check; the hunt and rationale stay in the body"
+  },
+  {
+   "code": "F10",
+   "summary": "NCSC-CH (the home-region national CERT) published advisory 13337 on 2026-12-10 (https://security-hub.ncsc.admin.ch/#/posts/13337): FortiWeb 'Unauthenticated Admin Authentication Bypass', CVSS 9.8, 'Exploited according to Fortinet, not yet in KEV catalog', no workaround, affected builds start at the fixed builds of the exploited CVE-2025-64446; Fortinet FG-IR-26-280 (2026-12-09) lists the same flaw as unauthenticated, 'Known Exploited: No'. A pre-auth full-admin bypass on an internet-facing WAF with a national CERT stating exploitation is a candidate for a vulnerability entry that carries the conflict between the two statements (the 2026-12-10 drop's reopen condition was a PSIRT or KEV statement, and a PSIRT statement now exists); the run record carries it only as a note. Suggested search: 'FortiWeb CVE-2026-142383 FG-IR-26-280 exploited'.",
+   "entry": "run-record",
+   "remediation_applied": "new entry for FortiWeb CVE-2026-142383 carrying the Fortinet / NCSC-CH conflict (Known Exploited: No re-read through WebFetch), high, not tagged exploited"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited Canadian Centre table (AL26-031) also lists Windows 11 version 26H1 (prior to 10.0.28000.3782), Windows 11 26H2 (prior to 10.0.26300.10251), Windows Server 2016 (10.0.14393.9784), Windows Server 2019 (10.0.17763.9625) and a second row each for Windows 11 24H2, 25H2 and 26H2 at 10.0.26100.10187, 10.0.26200.10187 and 10.0.26300.10187. watchTowr and Censys, both cited, also list 26H1 and 26H2 (10.0.28000.3782, 10.0.26300.10251). The sentence presents a subset as the page's list of fixed builds, so a Windows 11 26H1/26H2 owner finds no build. Add 26H1 and 26H2, name Server 2016/2019 beside the 1607/1809 builds, and either carry or explain the 10187 rows.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS body lists the Canadian Centre rows for 26H1, 26H2, Server 2016 and 2019 and mentions the 10187 rows (table re-read in the cached page)"
+  },
+  {
+   "code": "F3",
+   "summary": "Censys (cited): affected assets are 'Windows 11 24H2, 25H2, 26H1, and 26H2, and Windows Server 2016, 2019, 2022, and 2025'; fixed builds include 10.0.28000.3782 (26H1) and 10.0.26300.10251 (26H2); the Canadian Centre and watchTowr list the same. cves[].affected/fixed drop Windows 11 26H1 and 26H2 and name neither Server 2016 nor 2019 (affected_products does), so the field reads as if those releases are unaffected. Complete affected and fixed from the vendor's list.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "IIS cves[] affected and fixed completed from the same table"
+  },
+  {
+   "code": "F13",
+   "summary": "The Canadian Centre ('Microsoft indicates that CVE-2026-105519 is exploited in the wild') and Tenable ('Microsoft lists it as exploited') do restate Microsoft. The CISA alert says only 'based on evidence of active exploitation' and names no source of that evidence; no cited page says CISA's listing derives from Microsoft's account. Reword: CISA lists it in its catalogue without naming its evidence, so no cited page shows a second assessor.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "sourcing_note reworded: CISA lists it without naming its evidence, no cited page shows a second assessor"
+  },
+  {
+   "code": "F12",
+   "summary": "The entry's own sourcing_note says one assessor, yet verification is multi-source. Verification counts who looked, not who republished; the store's vendor-advisory entries with restating CERTs carry single-source. Set verification to single-source (or, if CISA's listing is treated as its own determination, rewrite the note so the two agree).",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "verification set to single-source"
+  },
+  {
+   "code": "F16",
+   "summary": "Microsoft's record and blog: exploited in the wild ('we are aware of active exploitation'), first reported 2026-12-10, unauthenticated network attacker (AV:N/PR:N/UI:N), Critical severity, in CISA KEV the same day, and Microsoft says to patch 'starting with Internet-facing IIS servers'. No vendor mitigation is in place by default (the Azure Front Door WAF rule needs the defender's hand). That is the critical pattern for exploited, unauthenticated, network-reachable widely deployed web infrastructure; the sibling NemesIIS entry is critical. The only argument for high, the Forms-authentication prerequisite (AC:H), is not offered as the rationale. Raise to critical or state why not.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "priority raised to critical with an immediate_action: exploited, unauthenticated, network-reachable, widely deployed web infrastructure, no default vendor mitigation"
+  },
+  {
+   "code": "F8",
+   "summary": "The hunt is the composer's inference (MSRC carries no log guidance), while two cited pages give source-stated pointers the line drops: the Canadian Centre says to 'Monitor IIS and security logs for suspicious activity, including unusual encoded characters in URL paths', and Censys suggests reviewing IIS and application logs from before the update for requests to protected endpoints. Add the encoded-path-character indicator and the pre-patch retro-hunt, cited to those pages.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "Detection adds the Canadian Centre's encoded-path-character pointer and Censys's pre-patch log review, each cited"
+  },
+  {
+   "code": "F5",
+   "summary": "The update adds cisa-kev to cves[CVE-2026-0342].status, but sources[] holds only the PSIRT page, which says 'exploit attempts on unpatched PAN-OS devices' and nothing on KEV. The fact is true (cisa-kev recipe: CVE-2026-0342 added 2026-12-10; the CISA alert https://www.cisa.gov/news-events/alerts/2026/12/10/cisa-adds-four-known-exploited-vulnerabilities-catalog lists it), but no page the entry cites carries it. Cite the CISA alert in sources[] (declaring it in the record's fields) or drop the status.",
+   "entry": "2026-12-10/cve-2026-0342-palo-alto-networks-pan-os-saml-signature-flaw",
+   "remediation_applied": "PAN-OS: CISA alert added to sources[] and evidence[], cisa-kev tag added, record fields extended"
+  },
+  {
+   "code": "F9",
+   "summary": "CISA added CVE-2026-0342 to KEV on 2026-12-10 (CISA alert; cisa-kev recipe), and this fire's update records it in cves[].status, so the reader-facing sourcing_note now contradicts the entry's own status badge and reads as stale. The NemesIIS and IIS entries carry the cisa-kev tag; this one does not. Update the sourcing_note to state the KEV listing (PSIRT remains the only source for the exploit-attempt detail) and add the cisa-kev tag.",
+   "entry": "2026-12-10/cve-2026-0342-palo-alto-networks-pan-os-saml-signature-flaw",
+   "remediation_applied": "PAN-OS sourcing_note rewritten for the KEV listing"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) SOCRadar's sentence is 'Because the alleged compromised FortiGate backdoor account is designed to survive beyond password resets and firmware updates, previously remediated organizations may remain vulnerable.' The entry drops 'alleged' (the entry's evidence quote keeps it); the clause is attributed to SOCRadar, so the effect is small. Consider 'the account SOCRadar describes'.",
+   "entry": "2026-12-11/contracon-ransomware-affiliate-server-holds-fortigate-admin",
+   "remediation_applied": "Contracon: \"the account it describes is designed to survive ...\""
+  },
+  {
+   "code": "F3",
+   "summary": "The GTIG post attributes the rebuild guidance to NetScaler and scopes it by platform: 'NetScaler recommends following its incident response guidance in CTX694799 ... rebuild rather than attempting to clean the appliance in place: Virtual appliances (VPX): Destroy the compromised virtual machine ... deploy a fresh VPX instance from trusted installation media ... Multi-tenant appliances (SDX): Perform an SDX factory reset ... Physical appliances (MPX): ... engage NetScaler Support for recovery assistance.' Only the key-rotation-twice step is GTIG's own. Fix: attribute the rebuild step to NetScaler's guidance relayed by GTIG and say it is rebuild from trusted media for VPX, factory reset for SDX, NetScaler Support for MPX.",
+   "entry": "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart",
+   "remediation_applied": "PLUME: the rebuild guidance is attributed to NetScaler's guidance relayed by GTIG, split by VPX, SDX and MPX (GTIG passage re-read in the cached page)"
+  },
+  {
+   "code": "F3",
+   "summary": "Same GTIG passage: trusted-media rebuild is the VPX path only; SDX is 'a factory reset, which clears the bootkit, then redeploy patched VPX instances' and MPX is 'engage NetScaler Support for recovery assistance' because self-service resets and upgrades do not reliably clear the loader. As written the action is not executable on physical MPX or SDX appliances. Fix: 'rebuild (VPX: fresh instance from trusted media; SDX: factory reset and redeploy; MPX: engage NetScaler Support) instead of upgrading'.",
+   "entry": "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart",
+   "remediation_applied": "PLUME actions[0] names the per-platform rebuild paths"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The page lists this under 'Restrict Web-Tier Lateral Egress: Block IIS worker processes (`w3wp.exe`) on SharePoint and StoreFront servers from initiating outbound connections over SMB (TCP port 445), WinRM (TCP ports 5985 and 5986), and RPC (TCP port 135) ... unless explicitly required', a prevention control, not a named telemetry class. Say 'GTIG recommends blocking, so such connections from w3wp.exe are worth alerting on' or move it out of the detection list.",
+   "entry": "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart",
+   "remediation_applied": "PLUME: the egress line is GTIG's recommendation to block, not a named telemetry class"
+  },
+  {
+   "code": "F3",
+   "summary": "Ubuntu's page (Last updated 10 December 2026, read fresh) lists fixed kernels for 24.04 LTS noble too: 'linux-aws-7.0 | 24.04 LTS noble | Fixed in 7.0.0-1021.22~24.04.1', 'linux-azure-fde-7.0 ... Fixed in 7.0.0-1023.23~24.04.1', 'linux-gcp-7.0 ... Fixed in 7.0.0-1021.23~24.04.1', 'linux-oracle-7.0 ... Fixed in 7.0.0-1020.24~24.04.1'. Only the generic `linux` package is vulnerable (work in progress) on 24.04 LTS and 22.04 LTS. Fix: scope to 'for the main linux package' and name the four 24.04 cloud 7.0 flavours, or drop 'only'.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root: scoped to the generic kernel package (cloud 7.0 flavours on 24.04 LTS read in the cached Ubuntu page)"
+  },
+  {
+   "code": "F4",
+   "summary": "Uncited and contradicted for 24.04 LTS by Ubuntu's page: linux-aws-7.0, linux-azure-fde-7.0, linux-gcp-7.0 and linux-oracle-7.0 each show '24.04 LTS noble | Fixed in 7.0.0-10xx...~24.04.1'. 22.04 LTS has no fixed row. Fix: 'No fixed generic linux kernel is listed for 24.04 LTS or 22.04 LTS yet', and cite Ubuntu.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root section sentence scoped and cited"
+  },
+  {
+   "code": "F4",
+   "summary": "Headline repeats the same overstatement: Ubuntu's page lists fixed 24.04 LTS kernels for the cloud 7.0 flavours (linux-aws-7.0, linux-azure-fde-7.0, linux-gcp-7.0, linux-oracle-7.0). Narrow to 'no fixed generic Ubuntu 24.04 or 22.04 kernel yet'.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root headline reads \"no generic Ubuntu 24.04 or 22.04 kernel yet\""
+  },
+  {
+   "code": "F4",
+   "summary": "Summary: 'only' is contradicted by Ubuntu's page, which marks 24.04 LTS noble 'Fixed in 7.0.0-1021.22~24.04.1' (linux-aws-7.0) and three other 7.0 cloud flavours; the generic `linux` package is the one marked 'Vulnerable work in progress'. Scope the sentence to the generic kernel package.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root summary scoped"
+  },
+  {
+   "code": "F4",
+   "summary": "actions[0]: Ubuntu 24.04 LTS lists fixed kernels in linux-aws-7.0, linux-azure-fde-7.0, linux-gcp-7.0 and linux-oracle-7.0 ('24.04 LTS noble | Fixed in ...~24.04.1'); only 22.04 LTS lists none. Say 'the generic Ubuntu 24.04 LTS and 22.04 LTS kernels list none yet'.",
+   "entry": "2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root",
+   "remediation_applied": "nfs2root actions[0] scoped"
+  },
+  {
+   "code": "F9",
+   "summary": "The source this fire added to sources[] (Xerox XRX26-022, 2026-12-10) says 'Known Exploitation: Publicly disclosed; exploitation against PHP web servers publicly reported. Not detected on Xerox devices', 'Xerox is not aware of any malicious use of the vulnerabilities described in this bulletin against Xerox products', and 'CVSSv4 Base Score 9.2 (each CVE)', Xerox severity Critical. XRX26-016 v6 indeed carries none of these, so the limitation is true only of XRX26-016, but the entry now cites a Xerox bulletin that contradicts it, and the new section omits these facts (genuine delta: Xerox's own exploitation statement and score). Fix: add a sentence to the update section, scope the summary/body/sourcing_note limitation to XRX26-016, and set cves[].cvss to 9.2 (CVSS v4, Xerox-adopted from the PHP project) or say why null.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "Xerox: summary and sourcing_note scoped to XRX26-016, XRX26-022's \"not detected on Xerox devices\" and CVSS v4 9.2 added to the section, cves[].cvss set to 9.2, record fields extended"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) Headline lumps the SharePoint zero-day with persistence that 'outlasts patching', but CVE-2026-56164 has a vendor fix (MSRC, released 2026-07-14, patch-available in cves[]); GTIG's point is that the actor used the zero-day to return to servers it had already compromised and patched. Consider 'a SharePoint zero-day reopened access to patched servers'.",
+   "entry": "2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart",
+   "remediation_applied": "PLUME headline now says the stolen keys and the zero-day reopen patched servers (GTIG: zero-day used to re-establish access to recently patched servers)"
+  },
+  {
+   "code": "F3",
+   "summary": "Truesec's sentence is bounded: \"Among the organizations listed here, it is the only one reporting attempts to execute ransomware on IIS servers, including ransomware identified as Mallox. It does not report completed encryption.\" (the list is NCSC-UK, CrowdStrike, Bitdefender, Huntress). The section drops \"Among the organizations listed here\" and reads as a field-wide absence; the new evidence[] quote (verbatim) begins \"it is the only one\" with the same bound missing, and the record summary's \"with no completed encryption reported\" generalises it. Fix: say \"among the organizations Truesec lists\" and that Bitdefender does not report completed encryption.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS: Truesec's \"among the organizations listed here\" bound carried in the section, the evidence quote and the record summary"
+  },
+  {
+   "code": "F3",
+   "summary": "CrowdStrike (new-details page): \"In a subset of recovered transcripts, worker agents wrote roughly 5,900 Python scripts, and common tools like sqlmap and nuclei were nearly absent.\" The entry drops the subset bound and states it of the agents generally. Fix: add \"in a subset of recovered transcripts\".",
+   "entry": "2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries",
+   "remediation_applied": "Vapor Panda: \"in a subset of recovered transcripts\""
+  },
+  {
+   "code": "F3",
+   "summary": "Elastic: \"In our lab, the hunt matched 8 of 8 exploit artifacts and 0 of 8 benign controls. This is a small controlled test, not a production false-positive estimate. Results depend on the artifacts remaining in the cache.\" The entry gives the figures as the hunt's result with no lab, small-test or not-a-false-positive-estimate bound, which a detection engineer would read as field precision. Fix: state it as a small lab test and carry the caveat.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS: the Elastic hunt figures carry the small-lab-test caveat"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Elastic's lab sentence is \"A cookie generated off-host changed a protected request from 302 to 200, remained accepted after the vulnerable HTTP/2 entry path was disabled, and failed only after key rotation\", with the key exposed through IIS2Bleed (CVE-2026-145705), not through NemesIIS and not after the .NET patch; the patch statement is Elastic's inference (\"The December .NET update does not change a key that was already read\"). \"Still works after patching\" in the record summary reads the lab as a patched-server test. The same summary's \"with no completed encryption reported\" has the Truesec bound problem of finding on ec608e6482.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS: the lab sentence now states what Elastic tested (cookie forged with an IIS2Bleed-exposed key, accepted after the HTTP/2 path was disabled, failed after rotation)"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) The page's Table 1 lists four malware families: BLOODALCHEMY (reported in the original post), Cobalt Strike (\"Newly reported in this post\", staged with a legitimate JetBrains executable that loads libcef.dll, no deployment observed), Pressgang and Graphode (\"Newly discovered\"). \"Two further\" counts only the two new implants and omits the third newly reported family; the record summary (0d08b47ec2) repeats \"two further implants\". Fix: name the families and say which are newly discovered and which newly reported.",
+   "entry": "2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries",
+   "remediation_applied": "Vapor Panda: the two newly discovered implants are named and Cobalt Strike is named as newly reported"
+  },
+  {
+   "code": "F9",
+   "summary": "This fire set cves[].status to include cisa-kev (cisa-kev recipe: CVE-2026-147577 added 2026-12-10, release 2026.12.10), but the sourcing_note still says Fortinet is the only source for exploitation and that the catalogue did not list the flaw; the entry now carries a KEV status with no sentence or source that says so, and tags lacks cisa-kev although the NemesIIS entry's tags carry it. Update sourcing_note (and the tag) in the same record, or declare the change, so the status and the note agree.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "FortiManager: CISA alert added to sources[] and evidence[], cisa-kev tag, sourcing_note rewritten"
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) cves[].status now includes cisa-kev (cisa-kev recipe: CVE-2026-136858 added 2026-12-10; ENISA's record says \"Exploited since Dec 10, 2026\"), while sourcing_note, headline (\"exploitation attempts seen\") and summary (\"exploitation attempts\") still present watchTowr's honeypot as the exploitation basis, and tags lacks cisa-kev. Confirm whether the KEV listing should reach sourcing_note and the headline or tags; the internal record declares only cves.",
+   "entry": "2026-12-02/jetbrains-teamcity-on-premises-cve-2026-136858",
+   "remediation_applied": "Partial: TeamCity: CISA alert, evidence, cisa-kev tag and sourcing_note updated; the headline and summary keep watchTowr's exploitation attempts, which the KEV listing does not replace"
+  },
+  {
+   "code": "F9",
+   "summary": "The BACS report this fire cites is an authority source for the Swiss second-wave impact (\"Von der zweiten Welle waren auch Geschäfte in der Schweiz betroffen. Ein Unternehmen musste kurze Zeit seinen Betrieb schliessen\") and says \"In most cases the approach was described as unsophisticated, since the attackers gained access via default credentials or basic precautions were missing\"; sourcing_note still says the Swiss cases rest on victim statements and press with no authority naming a vector. The record declares fields body and sources only. Fix: update sourcing_note to say BACS now reports the Swiss cases and names default credentials as the usual way in.",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "Danfoss: sourcing_note now says BACS reports the Swiss cases and most intrusions used default credentials or lacked basic precautions"
+  },
+  {
+   "code": "F2",
+   "summary": "(low confidence) The cited URL is the whole KEV catalogue feed (1,825 records), not a page about this CVE; the reader has to search a 29,000-line file for the record whose knownRansomwareCampaignUse is \"Known\". The claim itself is right (record CVE-2026-142748, added 2026-12-09, knownRansomwareCampaignUse Known). No per-CVE replacement was fetched.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "Declined: the KEV catalogue JSON record is the only page that carries the known-ransomware flag, no per-CVE page states it, and the verifier confirmed the claim"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary ends by narrating the section's contents instead of the new facts, and the section's last line \"has its own entry\" (CVE-2026-105519) is a cross-reference to the brief's structure; entry references[] is empty. State the facts or drop the clause, and say which flaw instead of pointing at an entry.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS record summary states facts and the section's last line states what the IIS flaw is"
+  },
+  {
+   "code": "F11",
+   "summary": "The section says implants \"are named\" but gives neither name (Pressgang, Graphode in the CrowdStrike table), so a hunter cannot search them; entities[] carries no malware key for them either.",
+   "entry": "2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries",
+   "remediation_applied": "Vapor Panda: implants named (Pressgang, Graphode)"
+  }
+ ],
+ "subagent_tokens": 803166,
+ "telemetry": {
+  "webfetch_calls": 2,
+  "websearch_calls": 0,
+  "bridge_fetches": 67
+ }
+}

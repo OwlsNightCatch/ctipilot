@@ -1,0 +1,4 @@
+- The PAN-OS entry's record for this fire was an internal KEV record; it is now a `correction` with a section, because the PSIRT page's timeline (2026-12-10, "Updated Workarounds and Mitigations section to clarify SSL Decryption requirements for Threat ID") shows the decryption condition changed and the entry's Defender takeaway had dropped it. The KEV listing is stated in that section too.
+- Iteration 5 narrowed Xerox EC81xx back to the 123.xxx boundary only, because XRX26-022 lists no EC81xx row.
+- Declined for the third time: DGFiP priority (advisory, low confidence).
+- The Contracon evidence quote was replaced with a Forescout clause that carries no attacker-chosen account name.

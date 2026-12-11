@@ -1,0 +1,4 @@
+- CERT-FR advisory CERTFR-2026-AVI-1716 (2026-12-10) restates Palo Alto Networks' exploitation report for CVE-2026-0342; the PAN-OS sourcing_note no longer says anything about other national CERTs.
+- The Xerox rows for WorkCentre 3655, EC7836, EC7856 and AltaLink C80xx and B80xx read Affected in v6 and Mitigated in v7; the entry's body cites v6 for its "stay affected" statement and the summary and the section cite v7.
+- Iteration 3 declined three advisory points (DGFiP priority, the NemesIIS Bitdefender timing figures, the IIS hotpatch restart exception) with the reasons in remediation.iter3.txt.
+- The IIS main analysis is at the 550-word bound after the fix; the Contracon action and takeaway gained SOCRadar's rebuild-and-rotate step.

@@ -1,0 +1,48 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: unregistered
+    url_tried: https://www.ne.ch/
+    fetch_method: bridge:extract
+    status_code: null
+    error_class: transport-reset
+    attempted_methods: [bridge:url, bridge:extract, jina]
+    mitigation_applied: the canton's shutdown and restoration read through ICTjournal and La Télé, cited as the reporting outlets
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.nestle.com/ask-nestle/our-company/answers/cyber-security-incident
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:url, bridge:extract, jina]
+    mitigation_applied: Nestlé's statement read through Inside IT and BleepingComputer
+    covered_anyway: false
+  - id: broadcom-vmware-security-advisories
+    url_tried: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39958
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: client-rendered-shell
+    attempted_methods: [bridge:extract, webfetch]
+    mitigation_applied: item dropped as borderline, the fixed build could not be read
+    covered_anyway: false
+  - id: apiiro-research
+    url_tried: https://apiiro.com/blog/north-korean-hackers-keylogger-database
+    fetch_method: bridge:extract
+    status_code: null
+    error_class: client-rendered-shell
+    attempted_methods: [bridge:extract, bridge:url, jina, webfetch]
+    mitigation_applied: item not read beyond its title and not published
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: four additions in the window, CVE-2026-105519 published as a new entry, three tagged on existing entries, and the NemesIIS ransomware flag carried in its update
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window
+    outcome: window 9.0+ records fed slice S1, and the eight new N-central records were read for the Hotfix 5 update
+  - id: ncsc-ch-security-hub
+    method: tools/fetch_source.py ncsc-csh post
+    outcome: the JavaScript-shell advisory pages read through the post recipe for the Citrix and FortiWeb items
+sources_changed:
+  - id: cisa-kev
+    change: "last_successful_fetch set to 2026-12-11 for the 177 sources this fire read, quiet counters incremented for the 18 that answered with nothing in the window, failure counters reset for those that returned items (one row for the whole batch)"
