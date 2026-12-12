@@ -1,0 +1,110 @@
+{
+ "n": 4,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-12T05:25:33Z",
+ "ended_at": "2026-12-12T05:33:19Z",
+ "duration_seconds": 466,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 3,
+ "advisory": 10,
+ "claims_in_scope": 140,
+ "claims_checked": 140,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "(low confidence) The EUVD text reads 'A remote unauthenticated attacker can inject an import that adds an outside file to the server.fs module allow list'; 'module graph' and 'outside the project' are the Vite advisory's PoC wording ('This pulls /tmp/decoy-secret.txt into the module graph', '# outside the project'), not EUVD's. Same mechanism, but the clause borrows a detail from the co-cited page. Use EUVD's allow-list wording or cite the GHSA advisory for the module-graph phrasing.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "Vite clause now uses EUVD's wording: \"adds an outside file to the server.fs module allow list\"."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) The CCB advisory covers CVE-2026-21606 only ('CVE/CVSS: CVE-2026-21606: 8.7'; 'CVE-2026-21606 is a path traversal vulnerability ... A public proof of concept (PoC) is available. However, no exploitation in the wild has been confirmed.'); DSR likewise ties the Nuclei template to CVE-2026-21606. The summary and the body sentence on the CCB follow the two-CVE introduction without naming the CVE, so a reader takes the PoC and the no-confirmation statement as covering both flaws, while cves[] marks poc-public on CVE-2026-21606 only. Name CVE-2026-21606 in that clause.",
+   "entry": "2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center",
+   "remediation_applied": "Jira summary and body name CVE-2026-21606 as the only flaw the CCB warning covers."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) The Vite GHSA (published 2026-11-10, updated 2026-11-30) carries no exploitation statement at all, and CISA's KEV page gives no origin for its evidence ('based on evidence of active exploitation'); the entry's own sourcing_note says CISA's KEV listing and ENISA's EUVD record are the only statements of exploitation. The two do not 'restate one origin'. Reword the note: exploitation rests on CISA and its EUVD mirror alone, the advisory owns the technical facts.",
+   "entry": "runs/2026-12-12/2026-12-12T0356Z-intel",
+   "remediation_applied": "run-record Vite note rewritten: exploitation rests on CISA's KEV listing and ENISA's EUVD record; the GitHub advisory owns the technical facts and states none."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) Huntress Update #7 says 'impacted since the first exploitation we observed on December 8'. The Background paragraph says only 'On December 9, Huntress observed exploitation of NemesIIS against multiple IIS servers' with no 'first'; the only other 'first' is 'The first request in one of the incidents we analyzed'. So the page dates its first observation once (12-08) and an observation on 12-09, which is not a contradiction about the first. Reword to 'Huntress says it first observed exploitation on 2026-12-08, while its Background paragraph reports observing exploitation on 2026-12-09'.",
+   "entry": "runs/2026-12-12/2026-12-12T0356Z-intel",
+   "remediation_applied": "run-record Huntress note now says Update #7 gives 2026-12-08 as first observed and the Background paragraph reports observing exploitation on 2026-12-09."
+  },
+  {
+   "code": "F5",
+   "summary": "The Detection line added in the iteration-3 fix states the flaw's CVE id, its fix date and its exploited status with no inline citation, and the narrative above cites Novinky and Deník N only for the unconfirmed ministry link, so the line does not restate a cited fact. The cached Novinky page (already cited in the entry) carries both: 'Microsoft chybu oznámil v úterý 8. prosince a ve stejný den vydal opravu.' and 'Ve čtvrtek pak vyšlo veřejné upozornění NÚKIB, podle něhož se NemesIIS už zneužívala při skutečných útocích.' Add that citation to the sentence.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech Detection sentence cites Novinky.cz for the same-day fix and the exploited status of CVE-2026-142748 (the page gives the day as a weekday, so the sentence carries no date)."
+  },
+  {
+   "code": "F11",
+   "summary": "Reader-facing prose still points at another entry ('that flaw's entry'), the cross-reference shape iteration 3 asked to remove. State the check in a clause (for example 'check hosts that were unpatched and reachable since 2026-12-08 and rotate machine keys where exposure cannot be excluded') and leave the link to references[]. Advisory.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech Detection states the check in a clause (\"check hosts that were unpatched and reachable since the fix was released for compromise\") with no cross-reference to an entry."
+  },
+  {
+   "code": "F5",
+   "summary": "The KEV membership statement closes the first paragraph after the EUVD citation and carries no citation of its own. `fetch_source.py cisa-kev CVE-2026-141170` prints 'CVE-2026-141170 · not in KEV' (catalogue 2026.12.11, released 2026-12-11), so the statement is true, but a KEV claim needs an inline citation: cite the CISA KEV feed (https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json, the release read) or drop the clause.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "Magnolia KEV clause cites the CISA KEV catalogue feed (release 2026-12-11, read with fetch_source cisa-kev: not in KEV); source added to sources[]."
+  },
+  {
+   "code": "F4",
+   "summary": "The entry cites Google's STOCKSTAY report (https://cloud.google.com/blog/topics/threat-intelligence/stockstay-turla-intelligence-gathering), whose section 'Deployment via Malicious RDP Files' says 'GTIG observed STOCKSTAY being deployed following successful phishing attempts using malicious RDP configuration files', and Microsoft's own guidance on the cited ShadowWraith page lists 'Utilize Windows Firewall or an enterprise firewall solution to help prevent or restrict outbound RDP connection attempts to external or public networks' and Safe Links/Safe Attachments. A cited source does give an access path, so the takeaway asserts a falsehood. Narrow it to Microsoft's report ('Microsoft's report gives no access vector') and name the Google-reported phishing with malicious RDP files for STOCKSTAY.",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith",
+   "remediation_applied": "Secret Blizzard takeaway no longer says the sources give no access path; the passage \"Deployment via Malicious RDP Files\" in Google's STOCKSTAY report and Microsoft's outbound-RDP guidance were re-read in the cache and confirm the finding."
+  },
+  {
+   "code": "F8",
+   "summary": "Dropped field the cited sources support: Google reports STOCKSTAY deployment through phishing emails carrying malicious RDP files (an early-2025 defence-academy lure, later a compromised diplomatic education platform), and Microsoft's guidance advises restricting outbound RDP to external networks. A Tier 2 defender can act on both (outbound RDP and .rdp attachment controls, mail detection); the entry carries neither in Exposure, Detection or the takeaway.",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineering-shadowwraith",
+   "remediation_applied": "Secret Blizzard Exposure, Detection and takeaway now carry the Google-reported RDP-file phishing route, its telemetry class and Microsoft's outbound-RDP restriction, each cited."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Microsoft's page reads 'ShadowWraith is used by Storm-2453, who Microsoft assesses with moderate confidence is a sub-cluster of Secret Blizzard'. The moderate-confidence hedge belongs to the Storm-2453-to-Secret-Blizzard link, not to who operates ShadowWraith, and the summary's 'three .NET tools of ... Secret Blizzard' carries no hedge on that link. Reword as 'operated by Storm-2453, which Microsoft assesses with moderate confidence to be a Secret Blizzard sub-cluster' as the body already does.",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith",
+   "remediation_applied": "Secret Blizzard summary: Storm-2453 operates ShadowWraith, and the moderate confidence is Microsoft's assessment that it is a Secret Blizzard sub-cluster."
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) cves[].affected now lists Visual Studio but cves[].fixed and the body name no Visual Studio fixed build, while MSRC's affectedProduct data for CVE-2026-105519 (https://api.msrc.microsoft.com/sug/v2.0/en-US/affectedProduct filter cveNumber eq CVE-2026-105519, read fresh) gives fixed builds 15.9.87, 16.11.65, 17.14.47, 18.11.6 and 18.13.1, status fixed. The cached MSRC extract drops the Security Updates table, so the main agent should confirm on the live page before adding them to fixed.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "Declined: MSRC's affectedProduct API (read fresh) does give Visual Studio fixed builds, but no page the entry cites carries them (the readable MSRC extract drops the Security Updates table) and the gate refuses fixed values no cited page states; the entry states Microsoft's revision and its recommendation to install the updates, and names no Visual Studio build."
+  },
+  {
+   "code": "F11",
+   "summary": "cves[] CVE-2026-141111, -141112 and -141113 name the FIPS and NDcPP fixed builds (14.1-73.64 FIPS, 13.1-37.296) but their affected strings omit the FIPS builds the bulletin lists as affected ('Citrix NetScaler ADC FIPS BEFORE 14.1-73.64 FIPS', 'Citrix NetScaler ADC FIPS and NDcPP BEFORE 13.1-37.296'). Optional: add 'ADC 14.1-FIPS before 14.1-73.64 FIPS and 13.1-FIPS/NDcPP before 13.1-37.296' to each affected string so affected and fixed agree.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "FIPS and NDcPP affected builds from the CTX697390 affected list added to the affected strings of CVE-2026-141111, -141112 and -141113."
+  },
+  {
+   "code": "F11",
+   "summary": "The section also carries a second paragraph (the article dates the group's first activity to the end of June 2026, agreeing with Proven Data and not The Record, and lists two earlier Swiss company listings, Zynex AG on 24 July and The Dureco AG on 1 December) that the record summary does not state. Optional: add a clause naming the two earlier Swiss listings so the record states what the section states.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "Booba record summary now also states the June 2026 first-activity date and the two earlier Swiss listings."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) This fire deleted the clause saying how the two differ on the Frag link. Proven Data writes 'Researchers at two security vendors have described Booba Project as a likely Frag rebrand' and rates it 'a low-confidence hypothesis'; The Record writes 'appears to be a rebrand of the Frag ransomware'. They differ in confidence, not in substance, and the note no longer says so. Optional: restore 'which Proven Data rates a low-confidence hypothesis' or drop 'and on the Frag link'.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "Booba sourcing_note restores the difference: how firmly each ties the group to Frag, Proven Data rating it a low-confidence hypothesis."
+  }
+ ],
+ "subagent_tokens": 711611,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 2,
+  "bridge_fetches": 81
+ }
+}

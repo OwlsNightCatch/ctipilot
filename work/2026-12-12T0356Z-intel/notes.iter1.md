@@ -1,0 +1,7 @@
+- NCSC-CH hub posts (13354 NetScaler, 13357-13360, 13353, 13320, 13336, 13358/13359 Apache) cache no body under their human URL: read them with `python3 tools/fetch_source.py --run <run-id> ncsc-csh post <id>`, not `extract`.
+- Fortinet FG-IR-26-290 (FortiManager entry update): the page prints only "Initial publication 2026-12-09" and its Recovery section is undated. The entry states the Recovery guidance as Fortinet's, with no date for when it was added.
+- Huntress ARTEX page (NemesIIS entry update): the page says 2026-12-08 in "Update #7" and 2026-12-09 in its background paragraph for the first exploitation it saw. The entry uses 2026-12-08, the dated statement.
+- MSRC CVE-2026-105519 is a living page (revision 2 on 2026-12-11): read it fresh. CVE-2026-142748 is rev 2.1, 2026-12-09, unchanged.
+- The Bedag communique (bedag.ch) was unreachable from here on every transport: the entry rests on Inside IT, Polizei.news and Keystone-SDA relays, so a claim about "what Bedag says" must be checked against those relays, not a Bedag page.
+- The God Mode entry's primary is eaton-works.com's own post (found with `url --grep god-mode` on the homepage); databreaches.net 403s.
+- Backlog row AIM Consulting SA was struck this fire (moved to ## Struck), the run record's notes say so.

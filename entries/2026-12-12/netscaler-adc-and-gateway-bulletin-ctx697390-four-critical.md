@@ -1,0 +1,121 @@
+---
+schema: 1
+kind: vulnerability
+title: "NetScaler bulletin CTX697390: four critical flaws, three with potential RCE through Gateway, AAA, load-balancing and datapath traffic (CVSS 4.0 up to 9.4)"
+headline: "NetScaler CTX697390 fixes twelve flaws; update ADC and Gateway to 14.1-73.64 or 13.1-64.43"
+summary: >
+  Cloud Software Group's critical bulletin CTX697390 of 2026-12-10 lists twelve NetScaler flaws, four of them critical (CVSS 4.0 9.3 to 9.4): an SVM authentication bypass and three memory-overflow families with potential remote code execution in Gateway and AAA, load-balancing and content-switching, and feature datapaths. The bulletin states no exploitation, proof of concept or workaround, and none of the four is in CISA's KEV catalogue as of its 2026-12-11 release; fixed builds are 14.1-73.64 and 13.1-64.43. A separate critical bulletin of the same day, CTX697402, fixes two 9.4 flaws in NetScaler Console in 14.1-74.36.
+discovered_at: "2026-12-12T04:24:30Z"
+updated_at: null
+event_date: "2026-12-10"
+run_id: 2026-12-12T0356Z-intel
+priority: high
+immediate_action: null
+tags: [vulnerabilities, rce, auth-bypass, patch-available]
+regions: [global]
+sectors: [technology, public-sector]
+entities: [product:citrix-netscaler, product:citrix-netscaler-svm, product:citrix-netscaler-console]
+techniques: [T1190]
+affected_products: ["Citrix NetScaler ADC", "Citrix NetScaler Gateway", "Citrix NetScaler SVM", "Citrix NetScaler Console"]
+cves:
+  - id: CVE-2026-141110
+    cvss: "9.4"
+    epss: null
+    type: auth-bypass
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "NetScaler SVM before 14.1-73.64 and before 13.1-64.43"
+    fixed: "14.1-73.64, 13.1-64.43"
+  - id: CVE-2026-141111
+    cvss: "9.3"
+    epss: null
+    type: memory-corruption
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "ADC and Gateway 13.1 before 13.1-64.43 and 14.1 before 14.1-73.64, configured as Gateway or AAA virtual server; ADC 14.1-FIPS before 14.1-73.64 FIPS and 13.1-FIPS and NDcPP before 13.1-37.296"
+    fixed: "14.1-73.64, 13.1-64.43; 14.1-73.64 FIPS, 13.1-37.296"
+  - id: CVE-2026-141112
+    cvss: "9.3"
+    epss: null
+    type: memory-corruption
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "ADC and Gateway 13.1 before 13.1-64.43 and 14.1 before 14.1-73.64, with lb or cs vserver, ADNS service or large-scale NAT with SIP or RTSP ALG; ADC 14.1-FIPS before 14.1-73.64 FIPS and 13.1-FIPS and NDcPP before 13.1-37.296"
+    fixed: "14.1-73.64, 13.1-64.43; 14.1-73.64 FIPS, 13.1-37.296"
+  - id: CVE-2026-141113
+    cvss: "9.3"
+    epss: null
+    type: memory-corruption
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "ADC and Gateway 13.1 before 13.1-64.43 and 14.1 before 14.1-73.64, with one of the affected datapath features configured; ADC 14.1-FIPS before 14.1-73.64 FIPS and 13.1-FIPS and NDcPP before 13.1-37.296"
+    fixed: "14.1-73.64, 13.1-64.43; 14.1-73.64 FIPS, 13.1-37.296"
+  - id: CVE-2026-141122
+    cvss: "9.4"
+    epss: null
+    type: memory-corruption
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "NetScaler Console 14.1 before 14.1-74.36 (Console and Console Agent)"
+    fixed: "14.1-74.36"
+  - id: CVE-2026-141123
+    cvss: "9.4"
+    epss: null
+    type: priv-esc
+    vector: zero-click
+    auth: post-auth
+    status: [patch-available]
+    affected: "NetScaler Console 14.1 before 14.1-74.36 (Console and Console Agent)"
+    fixed: "14.1-74.36"
+sources:
+  - url: "https://support.citrix.com/external/article/CTX697390"
+    publisher: "Cloud Software Group (Citrix)"
+    date: "2026-12-10"
+    role: primary
+  - url: "https://support.citrix.com/external/article/CTX697402"
+    publisher: "Cloud Software Group (Citrix)"
+    date: "2026-12-10"
+    role: corroborating
+  - url: "https://security-hub.ncsc.admin.ch/#/posts/13354"
+    publisher: "NCSC Switzerland (Cyber Security Hub)"
+    date: "2026-12-10"
+    role: corroborating
+  - url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1724/"
+    publisher: "CERT-FR (ANSSI)"
+    date: "2026-12-11"
+    role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA KEV catalog"
+    date: "2026-12-11"
+    role: corroborating
+closed_sources: []
+evidence: []
+verification: single-source
+sourcing_note: "The vendor bulletins own every score, precondition and fixed build; the national CERTs restate them. No source states exploitation or a public proof of concept."
+confidence: high
+references: ["2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart"]
+deep_dive: false
+deep_dive_category: null
+org_triage: null
+classification:
+  reliability: A
+  credibility: 2
+watchlist_hit: false
+actions:
+  - "Update every NetScaler ADC and Gateway to 14.1-73.64 or 13.1-64.43 (FIPS and NDcPP builds to 14.1-73.64 FIPS or 13.1-37.296), SVM to the same builds and NetScaler Console to 14.1-74.36, appliances whose Gateway, AAA, load-balancing or content-switching virtual servers are reachable from the Internet first."
+updates: []
+migrated_from: null
+---
+
+Cloud Software Group's bulletin CTX697390, rated "Critical" and first published on 2026-12-10, covers NetScaler ADC, Gateway and SVM and lists twelve CVEs ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)). Four are critical. CVE-2026-141110 (CVSS 4.0 9.4, adjacent attack vector) lets an unauthenticated attacker with access to the SVM management IP bypass authentication to restricted resources on the appliance. CVE-2026-141111 (9.3) covers memory-overflow flaws in Gateway and AAA virtual-server handling with potential remote code execution, for a NetScaler configured as a Gateway (SSL VPN, ICA Proxy, CVPN, RDP Proxy) or an AAA virtual server. CVE-2026-141112 (9.3) covers memory-overflow flaws in load-balancing and content-switching virtual-server traffic with potential remote code execution, for a NetScaler with an lb or cs vserver, ADNS services, or a large-scale NAT deployment with SIP or RTSP ALG enabled. CVE-2026-141113 (9.3) covers memory-safety flaws in feature datapaths (LSN/CGNAT, stateful NAT64, IP-in-IP, GRE, VXLAN and Geneve tunnels, DHCP client, LLDP, SASP, HA, cluster net profiles) ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)). The 9.3 rows are scored network-reachable with no privileges required in the bulletin's CVSS 4.0 vectors; the bulletin's descriptions say "unpredictable or erroneous behavior including Denial of Service and potential remote code execution" ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)). The other eight flaws score 7.7 to 8.8 and include core IPv6, ICMP and L3 packet processing that every ADC and Gateway deployment runs by default, CVE-2026-141120 ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)). The bulletin names no exploitation, proof of concept or workaround. None of the four critical CVEs was in CISA's KEV catalogue as of its 2026-12-11 release ([CISA KEV catalogue, 2026-12-11](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)). ADC and Gateway need 14.1-73.64 or 13.1-64.43 or later, ADC 14.1-FIPS 14.1-73.64 FIPS, 13.1-FIPS and 13.1-NDcPP 13.1-37.296, and SVM 14.1-73.64 or 13.1-64.43 ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)). A separate critical bulletin of the same day, CTX697402, covers NetScaler Console and Console Agent: CVE-2026-141122 (CVSS 4.0 9.4, adjacent attack vector, memory overflow with potential remote code execution) and CVE-2026-141123 (9.4, injection that lets a low-privileged user escalate to root), both needing access to the Console IP and fixed in NetScaler Console 14.1-74.36 ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697402)).
+
+**Exposure:** Internet-facing Gateway (SSL VPN, ICA Proxy, CVPN, RDP Proxy) and AAA virtual servers, and any appliance with lb or cs virtual servers; the vendor's bulletin gives grep patterns for the configuration to test the configuration-dependent preconditions. The SVM flaw needs access to the management IP ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)), and CERT-FR lists remote arbitrary code execution among the risks ([CERT-FR, 2026-12-11](https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1724/)). Secure Private Access Hybrid deployments that use NetScaler instances are also affected and need those instances upgraded to the recommended builds ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)); NetScaler Console owners must apply the separate Console update.
+
+**Detection:** Appliance crashes and unexpected restarts (the flaws can cause denial of service, per the bulletin) and management-plane access to the SVM or Console from addresses outside the administrators' range.
+
+**Defender takeaway:** Update the appliances whose Gateway, AAA, load-balancing or content-switching virtual servers are reachable from the Internet first and the rest in the same window; neither the bulletin nor NCSC Switzerland's advisory reports exploitation ([NCSC Switzerland, 2026-12-10](https://security-hub.ncsc.admin.ch/#/posts/13354)), so this is an urgent patch for an edge class the constituency runs, not an emergency. Update NetScaler Console in the same window, because it has its own bulletin.

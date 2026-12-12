@@ -1,0 +1,4 @@
+- NCSC-CH hub posts (13354, 13359, 13353, 13320) cache no body under their human URL: read them with `python3 tools/fetch_source.py --run <run-id> ncsc-csh post <id>`.
+- The NetScaler entry now carries the Console bulletin CTX697402 (read fresh this fire: Critical, initial publication 2026-12-10, CVE-2026-141122 and CVE-2026-141123, NetScaler Console 14.1-74.36). Check the new cves[] rows, the added sources[] row, the summary, action and Exposure clauses against that page and CTX697390.
+- Finding 22 (Magnolia source date) and 27 (Magnolia priority) were declined with a rebuttal, see Deltas.
+- The Booba entry's weekday phrasing ("the Thursday morning before this 2026-12-11 article") is deliberate: the gate refuses a date it derives from a weekday.

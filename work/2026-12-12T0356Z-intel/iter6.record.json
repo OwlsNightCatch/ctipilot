@@ -1,0 +1,80 @@
+{
+ "n": 6,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-12T05:48:23Z",
+ "ended_at": "2026-12-12T05:55:19Z",
+ "duration_seconds": 416,
+ "verdict": "NEEDS_FIXES",
+ "truth": 2,
+ "editorial": 1,
+ "advisory": 6,
+ "claims_in_scope": 150,
+ "claims_checked": 150,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F18",
+   "summary": "actions[0] (and the body's Defender takeaway, 'Update the Gateway and AAA appliances first and the rest in the same window') puts only Gateway and AAA virtual servers in the first wave, but the entry's own Exposure line names 'any appliance with lb or cs virtual servers' and CVE-2026-141112 (load balancing and content switching, CVSS 4.0 9.3, potential RCE, no privileges) scores the same as the Gateway and AAA flaw. The cited NCSC-CH advisory (https://security-hub.ncsc.admin.ch/#/posts/13354, read through ncsc-csh post) says 'Upgrade immediately, starting with appliances whose Gateway, AAA, load balancing or content switching virtual servers are reachable from the Internet.' The ordering is not derived from the cited mechanics and would defer internet-facing lb/cs appliances. Fix: name Gateway, AAA, load-balancing and content-switching virtual servers reachable from the Internet as the first wave in actions[0] and in the Defender takeaway.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "NetScaler actions[0] and Defender takeaway now put appliances whose Gateway, AAA, load-balancing or content-switching virtual servers are reachable from the Internet in the first wave (as NCSC-CH 13354 and the entry's own Exposure line say)."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) 'each precondition' overstates the bulletin: CVE-2026-141110 (SVM) and the Console and management-interface rows carry access-only preconditions with no configuration check ('Precondition: Access to the NetScaler SVM management interface'), and CVE-2026-141120 reads 'Precondition: No specific configuration is required'. The bulletin gives patterns for the configuration-dependent preconditions only. Fix: 'for the configuration-dependent preconditions' or drop 'each'.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "NetScaler Exposure: \"to test the configuration-dependent preconditions\"."
+  },
+  {
+   "code": "F11",
+   "summary": "entities lists only product:citrix-netscaler, while the entry's affected_products, CVE-2026-141110 (SVM only) and CVE-2026-141122/141123 (Console) rest on two other products. This run registered product:citrix-netscaler-svm (entities/registry.yaml diff, first_seen 2026-12-12) and product:citrix-netscaler-console exists since 2026-11-13, but no entry references the new SVM key. Add both keys so later SVM or Console coverage finds this entry.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "NetScaler entities now also carry product:citrix-netscaler-svm and product:citrix-netscaler-console."
+  },
+  {
+   "code": "F11",
+   "summary": "JSWSERVER-27106 and 27107 print Created 12/Nov/2026 and Resolved 17/Nov/2026, and the CCB's vendor source is Atlassian's 17 November bulletin, so the parenthetical placed beside 'fixes in 10.3.27 and 11.3.13' can read as the fix date. The wording is literal (the pages print 2026-11-12 as their date), so this is advisory: consider 'tickets opened 2026-11-12, resolved 2026-11-17'.",
+   "entry": "2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center",
+   "remediation_applied": "Jira summary: \"Atlassian's tickets were opened 2026-11-12 and resolved 2026-11-17\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The Exposure sentence ends on the Eaton Works citation, but that page carries no 'service passports' and no Swiss federal, cantonal or communal officials (it shows a US State Department 'Diplomatic/Consular application' in Nigeria and Holy See diplomatic passports in Ethiopia). The diplomatic and service passport fields come from 20 Minuten relaying Bayerischer Rundfunk ('Nummern und Ablaufdaten von Diplomaten- und Dienstpässen'), which the body cites. Cite 20 Minuten for that clause (or split the sentence so Eaton Works vouches only for the country system list). Advisory: the labelled line restates a fact its narrative cites.",
+   "entry": "2026-12-12/god-mode-at-the-border-authorisation-flaws-in-six-countries",
+   "remediation_applied": "God Mode Exposure: the diplomatic or service passports clause is cited to 20 Minuten, Eaton Works keeps the country-system list."
+  },
+  {
+   "code": "F3",
+   "summary": "The first clause of the Exposure line rests on the Striga citation that ends the sentence, but the Striga page never mentions CVE-2026-130807 or its affected range: its only Affected line reads \"2.4.17 through 2.4.71 with HTTP/2 and any configuration that resolves the client's name\" (CVE-2026-137827), and its single mod_ssl mention is the different CVE-2026-106165. The mod_ssl range and the HTTP/2 condition are on the Apache page (\"Apache HTTP Server 2.4.17 through 2.4.71 ... TLS protocol error sent on an HTTP/2 connection\"), which the entry cites only for the body sentence that gives no range. Split the sentence and cite the Apache page for the mod_ssl clause, keeping Striga for the host-name list.",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "Apache Exposure split: the mod_ssl range and HTTP/2 condition cite the Apache advisory, the host-name list cites Striga."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The colon list reads as four .htaccess rules, but Striga says only \"The first two are also valid in `.htaccess`\" (Require host; Allow from and Deny from with a host name), while HostnameLookups On and UseCanonicalName DNS are listed as ways in with no .htaccess statement. The body paragraph states it correctly as \"two of the triggering directives\". Say which two are valid in .htaccess, e.g. \"`.htaccess` rules on shared hosting (`Require host`, `Allow from` or `Deny from`) and, in server or virtual-host configuration, `HostnameLookups On` ... and `UseCanonicalName DNS`\".",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "Apache Exposure says which two directives are also valid in .htaccess (Require host; Allow from and Deny from)."
+  },
+  {
+   "code": "F3",
+   "summary": "The clause ends on the Nau.ch citation, which carries only \"Aktiv wurde sie laut Wolanin erstmals Ende Juni 2026\", the USA focus and the Zynex and Dureco listings. The comparison \"agrees with Proven Data and not with The Record's end of July\" rests on two other pages (Proven Data: \"It began posting victims to its Tor leak site in late June 2026\"; The Record: \"The group emerged at the end of July\"), and no sentence of the entry states those two dates with a citation (the sourcing_note now says only that the two \"differ on when it first posted victims\"). Add the Proven Data and The Record citations to the clause, or state the two dates in the main analysis with their citations and keep the update to the Nau.ch finding.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "Booba update section: the comparison now cites Proven Data (late June 2026) and The Record (end of July), both re-read in the cache; Nau.ch keeps the first-activity date, USA focus and the two Swiss listings."
+  },
+  {
+   "code": "F5",
+   "summary": "(low confidence) None of the five cited pages (DIA, BleepingComputer, POŽÁRY.cz, Deník N, Novinky) mentions machine keys, key theft or rotation (a case-insensitive grep for klíč|rotac|rotat|machine key|keys? matches no line on any of them); the premise that NemesIIS exploitation calls for key rotation rests only on the separate NemesIIS entry listed in references[] (Huntress/Elastic post-exploitation reporting). Either cite a source page for the machine-key behaviour in this sentence or drop 'and key rotation' and keep 'prioritise patching'. Advisory: the recommendation is derived and the referenced entry does carry the basis.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech takeaway drops \"and key rotation\"."
+  }
+ ],
+ "subagent_tokens": 671975,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 0,
+  "bridge_fetches": 92
+ }
+}

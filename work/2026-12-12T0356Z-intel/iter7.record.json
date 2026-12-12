@@ -1,0 +1,80 @@
+{
+ "n": 7,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-12T05:56:47Z",
+ "ended_at": "2026-12-12T06:04:23Z",
+ "duration_seconds": 456,
+ "verdict": "NEEDS_FIXES",
+ "truth": 2,
+ "editorial": 0,
+ "advisory": 7,
+ "claims_in_scope": 192,
+ "claims_checked": 192,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F4",
+   "summary": "The 2026-12-11 run record (runs/2026-12-11/2026-12-11T0355Z-intel.md line 2220) states the drop as 'no exploitation or proof of concept stated, the per-CVE table unreadable. Reopen on a proof of concept, a KEV listing or exploitation reports.' None of those three occurred: the entry itself says the bulletin 'names no exploitation, proof of concept or workaround' and the four critical CVEs are 'not in KEV' (cisa-kev read this pass). Only the 'table unreadable' reason has lapsed. Fix: say the per-CVE table the earlier drop found unreadable is readable this fire, and that the reopen conditions listed in that drop (proof of concept, KEV, exploitation reports) were not met, high resting on exposure.",
+   "entry": "runs/2026-12-12/2026-12-12T0356Z-intel",
+   "remediation_applied": "Run-record NetScaler note now says the per-CVE table the 2026-12-11 drop found unreadable is readable this fire and that the drop's reopen conditions (proof of concept, KEV listing, exploitation reports) were not met."
+  },
+  {
+   "code": "F4",
+   "summary": "The run record's parenthesis names four items (Microsoft's ARTEX observation, IIS2Bleed public PoC, Hudson Rock, Huntress count 3,374), but the NemesIIS entry's 2026-12-12T04:32:43Z section and record summary also carry Previdian's honeypot counts, Citrix CTX697427 ('NetScaler ADC, Gateway and Console are not impacted') and the canton of Neuchatel's 2026-12-11 shutdown, so the record merges six findings. Fix: list all six or drop the number.",
+   "entry": "runs/2026-12-12/2026-12-12T0356Z-intel",
+   "remediation_applied": "Run-record NemesIIS note now lists all six merged findings (ARTEX observation, IIS2Bleed PoC, Hudson Rock, Huntress count, Previdian counts, Citrix CTX697427 and the Neuchâtel shutdown announcement)."
+  },
+  {
+   "code": "F11",
+   "summary": "affected_products names 'Magnolia DX Core' and this run registered product:magnolia-dx-core (entities/registry.yaml, first_seen 2026-12-12), but no entry carries the key (coverage_lookup entity shows the registry row and no ENTRY line). Same class as the iteration-6 NetScaler entities fix: add product:magnolia-dx-core so later Magnolia coverage finds this entry.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "Magnolia entities now carry product:magnolia-dx-core."
+  },
+  {
+   "code": "F11",
+   "summary": "No cited page states exploitation or a compromise path for these flaws (the bulletin and NCSC-CH report none), so this post-patch compromise review is generic hardening advice that would hold for any appliance bulletin, placed in a Detection line that otherwise follows the bulletin's mechanics. Consider dropping the sentence.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "NetScaler Detection post-patch review sentence dropped (no cited page states a compromise path)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Striga says 'The first two are also valid in `.htaccess`', where the first two ways in are `Require host` and 'the older `Allow from` and `Deny from` with a host name'; HostnameLookups and UseCanonicalName DNS are the third and fourth. The body clause lists only Require host, HostnameLookups On and UseCanonicalName DNS and then says 'two of the triggering directives', which a reader can take to mean any two of those three. Name them: 'that `Require host` and the older `Allow from`/`Deny from` are also valid in `.htaccess`' (the Exposure line already does).",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "Apache body names the two .htaccess-valid directive groups (Require host; Allow from and Deny from); Apache entities also carry product:apache-mod-h2 (same class as finding 3)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Striga ties the 20 of 33 result to a lab setup: 'runs our command in 20 of 33 five-minute rounds, median 72 seconds ... That is with ASLR off' (section 7: `setarch -R` in front of httpd, `Require host localhost`). The entry leaves the ASLR-off bound implicit through the contrast 'and with ASLR on'. Say 'with ASLR switched off' on the first figure.",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "Apache body: \"in 20 of 33 five-minute rounds with ASLR switched off\" (Striga: \"That is with ASLR off\", re-read in the cache)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The clause ends on the Novinky citation, which carries the CVE id, the 8 December announcement and fix, and NÚKIB's exploited-in-attacks statement, but no standalone 'IIS' or 'ASP.NET': it says only 'Bezpečnostní chyba nazvaná NemesIIS (CVE-2026-142748) se týká technologie Microsoftu, na které běží některé weby a online služby'. The IIS label comes from Deník N's name-based gloss (not cited in this clause), while Microsoft's 2026-12-11 post classes CVE-2026-142748 as 'a critical vulnerability affecting ASP.NET on Microsoft .NET Framework' and CISA KEV as 'Microsoft .NET Framework Code Injection Vulnerability'. Same label in the summary ('the exploited IIS flaw NemesIIS'). Fix: drop 'the IIS flaw' (say 'the Microsoft flaw NemesIIS, CVE-2026-142748') or attribute the IIS reading to Deník N.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech Detection and summary no longer label the flaw: \"NemesIIS, CVE-2026-142748\" and \"the exploited Microsoft flaw NemesIIS\"."
+  },
+  {
+   "code": "F11",
+   "summary": "The sentence ends on the dangling 'services were' before its citation (the DIA page says 'nedostupnosti podkladových služeb'); it reads as a truncated clause. Rewrite as '... because the ministry's underlying services were unavailable'.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech DIA clause completed: \"because the ministry's underlying services were unavailable\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The record summary puts 2026-12-11 on the act of taking the services offline, but the cited release (https://www.ne.ch/communiques-de-presse/nouvelle-vulnerabilite-detectee-sur-les-serveurs-de-publication-web-le-canton-de-neuchatel-prend-des-mesures-preventives, Publié le 11 décembre 2026) dates only the announcement: it says the canton 'a décidé de désactiver temporairement' its services, that Microsoft's update came 'durant la nuit de jeudi à vendredi' and that 'pour certains sites, la connexion est rétablie', and gives no day for the suspension. The section itself writes 'announced on 2026-12-11'. Align the record to 'announced on 2026-12-11 a precautionary shutdown of its internet-facing services'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS record summary now says the canton announced a second precautionary shutdown on 2026-12-11, matching the section."
+  }
+ ],
+ "subagent_tokens": 744029,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 1,
+  "bridge_fetches": 72
+ }
+}

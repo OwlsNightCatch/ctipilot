@@ -1,0 +1,1305 @@
+domain: S3
+run_id: 2026-12-12T0356Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-12T03:58:14Z
+ended_at: 2026-12-12T04:13:55Z
+duration_seconds: 941
+self_telemetry:
+  webfetch_calls: 2
+  websearch_calls: 1
+  bridge_fetches: 0
+items:
+- title: 'Secret Blizzard: Microsoft reverse-engineers ShadowWraith, FrostyStash (STOCKSTAY) and the FrostyMorph obfuscator; Storm-2453 named a moderate-confidence sub-cluster'
+  sources:
+  - url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    publisher: Microsoft Threat Intelligence
+    date: '2026-12-11'
+    role: primary
+  - url: https://cloud.google.com/blog/topics/threat-intelligence/stockstay-turla-intelligence-gathering
+    publisher: Google Threat Intelligence Group
+    date: '2026-06-25'
+    role: corroborating
+    note: earlier GTIG analysis of the same backdoor under its STOCKSTAY name, background only
+  discovery_trace: 'first seen at: msft-ti, URL https://www.microsoft.com/en-us/security/blog/topic/threat-intelligence/feed/ (probe item 2026-12-11) → primary: Microsoft Threat Intelligence, URL https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/ → background: GTIG STOCKSTAY report, URL https://cloud.google.com/blog/topics/threat-intelligence/stockstay-turla-intelligence-gathering (linked from the Microsoft post)'
+  summary: 'Microsoft Threat Intelligence published a reverse-engineering report on three .NET tools of Secret Blizzard (Turla, FSB Centre 16): the ShadowWraith backdoor, the three-process FrostyStash framework, which Microsoft says is also tracked as STOCKSTAY, and the FrostyMorph obfuscator (K1MORPHER). Microsoft assesses with moderate confidence that ShadowWraith''s operator, Storm-2453, is a Secret Blizzard sub-cluster focused on Asia and the Middle East, while FrostyStash belongs to the Kazuar sub-cluster that mainly targets Europe, Asia and South America; both also target Ukraine. ShadowWraith compiles and runs operator-supplied C# in memory, either once or as persistent modules, over an HTTPS POST channel with an RSA-wrapped per-message AES key and a configurable XOR transport layer, and reads its C2 list from an embedded AES-encrypted configuration. FrostyStash splits bridge, network and system components into hidden WinForms processes that find each other with EnumWindows and exchange JSON through SendMessage and COPYDATASTRUCT, keep shared state in an on-disk SQLite database and reach the C2 over WebSocket; the system component does host recon, file discovery, in-memory ZIP staging, screenshots and process launch. FrostyMorph derives its string-decryption key from the assembly''s GUID metadata, and Microsoft released a deobfuscator. Microsoft describes Secret Blizzard''s priority targets as foreign-affairs ministries, embassies, government offices and defence organisations, the Swiss federal diplomatic and defence population. The post''s defender section is Defender signature names and generic hardening (network protection, tamper protection, EDR block mode, attack surface reduction); it carries no hunting-query section for these tools. A behavioural hunt has to rest on the mechanics instead: windowless .NET WinForms processes that talk to each other through window messages, create a local SQLite store and hold an outbound WebSocket or periodic HTTPS POST to an uncategorised host.'
+  claims:
+  - text: Storm-2453 is a Secret Blizzard sub-cluster (moderate confidence) focused on Asia and the Middle East
+    kind: assessment
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: ShadowWraith is used by Storm-2453, who Microsoft assesses with moderate confidence is a sub-cluster of Secret Blizzard that mainly focuses on networks in Asia and the Middle East.
+  - text: FrostyStash is used by the Kazuar sub-cluster, mainly targeting Europe, Asia and South America
+    kind: claim
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: FrostyStash, meanwhile, is used by Secret Blizzard’s Kazuar sub-cluster, which primarily targets networks in Europe, Asia and South America.
+  - text: Microsoft tracks FrostyStash as also known as STOCKSTAY and the obfuscator FrostyMorph as K1MORPHER
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: the multi-component framework FrostyStash (also known as STOCKSTAY), and a custom obfuscator we dubbed FrostyMorph (also known as K1MORPHER)
+  - text: ShadowWraith compiles and runs operator-supplied .NET code in memory, on demand or as persistent modules
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: 'ShadowWraith uses dynamic in-memory compilation to execute operator-supplied .NET code in two ways: on-demand execution and persistent module loading.'
+  - text: FrostyStash runs as three cooperating processes (bridge, network, system)
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: 'FrostyStash separates its core functions across three cooperating processes: the bridge, network, and system components.'
+  - text: FrostyStash components run as hidden WinForms applications
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: Like the network and system components, it runs as a hidden WinForms application.
+  - text: FrostyStash components find each other with EnumWindows and message through SendMessage
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: FrostyStash uses EnumWindows to find peer windows by title, then sends messages through the SendMessage Windows API.
+  - text: FrostyStash's system component captures screenshots
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: Captures screenshots and Base64-encodes the resulting PNG data
+  - text: FrostyMorph derives its decryption key from the .NET GUID metadata stream
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: it derives its decryption key from the GUID metadata stream embedded within the .NET assembly.
+  - text: Microsoft released a FrostyMorph deobfuscator
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: Microsoft Threat Intelligence has released a
+  - text: Secret Blizzard targets foreign-affairs ministries, embassies, government offices and defence organisations
+    kind: claim
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/shadowwraith-frostymorph-reverse-engineering-secret-blizzards-net-arsenal/
+    passage: most prominently ministries of foreign affairs, embassies, government offices, defense departments, and defense-related companies worldwide.
+  - text: GTIG independently described STOCKSTAY as a WebSocket-C2 .NET WinForms backdoor of Kazuar lineage
+    kind: claim
+    owner: Google Threat Intelligence Group
+    source_url: https://cloud.google.com/blog/topics/threat-intelligence/stockstay-turla-intelligence-gathering
+    passage: STOCKSTAY is a multi-component backdoor written in .NET, using the Windows Forms framework, which communicates with its command and control (C2) via a secure WebSocket connection
+  evidence: []
+  region_nexus: Europe-wide; Secret Blizzard's stated priority targets are foreign-affairs ministries, embassies and defence bodies, which maps to the Swiss federal (FDFA, DDPS) population
+  primary_sector_nexus: direct (targeting class)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1027
+  - T1027.004
+  - T1071.001
+  - T1573
+  - T1113
+  - T1560
+  - T1083
+  affected_products:
+  - Windows (custom .NET implants)
+  entity_keys:
+  - actor:secretblizzard
+  - campaign:turla-stockstay
+  new_entities:
+  - key: malware:shadowwraith
+    type: malware
+    name: ShadowWraith
+    aliases: []
+    summary: 64-bit .NET backdoor of Secret Blizzard's Storm-2453 sub-cluster that compiles and runs operator C# in memory over a layered encrypted HTTPS channel (Microsoft Threat Intelligence, 2026-12-11).
+  - key: actor:storm-2453
+    type: actor
+    name: Storm-2453
+    aliases: []
+    summary: Microsoft designation for a cluster it assesses with moderate confidence is a Secret Blizzard sub-cluster, focused on Asia and the Middle East, operating ShadowWraith (Microsoft Threat Intelligence, 2026-12-11).
+  - key: tool:frostymorph
+    type: tool
+    name: FrostyMorph
+    aliases:
+    - K1MORPHER
+    summary: Custom .NET obfuscator protecting FrostyStash and Kazuar, keyed from the assembly GUID metadata; Microsoft published a deobfuscator (Microsoft Threat Intelligence, 2026-12-11).
+  relation_suggestions:
+  - subject: malware:shadowwraith
+    object: actor:storm-2453
+    basis: ShadowWraith is used by Storm-2453 (Microsoft Threat Intelligence, 2026-12-11)
+  - subject: actor:storm-2453
+    object: actor:secretblizzard
+    basis: Microsoft assesses with moderate confidence Storm-2453 is a sub-cluster of Secret Blizzard (Microsoft Threat Intelligence, 2026-12-11)
+  - subject: campaign:turla-stockstay
+    object: tool:frostymorph
+    basis: FrostyStash (also known as STOCKSTAY) is protected by the FrostyMorph obfuscation library (Microsoft Threat Intelligence, 2026-12-11)
+  verification: SINGLE-SOURCE-OTHER
+  single_source_reason: Microsoft on its own telemetry and samples; GTIG's June report corroborates only the STOCKSTAY lineage, not the ShadowWraith or sub-cluster claims
+  confidence: HIGH
+  novelty: new
+  extended_notes: 'Related entries in the store: 2026-06-27/turla-s-stockstay-a-four-component-net-backdoor-for-diplomat (GTIG''s STOCKSTAY, same framework under its Google name) and 2026-11-11/turla-cereal-exchange-server-c2-and-mail-collector-gov. New in this post: the ShadowWraith backdoor and its Storm-2453 sub-cluster, the FrostyMorph obfuscator and its deobfuscator, the bridge/network/system IPC and database design, and Microsoft''s sub-cluster split by region. Hashes, the embedded C2 URL and configuration listings in the post are indicators and are deliberately not carried here. A composer may prefer to file this as an update-of the STOCKSTAY entry; the sub-cluster and ShadowWraith content is new.'
+- title: 'NemesIIS: Microsoft names ARTEX in many attacks, gives the w3wp-to-vbc.exe hunt and interim hardening switches; Hudson Rock''s exposed operator ledger lists 91 hostnames, 90 of them .gov'
+  sources:
+  - url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    publisher: Microsoft Security Research / Threat Intelligence
+    date: '2026-12-11'
+    role: primary
+    note: page revised 2026-12-12
+  - url: https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/
+    publisher: Hudson Rock (Infostealers.com)
+    date: '2026-12-11'
+    role: corroborating
+  discovery_trace: 'first seen at: msft-ti, URL https://www.microsoft.com/en-us/security/blog/topic/threat-intelligence/feed/ (probe item 2026-12-11) → primary: Microsoft Security Blog, URL https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/; second lead: malware-news probe item ''Inside an Exposed NemesIIS Workspace Targeting Government Systems'', URL https://malware.news/t/inside-an-exposed-nemesiis-workspace-targeting-government-systems/128224 → primary: Hudson Rock, URL https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/ (found through https://www.infostealers.com/feed/)'
+  summary: 'Two in-window primaries add to the NemesIIS entry (CVE-2026-142748, ASP.NET on .NET Framework, exploited, on CISA KEV). Microsoft Threat Intelligence says it directly observed ARTEX, an agentic offensive framework, in many of the attacks it reviewed, alongside other unidentified frameworks, and describes four post-breach pictures: a 21-minute search of one server for machineKey settings, password-hash queries and an Azure Arc identity endpoint; secret-hunting for HashiCorp Vault references and attempts on IPC, NETLOGON and SYSVOL shares; an attempted web-shell write under an Office Web Apps web root; and PrintSpoofer and GodPotato attempts that security controls partly blocked. Its host-side hunt is three events close together inside one w3wp.exe: a burst of vbc.exe runs, an App_Web_default.aspx.*.dll load and a suspicious child process. One Exchange example shows injected VB code that finds and exports the Exchange Server Auth Certificate with its private key (T1552.004). Microsoft''s interim measures for servers that cannot be patched yet: restrict access, Azure WAF custom rules, set Switch.System.IO.UseLegacyPathHandling to false or raise targetFramework to 4.6.2 or later for .NET Framework 4.x applications, and turn off URL line pragmas; the legacy-path switch cannot be turned off for .NET Framework 2.0 to 3.5 application pools. Restarting the application pool or IIS does not complete the update, the server must be rebooted. Separately, Hudson Rock found an exposed operator server whose files reference NemesIIS: an access ledger covering 91 URL hostnames (90 ending in .gov), 137 endpoint-check records, 57 with a Windows identity and 15 with SYSTEM; 44 hostnames carried an identity, 32 of them US city or county government, with one apparent foreign-ministry host. Hudson Rock states the counts describe the exposed files, not independently confirmed breaches, and the hostnames are US and one non-US ministry, with no Swiss host named in the passages read.'
+  claims:
+  - text: Microsoft directly observed ARTEX exploiting CVE-2026-142748 in many of the attacks it reviewed
+    kind: claim
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: Microsoft Threat Intelligence analysts directly observed threat actors using ARTEX to exploit CVE-2026-142748 in many of the attacks we reviewed.
+  - text: ARTEX writes its framework name and an intent number into commands it runs
+    kind: claim
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: ARTEX frequently writes its framework name and an intent number into the commands it runs, which provides direct evidence of its involvement
+  - text: Microsoft's host hunt for CVE-2026-142748 is a vbc.exe burst, an App_Web dll load and a suspicious child inside one w3wp.exe
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: 'Look for three activities occurring close together within the same w3wp.exe process: a burst of vbc.exe executions, an App_Web_default.aspx.*.dll load, and a suspicious child process.'
+  - text: 'Exchange example: injected code exports the Exchange Server Auth Certificate'
+    kind: claim
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: In this example, the injected code searches for the Exchange Server Auth Certificate and exports it.
+  - text: ARTEX on one server tried PrintSpoofer and GodPotato; security controls blocked parts of the activity
+    kind: claim
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: ARTEX attempted to retrieve and use PrintSpoofer and GodPotato, checked for credential material, and tried to access SMB shares.
+  - text: Restarting the application pool or IIS does not complete the .NET Framework update
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: Restarting only the application pool or IIS does not complete the update.
+  - text: 'Interim hardening: UseLegacyPathHandling to false for .NET Framework 4.x applications'
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: 'If Switch.System.IO.UseLegacyPathHandling is set to true in any of these places, change it to false:'
+  - text: Legacy path handling cannot be turned off for .NET Framework 2.0 to 3.5 application pools
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: You can’t turn off legacy path handling for .NET Framework 2.0–3.5 applications, which run in application pools with .NET CLR version v2.0.
+  - text: Turn off URL line pragmas in every ASP.NET application, including .NET Framework 2.0 to 3.5
+    kind: fact
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: Do this in every ASP.NET application, including .NET Framework 2.0–3.5 applications.
+  - text: 'Hudson Rock: the exposed access ledger covers 91 hostnames, 90 ending in .gov'
+    kind: claim
+    owner: Hudson Rock
+    source_url: https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/
+    passage: The access ledger covers 91 distinct URL hostnames, 90 of them ending in .gov.
+  - text: 'Hudson Rock: the counts do not show confirmed breaches'
+    kind: claim
+    owner: Hudson Rock
+    source_url: https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/
+    passage: The counts below describe the exposed files; they do not represent independently confirmed organizational breaches or a fresh test of current access.
+  - text: 'Hudson Rock: 15 endpoint-check responses carry NT AUTHORITY\SYSTEM'
+    kind: claim
+    owner: Hudson Rock
+    source_url: https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/
+    passage: Fifteen of those responses contain NT AUTHORITY\SYSTEM.
+  - text: 'Hudson Rock: 44 identity-bearing hostnames, 43 .gov plus one apparent foreign-ministry namespace'
+    kind: claim
+    owner: Hudson Rock
+    source_url: https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/
+    passage: Forty-three end in .gov; the remaining hostname belongs to an apparent foreign-ministry namespace.
+  evidence:
+  - quote: Microsoft Threat Intelligence analysts directly observed threat actors using ARTEX to exploit CVE-2026-142748 in many of the attacks we reviewed.
+    attribution: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+  - quote: The access ledger covers 91 distinct URL hostnames, 90 of them ending in .gov.
+    attribution: Hudson Rock
+    source_url: https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/
+  region_nexus: global; the Hudson Rock victim list is US local government plus one foreign ministry, no Swiss host named in the passages read. Swiss relevance is the same IIS and ASP.NET estate the existing entry covers (the entry already records the canton of Neuchâtel's precautionary shutdown)
+  primary_sector_nexus: direct (IIS, Exchange, SharePoint and ASP.NET web tiers in public administration)
+  sector: public-sector
+  cves:
+  - CVE-2026-142748
+  techniques:
+  - T1190
+  - T1059.003
+  - T1505.003
+  - T1552.004
+  - T1033
+  - T1003
+  affected_products:
+  - Microsoft ASP.NET on .NET Framework 3.5 and 4.x
+  - Microsoft Exchange Server
+  - Microsoft SharePoint Server
+  entity_keys:
+  - product:microsoft-iis
+  - product:microsoft-net-framework
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  cve_table:
+  - cve: CVE-2026-142748
+    product: ASP.NET runtime compilation pipeline, Microsoft .NET Framework 3.5 and 4.x
+    cvss: '9.8'
+    epss: null
+    kev: true
+    exploited: yes (Microsoft observed ARTEX and other frameworks exploiting it)
+    affected: ASP.NET on .NET Framework 3.5 and 4.x on IIS, including Exchange Server, SharePoint Server and third-party ASP.NET applications
+    fixed: December 8, 2026 .NET Framework security update, then reboot the server (application pool or IIS restart is not enough)
+    type: rce (code injection through runtime compilation)
+    vector: network, one crafted request
+    auth: none
+    source: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+  extended_notes: 'The entry''s patch-and-rotate-keys actions stand. What the entry lacks (grep of the entry file for vbc, LegacyPathHandling and ARTEX returned nothing): Microsoft''s w3wp-to-vbc.exe correlation hunt, the interim registry/config switches for servers that cannot be patched, and the ARTEX attribution of ''many'' attacks. Microsoft also publishes advanced-hunting queries and a vulnerable-device query in the same post (Defender XDR, DeviceTvmSoftwareVulnerabilities). Hudson Rock''s ledger is an operator-side view of what a NemesIIS operator tracked after exploitation; it names SYSTEM contexts on some hosts, which fits the entry''s point that the application pool''s reach, not the exploit, sets the damage.'
+- title: 'CVE-2026-105519 (IIS): Microsoft gives the request shapes to hunt in IIS logs, says the exploit leaves no on-disk evidence and can expose machine keys, and expects agentic frameworks to follow'
+  sources:
+  - url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    publisher: Microsoft Security Research / Threat Intelligence
+    date: '2026-12-11'
+    role: primary
+    note: page revised 2026-12-12
+  discovery_trace: 'first seen at: msft-ti, URL https://www.microsoft.com/en-us/security/blog/topic/threat-intelligence/feed/ (probe item 2026-12-11) → primary: Microsoft Security Blog, URL https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/'
+  summary: 'The same Microsoft post that adds to the NemesIIS entry also carries detail the CVE-2026-105519 entry lacks. Microsoft describes the flaw as crafted cookieless path and query sequences that make IIS interpret the request path differently, which can bypass authorization checks, and lists the impact as access-restriction bypass, exposure of sensitive information or source code, denial of service or RCE, with machine-key extraction on classic ASP.NET. It says the exploit leaves no evidence on disk, so web server request logs are the primary evidence, and names the request-path telemetry to review in IIS, WAF and SIEM: cookieless (X( markers, traversal sequences such as /..? and %2e%2e, or WebResource.axd, followed by unexpected access to protected pages or IIS errors and crashes. Microsoft assesses that threat actors are highly likely to use agentic offensive frameworks to accelerate exploitation of this CVE as they did NemesIIS. The December 10 out-of-band update does not replace the December 8 .NET Framework update, each needs its own reboot, and the December 10 update supersedes the December 8 Windows update. Microsoft''s interim measures are IP restriction and the approved Azure WAF guidance for CVE-2026-105519 only; the ASP.NET configuration switches apply to CVE-2026-142748 only.'
+  claims:
+  - text: Crafted cookieless path and query sequences make IIS interpret the path differently and can bypass authorization
+    kind: fact
+    owner: Microsoft Security Research
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: Crafted cookieless path and query sequences cause IIS to interpret the request path differently, which can bypass authorization checks.
+  - text: The exploit leaves no on-disk evidence; request logs are the primary evidence
+    kind: claim
+    owner: Microsoft Security Research
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: Note that this exploit does not leave evidence on disk making webserver request logs the primary source of evidence.
+  - text: 'Request-path telemetry to review: cookieless (X( markers, traversal sequences, WebResource.axd'
+    kind: fact
+    owner: Microsoft Security Research
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: 'Request-path telemetry (IIS, WAF, SIEM): cookieless (X( markers, traversal sequences (/..?, %2e%2e), or WebResource.axd, with unexpected access to protected pages or IIS errors and crashes'
+  - text: Potential impact includes machine-key extraction on classic ASP.NET
+    kind: claim
+    owner: Microsoft Security Research
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: 'Depending on configuration: access-restriction bypass, exposure of sensitive information or source code, denial of service, or RCE; machine-key extraction on classic ASP.NET'
+  - text: Microsoft assesses actors are highly likely to use agentic offensive frameworks to accelerate exploitation of CVE-2026-105519
+    kind: assessment
+    owner: Microsoft Threat Intelligence
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: we assess that threat actors are highly likely to use AOFs to similarly accelerate exploitation of CVE-2026-105519.
+  - text: The IIS update does not replace the .NET Framework update; both need a reboot
+    kind: fact
+    owner: Microsoft Security Research
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: The IIS update for CVE-2026-105519 does not replace it.
+  - text: The December 10 update supersedes the December 8 Windows update
+    kind: fact
+    owner: Microsoft Security Research
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: If the December 8 Windows update has not already been installed, the December 10 OOB update supersedes it
+  evidence: []
+  region_nexus: global IIS estate; applies to any Swiss body running IIS with ASP.NET Forms authentication and configuration-based access rules
+  primary_sector_nexus: direct (IIS-hosted citizen and staff portals)
+  sector: public-sector
+  cves:
+  - CVE-2026-105519
+  techniques:
+  - T1190
+  affected_products:
+  - Microsoft IIS on supported Windows and Windows Server
+  entity_keys:
+  - product:microsoft-iis
+  new_entities: []
+  relation_suggestions: []
+  cve_table:
+  - cve: CVE-2026-105519
+    product: Microsoft IIS (path and query desynchronization, cookieless request handling)
+    cvss: '8.1'
+    epss: null
+    kev: true
+    exploited: 'yes (Microsoft: actively exploited; CISA KEV 2026-12-10 per the existing entry)'
+    affected: IIS on supported Windows and Windows Server where applications use ASP.NET Forms authentication with configuration-based access restrictions
+    fixed: December 10, 2026 out-of-band IIS update; reboot required, restarting IIS is not enough
+    type: access-restriction bypass, in some configurations RCE or machine-key exposure
+    vector: network
+    auth: none
+    source: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+  verification: SINGLE-SOURCE-OTHER
+  single_source_reason: Microsoft's own post on its own vulnerability; the entry already holds MSRC, CISA, Tenable and Censys for the base facts, and this item is a delta on detection and hardening
+  confidence: HIGH
+  novelty: update-of:2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw
+  extended_notes: Delta against the entry's Detection paragraph, which names encoded characters in URL paths (Canadian Centre) and unauthenticated 200s on protected paths (MSRC) but not the cookieless (X( marker, the WebResource.axd shape or the machine-key angle. Akamai's and Imperva's 2026-12-11 posts on this CVE are WAF-rule marketing with no new technical content and were dropped.
+- title: 'IIS2Bleed (CVE-2026-145705): Previdian honeypots log exploitation attempts from 8 IPs since 2026-12-10, public PoC; the NemesIIS entry lists the CVE as patch-only'
+  sources:
+  - url: https://previdian.com/CVE-2026-145705
+    publisher: Previdian (Ryan Dewhurst)
+    date: '2026-12-08'
+    role: primary
+    note: per-CVE page revised 2026-12-11, counters updated 2026-12-12
+  - url: https://thehackernews.com/2026/12/hackers-begin-probing-microsoft.html
+    publisher: The Hacker News
+    date: '2026-12-11'
+    role: corroborating
+  discovery_trace: 'first seen at: previdian slice probe (page new to sitemap: CVE-2026-140097) and hackernews probe item ''Hackers Begin Probing Microsoft IIS2Bleed Flaw'', URL https://thehackernews.com/2026/12/hackers-begin-probing-microsoft.html → primary: Previdian, URL https://previdian.com/CVE-2026-145705'
+  summary: 'Previdian, a honeypot-based exploitation-intelligence service, reports exploitation attempts against CVE-2026-145705 (IIS2Bleed, an out-of-bounds read in the Windows HTTP.sys driver, CVSS 7.5, fixed in the 2026-12-08 Windows update): 74 attempts from 8 source IPs in 7 countries, first seen 2026-12-10 and last seen 2026-12-11, on its page of 2026-12-12; The Hacker News quoted an earlier count of 61 attempts from 7 IPs. Previdian states the attempts do not show the target was vulnerable or that an attempt succeeded, says a public proof of concept exists, and lists the flaw as not in CISA KEV. The Hacker News lists the preconditions the public write-up names: HTTP/2 or HTTP/3 enabled (HTTP/2 is the default for HTTPS sites on IIS 10), a web.config with an 8.3 short name, ASP.NET not handling every request, and an explicit machineKey in web.config; Symantec adds that automatically generated keys live outside web.config and ASP.NET Core sites are outside this route. The leaked machineKey is what turns the read into code execution on classic ASP.NET, which is why Elastic''s lab result in the entry (a forged cookie stays valid until keys are rotated) matters here. The existing NemesIIS entry lists CVE-2026-145705 as patch-available only and carries no probing report; this is an exploitation-status delta, attempts only and unconfirmed success. Switzerland appears only as one of the seven source countries of scanning IPs, not as a target.'
+  claims:
+  - text: Previdian counts 74 exploitation attempts, 8 attacker IPs and 7 countries, first seen Dec 10, last seen Dec 11
+    kind: claim
+    owner: Previdian
+    source_url: https://previdian.com/CVE-2026-145705
+    passage: Yes. Previdian sensors have observed 74 exploitation attempts, 8 unique attacker IPs, and 7 countries targeting CVE-2026-145705. First observed Dec 10, 2026; last observed Dec 11, 2026.
+  - text: The attempts do not show the target was vulnerable or the attempt succeeded
+    kind: fact
+    owner: Previdian
+    source_url: https://previdian.com/CVE-2026-145705
+    passage: Exploitation attempts observed by Previdian sensors. They do not show that the target was vulnerable or that the attempt succeeded.
+  - text: Previdian reports a public proof of concept and no CISA KEV listing
+    kind: claim
+    owner: Previdian
+    source_url: https://previdian.com/CVE-2026-145705
+    passage: It is not currently listed in CISA KEV. Public proof-of-concept code is available.
+  - text: The Hacker News quotes an earlier count of 61 attempts from seven IPs
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/hackers-begin-probing-microsoft.html
+    passage: Previdian has recorded 61 exploitation attempts from seven unique IP addresses located in China, Germany, Finland, India, South Korea, Switzerland, and the U.S.
+  - text: Previdian has not confirmed successful exploitation
+    kind: claim
+    owner: Previdian
+    source_url: https://thehackernews.com/2026/12/hackers-begin-probing-microsoft.html
+    passage: While we haven't confirmed successful exploitation, we're now seeing evidence of real-world interest in the vulnerability.
+  - text: The flaw leaks web.config content including the machineKey, which can lead to command execution
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/hackers-begin-probing-microsoft.html
+    passage: could be exploited to leak the contents of web.config, including its machineKey, which an attacker can use to run commands on the server.
+  - text: 'Preconditions: HTTP/2 or HTTP/3 enabled; explicit machineKey in web.config'
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/hackers-begin-probing-microsoft.html
+    passage: HTTP/2 or HTTP/3 must be enabled (HTTP/2 is the default for HTTPS sites on IIS 10)
+  - text: 'Symantec: automatically generated keys are stored outside web.config'
+    kind: claim
+    owner: Symantec (as quoted by The Hacker News)
+    source_url: https://thehackernews.com/2026/12/hackers-begin-probing-microsoft.html
+    passage: Keys that ASP.NET generates automatically are stored outside web.config,
+  evidence:
+  - quote: Previdian sensors have observed 74 exploitation attempts, 8 unique attacker IPs, and 7 countries targeting CVE-2026-145705.
+    attribution: Previdian
+    source_url: https://previdian.com/CVE-2026-145705
+  region_nexus: global scanning; Swiss exposure is any IIS host on a patch level before the 2026-12-08 Windows update with HTTP/2 or HTTP/3 enabled and an explicit machineKey in web.config
+  primary_sector_nexus: direct (IIS estate)
+  sector: public-sector
+  cves:
+  - CVE-2026-145705
+  techniques:
+  - T1190
+  - T1552.004
+  affected_products:
+  - Windows HTTP.sys on Windows 10 1809 and later, Windows 11, Windows Server 2019, 2022 and 2025
+  entity_keys:
+  - product:microsoft-iis
+  - product:microsoft-windows-server-http-sys-iis
+  new_entities: []
+  relation_suggestions: []
+  cve_table:
+  - cve: CVE-2026-145705
+    product: Windows HTTP.sys (IIS2Bleed)
+    cvss: '7.5'
+    epss: null
+    kev: false
+    exploited: attempts observed on honeypots (Previdian), success unconfirmed
+    affected: Windows builds before 10.0.17763.9623, 10.0.19044.7940, 10.0.19045.7940, 10.0.26100.10248 and 10.0.26200.10248 (and the later 26H1/26H2 builds Previdian lists), with HTTP/2 or HTTP/3 enabled
+    fixed: December 2026 Windows security update (Patch Tuesday 2026-12-08)
+    type: info-disclosure (out-of-bounds read), RCE on classic ASP.NET through a leaked machineKey
+    vector: network
+    auth: none
+    source: https://previdian.com/CVE-2026-145705
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+  extended_notes: Previdian's page text is labelled AI-generated by Previdian itself; the counters are the sensor facts, the prose around them is not independent analysis. Akamai's 2026-12-11 post on this CVE (WAF rule 3000994) adds no exploitation fact. The Hacker News also gives Huntress's NemesIIS count (3,247 servers in about 2,945 organisations as of 2026-12-10 21:16 UTC) and Previdian's nearly 24,000 NemesIIS attempts, both relayed second-hand there.
+- title: DarkSword and Coruna iPhone kits reach readers through a CDN edge rewrite at Khaleej Times, nine more news sites and a Chinese site-builder's hosting fleet; iOS 26 is served nothing
+  sources:
+  - url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    publisher: iVerify Threat Intelligence
+    date: '2026-12-11'
+    role: primary
+  - url: https://ohey.ca/research/globalso-zmli-ios-exploit-breach/
+    publisher: Ohey (web threat research)
+    date: '2026-12-11'
+    role: primary
+  discovery_trace: 'first seen at: iverify-blog probe item, URL https://www.iverify.com/blog (feed https://rss.iverify.com/rss.xml) and ohey-ca probe item, URL https://ohey.ca/research/ → primary: iVerify, URL https://www.iverify.com/blog/ios-exploit-kits-global-news-sites; primary: Ohey, URL https://ohey.ca/research/globalso-zmli-ios-exploit-breach/'
+  summary: 'Two telemetry-holding labs report the same iPhone exploit kits reaching visitors through new vectors. iVerify says that since late November it identified nine news sites in the United Arab Emirates, Turkey, Argentina, Venezuela, Nigeria and Georgia, plus an international school network''s homepage, serving the DarkSword and Coruna chains through an injected exploit-kit router. On Khaleej Times every one of the 37 JavaScript files its CDN served carried a hidden iframe from 28 November to 10 December while the deployed files were unchanged and the response validators were stripped, which iVerify reads as a rewrite at the CDN edge. The router serves Coruna to iOS 13 to 17.2.1, DarkSword to 18.1.1 and 18.4 to 18.7.2, and nothing to iOS 26; a Chrome-on-iPhone lure pushes the victim into Safari, and the DarkSword stealer targets keychain, messages, location, Safari data, saved Wi-Fi passwords and crypto wallets. iVerify assesses with moderate confidence a financially motivated, mainly Chinese-speaking ecosystem sharing one kit and with moderate confidence the same toolset as the November Optimizely compromise, with no evidence of a common operator. Ohey separately reports that from 2 December an attacker wrote the same kind of hidden frame into cached pages and nginx error files on 5,693 hosts of the Chinese site builder globalso (5,918 hosts in the campaign), plus a shared CDN script from 6 December; on 11 December 200 of 400 sampled hosts were still injected. Neither report names a Swiss or European public-sector site; the relevance is the iPhone fleet''s patch floor and the web properties'' third-party script and CDN integrity. iVerify''s recommendations: enforce the latest iOS 26, or iOS 18.7.7 where 26 is impossible, through MDM; hash and diff the JavaScript the CDN returns, not only what is deployed; use SRI, a frame-src allowlist and a reporting CSP.'
+  claims:
+  - text: iVerify identified nine news sites in six countries serving DarkSword and Coruna since late November
+    kind: claim
+    owner: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    passage: Since late November 2026, the iVerify Threat Intelligence team has identified nine news sites in the United Arab Emirates, Turkey, Argentina, Venezuela, Nigeria and Georgia serving the DarkSword and Coruna exploit chains through an injected exploit kit
+  - text: The Khaleej Times files were consistent with a CDN-edge rewrite
+    kind: assessment
+    owner: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    passage: That is consistent with a rewrite of responses at the CDN edge rather than a change to the site's build.
+  - text: No new iOS vulnerability; chains target iOS 18.7.2 or earlier and the router serves nothing to iOS 26
+    kind: claim
+    owner: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    passage: None of this relies on a new iOS vulnerability. Every chain we observed targets iOS 18.7.2 or earlier, and the router serves nothing to devices on iOS 26.
+  - text: iVerify attributes the activity to a financially motivated, primarily Chinese-speaking ecosystem
+    kind: assessment
+    owner: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    passage: We assess with moderate confidence that this activity comes from a financially motivated, primarily Chinese-speaking ecosystem in which several affiliates share one kit.
+  - text: iVerify links the toolset to the Optimizely attack with moderate confidence and found no evidence of the same operator
+    kind: assessment
+    owner: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    passage: We therefore assess with moderate confidence that the two campaigns draw on the same toolset. We have not found evidence that the same operator ran both.
+  - text: 'iVerify''s fleet recommendation: latest iOS 26, or iOS 18.7.7, enforced through MDM'
+    kind: claim
+    owner: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    passage: Make sure your iOS devices are running the latest version of iOS 26, or iOS 18.7.7 if you are unable to update to iOS 26. Enforce that floor through MDM.
+  - text: On Khaleej Times a CSP frame-src allowlist and SRI would have blocked the hidden iframe and tampered files
+    kind: claim
+    owner: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+    passage: On Khaleej Times, SRI would have blocked the tampered files, and a frame-src allowlist would have blocked the hidden iframe on every affected site.
+  - text: 'Ohey: from 2 December an attacker wrote a hidden iPhone exploit frame into pages on 5,693 globalso hosts'
+    kind: claim
+    owner: Ohey
+    source_url: https://ohey.ca/research/globalso-zmli-ios-exploit-breach/
+    passage: On 2 December 2026, an attacker began writing a hidden iPhone exploit frame into cached customer pages and nginx error files across 5,693 hosts belonging to export site builder globalso.
+  - text: 'Ohey: cleanup partial on 11 December, 200 of 400 sampled hosts still injected'
+    kind: claim
+    owner: Ohey
+    source_url: https://ohey.ca/research/globalso-zmli-ios-exploit-breach/
+    passage: 'Cleanup stayed partial on 11 December 2026: 200 of 400 randomly sampled hosts still served injected pages'
+  evidence:
+  - quote: Every chain we observed targets iOS 18.7.2 or earlier, and the router serves nothing to devices on iOS 26.
+    attribution: iVerify
+    source_url: https://www.iverify.com/blog/ios-exploit-kits-global-news-sites
+  - quote: 'Cleanup stayed partial on 11 December 2026: 200 of 400 randomly sampled hosts still served injected pages'
+    attribution: Ohey
+    source_url: https://ohey.ca/research/globalso-zmli-ios-exploit-breach/
+  region_nexus: 'global; no Swiss or EU victim named. Swiss relevance: iPhones on iOS 18.7.2 or earlier visiting any compromised site, and Swiss-run sites that load third-party scripts through a CDN'
+  primary_sector_nexus: indirect (managed iPhone fleets, public web properties)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1189
+  - T1659
+  affected_products:
+  - Apple iOS 13 to 17.2.1 (Coruna) and 18.1.1, 18.4 to 18.7.2 (DarkSword)
+  entity_keys:
+  - tool:coruna
+  - tool:darksword
+  - campaign:deadtag
+  - campaign:optimjack-poisoned-vendor-scripts-2026-11
+  new_entities: []
+  relation_suggestions:
+  - subject: tool:darksword
+    object: campaign:optimjack-poisoned-vendor-scripts-2026-11
+    basis: iVerify assesses with moderate confidence that the December news-site injections and the Optimizely attack draw on the same toolset, with no evidence of the same operator (iVerify, 2026-12-11)
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: no Swiss or European public-sector victim; clears the bar only through the iPhone-fleet patch floor and CDN-integrity lessons. Reopen on a Swiss site, CDN or agency named as serving the kit, or on a kit variant that works on iOS 26
+  extended_notes: 'Related entries: 2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits and 2026-11-17/optimjack-poisoned-vendor-scripts-skimmer-iphone-router (the latter lists the University of Basel''s StorifyMe widget). Composer may file as an update-of OptimJack instead of new. Router and channel identifiers and the IOC tables in both posts are deliberately not carried.'
+- title: 'Czech Interior Ministry cyberattack: network disconnected on 2026-12-10, passports, ID cards and driving licences suspended, national eID portals and a firefighters'' app offline; link to NemesIIS reported, not confirmed'
+  sources:
+  - url: https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu
+    publisher: Czech Digital and Information Agency (DIA), citing the Ministry of the Interior
+    date: '2026-12-11'
+    role: primary
+  - url: https://therecord.media/cyberattack-hits-czech-interior-ministry
+    publisher: The Record (Recorded Future News)
+    date: '2026-12-11'
+    role: corroborating
+  - url: https://www.pozary.cz/clanek/311275-kyberneticky-utok-na-ministerstvo-vnitra-zasahl-i-hasice-mimo-provoz-je-aplikace-rescuenavigator/
+    publisher: POŽÁRY.cz (Czech fire and rescue service news)
+    date: '2026-12-11'
+    role: corroborating
+  - url: https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479
+    publisher: Novinky.cz
+    date: '2026-12-11'
+    role: corroborating
+  - url: https://denikn.cz/2287574/utocnici-statni-spravu-ochromili-zrejme-pomoci-predem-zname-chyby-v-systemech-microsoft/
+    publisher: Deník N
+    date: '2026-12-11'
+    role: corroborating
+    note: NemesIIS link rests on an unnamed source
+  - url: https://nukib.gov.cz/cs/infoservis/aktuality/2496-upozorneni-na-nemesiis-aktivne-zneuzivanou-zranitelnost-v-asp-net/
+    publisher: NÚKIB (Czech national cyber security authority)
+    date: '2026-12-10'
+    role: context
+  - url: https://www.cnews.cz/clanky/nevyridite-obcanky-ani-ridicaky-vnitro-po-utoku-vypnulo-weby-i-interni-systemy-zridilo-krizovou-linku-co-o-utoku-vime/
+    publisher: Cnews.cz
+    date: '2026-12-11'
+    role: corroborating
+  discovery_trace: 'first seen at: therecord probe item ''cyberattack hits czech interior ministry'', URL https://therecord.media/cyberattack-hits-czech-interior-ministry → pivot: news-search (cs, CZ, 2 days) → primary: DIA notice quoting the Ministry, URL https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu; authority: NÚKIB alert, URL https://nukib.gov.cz/cs/infoservis/aktuality/2496-upozorneni-na-nemesiis-aktivne-zneuzivanou-zranitelnost-v-asp-net/; press: Deník N, URL https://denikn.cz/2287574/utocnici-statni-spravu-ochromili-zrejme-pomoci-predem-zname-chyby-v-systemech-microsoft/; Novinky, URL https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479; POŽÁRY.cz, URL https://www.pozary.cz/clanek/311275-kyberneticky-utok-na-ministerstvo-vnitra-zasahl-i-hasice-mimo-provoz-je-aplikace-rescuenavigator/; Cnews.cz, URL https://www.cnews.cz/clanky/nevyridite-obcanky-ani-ridicaky-vnitro-po-utoku-vypnulo-weby-i-interni-systemy-zridilo-krizovou-linku-co-o-utoku-vime/'
+  summary: The Czech Ministry of the Interior detected what its minister called an unusually aggressive cyberattack on the afternoon of Thursday 2026-12-10 and, per the ministry's own notice relayed by the Digital and Information Agency, switched off its information systems as a precaution, chiefly the agenda systems for population registers, ID cards, travel documents and driving licences. On Friday no passports, ID cards or driving licences could be issued, immigration offices were closed, and the Citizen Portal, the Public Administration Portal and the eDoklady mobile ID app were unavailable; the basic registers were restored overnight and the national electronic identity on Friday morning. The fire and rescue service's websites were taken down and the operators of the RescueNavigator app, which fire units use to talk to operations centres, suspended it for several days; operational control systems and the 112 and 150 emergency lines kept working, and police and emergency services operated normally. Authorities have not identified the perpetrators, the access path or whether ransomware was involved, and the minister expects no sensitive data loss; the ministry has not confirmed that NemesIIS (CVE-2026-142748) was used. Deník N, citing a source familiar with the systems, reports that the primary cause is an attack using NemesIIS, and Novinky reports that the ministry shut its forms portal on Wednesday citing newly published critical vulnerabilities and that NÚKIB warned of active NemesIIS exploitation on Thursday, the day of the attack; Check Point told Novinky it saw more than 625,000 exploitation attempts in 30 hours. Hlídač státu's Michal Bláha reads the outage of internal agenda systems as suggesting the attacker moved from a compromised web server into the ministry's internal network, which is an expert inference, not an official finding. Cnews notes this is the second serious incident at the state's digital services in two weeks, after an intrusion into the Citizen Portal's editorial system on 29 November that the DIA attributed to an unpatched system and human error.
+  claims:
+  - text: The ministry preventively shut down its information systems after a detected cyberattack
+    kind: fact
+    owner: Czech Ministry of the Interior (via DIA)
+    source_url: https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu
+    passage: Informujeme, že došlo k preventivní odstávce informačních systémů v gesci Ministerstva vnitra na základě detekovaného kybernetického útoku.
+  - text: Citizen Portal, Public Administration Portal and eDoklady were unavailable because the ministry's underlying services were
+    kind: fact
+    owner: DIA
+    source_url: https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu
+    passage: Portál občana, PVS a eDoklady jsou dočasně nedostupné z důvodu nedostupnosti podkladových služeb Ministerstva vnitra.
+  - text: Agenda systems for residents, ID cards, travel documents and driving licences affected
+    kind: fact
+    owner: Czech Ministry of the Interior (via DIA)
+    source_url: https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu
+    passage: Jedná se zejména o agendové systémy správních evidencí.
+  - text: Authorities have not identified the perpetrators, motives or access path
+    kind: claim
+    owner: The Record
+    source_url: https://therecord.media/cyberattack-hits-czech-interior-ministry
+    passage: Authorities are investigating the incident but have not identified the perpetrators, established their motives or disclosed how they gained access to the ministry’s systems.
+  - text: Officials said the outages resulted from precautionary measures, not attackers controlling government infrastructure
+    kind: claim
+    owner: The Record (Czech officials)
+    source_url: https://therecord.media/cyberattack-hits-czech-interior-ministry
+    passage: Officials said the widespread outages resulted from precautionary security measures rather than hackers gaining control of government infrastructure.
+  - text: Police and emergency services kept operating
+    kind: claim
+    owner: The Record (Czech authorities)
+    source_url: https://therecord.media/cyberattack-hits-czech-interior-ministry
+    passage: Police and emergency services continued to operate normally, and authorities said the incident had not disrupted cross-border traffic.
+  - text: Fire-service operational control systems and the 112 and 150 lines stayed up
+    kind: claim
+    owner: POŽÁRY.cz
+    source_url: https://www.pozary.cz/clanek/311275-kyberneticky-utok-na-ministerstvo-vnitra-zasahl-i-hasice-mimo-provoz-je-aplikace-rescuenavigator/
+    passage: Systémy nezbytné pro operační řízení zůstaly funkční, stejně jako tísňové linky 150 a 112.
+  - text: RescueNavigator operators suspended the app as a precaution; its own systems were not attacked per the operator
+    kind: claim
+    owner: POŽÁRY.cz (app operator)
+    source_url: https://www.pozary.cz/clanek/311275-kyberneticky-utok-na-ministerstvo-vnitra-zasahl-i-hasice-mimo-provoz-je-aplikace-rescuenavigator/
+    passage: Preventivně přerušili provoz také správci aplikace RescueNavigator, která slouží jednotkám požární ochrany k obousměrné komunikaci s operačními středisky HZS.
+  - text: Deník N's source says the primary cause is an attack using NemesIIS
+    kind: claim
+    owner: Deník N (unnamed source)
+    source_url: https://denikn.cz/2287574/utocnici-statni-spravu-ochromili-zrejme-pomoci-predem-zname-chyby-v-systemech-microsoft/
+    passage: Zdroj dobře obeznámený s provozem informačních systémů veřejné správy Deníku N sdělil, že primární příčinou nynějšího výpadku je kybernetický útok využívající jedné konkrétní chyby v softwaru firmy Microsoft.
+  - text: The ministry had not confirmed use of NemesIIS against its systems
+    kind: fact
+    owner: Novinky.cz
+    source_url: https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479
+    passage: Využití chyby NemesIIS proti systémům vnitra zatím nepotvrdil.
+  - text: The ministry shut its forms portal on Wednesday citing newly published serious vulnerabilities
+    kind: claim
+    owner: Novinky.cz
+    source_url: https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479
+    passage: Ve středu také vnitro preventivně odstavilo svůj portál formulářů kvůli nově zveřejněným závažným zranitelnostem.
+  - text: NÚKIB warned of confirmed active exploitation and public PoCs for NemesIIS
+    kind: fact
+    owner: NÚKIB
+    source_url: https://nukib.gov.cz/cs/infoservis/aktuality/2496-upozorneni-na-nemesiis-aktivne-zneuzivanou-zranitelnost-v-asp-net/
+    passage: Ke zranitelnosti existují veřejně dostupné PoC, a je potvrzené její aktivní zneužívání.
+  - text: Check Point counted more than 625,000 exploitation attempts in 30 hours
+    kind: claim
+    owner: Check Point (via Novinky.cz)
+    source_url: https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479
+    passage: Během pouhých 30 hodin jsme zaznamenali více než 625 000 pokusů o zneužití nové kritické zranitelnosti NemesIIS
+  - text: An earlier intrusion hit the Citizen Portal's editorial system on 29 November
+    kind: claim
+    owner: Cnews.cz
+    source_url: https://www.cnews.cz/clanky/nevyridite-obcanky-ani-ridicaky-vnitro-po-utoku-vypnulo-weby-i-interni-systemy-zridilo-krizovou-linku-co-o-utoku-vime/
+    passage: Už 29. listopadu útočníci pronikli do redakčního systému Portálu občana a služby DIA byly mimo provoz zhruba dva dny.
+  evidence:
+  - quote: Informujeme, že došlo k preventivní odstávce informačních systémů v gesci Ministerstva vnitra na základě detekovaného kybernetického útoku.
+    attribution: Czech Ministry of the Interior, published by the Digital and Information Agency
+    source_url: https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu
+  - quote: Využití chyby NemesIIS proti systémům vnitra zatím nepotvrdil.
+    attribution: Novinky.cz (on the ministry's position)
+    source_url: https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479
+  region_nexus: Czech Republic (central Europe); a national government ministry whose registers and eID back citizen services, comparable to the dependency of Swiss federal and cantonal e-services on shared registers and the planned e-ID
+  primary_sector_nexus: direct (national administration; fire and rescue service tooling affected)
+  sector: public-sector
+  cves: []
+  techniques: []
+  affected_products:
+  - Czech Ministry of the Interior agenda systems (population register, ID and travel documents, driving licences)
+  - Citizen Portal, Public Administration Portal, eDoklady
+  - RescueNavigator fire-service app
+  entity_keys:
+  - product:microsoft-iis
+  - product:microsoft-net-framework
+  new_entities:
+  - key: incident:czech-interior-ministry-cyberattack-2026-12
+    type: incident
+    name: Czech Interior Ministry cyberattack (December 2026)
+    aliases: []
+    summary: Cyberattack detected on 2026-12-10 against the Czech Ministry of the Interior, which disconnected its systems and suspended passport, ID card and driving licence issuance, national eID portals and the fire service's RescueNavigator app; cause not officially stated (Czech Ministry of the Interior via DIA, 2026-12-11).
+  relation_suggestions:
+  - subject: incident:czech-interior-ministry-cyberattack-2026-12
+    object: product:microsoft-net-framework
+    basis: Deník N's unnamed source says the cause is a NemesIIS attack; the ministry had not confirmed it (Deník N and Novinky.cz, 2026-12-11)
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  extended_notes: 'Verified: the attack, the precautionary disconnection, the suspended services and the timeline (detected Thursday afternoon, restoration of registers and eID by Friday morning). Unverified: the vector. The NemesIIS link has a timing coincidence (Microsoft fix 8 December, NÚKIB alert 10 December, attack detected 10 December) and one unnamed source; the ministry has not confirmed it and told the press several variants are being examined. Relevance for Swiss entities: a precautionary full disconnect of a ministry''s network cut national eID, registers and a fire-service tool in one move, so the dependency map between agenda systems, portals and emergency-service apps is the lesson; the NemesIIS entry already records the canton of Neuchâtel''s preventive shutdown. Slovakia reportedly did maintenance on two information systems in response (Deník.cz headline of 2026-12-11, not read). The Czech press names the app RescueNavigator as belonging to the fire units'' operational communication.'
+- title: 'US state governments: CGI took all hosted Advantage ERP environments offline after intrusion on 2026-12-08, Maryland declares an emergency over the unemployment-system attacks'
+  sources:
+  - url: https://illinoiscomptroller.gov/newsroom/press-releases/statewide-accounting-management-system-temporarily-offline-as-third-party-vendor-investigates-security-concern
+    publisher: Illinois Office of the Comptroller (quoting CGI)
+    date: undated on page
+    role: primary
+    note: page prints no date; linked from The Record of 2026-12-11
+  - url: https://governor.iowa.gov/press-release/2026-12-10/state-iowa-payment-processing-system-taken-offline-cgi-out-abundance-caution
+    publisher: Office of the Governor of Iowa
+    date: '2026-12-10'
+    role: corroborating
+  - url: https://www.pbs.org/newshour/nation/maryland-is-1st-state-to-declare-emergency-over-cyberattacks-targeting-government-agencies
+    publisher: PBS NewsHour (Associated Press)
+    date: '2026-12-11'
+    role: corroborating
+  - url: https://therecord.media/dept-of-labor-coordinating-with-states-unemployment-incident
+    publisher: The Record (Recorded Future News)
+    date: '2026-12-11'
+    role: corroborating
+  discovery_trace: 'first seen at: malware-news probe item ''Maryland is 1st state to declare emergency over cyberattacks targeting government agencies'', URL https://malware.news/t/maryland-is-1st-state-to-declare-emergency-over-cyberattacks-targeting-government-agencies/128228 and therecord probe item ''dept of labor coordinating with states unemployment incident'' → pivot: The Record, URL https://therecord.media/dept-of-labor-coordinating-with-states-unemployment-incident → primary: Illinois Comptroller statement quoting CGI, URL https://illinoiscomptroller.gov/newsroom/press-releases/statewide-accounting-management-system-temporarily-offline-as-third-party-vendor-investigates-security-concern; Iowa governor, URL https://governor.iowa.gov/press-release/2026-12-10/state-iowa-payment-processing-system-taken-offline-cgi-out-abundance-caution; news-search (en, US) → PBS/AP, URL https://www.pbs.org/newshour/nation/maryland-is-1st-state-to-declare-emergency-over-cyberattacks-targeting-government-agencies'
+  summary: The 2026-12-10 borderline drop of the US state unemployment-portal wave named its reopen conditions, a named shared vendor or an official statement, and both now exist. CGI, the hosting partner of several US state finance systems, told the Illinois Comptroller that on 8 December it detected suspicious activity on a server supporting the CGI Advantage environment in its Phoenix data centre and that an unauthorised actor appeared to be trying to reach Advantage databases; as a containment measure it took all hosted Advantage environments offline, said it had no evidence of client-data exfiltration, and believed it had identified the initial point of entry. Illinois, Iowa, Colorado and Arizona report payment, payroll and accounting systems down or delayed; Iowa's governor says the outage affected states across the country. Separately, a US government official told the AP that AI-backed attacks affected 17 state unemployment systems in a week and forced at least seven offline; Maryland's governor declared the first state emergency over the attacks on 11 December and deployed National Guard cyber specialists, and the US Labor Department says it leads a federal criminal investigation. No source read ties the CGI intrusion to the unemployment-system attacks, and none names a technique, an actor or a vulnerability. For a Swiss public body the transferable points are supplier concentration (one hosting partner's all-tenant containment stopped payroll in several states at once) and the pattern of a supplier shutting every tenant before its forensics finish.
+  claims:
+  - text: CGI detected suspicious activity on 8 December on a server supporting its hosted Advantage environment
+    kind: claim
+    owner: CGI (via Illinois Comptroller)
+    source_url: https://illinoiscomptroller.gov/newsroom/press-releases/statewide-accounting-management-system-temporarily-offline-as-third-party-vendor-investigates-security-concern
+    passage: On December 8, CGI detected suspicious activity on a server supporting the CGI Advantage environment hosted within our Phoenix Data Center (PDC).
+  - text: CGI took all hosted Advantage environments offline as containment
+    kind: claim
+    owner: CGI (via Illinois Comptroller)
+    source_url: https://illinoiscomptroller.gov/newsroom/press-releases/statewide-accounting-management-system-temporarily-offline-as-third-party-vendor-investigates-security-concern
+    passage: CGI made the decision to proactively take all hosted Advantage environments offline to safeguard client information and prevent further unauthorized activity.
+  - text: CGI states there is no evidence of client-data exfiltration
+    kind: claim
+    owner: CGI (via Illinois Comptroller)
+    source_url: https://illinoiscomptroller.gov/newsroom/press-releases/statewide-accounting-management-system-temporarily-offline-as-third-party-vendor-investigates-security-concern
+    passage: At this time, there is no evidence that any client data has been exfiltrated.
+  - text: CGI believes it identified the initial point of entry
+    kind: claim
+    owner: CGI (via Illinois Comptroller)
+    source_url: https://illinoiscomptroller.gov/newsroom/press-releases/statewide-accounting-management-system-temporarily-offline-as-third-party-vendor-investigates-security-concern
+    passage: Currently, we believe we have identified the initial point of entry associated with the suspicious activity and preserved all forensic evidence.
+  - text: The CGI outage affected states across the country (Iowa)
+    kind: claim
+    owner: Iowa Governor's office
+    source_url: https://governor.iowa.gov/press-release/2026-12-10/state-iowa-payment-processing-system-taken-offline-cgi-out-abundance-caution
+    passage: The outage has impacted states across the country.
+  - text: Maryland's governor declared a state of emergency, the first state to do so
+    kind: fact
+    owner: PBS NewsHour (AP)
+    source_url: https://www.pbs.org/newshour/nation/maryland-is-1st-state-to-declare-emergency-over-cyberattacks-targeting-government-agencies
+    passage: Maryland Gov. Wes Moore declared a state of emergency Friday over the cyberattacks that touched off shutdowns of government web portals in states across the U.S. over the past week.
+  - text: A government official told the AP AI-backed attacks hit 17 state unemployment systems, at least seven fully offline
+    kind: claim
+    owner: Unnamed US government official via AP and The Record
+    source_url: https://therecord.media/dept-of-labor-coordinating-with-states-unemployment-incident
+    passage: A government official told the Associated Press that AI-backed attacks affected 17 state unemployment systems over the last week, forcing at least seven to shut down their systems entirely.
+  - text: The US Labor Department says it leads a federal criminal investigation
+    kind: claim
+    owner: US Department of Labor (via PBS/AP)
+    source_url: https://www.pbs.org/newshour/nation/maryland-is-1st-state-to-declare-emergency-over-cyberattacks-targeting-government-agencies
+    passage: The U.S. Labor Department said it's leading a federal criminal investigation and coordinating a response to cyberattacks with other departments.
+  evidence: []
+  region_nexus: United States (state governments); no Swiss or European body named
+  primary_sector_nexus: indirect (government shared-service supplier lesson)
+  sector: public-sector
+  cves: []
+  techniques: []
+  affected_products:
+  - CGI Advantage hosted ERP environments
+  - US state unemployment insurance portals
+  entity_keys: []
+  new_entities:
+  - key: incident:cgi-advantage-hosted-environments-intrusion-2026-12
+    type: incident
+    name: CGI Advantage hosted environments intrusion (December 2026)
+    aliases: []
+    summary: Intrusion detected on 2026-12-08 on a server supporting CGI's hosted Advantage environment in its Phoenix data centre; CGI took all hosted Advantage environments offline, affecting state payment and payroll systems in Illinois, Iowa, Colorado and Arizona (Illinois Comptroller quoting CGI; Iowa Governor, 2026-12-10).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: US-only with no technique, actor or vulnerability named; the AI-attack claim rests on one unnamed official via AP. Returned because the earlier drop's reopen conditions (a named shared vendor, an official statement) are now met. Reopen on a CGI-hosted or similar shared platform in Switzerland or Europe being named, or on a named technique or vulnerability
+  extended_notes: The Record also lists Texas, Kansas, Louisiana, Missouri, Utah, New Jersey and others with unemployment-system outages; Connecticut, Pennsylvania and Tennessee posted upgrade banners. The link between these and the CGI outage is not stated by any source read. Czech Interior Ministry attack of the same days is a separate item in this return; no source connects the two.
+- title: GitLab ships a hidden AI-agent instruction block in every work item since 19.2, with no admin opt-out and a link to a gitlab.com file; self-managed instances included
+  sources:
+  - url: https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/
+    publisher: Mubelotix (independent researcher, self-managed GitLab operator)
+    date: '2026-12-10'
+    role: primary
+  - url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    publisher: The Hacker News
+    date: '2026-12-11'
+    role: corroborating
+    note: confirmed the block on a public gitlab.com work item and GitLab's wording-change merge
+  discovery_trace: 'first seen at: hackernews probe item ''GitLab Quietly Shipped Hidden Instructions for AI Agents'', URL https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html → primary: researcher disclosure, URL https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/'
+  summary: 'A researcher running a self-managed GitLab found that, since the 19.2 release cycle of July 2026, every work-item (issue and task) page carries a hidden, non-displayed block that tells AI coding agents to read the repository''s README and AGENTS.md and follow them, and lists the GitLab CLI (glab) as required tooling with a link to a raw README on gitlab.com. The researcher says it appears whether GitLab Duo is on or off and that no feature flag or admin setting removes it; 19.4 added group-level custom instructions of up to 2,000 characters that are folded into the same block. The Hacker News confirmed the block on a public gitlab.com work item and that the link serves the current README of GitLab''s CLI repository, so whoever controls that file, or compromises its maintainers, reaches every agent that follows the link from any instance; GitLab''s own test showed agents followed an instruction placed directly in the block in five of five runs. GitLab''s merge request of 12 June describes it as intended context; after the disclosure an engineering manager proposed softer wording and a different link, merged to the main branch, but no released version carries it yet. The Hacker News found no tampering with the linked file, no abuse of the channel and no security advisory. For defenders running self-managed GitLab alongside coding agents: the instance itself is a trusted-looking source of agent instructions that the admin cannot see or edit, so egress control from agent hosts, agent allowlists for fetched URLs and review of what agents do on issue text are the available levers.'
+  claims:
+  - text: The hidden block has shipped since GitLab's 19.2 release cycle in July
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    passage: GitLab has been hiding instructions for AI coding agents inside issue and task pages, known in the product as work items, since its 19.2 release cycle in July.
+  - text: One instruction sends agents to a file on gitlab.com that the company can change at any time
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    passage: one of its instructions sends agents to a file on gitlab.com that the company can change at any time.
+  - text: The researcher says no admin setting removes the block and it appears with Duo on or off
+    kind: claim
+    owner: The Hacker News (researcher's account)
+    source_url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    passage: says the block appears whether GitLab Duo, the company's AI assistant, is on or off, and that no feature flag or admin setting removes it.
+  - text: The Hacker News confirmed the block on a public gitlab.com work item
+    kind: fact
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    passage: The Hacker News confirmed today that a public work-item page on gitlab.com serves the block inside markup the browser does not display
+  - text: GitLab's wording change is merged to main but no released version carries it
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    passage: No released version carries the new wording yet.
+  - text: No tampering, abuse or security advisory identified
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    passage: no tampering with the linked file, no abuse of the channel, and no related security advisory have been identified.
+  - text: Version 19.2 added the hidden block to every work item page; 19.4 added group custom instructions
+    kind: claim
+    owner: Researcher (Mubelotix)
+    source_url: https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/
+    passage: Group owners add free-text custom instructions, inherited by every subgroup and project
+  - text: Agents followed an instruction placed in the block in five of five runs
+    kind: claim
+    owner: The Hacker News (GitLab's evaluation)
+    source_url: https://thehackernews.com/2026/12/gitlab-quietly-shipped-hidden.html
+    passage: agents followed an instruction placed directly in the block in five runs out of five, and in none of five when it sat only in linked files or was absent.
+  evidence: []
+  region_nexus: global; self-managed GitLab is common in Swiss public-sector development teams (not sourced here); exposure is any instance at 19.2 or later where coding agents read issues
+  primary_sector_nexus: indirect (public-sector software development and platform teams)
+  sector: public-sector
+  cves: []
+  techniques: []
+  affected_products:
+  - GitLab 19.2 and later (researcher tested Community Edition 19.2.9)
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: vendor-shipped behaviour with no exploitation, tampering or advisory; matters only where coding agents read GitLab issues. Reopen on abuse of the linked file, a GitLab advisory or release that changes the block, or an admin setting
+  extended_notes: The researcher's blog was read in full for the block text and version table; the Hacker News article is the independent confirmation. The merge-request links in both are GitLab project pages and were not fetched.
+- title: 'ARTEX: Nextgov and NBC report a foreign adversary, suspected Chinese, in two US Cyber Command networks, a modified ARTEX suspected; Pentagon software platforms taken offline'
+  sources:
+  - url: https://www.nextgov.com/cybersecurity/2026/12/cyber-command-other-defense-department-systems-targeted-foreign-hackers-people-familiar-say/417722
+    publisher: Nextgov/FCW
+    date: '2026-12-10'
+    role: primary
+    note: page revised 2026-12-11; cites NBC News as first reporter
+  - url: https://www.malwarebytes.com/blog/ai/2026/12/hackers-reportedly-breached-two-pentagon-networks
+    publisher: Malwarebytes Labs
+    date: '2026-12-11'
+    role: corroborating
+    note: relays NBC News, Nextgov, Reuters and the NYT
+  discovery_trace: 'first seen at: malwarebytes probe item ''Hackers reportedly breached two Pentagon networks'', URL https://www.malwarebytes.com/blog/ai/2026/12/hackers-reportedly-breached-two-pentagon-networks and securityaffairs probe item on Cyber Command → primary: Nextgov/FCW, URL https://www.nextgov.com/cybersecurity/2026/12/cyber-command-other-defense-department-systems-targeted-foreign-hackers-people-familiar-say/417722 (NBC News body is script-rendered and not quotable)'
+  summary: Press reports from 2026-12-10 and 11, all on anonymous sources, say foreign hackers targeted or breached US Cyber Command. Nextgov reports, from two people familiar, that the hackers may have used a derivative of ARTEX and that Chinese government-linked actors are suspected; it says it is unclear what data, if anything, was accessed, and that the Defense Department had last Friday ordered several software engineering platforms offline amid attempts against its software supply chain. Malwarebytes, relaying NBC News, writes that a foreign adversary breached two internal networks at Cyber Command, a stronger wording than Nextgov's 'targeted', and notes the Air Force restricted access to its Platform One platform after an AI company found Chinese-made code in some programs (Reuters, not read). The existing ARTEX entry already carries the CIA, ODNI, FBI, USDA and Treasury reporting through Nextgov and the NYT; Cyber Command and the Pentagon platform lockdowns are new victim classes there. No source names a vulnerability, a path or a Cyber Command statement; the Defense Department had not responded to Nextgov. For Swiss defence and civil-protection bodies the transferable point is the reported shift of ARTEX derivatives from commercial and civilian targets to military networks and development pipelines, which the reporting attributes to suspected Chinese state actors but no authority has confirmed.
+  claims:
+  - text: Cyber Command was targeted by foreign hackers who may have used an ARTEX derivative, per two unnamed people
+    kind: claim
+    owner: Nextgov/FCW (two anonymous sources)
+    source_url: https://www.nextgov.com/cybersecurity/2026/12/cyber-command-other-defense-department-systems-targeted-foreign-hackers-people-familiar-say/417722
+    passage: U.S. Cyber Command was targeted by foreign hackers who may have used an offshoot of a widely documented AI-backed hacking tool to assist in the efforts, according to two people familiar with the matter.
+  - text: Chinese government-linked hackers are suspected, per one anonymous source
+    kind: claim
+    owner: Nextgov/FCW (one anonymous source)
+    source_url: https://www.nextgov.com/cybersecurity/2026/12/cyber-command-other-defense-department-systems-targeted-foreign-hackers-people-familiar-say/417722
+    passage: Chinese government-linked hackers are suspected in the hacking attempts against the combatant command, one of the people said.
+  - text: It is unclear what Cyber Command data, if any, was accessed
+    kind: fact
+    owner: Nextgov/FCW
+    source_url: https://www.nextgov.com/cybersecurity/2026/12/cyber-command-other-defense-department-systems-targeted-foreign-hackers-people-familiar-say/417722
+    passage: It’s not clear what Cyber Command data, if any, may have been accessed, nor the extent of the intrusion.
+  - text: The Defense Department ordered several software engineering platforms offline amid supply-chain hacking attempts
+    kind: claim
+    owner: Nextgov/FCW (anonymous sources)
+    source_url: https://www.nextgov.com/cybersecurity/2026/12/cyber-command-other-defense-department-systems-targeted-foreign-hackers-people-familiar-say/417722
+    passage: the Defense Department last Friday ordered several of its software engineering platforms to be taken offline amid hacking attempts targeting the Pentagon’s software supply chains
+  - text: Malwarebytes, relaying NBC News, says a foreign adversary breached two internal Cyber Command networks
+    kind: claim
+    owner: NBC News (via Malwarebytes)
+    source_url: https://www.malwarebytes.com/blog/ai/2026/12/hackers-reportedly-breached-two-pentagon-networks
+    passage: A foreign adversary breached two internal networks at US Cyber Command, which oversees the Pentagon’s military operations in cyberspace, sources told
+  evidence: []
+  region_nexus: United States military; no Swiss nexus beyond the tool (ARTEX) and the reported state-actor use
+  primary_sector_nexus: indirect (military cyber and software supply-chain targeting)
+  sector: government-defence
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  single_source_reason: anonymous-source reporting first by NBC News, followed by Nextgov; the NBC body is not readable here and Malwarebytes is a relay; no US government statement
+  confidence: LOW
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  borderline: true
+  borderline_reason: anonymous sources only, breach versus attempt contradicted between outlets, no technique or authority statement. Reopen on a DoD or CISA statement or a named intrusion path
+  extended_notes: 'Contradiction held: Nextgov says ''targeted ... hacking attempts'' and ''unclear what data ... may have been accessed''; Malwarebytes, citing NBC, says ''breached two internal networks''. Press-watch disposition for the ARTEX lines: all others are rewrites of the CrowdStrike VAPOR PANDA and Microsoft reporting already in the entries.'
+watchlist_sweep: null
+candidate_sources:
+- id: infostealers-hudson-rock
+  publisher: Infostealers.com (Hudson Rock research blog)
+  url: https://www.infostealers.com/feed/
+  category: research
+  why: primary for the exposed NemesIIS operator-workspace analysis (2026-12-11), which malware.news relays only as a teaser; the feed lists original article URLs with dates and extract reads them directly
+coverage_gaps:
+- source_id: sans-isc
+  reason: 'diary bodies are walled for this egress: extract returned the ''Access Restricted'' page and WebFetch the ''Are you human?'' page for https://isc.sans.edu/diary/33616; the feed teaser and the malware.news mirror carry only the Infocon paragraph. The ''Cmd-X headers'' technique detail is therefore unread'
+- source_id: trellix
+  reason: WebFetch of https://www.trellix.com/blogs/ returns HTTP 403, but `fetch_source.py extract https://www.trellix.com/blogs/` read the listing directly with dated items (newest 2026-12-08); the webfetch-only verdict is stale, the working recipe is extract
+- source_id: symantec-security-com
+  reason: probe failed on a transient 502 plus an exhausted reader; `fetch_source.py feed https://www.security.com/rss/v1/blogs/rss.xml 8` reads cleanly with dated items
+- source_id: ahnlab-asec
+  reason: feed 403 direct and reader credit exhausted for the probe; `extract https://asec.ahnlab.com/en/` read the dated listing through the reader (credit rotation succeeded once), direct extract not tested
+- source_id: infostealers.com (Hudson Rock)
+  reason: unregistered publisher whose research appears on malware.news first; `feed https://www.infostealers.com/feed/ 8` lists the original article URLs with dates and `extract` reads them directly
+- source_id: claimed_by:S1
+  reason: 'CVE-2026-140097 (Vite dev-server flaw, Havoc via hidden shellcode, THN item and Previdian page CVE-2026-140097): S1 holds the claim; S3 holds https://thehackernews.com/2026/12/hackers-exploit-critical-vite-flaw-to.html and https://previdian.com/CVE-2026-140097 as sources the holder may lack'
+- source_id: nbcnews.com
+  reason: 'NBC News article bodies are script-rendered: extract returned 308 kB of HTML with the headline only, so the Cyber Command report was cited through Nextgov and a Malwarebytes relay'
+fetch_failures: []
+source_ledger:
+- id: akamai-sirt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 3
+  returned: 0
+  note: 'Akamai IIS2Bleed and CVE-2026-105519 posts read: WAF-rule vendor posts, no new technical fact (the IIS entries cover both CVEs); post-quantum essay off-scope'
+- id: csa-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 8
+  returned: 0
+  note: rel C lead-only. TURNTAG/STRUVITE covered; F5 AI Guardrails SSRF dropped 2026-12-10; OpenCode ClickFix note repackages Microsoft's 2026-12-08 report (outside window, crypto-user lure); daily briefings and NIST RMF note off-scope
+- id: cyberscoop
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 4
+  returned: 0
+  note: US policy and oversight items (Trump AI memo, CISA IG report, USPS, nominees) dropped on titles
+- id: darkreading
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 3
+  returned: 0
+  note: Chaos takedown dropped by an earlier fire; NemesIIS surge covered by the entry; GitHub workflow piece off-scope
+- id: elastic-seclabs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: both items are Elastic Defend product features, dropped on titles
+- id: eset
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'ANNUAL REPORT — ESET Cybersecurity Predictions for 2027 (dated 2026-12-10, outside the 26 h window): forward-looking predictions, no telemetry, no new technique; dropped'
+- id: group-ib
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: '''The Last of Trust'' is a financial-sector theft overview (Binance, banks), no public-sector nexus; dropped'
+- id: hackernews
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 10
+  returned: 3
+  note: 'kept: IIS2Bleed probing (item 4), GitLab hidden instructions (item 8), Citrix six critical NetScaler flaws read and dropped (see note). Vite/Havoc: claimed_by: S1 (CVE-2026-140097). SharePoint 0-day and NetScaler bootkit covered by the PLUME CASTLE entry; IIS emergency patch covered; Thai spyware and GitHub repos dropped earlier; Chrome extension bank fraud and Pentera ad off-scope. Citrix CTX697390 now lists CVE-2026-141110 to -141113 (9.3 to 9.4) plus Console CVE-2026-141122 and -141123 (9.4), Citrix says no exploitation known: regular patch cycle, no PoC, no KEV, reopen conditions of the 2026-12-11 drop not met'
+- id: helpnetsecurity
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 11
+  returned: 0
+  note: product launches, AI-agent surveys and an Entra feature; IIS CVE-2026-105519 piece covered; none clears the gate
+- id: huntress
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'Shadow AI for MSPs: marketing'
+- id: infosec-magazine
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 3
+  returned: 0
+  note: SharePoint/PLUME CASTLE and the second IIS flaw covered by entries; ISC2 job-cuts survey off-scope
+- id: kaspersky-securelist
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: '''How we use ML tools to detect lateral movement'' is a methodology post, no threat or behaviour for the constituency; dropped on title'
+- id: krebs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'Cryptomus rebrand after UK sanctions of 2026-10-08: sanctions and infrastructure story for S2''s policy watch, no defender action; dropped'
+- id: malware-news
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 30
+  returned: 3
+  note: '30 items triaged on titles: kept Maryland emergency (item 7), Hudson Rock NemesIIS workspace via its infostealers.com primary (item 2), Czech ministry via The Record (item 6); Ryanair/Apexx, Nestlé, Delta, Anthem HSA, NPS, Rockwood, SinCity: no constituency nexus; CAPEv2 vulnerabilities, PostgreSQL and MongoDB CCCS notices: patch cycle; Italian weekly summary (CERT-AGID) not read, no in-window item for the gate. Feed reaches back to 2026-12-11T09:40Z; the 26 h window start (about 2026-12-11T02:00Z) lies earlier, items before 09:40Z come from the other records'
+- id: malwarebytes
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 1
+  note: Pentagon networks piece used as relay for item 9; Nestlé covered by the existing entry
+- id: msft-ti
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 3
+  note: ShadowWraith/FrostyMorph post (item 1); critical ASP.NET and IIS guidance post (items 2 and 3 as updates of the NemesIIS and CVE-2026-105519 entries)
+- id: sans-isc
+  tier: standard
+  attempted: true
+  transport: probe+feed
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: Infocon back to Green ('steady state' for NemesIIS and IIS2Bleed); the Cmd-X headers diary body is walled (extract returned the 'Access Restricted' block page, WebFetch the 'Are you human?' page); only the feed teaser and a malware.news mirror were readable, so no technique detail. Handler-retirement diary off-scope
+- id: sans-newsbites
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: issue 91 headlines (IIS, FortiManager, Cisco ESA, covered by entries); no new item
+- id: schneier
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: 'squid post and look-alike crypto addresses: off-scope'
+- id: securityaffairs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 6
+  returned: 1
+  note: Cyber Command item used for item 9; Ryanair/Apexx and Chaos takedown dropped; KEV roundup covered by the PAN-OS and TeamCity entries
+- id: securityweek
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 10
+  returned: 0
+  note: 'Etherscape read: Intel''s own SR-IOV VM-escape research (Black Hat Europe), patches shipped, hypervisor-agnostic, no exploitation, patch-cycle; GitHub May breach was dropped on 2026-12-11; FBI jobs portal, Avant and passports: no constituency nexus; PAN-OS and IIS covered'
+- id: seqrite-labs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'consumer data-protection advice: off-scope'
+- id: socradar
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 5
+  returned: 0
+  note: NemesIIS, IIS CVE-2026-105519, FortiManager and PAN-OS posts are relays of covered stories; marketing and bootcamp items dropped
+- id: sophos-xops
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 7
+  returned: 0
+  note: 'ARTEX MDR post read: product and service guidance with a behavioural remark (bursts of near-identical commands) already in the Unit 42 and Sophos CTU entries; the five NemesIIS Sophos product-guidance posts and the AI Threat Hunter post are product guidance for a covered CVE'
+- id: sysdig
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'PQC elliptic-curve migration advisory: off-scope'
+- id: therecord
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 8
+  returned: 2
+  note: 'Czech ministry (item 6) and the Dept of Labor piece (item 7) kept; CISA tool-testing IG report, Principal Investments, NASEM cyber force, nominees and UK gift-card attacks: no constituency nexus; passport systems story (Eaton Zveare, Nigeria, Ethiopia, Fiji, Sri Lanka, Zambia, Ghana) names no European body'
+- id: unit42
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'NemesIIS threat brief (updated Dec 11) read in part: patch and rotate-keys advice, about 1.1 million internet IIS instances; the existing entry covers the CVE, nothing delta-worthy beyond the Microsoft post'
+- id: zimperium-zlabs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'Godfather Tech Android toolkit impersonating 182 banks and 38 crypto platforms: retail-banking fraud, the readable body is a short abstract; no public-sector nexus; dropped'
+- id: theregister-security-feed
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 6
+  returned: 0
+  note: IIS zero-day and NemesIIS covered; GitLab prompt-injection covered via the researcher and The Hacker News (item 8); ShinyHunters FBI portal, VIP passports (not Swiss, the headline is a pun; tagesschau passport case dropped earlier), GAIA-X and crypto-wizards off-scope
+- id: cloudsek-triad
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'AI-assisted hospitality operation in Italy and Brazil (Strix with GLM-5.3, an ARTEX panel, 61,120 hotel reservations, 12,000 cards): private-sector hospitality, ARTEX operator-server stream already covered; dropped, reopen if Swiss hotels or a public body is named'
+- id: previdian
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 1
+  note: 'CVE-2026-145705 page used for item 4; CVE-2026-140097 (Vite): claimed_by: S1; CVE-2024-47823 page is an old CVE'
+- id: stepsecurity-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'Terraform registry product announcement: marketing'
+- id: iverify-blog
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 1
+  note: 'iOS exploit kits on news sites: item 5 (read in full)'
+- id: todyl
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'NemesIIS and ARTEX MSP guidance: covered'
+- id: forescout-research
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'PQC crypto-agility essay: off-scope'
+- id: imperva-threat-research
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: 'CVE-2026-130807 (Apache httpd 2.4.17 to 2.4.71 mod_ssl with HTTP/2 use-after-free, fixed in 2.4.72, disclosed 2026-12-09): regular patch cycle, no exploitation or PoC stated, claimed by S3 and dropped, the vendor post is WAF marketing; CVE-2026-105519 post covered'
+- id: semperis-research
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: '''Aligning identity resilience with Five Eyes AD guidance'': vendor commentary on the Five Eyes ''Detecting and mitigating Active Directory compromises'' revision of September 2026 (DCSync RPC auditing, Shadow Credentials), outside the window and a repackaging; no authority copy was fetched. Migrator product post is marketing'
+- id: datadog-security-labs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: NemesIIS detection post for the covered CVE; no new fact
+- id: gitguardian
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'product post: marketing'
+- id: blackpoint-cyber
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'November CVE sitrep roundup: recap'
+- id: arctic-wolf-labs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: incident-response retainer marketing
+- id: ohey-ca
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 1
+  note: 'Globalso breach and iOS exploit campaign: item 5 (read in part, 24,882 characters, IOCs not carried)'
+- id: unit42-timely-threat-intel
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 7
+  returned: 0
+  note: 'commit log of IOC text files (TonRAT campaign, ZIP archives impersonating cracked software): the TonRAT hospitality campaign is in the registry; IOC drops, no analysis'
+- id: ahnlab-asec
+  tier: standard
+  attempted: true
+  transport: extract (jina)
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: 'probe failed (403, reader credit exhausted); extract through the reader returned the listing: newest post 2026-12-02 (stock-trading-program backdoors), nothing in the lookback'
+- id: f6-press-releases
+  tier: candidate
+  attempted: true
+  transport: extract
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: 'listing read (Russian): Kazakhstan Mystery Box scam, a lottery-oversight release, a campaign against Russian financial organisations; no constituency nexus'
+- id: kela-cyber
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: 'dated listing read: newest posts 2026-11-25 (818 fake US banking sites), 2026-11-11, 2026-11-09; nothing in the window. The sitemap probe returns 404, the listing recipe works'
+- id: mozilla-ca-compliance-bugzilla
+  tier: candidate
+  attempted: true
+  transport: url (REST)
+  horizon_hours: 168
+  in_horizon_items: 10
+  returned: 0
+  note: ten rows changed in the last day (Certainly HSM firmware not FIPS-validated, SECOM predictable serial numbers, GoDaddy issuance with a previously compromised key resolved, TWCA, Actalis, BJCA, TrustAsia); routine CA compliance incidents, no Swiss CA or distrust decision
+- id: nict-cynex-lettice
+  tier: candidate
+  attempted: true
+  transport: url --direct (JSON)
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: 'library-results.json read: newest item 2026-10-13, nothing in the window'
+- id: spycloud-labs
+  tier: candidate
+  attempted: true
+  transport: extract
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: 'undated listing read: items are the October roundup, infostealer AI-tool token theft, a 2026 forecast report and the seven-exposed-ARTEX-servers analysis, all already known or older; no new in-window post identifiable'
+- id: symantec-security-com
+  tier: standard
+  attempted: true
+  transport: url (feed)
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'direct feed read worked (probe failure was transient): newest Dec 11 11:00 a product-insights piece; Dec 9 NemesIIS/IIS2Bleed and Emperador posts predate the window'
+- id: trellix
+  tier: standard
+  attempted: true
+  transport: extract
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: 'WebFetch returned 403; extract read the listing: newest post 2026-12-08, nothing in the window'
+retro:
+  friction: 'Three records marked probe-failed or webfetch-only (ahnlab, symantec, trellix) read fine with a direct extract or feed call; the sans-isc diary pages are walled for this egress so the NemesIIS ''Cmd-X headers'' detail stayed unread. The malware.news items are teasers: the originating article (infostealers.com) had to be found through its own feed.'
+  cost: The Czech ministry incident (not in the slice, found through a The Record sitemap line) took the most calls, about 12, and produced the strongest item of the run; the Microsoft IIS post and the Secret Blizzard post each repaid one read plus two greps.
+  suggestion: Put news-search (country CZ/AT/DE/FR/IT, local language) results for 'ministry' and 'cyberattack' into the S3 planner's active-threat block as well as S4's, since the The Record sitemap line surfaced the Czech incident, not the home-country sweep; and refresh the trellix, symantec and ahnlab health verdicts (all three read with plain extract or feed on 2026-12-12).

@@ -1,0 +1,152 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-12T05:02:34Z",
+ "ended_at": "2026-12-12T05:12:32Z",
+ "duration_seconds": 598,
+ "verdict": "NEEDS_FIXES",
+ "truth": 9,
+ "editorial": 1,
+ "advisory": 11,
+ "claims_in_scope": 226,
+ "claims_checked": 226,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F14",
+   "summary": "No cited page can support 'the only source to say so'; the EUVD record says only 'Exploited since Dec 11, 2026, 12:00:00 AM.' The entry's own body bounds it ('no other source reviewed says whether it is exploited'), and the summary drops that bound. Write 'the only source reviewed to say so'.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "summary now says \"the only source reviewed to say so\"."
+  },
+  {
+   "code": "F14",
+   "summary": "Same unbounded 'only' as the summary; nothing cited shows no other source states exploitation (the vendor pages do not mention it, which the greps confirm, but that covers the vendor only). Write 'the only source reviewed that states exploitation'.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "sourcing_note now says \"the only source reviewed that states exploitation\"."
+  },
+  {
+   "code": "F8",
+   "summary": "The vendor's 6.4 line has moved on and the entry never says so. https://docs.magnolia-cms.com/product-docs/releases/release-notes-for-magnolia-dx-core-6.4.12/ (delivered 2026-11-12, updated 2026-12-07) says 'The Mail module renders FreeMarker mail templates without `ctx` ... Magnolia 6.4.11-sp1 introduced this change, and 6.4.12 includes it', and its known-issues page says 'Magnolia 6.4.12 and earlier versions have security vulnerabilities, which Magnolia 6.4.12-sp2 fixes. Apply the service pack as soon as possible.' A 6.4.12 owner is outside the EUVD range ('6.4 before 6.4.11-sp1') yet the action tells every 6.4 instance to go to 6.4.11-sp1, and a 6.4.11 owner is not told that 6.4.12-sp2 is the vendor's newest service pack. State that 6.4.12 already includes the 6.4.11-sp1 change and that the vendor lists further vulnerabilities fixed by 6.4.12-sp2, or name the target per starting version.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "Magnolia 6.4.12 release notes and known-issues pages read (6.4.12 includes the 6.4.11-sp1 change, 6.4.12-sp2 fixes further vulnerabilities): both added as sources, cited in the body, summary and action name 6.4.12-sp2."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The page's visible dateline is 'Delivered on October 13, 2026 • Page updated on October 29, 2026'; 2026-12-02 is only the JSON-LD dateModified, about five weeks after the printed update date. The rebuttal that the CVE note cannot predate 2026-12-11 does not hold on the page: the note only names the CVE id, which the vendor can hold before the EUVD record. Either label the printed date or say in the prose that the page, as read on 2026-12-12, carries the note and that its date is undeclared.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "label and sources[].date now the printed update date 2026-10-29, the body says the page carries the note without dating it."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The summary, immediate_action and actions[0] were corrected to 'since revision 2, Visual Studio updates', but this body sentence still carries 'lists only' while the Exposure paragraph reports MSRC revision 2 of 2026-12-11 adding Visual Studio rows. It is attributed and dated, so it is not false, yet a reader meets 'only' and the revision in the same entry. Write 'Tenable noted on 2026-12-10, before revision 2, that ...'.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "the Tenable sentence now reads \"noted on 2026-12-10, before revision 2\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(pre-existing) The MSRC page (read via msrc cve, fresh) describes the bypass ('could bypass application access restrictions ... provide access to protected functionality') and says nothing about logs, responses or unauthenticated sessions; the hunt is the entry's own derived idea with a citation that vouches only for the mechanism. The clause is unchanged text from the 2026-12-11 version. Drop the citation or word it as the entry's inference.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "the MSRC citation on the log hunt dropped, the clause says it turns the bypass mechanism into a hunt."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) The earlier clause ('the only interim measure Microsoft names is an Azure Front Door WAF rule for applications already behind it') matched its cited MSRC customer-guidance blog, which still reads 'Use Azure Front Door as an interim mitigation' and names no other measure. It was superseded by Microsoft's 2026-12-11 threat-intelligence post (restrict access, Azure WAF on Front Door or Application Gateway), not wrong, and the old clause already named a WAF rule. Say 'superseded by Microsoft's 2026-12-11 post'.",
+   "entry": "runs/2026-12-12/2026-12-12T0356Z-intel",
+   "remediation_applied": "notes now say the earlier clause is superseded by Microsoft's 2026-12-11 post."
+  },
+  {
+   "code": "F3",
+   "summary": "The single citation ending this sentence is the Daily Security Review page, which says only 'The flaw sits in the bundled Issue Collector plugin. A filter swaps old jQuery URLs, but a double URL-decode lets traversal sequences escape the web root.' The first clause, attributed to the CCB (a request filter 'registered by Jira's bundled Issue Collector plugin for legacy jQuery resource URLs under the download path'), is on the CCB page, not on the cited one. Fix: cite the CCB advisory after the CCB clause and keep the Daily Security Review citation for the double-decode clause.",
+   "entry": "2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center",
+   "remediation_applied": "CCB cite placed after the CCB clause, Daily Security Review keeps the double-decode clause."
+  },
+  {
+   "code": "F3",
+   "summary": "Microsoft says both layers are configurable ('Both layers are configurable and designed to support multiple implementations') and describes RSA_AES (type 48) and the XOR scheme (type 20785) only for 'the samples we analyzed'. The entry states the RSA-wrapped AES key and XOR layer as ShadowWraith's behaviour generally and drops the bound. Fix: say 'in the samples Microsoft analyzed' (or equivalent) before the RSA_AES and XOR description.",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith",
+   "remediation_applied": "\"in the samples Microsoft analysed\" and \"both layers being configurable\" added."
+  },
+  {
+   "code": "F4",
+   "summary": "No cited page says the FrostyStash processes come from one assembly. Microsoft lists separate SHA-256 hashes per component ('2af7b5... (bridge component), dfd5cb... (network component), and e1d16f...') and Google describes distinct STOCKSTAY components (STOCKBROKER, STOCKMARKET) as separate samples, so the discriminator is unsupported and would mislead a hunt keyed on one binary. Fix: drop 'from one .NET assembly' (hidden GUI processes that find each other by window title and pass COPYDATASTRUCT messages).",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith",
+   "remediation_applied": "\"from one .NET assembly\" dropped from Detection."
+  },
+  {
+   "code": "F14",
+   "summary": "Google's earlier report (https://cloud.google.com/blog/topics/threat-intelligence/stockstay-turla-intelligence-gathering, 2026-06-25) carries a section 'K1MORPHER String Obfuscation' ('Analysis of K1MORPHER shows the ability to perform runtime deobfuscation of a range of datatypes'), and Microsoft itself says 'Similar to Google's findings, we observed that FrostyStash and Kazuar are protected by an obfuscation library component we refer to as FrostyMorph (also known as K1MORPHER)'. 'Only publisher' of the FrostyMorph analysis is therefore wrong. Fix: limit the exclusivity to ShadowWraith and Storm-2453 and say Google earlier described the same obfuscator as K1MORPHER.",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith",
+   "remediation_applied": "exclusivity limited to ShadowWraith and Storm-2453, the note says Google described the obfuscator as K1MORPHER."
+  },
+  {
+   "code": "F11",
+   "summary": "Service status that can change is written undated ('the service stays suspended'); the bulletin's 2026-12-11 18:25 UTC update says 'HCP Terraform services continue to be suspended'. Write 'as of 2026-12-11' so a reader after restoration is not misled.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "status dated \"as of 2026-12-11\" in the summary and Exposure."
+  },
+  {
+   "code": "F3",
+   "summary": "Hudson Rock's text is 'The reviewed second-server material does not independently establish ARTEX attribution, a particular AI model, or autonomous operation.' The entry drops 'independently', turns 'a particular AI model' into 'an AI model' (which reads as no AI use shown, where the page says only that no specific model is established, and the same paragraph says 'Task and intent references suggest a structured workflow') and drops the 'second-server' bound. Restore the qualifiers: 'does not independently establish ARTEX attribution, a particular AI model or autonomous operation in the second-server material it reviewed'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "Hudson Rock's qualifiers restored in the section (second-server material, independently, a particular AI model)."
+  },
+  {
+   "code": "F14",
+   "summary": "The researcher's page (https://eaton-works.com/2026/12/10/god-mode-at-the-border/) describes the Sri Lanka exposure as 'Vulnerabilities in the Readmission Case Management System (RCMS) made it possible to manage deportation/readmission applications for 40k individuals being sent back to Sri Lanka from EU Member States and beyond': a returnee case system, not a portal where visa or passport applications are filed. Zambia is 'searching the passport/traveler database'. The itinerary, phone and home-address fields come from Bayerischer Rundfunk's reading of files via 20 Minuten, which names no country. Scope the line to the systems where applications were exposed (Nigeria, Ethiopia, Fiji, Ghana; passport/traveller records in Zambia) and say the contact fields are those reported for the published files.",
+   "entry": "2026-12-12/god-mode-at-the-border-authorisation-flaws-in-six-countries",
+   "remediation_applied": "Exposure scoped to the systems where applications were exposed, contact fields stated as those of the published files."
+  },
+  {
+   "code": "F14",
+   "summary": "Same defect as the Exposure line: Sri Lanka's exposed system is the RCMS deportation/readmission case system (researcher's page), not a portal officials submit travel applications to, and no cited page ties service-passport numbers, itineraries, mobile numbers and home addresses to all six countries. Narrow 'these six countries' portals' to the portals whose applications the researcher shows exposed.",
+   "entry": "2026-12-12/god-mode-at-the-border-authorisation-flaws-in-six-countries",
+   "remediation_applied": "takeaway narrowed to Nigeria, Ethiopia, Fiji and Ghana."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) The researcher's page describes Zambia's exposure as 'A vulnerable web API in the Zambia Immigration Management System (ZIMS) opened to door to searching the passport/traveler database' and Fiji's as an account-based view of 'all 24k visa/permit applications' on the Immigration Hub platform; only Nigeria's International Passport Backoffice, Ethiopia's and Ghana's admin portals are back offices on the page. 'back offices' for all six is the entry's own scope word; 'immigration systems' (as the title says) is the page's level.",
+   "entry": "2026-12-12/god-mode-at-the-border-authorisation-flaws-in-six-countries",
+   "remediation_applied": "headline says \"immigration systems\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The GHSA page says 'By sending an HTTP request to the dev server, a arbitrary code execution was possible' and shows an unauthenticated-looking GET in its PoC, but never uses 'unauthenticated'; that word is on the EUVD record ('A remote unauthenticated attacker can inject an import'), which the entry cites for the previous sentence. Cite EUVD as well on this clause, or drop the word.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "EUVD cite added on the \"unauthenticated\" clause."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The immediate_action still dates the exploitation 'a day after' the 2026-12-08 fix, while the main analysis now says Huntress observed the first exploitation on 2026-12-08 (Huntress update #7: 'since the first exploitation we observed on December 8'; its background still says December 9, Bitdefender dates the campaign start to 2026-12-09 08:44 UTC). The update section discloses the Huntress discrepancy, but the immediate_action states one date as fact. Say 'within a day of' or 'exploited from 2026-12-09 in most reports' so the two lines agree.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "immediate action now \"within a day of\" the fix, fields extended in the fire's record."
+  },
+  {
+   "code": "F11",
+   "summary": "The reader-facing record summary still narrates the entry's own title edit ('The entry's title now describes...'), which iteration 1 finding 41 asked to leave to the fields declaration (check 10d: an editorial trim is declared through `fields` only); only the 'length bound' clause was cut. Drop the sentence and keep what the Thurgau school report states.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "the title-edit sentence dropped from the record summary."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) No cited page says the fire-service app or any emergency-service tool depends on the ministry's registers: POŽÁRY.cz says 'Systémy nezbytné pro operační řízení zůstaly funkční' and that RescueNavigator's operators suspended it preventively with 'Samotné systémy aplikace podle provozovatele napadeny nebyly'. Drop 'and whose emergency-service tools depend on those registers' or state it as an assumption (a precaution by the app's operators, not a reported dependency).",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "the emergency-service dependency clause dropped from Exposure."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) POŽÁRY.cz states 'Systémy nezbytné pro operační řízení zůstaly funkční, stejně jako tísňové linky 150 a 112' in its own voice and attributes only the RescueNavigator point to its operator ('podle provozovatele'); it does not say the fire service said it. Write 'POŽÁRY.cz reports' or drop 'The fire service says'.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "attributed to POŽÁRY.cz."
+  }
+ ],
+ "subagent_tokens": 761538,
+ "telemetry": {
+  "webfetch_calls": 2,
+  "websearch_calls": 1,
+  "bridge_fetches": 62
+ }
+}

@@ -1,0 +1,284 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-12T04:48:16Z",
+ "ended_at": "2026-12-12T04:55:51Z",
+ "duration_seconds": 455,
+ "verdict": "NEEDS_FIXES",
+ "truth": 13,
+ "editorial": 10,
+ "advisory": 20,
+ "claims_in_scope": 219,
+ "claims_checked": 219,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The KEV clause shares one citation with the fixed-build list, and the Citrix bulletin says nothing about CISA or KEV (grep of the page for KEV, exploit, proof, workaround finds nothing). The fact itself checks out (fetch_source.py cisa-kev, catalogue 2026.12.11: CVE-2026-141110, -141111, -141112, -141113 'not in KEV'), but no cited page carries it. Give the KEV clause its own citation (the CISA KEV catalogue) or state it as the read date without the Citrix cite.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "KEV clause split into its own uncited sentence dated to the read, the Citrix cite stays on the fixed-build list."
+  },
+  {
+   "code": "F3",
+   "summary": "The CERT-FR advisory lists risks ('Exécution de code arbitraire à distance') and affected versions but nowhere mentions the SVM management IP precondition; that sits only in the Citrix bulletin ('Access to Citrix NetScaler SVM Management IP'). Split the sentence: cite Citrix for the management-IP precondition and CERT-FR for the risk list.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "SVM management-IP precondition cited to the Citrix bulletin, CERT-FR cited only for the risk list."
+  },
+  {
+   "code": "F3",
+   "summary": "Aikido's page (dated 2026-12-09, last updated 2026-12-10) predates HashiCorp's 2026-12-11 'small subset' update and says only 'HashiCorp hasn't said how the attacker got into HCP Terraform or whether customer data such as secrets and state was accessed.' It carries nothing on how many customers, and 'workspace variables' is not in that sentence. The 'how many' absence rests on HashiCorp's own 2026-12-11 update (no count given), so cite the HashiCorp bulletin for it and keep the Aikido clause to its own wording, as of its 2026-12-10 update.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "the \"no count\" clause now rests on HashiCorp's bulletin, the Aikido clause keeps its own wording as of its 2026-12-10 update."
+  },
+  {
+   "code": "F4",
+   "summary": "The frontmatter asserts Exploit Public-Facing Application, while the body says the sources give no vector and no attacker behaviour, and the sourcing_note says the flaw link rests on one unnamed Deník N source that the ministry has not confirmed (Novinky: 'Využití chyby NemesIIS proti systémům vnitra zatím nepotvrdil.'). Make the entry consistent: either state in Exposure and Detection that the only reported vector is that unconfirmed Deník N claim of an exploited public-facing flaw (which supports T1190 as reported), or drop the technique and the notable rating together.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Exposure and Detection now state that the only reported access path is Deník N's unconfirmed source claim, which is what T1190 rests on; rating stays notable."
+  },
+  {
+   "code": "F4",
+   "summary": "The Bedag entry's sources are Inside IT, watson.ch and blue News; Polizei.news is not cited, and the entry body carries no tax-administration detail at all (grep for tax/Steuer finds nothing), so both notes (fetch_failures mitigation text and the Single-source paragraph) describe sources and a detail the entry does not hold. Correct the notes to Inside IT, watson.ch (Keystone-SDA) and blue News (Keystone-SDA), and drop the tax-administration sentence or add the detail with its watson.ch cite.",
+   "entry": "runs/2026-12-12/2026-12-12T0356Z-intel",
+   "remediation_applied": "run record: Bedag sources corrected to Inside IT, watson.ch and blue News, the tax-administration sentence dropped (the entry never held it)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Inside IT writes 'Wie Bedag in einem kurzen Communiqué mitteilt ... Das Bundesamt für Cybersicherheit sei über den Angriff informiert worden.': the statement is Bedag's communique as relayed, not something Bedag told Inside IT. Say 'Bedag's communique, as Inside IT relays it, says the Federal Office for Cybersecurity was informed'.",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "attributed to Bedag's communique as Inside IT relays it."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) watson.ch writes, after the Bedag-to-Keystone-SDA ransom statement, 'Die kriminelle Aktion richtete sich ausschliesslich gegen den Bereich der Berner Kantonsverwaltung. Andere Auftraggeber waren nicht betroffen.' with no attribution to Bedag in the sentence. The Defender takeaway ('because Bedag's statement covers the Bern cantonal administration only') rests on the same reading. Attribute it to the Keystone-SDA report, or confirm it against a Bedag-attributed relay.",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "attributed to the Keystone-SDA report, takeaway reworded to \"the reported scope\"."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) No cited page says the ministry's agenda systems are IIS-hosted; Deník N's expert only calls them 'interní systémy' and speculates an attacker moved from a web server into the internal network, and the same line says 'the sources give no vector, so scope is by dependency, not by product'. Drop 'IIS-hosted' or attribute it to the unconfirmed Deník N claim.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "\"IIS-hosted\" dropped from Exposure."
+  },
+  {
+   "code": "F12",
+   "summary": "NCSC-CH and CERT-FR both restate the Citrix bulletin (CERT-FR's Documentation lists CTX697390; NCSC-CH's 'Source Advisory' is CTX697390), so one origin looked: restatements count once. The same fire records the FortiManager entry (vendor PSIRT plus EUVD and CISA restatements) as single-source. Set verification to single-source; the existing sourcing_note already carries the provenance.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "verification set to single-source (CERT pages restate the vendor bulletin), run record notes say so."
+  },
+  {
+   "code": "F16",
+   "summary": "The entry's own words call it an urgent patch on an edge class the constituency runs, which is the high bar (plausible exposure plus a decision within 7 days beyond the regular cycle). The bulletin is rated Critical with four pre-auth network-vector (AV:N/PR:N) 9.3 flaws with potential RCE on Gateway, AAA and LB/CS virtual servers, and NCSC-CH's advisory says 'Upgrade immediately, starting with appliances whose Gateway, AAA, load balancing or content switching virtual servers are reachable from the Internet'. Critical is not met (no exploitation), so raise to high.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "priority raised to high: four pre-authentication network-reachable 9.3 to 9.4 flaws on default-exposed edge appliances and NCSC-CH's \"upgrade immediately\"."
+  },
+  {
+   "code": "F8",
+   "summary": "The bulletin states 'Secure Private Access Hybrid deployments using NetScaler instances are also affected by the vulnerabilities. Customers need to upgrade these NetScaler instances to the recommended NetScaler builds', which the Exposure line and the action drop. Add it: it names a customer population that would not recognise itself as running NetScaler Gateway.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "Secure Private Access Hybrid added to Exposure with the bulletin cite."
+  },
+  {
+   "code": "F8",
+   "summary": "Cited pages carry impact facts the entry drops: BleepingComputer, 'Metnár believes the rapid disconnection from the public internet prevented data theft, although he noted that forensic analysis is ongoing' and 'the attackers did not directly target the basic government registries or administrative registry systems'; Novinky, 'přístup do základních registrů se podařilo obnovit už v noci a elektronickou identitu zprovoznit v pátek ráno' and 'Metnar předpokládá, že citlivá data neunikla'. The headline and title say offline with no as-of time while the cited Novinky piece reports partial restoration on 2026-12-11. Add the data-theft assessment, the registry-targeting statement and the restoration status, and date the offline state.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "data-theft assessment, registry statement and restoration status added with BleepingComputer and Novinky cites; title and headline now date the offline state."
+  },
+  {
+   "code": "F8",
+   "summary": "The cited watson.ch page carries the Kantonspolizei Bern statement: 'Nach derzeitigen Erkenntnissen seien die Polizei und deren Anwendungen aber nicht direkt betroffen. Insbesondere gebe es keine Einschränkungen bei der Notrufentgegennahme, der Einsatzdisposition oder dem allgemeinen polizeilichen Betrieb.' Swiss police are a named constituency, and the entry omits the one emergency-service statement in the coverage. Add it to Exposure with the watson.ch cite.",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "Kantonspolizei Bern statement added to Exposure with the watson.ch cite."
+  },
+  {
+   "code": "F10",
+   "summary": "Citrix bulletin CTX697402 (https://support.citrix.com/external/article/CTX697402, Critical, initial publication 2026-12-10) lists CVE-2026-141122 (9.4, adjacent, memory overflow with potential RCE) and CVE-2026-141123 (9.4, low-privileged user to root), fixed in NetScaler Console 14.1-74.36; coverage_lookup finds neither CVE anywhere in the store. The NetScaler entry cites the NCSC-CH advisory that names it, but neither the entry nor its action mentions Console, so a Console owner who patches only ADC, Gateway and SVM stays exposed. The same CERT-FR advisory also lists the SecurAccess client bulletins CTX697414 and CTX697419 (local privilege escalation, 8.5). Add Console to the entry (cves, action) or ship it as its own entry. Search: 'CTX697402 NetScaler Console CVE-2026-141122 CVE-2026-141123'.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "CTX697402 read (Critical, CVE-2026-141122 and CVE-2026-141123, fixed in Console 14.1-74.36): added to cves[], sources, summary, body, action, product list and cves_seen."
+  },
+  {
+   "code": "F3",
+   "summary": "the cited Polizeiticker page says only 'Der Kanton Neuenburg hat am Freitag (11.12.2026) zahlreiche Onlinedienste aufgrund neu entdeckter kritischer Sicherheitslücken vorsorglich abgeschaltet' and names no earlier shutdown, so 'second' (and 'a second time' in the record summary of this fire's updates[] entry) is carried by no page the clause cites; the first shutdown of 2026-12-09 and its restoration sit on the ne.ch communique and ICTjournal ('avait décidé de désactiver préventivement ses services exposés sur internet le 9 décembre' ... 'a rétabli ses services'). Co-cite the ICTjournal page for 'second' or drop the word in both the section and the record summary.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "\"second\" dropped from the section and the record summary, the first shutdown of 2026-12-09 is cited to ICTjournal."
+  },
+  {
+   "code": "F6",
+   "summary": "the probing claim that drives the title and headline rests on a news relay (Daily Security Review) of Shadowserver, while the Canadian Centre for Cyber Security's own advisory page, already cached this fire, states it: 'Update 1 (December 7, 2026): Open-source reporting indicates that exploitation attempts are being observed for CVE-2026-21606 and CVE-2026-21607.' at https://cyber.gc.ca/en/alerts-advisories/atlassian-security-advisory-av26-1166 (date_published 2026-11-17, modified 2026-12-07). Add it as a source for the probing clause (it names both CVEs, where the entry's probing text and CVE-2026-21607 status carry only the PoC for 21606). The same page lists Jira Data Center 'Versions prior to 10.3.27' and 'prior to 11.3.13' as affected, wider than the entry's 'exposure is limited to those builds'; Atlassian's per-CVE tickets ('introduced in versions 10.3.26 and 11.3.12') own the precise range, so say so in one clause to pre-empt a reader who has seen the Canadian wording.",
+   "entry": "2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center",
+   "remediation_applied": "Canadian Cyber Centre advisory added as a source for the probing clause with its wider \"prior to\" range and Atlassian's introduced builds stated."
+  },
+  {
+   "code": "F8",
+   "summary": "the entry never names the vulnerable component although two cited pages do: the CCB says 'The issue is associated with a request filter registered by Jira’s bundled Issue Collector plugin for legacy jQuery resource URLs under the download path', and Daily Security Review says 'A filter swaps old jQuery URLs, but a double URL-decode lets traversal sequences escape the web root'. A Tier 2 responder needs the Issue Collector plugin filter, the legacy jQuery resource URLs under the download path and the double-decode shape to write the log hunt; 'static resource paths' is too vague to act on. Add the component and URL area to Exposure and Detection.",
+   "entry": "2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center",
+   "remediation_applied": "Issue Collector plugin filter, legacy jQuery resource URLs under the download path and the double decode added to Exposure, Detection and the body."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) 2026-12-09 is the CCB warning's date, a later article than the primary: the Atlassian ticket JSWSERVER-27106 was created 2026-11-12 (page 'Created: 12/Nov/2026'), the Canadian Cyber Centre advisory is dated 2026-11-17 with a probing update on 2026-12-07, and Daily Security Review (2026-12-08) dates scanning to about 6-7 December. The event_date rule is the event's date as the primary states it, never a later article's date; if the event is the PoC and probing reports, 2026-12-07 is the earliest cited, if the advisory, 2026-11-12 or 2026-11-17.",
+   "entry": "2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center",
+   "remediation_applied": "event_date set to 2026-12-07, the earliest cited probing report."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) the researcher's own page describes the Sri Lanka exposure as 'Vulnerabilities in the Readmission Case Management System (RCMS) made it possible to manage deportation/readmission applications for 40k individuals' and Zambia's as 'A vulnerable web API ... opened to door to searching the passport/traveler database', neither a visa or passport application store, while Nigeria, Ethiopia, Fiji and Ghana are application stores; 'six countries ... visa and passport applications' spreads the Nigerian, Ethiopian, Fijian and Ghanaian shape over all six. Say 'visa, passport and immigration data' or name the four.",
+   "entry": "2026-12-12/god-mode-at-the-border-authorisation-flaws-in-six-countries",
+   "remediation_applied": "title and headline now say visa, passport and migration data."
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) the upgrade half is concrete and sourced, but the access-log half restates the body's Detection line ('Web access logs of the Jira front end for requests to static resource paths that carry encoded traversal sequences'); keep the action to the upgrade, or make the log check a distinct, self-contained task with the path and the WEB-INF response test.",
+   "entry": "2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center",
+   "remediation_applied": "action reduced to the upgrade, the log check stays in Detection."
+  },
+  {
+   "code": "F3",
+   "summary": "The EUVD page prints 'Published Nov 30, 2026, 10:25:25 PM, updated Dec 11, 2026, 9:03:17 PM'. The label and sources[].date carry the 2026-12-11 revision stamp, 11 days after the page's publication date. Label it 2026-11-30 and name the revision in prose ('the record, updated 2026-12-11, lists it as exploited since 2026-12-11'). The same label sits on the clauses af36076aa2 and 95c08b9202.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "EUVD cites and sources[].date relabelled 2026-11-30 (the page's publication date), the prose names the 2026-12-11 update."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The page's visible dateline reads 'Delivered on October 13, 2026 • Page updated on October 29, 2026'; 2026-12-02 is only the JSON-LD dateModified. The label differs from the printed publication date by about seven weeks. Label it 2026-10-13 (or reconcile with the JSON-LD stamp) and say in prose that the vendor's note on the CVE is read as of 2026-12-12.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "Declined: the release-notes page carries the 6.4.11-sp1 note on a CVE published 2026-12-11, so it cannot be the visible \"Page updated on October 29\" state; the JSON-LD dateModified 2026-12-02 is the only stamp consistent with the cited text, and the label stays."
+  },
+  {
+   "code": "F4",
+   "summary": "Superseded by this fire's own section. MSRC revision 2 (2026-12-11): 'In the Security Updates table, added Microsoft Visual Studio 2017 version 15.9, ... 2019 version 16.11, ... 2022 version 17.14, and ... 2026 versions 18.11 and 18.13'. The advisory's table therefore lists Visual Studio updates as well, so 'only the out-of-band Windows updates' is no longer true in the entry's own voice. Reword to: lists the out-of-band Windows updates (and, since revision 2, Visual Studio updates) but not the .NET Framework update. The body clause attributed to Tenable as of 2026-12-10 is fine.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "\"lists only the out-of-band Windows updates\" reworded to include the revision-2 Visual Studio updates in the summary, immediate action and action, fields extended in the fire's record."
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary narrates two changes that the '## Update' section does not state: the request shapes to hunt and 'no evidence on disk' appear only in the Detection line edited in the main body. The section instead carries the impact list, the out-of-bounds read, the NemesIIS-only configuration switches, which the summary omits. Align the summary with the section (or put the hunt shapes in the section); every fact in the summary is otherwise on its cited page.",
+   "entry": "2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw",
+   "remediation_applied": "record summary rewritten to what the section states."
+  },
+  {
+   "code": "F11",
+   "summary": "No range is stated above in the body: the prose gives only the fixed releases, the affected ranges (4.0.0 to before 6.4.6, 7.0.0 to before 7.3.8, 8.0.0 to before 8.1.7, 8.2.0 to before 8.2.5, 8.3.0 to before 8.3.7, vite-plus before 1.5.1) live in the cves[] block only. State the affected ranges in the Exposure line (the GHSA affected-range table carries them).",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "affected ranges stated in Exposure with the GHSA cite."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The quote is a JSON key fragment, not page prose: the visible EUVD text reads 'Exploited since Dec 11, 2026, 12:00:00 AM.' and the embedded raw JSON reads \"exploitedSince\":\"Dec 11, 2026, 12:00:00 AM\" with no space after the colon. Prefer the visible sentence so the quote is a contiguous substring a reader can find.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "evidence quote replaced with the visible sentence \"Exploited since Dec 11, 2026, 12:00:00 AM.\""
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) Unauthenticated RCE (CVSS 9.8) on a public-facing CMS, vendor wording 'critical ... Apply the service pack as soon as possible', exploitation per ENISA EUVD, and Magnolia is a Basel-founded vendor whose own customer page says the City of Lausanne used it for the myLausanne citizen portal (WebFetch of https://magnolia-cms.com/customers/customer/city-of-lausanne.html). That is plausible exposure of Swiss communal administrations plus a decision inside 7 days, which reads as high rather than notable, and the entry never states the Swiss nexus. Single-source exploitation (EUVD only, EPSS 0.0) is the counterweight, so advisory.",
+   "entry": "2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template",
+   "remediation_applied": "Declined: exploitation rests on EUVD alone (EPSS 0.0 on the record) and the entry states that no site of the constituency is known to run it: doubt resolves to notable per the high bar."
+  },
+  {
+   "code": "F3",
+   "summary": "Nau.ch says 'Laut Datenjournalist Simon Wolanin von der Nachrichtenagentur AWP (AWP Finanznachrichten) ist ransomware.live ...'; Wolanin is AWP's data journalist, not Keystone-SDA's (Keystone-SDA Regional is the article's author). Say 'AWP's data journalist Simon Wolanin'. The next paragraph's 'The same journalist' (first activity end of June 2026) inherits the tie; the 'mainly in the USA' remark is the article's own, not attributed to Wolanin.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "now \"AWP's data journalist Simon Wolanin\", the \"same journalist\" tie removed."
+  },
+  {
+   "code": "F3",
+   "summary": "The page prints only '2026-12-09: Initial publication' and dates its Recovery section nowhere, so 'now carries' asserts an addition the page does not show, and the clause names no read day (the same 'now carries' is in the record summary). Write 'as read on 2026-12-12, carries a Recovery section (the page does not date it)'.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "\"as read on 2026-12-12, carries a Recovery section, which the page does not date\" in the section and the record summary."
+  },
+  {
+   "code": "F4",
+   "summary": "Nau.ch calls it 'die Primarschule Wilen TG' and names its 'Schulpräsidium'; nothing on the page says the school is communal or municipal. Drop 'communal' or cite a page that states the school's public-law status.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "\"communal\" dropped."
+  },
+  {
+   "code": "F4",
+   "summary": "Same unsupported descriptor 'communal' (page: 'Primarschule Wilen TG'); also the page only says ransomware.live registers the school under Booba Project, whose entries rest on the groups' leak-site claims, so 'lists on its leak site' should read 'that ransomware.live attributes to Booba Project' as the record summary words it.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "summary reads \"that ransomware.live attributes to Booba Project\", \"communal\" dropped."
+  },
+  {
+   "code": "F4",
+   "summary": "Same unsupported 'communal' in the record summary; the Nau.ch page does not state it.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "record summary \"communal\" dropped."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Striga links only a crash reproducer (github striga-ai/CVE-2026-137827) and describes the chain in the article; NCSC-CH, cited in the next sentence, says 'for CVE-2026-137827 demonstrated by the finder; that exploit is not public'. 'published ... a chain' reads as released exploit code. Say Striga describes (not releases) the chain and carry NCSC-CH's 'that exploit is not public'.",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "Striga \"describes\" the chain, NCSC-CH's \"that exploit is not public\" carried in summary and body."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The primary (Apache's vulnerabilities_24 page) dates the 2.4.72 release and CVE-2026-137827 row 2026-12-09; 2026-12-10 is Striga's later write-up (datePublished 2026-12-10). event_date follows the primary's date unless the entry is framed on the write-up alone.",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "event_date set to 2026-12-09, the release date on Apache's page."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) FG-IR-26-290 says 'restoring a backup taken before the IoC detection' (the section words it right: 'before the indicators were detected'; the Defender takeaway says 'before the indicators restored'), not before the first indicator, and asks that credentials of 'all managed devices' (FortiGates or other, 'including those of the Managed FortiGates and FortiManager') be changed, not only managed FortiGates.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "\"before the indicators were detected\" and \"every managed device\" in the action and takeaway."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) Microsoft's page lists SHA-256 indicators and Defender signatures for FrostyMorph samples and says only that FrostyMorph derives its key from the GUID metadata stream; no cited page says the obfuscation defeats hash or file-name search. State it as the entry's inference or drop the causal clause.",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith",
+   "remediation_applied": "causal clause dropped."
+  },
+  {
+   "code": "F8",
+   "summary": "NCSC-CH (cited in the entry) lists the temporary measures: 'Disabling HTTP/2 (`Protocols http/1.1`) closes the path to both flaws ...; avoiding host name lookups ... covers CVE-2026-137827 only', and 'Apache lists no workaround'. The takeaway leaves the mod_ssl use-after-free CVE-2026-130807 (pre-auth, possible code execution, no host-name precondition) open without saying so. Add that the interim host-name measure does not cover CVE-2026-130807 and that disabling HTTP/2 covers both.",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "the host-name measure covers CVE-2026-137827 only, disabling HTTP/2 covers both, per NCSC-CH."
+  },
+  {
+   "code": "F8",
+   "summary": "Apache's page says of CVE-2026-137827 'All releases of mod_http2 from GitHub are affected by this issue', and NCSC-CH lists 'Standalone mod_http2 (mod_h2)' as affected with 'No fixed release of the standalone mod_http2 is named'. Operators of the standalone module are not told; add it to Exposure and the takeaway.",
+   "entry": "2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race",
+   "remediation_applied": "standalone mod_h2 added to Exposure, takeaway and affected_products."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The Record (cited in the entry) says 'The group emerged at the end of July', Proven Data says it began posting 'in late June 2026'; the sourcing_note still says they 'differ on when it first posted victims' but this update removed both dates, and the new section's 'end of June 2026' agrees with Proven Data against The Record without saying so.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "the section now says the end-of-June date agrees with Proven Data and not with The Record."
+  },
+  {
+   "code": "F11",
+   "summary": "The reader-facing record summary narrates which of the entry's own fields changed (record-keeping, 10h); keep only what the advisory now says, and see the F3 on 'now carries'.",
+   "entry": "2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer",
+   "remediation_applied": "record summary rewritten without narrating the entry's fields."
+  },
+  {
+   "code": "F11",
+   "summary": "'length bound' is pipeline vocabulary and an editorial trim narrated in a reader-facing record; the title change is declared through fields only, so cut the clause.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "\"length bound\" clause cut from the record summary."
+  },
+  {
+   "code": "F11",
+   "summary": "Relative weekdays instead of absolute dates; the article is dated 2026-12-11 (a Friday), so write 2026-12-10 for the listing and 2026-12-09 for the attack date ransomware.live gives.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "weekdays anchored to the article's own date 2026-12-11 (the gate refuses a derived date)."
+  },
+  {
+   "code": "F11",
+   "summary": "Microsoft's system component also does 'Host reconnaissance: Collects and serializes information about the compromised system' and 'Command execution: Launches processes'; T1082 (and a process-execution id) are described but unmapped.",
+   "entry": "2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith",
+   "remediation_applied": "T1082 added to techniques (the body already describes the host reconnaissance)."
+  }
+ ],
+ "subagent_tokens": 732106,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 4,
+  "bridge_fetches": 73
+ }
+}

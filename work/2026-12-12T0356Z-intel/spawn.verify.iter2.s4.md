@@ -1,0 +1,52 @@
+# Brief verify.iter2.s4: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-12T0356Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-12T0356Z-intel/scope.iter2.s4.yaml. Write verification.iter2.s4.claims.yaml, verification.iter2.s4.findings.yaml and verification.iter2.s4.notes.yaml under work/2026-12-12T0356Z-intel/ and close with `python3 tools/verify_close.py 2026-12-12T0356Z-intel iter2.s4` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race.md
+  - entries/2026-12-12/czech-interior-ministry-shuts-down-its-network-after.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-12T0356Z-intel --diff --out work/2026-12-12T0356Z-intel/verify.iter2.s4.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap.md (update, fields title, summary, regions, sectors, entities, sources, sourcing_note)
+  - entries/2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer.md (update, fields summary, immediate_action, actions, body)
+- Run record: runs/2026-12-12/2026-12-12T0356Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-12T0356Z-intel --pre-verify at 2026-12-12T05:02:08Z):
+  - PASS quote-literal: 8 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 15 CVE mention(s) found on the page their clause cites
+  - PASS citation-cve: 1 CVE mention(s) not machine-checkable (no direct transport read the cited page, or it is an image-only PDF), left to the verifier
+  - PASS citation-tokens: 78 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 60 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 23 source date(s) match the publication date their page marks; 14 page(s) mark none; 4 not in the cache
+  - summary: 70 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-12T0356Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-12T0356Z-intel/verification.iter1*.findings.yaml and work/2026-12-12T0356Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 4. F4 2026-12-12/czech-interior-ministry-shuts-down-its-network-after: The frontmatter asserts Exploit Public-Facing Application, while the body says the sources give no vector and no attacker behaviour, and the sourcing_note says the flaw link rests on one unnamed Deník N source that the ministry has not con… | applied: Exposure and Detection now state that the only reported access path is Deník N's unconfirmed source claim, which is what T1190 rests on; rating stays notable.
+- 8. F13 2026-12-12/czech-interior-ministry-shuts-down-its-network-after: (low confidence) No cited page says the ministry's agenda systems are IIS-hosted; Deník N's expert only calls them 'interní systémy' and speculates an attacker moved from a web server into the internal network, and the same line says 'the… | applied: "IIS-hosted" dropped from Exposure.
+- 12. F8 2026-12-12/czech-interior-ministry-shuts-down-its-network-after: Cited pages carry impact facts the entry drops: BleepingComputer, 'Metnár believes the rapid disconnection from the public internet prevented data theft, although he noted that forensic analysis is ongoing' and 'the attackers did not direc… | applied: data-theft assessment, registry statement and restoration status added with BleepingComputer and Novinky cites; title and headline now date the offline state.
+- 28. F3 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap: Nau.ch says 'Laut Datenjournalist Simon Wolanin von der Nachrichtenagentur AWP (AWP Finanznachrichten) ist ransomware.live ...'; Wolanin is AWP's data journalist, not Keystone-SDA's (Keystone-SDA Regional is the article's author). Say 'AWP… | applied: now "AWP's data journalist Simon Wolanin", the "same journalist" tie removed.
+- 29. F3 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer: The page prints only '2026-12-09: Initial publication' and dates its Recovery section nowhere, so 'now carries' asserts an addition the page does not show, and the clause names no read day (the same 'now carries' is in the record summary).… | applied: "as read on 2026-12-12, carries a Recovery section, which the page does not date" in the section and the record summary.
+- 30. F4 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap: Nau.ch calls it 'die Primarschule Wilen TG' and names its 'Schulpräsidium'; nothing on the page says the school is communal or municipal. Drop 'communal' or cite a page that states the school's public-law status. | applied: "communal" dropped.
+- 31. F4 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap: Same unsupported descriptor 'communal' (page: 'Primarschule Wilen TG'); also the page only says ransomware.live registers the school under Booba Project, whose entries rest on the groups' leak-site claims, so 'lists on its leak site' shoul… | applied: summary reads "that ransomware.live attributes to Booba Project", "communal" dropped.
+- 32. F4 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap: Same unsupported 'communal' in the record summary; the Nau.ch page does not state it. | applied: record summary "communal" dropped.
+- 33. F3 2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race: (low confidence) Striga links only a crash reproducer (github striga-ai/CVE-2026-137827) and describes the chain in the article; NCSC-CH, cited in the next sentence, says 'for CVE-2026-137827 demonstrated by the finder; that exploit is not… | applied: Striga "describes" the chain, NCSC-CH's "that exploit is not public" carried in summary and body.
+- 34. F3 2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race: (low confidence) The primary (Apache's vulnerabilities_24 page) dates the 2.4.72 release and CVE-2026-137827 row 2026-12-09; 2026-12-10 is Striga's later write-up (datePublished 2026-12-10). event_date follows the primary's date unless the… | applied: event_date set to 2026-12-09, the release date on Apache's page.
+- 35. F3 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer: (low confidence) FG-IR-26-290 says 'restoring a backup taken before the IoC detection' (the section words it right: 'before the indicators were detected'; the Defender takeaway says 'before the indicators restored'), not before the first i… | applied: "before the indicators were detected" and "every managed device" in the action and takeaway.
+- 37. F8 2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race: NCSC-CH (cited in the entry) lists the temporary measures: 'Disabling HTTP/2 (`Protocols http/1.1`) closes the path to both flaws ...; avoiding host name lookups ... covers CVE-2026-137827 only', and 'Apache lists no workaround'. The takea… | applied: the host-name measure covers CVE-2026-137827 only, disabling HTTP/2 covers both, per NCSC-CH.
+- 38. F8 2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race: Apache's page says of CVE-2026-137827 'All releases of mod_http2 from GitHub are affected by this issue', and NCSC-CH lists 'Standalone mod_http2 (mod_h2)' as affected with 'No fixed release of the standalone mod_http2 is named'. Operators… | applied: standalone mod_h2 added to Exposure, takeaway and affected_products.
+- 39. F9 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap: (low confidence) The Record (cited in the entry) says 'The group emerged at the end of July', Proven Data says it began posting 'in late June 2026'; the sourcing_note still says they 'differ on when it first posted victims' but this update… | applied: the section now says the end-of-June date agrees with Proven Data and not with The Record.
+- 40. F11 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer: The reader-facing record summary narrates which of the entry's own fields changed (record-keeping, 10h); keep only what the advisory now says, and see the F3 on 'now carries'. | applied: record summary rewritten without narrating the entry's fields.
+- 41. F11 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap: 'length bound' is pipeline vocabulary and an editorial trim narrated in a reader-facing record; the title change is declared through fields only, so cut the clause. | applied: "length bound" clause cut from the record summary.
+- 42. F11 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap: Relative weekdays instead of absolute dates; the article is dated 2026-12-11 (a Friday), so write 2026-12-10 for the listing and 2026-12-09 for the attack date ransomware.live gives. | applied: weekdays anchored to the article's own date 2026-12-11 (the gate refuses a derived date).
+
+## Notes from the main agent
+
+- NCSC-CH hub posts (13354, 13359, 13353, 13320) cache no body under their human URL: read them with `python3 tools/fetch_source.py --run <run-id> ncsc-csh post <id>`.
+- The NetScaler entry now carries the Console bulletin CTX697402 (read fresh this fire: Critical, initial publication 2026-12-10, CVE-2026-141122 and CVE-2026-141123, NetScaler Console 14.1-74.36). Check the new cves[] rows, the added sources[] row, the summary, action and Exposure clauses against that page and CTX697390.
+- Finding 22 (Magnolia source date) and 27 (Magnolia priority) were declined with a rebuttal, see Deltas.
+- The Booba entry's weekday phrasing ("the Thursday morning before this 2026-12-11 article") is deliberate: the gate refuses a date it derives from a weekday.

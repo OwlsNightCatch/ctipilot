@@ -1,0 +1,77 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: unregistered
+    url_tried: https://www.bedag.ch/de/aktuelles/meldungen/2026/cybervorfall-bei-der-bedag.php
+    fetch_method: bridge:extract
+    status_code: null
+    error_class: transport-reset
+    attempted_methods: [bridge:extract, jina, webfetch]
+    mitigation_applied: the Bedag entry rests on Inside IT, watson.ch (Keystone-SDA) and blue News (Keystone-SDA) relays of the communique; WebFetch answered HTTP 503
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.derbund.ch/bedag-bern-ai-unterstuetzter-cyberangriff-auf-kantonssysteme-551964858384
+    fetch_method: bridge:extract
+    status_code: 302
+    error_class: redirect-no-body
+    attempted_methods: [bridge:extract]
+    mitigation_applied: the Bedag entry does not cite the Der Bund article; watson.ch relays the Keystone-SDA report
+    covered_anyway: false
+  - id: databreaches-net
+    url_tried: https://databreaches.net/
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, jina]
+    mitigation_applied: the immigration-systems story was read from the researcher's own post (eaton-works.com)
+    covered_anyway: false
+  - id: sans-isc
+    url_tried: https://isc.sans.edu/diary/33616
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, webfetch]
+    mitigation_applied: the feed teaser and the malware.news mirror carry the Infocon paragraph only; the Cmd-X technique detail stayed unread
+    covered_anyway: false
+  - id: horizon3-ai
+    url_tried: https://horizon3.ai/feed/
+    fetch_method: rss
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [rss, webfetch]
+    mitigation_applied: WebFetch of the attack-research listing returns teaser text with a site-wide re-saved date, so no post date could be read
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: one addition in the window (CVE-2026-140097 Vite), published as a new entry
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window --hours 26
+    outcome: the 9.0+ and exploited listing fed S1 (Magnolia CVE-2026-141170 EUVD-only exploitation claim, Vite, and the covered rows)
+  - id: ncsc-csh
+    method: tools/fetch_source.py ncsc-csh post
+    outcome: hub posts 13354 (NetScaler), 13358 and 13359 (Apache httpd), 13353 and 13320 (the two IIS advisories), 13336 (PaperCut) read through the structured recipe
+  - id: news-search
+    method: tools/fetch_source.py news-search (country-scoped, one OR-joined query per language)
+    outcome: S4 and S2 found the Czech Interior Ministry, Bedag, Primarschule Wilen and God Mode at the Border stories, with news-resolve for article URLs
+  - id: sitemap
+    method: tools/fetch_source.py sitemap (bauernzeitung.ch news sitemap, ncsc-ch-focus, ncsc-ch-incidents)
+    outcome: the Fenaco statement item and the two new NCSC-CH pages of 2026-12-11 (E-CSC founding, Army legal basis) were listed and read
+  - id: msrc
+    method: tools/fetch_source.py msrc and revision_watch.py
+    outcome: MSRC revision 2 of CVE-2026-105519 (2026-12-11) fed the IIS entry update record
+sources_changed:
+  - id: striga-research
+    change: "candidate added (reliability B, bridge extract): primary for the Apache httpd h2oodwink write-up with the full exploit chain"
+  - id: eaton-works
+    change: "candidate added (reliability B, bridge): primary for the God Mode at the Border immigration-systems disclosure, the post path is found with url --grep"
+  - id: latele-ch
+    change: "candidate added (reliability C, bridge extract): carries the canton of Neuchatel's own statements on the 2026-12-09 shutdown"
+  - id: citizen-lab
+    change: "fetch_method rss, health_cmd removed, content_scope general-news: /research/ now lists one report and read as irrelevant, the feed has dated items"
+  - id: kela-cyber
+    change: "health_cmd sitemap (HTTP 404) replaced by the extract of the dated blog listing"
+  - id: ico-uk
+    change: "note only: the publisher's site answered a maintenance page on every URL, the recipe is unchanged"
+  - id: lab52
+    change: "note only: readable again through the reader, newest post 2026-10-05, kept active pending the next audit"
