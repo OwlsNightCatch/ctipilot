@@ -1,0 +1,264 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0e189e95-4ad6-5014-8148-124c5ba0b210",
+    "value": "Talos: UAT-11473 implants KeyDrift in Cisco SD-WAN controllers through CVE-2026-20127 to collect data-plane keys\n\nCisco Talos reports that a cluster it calls UAT-11473 exploited CVE-2026-20127, the peering authentication bypass in Cisco Catalyst SD-WAN Controller, Manager and Validator (CVSS 10.0, fixed releases since February 2026, no workaround), and then ran the KeyDrift implant inside the controller's control-plane process to collect session metadata and what Talos assesses to be data-plane IPsec keys. Cisco's advisory, revised on 2026-10-28 to link Talos's post, says it is aware of limited exploitation, and Talos assesses with high confidence that the operating infrastructure overlaps considerably with Volt Typhoon's Silent Train network."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "aa9e62f1-46c9-5cc8-b0fb-911d4790ba34",
+    "value": "Every Catalyst SD-WAN Controller, Manager and Validator regardless of configuration, on-premises or in Cisco's hosted clouds, on a release below the first fixed one in the advisory's table; Cisco says controllers with ports exposed to the internet are at risk ([Cisco PSIRT, 2026-10-28](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "91eae8a6-eb0b-5848-bb42-4bafab55791e",
+    "value": "On the controller's authentication log, Cisco says to audit /var/log/auth.log for accepted public-key logins of the vmanage-admin account from addresses that are not among the configured System IPs, and to validate control-connection peering events, those of peer type vmanage first, against maintenance windows and asset inventory ([Cisco PSIRT, 2026-10-28](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk)). On the host, Talos names modified runit run scripts that remount the overlay root executable and start a background script, an aaamgr service that runs a compiled, packed ELF, extra libraries mapped into vdaemon with ptrace activity against it and encrypted staging files under /var/tmp ([Cisco Talos, 2026-10-28](https://blog.talosintelligence.com/uat-11473-keydrift/)). Cisco asks for admin-tech files and a TAC case when compromise is suspected ([Cisco PSIRT, 2026-10-28](https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7d58d6eb-bb9c-5e1f-876d-c31ce2eb83ee",
+    "value": "An aaamgr service that runs as a compiled ELF is the discriminator, because the legitimate component is a Python package and does not normally appear that way ([Cisco Talos, 2026-10-28](https://blog.talosintelligence.com/uat-11473-keydrift/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e42557b6-d3e0-5e2d-8d2d-26cbc1b8ae99",
+    "value": "Upgrade to the fixed releases and restrict the control components' management ports, then treat any controller that was internet-reachable on a vulnerable release as a compromise-assessment target, because Lumen dates exploitation of the flaw to late 2025, before Cisco's February disclosure, and the implant runs in the process that handles the fabric's control sessions."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c1b9423c-bb72-5935-aed6-d90aaee1a8c6",
+    "value": "CVE-2026-20127"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "01052743-45cf-50fc-829a-c4e6049b88cc",
+    "value": "https://ctipilot.ch/entries/2026-10-29/keydrift-uat-11473-cisco-sd-wan-controllers-cve-2026-20127/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "47de1fdf-b594-5ed7-b875-64c02bda36df",
+    "value": "https://blog.talosintelligence.com/uat-11473-keydrift/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco PSIRT (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2be3b139-4a8d-5b3e-ab03-94e8beaeb64c",
+    "value": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Lumen Black Lotus Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1d187e04-367b-5ba4-aec4-063310b1b532",
+    "value": "https://www.lumen.com/blog/en-us/silent-train-volt-typhoon-operational-framework"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793332548",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bbef55c1-8239-5caf-9126-f95bde1c48b9",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Software Packing - T1027.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerade Task or Service - T1036.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Boot or Logon Initialization Scripts - T1037\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Sniffing - T1040\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ptrace System Calls - T1055.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Timestomp - T1070.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Checks - T1497.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Create or Modify System Process - T1543\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Symmetric Cryptography - T1573.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dynamic Linker Hijacking - T1574.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UAT-11473\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Volt Typhoon\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"KeyDrift\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "KeyDrift: Talos reports UAT-11473 exploiting CVE-2026-20127 in Cisco Catalyst SD-WAN controllers to run an implant inside the control-plane daemon that collects data-plane keys, with infrastructure overlapping Volt Typhoon's Silent Train network",
+  "protected": false,
+  "publish_timestamp": "1793332548",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1793332548",
+  "uuid": "a643e8c6-ccb1-5b0a-a87c-a6fb0d35d92e"
+ }
+}

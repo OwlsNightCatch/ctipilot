@@ -1,0 +1,194 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9e85b652-9f31-58f1-ae64-7d10279ff9ad",
+    "value": "MONAI Label CVE-2026-133968 exploited since September: upgrade to 0.8.6; authentication is off by default\n\nThe MONAI Label 0.8.6 security release of 2026-11-22 fixes CVE-2026-133968, a path traversal in the PUT /datastore/image and PUT /datastore/label endpoints of the medical-imaging annotation server that writes files anywhere the server process can write, reachable without credentials in the default configuration; the CVE record says it was exploited from September 2026. Amazon Threat Intelligence reports that a Chinese-nexus operator's Cairn AI agents found it as a zero-day, went from API mapping to arbitrary file write in about 11 minutes and later to a root shell on a university server."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7a9225be-e868-5652-b4d0-29b5e340fe68",
+    "value": "Any MONAI Label server through 0.8.5 that untrusted clients can reach; authentication is off by default (`MONAI_LABEL_AUTH_ENABLE=False`), so any client that can connect can write files, and with authentication on the ANNOTATOR role is enough ([Project MONAI, 2026-11-22](https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.6); [Project MONAI, 2026-11-18](https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "83f2f9f2-0191-5a04-8275-85216b88cf98",
+    "value": "Web or reverse-proxy access logs for PUT requests to the two datastore endpoints whose `image` parameter carries parent-directory sequences or a leading dot, which the fix neutralises or rejects, and for tar uploads to `PUT /session/` with `uncompress=true` ([Project MONAI, 2026-11-22](https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.6); [Project MONAI, 2026-11-18](https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94)); unexpected creation or change of `sitecustomize.py`, `authorized_keys` or cron entries by the service account; and a Python interpreter started by the service after a training-endpoint call that then opens an outbound connection ([Project MONAI, 2026-11-18](https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94); [Amazon Threat Intelligence, 2026-11-20](https://aws.amazon.com/blogs/security/chinese-nexus-actors-cairn-ai-agents-found-a-zero-day-on-their-own/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a4b5cb12-6da8-5523-82a3-3446b72eb43c",
+    "value": "Upgrade to 0.8.6, which the project calls a security release for every deployment, and whatever the version keep the server off untrusted networks, turn authentication on with roles only for trusted users and run it as an unprivileged account that can write only to the datastore; on a 0.8.5 or older server that was reachable from an untrusted network, the project asks for a review for unexpected file changes before it returns to service ([Project MONAI, 2026-11-22](https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.6)). Amazon's own advice is to favour high-confidence detections that trigger automated response, because the agents ran for hours without a break ([Amazon Threat Intelligence, 2026-11-20](https://aws.amazon.com/blogs/security/chinese-nexus-actors-cairn-ai-agents-found-a-zero-day-on-their-own/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0a98bd5a-89b8-512d-9b2a-19a81eda5191",
+    "value": "CVE-2026-133968"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a0138d3a-6573-58e2-9f4a-bd6aed3804eb",
+    "value": "https://ctipilot.ch/entries/2026-11-22/monai-label-path-traversal-zero-day-found-by-cairn-ai-agents/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Project MONAI (MONAI Label 0.8.6 release notes) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "73cf1dea-b615-5d8a-9e85-2d7b28aa0b3d",
+    "value": "https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.6"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Project MONAI (GitHub Security Advisory GHSA-qc22-rmgc-vg94) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "630c8226-723d-534b-afeb-e8397c55c79d",
+    "value": "https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Amazon Threat Intelligence (AWS Security Blog) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5ff890e7-788f-5523-bd55-dc6a5033f69d",
+    "value": "https://aws.amazon.com/blogs/security/chinese-nexus-actors-cairn-ai-agents-found-a-zero-day-on-their-own/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Spraying - T1110.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python Startup Hooks - T1546.018\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Vulnerability Scanning - T1595.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"Cairn\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-22",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-133968, MONAI Label through 0.8.5: an unauthenticated path traversal in the datastore upload endpoints gives arbitrary file write and code execution, exploited since September 2026 (Amazon says Cairn AI agents found it as a zero-day against East Asian university servers); fixed in 0.8.6, authentication is off by default (CVSS 3.1 9.8)",
+  "protected": false,
+  "publish_timestamp": "1795358600",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795358600",
+  "uuid": "977a08f6-e2b7-5a61-a77a-3384d3490766"
+ }
+}

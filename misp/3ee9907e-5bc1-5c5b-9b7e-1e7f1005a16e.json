@@ -1,0 +1,237 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3cfe5def-5143-53d5-8ec0-17aca864ac5b",
+    "value": "Two JFrog Artifactory bugs patched weeks ago are confirmed chained into full admin takeover\n\nWiz Research documents in-the-wild exploitation, running 15 August–8 September 2026, of two distinct JFrog Artifactory flaws, CVE-2026-42018 (an unauthenticated caller can obtain an internal anonymous-user token) and CVE-2026-42016 (that token's scope is not validated when exchanged for a new one), chained into an unauthenticated-to-admin escalation in two HTTP requests, in some cases reaching a created administrator account in under five minutes. Both CVEs were disclosed and patched by JFrog in July and August, weeks before this exploitation was reported; six weeks after disclosure, 59% of organizations running Artifactory remained vulnerable to CVE-2026-42016, and CVE-2026-42018 fell only from 69% to 62% over four weeks."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b815c559-2293-586c-9bb4-74c3c2de56a6",
+    "value": "Upgrading does not evict an attacker. The admin users and plugins survive restarts, and a stolen Access signing key lets an attacker forge valid tokens for any user and scope after patching, so an instance with malicious plugins needs its token signing certificate reset, not only an upgrade ([Wiz Research, 2026-09-10](https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201)). In a 2026-09-17 addition, Wiz describes one plugin that injects a servlet filter living only in memory until the JVM restarts, and another that truncates the request logs the endpoint-based detections depend on ([Wiz Research, 2026-09-10](https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a6dfca3f-134e-54fe-a074-eba8610a5f4b",
+    "value": "The highest-confidence signal is behavioral rather than a single request: a 401 on the bare token path (`/access/api/v1/aws/token` without the trailing slash) followed by a 200 on a variant of it, such as the trailing-slash form, from the same client in a short window. That is an operator confirming the vulnerable variant before relying on it, and a normal client does not produce it ([Wiz Research, 2026-09-10](https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201)). Correlate any resulting anonymous-identity token activity against later user-creation, plugin-execution or credential-enumeration calls."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1495836b-a031-537a-ab8f-7d27b89429c4",
+    "value": "Close both CVEs, since neither grants administrative control on its own but the pair does ([Wiz Research, 2026-09-10](https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201)), and a \"high\" rather than \"critical\" label on either flaw is no reason to deprioritize a bug that, chained, hands over administrative control of artifact-repository and CI/CD supply-chain infrastructure."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7ec4c1d7-9b35-5eec-bca8-3a86d1f750f4",
+    "value": "CVE-2026-42016"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "617bd8c4-2248-5576-857a-da326b05e64f",
+    "value": "CVE-2026-42018"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aa57037e-1bcf-53fb-a8ae-6a240d8aca48",
+    "value": "https://ctipilot.ch/entries/2026-09-12/jfrog-artifactory-cve-2026-42016-42018-token-chain-takeover/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "JFrog (vendor security advisories) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "25bcb8e5-1821-5819-83ff-28e5bfe55049",
+    "value": "https://docs.jfrog.com/releases/docs/jfrog-security-advisories#cve-2026-42016---incorrect-user-token-authorization-validation-allows-privilege-escalation"
+   },
+   {
+    "category": "External analysis",
+    "comment": "JFrog (vendor security advisories) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "30f62a17-072d-5fa4-a17b-10857bbc928d",
+    "value": "https://docs.jfrog.com/releases/docs/jfrog-security-advisories#cve-2026-42018---anonymous-user-token-generation-exposure"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz Research (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "736bf98a-7709-5050-8af0-f4ae46f6219c",
+    "value": "https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI / CERT-Bund (WID-SEC-2026-2808) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f08faee5-98e7-5c59-92ea-319a989f1fd1",
+    "value": "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-2808"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (catalogue version 2026.09.11) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2f76d73d-28d5-59f6-9c4a-187f85b1696c",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c78884e2-965b-5308-9344-2ad2e6e03f32",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-49566"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "979fb573-b12c-58f3-a4a2-8122f8b38ce7",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-57388"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Server Software Component - T1505\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"critical\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-12",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-42016 + CVE-2026-42018, JFrog Artifactory: chaining two previously-patched token flaws turns an unauthenticated request into full administrative control in two API calls, confirmed exploited since mid-August",
+  "protected": false,
+  "publish_timestamp": "1792570689",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792570689",
+  "uuid": "3ee9907e-5bc1-5c5b-9b7e-1e7f1005a16e"
+ }
+}

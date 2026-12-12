@@ -1,0 +1,231 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ae4b4359-9dad-5633-8d56-d55c7141daed",
+    "value": "PraisonAI: three critical CVEs, unsandboxed LLM code execution leaks all env secrets, plus tool-call RCE and DDL injection\n\nThree CVEs disclosed in PraisonAI, an open-source multi-agent LLM orchestration framework (pip packages praisonaiagents / praisonai): CVE-2026-61447 (CVSS 10.0) runs LLM-generated Python in a subprocess with the full parent environment and a dead sandbox flag, and CVE-2026-61445 (9.4) lets AICoder tool calls write arbitrary files and run shell commands, both reachable by influencing the model's output through prompt injection. CVE-2026-60090 (9.3) is a separate SQL/CQL injection: a caller-controlled vector-store dimension parameter is interpolated into knowledge-store DDL, with no LLM nexus. The advisories ship proof-of-concept code, and all three are fixed in praisonaiagents ≥ 1.6.78 / praisonai ≥ 4.6.78."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9598c299-1d2d-55a3-ada5-754dad2145c8",
+    "value": "A `CodeAgent` legitimately spawns `python` subprocesses to do real data work, so parent-child lineage alone is not the signal; the discriminator the advisory's own mechanics dictate is the child's *behaviour*: imports or egress not required by the declared task (a `socket`/`urllib` call, a shell spawn) or a read of credential env vars; for AICoder, legitimate writes stay inside the project workspace, so a write to `/etc` or an SSH path is the separating signal. Do not rely on `CodeConfig(sandbox=True)` even after patching, verify the fixed version actually enforces isolation, and independently constrain agent code execution with OS-level sandboxing and a scoped (not inherited) environment."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "be923085-73c7-5943-a185-b6b7d817efc8",
+    "value": "Patch to the fixed release line, and where a vulnerable `CodeAgent` ran with real secrets in its environment, treat those credentials as exposed and rotate them, the `os.environ.copy()` path handed the full environment to any code the model could be induced to emit."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "befefe2e-c339-513b-9ae0-36173ff13afc",
+    "value": "CVE-2026-61447"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "268128c7-ea63-50df-9d82-7b6bbe7b12ec",
+    "value": "CVE-2026-61445"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "55a8dd8e-d39e-5941-ac15-12ad2be439b3",
+    "value": "CVE-2026-60090"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "68756d58-82cc-5509-a11d-eed42cdb5dd4",
+    "value": "https://ctipilot.ch/entries/2026-07-11/praisonai-agentic-framework-three-cves-code-exec-rce-ddli/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PraisonAI / MervinPraison (GitHub Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "80675f90-227f-5c77-82c7-14c0ab8db993",
+    "value": "https://github.com/MervinPraison/PraisonAI/security/advisories/GHSA-2xv2-w8cq-5gxw"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PraisonAI / MervinPraison (GitHub Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "28ac0b53-d83a-584a-9c8c-da11dbfff1d6",
+    "value": "https://github.com/MervinPraison/PraisonAI/security/advisories/GHSA-9mp3-24cc-77mg"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PraisonAI / MervinPraison (GitHub Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8690e451-85ff-5cf9-8488-f0d6b1d75db5",
+    "value": "https://github.com/MervinPraison/PraisonAI/security/advisories/GHSA-wf65-4jjx-q444"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TheHackerWire (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "828b070b-bd72-5fff-b5de-1401a47d3887",
+    "value": "https://www.thehackerwire.com/praisonai-rce-cve-2026-61447/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2026-43182) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "030b3c98-4283-5b12-ba1f-5a9559bba852",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-43182"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2026-43181) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "07368869-81fd-5b3c-b625-7b7a70a8ee48",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-43181"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2026-43175) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725004",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dd31c8c6-2c09-53c1-a748-b39b3f58a243",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-43175"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-11",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "PraisonAI agent framework: three CVEs, unsandboxed LLM code execution, tool-call RCE, and vector-store DDL injection",
+  "protected": false,
+  "publish_timestamp": "1790725004",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1790725004",
+  "uuid": "5d432892-12d1-5416-bdab-40aa1cb30b56"
+ }
+}

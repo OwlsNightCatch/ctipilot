@@ -1,0 +1,349 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "30cff0e5-9dab-5c3e-b43e-9021b80243b6",
+    "value": "A Pwn Request, cache poisoning and runner-memory OIDC theft let attackers publish 84 malicious TanStack npm versions\n\nOn 2026-05-11 between 19:20 and 19:26 UTC an attacker published 84 malicious versions of 42 @tanstack/* npm packages through TanStack's own release workflow by chaining a pull_request_target Pwn Request, GitHub Actions cache poisoning and extraction of the workflow's OIDC token from runner memory; no npm token was stolen (TanStack). The install-time payload steals cloud, GitHub, npm and SSH credentials, spreads to its victims' other packages and plants a service that wipes the home directory when the stolen token is revoked (StepSecurity, NCSC-CH). The compromise is CVE-2026-45321 (CVSS 9.6), in CISA's KEV catalog since 2026-05-27."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d998169f-1c24-5075-94e6-1b6a211bcb91",
+    "value": "Any developer machine or CI runner that ran `npm install`, `pnpm install` or `yarn install` against an affected version on 2026-05-11 ([TanStack advisory, 2026-05-11](https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx)). For maintainers, the same chain is open wherever a `pull_request_target` workflow checks out and builds fork code in a cache scope that a release job with `id-token: write` later restores ([TanStack, 2026-05-11](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "59c95138-afbd-522b-9197-04310be3425d",
+    "value": "In package manifests and tarballs, an optional dependency on a `github:` URL pinned to a commit and a large JavaScript file at the package root that the `files` list does not declare; in runner process telemetry, the Bun runtime installed during `npm install` and `python3` processes reading `/proc/*/mem`; in registry and repository history, two versions of one package published minutes apart and unexpected commits on Dependabot-style branches ([StepSecurity, 2026-05-11](https://www.stepsecurity.io/blog/mini-shai-hulud-is-back-a-self-spreading-supply-chain-attack-hits-the-npm-ecosystem)). TanStack names publishes that do not come from the workflow's defined publish step as the signal to watch for ([TanStack, 2026-05-11](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem)). On hosts, added Claude Code hooks, VS Code folder-open tasks and a token-monitoring LaunchAgent or systemd user service ([NCSC-CH, 2026-05-12](https://security-hub.ncsc.admin.ch/#/posts/12558))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8da4d869-1c88-5f44-a96b-50a5bce21fc1",
+    "value": "On any host that installed an affected version, isolate and image the machine before revoking any token, because revocation triggers the wipe ([StepSecurity, 2026-05-11](https://www.stepsecurity.io/blog/mini-shai-hulud-is-back-a-self-spreading-supply-chain-attack-hits-the-npm-ecosystem)), then rotate the AWS, GCP, Kubernetes, Vault, GitHub, npm and SSH credentials reachable from it ([TanStack, 2026-05-11](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem)). For repositories, never check out or build an untrusted pull request under `pull_request_target` ([GitHub Security Lab, 2021-08-03](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/)); where a fork-reachable job needs a cache, use the separate restore action, which has no save step ([actions/cache README](https://github.com/actions/cache)); and treat `npm audit signatures` as proof of which pipeline built a package, not that it was clean ([npm Docs](https://docs.npmjs.com/generating-provenance-statements); [StepSecurity, 2026-05-11](https://www.stepsecurity.io/blog/mini-shai-hulud-is-back-a-self-spreading-supply-chain-attack-hits-the-npm-ecosystem))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0226287a-17ec-5a43-9cd4-ac9ec3126ed9",
+    "value": "CVE-2026-45321"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "021a5ec9-bc6e-57f0-b6bf-d19e94e5cc66",
+    "value": "https://ctipilot.ch/entries/2026-05-13/mini-shai-hulud-s-github-actions-pwn-request-oidc-token-thef/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "StepSecurity (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "55ff7441-dc35-55f6-b4c6-48efc50faf02",
+    "value": "https://www.stepsecurity.io/blog/mini-shai-hulud-is-back-a-self-spreading-supply-chain-attack-hits-the-npm-ecosystem"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TanStack (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "07435928-443b-5bc9-abad-9e1be5773318",
+    "value": "https://tanstack.com/blog/npm-supply-chain-compromise-postmortem"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TanStack (GitHub Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "37e9efe4-18e4-588c-bf16-19dc3f89e46e",
+    "value": "https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b1a28049-9125-5efe-84d3-f1844ebf9c94",
+    "value": "https://www.wiz.io/blog/mini-shai-hulud-strikes-again-tanstack-more-npm-packages-compromised"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-CH Security Hub (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3436f392-d4d8-5669-8fe1-1a60a5d5a35f",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/12558"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Register (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1a364392-5f0b-5a27-bc09-6796d01dd8dc",
+    "value": "https://www.theregister.com/2026/04/30/supply_chain_attacks_sap_npm_packages/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e81e90a6-f41a-5ce8-9c3d-11a8983fe2c5",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitHub Security Lab (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "28256338-0036-5e70-9867-8881bde69344",
+    "value": "https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitHub (actions/cache README) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a5865e61-78f2-583e-b22e-6b79e6e75359",
+    "value": "https://github.com/actions/cache"
+   },
+   {
+    "category": "External analysis",
+    "comment": "npm Docs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598889",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ee4be9aa-64c8-559d-af3f-8253e21a3838",
+    "value": "https://docs.npmjs.com/generating-provenance-statements"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proc Filesystem - T1003.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerading - T1036\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Dependencies and Development Tools - T1195.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Destruction - T1485\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Application Access Token - T1528\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Systemd Service - T1543.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Event Triggered Execution - T1546\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Web Service - T1567\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration to Code Repository - T1567.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"TeamPCP\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Mini Shai-Hulud\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Mini Shai-Hulud hits TanStack: a pull_request_target Pwn Request, Actions cache poisoning and OIDC token theft from runner memory published 84 malicious @tanstack versions with valid provenance",
+  "protected": false,
+  "publish_timestamp": "1792598889",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792598889",
+  "uuid": "4ae87167-77fa-5072-b4ea-1b8bf3a6bb3f"
+ }
+}

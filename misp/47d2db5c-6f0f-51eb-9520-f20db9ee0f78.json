@@ -1,0 +1,316 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1958a0e0-1fd3-5369-b6ef-60da68129b90",
+    "value": "CISA lists the OpenSSH musl password bypass as exploited; update to 10.6p2 or turn passwords off\n\nOpenSSH Portable 10.6p2 of 2026-11-05 works around CVE-2026-123158, a password-authentication bypass on Linux systems that use musl libc and run sshd without PAM, Alpine's default OpenSSH server and OpenWrt among them: a password of 257 to 1,024 bytes logs in to an account whose password field is *. NCSC Switzerland published an advisory the same day and has rated the flaw actively exploited since 2026-11-10; Alpine shipped fixed packages for every branch back to 3.16. CISA added the flaw to its Known Exploited Vulnerabilities catalog on 2026-11-09, and GreyNoise records hands-on logins on its gridpoints from 2026-11-07 that ended in a dropped Python implant; SANS ISC's sensors record attempts from 2026-11-05 and Previdian's from 2026-11-06, QNAP says its NAS systems are not affected, and no source reports a compromised production host."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "359bfa36-4b05-5290-949c-5b2c8e119853",
+    "value": "Sshd on a musl-based Linux system built without PAM, such as Alpine, OpenWrt and the other musl distributions NCSC Switzerland lists, with password logins enabled ([NCSC Switzerland, 2026-11-05](https://security-hub.ncsc.admin.ch/#/posts/13155)) and, per OX Security, an account whose /etc/shadow password field is `*` ([OX Security, 2026-11-05](https://www.ox.security/blog/openssh-authentication-bypass-cve-2026-123158/)). Containers that do not run an OpenSSH server are not affected ([Alpine Linux, 2026-11-05](https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "893ca07e-8df2-5e78-a566-446b0d83faf1",
+    "value": "Alpine advises looking in /var/log/messages for sshd lines reading `Accepted password for` an account that has no password (alpine, root or any key-only user) and treating the machine as compromised if a login cannot be ruled out ([Alpine Linux, 2026-11-05](https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/)). GreyNoise's gridpoint sessions show what follows a successful login: sshd-session spawning `sh -c` that runs id, uname and reads /etc/os-release, requests to the AWS, Azure and Alibaba Cloud metadata services, attempts to read root's SSH keys and /etc/shadow through `doas`, a new key written into the default alpine user's authorized_keys ([GreyNoise, 2026-11-10](https://sshole.events.greynoise.io/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "80be7c31-a550-521e-8b7e-32a8af96c9f9",
+    "value": "An accepted password login is normal for an account with a real hash; the same event for an account whose password field is `*` has no benign explanation, because such an account cannot match any password."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c1ccff1d-c5b2-57c7-b436-c4560e79b7bf",
+    "value": "Install OpenSSH 10.6p2 or the distribution's fixed package on every musl-based host that runs sshd and restart sshd, because updating the package alone does not replace the SSH server that is already running, and rebuild container and cloud images from a fixed base ([OX Security, 2026-11-05](https://www.ox.security/blog/openssh-authentication-bypass-cve-2026-123158/)); until then set `PasswordAuthentication no` and restart sshd, as NCSC Switzerland advises ([NCSC Switzerland, 2026-11-05](https://security-hub.ncsc.admin.ch/#/posts/13155)). Patching does not remove a key or service planted before it, so review the accepted password logins, the authorized_keys files of root and the default user and the init services on every musl host that allowed password logins before patching."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "26ecb1dd-3812-54a1-b9e0-f5992be5781a",
+    "value": "CVE-2026-123158"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2402e233-cc66-56df-bdd3-3c232e36f3ed",
+    "value": "https://ctipilot.ch/entries/2026-11-06/cve-2026-123158-openssh-musl-no-pam-password-bypass-sshole/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (Security Hub advisory 13155) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d6148a53-d2a4-5a40-b2e8-319f3398dc53",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13155"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenSSH project (Portable OpenSSH 10.6p2 release notes) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "882bce24-acec-5901-a6af-5218737c9c2d",
+    "value": "https://www.openssh.org/txt/release-10.6p2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OX Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "60cf5fe8-f2e6-56e7-8832-253c2c88cc03",
+    "value": "https://www.ox.security/blog/openssh-authentication-bypass-cve-2026-123158/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "QNAP (QSA-26-21) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f1ed6903-1b40-5082-b58a-507cfc749bd8",
+    "value": "https://www.qnap.com/en/security-advisory/qsa-26-21"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Previdian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9f0b6d50-55b0-510b-b259-b773ff0d57d8",
+    "value": "https://previdian.com/CVE-2026-123158"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "821e0655-5a05-520d-bd8b-9bba2f919042",
+    "value": "https://thehackernews.com/2026/11/hackers-exploited-openssh-sshole-flaw.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Alpine Linux (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6131e85a-60a7-5af9-b998-d48ea185d9ab",
+    "value": "https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SANS Internet Storm Center (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7e92e21b-fe3e-5722-ac5e-a6230d93a51c",
+    "value": "https://isc.sans.edu/diary/33498"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GreyNoise (SSHole event tracker) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bf4caa43-0926-5e96-adde-dd85158aa27c",
+    "value": "https://sshole.events.greynoise.io/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "37e80322-e199-5dbc-9fa1-52f77382aff0",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/09/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canadian Centre for Cyber Security (AV26-1130, Update 1) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a9e87211-e417-5aa3-8693-cebe60638b1a",
+    "value": "https://cyber.gc.ca/en/alerts-advisories/openbsd-security-advisory-av26-1130"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754461",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7a87ad95-cb6b-5afb-a9cd-2e8d93a5d52d",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-exploit-sshole-openssh-flaw-to-breach-linux-systems/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"/etc/passwd and /etc/shadow - T1003.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH - T1021.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH Authorized Keys - T1098.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-123158, OpenSSH Portable before 10.6p2 (*sshole): on Linux with musl libc and no PAM, a password of 257 to 1,024 bytes logs in to accounts whose password field is *; NCSC Switzerland issued an advisory (CVSS 3.1 8.1)",
+  "protected": false,
+  "publish_timestamp": "1794754461",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794754461",
+  "uuid": "47d2db5c-6f0f-51eb-9520-f20db9ee0f78"
+ }
+}

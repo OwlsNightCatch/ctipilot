@@ -1,0 +1,208 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "49fa877b-73ff-5fa2-83ec-42195c2fed7e",
+    "value": "Shibboleth SP: unauthenticated forged-session flaw in the default ECP endpoint; update OpenSAML-C or disable ECP\n\nThe Shibboleth Consortium's advisory of 2026-11-30 rates a flaw in the OpenSAML C++ library critical: an unauthenticated attacker can forge SAML sessions with any content through the Service Provider's ECP endpoint, which is enabled by default, and so defeat the access control in front of every protected resource. The fix is OpenSAML-C 3.3.2 (Service Provider 3.6.1 on Windows, the libsaml13 package on RPM systems), or disabling the ECP binding; the advisory (CVE-2026-145755 per its revision of 2026-12-08) does not say whether the flaw is exploited, and its revision publishes how to find attempts in web-server access logs."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7867cf23-a988-50a3-97f9-ba522fd486ed",
+    "value": "Every Shibboleth Service Provider running OpenSAML-C older than 3.3.2 whose ECP/PAOS binding is still enabled, which is the default; the vendor says most deployments do not use ECP and that anyone unsure almost certainly does not ([Shibboleth FAQ, 2026-11-30](https://shibboleth.atlassian.net/wiki/x/JgDHXgE)). After an update, the startup line of the shibd log shows OpenSAML-C 3.3.2 ([Shibboleth FAQ, 2026-11-30](https://shibboleth.atlassian.net/wiki/x/JgDHXgE)). SWITCH documents the Service Provider as the component that protects web services operated in the SWITCH AAI, so its members' services are in scope; no source reports a Swiss victim ([SWITCH, 2026-12-02](https://help.switch.ch/aai/guides/sp/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d81df958-45c2-57a1-adf8-3945e96541dc",
+    "value": "Web-server access logs, not the Service Provider's own logs: the vendor says attempts hit the ECP endpoint path (usually `/Shibboleth.sso/SAML2/ECP`), that legitimate access to it normally carries no query string, and that attacks carry a query string with `SAMLResponse`, `Signature` and `SigAlg` parameters, any of which is suspect and all three likely present in a successful exploit ([Shibboleth Consortium, 2026-11-30](https://shibboleth.net/community/advisories/secadv_20261130.txt)). The flaw predates the fix, so search the full retention period."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "48b315fb-e071-53f0-a833-677f2d22a728",
+    "value": "ECP requests are legitimate only where an organisation enabled ECP clients on purpose, which the vendor says most do not, and a legitimate one normally carries no query string; on a deployment without ECP clients, any request to the ECP endpoint is unexpected ([Shibboleth FAQ, 2026-11-30](https://shibboleth.atlassian.net/wiki/x/JgDHXgE); [Shibboleth Consortium, 2026-11-30](https://shibboleth.net/community/advisories/secadv_20261130.txt))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "209547ac-a18b-58e4-bc6e-0fba743c7691",
+    "value": "The vendor says the flaw MUST be patched or mitigated ([Shibboleth Consortium, 2026-11-30](https://shibboleth.net/community/advisories/secadv_20261130.txt)). Update OpenSAML-C to 3.3.2 now; where that waits, disable the ECP/PAOS and SOAP bindings in protocols.xml (or the explicit endpoint elements in older shibboleth2.xml files) and confirm that the ECP path returns the unconfigured-location error, and mitigate end-of-life Red Hat 6 and 7 hosts that have no updated package ([Shibboleth FAQ, 2026-11-30](https://shibboleth.atlassian.net/wiki/x/JgDHXgE))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7b8bd8eb-c075-55da-b976-5e03e792481f",
+    "value": "CVE-2026-145755"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aac55a3b-0504-5952-9182-4e6b0cf77aae",
+    "value": "https://ctipilot.ch/entries/2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Shibboleth Consortium (Service Provider Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f6df5826-acfc-555b-bec1-ae8e49ff6bfa",
+    "value": "https://shibboleth.net/community/advisories/secadv_20261130.txt"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Shibboleth Consortium (advisory FAQ and mitigations) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "52379745-7812-57d4-b979-bc5c73f8eda1",
+    "value": "https://shibboleth.atlassian.net/wiki/x/JgDHXgE"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Shibboleth Consortium (second advisory, ODBC storage plugin) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d3634517-49c5-51a7-b2af-d342c912996d",
+    "value": "https://shibboleth.net/community/advisories/secadv_20261130a.txt"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-FR (CERTFR-2026-AVI-1648) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "abe230bc-f795-5d4f-8313-543fbc16ae10",
+    "value": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1648/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2026-145859) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "34958e46-6858-5817-a52a-28ff2dfee5ef",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-145859"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SWITCH (AAI Shibboleth Service Provider guide, undated page, read 2026-12-02) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878409",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9dd4d49a-e178-519c-8899-70c62f867ad6",
+    "value": "https://help.switch.ch/aai/guides/sp/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SAML Tokens - T1606.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Shibboleth SP OpenSAML-C: critical forged-session flaw in the default ECP endpoint, fixed in OpenSAML-C 3.3.2 (Service Provider 3.6.1 on Windows)",
+  "protected": false,
+  "publish_timestamp": "1796878409",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1796878409",
+  "uuid": "741cafec-c625-5892-9071-8828b3bbd9c8"
+ }
+}

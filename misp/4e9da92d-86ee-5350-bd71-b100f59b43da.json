@@ -1,0 +1,177 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "722b2373-3b08-5ff9-b952-d1066a307677",
+    "value": "Elastic: CyberStrikeAI against AWS, six medium or low alerts joined only by source IP; alert on user-data bursts\n\nElastic Security Labs reports that between 2026-09-30 and 2026-10-16 one server running the open-source CyberStrikeAI platform used the credentials of eight AWS identities (five IAM users, three EC2 instance roles) across four accounts, reading secrets and EC2 user data and, in one case, issuing a Systems Manager command. Every step is a call a legitimate role makes daily, so six detection rules each fired at medium or low severity and only the shared source address showed they belonged to one intrusion; Elastic does not know how the credentials were obtained and names no victim."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "19ecb911-35b9-5cfc-bc33-727c955c8b75",
+    "value": "AWS accounts where IAM user keys or instance-role credentials can leave the account and the principals may read EC2 user data or Secrets Manager values or send Systems Manager commands; secrets in user data are readable by any such principal and Elastic says to treat them as exposed ([Elastic Security Labs, 2026-11-13](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f729c7f4-d095-52e3-9500-19b5757cf3b3",
+    "value": "In cloud control-plane audit logs, a burst of user-data requests from one role session; a first-time GetCallerIdentity from one external address across several users or accounts within a minute; GetSessionToken or GetSecretValue from an instance-role session whose source address is neither the instance nor your NAT; and a decrypting GetParameter followed within a minute by an SSM SendCommand from the same role ([Elastic Security Labs, 2026-11-13](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion)). Six rules fired at medium or low severity, and Elastic recommends correlating such alerts by source address over a flexible window, since the gaps between steps ran from 141 milliseconds to 14 days ([Elastic Security Labs, 2026-11-13](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "456bceed-9d02-5cd9-8ee2-926b2e51627c",
+    "value": "Each call is one a legitimate role makes every day, so the discriminators are the source address, the number of distinct identities, accounts or instances one address touches in minutes, and the decrypt-then-SendCommand pairing ([Elastic Security Labs, 2026-11-13](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d364de36-fec5-50f5-8e65-8588b1877723",
+    "value": "Correlate low and medium cloud alerts by source address, restrict `ec2:DescribeInstanceAttribute` for user data to the roles that need it, move secrets out of user data, and on a hit rotate instance-role credentials by replacing the instance profile or the instance, because stolen role credentials expire but can be reissued while the host stays compromised ([Elastic Security Labs, 2026-11-13](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion)). As of November none of the three servers served the CyberStrikeAI interface, so the indicator addresses are for retrospective hunting ([Elastic Security Labs, 2026-11-13](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "444086e1-b66f-552f-b107-a85180f117f6",
+    "value": "https://ctipilot.ch/entries/2026-11-14/cyberstrikeai-aws-cloudtrail-intrusion-one-source-ip/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Elastic Security Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5b0e5f1a-2d7c-5c4c-b329-ffda0bf38030",
+    "value": "https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Team Cymru (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794628500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "08fde3fe-d5ed-548f-9534-6076b992c8cf",
+    "value": "https://www.team-cymru.com/post/tracking-cyberstrikeai-usage"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Account - T1087.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Secrets Management Stores - T1555.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Administration Command - T1651\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"CyberStrikeAI\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-14",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CyberStrikeAI turned on AWS: Elastic reads one server's 16 days across eight identities in four accounts, 56 user-data reads in 141 milliseconds, and why six detections each rated medium or low and only the source address tied them together",
+  "protected": false,
+  "publish_timestamp": "1794628500",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794628500",
+  "uuid": "4e9da92d-86ee-5350-bd71-b100f59b43da"
+ }
+}

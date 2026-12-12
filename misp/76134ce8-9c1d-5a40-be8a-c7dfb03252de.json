@@ -1,0 +1,455 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9d6b0cd9-16c4-5a47-96c2-89d28860ebe8",
+    "value": "NemesIIS: one unauthenticated request runs code on IIS with ASP.NET on .NET Framework; exploited, on CISA KEV\n\nCVE-2026-142748 (NemesIIS, CVSS 9.8) lets an unauthenticated attacker run code on any IIS host that serves classic ASP.NET on .NET Framework, which includes Exchange OWA, SharePoint and RD Web Access; Microsoft fixed it on 2026-12-08 and exploitation was reported from 2026-12-09, and CISA's KEV catalogue lists the flaw with known ransomware campaign use. Patch and restart, then rotate machine keys and secrets on any host exposed since 2026-12-08 that cannot be shown clean, because the observed post-exploitation hunts for them."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b487b1bb-22d9-51f5-bb9a-4142ff0d775e",
+    "value": "Every IIS host serving classic ASP.NET on .NET Framework 3.5 or 4.6.2 to 4.8.1 is in scope: CERT-EU names Exchange Server and SharePoint Server ([CERT-EU, 2026-12-09](https://cert.europa.eu/publications/security-advisories/2026-024)), and Huntress relays reports naming Outlook on the web, RD Web Access and WSUS ([Huntress, 2026-12-09](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet)). Huntress and watchTowr report that exploitation is believed to need legacy path handling, on in a default web.config and for applications targeting a framework older than 4.6.2 ([Huntress, 2026-12-09](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet); [watchTowr, 2026-12-08](https://watchtowr.com/intelligence/nemesiis-microsoft-iis-remote-code-execution-cve-2026-142748/)). The canton of Neuchâtel took its internet-exposed services offline on 2026-12-09 as a precaution after alerts of critical web-publishing server flaws ([Canton of Neuchâtel, 2026-12-09](https://www.ne.ch/communiques-de-presse/vulnerabilite-majeure-sur-les-serveurs-de-publication-web-le-canton-de-neuchatel-prend-des-mesures-preventives))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "90159d04-221b-596b-b452-7e32af3b08fd",
+    "value": "Process lineage first: the IIS worker process (`w3wp.exe`) starting the Visual Basic compiler twice per compile, or starting `cmd.exe` with output redirected to a temp file, then discovery tools ([Huntress, 2026-12-09](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet)). Check persistence artifacts (unexpected `.aspx` or script files under web roots, new accounts, scheduled tasks, IIS modules, Defender exclusions) and requests from the server to cloud instance-metadata endpoints ([Huntress, 2026-12-09](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet)). In web logs CERT-EU suggests long URL paths with directory-traversal sequences, cookieless session tokens and encoded Unicode quotation marks, with false positives expected ([CERT-EU, 2026-12-09](https://cert.europa.eu/publications/security-advisories/2026-024)). HTTP status codes do not reliably show whether an exploit worked, and a 404 or 400 on a crafted path does not by itself show a server is patched ([Huntress, 2026-12-09](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "403b7319-84fc-59f0-8c50-08380428ba76",
+    "value": "Patch and restart every IIS host with ASP.NET on .NET Framework today, internet-facing hosts first, then check each host that was unpatched and reachable since 2026-12-08, because Huntress counts impacted servers from the first exploitation it observed, on 2026-12-08 ([Huntress, 2026-12-09](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet)), and rotate its machine keys and application secrets where exposure cannot be excluded ([CERT-EU, 2026-12-09](https://cert.europa.eu/publications/security-advisories/2026-024)). Where a host cannot be patched today, Huntress lists disabling legacy path handling, targeting .NET Framework 4.6.2 or later and WAF rules as stopgaps ([Huntress, 2026-12-09](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet)), and CERT-EU adds removing ASP.NET where unneeded ([CERT-EU, 2026-12-09](https://cert.europa.eu/publications/security-advisories/2026-024))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "f8a2f69c-74cb-58bb-81c5-8632af42fa57",
+    "value": "CVE-2026-142748"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "84e30fd4-d3e0-5694-b347-df4a0a80a15a",
+    "value": "CVE-2026-145705"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "842065f4-97a8-5b22-8e83-b6b60939e886",
+    "value": "https://ctipilot.ch/entries/2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft MSRC (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9fa91b05-ec37-59f2-9db3-288ee5b0a97a",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-UK (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ecb12696-f581-5f15-a04f-e6e4222ddfe8",
+    "value": "https://www.ncsc.gov.uk/news/active-exploitation-of-vulnerability-affecting-microsoft-net-framework-aspnet"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "80f86570-4c8b-5567-a599-0746d0cf8d80",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-EU (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4202344a-0d5d-5bf3-b6dd-9c994fae06ed",
+    "value": "https://cert.europa.eu/publications/security-advisories/2026-024"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "653d4cb8-3d9b-5352-81cf-a7a19906b753",
+    "value": "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9d4d2392-bfad-5c5b-a34c-445eca9daca1",
+    "value": "https://www.vulncheck.com/blog/cve-2026-142748-nemesiis"
+   },
+   {
+    "category": "External analysis",
+    "comment": "watchTowr (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5c3c7f99-6412-50fa-b8e8-3ca75692ad98",
+    "value": "https://watchtowr.com/intelligence/nemesiis-microsoft-iis-remote-code-execution-cve-2026-142748/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canton of Neuchâtel (DSDC) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1384eab2-274e-5cdf-9418-2dd3e480e13a",
+    "value": "https://www.ne.ch/communiques-de-presse/vulnerabilite-majeure-sur-les-serveurs-de-publication-web-le-canton-de-neuchatel-prend-des-mesures-preventives"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalogue (release 2026.12.10) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4d4a4fb9-82ae-5567-b3e2-6c3ebb4d4a16",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4eb359dd-f9d8-5e7b-9a86-0108c401032e",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/12/10/critical-vulnerability-impacting-aspnet-and-net-framework-requires-immediate-patching"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Bitdefender Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5c3784c1-2efa-5bae-a12f-612f7d8d1bb7",
+    "value": "https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-nemesiis-rce-in-iis-and-aspnet-framework-cve-2026-142748"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Bitdefender Business Insights (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "34447769-fff9-5670-9fd1-d0628e6a32dd",
+    "value": "https://www.bitdefender.com/en-us/blog/businessinsights/nemesiis-ai-agents-join-edge-exploitation-playbook-in-four-hours"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Truesec (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ad671e98-7053-5a59-8120-53d477255433",
+    "value": "https://www.truesec.com/hub/blog/nemesiis-attackers-have-moved-from-testing-to-attack-tools"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Elastic Security Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ba80b23c-c99a-5184-be61-475326319fcd",
+    "value": "https://www.elastic.co/security-labs/threat-command/nemesiis-post-exploitation-hunting-iis"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Siemens ProductCERT (SSA-774070 V1.1) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b36364b4-2a4d-5c49-bef3-7e84eba65b78",
+    "value": "https://cert-portal.siemens.com/productcert/html/ssa-774070.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Xerox (XRX26-023) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "49c05d1e-7fae-5697-80ec-7dd5c002c2f7",
+    "value": "https://security.business.xerox.com/wp-content/uploads/2026/12/Xerox-Security-Bulletin-XRX26-023-for-NemesIIS-CVE-2026-142748.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ICTjournal (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d19bfa70-4de7-5e38-96e0-e80024fa52c7",
+    "value": "https://www.ictjournal.ch/news/2026-12-10/faille-critique-chez-microsoft-neuchatel-a-suspendu-ses-services-en-ligne-par"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft MSRC blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0a8fe495-b130-5eef-8ddf-8fba178b521b",
+    "value": "https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2b280be3-c92e-504f-81b5-0f5c90571c13",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Hudson Rock (Infostealers.com) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "116e3992-9e4e-534d-bbb8-a38325399c8c",
+    "value": "https://www.infostealers.com/article/inside-an-exposed-nemesiis-workspace-targeting-government-systems/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Previdian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c52d163b-5082-59e8-94fd-b44ff1b29bbe",
+    "value": "https://previdian.com/CVE-2026-145705"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canton of Neuchâtel (DSDC) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "308bc473-ec96-5a81-998a-d94625e4800a",
+    "value": "https://www.ne.ch/communiques-de-presse/nouvelle-vulnerabilite-detectee-sur-les-serveurs-de-publication-web-le-canton-de-neuchatel-prend-des-mesures-preventives"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (Cloud Software Group) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797049963",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "510f1144-7648-5c7b-b315-dbe2f63270bf",
+    "value": "https://support.citrix.com/external/article/CTX697427"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Management Instrumentation - T1047\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compute Hijacking - T1496.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"critical\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ARTEX\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-10",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-142748 (NemesIIS), Microsoft .NET Framework ASP.NET: unauthenticated code injection on IIS exploited within a day of the fix (CVSS 9.8)",
+  "protected": false,
+  "publish_timestamp": "1797049963",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1797049963",
+  "uuid": "76134ce8-9c1d-5a40-be8a-c7dfb03252de"
+ }
+}

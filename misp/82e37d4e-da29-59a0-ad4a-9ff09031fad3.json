@@ -1,0 +1,187 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "831d2744-775e-5262-8a46-b9f03e12e44b",
+    "value": "Dell's on-prem support gateway takes a 105-CVE bundle with three critical unauthenticated paths and no mitigation short of patching\n\nDell's DSA-2026-382, released 2026-08-31, fixes 105 proprietary-code CVEs in Secure Connect Gateway 5.0, the on-premises gateway that carries diagnostics and remote-support traffic from a customer's Dell estate to Dell. CVE-2026-80172 (CVSS 9.8) lets an unauthenticated attacker replay one captured request without limit to mint ADMIN access and refresh tokens; CVE-2026-61410 (9.4) is unauthenticated remote command execution through a single crafted request; CVE-2026-80238 (9.3) turns SSH access into host root through an exposed Docker socket. Dell lists no workarounds: the fixed releases are Application version 5.36.00.00 and Appliance version 5.36.00.16. No exploitation is reported."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "16340704-a0d4-58cc-aebb-a31b30ee2df2",
+    "value": "Secure Connect Gateway legitimately opens outbound sessions to Dell and legitimately performs privileged collection across the estate, so outbound connections and broad read access from the SCG host are normal and are not the signal. What separates abuse is direction and origin: an inbound request to the gateway's API from a source that is neither an administrator workstation nor the Dell support path, an administrative token in use from an address the operator team does not recognise, or container-runtime commands issued from an interactive SSH session rather than from the gateway's own orchestration."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "168803f5-188a-504b-8ad9-6fc7831e7581",
+    "value": "This is the pre-exploitation window on an unauthenticated, replayable path to administrative control of a device that already holds privileged reach into the hardware estate, and there is no configuration change that buys time. Treat the upgrade as out-of-band rather than next-cycle work. Because CVE-2026-80172 replays a previously captured request, patching alone does not answer whether a token was already minted: after upgrading, review the gateway's own administrative audit trail for API sessions that do not correspond to a known operator or a scheduled Dell support session, and for administrative activity outside the hours the support workflow runs. On the local path, an SSH login by a low-privileged operator account followed by container-runtime activity from that session is the observable shape of CVE-2026-80238."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "294637c7-cdef-5a7d-9ea6-62239f5a309e",
+    "value": "CVE-2026-80172"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b0217abf-e799-5bd1-b2d8-a8fbe1c9b01f",
+    "value": "CVE-2026-61410"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "f0f6b830-5ed9-5b69-bf8c-b6f947a73349",
+    "value": "CVE-2026-80238"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "076f82ce-5078-5657-b08f-4bace0b645c3",
+    "value": "CVE-2026-61409"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "340ed0c4-c7cb-5396-877f-6972c631422f",
+    "value": "https://ctipilot.ch/entries/2026-09-06/dell-secure-connect-gateway-dsa-2026-382-token-replay-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dell PSIRT (DSA-2026-382) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "08439c01-4a3b-5751-ac69-68751baa1942",
+    "value": "https://www.dell.com/support/kbdoc/de-de/000503426/dsa-2026-382-security-update-for-dell-secure-connect-gateway-application-and-appliance-multiple-vulnerabilities"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI CERT-Bund (WID-SEC-2026-3184) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789310700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "435cecb1-3b55-5251-ac7a-54b9ce888f82",
+    "value": "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-3184"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Escape to Host - T1611\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Dell Secure Connect Gateway DSA-2026-382: an unauthenticated request replayed indefinitely mints ADMIN tokens, and Dell ships no workaround for any of the 105 flaws",
+  "protected": false,
+  "publish_timestamp": "1789310700",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1789310700",
+  "uuid": "82e37d4e-da29-59a0-ad4a-9ff09031fad3"
+ }
+}

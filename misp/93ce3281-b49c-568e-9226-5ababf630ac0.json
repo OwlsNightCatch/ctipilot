@@ -1,0 +1,439 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a60a0def-5073-51d1-b012-7af1310e8abb",
+    "value": "Node2Shell Brotli flaw is now on CISA KEV, with exploit traffic seen against Node.js 24.22.0; update now\n\nCISA added CVE-2026-111497, an out-of-bounds write in the Brotli decoder bundled with Node.js, to its Known Exploited Vulnerabilities catalog on 2026-10-27 on evidence of active exploitation, and ELLIO's sensors recorded exploit traffic against Node.js 24.22.0 on 2026-10-26, though its own copy of the attacker's chain got no shell. Node.js 22.23.4, 24.22.1 and 26.12.1 fix it, and because the flaw is in Google's decoder the PyPI packages Brotli (1.2.1) and brotlicffi (1.2.1.0), Envoy, Microsoft .NET, PHP for Windows, Ubuntu and, with Brotli inspection and TLS decryption enabled, PAN-OS 12.2, 12.1 and 11.2 firewalls carry it too; Palo Alto and Cisco report no malicious use against their own products. Broadcom lists VMware Cloud Foundation's SDDC Manager 9.1.1.x as critically affected (CVSS 3.1 9.8), with the patch pending and only workarounds available, and Splunk lists Splunk Enterprise 10.0 (not 9.4, and not 10.2 or later) among the products that include affected Node.js packages, with 10.2 or later as the upgrade target and its Visual Exporter app, present in every version, to be disabled."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "715984a5-0a7b-5ba2-9fbc-6486600fa63e",
+    "value": "A service on Node.js 22.x, 24.x or 26.x below the fixed releases that decodes Brotli from an untrusted party, either request bodies inflated by Express 5 or body-parser 2 or compressed responses that fetch() consumes from a server an attacker influences ([Imperva, 2026-10-22](https://www.imperva.com/blog/node2shell-from-brotli-data-to-remote-code-execution/)); Python code that decompresses untrusted data with the PyPI packages ([OpenSourceMalware, 2026-10-23](https://opensourcemalware.com/blog/node2shell-affects-python)); Envoy with the Brotli decompressor configured ([Envoy, 2026-10-23](https://github.com/envoyproxy/envoy/security/advisories/GHSA-3wvj-j6qm-62mr)); .NET applications that decompress attacker-controlled Brotli data ([dotnet/announcements #494, 2026-10-25](https://github.com/dotnet/announcements/issues/494)); VMware Cloud Foundation's SDDC Manager, critical on 9.1.1 with no patch yet ([Broadcom, 2026-10-28](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39445)); PAN-OS 12.2, 12.1 and 11.2 firewalls that inspect Brotli traffic with TLS decryption enabled ([Palo Alto Networks, 2026-10-29](https://security.paloaltonetworks.com/CVE-2026-111497)); Splunk Enterprise 10.0 and the Visual Exporter app in every Splunk Enterprise version, and Citrix Unicon eLux Scout ([Splunk, 2026-10-28](https://advisory.splunk.com/advisories/SVD-2026-1015); [Citrix, 2026-10-30](https://support.citrix.com/external/article/CTX697300/citrix-security-advisory-for-cve-2026-11.html)); and WordPress hosts through the xmlrpc.php pingback and the operating system's libbrotli, where Patchstack shows a worker crash only ([Patchstack, 2026-10-30](https://patchstack.com/articles/wordpress-doesnt-ship-brotli-its-still-exposed-to-cve-2026-111497/)). Read the Node.js release number, not process.versions.brotli, which says 1.2.0 on patched and vulnerable builds alike ([ELLIO, 2026-10-26](https://ellio.tech/en/blog/node2shell-cve-2026-111497-rce-on-stock-nodejs-builds/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1dba99a0-f6a8-511f-a619-dd0b4e12e634",
+    "value": "In web server, proxy and WAF logs, requests that carry a Brotli content encoding to endpoints that parse bodies, followed by worker crashes or restarts. A shell or new outbound connection from that workload is the strongest signal, and payload signatures, WAF content matching and body-size limits do not catch it ([Datadog, 2026-10-29](https://securitylabs.datadoghq.com/articles/node2shell-cve-2026-111497-nodejs-brotli-decoder/)). Where systemd-coredump is enabled, forced crashes write core files that can hold other visitors' session cookies and key material, so restrict who can read them ([ELLIO, 2026-10-26](https://ellio.tech/en/blog/node2shell-cve-2026-111497-rce-on-stock-nodejs-builds/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "55f3b70a-f703-57e3-9306-7cfd4a3088db",
+    "value": "Replace the runtime, the two Python packages and any Envoy with the decompressor configured now, as CISA lists the flaw as exploited, and move Splunk Enterprise 10.0 to 10.2 or higher and disable its Visual Exporter app ([Splunk, 2026-10-28](https://advisory.splunk.com/advisories/SVD-2026-1015)); where an update has to wait, reject Content-Encoding: br as NCSC Switzerland advises ([NCSC Switzerland, 2026-10-26](https://security-hub.ncsc.admin.ch/#/posts/13105)) and, if the application accepts no compressed request bodies, set the body-parser inflate option to false ([Akamai, 2026-10-26](https://www.akamai.com/blog/security-research/inside-node2shell-closer-look-cve-2026-111497))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "15fb1647-98c7-5131-85aa-47c2f68f6e54",
+    "value": "CVE-2026-111497"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "70492c37-a7eb-57a0-8b38-84ea01207f33",
+    "value": "https://ctipilot.ch/entries/2026-10-24/cve-2026-111497-node2shell-brotli-decoder-rce-nodejs-pypi/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Node.js project (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cefe01ec-7907-5bba-a4e1-9e2adc47c6c3",
+    "value": "https://nodejs.org/en/blog/vulnerability/october-2026-security-releases"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Node.js project (release v22.23.4) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b4972ce0-a5b7-5d57-87fc-958a7ba3460d",
+    "value": "https://nodejs.org/en/blog/release/v22.23.4/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Node.js project (release v24.22.1) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "19f4d7bc-384e-50f8-bc5f-115e0b722f92",
+    "value": "https://nodejs.org/en/blog/release/v24.22.1/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Node.js project (release v26.12.1) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8a698d75-aaea-5ce0-9a20-5c11e88d7a9d",
+    "value": "https://nodejs.org/en/blog/release/v26.12.1/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Brotli (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "94153aae-6f34-56ee-b068-f736f1281a93",
+    "value": "https://github.com/google/brotli/releases/tag/v1.2.1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ba6fe84c-3ae4-57d6-bc78-6d7ca91116c2",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-108169"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Imperva Threat Research (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0b56e5a4-61bf-5125-b1e8-a0d482df049b",
+    "value": "https://www.imperva.com/blog/node2shell-from-brotli-data-to-remote-code-execution/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenSourceMalware (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1f15d975-6c9d-5bbd-9db7-a626b135694c",
+    "value": "https://opensourcemalware.com/blog/node2shell-affects-python"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Envoy Proxy (security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "024013d4-46fd-5a3b-b8d7-fadd11bd9edd",
+    "value": "https://github.com/envoyproxy/envoy/security/advisories/GHSA-3wvj-j6qm-62mr"
+   },
+   {
+    "category": "External analysis",
+    "comment": ".NET Blog (Microsoft) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "34e470a9-f3d6-5985-8594-ea2b2147a82e",
+    "value": "https://devblogs.microsoft.com/dotnet/dotnet-october-2026-oob-security-updates/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft (dotnet/announcements, CVE-2026-111497 advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1b0a6c66-a715-5975-9b3d-eb308ca9d6eb",
+    "value": "https://github.com/dotnet/announcements/issues/494"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (BACS, Cyber Security Hub advisory 13105) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b10bd7b8-ed0e-513e-b77a-d3107609a8e4",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13105"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks PSIRT (CVE-2026-111497 portfolio status) (corroborating source) | Palo Alto Networks PSIRT (CVE-2026-111497 portfolio status, as read on 2026-10-28) (corroborating source) | Palo Alto Networks PSIRT (CVE-2026-111497 portfolio status, timeline of 2026-10-29) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1183959b-1570-5f47-acfc-ea969ef96732",
+    "value": "https://security.paloaltonetworks.com/CVE-2026-111497"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP (news archive, updated Windows builds for the Brotli fix) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "58e5b1e4-9a7a-5f0c-88c1-8c1710724bca",
+    "value": "https://www.php.net/archive/2026.php#2026-10-26-1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ubuntu Security (CVE-2026-111497) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "575334c4-ffba-596b-9b93-d873cca1d565",
+    "value": "https://ubuntu.com/security/CVE-2026-111497"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (alert, KEV additions) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d6452b35-1b27-5b4c-8bb0-084f35cae120",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/10/27/cisa-adds-two-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ELLIO Threat Research Lab (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f7f25b98-3efa-57de-a161-2151f4491e9e",
+    "value": "https://ellio.tech/en/blog/node2shell-cve-2026-111497-rce-on-stock-nodejs-builds/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tenable Research (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a5af1e8c-62b7-5221-89c3-4a82b1d62dd0",
+    "value": "https://www.tenable.com/blog/brotli2shell-frequently-asked-questions-for-google-brotli-decoder-cve-2026-111497"
+   },
+   {
+    "category": "External analysis",
+    "comment": "JFrog Security Research (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "683abdc1-a635-56ed-94d9-7a5fa0f9a021",
+    "value": "https://research.jfrog.com/post/brotli2shell-beyond-node2shell-and-http2shell/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Akamai Security Intelligence Group (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5a21b49-4611-5cb4-b6a8-ad5a868239ba",
+    "value": "https://www.akamai.com/blog/security-research/inside-node2shell-closer-look-cve-2026-111497"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco PSIRT (advisory, Vulnerabilities in node.js Affecting Cisco Products) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0a0847e9-0545-5df3-aaf0-00e30f5ac393",
+    "value": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-oct2026-node-js-Jj3SQ19u"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Broadcom (VMSA-2026-0008.1) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3b7fc815-6784-5e7a-a10c-732af4c9f0b6",
+    "value": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39445"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Datadog Security Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "72053bb6-1840-5960-b21b-9bc62a85c496",
+    "value": "https://securitylabs.datadoghq.com/articles/node2shell-cve-2026-111497-nodejs-brotli-decoder/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zscaler ThreatLabz (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "12d7112c-5647-5912-8712-5e9636b9ba75",
+    "value": "https://www.zscaler.com/blogs/security-research/cve-2026-111497-node2shell-http2shell-vulnerability-may-allow-rce"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Patchstack (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a56d73f8-5f85-5061-a6a1-10c390ca93bc",
+    "value": "https://patchstack.com/articles/wordpress-doesnt-ship-brotli-its-still-exposed-to-cve-2026-111497/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Splunk (advisory SVD-2026-1015) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8a0f231d-8510-5864-ab9f-a04ccbadb600",
+    "value": "https://advisory.splunk.com/advisories/SVD-2026-1015"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (security bulletin CTX697300) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "617495ac-b8d8-555e-8b84-570f4e99fd7d",
+    "value": "https://support.citrix.com/external/article/CTX697300/citrix-security-advisory-for-cve-2026-11.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Keycloak project (release notes 26.8.2) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146019",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c1d44f09-8ba0-5e2f-a9ae-b07d15ab528e",
+    "value": "https://www.keycloak.org/2026/11/keycloak-2682-released"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"Node2Shell\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-24",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-111497, Node.js and Google Brotli (Node2Shell): an out-of-bounds write in the Brotli decoder lets crafted compressed data run code, reached through fetch() and Express 5 or body-parser 2 request bodies; fixed in Node.js 22.23.4, 24.22.1 and 26.12.1 and in the PyPI packages Brotli 1.2.1 and brotlicffi 1.2.1.0 (CVSS 4.0 9.2)",
+  "protected": false,
+  "publish_timestamp": "1794146019",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1794146019",
+  "uuid": "93ce3281-b49c-568e-9226-5ababf630ac0"
+ }
+}

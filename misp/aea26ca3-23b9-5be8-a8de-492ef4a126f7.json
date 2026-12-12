@@ -1,0 +1,307 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ecc762c9-514b-5c7d-a0e4-3b2d2c1e0ac2",
+    "value": "Drupal core CVE-2026-9082: anonymous SQL injection on PostgreSQL sites, exploited in the wild from 2026-05-22\n\nDrupal's SA-CORE-2026-004 (2026-05-20), pre-announced in PSA-2026-05-18, fixes CVE-2026-9082, an anonymous SQL injection in Drupal core's database abstraction API that affects only sites using PostgreSQL and can lead to information disclosure and in some cases privilege escalation or remote code execution. Drupal confirmed exploit attempts in the wild on 2026-05-22, raising its risk score from 20 to 23 of 25, and CISA added the flaw to its KEV catalog the same day; the fixed releases are 11.3.10, 11.2.12, 11.1.10, 10.6.9, 10.5.10 and 10.4.10."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "13de3ed0-6b91-5e28-88f2-f105f67e836d",
+    "value": "Drupal core sites on PostgreSQL running a version from 8.9.0 before 10.4.10, 10.5.0 before 10.5.10, 10.6.0 before 10.6.9, 11.0.0 before 11.1.10, 11.2.0 before 11.2.12 or 11.3.0 before 11.3.10 ([Drupal SA-CORE-2026-004](https://www.drupal.org/sa-core-2026-004)); on MySQL and SQLite the `IN` compilation never enters the vulnerable loop ([Searchlight Cyber, 2026-05-21](https://slcyber.io/research-center/keys-to-the-kingdom-anonymous-sql-injection-in-drupal-core-cve-2026-9082/)). The releases for the supported branches (11.3, 11.2, 10.6 and 10.5) also carry Symfony and Twig security updates, which Drupal highly recommends whether or not the SQL injection affects a site, since exposure to those upstream issues depends on site configuration and contributed modules ([Drupal SA-CORE-2026-004](https://www.drupal.org/sa-core-2026-004))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ed2ea42f-d38c-5f90-baef-3c6b4cc2b8c3",
+    "value": "Web access logs. The observed probes hit JSON:API routes, especially `/jsonapi/node/article`, with crafted filter parameters using the `IN` operator, crafted array keys, PostgreSQL `pg_sleep` timing checks and UNION-style probes, several of them carrying Nuclei-style markers, and Imperva also points to `/user/login?_format=json` requests ([Imperva, 2026-05-21](https://www.imperva.com/blog/imperva-customers-protected-against-cve-2026-9082-in-drupal-core/)). A successful injection can make all non-public data accessible and let the attacker modify or delete any data ([Drupal PSA-2026-05-18](https://www.drupal.org/psa-2026-05-18)) and can escalate privileges ([Drupal SA-CORE-2026-004](https://www.drupal.org/sa-core-2026-004)), so patching does not close a past compromise: on a PostgreSQL site that ran an affected version after 2026-05-20, review user accounts and role assignments for changes nobody made."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e164f560-ac67-5093-8404-d28c30906b02",
+    "value": "Most of this traffic is automated probing that tests whether a site is vulnerable ([Imperva, 2026-05-21](https://www.imperva.com/blog/imperva-customers-protected-against-cve-2026-9082-in-drupal-core/)); a probe against a MySQL or SQLite site, or one already on a fixed release, is noise, while the same request against an unpatched PostgreSQL site is an attempt that calls for the account review above ([Drupal SA-CORE-2026-004](https://www.drupal.org/sa-core-2026-004))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "98f0dc36-40e5-5074-af3b-a3a036b84471",
+    "value": "Every Drupal core site on PostgreSQL that was not on a fixed release by 2026-05-22 is in scope for that review; sites behind the Drupal Steward web application firewall were protected from known attack vectors but Drupal still told them to upgrade ([CSO Online, 2026-05-20](https://www.csoonline.com/article/4175329/drupal-admins-rushing-to-patch-maximum-severity-sql-injection-vulnerability.html)), and sites on other databases take the release for its Symfony and Twig fixes ([Drupal SA-CORE-2026-004](https://www.drupal.org/sa-core-2026-004))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "2ad2d50a-4a1f-5314-b94f-cb29d2ed7801",
+    "value": "CVE-2026-9082"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "01f26486-9a1a-5977-9b21-e100e85e6416",
+    "value": "https://ctipilot.ch/entries/2026-05-20/drupal-core-highly-critical-pre-patch-warning-unauthenticate/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Drupal Security Team (PSA-2026-05-18) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f848fc4a-6368-50e0-8aa6-56143a8906e2",
+    "value": "https://www.drupal.org/psa-2026-05-18"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC.ch Security Hub (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5b512269-4c49-59c1-a4fe-84e1b809179c",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/12584"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7de08664-735c-5d5a-a4bb-df29dda069e1",
+    "value": "https://www.securityweek.com/drupal-to-patch-highly-critical-vulnerability-at-risk-of-quick-exploitation/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Register (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "62eac427-5d1c-5c70-95b2-861f7929d89b",
+    "value": "https://www.theregister.com/security/2026/05/19/drupal-warns-admins-to-brace-for-highly-critical-core-patch/5242728"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dac76d53-e36b-537c-9ee8-1d2c422566bc",
+    "value": "https://thehackernews.com/2026/05/drupal-to-release-urgent-core-security.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI WID-SEC-2026-1579 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3bfcf609-5e9b-54b3-a586-162d24c47be7",
+    "value": "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-1579"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Drupal Security Team (SA-CORE-2026-004) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a2780c12-f09c-59c2-9642-8a83a88a5096",
+    "value": "https://www.drupal.org/sa-core-2026-004"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CSO Online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e3b78f66-e95f-5db2-9b6a-13c7d19d35ec",
+    "value": "https://www.csoonline.com/article/4175329/drupal-admins-rushing-to-patch-maximum-severity-sql-injection-vulnerability.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Imperva (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "342b4ad6-8f63-5f0b-922d-075fba819ac7",
+    "value": "https://www.imperva.com/blog/imperva-customers-protected-against-cve-2026-9082-in-drupal-core/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3bf62241-e49a-5fc4-ab25-0cd7d951e1b0",
+    "value": "https://www.bleepingcomputer.com/news/security/drupal-critical-sql-injection-flaw-now-targeted-in-attacks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Searchlight Cyber (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dcad9ae9-9fcb-52ff-a234-1bd37f8ccd57",
+    "value": "https://slcyber.io/research-center/keys-to-the-kingdom-anonymous-sql-injection-in-drupal-core-cve-2026-9082/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD-2026-31153 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b0c9c534-446a-5c14-8783-a9a94d08cc8b",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-31153"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "60ae0478-5a1e-5255-8d2f-716bf24e2cec",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Drupal Security Team (security risk levels) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "604c5649-80ed-57eb-9ed2-2e6af1d9a75f",
+    "value": "https://www.drupal.org/drupal-security-team/security-risk-levels-defined"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Swiss Federal Chancellery (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598802",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f42d1b8b-67ab-574f-97d2-701e3884fa53",
+    "value": "https://www.bk.admin.ch/en/standard-service-websites"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Vulnerability Scanning - T1595.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"critical\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-9082: anonymous SQL injection in Drupal core on PostgreSQL, Highly critical, exploited and CISA KEV-listed",
+  "protected": false,
+  "publish_timestamp": "1792598802",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792598802",
+  "uuid": "aea26ca3-23b9-5be8-a8de-492ef4a126f7"
+ }
+}

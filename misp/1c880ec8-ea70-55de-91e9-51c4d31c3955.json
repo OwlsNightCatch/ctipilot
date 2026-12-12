@@ -1,0 +1,354 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e33743e8-859d-5c42-a1aa-dcfe69e28e48",
+    "value": "Nx Console / TanStack / DAEMON Tools supply-chain cascade lands three CISA KEV entries\n\nCISA added three supply-chain CVEs to KEV on 2026-05-27, the Nx Console / TanStack / DAEMON Tools cascade. The Nx Console v18.95.0 VS Code extension compromise (CVE-2026-48027) traces to the TanStack npm supply-chain compromise (CVE-2026-45321), whose payload exfiltrated a contributor's GitHub CLI OAuth token. GitHub's CISO named the extension as the vector for the theft of about 3,800 GitHub internal repositories, and Grafana Labs traced its own breach to the upstream TanStack compromise. Separately, CVE-2026-8398 covers a roughly four-week trojanisation of signed DAEMON Tools Lite builds 12.5.0.2421 to 12.5.0.2434 from the vendor's build environment."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "20d28264-52a0-5178-bfde-22689260936f",
+    "value": "For Nx Console, only 18.95.0 is affected, in VS Code and forks such as Cursor. Earlier and later versions are not, and 18.100.0 is the fixed release ([Nx postmortem, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem)). The Visual Studio Marketplace reports 28 installs of 18.95.0 and Open VSX 41 downloads from 21 unique IPs, while Nx's own analytics count about 6,000 activations of that version, so Nx says anyone who had the extension with auto-update enabled between 12:30 and 13:09 UTC on 2026-05-18 should assume compromise ([Nx postmortem, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem)). The 2.2 million installs are the extension's overall count, not those of the malicious version ([Help Net Security, 2026-05-21](https://www.helpnetsecurity.com/2026/05/21/github-grafana-breach-root-cause-nx-console/)). For DAEMON Tools Lite, the trojanised builds are 12.5.0.2421 to 12.5.0.2434, in circulation from 2026-04-08 ([Kaspersky, 2026-05-05](https://www.kaspersky.com/blog/daemon-tools-supply-chain-attack/55691/)). Disc Soft says only the free 12.5.1 release was affected, not the paid Lite, Ultra or Pro products, and that 12.6 is clean ([Disc Soft Limited, 2026-05-06](https://blog.daemon-tools.cc/post/security-incident)). For the upstream TanStack compromise (CVE-2026-45321), TanStack says any developer or CI environment that ran an npm, pnpm or yarn install against an affected `@tanstack/*` version on 2026-05-11 should be considered compromised, with every credential the install process could reach rotated and cloud audit logs reviewed for activity from those hosts ([GHSA-g7cv-rxg3-hmpx, 2026-05-11](https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6d7defe9-2236-5769-94c6-925af7cd0e97",
+    "value": "Inventory installed editor extensions on developer hosts for Nx Console at exactly version 18.95.0 (the postmortem's check lists extensions with their versions and filters on `angular-console`) ([Nx postmortem, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem)). On hosts that ran it, look for the payload's persistence: a Python backdoor under the user profile with staging and state files in temporary directories, a LaunchAgent on macOS, attempted `/etc/sudoers` changes on Linux, and a Bun runtime installed under the user profile on Windows ([Nx postmortem, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem)). Updating to 18.100.0 is only the first remediation step: the advisory also says to kill the backdoor processes, which actively try to exfiltrate credentials, and to delete the persistence artifacts, so check patched hosts as well ([GHSA-c9j4-9m59-847w, 2026-05-18](https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w)). For DAEMON Tools Lite: hunt for `DTHelper.exe` or `DTShellHlp.exe` invocations with parent-process or file-modify timestamps inside the 2026-04-08 → 2026-05-05 window and a hash that does not match the post-12.6 reference set (compare against the indicators Kaspersky links from its write-up ([Kaspersky, 2026-05-05](https://www.kaspersky.com/blog/daemon-tools-supply-chain-attack/55691/))). For TanStack: a pinned `@tanstack/*` version is malicious if its published manifest carries an `optionalDependencies` entry for the fictitious `@tanstack/setup` package, with an undeclared obfuscated JavaScript payload of about 2.3 MB at the package root, and the CI pipelines to audit are those that ran an install against `@tanstack/*` between 19:20 and 19:30 UTC that day ([GHSA-g7cv-rxg3-hmpx, 2026-05-11](https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6af4992e-0cd7-58a7-9b7e-9b2dd2bcc855",
+    "value": "One stolen developer credential became a public release because any core contributor could publish Nx Console without a second human's approval ([Nx postmortem, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem)). For a host that installed 18.95.0, the postmortem says to treat anything reachable from it as exposed and to rotate every credential that was on disk or could have been minted during the exposure window. Its lesson for any pipeline that can publish to a public registry is to require approval gating ([Nx postmortem, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "6ad24bc5-4d1f-548d-896c-901c10436333",
+    "value": "CVE-2026-48027"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "35e7f0d2-e01c-524d-bc13-2bb9b51b4ee8",
+    "value": "CVE-2026-45321"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b4b1020b-ad3f-5405-8a6d-af5af4efec99",
+    "value": "CVE-2026-8398"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f9481f96-470f-5096-bc47-e5b11b7f12bb",
+    "value": "https://ctipilot.ch/entries/2026-05-28/nx-console-tanstack-daemon-tools-supply-chain-cascade-lands/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Nx postmortem (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c65363e6-a45a-5b35-becf-83120c395cb9",
+    "value": "https://nx.dev/blog/nx-console-v18-95-0-postmortem"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitHub Security Advisory GHSA-c9j4-9m59-847w (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "72395100-0f9a-50b0-bd1f-0a3a84635383",
+    "value": "https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TanStack Router GHSA-g7cv-rxg3-hmpx (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "472d5572-5b82-5077-9ddd-1e999dcf1e2f",
+    "value": "https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Disc Soft Limited security incident notice (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9f16cea2-88f1-5eb6-9763-83b342a1d392",
+    "value": "https://blog.daemon-tools.cc/post/security-incident"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky DAEMON Tools analysis (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b48eb679-14d0-51c7-a25e-ff9f65a6ba53",
+    "value": "https://www.kaspersky.com/blog/daemon-tools-supply-chain-attack/55691/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Help Net Security on GitHub root cause (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ff8d19a5-7234-573f-a854-a2aa41889ba6",
+    "value": "https://www.helpnetsecurity.com/2026/05/21/github-grafana-breach-root-cause-nx-console/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "729d9d43-9764-522c-9a37-ac6d37cc3a29",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database, EUVD-2026-32550 (CVE-2026-48027) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d9126ffe-d72d-5c48-a2c4-422f75f30cb5",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-32550"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database, EUVD-2026-30514 (CVE-2026-8398) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570808",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ffc5f362-0311-519c-ad15-cf5233308d56",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-30514"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Alternative Protocol - T1048\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Dependencies and Development Tools - T1195.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Sudo and Sudo Caching - T1548.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Code Signing - T1553.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Managers - T1555.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Secrets Management Stores - T1555.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Web Service - T1567\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"TeamPCP\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Mini Shai-Hulud\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"DAEMON Tools supply-chain compromise\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Nx Console extension compromise\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-28",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Nx Console / TanStack / DAEMON Tools supply-chain cascade lands three CISA KEV entries",
+  "protected": false,
+  "publish_timestamp": "1792570808",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792570808",
+  "uuid": "1c880ec8-ea70-55de-91e9-51c4d31c3955"
+ }
+}

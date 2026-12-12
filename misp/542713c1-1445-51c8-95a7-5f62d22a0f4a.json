@@ -1,0 +1,143 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786423200",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2506023c-25e6-543b-a84d-8fbb838009d5",
+    "value": "An eIDAS-qualified eID browser bridge let any website read the card, recover the PIN and load an arbitrary DLL\n\nBay Area Labs disclosed three chained flaws in Connective, the browser extension and native host from Nitro Software Belgium that lets web pages talk to Belgian eID and Maestro smart cards for authentication and eIDAS qualified signatures, and which the researchers say is used by 8 of Belgium's 10 largest banks and 60+ government agencies across a 2-million-user install base. Because the extension never forwarded the calling page's origin to the native host, any site or hidden iframe could replay a signed activation token and drive the card; the PIN token handed back to the page carried both the ciphertext and its own AES key with a hardcoded IV, so the eID PIN could be recovered outright; and a reader-enumeration command accepted a relative library path, turning a single site visit into arbitrary DLL execution. No CVE has been assigned, and the vendor took 146 days from first report to complete fix, shipping an incomplete one in between."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786423200",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9b6d1daa-0629-5619-9f1f-a9349585905b",
+    "value": "On an endpoint, the observable is a signing or smart-card native-messaging host process spawning or loading code that did not ship with it, in process-creation and image-load telemetry with parent lineage, a browser-installed helper under the user profile loading a library from a user-writable location such as the downloads directory, rather than from its own install path. Legitimate use of these bridges loads only the vendor's own modules and the platform smart-card libraries from fixed paths, so the discriminator is the load *source*, not the load itself."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786423200",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "82e62cdf-2a34-57b3-8918-fa5b153fa2e5",
+    "value": "The pattern generalises well beyond one Belgian vendor, and that is why it matters to a Swiss or European public-sector defender who has never heard of Connective. Any smart-card, eID or qualified-signature browser bridge follows the same architecture (a thin extension relaying messages from arbitrary web content to a privileged native host that holds a cryptographic device) and the security of the whole arrangement rests on the host knowing which origin is calling it. Where such software is deployed on managed estates, or accepted from counterparties in cross-border signing workflows, the questions that separate a safe implementation from this one are answerable without source access: does the native host receive and enforce the caller's origin, does any secret derived from user input ever cross back into page context, and can the page influence what the host loads or executes. Note also what a compromise of this class costs downstream, a forged qualified signature shifts the burden of proof onto the person whose card was used, and being a Qualified Trust Service Provider on the eIDAS Trusted List was not, here, evidence that any of these questions had been asked."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786423200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ebd47b49-560c-5727-ab8b-75d2e7cfdaf0",
+    "value": "https://ctipilot.ch/entries/2026-08-11/belgian-eid-connective-extension-pin-recovery-driveby-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "James Arnott, Bay Area Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786423200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "726e989a-c040-50a9-94aa-3e7f72bba151",
+    "value": "https://amibeingpwned.com/blog/8-in-10-banks-in-belgium"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786423200",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f03132c8-9d2d-5044-88ad-7d93b8cbdef9",
+    "value": "https://www.securityweek.com/critical-flaws-discovered-in-belgian-eid-software-used-by-2-million-people/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"GUI Input Capture - T1056.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication Interception - T1111\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Shared Modules - T1129\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Drive-by Compromise - T1189\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-11",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Belgium's eID signing extension handed any web page the card, the PIN and a drive-by RCE, an eIDAS Qualified Trust Service Provider's browser bridge that never checked the caller's origin",
+  "protected": false,
+  "publish_timestamp": "1786423200",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786423200",
+  "uuid": "542713c1-1445-51c8-95a7-5f62d22a0f4a"
+ }
+}

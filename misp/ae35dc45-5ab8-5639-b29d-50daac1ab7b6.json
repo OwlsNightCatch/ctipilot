@@ -1,0 +1,259 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6703a132-3ebf-5dbe-a48d-37b87605e69f",
+    "value": "Confluence Data Center: Axis RCE (Remote API on) exploited in the wild, Metasploit module public; update to 9.2.28\n\nAtlassian's advisory of 2026-11-09 says Apache Axis, which Confluence uses for its XML-RPC and SOAP APIs, has a critical remote-code-execution flaw (CVE-2026-90436, CVSS 4.0 9.3, no privileges or user interaction), exploitable in Confluence Data Center 1.x to 9.x only when the Remote API setting is enabled, which it is not by default for new installations. The fix is 9.2.28; the workaround is to clear the Remote API checkbox without a restart; Atlassian cannot confirm whether instances were affected and asks teams to check them; Rapid7 MDR detected exploitation against a Confluence Data Center server in a customer environment on 2026-11-13, and the same flaw is exploited against N-able N-central servers that embed Axis. Rapid7 dates a public Metasploit module for Confluence to 2026-11-17, and its wrap-up of 2026-12-04 lists the module in the framework release."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d1a9adc3-7339-5dc9-9f5b-4608aa5382b0",
+    "value": "A Data Center instance on any 9.x or earlier release, with 9.2.28 the only fixed version listed, whose Remote API (XML-RPC & SOAP) setting is ticked; the setting sits under General Configuration, Further Configuration."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "21d24aaa-2b79-5aa4-972b-2f87c1321eed",
+    "value": "Web access logs for requests to the soap-axis1 servlet path from unexpected sources, and child processes of the Confluence JVM that the application does not normally start. Rapid7 MDR saw unauthenticated POST requests to the soap-axis1 confluenceservice-v2 servlet path each answered with HTTP 500, followed within seconds by Bash and curl started by Confluence's Java process as the confluence service account ([Rapid7, 2026-11-16](https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/)). After a suspected compromise, check what Confluence stores: Rapid7 saw database reads with Confluence's own credentials, attachments named for credentials and keys read, Crowd API queries with a Confluence application credential, an AS-REP roasting attempt against a domain controller and, about twelve hours in, a Microsoft 365 sign-in by an integration service account using legacy authentication ([Rapid7, 2026-11-16](https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "97cf4243-c9a9-5808-abcb-7a9dbd89f1a3",
+    "value": "Switch the Remote API off today and upgrade to 9.2.28, because Rapid7 MDR responded to a compromised Confluence server on 2026-11-13 ([Rapid7, 2026-11-16](https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/)); for any instance that had the API enabled and was reachable from untrusted networks, review the access logs and treat the credentials Confluence stores as exposed until the review clears it, since the access Rapid7 observed relied on them ([Rapid7, 2026-11-16](https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5a533244-4d84-559a-9438-e89aae6c674b",
+    "value": "CVE-2026-90436"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "57e5730f-f0c3-5d57-90c5-808b279b06b1",
+    "value": "https://ctipilot.ch/entries/2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Atlassian (security advisory CVE-2026-90436) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3bd9f41c-6caa-56af-83be-365e240a8f01",
+    "value": "https://confluence.atlassian.com/security/cve-2026-90436-remote-code-execution-in-confluence-data-center-and-server-1874560038.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (emergent threat response) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "560905e4-eb1f-5eb7-99e3-1ba85abd3156",
+    "value": "https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI CERT-Bund (WID-SEC-2026-4427) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "61aef697-e313-562c-9aa0-ba8b5d2f0c9a",
+    "value": "https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-4427.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Apache Axis project (via oss-security) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f600fd53-08ff-5c08-849d-a9e257ece4f2",
+    "value": "https://openwall.com/lists/oss-security/2026/11/06/12"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntback (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bbe9856a-108c-57e3-89fb-402e00dc3f5e",
+    "value": "https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Previdian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c6927c37-2f42-5ed4-9d2e-1376725dbddc",
+    "value": "https://previdian.com/VULN-2026-0009"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "68be62d5-f43e-503e-88ce-db101de077f5",
+    "value": "https://www.bleepingcomputer.com/news/security/new-n-able-4everable2shell-zero-day-exploited-hours-after-poc-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5705b82b-ca32-564a-90ab-6aa3c8ee8366",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/18/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Apache Axis project (announcement thread) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0c00e8c4-2ee7-5dde-9028-0cf7c82f11c4",
+    "value": "https://lists.apache.org/thread/8slf0j9gz35z56t0glt5h0ncwlbn4bdz"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (Metasploit wrap-up) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796445900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fe659c65-f6fa-5d6b-b17e-18c5b7992554",
+    "value": "https://www.rapid7.com/blog/post/pt-cisco-atlassian-and-zimbra-etr-coverage-in-a-15-module-release"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"AS-REP Roasting - T1558.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-11",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-90436, Confluence Data Center 1.x to 9.x: Apache Axis remote code execution behind the Remote API when enabled, fixed in 9.2.28 (CVSS 4.0 9.3)",
+  "protected": false,
+  "publish_timestamp": "1796445900",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1796445900",
+  "uuid": "ae35dc45-5ab8-5639-b29d-50daac1ab7b6"
+ }
+}

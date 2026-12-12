@@ -1,0 +1,310 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a8a97ef7-646c-5254-9eea-89e54749d1c2",
+    "value": "ScreenConnect SCKit: second wave hits on-prem; disable RMM+, update technician clients to 26.6.5+\n\nHuntress saw an operator use access to several cloud-hosted ScreenConnect panels on 2026-11-11 to run Run Command as SYSTEM on groups of managed endpoints, installing an attacker-controlled second ScreenConnect client and the SCKit toolkit on at least 288 hosts at 48 organisations within 90 minutes; Sophos independently saw the same client deployments. Huntress later said the activity seems related to the third-party RMM+ extension, whose versions 1.0.31 and 1.0.32 accepted a blank access key; ConnectWise's CNA record CVE-2026-127063 (CVSS 4.0 9.3) says the extension uses a static API secret by default, names no fix and gives disabling as the mitigation, while a Huntress spokesperson says the panel-access vector is still unclear and Blackpoint calls the extensions' role unresolved. A second wave on 2026-11-13 hit 205 hosts at 41 organisations (Huntress) and appears to target on-premises instances with mitigations pending (Blackpoint); Microsoft describes a rogue client built to deliver a payload to the technician who connects, which ConnectWise says ScreenConnect clients 26.6.5 and later block."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f9cb8a81-1f25-598e-9246-efb003fbf839",
+    "value": "A ScreenConnect instance whose panel can run commands on managed endpoints, run by the organisation or an IT provider; an RMM+ extension at any version, since ConnectWise's record names a static default secret, with versions 1.0.31 and 1.0.32 and a blank key as the condition Huntress describes; a technician host client older than 26.6.5; an endpoint with a second client service pointing at a foreign relay."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5a8a391e-f9a2-51b8-b8d1-7d2f6003d27b",
+    "value": "ScreenConnect instance audit logs, Run Command and Toolbox history for mass executions nobody started and RMM+ requests with no matching login ([Huntress, 2026-11-11](https://www.huntress.com/blog/sckit-worm-rogue-screenconnect)), and file-transfer-and-run events (event ID 201, per Blackpoint) ([Blackpoint, 2026-11-13](https://blackpointcyber.com/blog/screenconnect-attack-sckit/)); process-creation telemetry with the ScreenConnect client service as parent of cmd, PowerShell or msiexec, curl or PowerShell downloads followed by a silent msiexec install (the Sophos pattern) ([Sophos, 2026-11-11](https://www.sophos.com/en-us/blog/malicious-screenconnect-deployments-observed)), a scheduled-task PowerShell watcher that compiles an executable with the .NET compiler ([Microsoft, 2026-11-13](https://www.microsoft.com/en-us/security/blog/2026/11/13/sckit-abuses-screenconnect-deploy-remote-access-target-technician-sessions/)), and a client service named like a Windows component ([Huntress, 2026-11-13](https://www.huntress.com/blog/sckit-worm-rogue-screenconnect))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5054882c-f900-5f74-b2ec-8f682572aa77",
+    "value": "Treat Run Command or Toolbox executions you did not start as a compromise; disable RMM+ and the four other extensions the first notice named, update every technician host client to 26.6.5 or later, rotate ScreenConnect credentials and revoke active sessions and the browser and identity-provider sessions the toolkit could steal, and keep hosts and technician workstations out of service until the rogue client and persistence are gone ([Huntress, 2026-11-11](https://www.huntress.com/blog/sckit-worm-rogue-screenconnect); [Microsoft, 2026-11-13](https://www.microsoft.com/en-us/security/blog/2026/11/13/sckit-abuses-screenconnect-deploy-remote-access-target-technician-sessions/)). Removing the rogue client alone leaves the persistence and the web sessions, and the cleanup script found in the kit must not be used ([Microsoft, 2026-11-13](https://www.microsoft.com/en-us/security/blog/2026/11/13/sckit-abuses-screenconnect-deploy-remote-access-target-technician-sessions/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a32d307c-58de-5950-9d03-e2b20cafeb84",
+    "value": "CVE-2026-127063"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "112f3337-ce62-57a7-9b28-6727f6b11887",
+    "value": "https://ctipilot.ch/entries/2026-11-12/screenconnect-sckit-toolkit-pushed-to-hundreds-of-endpoints/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source) | Huntress (update of 2026-11-13) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c457ef29-c71f-5065-9b80-a754585641f6",
+    "value": "https://www.huntress.com/blog/sckit-worm-rogue-screenconnect"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sophos (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4e566fd1-3a21-5626-9501-8d668d0b0a34",
+    "value": "https://www.sophos.com/en-us/blog/malicious-screenconnect-deployments-observed"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "95f98b6a-1293-5dab-9f41-b2f6e14361db",
+    "value": "https://www.bleepingcomputer.com/news/security/active-screenconnect-attacks-breach-msps-impact-dozens-of-organizations/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ConnectWise (CNA disclosure CVE-2026-127063) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8e1ea604-7f5b-5f20-bda3-544a03daf9be",
+    "value": "https://github.com/ConnectWise-Advisories/Disclosures/tree/main/CVE-2026-127063"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Record (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "87a05e94-e18a-53eb-93aa-bb5c213c9c38",
+    "value": "https://therecord.media/connectwise-screenconnect-breaches-third-party-tool"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Blackpoint Cyber (corroborating source) | Blackpoint Cyber (SITREP update of 2026-11-13) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "418d1443-2092-50ef-9e20-42e3507f95d8",
+    "value": "https://blackpointcyber.com/blog/screenconnect-attack-sckit/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755207",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3e03b9e4-04eb-5f2d-8e70-a92fbdd9e91d",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/11/13/sckit-abuses-screenconnect-deploy-remote-access-target-technician-sessions/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compile After Delivery - T1027.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerade Task or Service - T1036.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Software Deployment Tools - T1072\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Msiexec - T1218.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Desktop Software - T1219.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Stop - T1489\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Web Session Cookie - T1539\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Service - T1543.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Session Cookie - T1550.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Lateral Tool Transfer - T1570\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"ScreenConnect panel abuse pushing SCKit to managed endpoints (November 2026)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"SCKit\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-12",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ScreenConnect: commands pushed through Run Command to at least 288 managed endpoints at 48 Huntress customers within 90 minutes on 2026-11-11 installed a rogue second client and the SCKit toolkit; Huntress links the activity to the RMM+ extension, whose versions 1.0.31 and 1.0.32 accepted a blank access key",
+  "protected": false,
+  "publish_timestamp": "1794755207",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1794755207",
+  "uuid": "5b50c385-f567-5776-b6b0-cd9200a4a194"
+ }
+}

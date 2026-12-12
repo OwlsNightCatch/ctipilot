@@ -1,0 +1,201 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f0903c38-ea8f-50b7-9de0-db96b2b5845a",
+    "value": "Build scripts execute before the crate's own code, so `cargo build` was the whole exploit; Wiz ties the infrastructure to two DPRK-linked npm campaigns\n\nOn 2026-08-20 an attacker holding a compromised crates.io publisher account pushed malicious versions of three widely used Rust crates (arrayref, internment and append-only-vec) each declaring a new build-time dependency on a freshly published typosquat impersonating the standard proc-macro2 crate. That dependency's build script runs automatically during compilation, before any of the parent crate's own code, so building an affected project was sufficient to execute the payload: it reconstructs a command-and-control URL from encoded fragments, disables certificate validation for its own callback, and downloads a platform-specific implant for Linux, Windows and macOS that persists via a registry run key, a launch agent or a user systemd service and falls back to a domain generation algorithm if its primary channel is unreachable. The Rust Security Response Team removed everything within 86 to 107 minutes per crate and locked the account, and states it does not believe the maintainer acted maliciously. Wiz reports the infrastructure substantially overlaps operations attributed to North Korean actors."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "634c9a23-2c8c-59d5-b9e1-a152ab55bce0",
+    "value": "Ordinary Rust builds do fetch from the registry, so registry traffic itself is not the signal; the separators are network egress from the compiler process rather than the package manager, execution of a binary the build did not produce, and any persistence artefact created on a host whose job is to be ephemeral."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "94578766-8b75-58e7-b173-e6db8b0f177c",
+    "value": "The remediation is not a dependency bump. Wiz is explicit (*\"any developer workstation or CI runner that built an affected project must be treated as compromised\"*) because the payload executed and persisted independently of the crate version now resolved, and a lockfile rollback removes the dependency without touching the run key. The two things to check are the build logs for the window, and the local cargo cache, which retains withdrawn versions that will still build."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b0a8f351-02de-585f-9588-00a1b108dd0e",
+    "value": "https://ctipilot.ch/entries/2026-08-23/rust-crates-arrayref-build-script-backdoor-dprk/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Rust Project (Rust Security Response Team) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc648a7b-03c6-55e2-baca-0c7d915bcfb2",
+    "value": "https://blog.rust-lang.org/2026/08/20/supply-chain-attack-on-arrayref/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz Research (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d7784026-7839-5a14-958e-bdf167936514",
+    "value": "https://www.wiz.io/blog/rust-supply-chain-attack-on-arrayref-significant-overlap-with-dprk-campaigns"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0b2f67f9-d6b5-5203-b4d6-9d725bdb9e3b",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/06/17/postinstall-payload-inside-mastra-npm-supply-chain-compromise/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Threat Intelligence Group (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787461680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2e20fc62-9736-5b53-93d6-c8170d832620",
+    "value": "https://cloud.google.com/blog/topics/threat-intelligence/north-korea-threat-actor-targets-axios-npm-package"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Browser Information Discovery - T1217\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Systemd Service - T1543.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Generation Algorithms - T1568.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Sapphire Sleet\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Mastra easy-day-js backdoor\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"arrayref crates.io compile-time backdoor\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-23",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "A hijacked crates.io account added the first dependency arrayref has taken in ten years, and that dependency ran a backdoor at compile time; every machine that built an affected project during a ninety-minute window must be treated as compromised",
+  "protected": false,
+  "publish_timestamp": "1787461680",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1787461680",
+  "uuid": "73738b3b-4b3a-5cda-888f-13c66daa0cd3"
+ }
+}

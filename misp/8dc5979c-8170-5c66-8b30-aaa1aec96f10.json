@@ -1,0 +1,158 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "95a75fe6-47db-5e89-9192-ba6291f22958",
+    "value": "Idunno.AntiCsrf (ASP.NET WebForms) unauthenticated deserialization RCE exploited, no patch: remove the module\n\nMandiant published CVE-2026-131914 on 2026-11-18 for Idunno.AntiCsrf, an open-source anti-CSRF HTTP module for ASP.NET WebForms last released in December 2008: any anonymously reachable page that does not opt out passes a crafted CSRF form field to an unvalidated deserializer, so one POST runs code in the IIS worker process (CVSS 4.0 9.3). Mandiant states that exploitation in the wild has been observed, names no actor, and says the project has no active maintainer or official patch, so the fix is to remove the module, and Mandiant adds that environments with evidence of exploitation should rotate the secrets held in the web configuration and inspect the web root."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c77ffb85-2ea8-56b2-91ed-965712e43a32",
+    "value": "An ASP.NET WebForms application whose Web.config registers Idunno.AntiCsrf.AntiCsrfModule under httpModules or modules, or whose bin directory holds Idunno.AntiCsrf.dll; Mandiant says to search by name, not by hash ([Mandiant, 2026-11-18](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "59b82739-bfe7-5b57-bf27-da2ed24646c7",
+    "value": "IIS logs for anomalous POST requests to .aspx endpoints that return 302 or 500 with elevated request size (cs-bytes, where logged), carrying the module's default cookie __CSRFCOOKIE and form field __CSRFTOKEN, and process-creation telemetry for children of w3wp.exe, which follows from code execution in the worker; if the csrfSettings section is omitted from Web.config, a setter bug overwrites the fallback form field name with RaiseException, so the default field name is not a reliable hunting key on every deployment ([Mandiant, 2026-11-18](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "98176614-032c-57c7-984a-42c2dbba4ea3",
+    "value": "The module's own tokens are a GUID cookie and a short serialized GUID in the form field, so a cookie that is not a GUID, or a large Base64 value in the CSRF form field, is not legitimate token traffic ([Mandiant, 2026-11-18](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cf161857-ad89-5f3c-b3e3-a634ccc9a355",
+    "value": "Remove the module and its DLL and replace it with a supported anti-forgery mechanism, since no patch exists; on environments with evidence of exploitation, Mandiant says to rotate all secrets stored in Web.config and applicationHost.config, machineKey and encryption keys and database credentials included, and to inspect the web roots for unauthorized files ([Mandiant, 2026-11-18](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "20dba6bd-3995-5ce1-b146-bf3e6c04790d",
+    "value": "CVE-2026-131914"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "748bc98b-8d16-5e81-9b55-fd5c60add717",
+    "value": "https://ctipilot.ch/entries/2026-11-19/idunno-anticsrf-cve-2026-131914-exploited-no-patch-w3wp-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Mandiant Vulnerability Disclosures (MNDT-2026-0048, CNA) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d7e3566d-5c90-58ed-b95d-e16ae609c9cb",
+    "value": "https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (record of CVE-2026-131914) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065360",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cfcb3539-9fa0-599f-8b9d-7646ccee8b1c",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-129432"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-19",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-131914, Idunno.AntiCsrf 0.9.1 and earlier, a defunct anti-CSRF module for ASP.NET WebForms: one unauthenticated POST with a crafted CSRF form field is deserialized without validation and runs code in the IIS worker process; Mandiant observed exploitation in the wild and no patch exists, so the module has to be removed (CVSS 4.0 9.3)",
+  "protected": false,
+  "publish_timestamp": "1795065360",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795065360",
+  "uuid": "8dc5979c-8170-5c66-8b30-aaa1aec96f10"
+ }
+}

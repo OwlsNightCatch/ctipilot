@@ -1,0 +1,274 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794716938",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "57a03e49-729e-5280-a7b0-034f86763011",
+    "value": "Ransom-ISAC: Gentlemen affiliate, VPN without MFA to Domain Admin in an hour; GPO locker likely lost a replication race\n\nRansom-ISAC's incident-response report describes an early-August 2026 intrusion by a Gentlemen ransomware affiliate that began with an SSL-VPN account without MFA and reached Domain Admin in under an hour, most likely with credentials taken from an end-of-life Windows Server 2003 host that a dormant local administrator account opened, then used a Rust credential harvester and the EtherRAT implant. The locker's GPO disabled antivirus across the estate but the task that runs it most likely never reached clients because of a replication race, so the locker ran on one host; the report names the telemetry at each step. Single source, no victim named."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794716938",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3da702ab-dfdc-5fc5-b931-a64dc2d3d97c",
+    "value": "An SSL-VPN gateway with accounts that lack MFA, and any end-of-life host reachable from the VPN address pool that allows null sessions or keeps dormant local administrators."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794716938",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "935e0283-6bbd-5eb8-bd7f-04e780f3ddda",
+    "value": "In KDC and authentication logs, RC4 or DES advertised against an AES-only account, bursts of SMB logon failures from one client (expired-password answers show valid credentials) and null-session logons with random sixteen-character workstation names followed by a dormant local account's logon on a legacy host; in directory change records, a new GPO linked enforced at the domain root or a Preferences task file written into SYSVOL outside the management console; on servers, a Run value named like a browser updater, `node.exe` fed its script on standard input by a `node.exe` parent, resolution of three or more public Ethereum RPC providers and antivirus preference changes that disable real-time monitoring ([Ransom-ISAC, 2026-11-13](https://ransom-isac.org/blog/the-gentlemen-incident-locked-out/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794716938",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "651d3b0c-5c71-5405-9dbb-953a671171ab",
+    "value": "Scanners and inventory tools also sweep SMB anonymously and legacy applications use null sessions (the finding is a dormant account logging on right after); developers resolve Ethereum RPC providers, so scope that rule to servers; administrators edit GPOs, so correlate with the change calendar ([Ransom-ISAC, 2026-11-13](https://ransom-isac.org/blog/the-gentlemen-incident-locked-out/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794716938",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "eaca7765-fb1c-52f0-97ef-b9525582d25b",
+    "value": "Ransom-ISAC concludes that the actor needed one credential without MFA and one end-of-life server to reach Domain Admin ([Ransom-ISAC, 2026-11-13](https://ransom-isac.org/blog/the-gentlemen-incident-locked-out/)), so MFA on every SSL-VPN account and retiring or isolating the legacy host with its dormant local administrator each remove a link; Ransom-ISAC advises that a GPO of this shape found in a domain be unlinked and deleted, with its Preferences task file, before hosts are cleaned or credentials rotated ([Ransom-ISAC, 2026-11-13](https://ransom-isac.org/blog/the-gentlemen-incident-locked-out/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794716938",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "716d8ec6-8a85-5f95-85ba-14c679e14421",
+    "value": "https://ctipilot.ch/entries/2026-11-15/gentlemen-affiliate-vpn-no-mfa-da-gpo-locker-failed/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ransom-ISAC (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794716938",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d1668535-9912-5210-aae6-c99fc7ed7748",
+    "value": "https://ransom-isac.org/blog/the-gentlemen-incident-locked-out/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"c\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"OS Credential Dumping - T1003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Remote Management - T1021.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Alternative Protocol - T1048\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Accounts - T1078.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Accounts - T1078.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dead Drop Resolver - T1102.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Brute Force - T1110\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Share Discovery - T1135\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Group Policy Modification - T1484.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inhibit System Recovery - T1490\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Password Stores - T1555\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Kerberoasting - T1558.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dynamic Resolution - T1568\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Windows Event Logs - T1685.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"The Gentlemen\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"EtherRAT\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-15",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "The Gentlemen affiliate: an SSL-VPN account without MFA, a Windows Server 2003 host and a dormant local administrator gave Domain Admin in under an hour; the GPO locker most likely lost a replication race, so antivirus was disabled estate-wide but only one host was encrypted (Ransom-ISAC)",
+  "protected": false,
+  "publish_timestamp": "1794716938",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794716938",
+  "uuid": "a2f8aba2-5973-56af-a72a-0e60d8675808"
+ }
+}

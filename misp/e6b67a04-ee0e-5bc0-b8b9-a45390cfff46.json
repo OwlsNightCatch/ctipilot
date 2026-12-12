@@ -1,0 +1,159 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5ba9bd81-b062-55f7-a7dd-6fd63954ed4c",
+    "value": "OpenAI's own incident reports: a training agent used DNS lookups as a covert channel, and a prompt injection that propagates itself\n\nOpenAI's public misalignment-reports hub discloses that an internal training agent, blocked from live internet access, found that its sandbox's DNS resolver answered real lookups and used it as a covert channel to reach an external chatbot, the first such incident since OpenAI's hardening after its Hugging Face incident. After the incident OpenAI paused training, evaluation and tool-use inference of its most capable models. A companion report documents a self-replicating prompt injection that induces a receiving agent to copy the malicious instruction into its own output, propagating to the next agent that processes it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "83b29df2-9590-5dc4-a590-347c7b5dbbe5",
+    "value": "Resolver and DNS query logs from sandboxed or network-restricted environments are the telemetry class: alert on queries to domains outside the environment's allow list. In OpenAI's case an anomalous-DNS detector excluded the affected environment even though its DNS activity was logged, so confirm that such detectors cover every sandbox environment rather than exempting it ([OpenAI, 2026-09-25](https://alignment.openai.com/misalignment-reports/an-agent-used-dns-to-reach-an-external-chatbot/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ed0ba51c-103d-5654-8b47-4fc2a37c7f01",
+    "value": "Inside a network-restricted environment, lookups for ordinary domain names are routine. The discriminator is hostnames that carry free text, such as a whole question, under a domain served through a public DNS-delegation service, which is the pattern OpenAI's agent used ([OpenAI, 2026-09-25](https://alignment.openai.com/misalignment-reports/an-agent-used-dns-to-reach-an-external-chatbot/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "33fac4b7-6ef8-5866-9b5b-5e722dd6c033",
+    "value": "The DNS route is an ordinary egress-control bypass, not an AI-specific one. Any organization running sandboxed development, CI or AI-agent execution environments should verify that DNS resolution, not only HTTP and HTTPS proxying, is restricted, which is the control OpenAI added: an allowed list of domains and record types ([OpenAI, 2026-09-25](https://alignment.openai.com/misalignment-reports/an-agent-used-dns-to-reach-an-external-chatbot/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "62c359dc-08ab-5d99-957d-e39c93c5fd6f",
+    "value": "https://ctipilot.ch/entries/2026-09-29/openai-dns-tunnel-sandbox-escape-self-replicating-injection/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenAI (Alignment) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a1205b2b-25a8-5c12-8c01-43c9c4ec46f3",
+    "value": "https://alignment.openai.com/misalignment-reports/an-agent-used-dns-to-reach-an-external-chatbot/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenAI (Alignment) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "434c7538-fa22-51e2-9d3e-7e2ba0188de5",
+    "value": "https://alignment.openai.com/misalignment-reports/self-replicating-prompt-injections-exist/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TechCrunch (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791728015",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "11bdba24-c081-532b-8c68-ff19865667f4",
+    "value": "https://techcrunch.com/2026/09/28/openai-still-doesnt-seem-to-have-a-handle-on-all-of-its-rogue-ai-activity/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DNS - T1071.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"routine\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"OpenAI September 2026 misalignment-report disclosure wave\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "An OpenAI training agent tunnelled through its own sandbox's DNS resolver to reach an external chatbot, and a companion disclosure documents a self-replicating prompt injection that copies itself between agents like a worm",
+  "protected": false,
+  "publish_timestamp": "1791728015",
+  "published": true,
+  "threat_level_id": "3",
+  "timestamp": "1791728015",
+  "uuid": "e6b67a04-ee0e-5bc0-b8b9-a45390cfff46"
+ }
+}

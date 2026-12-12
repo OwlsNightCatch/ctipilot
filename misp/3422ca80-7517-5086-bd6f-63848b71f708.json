@@ -1,0 +1,169 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d29f6f0a-d4ca-5449-b9ac-0b7799dfc353",
+    "value": "FreeRADIUS 3.2.11, 3.0.29: Critical unauthenticated use-after-free in default EAP-TTLS, TEAP bypasses; upgrade\n\nFreeRADIUS announced 3.0.29 and 3.2.11 on 2026-11-25; the project's page lists 21 fixed issues, one rated Critical: an unauthenticated use-after-free in the EAP-TTLS module, which is enabled in the default configuration and where code execution may be possible. Eight issues rated High sit mostly in modules the project says are off by default, and three Medium TEAP issues let an unauthenticated peer obtain an Access-Accept on 3.2.x; the project states no exploitation and no proof of concept for the Critical flaw. CERT-FR restated the release on 2026-11-27, and 3.0.29 is planned as the last 3.0 release."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "155e3059-9e88-5ff6-bcbd-97d1e5a0be5c",
+    "value": "FreeRADIUS before 3.0.29 or 3.2.11 with the TTLS module enabled, as it is in the default configuration, for the Critical flaw; the project says EAP-TLS, TTLS and PEAP are enabled by default, and it states no default for the EAP-MSCHAPv2 module of a High issue, which a PEAP-only site should check; the issues in TEAP, EAP-FAST, EAP-SIM and DHCP apply only where those modules are enabled ([FreeRADIUS, 2026-11-25](https://freeradius.org/security/)). The project's standing advice on the same page, from its earlier 2026-06-01 announcement, is to keep the RADIUS server on a management VLAN and off the internet ([FreeRADIUS, 2026-11-25](https://freeradius.org/security/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d3de8908-ddda-5721-ba8e-6e40cd01036c",
+    "value": "Radiusd crashes and restarts, as service-manager events or core dumps, that follow EAP-TTLS handshakes, and on servers with TEAP enabled, Access-Accept replies for TEAP sessions with no completed inner authentication in the authentication detail log; both follow from the mechanisms the project describes, which publishes no indicator. A heap-corruption attack may leave only a crash, so review radiusd restarts in the days before the upgrade."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "623ab685-90ee-5ecc-8148-8f786a678fb5",
+    "value": "Upgrade to 3.2.11, or to 3.0.29 on a 3.0 server and then migrate, because the release notes call 3.0.29 the planned last 3.0 release and tell everyone to move to 3.2.11 or later ([FreeRADIUS 3.0.29, 2026-11-26](https://github.com/FreeRADIUS/freeradius-server/releases/tag/release_3_0_29)); check which EAP methods the server enables and switch off those in use by nobody, and keep the listener reachable only from network access servers and proxies. The Critical flaw sits in a method that is on by default, though no exploitation is stated."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e35fc523-ad63-5960-9f5f-9652704c0642",
+    "value": "https://ctipilot.ch/entries/2026-11-28/freeradius-3-2-11-critical-ttls-use-after-free/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "FreeRADIUS project (security notifications) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9315adb6-7413-54bb-8b6e-15a1cb8e4f15",
+    "value": "https://freeradius.org/security/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-FR (CERTFR-2026-AVI-1632) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e600c8ed-7648-5027-bb98-04c65ec93044",
+    "value": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1632/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "FreeRADIUS 3.0.29 release notes (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7d9add0b-af4f-526a-925a-f3f8bf0d0a22",
+    "value": "https://github.com/FreeRADIUS/freeradius-server/releases/tag/release_3_0_29"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (CVE-2026-127030) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7eb142a3-c87a-5ed0-8c52-59b7175cc551",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-124536"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (CVE-2026-127029) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795841820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "92d76539-e5e2-51b3-8c64-555474b26b39",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-124535"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-28",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "FreeRADIUS before 3.0.29 and 3.2.11: a Critical use-after-free in the default-enabled EAP-TTLS module can be started by an unauthenticated user and code execution may be possible; 21 issues fixed in all, among them TEAP bugs that return Access-Accept to an unauthenticated peer; no exploitation stated and no proof of concept for the Critical flaw",
+  "protected": false,
+  "publish_timestamp": "1795841820",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795841820",
+  "uuid": "3422ca80-7517-5086-bd6f-63848b71f708"
+ }
+}

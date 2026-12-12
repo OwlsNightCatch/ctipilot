@@ -1,0 +1,143 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785818820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "949782ad-ea1a-5118-9475-bc9cb2703eb6",
+    "value": "Unit 42 shows three ways endpoint malware defeats Google synced passkeys without elevation, unlock or user interaction, and one of them cannot be revoked\n\nUnit 42 published three attacks (2026-08-03) against Google Password Manager's cloud-synced passkeys in Chrome on Windows with a TPM, all requiring only unprivileged malware already on the endpoint. Pass-ta-key drives the TPM-wrapped device identity key through standard Windows CNG calls to sign a forged WebAuthn assertion with the User Verified flag unset, which succeeds against any relying party that does not validate that flag. Silver Pass-ta-key forces device re-enrolment and registers an attacker-generated user-verification key, because the cloud authenticator does not check attestation on new UV keys, producing reusable access that sets the flag. Golden Pass-ta-key dumps the 32-byte security domain secret from Chrome's memory during recovery and decrypts every synced passkey private key; Google has no way to rotate or revoke that secret."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785818820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "938f829b-62d6-5e9d-9fc1-5084c2dc01d0",
+    "value": "The telemetry classes are process and file access, not network. In process and module telemetry, the discriminator for the assertion-forging step is process identity; Chrome itself calling CNG to sign with the device identity key is the legitimate flow that happens on every real passkey login, whereas a non-browser process importing an `NCRYPT_OPAQUE_KEY_BLOB` and calling `NCryptSignHash` after reading `passkey_enclave_state` or the sync LevelDB is not a flow the product produces. For the Silver and Golden variants the sequence is the signal rather than any single event: deletion or modification of `passkey_enclave_state`, followed by a device re-onboarding the user did not initiate, followed by cross-process memory reads of `chrome.exe`. Legitimate re-enrolment happens, but it is user-initiated and rare, and it is not preceded by something removing the local state file. Hardening beyond the relying-party check follows Unit 42's own list: restrict access to Chrome's sync database and local passkey state files to the browser process through platform access controls, and monitor for repeated or unexplained re-triggering of onboarding and recovery flows."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785818820",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e8389146-b9a1-5fac-a844-0bd47f03c900",
+    "value": "For the CH/EU public-sector estates migrating staff and citizen logins to passwordless authentication, the operative conclusion is that a synced passkey inherits the security of the endpoint, and the only control that is fully yours is the relying-party check. Enforce `userVerification = required` and *validate the returned flag* on every WebAuthn integration you operate, rather than assuming the credential provider enforces it. Where you are the consumer rather than the provider, treat a passkey as strong-but-endpoint-dependent: it defeats phishing, it does not defeat a resident infostealer, so endpoint malware prevention and cross-process memory-access controls remain load-bearing under a passwordless rollout. Two Unit 42 observations sharpen incident handling: synchronised passkeys ship a constant WebAuthn `signCount`, so the counter mechanism relying parties would normally use to spot a cloned credential gives no signal here; and a recovery-PIN prompt appearing during what should be routine passkey use is itself suspicious, because those prompts belong to onboarding and recovery."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785818820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fada4610-c4ec-55b1-98db-3d4b748d3349",
+    "value": "https://ctipilot.ch/entries/2026-08-04/unit42-pass-ta-key-chrome-synced-passkey-forgery-sds-theft/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785818820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a805edb1-e077-5491-99be-01e1a6198551",
+    "value": "https://unit42.paloaltonetworks.com/passwordless-authentication-security-risks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785818820",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b033d893-37d1-53cb-9334-5500befbbd1d",
+    "value": "https://thehackernews.com/2026/08/google-password-manager-attacks-could.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication Interception - T1111\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Forge Web Credentials - T1606\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-04",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Pass-ta-key: unprivileged malware forges Chrome synced-passkey assertions, registers its own user-verification key, and can steal the master secret that decrypts every passkey",
+  "protected": false,
+  "publish_timestamp": "1785818820",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1785818820",
+  "uuid": "e6022db2-4968-5517-8a35-daacd49e86f8"
+ }
+}

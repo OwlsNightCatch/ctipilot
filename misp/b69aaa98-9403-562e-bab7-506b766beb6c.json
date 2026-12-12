@@ -1,0 +1,213 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ed0706e8-1c8b-5d13-8409-7027182f6c6f",
+    "value": "Applying the same patch twice writes an executable into $GIT_DIR of a bare clone, and Git then runs it as the Gitea user\n\nCISA added CVE-2026-60004 (CVSS 9.8) to the Known Exploited Vulnerabilities catalog on 2026-08-25. Gitea's diffpatch endpoint applies attacker-controlled patches inside a shared bare temporary clone; submitting the same patch twice forces a three-way merge fallback that checks the indexed path out even under --cached, and because a bare clone's repository root is $GIT_DIR, an executable entry named as a hook path becomes a live hook that Git invokes while writing the index. Exploitation needs only ordinary repository write access, which default open registration hands to any visitor. Fixed in Gitea 1.27.1. A compromised self-hosted instance was reached end to end by an automated scanner that registered, created a repository and dropped a shell loader and a miner."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "86f9dcb8-44d2-588f-9b56-bdc246f3e58b",
+    "value": "The benign lookalike is a legitimate developer using diffpatch to apply a patch, which is what the endpoint is for and which will be the overwhelming majority of hits on that route. Two things separate exploitation from it. First, the same patch applied twice in quick succession, which is the collision the attack requires and which a human working normally has no reason to produce. Second, and more reliably, what happens next: a legitimate patch application ends with a commit, while this one ends with the service account executing something. Alert on the process behaviour, use the endpoint traffic to explain it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c82b030b-467d-5287-a6ea-d64709e89e09",
+    "value": "Patch to 1.27.1, then close the registration path, because the patch fixes this flaw while open self-registration keeps handing anonymous visitors the exact privilege level that the next repository-scoped bug will need. For any instance that ran an older build while internet-reachable, treat the service account's secrets as exposed and rotate them; a miner that was killed by a container restart, which is what happened in the reported case, says nothing about what was read before it started."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "f8fb206c-7bcd-5888-9ae4-1c49c2ea6c04",
+    "value": "CVE-2026-60004"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3077a6ed-3299-5ef3-bd78-a6a40e9e4208",
+    "value": "https://ctipilot.ch/entries/2026-08-30/cve-2026-60004-gitea-diffpatch-git-hook-rce-kev/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Gitea maintainers (GitHub Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6e57633a-9951-51ea-9c0c-567679f8f2f9",
+    "value": "https://github.com/go-gitea/gitea/security/advisories/GHSA-rcr6-4jqh-j84m"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Help Net Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3b875712-b5c5-560d-9570-d3f1e687b632",
+    "value": "https://www.helpnetsecurity.com/2026/08/26/gitea-cve-2026-60004-exploited-in-the-wild/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Acronis Threat Research Unit (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790054400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b389741b-2ff6-5e8b-abd8-f43eb3de947d",
+    "value": "https://www.acronis.com/en/tru/posts/red-heron-exploits-gitea-n-day-flaw-in-multinational-campaign-exposing-new-linux-rootkit/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Rootkit - T1014\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Internal Proxy - T1090.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Non-Application Layer Protocol - T1095\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Resource Hijacking - T1496\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dynamic Linker Hijacking - T1574.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Red Heron\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"JITTERLY\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"SIXZUT\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-30",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-60004: Gitea's diffpatch endpoint turns an attacker-supplied patch into a live Git hook, giving command execution as the service account; KEV-listed after miner deployment",
+  "protected": false,
+  "publish_timestamp": "1790054400",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1790054400",
+  "uuid": "b69aaa98-9403-562e-bab7-506b766beb6c"
+ }
+}

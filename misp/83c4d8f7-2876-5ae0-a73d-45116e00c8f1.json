@@ -1,0 +1,136 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1780635608",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1e223574-cbc5-5709-9be8-da77a1f8f660",
+    "value": "Redis CVE-2026-23479: a public use-after-free→GOT-overwrite RCE in a database 80% of cloud estates run passwordless\n\nA fully public Redis exploit chain turns a two-year-old use-after-free into host RCE, and ~85% of cloud Redis runs passwordless, so \"authenticated\" is academic. CVE-2026-23479 grooms a freed client object and abuses Redis's own memory-accounting routine to overwrite the GOT, redirecting strcasecmp() to system(). Patched 2026-05-05; no ITW yet (ZeroDay.Cloud, 2026-06-02)."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1780635608",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "aee34fcd-b179-5c28-96bd-57c618659b6c",
+    "value": "This exploit is loud in Redis's own telemetry if you collect it. Enable the slow log (`slowlog-log-slower-than 0` captures every `EVAL` and `CONFIG SET`) and alert on the signature *sequence* rather than any single command: an `EVAL` returning an unusually long string, immediately followed by rapid `CONFIG SET maxmemory*` churn and pipelined `XADD`/`XREAD`/`SET` from a single client. At the OS layer the decisive signal is **`redis-server` spawning any child process**; a normal Redis never does (Sysmon-for-Linux / `auditd` `execve` with parent `redis-server`; on Windows-hosted Redis, Sysmon EID 1 with parent-image filter). Audit `ACL LIST` for any user (especially `default`) that simultaneously holds `CONFIG`, `EVAL` and stream commands."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1780635608",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5fc201ac-b5ac-5ee7-9a21-e049af318f86",
+    "value": "CVE-2026-23479"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1780635608",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f24b21cd-bce8-5d5f-a7bb-85ae7192384f",
+    "value": "https://ctipilot.ch/entries/2026-06-05/redis-cve-2026-23479-a-public-use-after-free-got-overwrite-r/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ZeroDay.Cloud, 2026-06-02 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1780635608",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b1f5e755-82ce-5462-80d9-49879f460e1b",
+    "value": "https://www.zeroday.cloud/blog/redis-cve-2026-23479-deep-dive"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Redis, 2026-05-05 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1780635608",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "28d3f8da-189e-5a0e-a452-11d944d123b9",
+    "value": "https://redis.io/blog/security-advisory-cve202623479-cve202625243-cve-2026-25588-cve202625589-cve-2026-23631/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News, 2026-06-03 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1780635608",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0233c27a-9983-52df-a11e-ee10674b078a",
+    "value": "https://thehackernews.com/2026/06/autonomous-ai-tool-finds-2-year-old-rce.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Client Execution - T1203\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:verification=\"legacy-not-re-verified\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-06-05",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Redis CVE-2026-23479: a public use-after-free→GOT-overwrite RCE in a database 80% of cloud estates run passwordless",
+  "protected": false,
+  "publish_timestamp": "1780635608",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1780635608",
+  "uuid": "83c4d8f7-2876-5ae0-a73d-45116e00c8f1"
+ }
+}

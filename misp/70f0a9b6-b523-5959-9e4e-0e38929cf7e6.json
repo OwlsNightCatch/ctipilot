@@ -1,0 +1,205 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2a1de9b5-ba13-56ae-9a39-4384ec2aaf13",
+    "value": "GhostAction: fake security workflows now harvest whole git histories; rotating Actions secrets is not enough\n\nStepSecurity and Socket report that on 2026-10-08 the GhostAction campaign used the GitHub credentials of two open-source maintainers to commit a workflow disguised as a security audit straight to the default branch of 345 to 346 repositories, including one of an Uber-owned organisation, and that the workflow now sends the credentials found in the working tree and in the entire git history, besides the named Actions secrets, to a hardcoded address over plain HTTP. GitGuardian's own data puts the wave of 8 to 12 October at more than 30,000 repositories reached through about 1,900 compromised GitHub accounts, and says GitHub has prevented the workflow from running since 9 October. Between 13 and 21 October the operator pushed at least 72,026 further commits, mostly from accounts whose tokens were already used on 8 October, including a stealer disguised as a font file that a hidden VS Code task runs on developer machines, outside GitHub's workflow hold, and a cron job that survives cleaning the repository."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0c061996-2a54-500e-a22d-bab8b01333ed",
+    "value": "Any GitHub account whose token or session credential has leaked, every repository it can write to, and since 14 October any developer machine that opened such a repository in VS Code with the workspace trusted ([GitGuardian, 2026-10-27](https://blog.gitguardian.com/ghostaction-x-polinrider/)); StepSecurity says a workflow posing as a security audit or an Actions security workflow that appeared in a repository you maintain since 2026-08-31 means treat it as a confirmed breach ([StepSecurity, 2026-10-09](https://www.stepsecurity.io/blog/ghostaction-returns))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "723e00fe-5b1d-5e91-b376-bb15cdacb2e0",
+    "value": "Source-control audit logs: workflow files added straight to default branches without a pull request by a maintainer identity, unsigned commits landing in many repositories within minutes; an organisation-scoped code search with StepSecurity's published content-marker queries for security-themed workflow files; runner egress logs: an HTTP POST to a bare IP address with no preceding DNS lookup ([StepSecurity, 2026-10-09](https://www.stepsecurity.io/blog/ghostaction-returns)). Removing the workflow does not undo the theft: StepSecurity says any secret ever committed to a repository must be treated as compromised, so treat each run as an exfiltration, scan the full history and rotate every credential found ([StepSecurity, 2026-10-09](https://www.stepsecurity.io/blog/ghostaction-returns)); GitGuardian adds that the GitHub credential that allowed the injection must be revoked too ([GitGuardian, 2026-10-07](https://blog.gitguardian.com/ghostaction-github-actions-supply-chain-attack-returns/)), and that on developer machines and self-hosted runners a crontab entry fetching and running a script from the operator's server every five minutes survives cleaning the repository ([GitGuardian, 2026-10-27](https://blog.gitguardian.com/ghostaction-x-polinrider/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f861abc2-6fd8-5584-b581-3c9d5887e84f",
+    "value": "The audit-log pattern separates this from a team adding a scanning workflow: no pull request, unsigned commits across many repositories, and a manual dispatch right after creation ([StepSecurity, 2026-10-09](https://www.stepsecurity.io/blog/ghostaction-returns))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dc60e49b-67bb-5bee-8744-075675b40be2",
+    "value": "Search the GitHub organisations your teams and suppliers administer for security-themed workflow files and for hidden editor tasks that run on folder open; on a hit revoke the committing credential, rotate everything in the repository's full history and check the crontab of every machine that opened or ran it. StepSecurity saw requiring approval for workflow runs stop the exfiltration and names branch protection on .github/workflows so workflow changes need pull-request review ([StepSecurity, 2026-10-09](https://www.stepsecurity.io/blog/ghostaction-returns))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "da00e9ce-bbb9-571f-a713-66269c993ffc",
+    "value": "https://ctipilot.ch/entries/2026-10-10/ghostaction-fake-audit-workflow-git-history-credential-theft/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "StepSecurity (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cf914d29-d335-54e5-ac33-efaafd94b5cf",
+    "value": "https://www.stepsecurity.io/blog/ghostaction-returns"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Socket (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "83a6a4f1-dae5-592e-ad06-807988ea6295",
+    "value": "https://socket.dev/blog/ghostaction-cloud-credentials"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitGuardian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "45673fc9-7c45-5f36-97f7-509bf1ade18d",
+    "value": "https://blog.gitguardian.com/ghostaction-github-actions-supply-chain-attack-returns/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitGuardian (October escalation) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541504",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3aec099c-d042-5c8f-a80f-26dd6fdb11d8",
+    "value": "https://blog.gitguardian.com/ghostaction-x-polinrider/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Unencrypted Non-C2 Protocol - T1048.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"GhostAction\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-10",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "GhostAction returns: stolen maintainer credentials push a fake security-audit workflow into the victims' own GitHub repositories, which now harvests credentials from the entire git history",
+  "protected": false,
+  "publish_timestamp": "1793541504",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1793541504",
+  "uuid": "70f0a9b6-b523-5959-9e4e-0e38929cf7e6"
+ }
+}

@@ -1,0 +1,181 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ef08d2b2-a2e0-5552-af19-9ba01b88bd52",
+    "value": "Public root exploit for a Linux page-cache write past the Dirty Frag fix; AlmaLinux kernels carry the fix, no CVE yet\n\nTrend Micro's Zero Day Initiative copied public Linux kernel lists on five kernel reports on 2026-10-21 before any fix was merged, and Sysdig ranks ZDI-CAN-33367 as the one to act on: a local privilege escalation through skb_zerocopy() that gets past the Dirty Frag fix, with a public exploit that TuxCare reproduced as root on AlmaLinux 8 to 10, CloudLinux 9 and 10, Debian 12 and 13 and Ubuntu 24.04 and 26.04. A reviewed patch is in the kernel's networking tree but not in mainline, AlmaLinux announced on 2026-10-28 that fixed kernels are in production for 8, 9 and 10, none of the six reports has a CVE, and two ksmbd reports that ZDI scores CVSS 9.0 matter only where the in-kernel SMB server runs; no exploitation in the wild is reported."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5f9cd733-d644-5f06-8a96-e10efdf172c3",
+    "value": "A Linux host where a local user or workload can run code and unprivileged user namespaces are on (shared hosting, CI runners, container nodes, login nodes) on the distributions above. For ksmbd, look for the ksmbd module, the ksmbd.mountd daemon and a kernel-owned listener on TCP 445 ([Sysdig, 2026-10-24](https://www.sysdig.com/blog/detecting-and-mitigating-zdi-can-33367-and-five-other-linux-flaws))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "20909fc3-cd0e-5e35-8109-0cb6c96bf082",
+    "value": "The exploit is one unprivileged process that unshares into new user and network namespaces and writes sysctls, brings up an nlmon interface, installs XFRM state over netlink, adds an nftables NFQUEUE rule, attaches a tc pedit action with a redirect and then calls splice() into a socket on the loopback address; Sysdig says nothing legitimate does all of that from one unprivileged process, so syscall-level runtime telemetry sees it ([Sysdig, 2026-10-24](https://www.sysdig.com/blog/detecting-and-mitigating-zdi-can-33367-and-five-other-linux-flaws)). The write lands in the page cache, not the file, so a disk-content integrity check does not show it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dd6ee783-3059-5a87-82c6-42d69e3272a2",
+    "value": "Restrict unprivileged user namespaces where nothing depends on them (Sysdig says user.max_user_namespaces=0 should block the public exploit, untested by TuxCare, and breaks rootless containers and some build tooling), do not rely on Ubuntu's AppArmor restriction, set seccomp RuntimeDefault on Kubernetes pods and install the fixed kernel where your distribution has shipped it; unload ksmbd where unused and keep TCP 445 to trusted networks where it must stay ([Sysdig, 2026-10-24](https://www.sysdig.com/blog/detecting-and-mitigating-zdi-can-33367-and-five-other-linux-flaws))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7e7c36f4-18c4-54ef-8dd1-799ce5c3f9a7",
+    "value": "https://ctipilot.ch/entries/2026-10-25/zdi-linux-kernel-reports-public-skb-zerocopy-root-exploit/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sysdig Threat Research Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "95381467-6386-5d59-8c70-ed3072aa2c82",
+    "value": "https://www.sysdig.com/blog/detecting-and-mitigating-zdi-can-33367-and-five-other-linux-flaws"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TuxCare (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "47f955df-0961-5834-8097-3fc12aa33b6a",
+    "value": "https://tuxcare.com/blog/zdi-ksmbd-bugs-cve/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0488cf28-3ca7-5b83-b656-9e5683068c6d",
+    "value": "https://thehackernews.com/2026/10/two-cvss-90-linux-ksmbd-rce-flaws.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Phoronix (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "22744600-3f64-5680-a00d-e86260522947",
+    "value": "https://www.phoronix.com/news/LKML-New-Trend-Vulnerabilities"
+   },
+   {
+    "category": "External analysis",
+    "comment": "AlmaLinux OS (ZDI-CAN-33367: Patched kernels released, updated 2026-10-28) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793250000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c6ec07c9-a8af-5405-a053-8cca4a68807e",
+    "value": "https://almalinux.org/blog/2026-10-23-zdi-can-33367/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation of Remote Services - T1210\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"ZDI Linux kernel reports copied to public lists (October 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-25",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Linux kernel ZDI-CAN-33367: a public local root exploit for an skb_zerocopy page-cache write that gets past the Dirty Frag fix, with no CVE and no mainline fix, among six reports Trend Micro's ZDI copied to public lists, two of them ksmbd flaws scored CVSS 9.0",
+  "protected": false,
+  "publish_timestamp": "1793250000",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1793250000",
+  "uuid": "11038c6a-fc8d-51fd-b9a1-d1a82e3897a3"
+ }
+}

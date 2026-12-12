@@ -1,0 +1,204 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3ada8b93-8d72-500c-9095-e9f330c0903d",
+    "value": "Rejetto HFS pre-auth session forgery reaches code execution and is exploited since 2026-10-02; update to 3.2.1\n\nRejetto HFS (HTTP File Server) 3.0.0–3.2.0 derives its session-cookie signing key from JavaScript's Math.random() and leaks that generator's outputs to unauthenticated clients, letting an attacker forge an administrator session and reach RCE via the server_code feature (CVE-2026-61500, CVSS 9.3). Fixed in 3.2.1 (2026-07-13). GreyNoise reports an actor exploited it from 2026-10-02 to take over an unpatched HFS server and keep it as a relay in an intrusion campaign, so any exposed instance on an older build needs the upgrade and a compromise check."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "689a6f3d-7126-5e87-b0a5-0a6cc091a662",
+    "value": "Any internet-reachable Rejetto HFS 3.0.0 through 3.2.0 ([VulnCheck, 2026-07-13](https://www.vulncheck.com/advisories/rejetto-hfs-session-forgery-via-predictable-signing-key)); GreyNoise saw an unpatched server taken over from 2026-10-02 ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "fb8ac0b9-bc11-5f70-a188-191c21b36631",
+    "value": "In HFS request logs, the recovery-then-forge sequence shows as a short burst of repeated login requests immediately followed by an authenticated, admin-privileged session, then privileged actions such as `server_code` edits, command hooks or an SSH key appended to root's authorized_keys from that session, with a forged cookie carrying a flag that lets it work from any source address ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "45390e53-c8d1-5645-a8df-f0c84801e441",
+    "value": "A genuine admin login issues a `Set-Cookie` from the server before any privileged action; a forged session presents a valid-looking admin cookie the server never issued and is typically preceded by a cluster of login probes used to recover the generator state, either signal alone is weak, the sequence is the tell."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8659ba6d-b613-51b3-ae62-989a5d974851",
+    "value": "Treat any internet-reachable HFS instance below 3.2.1 as possibly compromised now that exploitation is reported, and upgrade to 3.2.1; the primitive is a forged admin cookie, not a memory-corruption craft, so weaponisation is cheap."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c372cb75-b888-58d0-950b-a6f5ef3da4d7",
+    "value": "CVE-2026-61500"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "adae3557-0d8c-5d9b-9a8a-1ff67c2e3d74",
+    "value": "https://ctipilot.ch/entries/2026-07-13/rejetto-hfs-session-forgery-prng-rce-cve-2026-61500/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9db0bd1e-96de-5550-9f98-feb48e418649",
+    "value": "https://www.vulncheck.com/advisories/rejetto-hfs-session-forgery-via-predictable-signing-key"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rejetto (GitHub release) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4aba1fd1-1791-513a-b608-12726f46e96e",
+    "value": "https://github.com/rejetto/hfs/releases/tag/v3.2.1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GreyNoise (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6b5d572d-8a6f-5921-98b1-f567591e9776",
+    "value": "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795963163",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0ece3042-1244-5c20-bb87-df10f4169ad2",
+    "value": "https://www.securityweek.com/exploitation-hits-rejetto-hfs-vulnerability-discovered-by-ai/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH Authorized Keys - T1098.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"GT13\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-61500, Rejetto HFS < 3.2.1: predictable session-signing PRNG lets an unauthenticated attacker forge admin sessions to RCE (CVSS 9.3)",
+  "protected": false,
+  "publish_timestamp": "1795963163",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795963163",
+  "uuid": "69c0914c-7c56-570c-963b-72a35ebccbb1"
+ }
+}

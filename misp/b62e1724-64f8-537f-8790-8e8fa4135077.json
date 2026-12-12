@@ -1,0 +1,472 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "acd263cf-057f-5701-85ce-fab9cbabb779",
+    "value": "eMudhra: eight ECDSA CA keys guessable, eight RSA CAs revoked; Windows drops the rest 2026-11-16; update clients\n\nThe private keys of eight eMudhra intermediate CA certificates were so weak that anyone could recover them and forge trusted HTTPS certificates for any site, and eMudhra's incident report of 2026-11-10 adds eight RSA intermediates revoked on 2026-11-07 because it cannot show their keys were handled as its policy requires. Browsers and the Apple, Microsoft and Google trust stores block the eight ECDSA intermediates, and Microsoft removes the remaining eMudhra roots from Windows, Edge and WebView2 from 2026-11-16. Software with its own trust store or no revocation checking stays exposed until updated (Go, GitLab, Python, Java, macOS command-line tools, SonicWall DPI-SSL, Cisco IOS XE and ISE), and no exploitation is reported."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e7d49b29-c131-597a-99a8-887b1c8c6c7b",
+    "value": "Any software that keeps its own CA bundle or does not check revocation keeps trusting the intermediates until updated; Python 3.15.2, 3.14.10, 3.13.18, 3.12.16 and 3.11.18 carry a built-in denylist ([Python Insider, 2026-10-26](https://blog.python.org/2026/10/python-3152-31410-31318-31216-31118/)); Apple says the curl, git, python3, ruby, perl and openssl that ship with macOS or the Xcode command-line tools read /etc/ssl/cert.pem, check neither Apple's block nor revocation and keep trusting them until macOS 27.2.1, 26.7.3 or 15.8.3 ([Apple, 2026-11-10](https://support.apple.com/de-de/149555)). SonicOS firewalls with Client DPI-SSL enabled re-signed the chains with their own DPI-SSL CA, so client browsers could not reject a forged one, until SonicOS 7.3.4-7015 (Gen7) and 8.2.3-8015 (Gen8) ([SonicWall, 2026-11-10](https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0021); [SonicWall advisory data, 2026-11-10](https://psirtapi.global.sonicwall.com/api/v1/vulndetail/?advisory_id=SNWLID-2026-0021))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "78d2b067-6211-5d14-a343-e0316a49bf44",
+    "value": "EMudhra says it found no evidence that the intermediates were used to issue end-user certificates ([BleepingComputer, 2026-10-20](https://www.bleepingcomputer.com/news/security/mozilla-google-apple-block-compromised-emudhra-ca-certificates/)), so a server certificate chain seen in TLS session metadata, proxy or EDR network telemetry that contains one of the eight intermediates or their Sectigo cross-signs, which the tracker lists, is worth treating as a possible forged certificate ([Dennis Jackson, 2026-10-20](https://emudhra.we-have-a-problem.com/)). CT monitoring will not show one, because Google found no certificate chaining to the six TLS intermediates logged before it blocked them ([Google, 2026-10-20](https://blog.google/security/protecting-chrome-and-android-users-from-compromised-emudhra-intermediate-ca-certificates/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e6dbc10c-721d-5524-850e-0073f81dee5c",
+    "value": "A site that still chains to emSign ECC Root CA - G3 failing in Chrome after 2026-10-27, or a certificate that chains to one of the seven certificates Microsoft removed failing in Windows or Edge once the change reaches the device, is the announced root removal, not an attack ([Google, 2026-10-20](https://blog.google/security/protecting-chrome-and-android-users-from-compromised-emudhra-intermediate-ca-certificates/); [Microsoft, 2026-10-26](https://www.microsoft.com/en-us/msrc/blog/2026/10/microsoft-response-to-compromised-emudhra-certificate-authority-keys))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "67eba37c-0065-5efc-aa18-c386b24344e2",
+    "value": "Update trust bundles and toolchains on every non-browser client, rebuild container images that embed an old bundle, and do not rely on revocation or CT for those clients; website operators with certificates chaining to emSign ECC Root CA - G3 need one from another hierarchy now ([Google, 2026-10-20](https://blog.google/security/protecting-chrome-and-android-users-from-compromised-emudhra-intermediate-ca-certificates/)), and so does anything issued under emSign Root CA - G1 after 2026-11-16, because Chrome 153 and higher will not trust such a certificate by default when its earliest SCT is later ([Google, 2026-11-04](https://blog.google/security/protecting-chrome-and-android-users-from-compromised-emudhra-intermediate-ca-certificates/)). On Macs, update to macOS 27.2.1, 26.7.3 or 15.8.3, which block them in the command-line tools; where that is not possible, remove emSign ECC Root CA - G3 from that file as Apple describes ([Apple, 2026-11-10](https://support.apple.com/de-de/149555)). From 2026-11-16 Microsoft removes the remaining eMudhra roots from Windows, Edge and WebView2, so a certificate under emSign Root CA - G1 stops validating there too ([Microsoft, 2026-11-10](https://www.microsoft.com/en-us/msrc/blog/2026/10/microsoft-response-to-compromised-emudhra-certificate-authority-keys)). Certificates from the eight revoked RSA G2B and G2C issuers are revoked and eMudhra says its subscribers were migrated ([eMudhra, Mozilla bug 2083449, 2026-11-10](https://bugzilla.mozilla.org/show_bug.cgi?id=2083449)), so check inventories for any holder still on them."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "15e97ff7-9c30-51b0-8a6a-05952dd21d77",
+    "value": "CVE-2026-91403"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5a9760bb-0b75-58ce-9ec3-09cb6b313703",
+    "value": "CVE-2026-114820"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a864aa3f-6282-5c23-a149-91210f8a355b",
+    "value": "CVE-2026-115557"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "cdfa0f2d-bbb2-54bf-8d87-ce2300008dd3",
+    "value": "CVE-2026-111943"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5e5b8ba0-0f79-5891-8944-52ac20a94140",
+    "value": "https://ctipilot.ch/entries/2026-10-21/emudhra-intermediate-ca-keys-recoverable-trust-store-updates/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google (Chrome Root Program and Android Security) (primary source) | Google (Chrome Root Program and Android Security, update of 2026-11-04) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a85c99e1-c6a6-56e3-aa37-da53866996b8",
+    "value": "https://blog.google/security/protecting-chrome-and-android-users-from-compromised-emudhra-intermediate-ca-certificates/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dennis Jackson (eMudhra intermediate CA compromise incident tracker) (primary source) | Dennis Jackson (eMudhra intermediate CA compromise incident tracker, update of 28 October) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3ccdf245-3989-5492-969d-d6f794fdbd78",
+    "value": "https://emudhra.we-have-a-problem.com/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Mozilla Security Blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "97295fd1-ed1e-556b-9bcb-cfb57fd52168",
+    "value": "https://blog.mozilla.org/security/2026/10/20/protecting-firefox-users-following-the-compromise-of-emudhra-intermediate-certificates/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Go team (golang-announce) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6c54fa19-413d-5efe-b8a3-8d559e9142bf",
+    "value": "https://groups.google.com/g/golang-announce/c/66pojueaQek"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f30a0d96-1e72-56ac-bf9e-3e27a3daeb2f",
+    "value": "https://www.bleepingcomputer.com/news/security/mozilla-google-apple-block-compromised-emudhra-ca-certificates/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Oracle (Security Alert CVE-2026-91403) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a4f15abf-19ef-52b7-96e4-75a392729eef",
+    "value": "https://www.oracle.com/security-alerts/alert-cve-2026-91403.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenJDK (Vulnerability Advisory 2026/10/21) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "998f6728-7e08-5a23-8d4c-db0e04bf33fe",
+    "value": "https://openjdk.org/groups/vulnerability/advisories/2026-10-21"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC.ch Security Hub (advisory 13091) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "09dadd83-7676-58db-a1c3-9419ba62db77",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13091"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Oracle (Security Alert CVE-2026-114820) (primary source) | Oracle (Security Alert CVE-2026-114820, revision 2) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fad219e1-ab22-5630-82af-e38d540026f1",
+    "value": "https://www.oracle.com/security-alerts/alert-cve-2026-114820.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenJDK (Vulnerability Advisory 2026/10/24) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f81addd8-0895-5902-8e8d-21d23dc8efe1",
+    "value": "https://openjdk.org/groups/vulnerability/advisories/2026-10-24"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenJDK (Compromised Certificates and OpenJDK Java Runtimes) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3c1f60d9-bdac-542a-843f-ec1ce57350fd",
+    "value": "https://openjdk.org/emudhra"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Python Software Foundation (security-announce, CVE-2026-115557) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1ad9f903-36e4-5e64-92e8-35cce3db253e",
+    "value": "https://mail.python.org/archives/list/security-announce@python.org/thread/FNAJMZV6XQYLVPABNINDMF3VF66AYLW4/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2026-109299) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "760fe62d-35b5-5842-83f1-7a1cbcf68f33",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-109299"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco PSIRT (cisco-sa-emudhra-info, version 1.1) (corroborating source) | Cisco PSIRT (cisco-sa-emudhra-info, version 1.5) (primary source) | Cisco PSIRT (cisco-sa-emudhra-info, version 1.8) (primary source) | Cisco PSIRT (cisco-sa-emudhra-info, version 1.11) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a759dc7f-75a1-50e4-9111-31efbfaaa057",
+    "value": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-emudhra-info-ScS22A1r"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Python Discourse (eMudhra information for Python users) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "78bba70a-6b63-5717-b9a8-101af2f2a1a3",
+    "value": "https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "15aeb37a-7cab-5f8f-8650-ee7997521403",
+    "value": "https://thehackernews.com/2026/10/emudhra-to-exit-global-ssltls-business.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "eMudhra (press release) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cb281ee0-b99e-511e-a5ae-3650420d72a1",
+    "value": "https://emudhra.com/en/press-release/emudhra-to-exit-global-ssl-tls-certificate-business"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Response Center (updated 2026-10-27) (primary source) | Microsoft Security Response Center (updated 2026-11-10) (corroborating source) | Microsoft Security Response Center (updated 2026-11-12) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fd563cb4-bff2-5214-ae8e-3f9726b6921d",
+    "value": "https://www.microsoft.com/en-us/msrc/blog/2026/10/microsoft-response-to-compromised-emudhra-certificate-authority-keys"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab (patch release 19.5.3) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "eefbe7df-18f9-589f-aec8-8f2ba332f069",
+    "value": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-3-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Python Insider (release post) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3c3518c7-f813-5e67-b973-f2cf3c9ed38b",
+    "value": "https://blog.python.org/2026/10/python-3152-31410-31318-31216-31118/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Apple Support (information on the compromised eMudhra intermediate CAs, translated from German) (primary source) | Apple Support (information on the compromised eMudhra intermediate CAs, revised 2026-11-10, translated from German) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9a1eee89-77e8-5ab4-a4de-b350c7b46894",
+    "value": "https://support.apple.com/de-de/149555"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (translated from German) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1bd86b35-b67a-5ecd-870b-8190405dece1",
+    "value": "https://www.heise.de/news/macOS-27-3-Apple-behebt-letztes-eMudhra-Leck-aber-es-wird-dauern-11513443.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SonicWall (informational advisory SNWLID-2026-0021) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6852f48f-e77e-5000-9c44-ff6e76bfeb77",
+    "value": "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0021"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SonicWall PSIRT (advisory data for SNWLID-2026-0021) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "24025137-698e-56c5-a3ec-e0e2516e2351",
+    "value": "https://psirtapi.global.sonicwall.com/api/v1/vulndetail/?advisory_id=SNWLID-2026-0021"
+   },
+   {
+    "category": "External analysis",
+    "comment": "eMudhra (Mozilla CA Program bug 2083449, full incident report) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0e0d256c-7bf4-5829-80fc-db86006382af",
+    "value": "https://bugzilla.mozilla.org/show_bug.cgi?id=2083449"
+   },
+   {
+    "category": "External analysis",
+    "comment": "eMudhra (Mozilla CA Program bug 2083449, comment 11) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0c99e42a-4219-5393-8abe-60fdfce80e01",
+    "value": "https://bugzilla.mozilla.org/show_bug.cgi?id=2083449#c11"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794755150",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "33582aee-6e0d-5403-93ee-fccc2dd20156",
+    "value": "https://www.bleepingcomputer.com/news/security/emudhra-revokes-8-more-ca-certificates-after-private-key-mishap/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Adversary-in-the-Middle - T1557\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"eMudhra intermediate CA private-key compromise (October 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "eMudhra: the private keys of eight ECDSA intermediate CA certificates were trivially recoverable, so anyone could forge trusted HTTPS certificates, and eight RSA intermediates were revoked on 2026-11-07 for key handling eMudhra cannot show compliant; browsers block the eight ECDSA intermediates, clients with their own trust store or no revocation checking need an update (CVE-2026-111943 in Go)",
+  "protected": false,
+  "publish_timestamp": "1794755150",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794755150",
+  "uuid": "b62e1724-64f8-537f-8790-8e8fa4135077"
+ }
+}

@@ -1,0 +1,180 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d6d1cacd-7119-5472-863c-5d4b7910bd19",
+    "value": "GitLab's critical patch fixes an unauthenticated CVSS 10.0 RCE in Org-mode rendering; no exploitation reported\n\nGitLab's critical patch release of 2026-10-21 fixes CVE-2026-110264 (CVSS 3.1 10.0), an integer overflow in regular-expression handling that lets an unauthenticated user run code on a self-managed GitLab server as the git user; GitLab's own detection write-ups place it in the rendering of .org files, which needs only a public project that can hold the payload. Every version from 7.0 before 18.11.13, 19.0.10, 19.1.9, 19.2.9, 19.3.6, 19.4.3 and 19.5.1 is affected, so instances on the 19.4.2, 19.3.5 and 19.2.8 builds that closed the earlier regular-expression flaws still need this release. The bug sits in Ruby's own regular-expression engine, which Ruby fixed on 2026-10-23 in 4.0.9, 3.4.12 and 3.3.13, so any Ruby application that compiles attacker-controlled patterns is exposed to it. GitLab does not report exploitation."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f40fe889-b891-5b2e-b944-6d3d16afefd4",
+    "value": "Self-managed GitLab CE and EE on the versions above; the vulnerable path is reached when GitLab renders a .org file, so an instance with public projects, or one where untrusted users can create them, is the exposed shape, and until patching GitLab advises reducing public visibility ([GitLab security, 2026-10-21](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/org_mode_render_error_burst.md)). A Ruby application outside GitLab is exposed to the same bug when it compiles a regular expression from a string an attacker controls, through Regexp.new, Regexp.union, Regexp.compile or interpolation into a regexp literal; applications that only use patterns written by their own developers are not affected ([Ruby, 2026-10-23](https://www.ruby-lang.org/en/news/2026/10/23/regexp-fixes-for-gitlab-cves/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8236f1e9-543f-566a-a31b-4a6c36071df3",
+    "value": "GitLab's two detections key on, first, five or more render timeouts from the Org-mode renderer on .org files from one client within 30 minutes in the Rails exceptions log, with the request that actually crashes a worker visible only as a 502 on the .org blob route in the Workhorse log, and second, a native Ruby crash report in the Puma error log whose backtrace runs through org-ruby or Onigmo frames ([GitLab security, 2026-10-21](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/org_mode_render_error_burst.md)). In repository content, scan each suspect checkout for .org files with an oversized TODO-keyword line, and in the Rails request log look for editor preview requests whose file_path ends in .org while the URL names another file type, which forces the Org renderer ([GitLab security, 2026-10-21](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/org_mode_render_error_burst.md)). A successful exploit is quiet and does not reliably crash, so the absence of a hit never clears an instance ([GitLab security, 2026-10-21](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/onigmo_native_worker_crash.md)). On an exposed, unpatched instance, hunt for unexpected child processes of Puma, new files owned by git in the temporary directory, outbound connections and changed crontabs or SSH keys for the git user, and treat the secrets, CI/CD variables, runner tokens and access tokens the git user can read as at risk ([GitLab security, 2026-10-21](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/org_mode_render_error_burst.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "369042a5-f38a-5b55-ab95-22a24f39d241",
+    "value": "A reader of documentation .org files renders each file once and quickly, while an attack produces a burst of timeouts from one client over a few minutes ([GitLab security, 2026-10-21](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/org_mode_render_error_burst.md)); a worker crash with no accompanying render burst from one client is more likely a benign parser bug than an attack ([GitLab security, 2026-10-21](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/onigmo_native_worker_crash.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dc1c3cc1-852e-56ba-97e9-9025fbace227",
+    "value": "Upgrade to the fixed build of the instance's line now, internet-reachable instances and those with public projects first; an instance that moved to 19.4.2, 19.3.5 or 19.2.8 for the earlier flaws is not yet fixed for this one ([GitLab, 2026-10-21](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-1-released/)). For other Ruby applications that compile attacker-controlled patterns, Ruby recommends upgrading to 4.0.9, 3.4.12 or 3.3.13 or later, or avoiding compiling such patterns, and says neither Regexp.timeout nor a pattern-length limit reliably protects; Ruby has not requested CVE identifiers of its own for now and tells operators to track the issues under GitLab's identifiers ([Ruby, 2026-10-23](https://www.ruby-lang.org/en/news/2026/10/23/regexp-fixes-for-gitlab-cves/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "689c5549-2afb-520a-8a49-ea014f674fc9",
+    "value": "CVE-2026-110264"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5dee5cda-36bf-5b39-b580-62939ab58022",
+    "value": "https://ctipilot.ch/entries/2026-10-22/cve-2026-110264-gitlab-org-mode-renderer-unauth-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab (Critical Patch Release 19.5.1, 19.4.3, 19.3.6, 19.2.9, 19.1.9, 19.0.10, 18.11.13) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "df035bfa-48e1-5434-8c69-3825049611fe",
+    "value": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-1-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab security (detection: Org-mode render error burst) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ab79de0e-5472-55d6-aac1-e2a781582bc9",
+    "value": "https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/org_mode_render_error_burst.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab security (detection: Onigmo native worker crash) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7f86ef08-e6f5-5e4b-b8b9-0fc979d51fc6",
+    "value": "https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/onigmo_native_worker_crash.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ruby (ruby-lang.org news, Regexp compilation fixes related to GitLab's CVEs) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792813377",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "19726db6-23e4-5316-b389-7026ac14bb21",
+    "value": "https://www.ruby-lang.org/en/news/2026/10/23/regexp-fixes-for-gitlab-cves/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-22",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-110264, GitLab CE/EE: an unauthenticated code-execution flaw in the Org-mode renderer's regular-expression handling, fixed in 19.5.1, 19.4.3 and 19.3.6 and backported to four older lines (CVSS 10.0)",
+  "protected": false,
+  "publish_timestamp": "1792813377",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792813377",
+  "uuid": "f9f22c6a-8025-5873-8237-aabadcf68a48"
+ }
+}

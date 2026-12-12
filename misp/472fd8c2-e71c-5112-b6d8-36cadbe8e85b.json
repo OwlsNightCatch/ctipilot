@@ -1,0 +1,298 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "599f7e19-98e6-5233-91f2-ccebc69214e0",
+    "value": "CVE-2026-46300 (Fragnesia): CISA lists the Linux kernel root flaw as exploited, chained with PHP2Shell\n\nCVE-2026-46300 (\"Fragnesia\", CVSS 7.8) is a local privilege escalation in the Linux kernel's xfrm ESP-in-TCP path, one of three CVEs Red Hat groups as \"Dirty Frag\"; CISA added it to its Known Exploited Vulnerabilities catalog on 2026-10-28 and says it can be chained with the PHP2Shell flaws CVE-2026-109618 and CVE-2026-109619 to implant PHP webshells and run commands as root, and Dream Research reports such a chain against 25 Palo Alto Networks PAN-OS firewall and management servers and a US government-affiliated network. Its public exploit overwrites /usr/bin/su in the page cache, and Red Hat confirms RHEL kernels are affected (CISA KEV, 2026-10-28 · Dream Research, 2026-10-29 · Red Hat RHSB-2026-003)."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cca2386c-912e-58e0-b299-d9ddbec32447",
+    "value": "Any multi-user Linux host, container node or CI runner whose kernel lacks the distribution's fix for CVE-2026-46300 ([Help Net Security, 2026-05-14](https://www.helpnetsecurity.com/2026/05/14/fragnesia-cve-2026-46300-linux-lpe-vulnerability/)). In the exploited chain the host is a PAN-OS management interface exposed to the internet, and Unit 42 says customers who have applied the available PAN-OS fixes are not affected ([Unit 42, 2026-10-29](https://unit42.paloaltonetworks.com/cve-2026-109618-cve-2026-109619/)). Until the kernel update is deployed, Wiz and Help Net Security advise blocking and unloading the `esp4`, `esp6` and `rxrpc` modules where they are not required ([Wiz Research, 2026-05-13](https://www.wiz.io/blog/fragnesia-linux-kernel-local-privilege-escalation-via-esp-in-tcp) · [Help Net Security, 2026-05-14](https://www.helpnetsecurity.com/2026/05/14/fragnesia-cve-2026-46300-linux-lpe-vulnerability/)). Blocking `esp4` and `esp6` breaks IPsec. Where IPsec must stay up, Red Hat's alternative is disabling unprivileged user namespaces, which can affect rootless containers, sandboxed browsers and Flatpak ([Red Hat RHSB-2026-003, 2026-07-03](https://access.redhat.com/security/vulnerabilities/RHSB-2026-003))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "db8b19ae-d309-5786-8486-7ead15e3d31c",
+    "value": "Process and syscall telemetry on Linux hosts (for example auditd or an EDR's Linux sensor): an unprivileged process that creates user and network namespaces and installs an ESP security association over NETLINK_XFRM, followed by `su` starting a root shell with no authentication step, because the exploit's overwritten `su` calls `setresuid(0,0,0)` and executes `/bin/sh` ([Wiz Research, 2026-05-13](https://www.wiz.io/blog/fragnesia-linux-kernel-local-privilege-escalation-via-esp-in-tcp)). The primitive can rewrite any file the user can read, so a check limited to `su` misses variants ([Help Net Security, 2026-05-14](https://www.helpnetsecurity.com/2026/05/14/fragnesia-cve-2026-46300-linux-lpe-vulnerability/)); Dream's chain overwrote /etc/pam.d/su instead of the binary ([Dream Research, 2026-10-27](https://dreamgroup.com/blog/chained-php2shell-exploit-roots-25-servers))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ad120692-047d-5a4c-9ec0-79be810274fd",
+    "value": "Unprivileged user namespaces are routine for rootless containers, sandboxed browsers and Flatpak, and IPsec is commonly used for VPNs and site-to-site tunnels ([Red Hat RHSB-2026-003, 2026-07-03](https://access.redhat.com/security/vulnerabilities/RHSB-2026-003)), so either alone is weak; the exploit's signature is one unprivileged process tree that sets up its own ESP security association inside a fresh network namespace and then runs `su` ([Wiz Research, 2026-05-13](https://www.wiz.io/blog/fragnesia-linux-kernel-local-privilege-escalation-via-esp-in-tcp))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "76825599-06db-5f83-976f-d020f7770229",
+    "value": "Patch Linux hosts that run PHP or other internet-facing code first, and apply Palo Alto's PHP2Shell fixes to PAN-OS management interfaces, then multi-tenant hosts, container nodes and CI runners. After any interim mitigation, drop the page cache, because a binary already modified in memory stays modified until it is reloaded from disk ([Help Net Security, 2026-05-14](https://www.helpnetsecurity.com/2026/05/14/fragnesia-cve-2026-46300-linux-lpe-vulnerability/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "e79c3f0e-8688-563a-9c3c-45944ad69ee5",
+    "value": "CVE-2026-46300"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5ccb402-17a0-5a3e-8fe7-70099c1c5d6c",
+    "value": "https://ctipilot.ch/entries/2026-05-15/cve-2026-46300-linux-kernel-local-privilege-escalation-via-x/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz Research, 2026-05-13 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "28023932-cff6-5012-83dd-bf863f6dfc1d",
+    "value": "https://www.wiz.io/blog/fragnesia-linux-kernel-local-privilege-escalation-via-esp-in-tcp"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Help Net Security, 2026-05-14 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9d605294-3bf8-5835-ab05-9dcfb0d5a61a",
+    "value": "https://www.helpnetsecurity.com/2026/05/14/fragnesia-cve-2026-46300-linux-lpe-vulnerability/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat (RHSB-2026-003) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "21ca2fed-3983-52f8-9459-035b58f2ec8b",
+    "value": "https://access.redhat.com/security/vulnerabilities/RHSB-2026-003"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat Product Security (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "67ef3de5-538c-564e-9964-e5282364e538",
+    "value": "https://access.redhat.com/security/cve/cve-2026-46300"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Aikido Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7a307a45-0424-5e80-adde-699a6e179452",
+    "value": "https://www.aikido.dev/blog/dirty-frag"
+   },
+   {
+    "category": "External analysis",
+    "comment": "FIRST.org EPSS API (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d56c6a49-5810-5363-a168-41825a58735e",
+    "value": "https://api.first.org/data/v1/epss?cve=CVE-2026-46300"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "08fb902d-701f-578a-99e0-de122d41f361",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/05/08/active-attack-dirty-frag-linux-vulnerability-expands-post-compromise-risk/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "44893dbb-6d9e-5a4f-91a7-30c305dc2a1d",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dream Research (corroborating source) | Dream Research (report updated 2026-10-29) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4b0eee3e-22f9-5900-a2d0-bb396ff60ef4",
+    "value": "https://dreamgroup.com/blog/chained-php2shell-exploit-roots-25-servers"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (threat brief, updated 2026-10-29) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8e88127f-8bef-5ddb-a4a7-7d81db7b8999",
+    "value": "https://unit42.paloaltonetworks.com/cve-2026-109618-cve-2026-109619/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks PSIRT (bulletin PAN-SA-2026-0015) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c311ec50-ffce-54c1-a619-44f4630615ef",
+    "value": "https://security.paloaltonetworks.com/PAN-SA-2026-0015"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks PSIRT (advisory CVE-2026-109618, updated 2026-10-29) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795755540",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "83400079-cfe6-5f1e-a171-e36d5dc26bb9",
+    "value": "https://security.paloaltonetworks.com/CVE-2026-109618"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Escape to Host - T1611\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"PHP2Shell and Fragnesia rooting of PAN-OS management interfaces (October 2026)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"PHP2Shell\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-15",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-46300, Linux kernel: local privilege escalation via xfrm ESP-in-TCP (\"Fragnesia\"), listed by CISA as exploited and chained with the PHP2Shell flaws to reach root, PoC public",
+  "protected": false,
+  "publish_timestamp": "1795755540",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1795755540",
+  "uuid": "472fd8c2-e71c-5112-b6d8-36cadbe8e85b"
+ }
+}

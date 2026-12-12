@@ -1,0 +1,227 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725104",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e569aea6-1c25-5aa6-9a10-59cfb964da3f",
+    "value": "Kaspersky documents loaders that cannot be unpacked away from the host they infected, delivering in-memory-only plugins\n\nKaspersky GReAT disclosed two previously undocumented plugin-based Windows backdoors, OctLurk and SilkLurk, active since at least January 2025 against government, healthcare, research, foreign-affairs, logistics, law-enforcement and education organisations in Afghanistan, Kyrgyzstan, Tajikistan, Uzbekistan, Kazakhstan and Syria. Deployment presupposes administrative access: for OctLurk a scheduled task installs a Windows service whose ServiceMain value is repointed at a malicious loader DLL, which decrypts its payload with two keys, one hard-coded, one derived from the victim machine's C: drive serial number. SilkLurk uses its own service and side-loads under a legitimate binary, and its loader keys off a hash of the computer name instead. Either way the loader is undecodable away from the host it infected. The backdoor pulls plugins straight from its command server into memory, including one providing full synthetic mouse and keyboard control. Kaspersky attributes both, at medium confidence, to a single unnamed Chinese-speaking actor."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725104",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "68888e41-f93e-5705-a366-0d0095f77986",
+    "value": "Four behaviours here are strong hunt anchors and none of them depend on knowing this malware. First, service creation where the `ServiceMain` parameter points at a DLL export in a path outside the normal system directories, a configuration that legitimate services essentially never use. Second, a scheduled task created remotely to run once under System immediately after creation, executing a script from a user profile or temporary directory. Third, in process telemetry, the non-interactive shell pattern: a `cmd.exe` child redirecting output to a temporary file in the user temp directory, followed within moments by a read of that file and its deletion; the create-read-delete triple on a short-lived temp file is far more distinctive than any one of the three events. Fourth, in the same log the operators query, an inventory sweep that touches session enumeration, Kerberos ticket listing, antivirus product enumeration and Defender exclusion registry keys inside a single short window from one process lineage."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725104",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "041c8936-15a9-5841-929a-6fcdae64a99c",
+    "value": "Administrators run every one of those discovery commands individually, and management agents create services and scheduled tasks constantly. The discriminators are sequence and origin: the fingerprinting commands arrive as one uninterrupted batch from a single script rather than typed over minutes; the service points at a DLL export rather than an executable; and the scheduled task runs exactly once and never again, which is the opposite of what a legitimate maintenance task looks like."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725104",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5925ca3e-2c7b-5d42-bff9-33a8c7daf0b8",
+    "value": "The key-derivation trick is the part to internalise, because it changes what \"we have the sample\" is worth. If an incident on a government network turns up a loader of this shape, unpacking the payload requires a value that only exists on the infected host (the volume serial for one family, the computer name for the other) so the collection step has to capture host identifiers alongside the file, before the machine is reimaged. Pulling the binary and wiping the box leaves you with something no sandbox can open."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725104",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0a907c84-aa32-5ba8-9e74-933d3f1e5910",
+    "value": "https://ctipilot.ch/entries/2026-07-31/octlurk-silklurk-service-dll-plugin-backdoors-government/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (GReAT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725104",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c97e7703-2281-5da7-8bae-da9ea88fa2d0",
+    "value": "https://securelist.com/octlurk-silklurk-backdoors-central-asia/120840/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"OS Credential Dumping - T1003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Service Discovery - T1046\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Keylogging - T1056.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Timestomp - T1070.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Screen Capture - T1113\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Email Collection - T1114\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clipboard Data - T1115\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Software Discovery - T1518.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Service - T1543.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"OctLurk\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"SilkLurk\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"LurkProxy\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-31",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "OctLurk and SilkLurk, sibling plugin backdoors whose loaders key their payload decryption to the victim machine itself, deployed against Central Asian and Syrian government bodies",
+  "protected": false,
+  "publish_timestamp": "1790725104",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1790725104",
+  "uuid": "9ac88d59-36a8-5cb8-9213-b9ee43db5202"
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e9d4bfb9-e585-5f3d-8bcb-db97d1e16ae5",
+    "value": "Three configuration-dependent NGINX heap flaws (CVSS 9.2) are fixed in 1.30.6, 1.31.7 and Debian trixie, not bookworm\n\nThe nginx 1.30.6 (stable) and 1.31.7 (mainline) releases of 2026-10-14 fix five security flaws, three of them heap-corruption bugs that F5 scores CVSS 4.0 9.2 and an unauthenticated attacker can reach with crafted HTTP requests, but only on configurations that combine alias with rewrite and $request_filename, use a regex map whose captures are referenced before its output variable, or enable asynchronous file I/O with server-side includes; the other two concern HTTP/3 and TLS session ticket key rotation. F5 says the heap flaws restart the worker, with code execution only where ASLR is disabled or bypassed; no exploitation or public proof of concept is reported, nginx.org rates all five medium, and Debian fixed trixie with DSA-6575-1 while its bookworm package is still marked vulnerable."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4060838c-a1fb-5595-abd1-58710d625a7e",
+    "value": "Nginx 0.1.29 to 1.31.6 depending on the flaw, with branches older than 1.30 outside the range of CVE-2026-93479, and NGINX Plus R33 to R36 and 37.0.0 to 37.1.0 for the first two ([nginx.org, 2026-10-14](https://nginx.org/en/security_advisories.html); [Centre for Cybersecurity Belgium, 2026-10-19](https://ccb.belgium.be/advisories/warning-heap-based-buffer-overflows-nginx-plus-and-nginx-open-source-can-be-exploited)). A build is affected only if its configuration matches one of the patterns above, which `nginx -T` prints with every include; the version string alone is not enough, because distribution packages carry their own fixes. Debian fixed trixie with DSA-6575-1 (trixie-security 1.26.3-3+deb13u10) ([Debian Security Tracker, 2026-10-25](https://security-tracker.debian.org/tracker/DSA-6575-1)), while its tracker still marks bookworm (1.22.1-9+deb12u10) vulnerable ([Debian Security Tracker, 2026-10-20](https://security-tracker.debian.org/tracker/CVE-2026-15176))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7d727515-0b7e-5efb-8ae7-c2d952333202",
+    "value": "F5 says the overflow leads to a worker restart, so process-supervision and error-log telemetry for unexpected worker exits and respawn bursts, matched against the unauthenticated requests to the affected locations in the access log, is the signal ([Debian Security Tracker, 2026-10-20](https://security-tracker.debian.org/tracker/CVE-2026-15176)). Patching does not remediate a compromise that already happened ([Centre for Cybersecurity Belgium, 2026-10-19](https://ccb.belgium.be/advisories/warning-heap-based-buffer-overflows-nginx-plus-and-nginx-open-source-can-be-exploited))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "39062c68-4bd5-599e-934a-62832706c506",
+    "value": "Upgrade to 1.30.6 or 1.31.7 (NGINX Plus 37.0.5.1 or 37.1.0.1), starting with internet-facing instances whose configuration matches a pattern above; until a package is fixed, F5's workarounds are aio off or ssi off for CVE-2026-97205, named captures confined to the matching block for CVE-2026-93479, and no alias in the affected locations or no $request_filename reference for CVE-2026-15176 ([Daily CyberSecurity, 2026-10-14](https://securityonline.info/f5-patches-three-critical-nginx-vulnerabilities/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b218afca-f427-586f-a300-8ab71ea48ec4",
+    "value": "CVE-2026-15176"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "87a891ba-d543-544e-ba4c-498bf8b8c323",
+    "value": "CVE-2026-93479"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c284c6ec-44be-5965-bc67-679a409dac06",
+    "value": "CVE-2026-97205"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "433b5c2e-99ff-57d1-a36d-f943264b0eda",
+    "value": "CVE-2026-95101"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "82895569-9e0e-5cb0-9ea9-72cbabdae88e",
+    "value": "CVE-2026-97629"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "227188cb-347b-57b0-924f-528acfc17436",
+    "value": "https://ctipilot.ch/entries/2026-10-20/nginx-three-unauth-heap-corruption-flaws-fixed-1-30-6/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "nginx.org (change log for nginx 1.30.6) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "be99f082-9a34-5ae1-bbed-75d247cca702",
+    "value": "https://nginx.org/en/CHANGES-1.30"
+   },
+   {
+    "category": "External analysis",
+    "comment": "nginx.org (security advisories) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "49691793-11a3-564f-9ade-617d4686a60d",
+    "value": "https://nginx.org/en/security_advisories.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Centre for Cybersecurity Belgium (CCB) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e87dca03-d578-539f-b736-05ddef7ff1f3",
+    "value": "https://ccb.belgium.be/advisories/warning-heap-based-buffer-overflows-nginx-plus-and-nginx-open-source-can-be-exploited"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Debian Security Tracker (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "06cffad6-9fee-56ca-b0cc-ec7784a0567c",
+    "value": "https://security-tracker.debian.org/tracker/CVE-2026-15176"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Debian Security Tracker (DSA-6575-1, nginx security update) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "878ff839-80a0-5d6d-b8aa-5f75d9b58fb9",
+    "value": "https://security-tracker.debian.org/tracker/DSA-6575-1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Daily CyberSecurity (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4148e742-f133-5f5d-9780-55b213002917",
+    "value": "https://securityonline.info/f5-patches-three-critical-nginx-vulnerabilities/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Help Net Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937013",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "67949a3f-ea16-5d63-af38-5b63d22eea74",
+    "value": "https://www.helpnetsecurity.com/2026/05/18/ngnix-vulnerability-exploited-cve-2026-42945/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application or System Exploitation - T1499.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-15176 / CVE-2026-93479 / CVE-2026-97205, NGINX Open Source and NGINX Plus: three unauthenticated heap-corruption flaws rated CVSS 4.0 9.2, reachable only in specific configurations and fixed in 1.30.6 and 1.31.7",
+  "protected": false,
+  "publish_timestamp": "1792937013",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792937013",
+  "uuid": "75e38238-45cc-52a9-8583-9ea2e747783e"
+ }
+}

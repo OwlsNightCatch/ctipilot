@@ -1,0 +1,284 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b7618b08-0ae7-5eef-9a73-14f70c4d173f",
+    "value": "The autonomous agent landed nothing; the operator's hand-driven work took data from three NetScaler targets and ran commands on 11 Marimo servers\n\nPalo Alto Unit 42 obtained full visibility into a Chinese-speaking operator's offensive tooling after the operator's own agent framework started an HTTP file server from its home directory, exposing tool configurations, API keys, exploit scripts, target lists and session logs. The operator ran DeepSeek behind the open-source Hermes Agent for fully autonomous target enumeration and exploitation against seven CVEs and more than 460 targets, and every autonomous exploitation attempt failed, defeated only by target-side configuration. The confirmed compromises came from the operator's own manual work: memory exfiltration from three Citrix NetScaler ADC/Gateway targets (CVE-2026-3055), searched for session cookies and including multi-day targeting of a Malaysian government entity, and command execution on 11 Marimo notebook endpoints. That CVE is KEV-listed and was already being exploited by an unrelated cluster months earlier."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "82b1ded9-0736-53b5-bc2c-d7778e7c5e5c",
+    "value": "For the NetScaler exposure the observable is in the appliance's own web logs: repeated requests to the SAML identity-provider endpoints from a single source, returning responses whose length varies request to request, with no corresponding completed authentication; memory-overread harvesting looks like a failing login loop that never fails cleanly. Follow it with authentication telemetry: a session cookie presented from an address or client fingerprint that never performed the sign-in that minted it is the downstream consequence the operator was working toward. More broadly, the enumeration behaviour Unit 42 describes leaves an approach signature worth hunting on any exposed application, high-volume version-fingerprinting requests from a narrow address set, followed within a short window by a small number of precisely-targeted exploit attempts against just the instances whose version replied in scope."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6375ebe7-cd8b-5cf4-9292-c984c06691f5",
+    "value": "Scanning noise against edge appliances is constant, so volume alone discriminates nothing. Two things separate this from background scanning: the requests target the specific identity-provider paths rather than sweeping the whole surface, and successful reads produce responses that are neither errors nor valid authentication outcomes. On the enumeration side, ordinary vulnerability scanners announce themselves through breadth and user-agent consistency; what Unit 42 describes is narrow, sequenced and selective, a fingerprint pass followed by exploitation of only the matching subset."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5823fdfa-bb9d-525d-b08a-13fe1f798d27",
+    "value": "The headline is not that an AI agent ran an attack; it is that the agent's attacks all failed against configuration and the human's did not. For the constituency the practical item is unglamorous: a SAML-IDP-configured NetScaler on an unpatched build leaks session material to anyone who asks, and it has been exploited by more than one unrelated actor since March. The secondary lesson is that the two products the agent chose autonomously, Langflow and n8n, are exactly the kind of self-hosted workflow and AI-orchestration software that spreads through research and public-sector environments without going through an asset inventory, and that in both cases the thing that saved the targets was an authentication setting rather than a patch."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "cf2ace2f-f837-529a-b05b-2daa154160e6",
+    "value": "CVE-2026-3055"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5ae60e30-eb76-5a08-a016-470d717d946e",
+    "value": "CVE-2026-39987"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0f28a468-9b2e-5ce8-b581-718e7c3ff3de",
+    "value": "CVE-2026-33824"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "09583e45-f339-56fb-9ea1-d0318ecb6bbd",
+    "value": "https://ctipilot.ch/entries/2026-07-31/unit42-autonomous-deepseek-hermes-netscaler-cve-2026-3055/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Unit 42 (Palo Alto Networks) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "66c41cba-edfe-5255-8e76-a809c41e9019",
+    "value": "https://unit42.paloaltonetworks.com/autonomous-ai-cyber-attack-campaign/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (Cloud Software Group), security bulletin CTX696300 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0ee13fcc-8c7f-5fa4-9acd-01e562fab850",
+    "value": "https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX696300"
+   },
+   {
+    "category": "External analysis",
+    "comment": "watchTowr Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bd0804d0-1fa9-5c38-99b8-b193b13f5a38",
+    "value": "https://labs.watchtowr.com/please-we-beg-just-one-weekend-free-of-appliances-citrix-netscaler-cve-2026-3055-memory-overread-part-2/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "0patch (ACROS Security) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0fc2dd6d-5e65-5b26-bb3d-33635a679177",
+    "value": "https://0patch.com/blog/micropatches-released-for-windows-ike-service-extensions"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Response Center (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "12094e46-cd02-5db0-91b5-8cb331888041",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-33824"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalog (feed, version 2026.08.18) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "72e5b5fc-b4b3-5a3b-a3d4-449cf873f460",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790722093",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "774268c5-02c4-577d-a2b7-fa1001d9322e",
+    "value": "https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-22641"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-hop Proxy - T1090.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Service - T1102\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Web Session Cookie - T1539\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploits - T1588.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Active Scanning - T1595\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Vulnerability Scanning - T1595.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"knaithe / KnYuan\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"Hermes AI agent\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-31",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Unit 42 recovers a live autonomous-AI attack operation after it exposed its own home directory, the confirmed compromises came from manual exploitation of Citrix NetScaler (CVE-2026-3055) and Marimo notebooks, not the agent",
+  "protected": false,
+  "publish_timestamp": "1790722093",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1790722093",
+  "uuid": "c690153d-f76a-506e-a0d5-d367e6ac5b5d"
+ }
+}

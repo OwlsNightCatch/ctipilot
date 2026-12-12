@@ -1,0 +1,200 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a6311961-7236-5e64-9116-7b5fc160ad77",
+    "value": "Stolen Qubole vendor credentials assumed customers' idle AWS integration roles; a source-IP condition stops it\n\nWiz, working with Sentra and Mandiant, reports that between 2026-10-14 and 2026-10-26 an actor used IAM credentials from an AWS account associated with the data platform Qubole to assume customers' cross-account integration roles, each call carrying the correct External ID; most roles had otherwise been idle. Inside the affected accounts the actor listed resources, read Secrets Manager, Parameter Store and Lambda configuration, tested harvested AWS, Entra ID and Okta credentials with TruffleHog and downloaded S3 data, in some cases whole buckets; no victim is named, the counts range from more than a dozen to dozens, and how the vendor identities were compromised is not known."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e872e7e0-897e-58f1-9988-2a382c585894",
+    "value": "Any AWS account holding an IAM role whose trust policy lets a Qubole account, or any other vendor account, assume it, including roles left from integrations that ended; the roles' trust policies and last-used data show them, and Wiz publishes the vendor account identifier, the two principals and the attacker address ranges for a CloudTrail hunt back to 2026-10-01 ([Wiz, 2026-11-09](https://www.wiz.io/blog/qubole-cross-account-access-abused-in-the-wild))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1c865756-a24f-5cc2-a0c2-cb9a9628c534",
+    "value": "In cloud control-plane audit logs, AssumeRole events into integration roles whose calling identity is the vendor account but whose source address is not AWS infrastructure, and session names with a consistent attacker-chosen prefix; GetCallerIdentity calls from many keys within seconds and Entra ID or Okta sign-ins by service principals or clients right after, as the actor validates credentials; ListSecrets, GetSecretValue, Parameter Store and Lambda configuration reads in bursts. Object reads are absent from CloudTrail management events, so S3 data events or server access logs must be on, and Wiz says missing logs left responders unable to see what was read ([Wiz, 2026-11-09](https://www.wiz.io/blog/qubole-cross-account-access-abused-in-the-wild))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0151a2f3-51aa-5f2d-ad10-005dcd74d527",
+    "value": "Legitimate vendor traffic comes from the vendor's own AWS infrastructure; the correct External ID does not discriminate, because it is logged in plaintext and often stored by the vendor, while a vendor role assumed from a consumer VPN or a hosting provider the vendor has never used is the high-signal case."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7dbf5bba-00ee-5367-9f28-3560d41942dd",
+    "value": "Inventory third-party trust relationships, delete the roles of ended integrations, narrow each trusted principal to the vendor's specific principal and add a source-address or endpoint condition, which Wiz says alone would have blocked every observed assumption; after an incident, revoke the issued role sessions and rotate every secret, parameter, Lambda variable and identity-provider credential the role could read."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ceb37673-78b0-5bca-8b33-b3678af486a4",
+    "value": "https://ctipilot.ch/entries/2026-11-11/qubole-vendor-aws-identity-assumes-integration-roles/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5ee25c63-c039-5bc6-b20d-287486c2ebad",
+    "value": "https://www.wiz.io/blog/qubole-cross-account-access-abused-in-the-wild"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sentra (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "61bd471f-bd20-5dd7-b417-eea55a23a809",
+    "value": "https://sentra.io/blog/breaches/inside-the-qubole-supply-chain-attack"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4509e34d-f119-5031-abc3-8ce5dba696e9",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-exploit-trusted-aws-access-to-breach-multiple-cloud-environments/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Trusted Relationship - T1199\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Cloud Storage - T1530\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Secrets Management Stores - T1555.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Infrastructure Discovery - T1580\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Storage Object Discovery - T1619\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Qubole cross-account AWS role abuse (October 2026)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"TruffleHog\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-11",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Qubole: an attacker used IAM credentials from a vendor-associated AWS account to assume dormant cross-account integration roles in dozens of customer accounts, then harvested secrets and validated Entra ID and Okta client credentials (Wiz and Sentra, 14 to 26 October)",
+  "protected": false,
+  "publish_timestamp": "1794754900",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794754900",
+  "uuid": "9872406a-5fdc-5e9f-9966-9795235eb72a"
+ }
+}

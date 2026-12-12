@@ -1,0 +1,125 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789966020",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5f25ce8a-5205-57a5-a490-eebf051c88cc",
+    "value": "A SAP transaction that runs arbitrary OS commands leaves almost nothing in the log SAP itself designed to audit it\n\nAn independent researcher's self-owned SAP NetWeaver AS ABAP lab test finds that SAP's Security Audit Log records no event type for OS-level external command execution launched through transactions SM49/SM69 or over RFC, a structural schema gap rather than a misconfiguration. Only OS-level auditd, correlated against the sapxpg parent-process chain, sees the full command line on every path; the researcher supplies concrete detection rules and the time-correlation method needed to bridge auditd's OS-account visibility with the SAP-user identity the audit log alone carries."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789966020",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8a31ffff-30eb-5da9-a99c-450e3e0df83b",
+    "value": "A `sapxpg` child process running a benign, expected command is routine SAP operation and not itself a signal. The researcher's recommended discriminator is content-based: a high-severity alert on any `sapxpg`-child command line carrying injection gadgets (`-exec`, an interpreter invocation, shell metacharacters) versus a lower-severity baseline rule matching any `sapxpg` child regardless of content, to establish what normal looks like in a given environment before tuning the higher-severity rule."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789966020",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6848b25d-3dca-5379-b4e2-92951e89779d",
+    "value": "Any organization running on-premises SAP with external OS commands enabled should confirm `auditd` is capturing `execve` events with a `ParentImage` filter on `sapxpg` (not a bare rule, and not suppressed by `-a task,never`), persist that rule under `/etc/audit/rules.d/` so it survives reboot, and build the SAL-to-auditd time-correlation join described above rather than relying on the Security Audit Log alone, which, on the interactive and RFC paths, cannot answer \"what command ran,\" only \"that someone opened SM49.\""
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789966020",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a16841de-9a9b-5f54-afbd-0a4ab02cff9b",
+    "value": "https://ctipilot.ch/entries/2026-09-21/sap-sm49-sm69-external-command-execution-blind-spot/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detect FYI (author Rohan Taluja) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789966020",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e3f49725-7509-5d42-8e74-79259ff0698c",
+    "value": "https://detect.fyi/the-sound-of-silence-sap-sm49-sm69-and-the-os-commands-your-siem-never-hears-e408848cb6e2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Malware.news (full-text syndication of the same article) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789966020",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "25f1b26f-281a-5c6a-9093-0ec8973c5e99",
+    "value": "https://malware.news/t/the-sound-of-silence-sap-sm49-sm69-and-the-os-commands-your-siem-never-hears/125738"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"f\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"3\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"routine\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "An independent researcher's lab test finds SAP's Security Audit Log carries no event for OS command execution via SM49/SM69 or RFC, only OS-level auditd sees the command on every path",
+  "protected": false,
+  "publish_timestamp": "1789966020",
+  "published": true,
+  "threat_level_id": "3",
+  "timestamp": "1789966020",
+  "uuid": "9b7d534e-b73f-5f61-b5b5-673be451beb4"
+ }
+}

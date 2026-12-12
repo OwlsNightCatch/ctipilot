@@ -1,0 +1,224 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "52ca3495-d62f-5610-82ae-3214af10e2cd",
+    "value": "CISA lists WordPress core's upgrade-window RCE race as exploited; block wp-content/upgrade before installing 7.1.4\n\nWordPress 7.1.4 of 2026-10-28 fixes a weakness in the core upgrade process that lets an unauthenticated attacker reach the staged installer and run code on the server during a full-package core update, in versions 4.7 to 7.1.3, with backports for every branch down to 4.7. CISA added CVE-2026-119977 to its Known Exploited Vulnerabilities catalog on 2026-11-03; Wordfence reports more than 18,500 probing requests in the first 21 hours, while Patchstack calls the race hard to win and says it needs a web-reachable staging directory. The discoverer says the update that installs the fix still unpacks with the old code, so the staging directory must be blocked before updating."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c438c7c2-0cb2-51ca-8bcc-66d999acb609",
+    "value": "Any WordPress site on 4.7 to 7.1.3 with `wp-content/upgrade/` reachable from the internet while a core update runs; the discoverer says the deciding factor is whether the updater already installed on the site has been fixed, so the update to 7.1.4 is exposed too, automatic updates included, although a partial package exposes the installer only if it contains the installer files ([The Hacker News, 2026-11-06](https://thehackernews.com/2026/11/installing-fix-for-exploited-wordpress.html)); on 5.9 or later the staging folder name can be predicted, on 4.4 to 5.8 a random suffix hides it unless the site leaks it, and 4.6 and earlier, which Picus counts as affected back to 2.7, get no fix ([Picus Security, 2026-11-05](https://www.picussecurity.com/resource/blog/cve-2026-119977-when-updating-wordpress-becomes-the-vulnerability)). The fixed releases are 7.1.4 and the backport of each branch (7.0.8, 6.9.11 and so on down to 4.7.39) ([Wordfence, 2026-10-29](https://www.wordfence.com/blog/2026/10/wordpress-7-1-4-security-release-rce/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cbdb1202-28b3-5c9e-b6f0-038a8a79fd52",
+    "value": "In web server access logs, requests under `wp-content/upgrade/` and for `setup-config.php` inside a staging directory, repeated from one source against a few sites as Wordfence saw ([Wordfence, 2026-10-29](https://www.wordfence.com/blog/2026/10/wordpress-7-1-4-security-release-rce/)); between updates the directory holds only an `index.php` ([Patchstack, 2026-10-28](https://patchstack.com/articles/wordpress-7-1-4-security-release/)). Where an unpatched site updated with the directory reachable, check that `wp-config.php`, which the attack overwrites, still names your database ([Picus Security, 2026-11-05](https://www.picussecurity.com/resource/blog/cve-2026-119977-when-updating-wordpress-becomes-the-vulnerability)) and look for administrator accounts, plugins and PHP files under `wp-content/upgrade/` that nobody created ([The Hacker News, 2026-11-06](https://thehackernews.com/2026/11/installing-fix-for-exploited-wordpress.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4f4a283a-301c-5aee-bf4f-3d3ae2485f21",
+    "value": "A request to a staging path outside an update window finds only an `index.php` and is probing, not compromise; a successful response from the staged installer during an update is the event that matters."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d2ff59c6-081b-5233-8c10-8dd7b6cd84a6",
+    "value": "Deny web access to `wp-content/upgrade/` at the web server and confirm it answers 403 before the update runs, then confirm that the update completed on every site instead of assuming it, because a firewall that WordPress itself loads cannot block the request: the staged copy loads from its own files ([Patchstack, 2026-10-28](https://patchstack.com/articles/wordpress-7-1-4-security-release/)); Wordfence's blocking rule helps only where its firewall is set up to run before direct PHP requests reach their file ([Wordfence, 2026-10-29](https://www.wordfence.com/blog/2026/10/wordpress-7-1-4-security-release-rce/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7bb2dc43-fcba-50b3-8f5f-faf002434d9f",
+    "value": "CVE-2026-119977"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "49993b48-307e-5aed-9941-217e84f1316a",
+    "value": "https://ctipilot.ch/entries/2026-10-30/wordpress-core-7-1-4-unauthenticated-upgrade-window-rce-race/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "WordPress.org (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f88fa181-c6c6-5951-a926-356f46855a4a",
+    "value": "https://wordpress.org/news/2026/10/wordpress-7-1-4/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wordfence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f225fc1b-9741-5c97-92c4-34645a7ad247",
+    "value": "https://www.wordfence.com/blog/2026/10/wordpress-7-1-4-security-release-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Patchstack (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3168c8e6-cc03-5341-9cb3-b0acb86e6d87",
+    "value": "https://patchstack.com/articles/wordpress-7-1-4-security-release/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wordfence Intelligence (CVE-2026-119977) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a6dc53d8-0107-51f5-b970-8bcabd1d5416",
+    "value": "https://www.wordfence.com/threat-intel/vulnerabilities/id/4b4da0cf-d9f4-47c4-a0e8-6c4dc5a6f250"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "15a02c24-8092-5f9c-8bf0-f9aa3d3bacb2",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/03/cisa-adds-one-known-exploited-vulnerability-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canadian Centre for Cyber Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a485ba15-29d6-5c6d-8f09-32e335dc2d2a",
+    "value": "https://cyber.gc.ca/en/alerts-advisories/wordpress-security-advisory-av26-1117"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Picus Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d18ac111-242b-51b0-ab5c-f9b4ad35f02a",
+    "value": "https://www.picussecurity.com/resource/blog/cve-2026-119977-when-updating-wordpress-becomes-the-vulnerability"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794146921",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "af8a2221-62c4-59ae-9577-bc6f81335722",
+    "value": "https://thehackernews.com/2026/11/installing-fix-for-exploited-wordpress.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-30",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "WordPress core 4.7 to 7.1.3: an unauthenticated race in the core update process can lead to remote code execution, fixed in 7.1.4 and backported to every supported branch, listed by CISA as exploited; Wordfence assigned CVE-2026-119977",
+  "protected": false,
+  "publish_timestamp": "1794146921",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1794146921",
+  "uuid": "b3984c12-abe1-572a-844b-17fa8595dc97"
+ }
+}

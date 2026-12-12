@@ -1,0 +1,154 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779512412",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "444695cf-1951-5a1f-8734-720dcc9ce87e",
+    "value": "CVE-2026-46333 ssh-keysign-pwn: a 9-year ptrace race in the Linux kernel reaching root and SSH host keys\n\nBackground. The Linux kernel's __ptrace_may_access() permission check in kernel/ptrace.c has been a recurring source of local-privilege-escalation primitives ever since the dumpable / capability model was introduced."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779512412",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8b7a3c0d-8de7-54fe-be30-13aa5e709f93",
+    "value": "Qualys published QID 387392 for vulnerability scanning. Behavioural detection is the operationally interesting axis because the primitive is hard to defeat without a kernel update:\n\n- **Syscall pairing.** EDR / `auditd` hunt for `pidfd_getfd` syscall paired with `ptrace` calls originating from a non-root process targeting a setuid-root process. The combination is rare in normal workloads and is the canonical fingerprint of the exploitation pattern.\n- **Anomalous credential-file reads.** `/etc/shadow` read by non-root, non-PAM-stack processes; `/etc/ssh/ssh_host_*_key` read by non-`sshd` processes.\n- **D-Bus → systemd anomalies.** `accounts-daemon` D-Bus connections from process trees lacking a legitimate parent (e.g. spawned from a shell rather than a login session).\n- **Audit-rule pattern.** `auditctl -w /etc/shadow -p r -k shadow_read` plus `-w /etc/ssh -p r -k ssh_host_key_read`; pair with `-a always,exit -F arch=b64 -S pidfd_getfd -k pidfd_getfd_audit`."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779512412",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "da1a383a-cb89-542b-9af5-b6408556444f",
+    "value": "CVE-2026-46333"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779512412",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6ec4792e-d2ac-57e2-8261-6c62665ab730",
+    "value": "https://ctipilot.ch/entries/2026-05-23/cve-2026-46333-ssh-keysign-pwn-a-9-year-ptrace-race-in-the-l/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Qualys TRU primary advisory (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779512412",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b766b339-fcc6-53f2-bb12-d9656e6e60ee",
+    "value": "https://blog.qualys.com/vulnerabilities-threat-research/2026/05/20/cve-2026-46333-local-root-privilege-escalation-and-credential-disclosure-in-the-linux-kernel-ptrace-path"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779512412",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ff7d48dc-8afe-5bcf-9ae7-cbf9e8fdfc81",
+    "value": "https://thehackernews.com/2026/05/9-year-old-linux-kernel-flaw-enables.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Canonical / Ubuntu advisory blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1779512412",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "094be0cf-6704-5751-ac54-17d4790f699c",
+    "value": "https://ubuntu.com/blog/ssh-keysign-pwn-linux-vulnerability-fixes-available"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Create or Modify System Process - T1543\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Systemd Service - T1543.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:verification=\"legacy-not-re-verified\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-23",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-46333 ssh-keysign-pwn: a 9-year ptrace race in the Linux kernel reaching root and SSH host keys",
+  "protected": false,
+  "publish_timestamp": "1779512412",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1779512412",
+  "uuid": "a32090d7-dfa6-5394-a890-526c6ce1f1ed"
+ }
+}

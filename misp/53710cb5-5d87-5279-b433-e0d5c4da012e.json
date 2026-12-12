@@ -1,0 +1,357 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e0cdbce6-5e52-56ef-9665-50b147e63f05",
+    "value": "PHP 8.5.13, 8.4.28, 8.3.37, 8.2.36: FPM request smuggling to code execution; the open session flaw is fixed\n\nThe PHP project released 8.5.13, 8.4.28, 8.3.37, 8.2.36 and 8.6.0 on 2026-11-19 with fixes for up to 18 CVEs per branch. The most direct is CVE-2026-129289: PHP-FPM keeps unread php://input bytes on a persistent FastCGI connection, so an unauthenticated multipart request can plant a second FastCGI request and run PHP code as the worker, but only behind a front end that reuses FastCGI connections, which standard nginx and Apache setups do not. The release also fixes CVE-2026-115560, left open in October, and follow-ups to the incomplete fix for the exploited PHP2Shell flaw CVE-2026-109619; no source reports exploitation of this release's CVEs or a public proof of concept."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "25ec0044-d30e-5ca9-b60b-e89a191d9dd3",
+    "value": "PHP 8.5 without php.ini-production settings is exposed to CVE-2026-129474 on the defaults, when an application path enters a magic method ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-8mjj-2r7p-4hg2)). For CVE-2026-129289, PHP-FPM servers whose front end keeps FastCGI backend connections open (nginx fastcgi_keep_conn on, Apache mod_proxy_fcgi enablereuse=on, HAProxy in FastCGI mode) and whose applications open php://input without consuming it, which the PHP advisory says some frameworks do; standard setups are outside the demonstrated attack ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-qc49-hpvq-g2w6)). The session flaws need an object gadget chain in the application, and the version is shown by `php -v` on the host or in the container image."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f94200a0-ef84-5e42-81e4-dfc1ca528349",
+    "value": "In web and proxy access logs, malformed multipart/form-data bodies sent to endpoints whose application opens php://input without consuming it, followed by PHP execution that no logged request explains; in process telemetry, a shell or network tool spawned by the PHP-FPM worker, which follows from worker-level code execution."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "af411e77-8593-5d29-9f5a-c555b53aef64",
+    "value": "Move the PHP runtime, not the CMS or its plugins, to the fixed build of its branch and restart PHP-FPM; where that waits, turn FastCGI connection reuse off ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-qc49-hpvq-g2w6)). PHP 8.1 hosts need a newer branch for CVE-2026-129291 ([PHP, 2026-11-19](https://github.com/php/php-src/security/advisories/GHSA-jm4m-qfqx-967m))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "643e77f3-320b-5252-806e-f1590c03176d",
+    "value": "CVE-2026-129289"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a1049892-264f-5e63-ab5b-d60ec5cfab07",
+    "value": "CVE-2026-115560"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0dbb6f15-a8f4-5dd8-ba1f-3f7d605e1b9e",
+    "value": "CVE-2026-126714"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "801a1625-fe36-523c-b023-ba2578d2633e",
+    "value": "CVE-2026-129481"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b2220e37-34b4-58e1-aeac-0dc4797e19b2",
+    "value": "CVE-2026-129182"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "9c341b61-9c1a-56b3-be25-8261719d2801",
+    "value": "CVE-2026-129474"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "4703ffe1-b569-5249-a126-5771fede804d",
+    "value": "CVE-2026-129496"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7e8dd956-b178-51c9-9c55-9af1350564f5",
+    "value": "CVE-2026-129291"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b0e23868-12d7-563f-a293-59331a538233",
+    "value": "https://ctipilot.ch/entries/2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (ChangeLog) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8f9e9249-551b-5de1-9a68-4cf92a0a4bac",
+    "value": "https://www.php.net/ChangeLog-8.php"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-qc49-hpvq-g2w6) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "84c19aa6-a11f-5651-a999-833d8287aab5",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-qc49-hpvq-g2w6"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-658j-r8rw-q6mx) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "47f12b39-a752-5e8e-8149-09d9ab332921",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-658j-r8rw-q6mx"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-fm2m-fjf5-v3cp) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "910b67f6-96f7-55a7-a048-f5fce256ee62",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-fm2m-fjf5-v3cp"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-g3vh-838c-65v7) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6c7b5d88-0161-5cac-9964-fc8b4be8f60b",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-g3vh-838c-65v7"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-2fjv-p558-g82m) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "147cf13f-5057-5b4d-b64e-6f225a881a02",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-2fjv-p558-g82m"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-8mjj-2r7p-4hg2) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1ec7bd2c-4f98-5a78-9ff8-f03b52741914",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-8mjj-2r7p-4hg2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-gr4f-wgx5-jpfv) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "033f908a-a999-5ffe-bf30-97c76b41632c",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-gr4f-wgx5-jpfv"
+   },
+   {
+    "category": "External analysis",
+    "comment": "PHP project (GHSA-jm4m-qfqx-967m) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ba21b00c-ee5a-52cf-b570-ef2f475a7aa8",
+    "value": "https://github.com/php/php-src/security/advisories/GHSA-jm4m-qfqx-967m"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC.ch Cyber Security Hub (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fb7e7cd9-89fc-5351-8db5-e5d96ab96c73",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13212"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco PSIRT (cisco-sa-phpaftershell-nov-2026, version 1.2 of 2026-12-01) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e9e2e965-fbc8-5857-b2fa-5387b4d96793",
+    "value": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-phpaftershell-nov-2026-kT9pL4Xe"
+   },
+   {
+    "category": "External analysis",
+    "comment": "watchTowr (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a26c41a4-5b71-5e14-a70e-b699c1bf494b",
+    "value": "https://watchtowr.com/intelligence/php-cve-2026-115560-faq/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796569340",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a219a344-a006-5b15-a174-48dbec50da39",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "PHP 8.5.13, 8.4.28, 8.3.37 and 8.2.36: CVE-2026-129289 lets an unauthenticated request smuggle a second FastCGI request into PHP-FPM and run PHP code when the front end reuses FastCGI connections; the release also fixes the session flaw left open in October and follow-ups to an incomplete earlier fix (CVSS 4.0 9.2)",
+  "protected": false,
+  "publish_timestamp": "1796569340",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1796569340",
+  "uuid": "53710cb5-5d87-5279-b433-e0d5c4da012e"
+ }
+}

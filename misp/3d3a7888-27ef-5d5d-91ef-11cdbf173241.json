@@ -1,0 +1,212 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d84d7b5a-4a36-555a-bc64-2c34f5cdf14a",
+    "value": "Tycoon 2FA adds device-code phishing: victims approve token issuance to an attacker device on genuine Microsoft pages\n\neSentire reported on 2026-05-12 a late-April 2026 campaign in which Tycoon 2FA operators, still active after the March 2026 takedown, added an OAuth device-code variant alongside their credential-relay kit: an invoice lure with a Trustifi click-tracking link leads through Cloudflare Workers and encrypted JavaScript layers to a fake Microsoft CAPTCHA and a voicemail page showing a device code the operator's backend obtained. The victim pastes it at microsoft.com/devicelogin, signs in and approves MFA on genuine Microsoft infrastructure, and Microsoft issues Microsoft Authentication Broker tokens to the operator's polling client; eSentire's hunts look for device-code sign-ins and Node.js user agents in Entra ID logs."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "23e3cae9-cb8b-5392-b5a9-adbf354605ef",
+    "value": "Microsoft Entra ID tenants that allow the OAuth device-code flow for end users; the protocol does not bind the device that requested a code to the user, so anyone who starts a device-code grant for a Microsoft first-party AppId can collect tokens from any user who consents ([eSentire TRU, 2026-05-12](https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e8708130-088b-5bf3-b051-49f4a9996504",
+    "value": "In Entra ID sign-in logs, successful device-code authentications (AuthenticationProtocol deviceCode, ResultType 0) from sources with no prior device-code activity, tokens issued to Microsoft Authentication Broker (AppId 29d9ed98-a469-4536-ade2-f981bc1d605e), and the user agents node or undici against that AppId in non-interactive sign-ins, with axios/1.x marking the credential-relay variant ([eSentire TRU, 2026-05-12](https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing)). After revocation, repeated ResultType 50173 events with those user agents against one account show the operator still trying ([eSentire TRU, 2026-05-12](https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing)). Revoking the session does not undo what the operator already set up: after a confirmed device-code phish eSentire revokes the refresh-token chain and reviews mailbox rules, OAuth consents and forwarding ([eSentire TRU, 2026-05-12](https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c0d92b26-cf74-5e22-924c-0c7b41f32258",
+    "value": "A device-code sign-in alone can be a legitimate command-line tool or input-constrained device; eSentire's discriminators are a source with no prior device-code activity and Node.js user agents against the Broker AppId in non-interactive sign-ins, which it calls highly anomalous in production environments ([eSentire TRU, 2026-05-12](https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0d52c5c3-7d35-5cbd-bf29-5fa24ab5c2e5",
+    "value": "Block the device-code flow with Conditional Access for all users except documented exceptions: Microsoft recommends getting as close as possible to a unilateral block ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-authentication-flows)), and eSentire calls it the single control that removes this attack class for affected users ([eSentire TRU, 2026-05-12](https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing)). eSentire adds admin consent for third-party applications, Continuous Access Evaluation and device-compliance requirements ([eSentire TRU, 2026-05-12](https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c5bd1a42-ad60-58bb-a94b-30befc523288",
+    "value": "https://ctipilot.ch/entries/2026-05-18/tycoon2fa-after-the-march-2026-takedown-oauth-device-authori/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "28b87a15-334b-5e3d-89e2-65d961c4c6e7",
+    "value": "https://www.bleepingcomputer.com/news/security/tycoon2fa-hijacks-microsoft-365-accounts-via-device-code-phishing/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "eSentire Threat Response Unit (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c8c77cbc-6519-559f-9763-f8b86d369544",
+    "value": "https://www.esentire.com/blog/tycoon-2fa-operators-adopt-oauth-device-code-phishing"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Learn (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614649",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "153fffcb-2b08-5f82-8bd2-24c1c9f89d69",
+    "value": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-authentication-flows"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious Link - T1204.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Virtualization/Sandbox Evasion - T1497\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Application Access Token - T1528\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Link - T1566.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Serverless - T1583.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Debugger Evasion - T1622\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Tycoon2FA post-takedown resurgence\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-18",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Tycoon 2FA after the March 2026 takedown: operators add OAuth device-code phishing against Microsoft 365 alongside the credential-relay kit",
+  "protected": false,
+  "publish_timestamp": "1792614649",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792614649",
+  "uuid": "3d3a7888-27ef-5d5d-91ef-11cdbf173241"
+ }
+}

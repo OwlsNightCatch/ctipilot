@@ -1,0 +1,225 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "faec35ea-db4f-5496-b5b2-eb3cb8859ae4",
+    "value": "Insikt: GhostFrame implant re-disables ESXi execInstalledOnly every five seconds and steals guest credentials\n\nRecorded Future's Insikt Group describes GhostFrame, a command-and-control and post-exploitation framework for VMware ESXi hosts that operators must already hold root on: its vmhostd-core implant persists through ESXi boot scripts, disables the ESXi firewall and the execInstalledOnly control about every five seconds, and a web panel controls guest VMs and runs VMkatz against memory snapshots and virtual disks to recover Windows credentials. Insikt links it to TAG-218, whose activity overlaps Settra ransomware and whose servers targeted SonicWall, Palo Alto Networks and Fortinet VPN appliances in the US and Europe from late August to October 2026."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0a78c908-aed9-5277-9ccf-7f9f6ba08b3f",
+    "value": "ESXi hosts whose root credentials, SSH or shell, or vCenter are reachable after an edge compromise; no ESXi vulnerability is involved, so patching ESXi does not address it, and an estate that runs both a SonicWall, Palo Alto Networks or Fortinet VPN appliance and ESXi without isolated hypervisor management is in the pattern Insikt describes."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f4aa03d1-8671-559d-bcf8-229913431f45",
+    "value": "In ESXi file-integrity and shell-audit telemetry, changes to local.sh, a process masquerading as the host daemon or an unexpected executable under /opt, and repeated firewall-off and execInstalledOnly resets; in network telemetry, six near-simultaneous SYNs from the hypervisor management address to one destination on those ports, and any outbound command traffic from a hypervisor; in vCenter and ESXi logs, snapshot creation or deletion, VNC enablement and power-state changes outside change windows; in datastore telemetry, reads of VM memory-snapshot and virtual-disk files by an identity that is not the backup service."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "08f7f401-5fb0-5dc1-b925-407be452ffa8",
+    "value": "Administrators legitimately edit local.sh, create snapshots and use VNC; the discriminators are a firewall-off and execInstalledOnly loop, a /opt/vmhostd-core file or vmhostd process where the genuine daemon is vmware-hostd, and snapshot-file reads by a non-backup account."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5cd22ddc-e077-5768-a8d1-10dbf1cc5a21",
+    "value": "Treat a VPN-appliance compromise as a possible hypervisor compromise and check the ESXi persistence files and the execInstalledOnly state before declaring the incident closed; restrict ESXi and vCenter management to dedicated administration hosts."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "248f0070-fcee-5666-8992-f30a309a8757",
+    "value": "https://ctipilot.ch/entries/2026-11-11/ghostframe-esxi-post-exploitation-framework-tag-218/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Recorded Future (Insikt Group) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0a45c53b-8ecb-5210-98fd-efadab8b7806",
+    "value": "https://www.recordedfuture.com/blog/ghostframe-esxi-implant-settra-ransomware"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754934",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4c521b93-5aa2-5a82-8562-1805a2b59a92",
+    "value": "https://unit42.paloaltonetworks.com/active-exploitation-of-pan-os-cve-2026-0257/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Account Manager - T1003.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTDS - T1003.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"LSA Secrets - T1003.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"VNC - T1021.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"RC Scripts - T1037.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Non-Standard Port - T1571\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify System Firewall - T1686\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Settra\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"TAG-218\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"GhostFrame\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-11",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "GhostFrame: Recorded Future's Insikt Group finds an ESXi post-exploitation framework (vmhostd-core implant, VM control panel, VMkatz credential theft) used by TAG-218, whose activity overlaps Settra ransomware and which targeted SonicWall, Palo Alto Networks and Fortinet VPN appliances in the US and Europe",
+  "protected": false,
+  "publish_timestamp": "1794754934",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794754934",
+  "uuid": "ec6e831e-fee9-5066-8e72-86961414c0f4"
+ }
+}

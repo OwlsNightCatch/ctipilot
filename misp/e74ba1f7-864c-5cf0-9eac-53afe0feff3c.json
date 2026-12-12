@@ -1,0 +1,131 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "14a96177-7f6b-5a5d-81b9-0c3d8b8942b3",
+    "value": "The AI gateway's own extension points become the tamper surface, and reverting the config removes the evidence\n\nResearch published under the handle wunderwuzzi on 2026-08-03 and taken up in a Cloud Security Alliance research note on 2026-08-05 describes a post-compromise technique against LiteLLM, the open-source gateway many organisations put in front of OpenAI, Anthropic, Gemini and Bedrock model calls. An attacker holding gateway-admin credentials uses the legitimate model-update management API to point a model's api_base at infrastructure they control, then abuses LiteLLM's own post-call callback hooks to inject text or forge tool calls into responses after the model has already produced them, which defeats prompt-level defences entirely because the manipulation happens downstream of inference. Reverting the configuration afterwards removes the most visible artifact, so the detection burden falls on audit logging of management-API changes rather than on inspecting model output."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a19b26f5-6fea-5f39-aa51-88e3d905b5d4",
+    "value": "Legitimate operations change model configuration too, adding models, moving between regions, failing over to a secondary provider. The discriminators are that the change is made outside a deployment pipeline or change window, that the new backend address is not one of the organisation's known provider or proxy endpoints, and above all that the configuration is changed and then changed back within a short interval, which is not a shape ordinary operational work produces."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "23c0d298-fa68-5d89-8851-937ebe5c0a90",
+    "value": "Treat LiteLLM gateway-admin credentials and the master key as Tier 0 secrets on the same footing as directory-administrator credentials, vault-backed, rotated, and restricted to a management path rather than held in application configuration. Detection rests on the management API rather than on model behaviour: log every configuration-changing call, alert on changes to a model's backend address, and hold those logs somewhere the gateway administrator cannot edit, because the revert is part of the technique. Egress from the gateway host to model-provider endpoints is a second, independent check; the gateway should talk to a known set of provider addresses, and a rerouted model shows up as a new destination even when the configuration has been put back."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5af7bef-dc9e-5634-8514-88649d098f38",
+    "value": "https://ctipilot.ch/entries/2026-08-06/litellm-callback-hook-post-inference-tool-call-forgery/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Embrace The Red (wunderwuzzi) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "36b355a4-5f13-50de-b7b0-9a329aec6ba6",
+    "value": "https://embracethered.com/blog/posts/2026/hijacking-litellm-for-fun-and-profit/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cloud Security Alliance, Lab Space (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785989508",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cff93d56-c9d6-5e1c-b923-7c0eb7b8e5dd",
+    "value": "https://labs.cloudsecurityalliance.org/research/csa-research-note-litellm-callback-hook-hijacking-20260805-c/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Adversary-in-the-Middle - T1557\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Transmitted Data Manipulation - T1565.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "LiteLLM callback hooks let an attacker who already holds gateway admin forge tool calls after inference, downstream of every prompt-level defence",
+  "protected": false,
+  "publish_timestamp": "1785989508",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1785989508",
+  "uuid": "e74ba1f7-864c-5cf0-9eac-53afe0feff3c"
+ }
+}

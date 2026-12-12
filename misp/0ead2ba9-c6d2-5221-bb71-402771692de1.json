@@ -1,0 +1,174 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "73747b76-6b6b-5b8e-b21b-59a2efcce900",
+    "value": "An npm campaign built for attrition, throwaway publisher accounts, per-package payload variation, and a DNS fallback that survives host blocking\n\nSonatype Research Labs is tracking Flooding Dropper, an active npm campaign spanning 846 components published across many automatically generated accounts rather than one prolific publisher. The install-time loader selects a Windows, Linux or macOS payload, tries a randomised set of hardcoded download hosts, and falls back to reassembling the binary from DNS TXT records when HTTPS fails, then launches it as a detached background process that outlives the npm install. The Windows second stage patches ETW and AMSI, checks for analysis environments, persists via both a Run key and a scheduled task, and reflectively executes an encrypted payload in memory. Sonatype's guidance is to treat an affected host as compromised."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9337cd56-b9df-5383-8fe2-592132f98e5e",
+    "value": "Build tooling legitimately spawns child processes from `node` trees and legitimately writes to temporary directories, so neither is the signal alone; the discriminators are a child process that *persists after the install completes*, TXT-record queries from a host whose workload never uses them, and a process that both disables telemetry interfaces and installs two independent persistence mechanisms; the ETW/AMSI patching is the least ambiguous of the three."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7ca90844-e3ff-5eed-a247-655f1188c381",
+    "value": "The remediation order is the actionable content, because removing the dependency is the step that feels like the fix and is not. Sonatype's own guidance is that \"impacted organizations should consider the host compromised, remove the package, investigate secondary payload execution and persistence, and rotate exposed credentials only after the environment has been cleaned\" ([Sonatype Research Labs, 2026-08-05](https://www.sonatype.com/blog/flooding-dropper-hits-npm-with-850-malicious-packages)), rotating credentials into a still-compromised host just hands over the new ones. Detection concepts, telemetry class first: in process-creation telemetry with parent lineage, a detached child process surviving after an `npm`/`node` parent tree exits, especially one executing from a temporary directory, is the first-stage signature; in DNS telemetry, a burst of TXT-record queries from a build agent or developer workstation is what the fallback channel looks like, and TXT volume from a host that has no reason to query it is more tractable than blocking the answer; on Windows, ETW provider tampering and AMSI patching in the same process that then schedules a task and writes a Run key is the second-stage sequence. Scope the search across developer workstations, CI/CD runners and build agents, internal registries and caches, and container layers, since a retained copy in a mirror re-infects after cleanup."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "83ff3881-2fbf-5642-a4bc-3f5485d5feb1",
+    "value": "https://ctipilot.ch/entries/2026-08-07/flooding-dropper-npm-846-packages-dns-txt-fallback/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sonatype Research Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d23ee56c-5a30-5db2-af3f-6e7855c72725",
+    "value": "https://www.sonatype.com/blog/flooding-dropper-hits-npm-with-850-malicious-packages"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DNS - T1071.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Checks - T1497.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Flooding Dropper\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-07",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Flooding Dropper: 846 npm packages published from disposable accounts, with a dropper that falls back to DNS TXT records when its download hosts are blocked",
+  "protected": false,
+  "publish_timestamp": "1786077660",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786077660",
+  "uuid": "0ead2ba9-c6d2-5221-bb71-402771692de1"
+ }
+}

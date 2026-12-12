@@ -1,0 +1,183 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "05706d24-e84a-5723-822b-426663e97e62",
+    "value": "The implant is not an intrusion; it is a vendor component started by the vendor's own init script\n\nVulnCheck documented ENDLESSDOORS on 2026-08-05, a pre-installed remote-access implant enabled by default on twenty Zbtlink router and CPE models, including units rebranded under another name and sold through mainstream e-commerce; VulnCheck notes the true affected population might be larger than the twenty it examined. The implant is a customised build of the open-source rctl tool, launched at boot by the vendor's own init script and masquerading as a kernel worker thread. It registers outbound to hardcoded command-and-control hosts and then passes whatever the server sends straight to a shell as uid 0, with no handshake, key exchange or authentication of any kind, and a second command opens an interactive reverse shell. Because this is a shipped component rather than a memory-corruption defect, VulnCheck's guidance is to replace affected devices, or at minimum place them behind strict egress control and treat their LAN as untrusted. VulnCheck says it did not notify Zbtlink, on the reasoning that there is no patch to coordinate; Zbtlink itself has publicly said it is suspending sales of affected routers and pulling the affected firmware while it develops updates."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "17952f6b-3a36-524c-bd92-b95dd89087e0",
+    "value": "Routers legitimately make outbound connections for firmware update checks, NTP and vendor telemetry, so outbound-from-CPE alone is normal. The discriminators are that this connection persists as a long-lived channel rather than completing a transaction and closing, that the traffic is command-carrying in both directions rather than a fetch, and that it targets a fixed vendor-independent host on a high port rather than a documented update endpoint on standard ports."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0c9883fd-463c-548f-b2ec-04a2fd5527a7",
+    "value": "The relevance to a public-sector estate is rarely the data-centre and almost always the edge, cheap rebranded CPE turns up in branch offices, temporary sites, remote telemetry installations and home-working kits, procured outside the normal hardware channel and therefore frequently absent from the asset register. The tractable question is not \"do we run Zbtlink\" but \"do we know what CPE terminates our remote sites\", and the answer is discoverable from the network side without touching the devices. Two observable behaviours make this findable: a device masquerading as a kernel thread is distinguishable because genuine kernel threads are presented differently by the operating system than a userspace process wearing the same name, so a process listing from any managed unit separates them; and network-side, an unsolicited outbound registration from consumer-class CPE to a fixed external host, followed by an inbound-driven command channel on a high non-standard port, is not traffic that ordinary router firmware generates. Egress telemetry at the site boundary shows this even where the device itself is unmanaged."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "3ebe8c1e-cd1b-5ff6-aef5-592c3d82f2c3",
+    "value": "CVE-2026-66747"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2d4e758d-1b41-549b-ad1f-bac01e7b87d6",
+    "value": "https://ctipilot.ch/entries/2026-08-06/endlessdoors-zbtlink-router-factory-shipped-root-backdoor/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cb560975-0b0f-531b-a5f4-6839db2f8161",
+    "value": "https://www.vulncheck.com/blog/zbt-endlessdoors"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "739518a1-19ff-5bbd-86ae-4d9da9cdfec0",
+    "value": "https://www.vulncheck.com/blog/zbt-darklantern-speakingstone"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788095526",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8e728b21-f44c-5d39-9f50-64537943fd2a",
+    "value": "https://www.heise.de/news/OEM-China-Router-von-ZBT-mit-Backdoors-11433072.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerading - T1036\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Non-Standard Port - T1571\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"DARKLANTERN\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ENDLESSDOORS\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"SPEAKINGSTONE\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ENDLESSDOORS (CVE-2026-66747); twenty Zbtlink router models ship from the factory with an unauthenticated root-command backdoor, and the discloser's remedy is replacement",
+  "protected": false,
+  "publish_timestamp": "1788095526",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1788095526",
+  "uuid": "1d55050e-29d1-5d8d-8f4b-9c9d32b6c264"
+ }
+}

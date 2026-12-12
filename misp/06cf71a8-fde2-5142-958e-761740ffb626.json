@@ -1,0 +1,727 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8c0f37f9-5ee7-5129-bb74-4cb44cdce319",
+    "value": "FBI: various actors run ARTEX against many sectors, government included; Microsoft now names six users\n\nMicrosoft reports that since at least September 2026 Storm-0940, a China-state aligned actor, has used ARTEX, an open-source multi-agent LLM penetration-testing framework, to automate scanning, password spraying and OAuth-application abuse against hundreds of organizations across many industries including government, reaching privileged cloud access in under three hours in several cases; Expel saw the same infrastructure create its own accounts through Okta self-service registration. Google Threat Intelligence Group and Mandiant report on 2026-10-31 that since late August they have seen ARTEX, PentAGI and CAIRN operated in incident-response cases, with ARTEX adopted by extortion groups and suspected PRC-nexus clusters whose victims include US government organizations, and that the original ARTEX repository was taken down in October while forks keep it in circulation. CrowdStrike and Recorded Future document another actor using the framework, and Seoul police referred a criminal group's leader to prosecutors on 2026-10-23 for extorting 38 of more than 90 organizations, with the same framework according to BleepingComputer. Microsoft adds on 2026-11-06 another cluster, the Cambodia-based, financially motivated Storm-3358 targeting financial organisations, and Check Point reads ten exposed operator consoles that show near-autonomous, opportunistic ARTEX campaigns. CERT-EU says AI-driven activity against the EU institutions it protects highly likely involved ARTEX. The FBI's FLASH of 2026-11-13 says a variety of actors have used ARTEX since at least August against sectors including financial services, government, technology and defense, and lists the observed techniques, among them cloud-trust and vendor-credential pivots, Kudu abuse and Active Directory credential theft. Microsoft's defender guide of 2026-11-25 widens its named ARTEX users to six, adding the North Korean clusters Onyx Sleet and Pearl Sleet and the clusters Crystal Typhoon and Salt Typhoon, says ThreatBook now sells an ARTEX Pro, and lists detections on the web server, in identity logs and on egress. Wiz shows that ARTEX and Cairn write a numeric intent ID into names they create in victim environments, ARTEX's drawn from a per-installation counter it does not reset by default, a hunt pivot, and Huntback's exposed console shows a Global Administrator takeover at a South Korean university."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7fb8a369-e5fe-527f-a1fc-1da45e3ec577",
+    "value": "Microsoft 365 tenants with applications already granted access, whose abuse ARTEX sped up ([Microsoft, 2026-10-21](https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/)); Entra and Okta sign-in, which the sprays target ([Wiz, 2026-10-22](https://www.wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors)); and any Okta org with self-service registration enabled, where not using ConnectWise does not exclude exposure ([Expel, 2026-10-21](https://expel.com/blog/storm-0940-artex-attacks-connectwise-app-abuse-and-okta-sign-ups/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f24eb471-1021-5a34-a084-175424b77e0e",
+    "value": "In every identity provider's authentication logs, bursts of failed logons and lockouts spread over many accounts; in the Okta system log, newly self-registered accounts that enrol Okta Verify and start single sign-on within minutes; and in the Entra audit log, credentials or certificates added to applications that nobody on your team created and any application that assigns itself a directory role ([Microsoft, 2026-10-21](https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/); [Expel, 2026-10-21](https://expel.com/blog/storm-0940-artex-attacks-connectwise-app-abuse-and-okta-sign-ups/)). A clean audit log is not proof of no access, because Microsoft Graph directory reads leave no Entra audit record ([Expel, 2026-10-21](https://expel.com/blog/storm-0940-artex-attacks-connectwise-app-abuse-and-okta-sign-ups/)). In web access logs, Wiz points to source-map and OpenAPI downloads followed minutes later by calls to internal routes found only in those files, and in sign-in telemetry to a new user agent per burst at a one-second cadence ([Wiz, 2026-10-22](https://www.wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors)). Wiz also reports that ARTEX and Cairn write a numeric intent ID into names the agent creates (ARTEX `i<N>`, a per-installation counter unreset by default; Cairn `i001`, reset per project), visible in AWS role session names, SSM comments, tags and Azure resource names; pair it with an anchor ([Wiz, 2026-11-25](https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0a1e3ef8-7f37-56bf-aef7-fd59fc0c56c0",
+    "value": "Python and curl user agents match common legitimate automation, so Expel treats them as supporting evidence only, and on the two ConnectWise applications Huntress reviewed, which call Graph with a .NET SDK, a Python user agent is the anomaly ([Expel, 2026-10-21](https://expel.com/blog/storm-0940-artex-attacks-connectwise-app-abuse-and-okta-sign-ups/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c99ab7df-f1ea-57cc-9cf5-86dcab025b1d",
+    "value": "Expel's reading is that the framework adds speed, not a new vulnerability, so the levers are identity controls: least privilege on multi-tenant application permissions and consent grants, alerting on credential additions and privileged role assignments by applications, and a review of self-registered Okta accounts since 2026-10-13 ([Microsoft, 2026-10-21](https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/); [Expel, 2026-10-21](https://expel.com/blog/storm-0940-artex-attacks-connectwise-app-abuse-and-okta-sign-ups/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5dfb48ff-a5b4-59de-9f2a-83acfe939068",
+    "value": "https://ctipilot.ch/entries/2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9ddc1593-4bc8-5f16-8c8b-b0d58d88ed19",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Expel (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "75fbe6b4-3c12-5ae8-9ceb-1ab683a2006b",
+    "value": "https://expel.com/blog/storm-0940-artex-attacks-connectwise-app-abuse-and-okta-sign-ups/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CrowdStrike Counter Adversary Operations (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c7d9bab4-b7b8-5098-9d56-453cd52f24c7",
+    "value": "https://www.crowdstrike.com/en-us/blog/unknown-threat-actor-uses-artex-to-target-south-korean-finance/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Recorded Future Insikt Group (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7bdbb501-e33c-57e2-85ff-a1ac296ada57",
+    "value": "https://www.recordedfuture.com/blog/tag-217-artex-south-korean-banks"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz Research (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "54cdd2ea-8a92-5fa3-8d41-6d8f7001af70",
+    "value": "https://www.wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc104b28-eb5b-59b3-b800-bce832363d26",
+    "value": "https://www.bleepingcomputer.com/news/security/former-pentester-used-artex-ai-to-steal-82-million-data-records/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Yonhap News Agency (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "82e1f7a0-b5fc-559f-a7ab-b12ef5611a2b",
+    "value": "https://www.yna.co.kr/view/AKR20261026075100004"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Threat Intelligence Group and Mandiant (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1a2a83ce-38bd-5c09-8702-e11ae4357f94",
+    "value": "https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b263c722-1ac5-5a54-87a0-439c7c9e0d6a",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/11/06/artex-abuse-expands-as-cybercriminals-target-financial-sector/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Check Point Research (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "20b9c311-3a7e-5155-8bde-95a6b6bd0f56",
+    "value": "https://research.checkpoint.com/2026/hacking-on-autopilot-inside-artex-cybercrime-campaigns/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-EU (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d588291e-56d4-5dfb-9f30-dd5c88d7983d",
+    "value": "https://cert.europa.eu/blog/from-penetration-testing-to-cyber-threat-beware-of-artex"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Netzwoche (Gohack26 report) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "af39177a-d5d9-50da-891a-7b96c82052b5",
+    "value": "https://www.netzwoche.ch/news/2026-11-02/wie-it-lieferketten-und-insider-zur-gefahr-werden-koennen"
+   },
+   {
+    "category": "External analysis",
+    "comment": "FBI Internet Crime Complaint Center (FLASH-2026-1113-001) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "56d1d56e-d199-5a16-9d5e-8656fce7deab",
+    "value": "https://www.ic3.gov/CSA/2026/261113.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "European Commission (midday briefing transcript) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dcc3a91e-3355-5e74-874d-a90ef11c6ba1",
+    "value": "https://audiovisual.ec.europa.eu/en/media/video/I-298222"
+   },
+   {
+    "category": "External analysis",
+    "comment": "POLITICO Brussels Playbook (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4e19e9dc-e2c6-5b2d-8fca-82478d5b3459",
+    "value": "https://www.politico.eu/newsletter/brussels-playbook/cyberattack-hits-the-commission/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cyber Security News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4700b049-4e94-58cc-8d5f-cc1654cc0ac4",
+    "value": "https://cybersecuritynews.com/european-commission-cyberattack/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d1b2dada-f75d-5036-b25a-190be6f23fee",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e0c02e0b-a0d7-5ad6-8d46-144b181ac6bb",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Record (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b148086e-65b8-5414-a242-f62d099da381",
+    "value": "https://therecord.media/microsoft-china-salt-typhoon-using-artex-ai-tool"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Macau Business (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b30b1c33-1ceb-5ab4-b49a-1ac09e60850b",
+    "value": "https://macaubusiness.com/threatbook-launches-ai-powered-pentest-aggregator-redagents/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Nextgov (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "872e2d16-6770-5884-9b54-401d2759d2be",
+    "value": "https://www.nextgov.com/cybersecurity/2026/11/cia-odni-unclassified-intelligence-system-hacked/417438/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz Research (intent IDs) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ff3e3a2a-8d63-5ed0-a251-2cdb5abdfba4",
+    "value": "https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wiz Research (ARTEX-Harvester) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b425ccf0-9a61-5b76-ad7e-09aeae277b47",
+    "value": "https://www.wiz.io/blog/agentic-attacks-artex-offensive-ai-frameworks"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntback (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fc3e1b89-b9c2-5fce-aae6-07b9561ed32d",
+    "value": "https://huntback.io/blog/ai-pentest-console-south-korean-university-global-admin"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (forensics report by Merlon Security, v1.5) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5d490e1-2f57-570b-b01a-6df9e23b262d",
+    "value": "https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SpyCloud Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2de13293-2a05-5795-b5ea-9b4a1b002197",
+    "value": "https://spycloud.com/blog/artex-analysis-ai-driven-intrusion-and-targeting/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Gulf News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a9400d1e-aedb-52f2-90de-fef9ded9b8ed",
+    "value": "https://gulfnews.com/world/americas/china-linked-hackers-used-ai-to-breach-us-government-agencies-reports-1.500771999"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Next Web (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796878961",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bc7a09a3-b4e2-59dc-af5a-afffab86d140",
+    "value": "https://thenextweb.com/news/artex-hackers-china-cia-fbi-breaches-nyt"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DCSync - T1003.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"/etc/passwd and /etc/shadow - T1003.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Remote Management - T1021.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Account - T1087.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Account - T1087.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-hop Proxy - T1090.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Additional Cloud Credentials - T1098.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Additional Cloud Roles - T1098.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Device Registration - T1098.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bidirectional Communication - T1102.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Cracking - T1110.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Spraying - T1110.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Email Collection - T1114.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Account - T1136.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Supply Chain Compromise - T1195\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Trusted Relationship - T1199\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Code Repositories - T1213.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Software Discovery - T1518.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Cloud Storage - T1530\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Pass the Hash - T1550.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Pass the Ticket - T1550.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Password Stores - T1555\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Kerberoasting - T1558.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Infrastructure Discovery - T1580\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Artificial Intelligence - T1588.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Active Scanning - T1595\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SAML Tokens - T1606.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Administration Command - T1651\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Crystal Typhoon\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Onyx Sleet\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Pearl Sleet\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Salt Typhoon\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Storm-0940\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Storm-3358\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UNC7228\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"ConnectWise Cloud Backup (SkyKick) application-credential abuse against Microsoft 365 tenants (October 2026)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ARTEX\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"AdaptixC2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"Cairn\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-22",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ARTEX: Microsoft reports Storm-0940, a China-state aligned actor, running an open-source multi-agent LLM penetration-testing framework against hundreds of organizations, with privileged cloud access in under three hours in some cases, and Expel sees the same infrastructure abuse Okta self-service registration",
+  "protected": false,
+  "publish_timestamp": "1796878961",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1796878961",
+  "uuid": "06cf71a8-fde2-5142-958e-761740ffb626"
+ }
+}

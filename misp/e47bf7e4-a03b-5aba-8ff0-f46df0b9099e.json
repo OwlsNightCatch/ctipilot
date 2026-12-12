@@ -1,0 +1,219 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f51934be-f8ac-5980-8faa-3f6085b7d350",
+    "value": "A malware implant treats commercial AI chatbot endpoints as its command-and-control infrastructure, no attacker server required\n\nCisco Talos disclosed CLOSEDQUORUM on 2026-09-22, a Go-compiled Windows implant that queries up to four commercial LLM providers (DeepSeek, Qwen, Mistral, Google Gemini) each cycle and executes whichever action wins a plurality vote among their responses (credential theft, process injection, or persistence), with results relayed and stolen data exfiltrated through a Discord webhook. Talos found it via CAIRN, a new open-source toolkit it released the same day for tracking AI-integrated malware, and states plainly it has no confirmation of in-the-wild deployment; the public distribution build ships placeholder API keys."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9c6c40a4-fec8-5dea-8978-0854739e8af0",
+    "value": "The actionable signal is not a domain or IP to block, since the \"C2 infrastructure\" is the same commercial AI-provider endpoints thousands of legitimate applications call daily. The discriminator is co-occurrence: AI-service API traffic from a Windows binary with no legitimate reason to call multiple LLM providers within a short window, correlated with LSASS access, code injection into a suspended process, new WMI persistence, or Discord webhook traffic from the same host or process, recurring at a randomised 5-to-15-minute polling cadence chosen to outlast short sandbox runs. Prompt content itself is visible only with TLS inspection or at the provider side; a network-only vantage point sees the fact of repeated multi-provider calls, not their content."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "64488877-d9fc-5990-bb58-3534cd5056b0",
+    "value": "Legitimate software may independently call one AI-provider API; a single Windows process contacting several distinct commercial LLM providers in the same short window, especially alongside credential-access or injection telemetry, is not a pattern ordinary applications produce."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e7e7f287-5b63-5faf-b2b0-e7d376a95845",
+    "value": "CLOSEDQUORUM is a capability demonstration with no confirmed live deployment, not an active campaign, but its architecture (commercial AI endpoints as C2, LLM-driven action selection) is a detection blind spot worth building hunt logic for now, before a deployed variant with real credentials appears. Prioritise correlating outbound AI-provider API traffic from endpoint processes against LSASS-access, injection and WMI-persistence telemetry rather than attempting to blocklist AI-service domains that legitimate tools also use."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ed0b9102-ecac-5af5-b502-cff3f9f24676",
+    "value": "https://ctipilot.ch/entries/2026-09-24/closedquorum-llm-orchestrated-c2-implant/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d4a0ef30-c2a0-5578-895c-de8a0da860e8",
+    "value": "https://blog.talosintelligence.com/the-closed-quorum-inside-the-first-reported-autonomous-ai-c2-implant/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "29d090c7-e91f-58be-bd90-9252cfc25abd",
+    "value": "https://thehackernews.com/2026/09/windows-malware-is-built-to-let-up-to.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Gambit Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486022",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "81fb0ec5-0ab4-5140-950d-9680303bc215",
+    "value": "https://gambit.security/blog-posts/autonomous-ai-agents-online-retailers-25-a-company"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"LSASS Memory - T1003.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Asynchronous Procedure Call - T1055.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Hollowing - T1055.012\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bidirectional Communication - T1102.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Time Based Checks - T1497.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Management Instrumentation Event Subscription - T1546.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Webhook - T1567.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"routine\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"CLOSEDQUORUM\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"CAIRN (Cisco Talos)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-24",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CLOSEDQUORUM: Cisco Talos documents what it calls, to its knowledge, the first publicly documented Windows implant that lets a panel of four commercial LLMs vote on its next action instead of a human operator",
+  "protected": false,
+  "publish_timestamp": "1792486022",
+  "published": true,
+  "threat_level_id": "3",
+  "timestamp": "1792486022",
+  "uuid": "e47bf7e4-a03b-5aba-8ff0-f46df0b9099e"
+ }
+}

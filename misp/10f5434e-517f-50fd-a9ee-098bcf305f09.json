@@ -1,0 +1,486 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9a88895a-e8bd-59ee-adb8-0a87505b6465",
+    "value": "AhsayCBS chain exploited and in CISA KEV: standard releases v9.17.0 and v10.3.6 list a patchset for both flaws\n\nHuntress observed from 2026-10-07 23:20 UTC attackers chaining two AhsayCBS flaws, CVE-2026-105133 (authentication bypass) and CVE-2026-105134 (code execution as SYSTEM through the Replication Receiver API), against internet-exposed servers of the backup management console that managed service providers and system integrators mainly use, dropping JSP webshells and an XMRig cryptominer; Bitdefender MDR investigated three intrusions through the same chain, and CISA added both flaws to its Known Exploited Vulnerabilities catalog on 2026-10-14. Ahsay now says its earlier patches v9.15.2.59 and v10.3.4.0 did not fully address the flaws, so servers on them are still exposed; v9.17.0 of 2026-11-12, a standard release, carries Ahsay's patchset for both CVEs and turns remote API access and the JSP engine off by default, the v10 standard release v10.3.6 of 2026-11-02 lists the same patchset, the latest partner hotfixes v9.15.2.78 and v10.3.4.55 of 2026-10-27 remain an option, and a server that was reachable before the fix needs a compromise check."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3f8784bf-3f31-519c-93ef-7e67eada26ad",
+    "value": "AhsayCBS servers (on Windows a service run from cbssvcX64.exe or cbssvcX86.exe; Horizon3 shows the same chain on the Linux build, where the service runs as root ([Horizon3.ai, 2026-10-14](https://horizon3.ai/attack-research/attack-blogs/ahsaycbs-cve-2026-105133-cve-2026-105134-technical-analysis/))), whose management web interface is reachable from untrusted networks and that run a v7 to v10 build without the fix (v9.17.0, v10.3.6, or a hotfix from v10.3.4.45 or v9.15.2.70 on), which includes v10.3.4.0 and v9.15.2.59 ([Ahsay, 2026-11-12](https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v9.17.0); [Ahsay, 2026-11-02](https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v10.3.6); [Ahsay, 2026-10-12](https://www.ahsay.com/en/company/announcements/patch-cve-105133-105134-update); [Huntress, 2026-10-08](https://www.huntress.com/blog/ahsaycbs-flaws-exploit))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "671b447d-47d1-5453-a83c-8f7b0dc61eeb",
+    "value": "Process-creation telemetry with parent lineage: children of the AhsayCBS service process outside its normal startup and maintenance commands, because commands from an uploaded JSP webshell appear as its direct children, and curl or certutil from that lineage writing into a Temp folder; and a service named like the Edge updater running an Edge-named binary from a Temp folder as SYSTEM ([Huntress, 2026-10-08](https://www.huntress.com/blog/ahsaycbs-flaws-exploit)). On the server itself, Horizon3 adds new .jsp files under webapps/rps or webapps/cbs that answer 404 unless a specific parameter is supplied, replication receivers created outside a change window (a \"Created new receiver\" entry in the system log) and system administrator accounts nobody provisioned ([Horizon3.ai, 2026-10-14](https://horizon3.ai/attack-research/attack-blogs/ahsaycbs-cve-2026-105133-cve-2026-105134-technical-analysis/)). Huntress's later forensics adds webshells hidden in an uploaded PNG, which leave no command parameter in access logs, a miner relaunched every minute by a SYSTEM scheduled task and Defender exclusions covering the service process ([Huntress, 2026-11-09](https://www.huntress.com/blog/ahsaycbs-webshells))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "14ae3219-a672-5320-8941-8dab63e0a959",
+    "value": "AhsayCBS legitimately spawns its own startup and maintenance commands, so a child process alone is weak; the discriminators Huntress gives are a child of the service that downloads files into a Temp folder, and an Edge-named binary run as SYSTEM from a Temp folder under a service that mimics the Edge updater ([Huntress, 2026-10-08](https://www.huntress.com/blog/ahsaycbs-flaws-exploit))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "34de120c-dc27-572e-a0d3-82f9a9ccd370",
+    "value": "Install v9.17.0 or v10.3.6 (current build v10.3.6.14), whose release notes list the patchset for both CVEs, or the latest partner hotfix v9.15.2.78 or v10.3.4.55 followed by a reboot, on every AhsayCBS server, including those on the earlier patches ([Ahsay, 2026-11-12](https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v9.17.0); [Ahsay, 2026-11-02](https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v10.3.6); [Ahsay, 2026-11-13](https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v10.3.6.14); [Ahsay, 2026-10-27](https://www.ahsay.com/en/company/announcements/release-915278-103455); [Ahsay, 2026-10-12](https://www.ahsay.com/en/company/announcements/patch-cve-105133-105134-update)); ask your backup suppliers whether they run it, and until it is applied keep the management interface on trusted addresses or a VPN, since the exploit targets the externally reachable web application ([Huntress, 2026-10-08](https://www.huntress.com/blog/ahsaycbs-flaws-exploit)); where an indicator of compromise turns up, re-image the host from a trusted backup, since Huntress says attackers hid secondary backdoors for extended persistence ([Huntress, 2026-10-08](https://www.huntress.com/blog/ahsaycbs-flaws-exploit))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "9bfb2801-ef87-5c3b-985d-0bc852513627",
+    "value": "CVE-2026-105133"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5f661636-5c68-51b1-b30a-7d5917b400bc",
+    "value": "CVE-2026-105134"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc3fcb3b-c699-54e2-9b07-6a50a8503cef",
+    "value": "https://ctipilot.ch/entries/2026-10-10/ahsaycbs-cve-2026-105133-105134-exploited-webshells-xmrig/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e2f3f61f-0ebf-5690-8b6d-039a2732b67d",
+    "value": "https://www.huntress.com/blog/ahsaycbs-flaws-exploit"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3782344a-4163-5980-b7c1-9648dbd7e4d3",
+    "value": "https://www.bleepingcomputer.com/news/security/unpatched-ahsaycbs-flaws-exploited-to-deploy-webshells-mine-crypto/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7f225f88-123b-5883-9f85-2681dcad9a6c",
+    "value": "https://www.securityweek.com/unpatched-ahsaycbs-vulnerabilities-exploited-in-the-wild/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ahsay (AhsayCBS 10.3.4 release notes) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7104b981-b2f6-5159-b80f-98cb3ea525a3",
+    "value": "https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v10.3.4"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ahsay (security alert update) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1cf14444-81fd-5438-ac74-93f18197b27e",
+    "value": "https://www.ahsay.com/en/company/announcements/patch-cve-105133-105134-update"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Bitdefender (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3e8a1e69-b45f-59ef-b5b9-2599450f390e",
+    "value": "https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-ahsaycbs-exploitation-chain-cve-2026-105133-cve-2026-105134"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fa24778f-54c1-58a9-af41-d70cc5408e39",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/10/14/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ahsay (AhsayCBS v9.17.0 release notes) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1d39d340-f232-5907-b1ca-b4b9a0fccfbb",
+    "value": "https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v9.17.0"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ahsay (AhsayCBS v10.3.6 release notes) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f7c5aa1e-09d6-5025-9a8e-09532fd4e93a",
+    "value": "https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v10.3.6"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ahsay (v10.3.6.1 release announcement) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3e6f38b5-352e-5680-8666-7780037c7566",
+    "value": "https://www.ahsay.com/en/company/announcements/release-1036"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b7de48a6-0045-5632-9bd5-90f2f22e4f04",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Horizon3.ai (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ed9697d2-904a-5112-9215-8d60cc861139",
+    "value": "https://horizon3.ai/attack-research/attack-blogs/ahsaycbs-cve-2026-105133-cve-2026-105134-technical-analysis/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (AhsayCBS intrusion follow-up) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a4880aaa-ab20-5242-9c46-ce4636bf5d3a",
+    "value": "https://www.huntress.com/blog/ahsaycbs-webshells"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ahsay (updated v9 and v10 hotfix advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "10801428-88f9-5149-ab76-155158ef2cf1",
+    "value": "https://www.ahsay.com/en/company/announcements/release-915278-103455"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ahsay (AhsayCBS v10.3.6.14 release notes) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754752",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1761e9f5-ae43-55cb-abf6-13b723b6c7e9",
+    "value": "https://www.ahsay.com/en/support/help-centre/release-notes/cbs/v10.3.6.14"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steganography - T1027.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerade Task or Service - T1036.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Discovery - T1057\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Time Discovery - T1124\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Environmental Keying - T1480.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compute Hijacking - T1496.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Service - T1543.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Password Stores - T1555\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Hide Artifacts - T1564\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Execution - T1569.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Non-Standard Port - T1571\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Upload Malware - T1608.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-10",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-105133 / CVE-2026-105134, AhsayCBS backup management console: an unauthenticated authentication-bypass and code-execution chain exploited since 7 October to drop webshells and a cryptominer; Ahsay's earlier patches were incomplete, and its standard releases v9.17.0 and v10.3.6 now list a patchset for both flaws",
+  "protected": false,
+  "publish_timestamp": "1794754752",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1794754752",
+  "uuid": "10f5434e-517f-50fd-a9ee-098bcf305f09"
+ }
+}

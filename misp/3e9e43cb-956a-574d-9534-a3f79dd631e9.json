@@ -1,0 +1,231 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f7e1a7d7-c449-5fc8-8a12-b5b037c43f5c",
+    "value": "LiteLLM: CISA lists the guardrail sandbox escape CVE-2026-40217 as exploited; the chain gives root on the AI gateway\n\nCISA added CVE-2026-40217, the custom-code guardrail sandbox escape in LiteLLM that Obsidian Security chained with CVE-2026-47101 and CVE-2026-47102 into root on the AI gateway, to its Known Exploited Vulnerabilities catalog on 2026-11-18 and describes the exploitation no further; Google's threat-intelligence group attributes an exploited LiteLLM flaw to the same id but describes it as a key-regeneration user-ID rebind, not the sandbox escape. LiteLLM says the flaw needs a proxy-admin credential by default, which the chain's privilege escalation supplies, fixes the chain in v1.83.14-stable and gives a reverse-proxy block for the endpoint."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8a7b17d4-332d-58d9-84cd-3b66bb724504",
+    "value": "Any LiteLLM proxy before v1.83.14-stable that untrusted or low-privilege users can reach: the guardrail endpoint needs a proxy-admin credential by default, and the chain's privilege escalation gives any authenticated user that role ([LiteLLM advisory, 2026-05-07](https://github.com/BerriAI/litellm/security/advisories/GHSA-wxxx-gvqv-xp7p); [Obsidian Security, 2026-06-11](https://www.obsidiansecurity.com/blog/litellm-privilege-escalation-rce))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f30b7d78-6ea3-54fc-80e5-13ab0e1fadec",
+    "value": "Proxy access logs for POST requests to /guardrails/test_custom_code, POST /guardrails and PUT /guardrails/{id}, for /key/generate calls that carry `allowed_routes`, and for /user/update and /user/bulk_update calls that set `user_role` to `proxy_admin` ([Obsidian Security, 2026-06-11](https://www.obsidiansecurity.com/blog/litellm-privilege-escalation-rce)); process lineage for unexpected children of the proxy process follows from the code execution."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f0c9ae0a-b434-5f83-9dae-a8f6037498a2",
+    "value": "Upgrade to v1.83.14-stable or later, the first release with the complete fix set ([Obsidian Security, 2026-06-11](https://www.obsidiansecurity.com/blog/litellm-privilege-escalation-rce)), and block the guardrail endpoint at the reverse proxy until then, as LiteLLM's advisory says ([LiteLLM advisory, 2026-05-07](https://github.com/BerriAI/litellm/security/advisories/GHSA-wxxx-gvqv-xp7p)); where exposure is suspected, rotate every provider API key, the database credentials and any MCP tokens stored in the proxy and audit every Custom Code Guardrail, the callbacks loaded under litellm_settings.callbacks and the holders of proxy_admin, as Obsidian advises ([Obsidian Security, 2026-06-11](https://www.obsidiansecurity.com/blog/litellm-privilege-escalation-rce)); an instance that an untrusted user could reach on an older build counts as suspected, and the master key and the salt key that the chain reaches belong on the same rotation, with admin endpoints kept off the internet."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ccc0593f-8b41-5863-a889-9424e9a9d7f0",
+    "value": "CVE-2026-47101"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "56da6c08-ff32-55f5-9f75-51edf2e07110",
+    "value": "CVE-2026-47102"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5950a682-c010-5225-b572-9d95009912ad",
+    "value": "CVE-2026-40217"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8328d58a-cca6-5be5-baa8-8b833dff3685",
+    "value": "https://ctipilot.ch/entries/2026-06-16/obsidian-security-a-three-cve-chain-turns-any-litellm-user-i/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Obsidian Security (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c6e052d1-15df-5f0e-b045-aada51acf0cf",
+    "value": "https://www.obsidiansecurity.com/blog/litellm-privilege-escalation-rce"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3e06eddc-c394-5faa-adbb-1edc2874af53",
+    "value": "https://thehackernews.com/2026/06/litellm-vulnerability-chain-lets-low.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "LiteLLM (BerriAI) security advisory (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "00132be3-ba20-5c92-b54f-3bce180d1d19",
+    "value": "https://github.com/BerriAI/litellm/security/advisories/GHSA-wxxx-gvqv-xp7p"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "71e933e1-eec8-5cbd-8878-f3f65513ca90",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/18/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e6296b12-8108-5ab2-a3b2-7e931e10b5dd",
+    "value": "https://www.vulncheck.com/advisories/litellm-privilege-escalation-via-api-key-generation"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Threat Intelligence Group (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795359551",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d150df16-97d1-50e9-b1c9-ccec209c20d3",
+    "value": "https://cloud.google.com/blog/topics/threat-intelligence/llmjacking-monetizing-compromised-cloud-models"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Abuse Elevation Control Mechanism - T1548\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:verification=\"legacy-not-re-verified\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-06-16",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Obsidian Security: a three-CVE chain turns any LiteLLM user into root on the AI gateway; CISA lists the guardrail sandbox escape CVE-2026-40217 as exploited",
+  "protected": false,
+  "publish_timestamp": "1795359551",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795359551",
+  "uuid": "3e9e43cb-956a-574d-9534-a3f79dd631e9"
+ }
+}

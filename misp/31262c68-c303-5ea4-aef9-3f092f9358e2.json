@@ -1,0 +1,309 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a7159558-bc3b-575b-aedd-9879c95f8324",
+    "value": "Qilin and Inc ransomware exploit the GlobalProtect bypass; one intrusion pivoted to vCenter and ESXi past in-guest EDR\n\nCVE-2026-0257 is a pre-auth VPN authentication bypass in PAN-OS GlobalProtect (CISA KEV; Palo Alto reports limited exploit attempts, and Rapid7 and Unit 42 report successful exploitation): an attacker forges valid auth-override cookies by re-using the GlobalProtect certificate shared with the HTTPS service, with no credentials. CISA's KEV catalog (version 2026.10.04) marks it as used in known ransomware campaigns, and Arctic Wolf's report of 2026-07-20 describes June 2026 intrusions in which Qilin ransomware deployment began with this bypass. Unit 42 now names Qilin and Inc as exploiting it and describes one intrusion that pivoted from the VPN gateway to vCenter and ESXi and stole domain credentials offline from a domain controller's virtual disk, which in-guest EDR does not see. Patch or disable auth-override cookies, and treat a gateway that was exposed and unpatched as a compromise-assessment target that includes the virtualization and backup tier."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d8af615a-c466-5222-8419-fd3771a29748",
+    "value": "Firewalls with a GlobalProtect portal or gateway where the option to generate or accept a cookie for authentication override is checked and the cookie certificate is reused for another feature such as the HTTPS service; Palo Alto's advisory gives the management-interface path under Network > GlobalProtect to check whether cookies are enabled ([Palo Alto Networks PSIRT, 2026-05-13](https://security.paloaltonetworks.com/CVE-2026-0257); [Rapid7, 2026-05-29](https://www.rapid7.com/blog/post/etr-rapid7-observed-exploitation-of-pan-os-globalprotect-authentication-bypass-vulnerability-cve-2026-0257/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b08a9e7e-67a7-5cbc-a310-2c1cc6c0e048",
+    "value": "GlobalProtect gateway authentication logs. Rapid7 saw cookie authentication to the local admin account from hosting-provider address space with a generic non-human client name, followed by VPN IP assignment and POST requests to the HIP report and getconfig endpoints once a tunnel was established ([Rapid7, 2026-05-29](https://www.rapid7.com/blog/post/etr-rapid7-observed-exploitation-of-pan-os-globalprotect-authentication-bypass-vulnerability-cve-2026-0257/)). Behind a gateway that was exposed, the post-exploitation artifacts Arctic Wolf describes for Qilin intrusions are the compromise check ([Arctic Wolf, 2026-07-20](https://arcticwolf.com/resources/blog/exploitation-of-cve-2026-0257-leads-to-qilin-ransomware/)), and Unit 42's reported pivot in one case adds the vCenter and ESXi audit logs and the backup server, because the domain-controller credential theft it describes runs against the virtual disk and not inside the guest ([Unit 42, 2026-10-20](https://unit42.paloaltonetworks.com/active-exploitation-of-pan-os-cve-2026-0257/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "20c24486-0b25-55de-bbb2-87fde67d8dc9",
+    "value": "Cookie logins are routine wherever Authentication Override is enabled, because users present the cookie in lieu of re-authenticating ([Rapid7, 2026-05-29](https://www.rapid7.com/blog/post/etr-rapid7-observed-exploitation-of-pan-os-globalprotect-authentication-bypass-vulnerability-cve-2026-0257/)). In some intrusions Arctic Wolf saw a cookie-based authentication failure with the error Cannot decrypt cookie, followed quickly by a successful cookie-based authentication from the same source, although the error was not present in every intrusion ([Arctic Wolf, 2026-06-11](https://arcticwolf.com/resources/blog/arctic-wolf-observes-increase-in-palo-alto-networks-globalprotect-authentication-bypass-exploitation-via-cve-2026-0257/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4b358ae9-92e2-5613-a53e-0f3d9cb20de9",
+    "value": "Upgrade to the fixed build for each minor release, or use a dedicated cookie certificate or disable Authentication Override until then, and expect users to re-authenticate once; treat any gateway that was exposed with the cookie feature on and unpatched since 17 May as a ransomware compromise-assessment target rather than a finished patch, one that includes vCenter, ESXi and the backup server because Unit 42 saw a pivot there in one case, because CISA marks the flaw as used in ransomware campaigns, Arctic Wolf traced Qilin deployments to it and Unit 42 names Qilin and Inc ([CISA KEV catalog, 2026-10-04](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json); [Arctic Wolf, 2026-07-20](https://arcticwolf.com/resources/blog/exploitation-of-cve-2026-0257-leads-to-qilin-ransomware/); [Unit 42, 2026-10-20](https://unit42.paloaltonetworks.com/active-exploitation-of-pan-os-cve-2026-0257/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "47a83795-aa03-5282-a5d9-c41db12f27cf",
+    "value": "CVE-2026-0257"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "427e3b53-05a5-5185-94a7-6c2a38b6adbe",
+    "value": "https://ctipilot.ch/entries/2026-05-30/cve-2026-0257-palo-alto-pan-os-globalprotect-pre-auth-authen/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks PSIRT (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0e1acbbd-fb46-5811-80c1-1eecdd00903f",
+    "value": "https://security.paloaltonetworks.com/CVE-2026-0257"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 ETR (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "489ffd9b-f835-5a7b-a4e5-76ed922f72e1",
+    "value": "https://www.rapid7.com/blog/post/etr-rapid7-observed-exploitation-of-pan-os-globalprotect-authentication-bypass-vulnerability-cve-2026-0257/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Unit 42, 2026-06-09 (threat brief, updated 2026-10-19 and 2026-10-20) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e3b18abd-14a4-5db1-ab15-a5941276d3fe",
+    "value": "https://unit42.paloaltonetworks.com/active-exploitation-of-pan-os-cve-2026-0257/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Arctic Wolf, 2026-06-11 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "42bb8b16-247d-59fe-9a2d-55211f79ab9f",
+    "value": "https://arcticwolf.com/resources/blog/arctic-wolf-observes-increase-in-palo-alto-networks-globalprotect-authentication-bypass-exploitation-via-cve-2026-0257/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-CH Security Hub, 2026-06-16 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ead5ed69-e4bd-53ae-8645-76dad689eab2",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/12605"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "72804f9b-86ed-5032-bd2e-0ab3a03ead1a",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Arctic Wolf Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935680",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2600d522-b7e3-5ed6-9baa-9a41ad22c0bf",
+    "value": "https://arcticwolf.com/resources/blog/exploitation-of-cve-2026-0257-leads-to-qilin-ransomware/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"LSASS Memory - T1003.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTDS - T1003.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Desktop Protocol - T1021.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SMB/Windows Admin Shares - T1021.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inhibit System Recovery - T1490\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration to Cloud Storage - T1567.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Execution - T1569.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Windows Event Logs - T1685.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"INC Ransom\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Qilin\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-30",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-0257, Palo Alto PAN-OS GlobalProtect: pre-auth authentication bypass via certificate reuse, marked by CISA as used in ransomware campaigns",
+  "protected": false,
+  "publish_timestamp": "1792935680",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792935680",
+  "uuid": "31262c68-c303-5ea4-aef9-3f092f9358e2"
+ }
+}

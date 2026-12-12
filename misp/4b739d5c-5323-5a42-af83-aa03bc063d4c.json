@@ -1,0 +1,292 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9bff4e3c-51e5-54e2-a82a-e7b2a0cb5bbe",
+    "value": "Attackers exploit a macOS Screen Sharing flaw that lets a network attacker in as root without valid credentials, fixed in 26.6.1\n\nApple's macOS 26.6.1, Sequoia 15.7.9 and Sonoma 14.8.9 updates of 2026-08-06 fix CVE-2026-65400 in Screen Sharing, where \"an attacker on the network may be able to authenticate to Screen Sharing without valid credentials\", addressed through improved state management. The flaw is exploited in the wild: NCSC-NL reported active abuse on 2026-08-12 and CISA added it to its Known Exploited Vulnerabilities catalog on 2026-08-18. It lands one week after macOS reverse-engineer fG! described a pre-authentication file-download bug in the same screensharingd daemon, which Calif counts as a separate flaw fixed in the preceding release and Huntress ties to CVE-2026-65400. Patching and disabling Screen Sharing where it is not needed do not depend on settling that."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "103ffea1-5063-5c94-94c9-011aedb50f8b",
+    "value": "Macs below macOS Tahoe 26.6.1, Sequoia 15.7.9 or Sonoma 14.8.9 with Screen Sharing enabled and reachable, above all from the internet on port 5900, where NCSC-NL's confirmed cases were ([NCSC-NL, 2026-08-12](https://advisories.ncsc.nl/2026/ncsc-2026-0280.html)). Removing allowed accounts, disabling legacy VNC password authentication or rotating the VNC password does not help, and hosted bare-metal Macs commonly come provisioned with Screen Sharing enabled ([Huntress, 2026-08-07](https://www.huntress.com/blog/macos-screen-sharing-rce-patched))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cb40523a-5ffb-5b6c-9607-29d4f753ee04",
+    "value": "In Apple's Endpoint Security screen-sharing attach events, Huntress reports that sessions established through the bypass it analysed carry the authentication type SRP rather than the RSA-SRP of a legitimate session, and that a session username of root, or null during account guessing, is a further signal ([Huntress, 2026-08-07](https://www.huntress.com/blog/macos-screen-sharing-rce-patched)). After patching, check hosts that were reachable for new launch daemons and modified shell startup files ([Huntress, 2026-08-07](https://www.huntress.com/blog/macos-screen-sharing-rce-patched)), and for sustained high-CPU processes, the miner outcome NCSC-NL reports ([NCSC-NL, 2026-08-12](https://advisories.ncsc.nl/2026/ncsc-2026-0280.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "418469c8-e841-520d-8676-f2885c446b57",
+    "value": "In the bypass Huntress analysed, a legitimate administrative session authenticates over the encrypted RSA-SRP path as a named account, while a session established through the bug carries the SRP type. Huntress calls a root session user a suspicious indicator, because that account is disabled by default and few administrators would enable it and use it for Screen Sharing, and a null user appears when an attacker guesses at account names ([Huntress, 2026-08-07](https://www.huntress.com/blog/macos-screen-sharing-rce-patched)). Calif withholds the details of the flaw it identifies as CVE-2026-65400, so whether that path leaves the same trace is not public ([Calif, 2026-08-10](https://blog.calif.io/p/no-country-for-old-passwords))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dd993984-d544-5d91-b243-db954729a9d0",
+    "value": "Patch to macOS 26.6.1, 15.7.9 or 14.8.9 and turn Screen Sharing off wherever it is not needed ([BleepingComputer, 2026-08-14](https://www.bleepingcomputer.com/news/security/hackers-exploit-macos-screen-sharing-flaw-to-deploy-monero-miner/)). Treat any Mac that answered Screen Sharing from the internet before patching as possibly compromised and run the post-patch checks above."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c68721d1-9ac4-5ea9-95ea-a62f8cc732a2",
+    "value": "CVE-2026-65400"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d1232f6e-26c8-5b42-bc72-34a6d24f20c0",
+    "value": "https://ctipilot.ch/entries/2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Apple (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "affdc7fd-597a-55ab-ae53-9cc3fb4619b4",
+    "value": "https://support.apple.com/en-us/148170"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-NL (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d0465551-1425-5904-8fbd-ff17d74d4086",
+    "value": "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0280"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-NL (CSAF advisory record) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "02ea34f2-0fef-5621-9c57-938dde504b8e",
+    "value": "https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0280-1.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "fG! (reverse.put.as) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "02f2b10e-8f37-5b4d-b4df-d094355651c9",
+    "value": "https://reverse.put.as/2026/07/29/its-a-pre-auth-stupid/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Calif (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e2e296fe-0b4f-5175-a116-068a06533c79",
+    "value": "https://blog.calif.io/p/no-country-for-old-passwords"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9394a9de-bf27-5d12-a025-a3c7a24bb921",
+    "value": "https://www.huntress.com/blog/macos-screen-sharing-rce-patched"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-NL (Nationaal Cyber Security Centrum) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a7351a31-394d-5076-aac8-7e99edae0e5c",
+    "value": "https://advisories.ncsc.nl/2026/ncsc-2026-0280.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ea69e593-36ef-59c7-9c19-84aae51a5372",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-exploit-macos-screen-sharing-flaw-to-deploy-monero-miner/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4205e9f5-9059-592b-9778-cde62f2d137b",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Apple (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e75daa46-49e0-583f-9d7d-02f185f1b954",
+    "value": "https://support.apple.com/en-us/148171"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Apple (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "06a0fa2b-fa57-5c59-92f0-2a45d93950cc",
+    "value": "https://support.apple.com/en-us/148172"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571145",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c3d8981a-5351-5bd8-9a1a-053e5030e2e4",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-54216"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"VNC - T1021.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Resource Hijacking - T1496\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Daemon - T1543.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell Configuration Modification - T1546.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-08",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-65400: macOS Screen Sharing lets a network attacker authenticate without valid credentials, the second severe defect in the same daemon in two releases",
+  "protected": false,
+  "publish_timestamp": "1792571145",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792571145",
+  "uuid": "4b739d5c-5323-5a42-af83-aa03bc063d4c"
+ }
+}

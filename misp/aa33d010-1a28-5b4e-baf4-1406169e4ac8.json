@@ -1,0 +1,229 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "aa54ef5e-50aa-58cd-9d4e-3bd58e1b5978",
+    "value": "Malicious Nx Console 18.95.0 stayed up to 36 minutes on two extension marketplaces, stealing developer credentials\n\nOn 2026-05-18 an attacker published a malicious Nx Console 18.95.0 to the Visual Studio Marketplace (12:30 to 12:48 UTC) and Open VSX (12:33 to 13:09 UTC) as a legitimate core contributor, whose GitHub CLI OAuth token a credential stealer from the 2026-05-11 TanStack npm compromise had exfiltrated a week earlier. On activation the extension fetched an obfuscated payload that harvested GitHub, npm, AWS, Vault, Kubernetes and 1Password secrets and planted a Python backdoor; Microsoft counts 28 Marketplace installs and Nx about 6,000 activations, and version 18.100.0 or later is clean."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "208d7813-8ad8-54b2-b1a8-36fe5dfbf9cf",
+    "value": "Nx Console 18.95.0 exactly, in VS Code or a fork such as Cursor, on any machine that had the extension with auto-update enabled between 12:30 and 13:09 UTC on 2026-05-18; 18.100.0 and later are clean, and `code --list-extensions --show-versions` shows the installed version ([Nx, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0dc1be0b-2086-55f5-9221-0693771051f3",
+    "value": "Process lineage and file telemetry on developer machines: the extension's code launching a background task that runs `npx` against a package taken from a GitHub commit, a Bun runtime installed under the user profile, and a Python process running a script from a hidden directory under the user's `.local/share`, with a new LaunchAgent on macOS ([StepSecurity, 2026-05-18](https://www.stepsecurity.io/blog/nx-console-vs-code-extension-compromised)) ([Nx, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem)). On the source-control side the stolen token showed as workflow runs and bulk run deletions nobody made, which Nx says audit-log monitoring would have caught during the attacker's week in its repositories ([Nx, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem)). Updating the extension does not remove the backdoor or its persistence, which keep exfiltrating until they are killed and deleted ([Nx GHSA-c9j4-9m59-847w, 2026-05-18](https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "11008c7e-f3e6-5ab7-8360-dccb85337cb1",
+    "value": "A machine that ran 18.95.0 is compromised: remove the persistence and rotate every credential reachable from it, tokens, secrets and SSH keys, then audit access logs for those accounts ([Nx GHSA-c9j4-9m59-847w, 2026-05-18](https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w)). For teams that publish software, Nx's lesson is that any pipeline able to publish to a public registry must require approval gating ([Nx, 2026-05-21](https://nx.dev/blog/nx-console-v18-95-0-postmortem))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1b04c5bd-1e11-55b3-a854-e953a02e9fbe",
+    "value": "https://ctipilot.ch/entries/2026-05-20/nx-console-vs-code-extension-2-2-m-installs-compromised-via/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Nx (GHSA-c9j4-9m59-847w) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "31b6e5c5-a044-59a1-ab4c-3721f75071d5",
+    "value": "https://github.com/nrwl/nx-console/security/advisories/GHSA-c9j4-9m59-847w"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Nx (postmortem) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6d9ecea6-bbeb-51d4-9492-a66917e6728c",
+    "value": "https://nx.dev/blog/nx-console-v18-95-0-postmortem"
+   },
+   {
+    "category": "External analysis",
+    "comment": "StepSecurity (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c68e1f22-1614-54f1-9d34-ebad0e0a6d76",
+    "value": "https://www.stepsecurity.io/blog/nx-console-vs-code-extension-compromised"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "89bbf870-3042-537f-b6fe-d206974ae45f",
+    "value": "https://thehackernews.com/2026/05/compromised-nx-console-18950-targeted.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CybersecurityNews (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792598987",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "86cb860e-617a-5f5f-9c31-d3503b4cc5df",
+    "value": "https://cybersecuritynews.com/nx-console-vs-code-extension-compromised/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dead Drop Resolver - T1102.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Application Access Token - T1528\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Sudo and Sudo Caching - T1548.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Managers - T1555.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Nx Console extension compromise\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Nx Console VS Code extension version 18.95.0 shipped a credential stealer, published with a contributor token stolen in the TanStack npm compromise",
+  "protected": false,
+  "publish_timestamp": "1792598987",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792598987",
+  "uuid": "aa33d010-1a28-5b4e-baf4-1406169e4ac8"
+ }
+}

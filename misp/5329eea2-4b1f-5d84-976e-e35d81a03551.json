@@ -1,0 +1,186 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6d30c622-6d0c-5585-8266-31fedbd3b478",
+    "value": "Xen Orchestra: unauthenticated updater route gives root RCE; LDAP sign-in bypass has a public PoC; update\n\nVates advisories VSA-2026-071 (Critical), -072 and -074 of 2026-11-30 say the Xen Orchestra Appliance updater WebSocket at /api/updater accepts callers without credentials and can be pointed at an attacker-chosen update source to install an npm package as root, and that session.signIn accepts a null password that becomes an LDAP unauthenticated bind, for which the project's GitHub advisory carries a proof-of-concept script. Vates names appliance 6.11.0 and Xen Orchestra 6.10.2 as the fixed releases; no source states exploitation, but the same product's earlier authentication bypass (VSA-2026-062) was exploited."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d555d4b6-30f3-584b-a0fe-c0dffde6fe4e",
+    "value": "An appliance before 6.10.2 whose interface a hostile host can reach; Vates' mitigation is to keep it off untrusted networks and let only trusted ones reach /api/updater ([Vates VSA-2026-071, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071)). The LDAP flaw needs network access to xo-server, a known login name and a directory that accepts unauthenticated binds ([Vates VSA-2026-074, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "67df5860-325e-5cb5-91ac-ae993710bdf5",
+    "value": "Web or reverse-proxy access logs for WebSocket upgrades to /api/updater from anything but an administrator path, and, on the appliance, an npm global install by xoa-updater outside an update window and outbound HTTP to a host that is not its usual update source ([Vates VSA-2026-071, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071)). Requests carrying X-Forwarded-For: 127.0.0.1 on that path are the second signal ([Vates VSA-2026-072, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-072)). At the directory, LDAP simple binds that carry a DN and an empty password, matched against Xen Orchestra sign-ins ([Vates VSA-2026-074, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074)). After patching, review the packages installed globally on the appliance, since the attack installs one as root."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3c714172-9081-59a3-8d2e-7a88a2931a9a",
+    "value": "A routine appliance update also runs xoa-updater and an npm global install; the discriminator is the update source, an update from the expected host versus a request naming another ([Vates VSA-2026-071, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c0768380-8e8b-5961-8f47-a67b7bbcd55c",
+    "value": "Update to the fixed releases now: Vates says the updater flaw can lead to full compromise of its stack ([Vates VSA-2026-071, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071)), and the same product's earlier authentication bypass was exploited ([Vates VSA-2026-062, 2026-11-10](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/)). Until then limit /api/updater to trusted networks ([Vates VSA-2026-071, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071)), and where sign-in uses Active Directory or OpenLDAP, switch off unauthenticated binds on the directory ([Vates VSA-2026-074, 2026-11-30](https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c294ebbe-0195-5df5-99a1-3729136b89c3",
+    "value": "https://ctipilot.ch/entries/2026-12-02/xen-orchestra-appliance-unauthenticated-api-updater/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Vates (security advisory VSA-2026-071) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "82d28695-522e-5121-95e3-b3bc9334c8c4",
+    "value": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-071"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Vates (security advisory VSA-2026-072) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7b72d5df-30c4-5ea6-93e8-f6b87bbb173b",
+    "value": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-072"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Vates (security advisory VSA-2026-074) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4f2b608d-982c-5078-b46c-0e7e5b7837e0",
+    "value": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-074"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Xen Orchestra (GitHub security advisory GHSA-639q-f4mp-w69f) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dfa2ee22-0cd5-5653-8b60-1fe93637f8c5",
+    "value": "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-639q-f4mp-w69f"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Vates (security advisory VSA-2026-062) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796225730",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4ad42d01-a52b-5d83-9bdd-5eb73881c988",
+    "value": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Xen Orchestra Appliance: unauthenticated /api/updater WebSocket gives root RCE (VSA-2026-071), plus LDAP null-password sign-in (VSA-2026-074)",
+  "protected": false,
+  "publish_timestamp": "1796225730",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1796225730",
+  "uuid": "5329eea2-4b1f-5d84-976e-e35d81a03551"
+ }
+}

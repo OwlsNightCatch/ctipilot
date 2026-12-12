@@ -1,0 +1,506 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a17fc353-6d2d-5e0e-989f-c9a4671a6640",
+    "value": "Zammad: exploited session-leak RCE and root escalation; 7.2.4 and 7.3.1 of 2026-12-02 supersede 7.2.3\n\nDIVD, the Dutch vulnerability-disclosure CSIRT, says attackers entered its network on 2026-09-21 through two Zammad flaws it calls previously unknown: CVE-2026-102489, a session hijack leading to code execution as the zammad user in versions 6.3.0 to 6.5.4, and CVE-2026-102490, a local escalation from that user to root. NCSC-NL states both have been exploited since 21 September, CISA listed both in KEV on 2026-10-02 and Horizon3 published the root cause and a working exploit for the first on 2026-10-07. Zammad 7.2.4 and 7.3.1 (2026-12-02) supersede 7.2.3 as the builds to install and also fix seven advisories, three of which matter here and carry no CVE id: unauthenticated access to agents' realtime session data, bundled-Ruby memory flaws reachable without an account and a denial of email intake, none reported exploited. DIVD's forensic report says the attacker likely used ARTEX and moved from the Zammad host to Jira and Confluence."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "16e8e098-5635-5737-9167-525d877bbc52",
+    "value": "Self-hosted Zammad. The code-execution flaw needs a version from 6.3.0 to 6.5.4 per DIVD and NCSC-NL ([DIVD CSIRT, 2026-10-01](https://csirt.divd.nl/cases/DIVD-2026-00015/); [NCSC-NL, 2026-09-30](https://www.ncsc.nl/alerts/actief-misbruik-van-zeroday-kwetsbaarheden-in-zammad-update-nu)), and Zammad says only 6.5 and older are exploitable and 7.0 and later are not affected ([Zammad, 2026-10-01](https://community.zammad.org/t/take-care-local-privilege-escalation-cve-2026-102490-is-reported-as-being-actively-exploited/21297)); the root escalation was reported by DIVD as present in every version from 1.5.0 ([DIVD CSIRT, 2026-10-01](https://csirt.divd.nl/cases/DIVD-2026-00015/)), while Zammad's advisory of 2026-10-08 limits it to installations from the DEB and RPM packages (packager.io), says every released packaged version was affected and says installations from source or the official container images were not ([Zammad advisory GHSA-p97w-927q-8vxq, 2026-10-08](https://github.com/zammad/zammad/security/advisories/GHSA-p97w-927q-8vxq)). Separately, Zammad's security releases of 2026-12-02 list seven fixed advisories ([Zammad, 2026-12-02](https://zammad.com/en/product/releases/7-3-1)), and the three that matter here carry no CVE id. Unauthenticated access to the realtime session data of agents (ticket titles, user contact details and the activity stream) and, with the chat feature on, of website visitors needs no account and no special configuration, only an agent with Zammad open, and affects 7.2.3 and earlier and 7.3.0 ([Zammad advisory GHSA-hwmj-jrcp-hw9q, 2026-12-02](https://github.com/zammad/zammad/security/advisories/GHSA-hwmj-jrcp-hw9q)). Memory-safety flaws in the bundled Ruby, rated Critical and present in 7.2.3 and earlier, are reachable without an account through String case conversion of inbound email senders and recipients and of login and email input, and can in the worst case give code execution as the Zammad service account, and Zammad says Ruby's advisory reports proof-of-concept exploits for some of them that lead to remote code execution ([Zammad advisory GHSA-w3cx-rmmc-mvqv, 2026-12-02](https://github.com/zammad/zammad/security/advisories/GHSA-w3cx-rmmc-mvqv)). One crafted email to any monitored address blocks email intake on 7.2.3 and earlier and 7.3.0, and in the default configuration stays in the mailbox until an administrator removes it by hand ([Zammad advisory GHSA-c35r-vv88-685j, 2026-12-02](https://github.com/zammad/zammad/security/advisories/GHSA-c35r-vv88-685j)). None of the three advisories reports exploitation, and Zammad says SaaS customers need take no action ([Zammad, 2026-12-02](https://zammad.com/en/product/releases/7-3-1))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2cf04737-625b-5000-ab69-e830246a063f",
+    "value": "Web and application logs on the Zammad host. DIVD links a log-check script for the code-execution flaw that searches the Zammad application and nginx logs for error lines carrying session material, a cookie value or a client list ([DIVD CSIRT, 2026-10-01](https://csirt.divd.nl/cases/DIVD-2026-00015/); [DIVD log-check script, 2026-10-01](https://csirt.divd.nl/downloads/DIVD-2026-00015/cve-2026-102489_ioc_check_script_v2.sh)). Horizon3's public exploit shows the flaw from the attacker's side: a single request to the /ws WebSocket endpoint makes the server return an error carrying every active user's session cookies, so those error log lines are the trace, and an administrator session obtained that way can install a package through the admin interface that writes a template over the password-reset email view ([Horizon3, 2026-10-07](https://horizon3.ai/attack-research/disclosures/cve-2026-102489-zammad-session-leak-rce/)). The forensic report adds traces: a mail-view template override or a file written through the package-upload endpoint, a setuid copy of bash, a root-run systemd loop and cron entries that run text files dropped in the web-served directory, ARP-cache changes on the application servers, and remember-me tokens in the Confluence and Jira databases that no login issued ([DIVD CSIRT, 2026-11-24](https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf)). For the email-intake flaw, Zammad says that in the default configuration the crafted message stays in the mailbox until an administrator removes it by hand and the channel is not shown as failing, so look for a monitored mailbox whose oldest message is retried on every fetch while newer mail goes unprocessed ([Zammad advisory GHSA-c35r-vv88-685j, 2026-12-02](https://github.com/zammad/zammad/security/advisories/GHSA-c35r-vv88-685j)). Updating does not show whether an instance was already compromised: Zammad's advisory says an attacker holding a foothold as the zammad account could have reached root within seconds ([Zammad advisory GHSA-p97w-927q-8vxq, 2026-10-08](https://github.com/zammad/zammad/security/advisories/GHSA-p97w-927q-8vxq)), so on any host where code ran as that account, look for new root-owned files, services and processes, and NCSC-NL asks operators to copy application and network logs before installing the update so the second flaw's use can be investigated later ([NCSC-NL, 2026-09-30](https://www.ncsc.nl/alerts/actief-misbruik-van-zeroday-kwetsbaarheden-in-zammad-update-nu))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b73090c4-6272-5a24-9ed0-d8e16e740696",
+    "value": "Upgrade to Zammad 7.2.4 or 7.3.1, the security releases of 2026-12-02 ([Zammad, 2026-12-02](https://zammad.com/en/product/releases/7-3-1)), because 7.2.3 and earlier are affected by the realtime-session flaw ([Zammad advisory GHSA-hwmj-jrcp-hw9q, 2026-12-02](https://github.com/zammad/zammad/security/advisories/GHSA-hwmj-jrcp-hw9q)), after saving the logs, and update Ruby by hand on a source install, because only the packages and official container images carry the patched Ruby ([Zammad advisory GHSA-w3cx-rmmc-mvqv, 2026-12-02](https://github.com/zammad/zammad/security/advisories/GHSA-w3cx-rmmc-mvqv)): 7.2.2 fixed the root escalation on DEB and RPM installs ([Zammad advisory GHSA-p97w-927q-8vxq, 2026-10-08](https://github.com/zammad/zammad/security/advisories/GHSA-p97w-927q-8vxq)), 6.5 and older receive no regular security fixes ([Zammad, 2026-10-01](https://community.zammad.org/t/take-care-local-privilege-escalation-cve-2026-102490-is-reported-as-being-actively-exploited/21297)), with 6.5.5 as an emergency fix for the code-execution flaw on 6.5 only where upgrading is not yet possible ([Zammad, 2026-10-15](https://zammad.com/en/product/releases/6-5-5)); treat any internet-reachable instance on 6.3.0 to 6.5.4 since 2026-09-21 as possibly compromised, including the ticket data and anything the host can reach, since NCSC-NL says an attacker can take over the system, read, change or delete data and use it for further attacks ([NCSC-NL, 2026-09-30](https://www.ncsc.nl/alerts/actief-misbruik-van-zeroday-kwetsbaarheden-in-zammad-update-nu)), and treat a DEB or RPM host where code ran as the zammad account as possibly root-compromised, since the upgrade does not undo an escalation already made; keep restricting access to the underlying server to trusted administrators, as Zammad advises ([Zammad, 2026-10-05](https://zammad.com/en/advisories/cve-2026-102489-cve-2026-102490)); the forensic report asks for deny-by-default segmentation even inside one VLAN and for TLS on database links, because its intruder moved from Zammad to Jira and Confluence in the same VLAN ([DIVD CSIRT, 2026-11-24](https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "cfbfb1fc-f8c2-5578-a177-1c212b7e93e6",
+    "value": "CVE-2026-102489"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "21740eb1-c9e7-50ac-8753-2c845b781eca",
+    "value": "CVE-2026-102490"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8d3eeb79-94a1-588a-8f91-438ea41620a3",
+    "value": "https://ctipilot.ch/entries/2026-10-02/zammad-cve-2026-102489-102490-exploited-divd-breach/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-NL (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0d3b01a7-6297-5e93-9e39-93364f6ceab4",
+    "value": "https://www.ncsc.nl/alerts/actief-misbruik-van-zeroday-kwetsbaarheden-in-zammad-update-nu"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (case DIVD-2026-00015) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "85a79b56-ce46-5f37-9c30-185a4cb420d8",
+    "value": "https://csirt.divd.nl/cases/DIVD-2026-00015/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (case DIVD-2026-00014) (corroborating source) | DIVD CSIRT (case file, updated 2026-11-18) (corroborating source) | DIVD CSIRT (case file, last modified 2026-11-25) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8fdb1637-6011-59a9-8054-c1db81ce81ab",
+    "value": "https://csirt.divd.nl/cases/DIVD-2026-00014/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (public statements on the hack) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e287cab4-9168-574f-9766-0dd30c84a7ff",
+    "value": "https://csirt.divd.nl/cases/DIVD-2026-00014/public_statements_on_hack/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (CVE record) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bb3fc9f7-3c95-5d55-b683-2135c94c53c8",
+    "value": "https://csirt.divd.nl/cves/CVE-2026-102489"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (CVE record) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "587e1893-5cd0-54f7-9188-6436944abc53",
+    "value": "https://csirt.divd.nl/cves/CVE-2026-102490"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (vendor statement) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8384b5fe-8641-5158-bc61-29289a11ca8c",
+    "value": "https://community.zammad.org/t/take-care-local-privilege-escalation-cve-2026-102490-is-reported-as-being-actively-exploited/21297"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities Catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "986614a2-8bbb-5eab-861f-8ff44b9cfa5e",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD log-check script (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f824edab-cf2e-5863-b908-551c45d27628",
+    "value": "https://csirt.divd.nl/downloads/DIVD-2026-00015/cve-2026-102489_ioc_check_script_v2.sh"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "06cbff1c-8376-5c93-a0c7-d47ea3d3027c",
+    "value": "https://zammad.com/en/advisories/cve-2026-102489-cve-2026-102490"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (release notes) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4a05caf7-6e8e-50c9-928a-0156b35712f8",
+    "value": "https://zammad.com/en/product/releases/7-2-1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (GitHub security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fe04a18c-9ea0-5269-8f2f-8040b8e83975",
+    "value": "https://github.com/zammad/zammad/security/advisories/GHSA-79wh-8g2f-xj2c"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (GitHub security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "69612baa-634c-5515-824b-1803eafb6c95",
+    "value": "https://github.com/zammad/zammad/security/advisories/GHSA-f3qr-94c2-7mx2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (GitHub advisory records) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d985871b-195b-5298-92d9-5e12729e3297",
+    "value": "https://api.github.com/repos/zammad/zammad/security-advisories?per_page=100"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Horizon3.ai (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f1615675-f379-5f14-9fd6-eb0d1bb63e69",
+    "value": "https://horizon3.ai/attack-research/disclosures/cve-2026-102489-zammad-session-leak-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (release notes) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6e448075-790a-53f7-989f-76c0ec2bb2ee",
+    "value": "https://zammad.com/en/product/releases/7-2-2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (GitHub security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "065a472c-808e-5519-9b12-c002aec69810",
+    "value": "https://github.com/zammad/zammad/security/advisories/GHSA-p97w-927q-8vxq"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (release notes) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a5df7c9b-70d2-5a06-a5c2-c486ff9c5bd5",
+    "value": "https://zammad.com/en/product/releases/6-5-5"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (data investigation overview) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "babae33f-d933-520e-a687-5f83162cdfb3",
+    "value": "https://csirt.divd.nl/cases/DIVD-2026-00014/overview_data_investigation/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad (release 7.2.3) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "97839a2f-7eee-57b8-bbd0-8aab33aeb751",
+    "value": "https://zammad.com/en/product/releases/7-2-3"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (forensics report) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "582f1ba0-1786-509f-99ca-9d2e43b04020",
+    "value": "https://csirt.divd.nl/downloads/DIVD-2026-00014/DIVD-2026-00014-forensics-report.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DIVD CSIRT (blog) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f7d1d3fd-f8fa-5a73-92fb-91b8b1386793",
+    "value": "https://csirt.divd.nl/2026/11/25/full-disclosure-our-hack/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad (release notice, 7.3.1 and 7.2.4) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0fbd91e7-56b1-54b8-9a29-5ddec490d490",
+    "value": "https://zammad.com/en/product/releases/7-3-1"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (GitHub security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c5fec4cd-347b-5b76-9c33-32dd3f171c37",
+    "value": "https://github.com/zammad/zammad/security/advisories/GHSA-hwmj-jrcp-hw9q"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (GitHub security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3fedd284-5f9c-5cbd-92f3-599d62f00efc",
+    "value": "https://github.com/zammad/zammad/security/advisories/GHSA-w3cx-rmmc-mvqv"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Zammad GmbH (GitHub security advisory) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796230077",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ea7c4ef9-6629-5ec6-9401-a08c0ff73044",
+    "value": "https://github.com/zammad/zammad/security/advisories/GHSA-c35r-vv88-685j"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Information Repositories - T1213\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application or System Exploitation - T1499.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Application Access Token - T1528\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Web Session Cookie - T1539\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Systemd Service - T1543.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Setuid and Setgid - T1548.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Session Cookie - T1550.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"ARP Cache Poisoning - T1557.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"DIVD CSIRT network breach (September 2026)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ARTEX\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-102489 / CVE-2026-102490, Zammad helpdesk: exploited session-hijack remote code execution and zammad-to-root escalation",
+  "protected": false,
+  "publish_timestamp": "1796230077",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1796230077",
+  "uuid": "a82f97fb-3d4c-569f-bcf5-a121a5310e4f"
+ }
+}

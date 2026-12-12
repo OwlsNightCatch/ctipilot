@@ -1,0 +1,168 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e355eb07-ae25-5e9b-ab4b-552b4837b3e6",
+    "value": "HelloNet chains trusted-updater DLL sideloading with raw AFD-IOCTL interception to hide network C2 from user-mode EDR\n\nKaspersky GReAT documented \"HelloNet,\" an active APT campaign that persists by sideloading a malicious wtsapi32.dll into the auto-launched update component of the ViPNet secure-networking suite, then injects a proxy module (HelloProxy) into svchost.exe that uses Microsoft Detours to hook NtDeviceIoControlFile and intercept the raw Ancillary Function Driver IOCTLs (AFD_RECV, AFD_GET_TDI_HANDLES), which, per Kaspersky, hinders user-mode network-filtering security tools. Direct victimology is Russian government and critical-infrastructure orgs (attributed with low confidence to an unknown Chinese-speaking group); the transferable signal for Swiss/EU defenders is the technique class, abuse of a trusted client's update mechanism plus AFD-IOCTL interception to degrade EDR network visibility."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "fa11f06f-6dd6-5bd2-bc5a-a1ba04f0c029",
+    "value": "A `wtsapi32.dll` written into a vendor's update directory has no legitimate reason to be there (the DLL belongs in `System32`); the vendor's own updater loading a DLL whose signature does not carry the vendor's publisher name, and a Plink/PuTTY binary identified by PE metadata rather than filename opening a `-R port:addr:port` tunnel, are the discriminators Kaspersky's hunt guidance keys on."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1ba82b11-76a7-5f9f-accd-d8d0f175447b",
+    "value": "For this constituency the ViPNet-specific vector is largely irrelevant, but two technique classes generalize directly. First, any third-party secure-network/VPN client with an auto-launched updater in a writable directory is a DLL-sideload persistence surface, treat vendor-updater directories as monitored locations where an unsigned or unexpected DLL write is high-signal. Second, AFD-IOCTL interception is a portable primitive for blinding user-mode network-filtering EDR; a Detours-style hook on `NtDeviceIoControlFile` in `svchost.exe` is worth surfacing regardless of the product being abused."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "498ee974-0a7b-5dfd-8743-56438d2fc67b",
+    "value": "https://ctipilot.ch/entries/2026-07-17/kaspersky-hellonet-vipnet-updater-sideload-afd-ioctl/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (GReAT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784262900",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fdbe54a9-a4a7-504a-b9b7-5948aacb224f",
+    "value": "https://securelist.com/hellonet-vipnet/120700/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Injection - T1055\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Indicator Removal - T1070\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Account - T1087.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"HelloNet\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"HelloNet toolkit\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-17",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Kaspersky: the HelloNet campaign blinds user-mode security tools by hooking raw AFD IOCTLs, persisting via DLL-sideload into a secure-network product's own auto-updater",
+  "protected": false,
+  "publish_timestamp": "1784262900",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784262900",
+  "uuid": "083a6c08-5897-561b-9b38-c70ce0c1c1a0"
+ }
+}

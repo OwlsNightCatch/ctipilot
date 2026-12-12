@@ -1,0 +1,185 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785214500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a0391a56-8ae0-5e69-a03d-83137cb76d58",
+    "value": "MedusaHVNC rides real logged-in browser sessions on a hidden Windows desktop, defeating device-based fraud checks\n\nBlackFog analysed MedusaHVNC (2026-07-27), a Windows remote-access trojan sold as malware-as-a-service whose hidden-VNC module opens Chrome, Edge or Firefox on a separate, invisible Windows desktop using the victim's existing browser profile, so the operator drives live, already-authenticated sessions from the victim's own machine while the user sees nothing. The five-stage chain runs from an obfuscated JScript launcher through an AutoIt interpreter that XOR-decrypts a loader and injects it into charmap.exe, then unpacks the final payload behind repeating-XOR and ChaCha20 layers. Because the session originates from the real device with the real profile, controls that key on device fingerprint and session continuity see nothing unusual."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785214500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6cc7cf67-b254-5cfc-83e3-caf9f0e1f746",
+    "value": "`charmap.exe` is the sharpest discriminator in the chain. The Character Map is an interactive accessory a user opens from the Start menu; an instance spawned by a scripting or automation interpreter, running with no window, holding a network socket, or hosting injected code is not a benign variant of that behaviour. Around it, look for the sequence rather than any single event, `wscript.exe` executing script content that writes an AutoIt interpreter into a `%TEMP%` subfolder, a Startup-folder write from that same process tree, and an AutoIt binary running from a user-writable path where the organisation does not deploy AutoIt. Legitimate AutoIt use exists in many estates, which is why the parent chain and the write location matter more than the interpreter's presence. The hidden desktop itself is the weakest thing to hunt for, since the capability is a supported Windows feature with genuine software using it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785214500",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "563af11f-ee27-5793-aed9-3aa8db8cb4ca",
+    "value": "Session-binding assumptions are the thing this breaks, so the response belongs partly outside the endpoint. Any control that treats \"same device, same browser profile, continuous session\" as evidence of legitimacy is satisfied by this malware by construction, which argues for authentication and authorisation decisions that re-verify at the action rather than at the login, step-up on transaction or privilege changes, and attestation that binds to something the operator cannot inherit along with the cookie jar. On the endpoint, the durable signal is egress: whatever the loader chain looks like next release, the operator's view has to leave the host, so unexpected outbound connections from processes with no business making them remain the detection of last resort."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785214500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ac810ec9-fbcb-5629-a563-b28de0186039",
+    "value": "https://ctipilot.ch/entries/2026-07-28/medusahvnc-hidden-desktop-browser-session-hijacking/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BlackFog (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785214500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e5c736f0-4250-5a20-bea9-12389e9a207a",
+    "value": "https://www.blackfog.com/medusahvnc-a-hidden-desktop/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785214500",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a72bafd5-2df5-587c-a301-5c0a7b14c855",
+    "value": "https://www.securityweek.com/medusahvnc-malware-uses-hidden-windows-desktops-to-evade-detection/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Injection - T1055\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clipboard Data - T1115\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Browser Session Hijacking - T1185\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Web Session Cookie - T1539\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Hidden Window - T1564.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"MedusaHVNC\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-28",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "MedusaHVNC: a malware-as-a-service RAT that drives the victim's own logged-in browser on an invisible second Windows desktop",
+  "protected": false,
+  "publish_timestamp": "1785214500",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1785214500",
+  "uuid": "15a979c3-432f-5110-8cdd-ca8a6abd7191"
+ }
+}

@@ -1,0 +1,269 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6bc9198b-ed52-5f87-8046-607ce270eefb",
+    "value": "**CERT Polska discloses 13 ATutor flaws against an end-of-life product**; one is pre-auth to administrator, and no fix is coming\n\nCERT Polska published coordinated-disclosure advisories on 2026-08-20 for thirteen vulnerabilities in ATutor, an open-source learning content management system, confirmed against version 2.2.4. The load-bearing one is CVE-2026-64961: the auto-login token check exists but the values it validates are left uninitialised on some code paths, so an unauthenticated attacker who can work out a user's identifier and registration timestamp forges a valid token and authenticates as that user (administrators included) without the password. Two further flaws reach remote code execution as the web-server user, and an authenticated administrator can drive server-side requests at internal and cloud-metadata endpoints. CERT Polska states the product is no longer actively supported and the vulnerabilities have not been fixed, so there is no patched version for any of the thirteen and no CVSS score is published for any of them."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2c5d85a4-2d98-5e9d-90a2-ebd32883b414",
+    "value": "With no patch to apply, the realistic controls are exposure and behaviour. For the pre-auth token forgery the signal is an authenticated session appearing for an account with no preceding credential submission, a successful auto-login request followed immediately by privileged actions, with no corresponding login-form POST or password-reset flow in the application's own access log. For the two upload paths, watch for a request writing a file with a server-executable extension into a web-served directory, followed within seconds by a GET for that same path: the request pair is the signal, and it is visible in web-server access logs without any application instrumentation. The server-side request forgery shows up as outbound HTTP from the web-application host to link-local metadata addresses or internal-only ranges, which a well-behaved learning platform never originates."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "79fbbcd8-86ae-555d-a22f-ebb7c0fa7a1d",
+    "value": "Treat this as a decommissioning decision rather than a patch decision. Any ATutor instance reachable from the internet should come off it now (behind a VPN or authenticating reverse proxy at minimum) because the pre-authentication flaw hands over an administrator session and nothing will ever close it. Where an instance must keep running, the compensating controls that map onto the specific mechanics are: block or authenticate the auto-login endpoint at the proxy, deny execution of scripts from upload directories at the web-server layer, and egress-restrict the application host so the import-side request forgery cannot reach metadata services. Given the flaws span registration, profile, import, restore and log-viewing surfaces, a migration plan to a maintained platform is the only durable answer."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "6ce43e3b-6080-52e3-aff0-054490fa5f18",
+    "value": "CVE-2026-64961"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "03670df8-8794-5d4d-a976-cbde0c324dad",
+    "value": "CVE-2026-64966"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ed10b3c5-6f2b-5a0e-8e0a-d2d9f9ac7159",
+    "value": "CVE-2026-64960"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "83b34c37-2e27-5bac-8833-cc38371531f3",
+    "value": "CVE-2026-64968"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b418adb5-e7c8-540c-a8f8-58f21043e4cf",
+    "value": "CVE-2026-64964"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d00515c0-c9a6-5014-9f97-14c5b296e249",
+    "value": "CVE-2026-64965"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5d6adadb-5227-5cf1-a0d7-0e9a7bd7b25f",
+    "value": "CVE-2026-64969"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "572a82c9-fc47-568e-901f-55142dcf971a",
+    "value": "CVE-2026-64963"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "101d030e-c722-5bf7-a68b-eee7a2f2405d",
+    "value": "CVE-2026-64967"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c02e205e-ceb1-5895-8c6f-838c06906ff9",
+    "value": "CVE-2026-64962"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0b2c3fbc-7670-56a7-8018-748f29ea2102",
+    "value": "CVE-2026-64970"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ba9b8f68-f0a4-5551-974c-5a8bab69fa17",
+    "value": "CVE-2026-64971"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "da80b19a-fb98-56d3-81bd-bd15dea839a7",
+    "value": "CVE-2026-64972"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c30b5c68-8e09-5acd-abe6-67f6f1d8b09d",
+    "value": "https://ctipilot.ch/entries/2026-08-21/atutor-13-cves-eol-no-fix-unauthenticated-admin-takeover/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT Polska (NASK) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787292600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "65e5d1aa-934f-5cc6-b36c-1eaa4df4c0bb",
+    "value": "https://cert.pl/en/posts/2026/08/CVE-2026-64960/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File and Directory Discovery - T1083\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Thirteen CVEs in ATutor, none of which will ever be fixed, including an unauthenticated auto-login token forgery that authenticates as any account, administrators included",
+  "protected": false,
+  "publish_timestamp": "1787292600",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1787292600",
+  "uuid": "6076cc92-9fc0-5250-99c3-025ad29d9174"
+ }
+}

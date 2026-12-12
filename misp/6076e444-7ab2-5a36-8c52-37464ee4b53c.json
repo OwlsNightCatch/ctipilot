@@ -1,0 +1,181 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "138d5ecc-d621-5040-8609-914d2246f652",
+    "value": "WordPress's fix for a pre-auth file-inclusion bug is already outrun by a public Nuclei template and confirmed file-write attempts\n\nWordPress Core versions 4.7.0 through 7.1.1 carry an unauthenticated path-traversal flaw in page-template resolution that lets a remote attacker include a chosen readable local PHP file outside the active theme, reaching code execution when the active theme has a top-level directory named with a \"page-\" prefix and the server exposes PHP's PEAR pearcmd.php entry point. WordPress shipped the fix on 2026-09-22 (7.1.2, backported to every branch back to 4.7.37); within 24 hours Patchstack recorded confirmed file-write exploitation attempts and a named public Nuclei template, with traffic running at more than ten times the first evening's volume."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f2cbadf3-0628-59d2-950f-e8c340edd22b",
+    "value": "The `pagename` and `page_id` parameters rarely co-occur in ordinary traffic, so their pairing at the site root or `/index.php`, combined with a `pagename` value carrying `%2e%2e` or double-encoded `%252e%252e`, is a low-noise signal to search web-access logs for. A `pagename` beginning with `templates%2f` or another `page-` prefixed directory name is a further tell, since the traversal has to continue a real directory before it can climb out of the theme. Any request containing `pearcmd`, `+config-show` or `+config-create` marks the escalation stages specifically. Host-side, an OPML or RSS-feed response returned from what should be a normal page URL confirms a stage-one probe worked even without further action, and any unexpected `.php` file in `/tmp` or `/var/tmp` means a file-write attempt already succeeded, treat that host as compromised, not merely scanned."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3d7e91b5-06e1-5341-9a51-637433c95cd1",
+    "value": "A genuine WordPress page request never carries a `pagename` value with traversal syntax, and `pagename` plus `page_id` arriving together is itself anomalous, so both signals should carry a very low false-positive rate."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "68ef962a-a05d-5f3c-964a-de967d2d8db3",
+    "value": "Patch every WordPress instance to its branch-appropriate fixed release now; where that cannot happen the same day, reject traversal sequences in `pagename` at the WAF layer and disable `register_argc_argv` for web-facing PHP, which breaks the pearcmd escalation path without yet fixing the underlying inclusion bug."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d971d544-4fab-5f1d-b39b-5ff8f5f9c3e5",
+    "value": "CVE-2026-87902"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d5d13351-6157-5192-a1f4-8b994eb773bc",
+    "value": "https://ctipilot.ch/entries/2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "WordPress Security Team (GHSA-7hp8-65ch-5whp) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f42e3bca-2422-5f08-b408-7223de4ebf34",
+    "value": "https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-7hp8-65ch-5whp"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Robert Ressl (discovering researcher) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0724dcb1-08d2-55cb-8c24-df714c3bd886",
+    "value": "https://ressl.ch/blog/cve-2026-87902-wordpress/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Patchstack (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cdf8e0ba-d37b-555d-a9f2-15890ce30db9",
+    "value": "https://patchstack.com/articles/cve-2026-87902-attackers-started-probing-wordpress-sites-hours-after-the-patch/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Wordfence Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790515684",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "de520863-f050-5c6d-bb26-cecc14ba3884",
+    "value": "https://www.wordfence.com/blog/2026/09/psa-critical-unauthenticated-path-traversal-vulnerability-patched-in-wordpress-core/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Vulnerability Scanning - T1595.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"critical\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-24",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-87902, WordPress Core: unauthenticated page-template path traversal to conditional remote code execution, weaponised within a day (CVSS4.0 9.2)",
+  "protected": false,
+  "publish_timestamp": "1790515684",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1790515684",
+  "uuid": "6076e444-7ab2-5a36-8c52-37464ee4b53c"
+ }
+}

@@ -1,0 +1,222 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "faa5de24-825b-542f-877c-64586552716f",
+    "value": "The compromised actions-cool GitHub Actions were re-enabled in September with malicious tags and ran the payload again\n\nOn 2026-05-18 all 53 version tags of the actions-cool/issues-helper GitHub Action, and all 15 of actions-cool/maintain-one-comment, were moved to imposter commits whose payload reads the Runner.Worker process memory for decrypted workflow secrets and sends them over HTTPS to an attacker-controlled domain (StepSecurity); Socket places the compromise in the Mini Shai-Hulud campaign. GitHub disabled both repositories on 2026-05-19 but they became reachable again on 2026-09-16 with the malicious tags intact, so tag-referencing workflows ran the payload again and SafeDep counted six newly infected repositories by 2026-09-24, until GitHub disabled both again by 2026-09-25 (Socket, The Hacker News). Only workflows pinned to a full commit SHA from before 2026-05-18 were unaffected."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "891fae3b-d8c1-5f6b-9808-3f9ae21a951a",
+    "value": "Any workflow that referenced either action by a version tag pulled the malicious code on its next run after the tags moved; \"Only workflows pinned to a known-good full commit SHA are unaffected\" ([StepSecurity, 2026-05-18](https://www.stepsecurity.io/blog/actions-cool-issues-helper-github-action-compromised-all-tags-point-to-imposter-commit-that-exfiltrates-ci-cd-credentials)). That happened on 2026-05-18 to 05-19 and again from 2026-09-16 until the second disable by 2026-09-25, and for issues-helper alone GitHub's dependency graph lists about 15,000 dependent repositories ([Socket, 2026-09-24](https://socket.dev/blog/mini-shai-hulud-actions))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "023fe29b-0fde-553e-8e9c-ecbeef0e0873",
+    "value": "On the runner, the Bun runtime appearing under `/home/runner/.bun/bin/bun`, a `python3` child process reading `/proc/<Runner.Worker PID>/mem`, `gh auth token` and `sudo python3` executions, `tr` and `grep` pipelines filtering for secret-flagged values, and an outbound HTTPS connection to a domain outside the workflow's normal destinations ([StepSecurity, 2026-05-18](https://www.stepsecurity.io/blog/actions-cool-issues-helper-github-action-compromised-all-tags-point-to-imposter-commit-that-exfiltrates-ci-cd-credentials)). In workflow definitions, an action reference that resolves to a commit matching no legitimate tag or branch head of the action's repository is the signature of this attack ([StepSecurity, 2026-05-18](https://www.stepsecurity.io/blog/actions-cool-issues-helper-github-action-compromised-all-tags-point-to-imposter-commit-that-exfiltrates-ci-cd-credentials)). In workflow run history, runs of either action that start succeeding after a stretch of job-setup failures, or whose duration jumps from seconds to minutes, with runner logs showing Bun being set up for the action ([Socket, 2026-09-24](https://socket.dev/blog/mini-shai-hulud-actions)); in repository history, commits from 2026-09-16 onward that nobody can account for ([Socket, 2026-09-24](https://socket.dev/blog/mini-shai-hulud-actions)), in particular added Claude Code or VS Code hook configuration ([The Hacker News, 2026-09-25](https://thehackernews.com/2026/09/compromised-github-actions-came-back.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e2127d2e-ae37-5606-a999-7a09192c7bcf",
+    "value": "An issue-housekeeping action has no reason to install a separate JavaScript runtime or run a multi-minute script; a scheduled workflow that switches from failing in seconds to running for minutes without any change to its own code means the tagged action became downloadable again ([Socket, 2026-09-24](https://socket.dev/blog/mini-shai-hulud-actions))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4ff72c92-39c4-57b3-85b9-a60adcd0f077",
+    "value": "Treat any workflow run that used either action by tag on 2026-05-18 to 05-19 or from 2026-09-16 to 09-25 as a secrets exposure: rotate every secret the workflow could read, review what its GitHub token was allowed to do, audit the repository for commits from 2026-09-16 onward, and remove the actions or pin them to a full commit SHA verified to predate 2026-05-18 ([Socket, 2026-09-24](https://socket.dev/blog/mini-shai-hulud-actions)). Disabling a repository leaves its tags untouched, so a later re-enable reactivates the compromise without any change to your own workflow file; SHA pinning removes that dependency ([Socket, 2026-09-24](https://socket.dev/blog/mini-shai-hulud-actions)). Runner egress control is the layer that still holds when a compromised action runs: StepSecurity added the exfiltration domain to Harden-Runner's global block list, which blocks outbound connections to it even in audit mode, so that \"even if a compromised action somehow runs, the credentials cannot leave the runner\" ([StepSecurity, 2026-05-18](https://www.stepsecurity.io/blog/actions-cool-issues-helper-github-action-compromised-all-tags-point-to-imposter-commit-that-exfiltrates-ci-cd-credentials))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5572a407-b322-5f2c-b828-69cfcd27ab78",
+    "value": "https://ctipilot.ch/entries/2026-05-20/actions-cool-issues-helper-github-action-compromised-53-tags/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "StepSecurity (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "50b45e1d-b7a7-5fc9-909d-f2ef8818afc2",
+    "value": "https://www.stepsecurity.io/blog/actions-cool-issues-helper-github-action-compromised-all-tags-point-to-imposter-commit-that-exfiltrates-ci-cd-credentials"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "48171f37-ad92-58ae-b778-4fc09e277bf7",
+    "value": "https://thehackernews.com/2026/05/github-actions-supply-chain-attack.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CybersecurityNews (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f228a5f3-de5a-5827-a7fd-2a60da4b3bfb",
+    "value": "https://cybersecuritynews.com/compromised-github-action-exfiltrates-workflow-credentials/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Socket (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "739d952e-957d-5d74-99f2-7e618572a772",
+    "value": "https://socket.dev/blog/mini-shai-hulud-actions"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792486185",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b2edfa40-ff3c-54c9-9466-308227149a6d",
+    "value": "https://thehackernews.com/2026/09/compromised-github-actions-came-back.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proc Filesystem - T1003.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Mini Shai-Hulud\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"actions-cool/issues-helper compromise\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "actions-cool/issues-helper GitHub Action compromised in Mini Shai-Hulud: 53 tags moved to imposter commits that read Runner.Worker memory, re-enabled in September with the tags intact",
+  "protected": false,
+  "publish_timestamp": "1792486185",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792486185",
+  "uuid": "52f23eef-7ae8-5cdc-a3e5-7324d6077abf"
+ }
+}

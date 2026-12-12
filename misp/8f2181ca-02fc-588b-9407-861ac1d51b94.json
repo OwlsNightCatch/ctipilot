@@ -1,0 +1,149 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727956",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a9b2aa88-7799-5b98-ac75-2829962d6fb5",
+    "value": "Microsoft ties JADEPUFFER's cloud operations to two Azure service principals: one enumerated a tenant for 15+ hours, the other destroyed resources in minutes\n\nMicrosoft Security Research documents Azure resource-destruction activity it associates with JADEPUFFER (tracked by Microsoft as Storm-3168), the actor Sysdig disclosed in July 2026 as the first documented agentic-ransomware operation. Of two compromised service principals from one tenant, one enumerated resources for over 15 hours; the second ran a roughly seven-minute destructive burst that attempted 100+ storage-account deletions (most succeeded, some blocked by resource locks), deleted a Key Vault, a Function App and an App Service plan, and attempted to delete Azure Site Recovery and Backup protection locks before harvesting storage-account keys. Timing evidence points to automated, scripted execution. Microsoft says it is unclear how the service principal was compromised. As possible initial access it notes a service-principal secret an employee posted in plaintext in a public GitHub issue, which stayed retrievable through the issue's edit history after redaction, but it could not confirm that secret was used."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727956",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ea78f3ac-c55a-5835-9f1f-9131c19bdcf4",
+    "value": "In Azure Resource Manager audit-log telemetry, the signal is volume and sequencing rather\nthan any single call: dozens to hundreds of deletion or ListKeys operations against storage accounts, Key Vaults and\nFunction Apps within minutes, especially when preceded by hours of broad read-only enumeration from the same or a\npaired service principal; attempts against Site Recovery or Backup protection locks corroborate the sequence. The `python-requests` user agent Microsoft\nobserved on both compromised principals\n([Microsoft Security Blog, 2026-09-25](https://www.microsoft.com/en-us/security/blog/2026/09/25/storm-3168-agentic-driven-cloud-attacks-using-compromised-service-principals/))\nis a further, if weak, signal worth correlating with the rest of the sequence rather than alerting on alone."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727956",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b60b4e23-21a7-5e0c-9ebd-1899c99d411e",
+    "value": "Legitimate infrastructure-as-code teardown and disaster-recovery testing can also delete storage\naccounts and Key Vaults in bulk, and decommissioning protected resources requires removing their locks first, so a\nlock-removal attempt corroborates rather than discriminates. The discriminator is the sequence Microsoft's timeline\nshows: hours of read-only enumeration by one principal, then a bulk deletion burst by a second principal with multiple\noverlapping tokens performing different destructive operations in parallel, then a credential-harvesting\nListKeys sweep ([Microsoft Security Blog, 2026-09-25](https://www.microsoft.com/en-us/security/blog/2026/09/25/storm-3168-agentic-driven-cloud-attacks-using-compromised-service-principals/)), from principals whose normal call pattern does not include it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727956",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dd8723c4-ae9c-5930-be7d-1f06ac3d5397",
+    "value": "Treat any service-principal secret, storage key or connection string that has ever appeared in\na public repository, issue, commit or gist as compromised the moment it is discovered, whatever its current\nvisibility; Microsoft's own conclusion is that an edit or redaction does not revoke the value. Independent safeguards that do not rely on the compromised identity's own permissions, such as Azure resource locks and storage-account deletion protection, blocked the deletion of some storage accounts even though the service principal held broad rights ([Microsoft Security Blog, 2026-09-25](https://www.microsoft.com/en-us/security/blog/2026/09/25/storm-3168-agentic-driven-cloud-attacks-using-compromised-service-principals/)). The Azure SQL database deletions failed for a different reason, an unsupported API version in the actor's requests ([Microsoft Security Blog, 2026-09-25](https://www.microsoft.com/en-us/security/blog/2026/09/25/storm-3168-agentic-driven-cloud-attacks-using-compromised-service-principals/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727956",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fb8e41b7-200f-5aef-832c-0da00a5e52ab",
+    "value": "https://ctipilot.ch/entries/2026-09-28/storm-3168-jadepuffer-azure-destructive-service-principal/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Blog / Microsoft Security Research (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727956",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8156f2ce-698e-5e1f-aee2-27f8a4ab923e",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/09/25/storm-3168-agentic-driven-cloud-attacks-using-compromised-service-principals/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Destruction - T1485\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inhibit System Recovery - T1490\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Service Discovery - T1526\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"JADEPUFFER\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-28",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Storm-3168 (JADEPUFFER): compromised Azure service principals enumerate a tenant for hours, then an automated burst destroys storage, Key Vault and app resources in about seven minutes",
+  "protected": false,
+  "publish_timestamp": "1791727956",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791727956",
+  "uuid": "8f2181ca-02fc-588b-9407-861ac1d51b94"
+ }
+}

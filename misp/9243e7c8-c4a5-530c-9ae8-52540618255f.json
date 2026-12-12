@@ -1,0 +1,148 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788326400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5bd244c0-4f28-5767-b0dc-e582fb4cbded",
+    "value": "A broken email-verification check on one identity provider let attackers silently bind to any Dropbox account with 2FA disabled\n\nDropbox confirmed to Reuters (2026-09-02) that unauthorized parties accessed roughly 5,000 accounts between 4 and 21 August 2026 by abusing its \"Continue with Lenovo\" single sign-on integration. Lenovo's own ID registration flow failed to verify that a registrant controlled the email address supplied, letting an attacker register a Lenovo ID under a victim's email with no access to that inbox; Dropbox then implicitly trusted the asserted email claim to bind a session to the matching account whenever that account had no two-factor authentication enabled."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788326400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3e0e2e1b-ca81-53a8-85c9-3911dba9d136",
+    "value": "A legitimate \"Continue with Lenovo\" (or any federated-IdP) login is ordinary traffic and is not distinguishable from this abuse pattern at the network layer, the discriminator lives in the relying party's own session and account-linking logs. The signal is a session established via a third-party IdP for an account that never previously had that IdP linked, immediately following a fresh registration on the IdP side, landing on an account with no second factor configured."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788326400",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "66fedb48-346b-5b74-ba70-aa5e863c6d6e",
+    "value": "This is a design-pattern lesson, not a currently exploitable vulnerability; Dropbox has already remediated. The generalizable failure transfers directly to any organization offering \"sign in with a third-party IdP\": a relying party must never treat an identity provider's asserted email claim as sufficient on its own to silently bind or reuse an existing account. The first time a new external identity is linked to an account, require that account's own credential, or an explicit and logged consent step, regardless of how trusted the identity provider itself is believed to be. This applies equally to public-sector portals that federate login through a third-party IdP or a citizen e-ID scheme: the security of the relying party's account-linking logic cannot be assumed from the identity provider's own reputation."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788326400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "970f533a-5948-5290-a309-9880bdfddc96",
+    "value": "https://ctipilot.ch/entries/2026-09-02/dropbox-lenovo-id-sso-account-takeover/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "9to5Mac (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788326400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "296d6ef1-efa7-5136-bed8-3f4666117c78",
+    "value": "https://9to5mac.com/2026/09/01/dropbox-login-breach-seemingly-caused-by-egregious-authentication-failure/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Reuters (via Free Malaysia Today) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788326400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f3b5767f-130d-51c2-b99c-9922fd1685c8",
+    "value": "https://www.freemalaysiatoday.com/category/business/2026/09/02/dropbox-says-about-5-000-accounts-compromised-in-august-hack"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1788326400",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "349ba054-49e0-5dce-a643-bc426bf3b92c",
+    "value": "https://www.heise.de/news/Fremde-Dropbox-Konten-ueber-Lenovo-ID-zugaenglich-11437565.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Trusted Relationship - T1199\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Dropbox account takeover via Lenovo-ID SSO trust gap (2026-08)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Dropbox account takeover via a federated Lenovo-ID trust gap: roughly 5,000 accounts accessed with no password and no 2FA bypass needed",
+  "protected": false,
+  "publish_timestamp": "1788326400",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1788326400",
+  "uuid": "9243e7c8-c4a5-530c-9ae8-52540618255f"
+ }
+}

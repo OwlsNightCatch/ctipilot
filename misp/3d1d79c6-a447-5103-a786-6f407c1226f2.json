@@ -1,0 +1,154 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785388080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "11d485af-524a-5419-844c-762ca539a90a",
+    "value": "One unauthenticated request reached command execution in the Ruflo AI-agent host, and a patched redeploy does not undo the poisoned agent memory\n\nNoma Labs disclosed CVE-2026-59726 on 2026-07-29 in Ruflo, an open-source platform that hosts swarms of AI coding agents. Its Model Context Protocol bridge accepted tool invocations on POST /mcp and POST /mcp/:group with no authentication, and the shipped Docker Compose file bound that port to all interfaces, so a single unauthenticated HTTP request reached command execution inside the container, exposed every AI-provider API key it held, and allowed instructions to be written into the agent's persistent memory store. That last effect is the reason patching is not sufficient on its own: the maintainer's own advisory states a patched redeploy does not undo poisoning. Fixed in 3.16.3. No in-the-wild exploitation is reported, but Noma published the single request that reaches code execution along with the full eight-step impact chain, so the barrier to reproducing this is now negligible."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785388080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cf6060b4-2c67-5c0d-9084-423656f04cb3",
+    "value": "Distinguishing benign from malicious here turns on authentication and origin, not on what the agent does afterwards. A real user's tool call arrives through the platform's own UI with a session behind it; the anomaly is an unauthenticated POST straight to the bridge paths, from a source outside the host or its expected client range. For the memory-poisoning half there is no network artifact at all after the fact; the only check is content-level review of the pattern store for entries no operator or agent run accounts for."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785388080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5168f2dd-34ff-5127-853b-831a92e1add5",
+    "value": "Treat this as two separate jobs. The upgrade closes the door, and it is the easy half. The harder half is deciding whether an instance was reachable before 3.16.3, because if it was, the provider keys should be considered disclosed and the memory store should be audited before the platform is trusted again; the maintainer says the patch does not clean it, and a poisoned agent behaves as instructed rather than as compromised."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785388080",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "2f71e79a-e9e0-5f94-8466-c035fb091f09",
+    "value": "CVE-2026-59726"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785388080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "48c7545e-72e5-52bf-843f-eb0b9a0bd82c",
+    "value": "https://ctipilot.ch/entries/2026-07-30/rufroot-cve-2026-59726-ruflo-mcp-bridge-unauth-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Noma Security (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785388080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4920365b-de91-5e0e-a7e8-4bd032f26070",
+    "value": "https://noma.security/blog/rufroot-the-mcp-bridge-vulnerability-that-turns-agents-into-rogue-admins-cve-2026-59726/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ruflo (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785388080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b8939a7e-75b2-5e5f-a847-c5537852d340",
+    "value": "https://github.com/ruvnet/ruflo/security/advisories/GHSA-c4hm-4h84-2cf3"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Stored Data Manipulation - T1565.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-30",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-59726 (RufRoot), Ruflo's MCP bridge took unauthenticated tool calls on all interfaces, and the memory it poisons is not cleaned up by the patch (CVSS 10.0)",
+  "protected": false,
+  "publish_timestamp": "1785388080",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1785388080",
+  "uuid": "3d1d79c6-a447-5103-a786-6f407c1226f2"
+ }
+}

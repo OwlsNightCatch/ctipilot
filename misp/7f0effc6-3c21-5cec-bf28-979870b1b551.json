@@ -1,0 +1,380 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ae4906dd-befb-5cda-b320-1b97aa20ddaa",
+    "value": "One unauthenticated endpoint returns uninitialised heap memory containing user credentials, roughly 12,000 TeamDavid instances are internet-facing\n\nInfoGuard Labs published 22 CVEs on 2026-08-07 against the Webbox web application of Tobit TeamDavid, an enterprise collaboration and unified-messaging suite marketed across the DACH region as a self-hosted alternative to Microsoft 365, which the researchers put at roughly 12,000 publicly accessible instances. The load-bearing chain needs no authentication: requesting /.well-known/mta-sts. with an extension that does not resolve makes the server return up to 4 KB of uninitialised heap memory from earlier requests, which leaks the per-user access.ini files whose stored passwords are obfuscated with a trivially reversible XOR scheme rather than hashed, giving an attacker any user's mailbox. A single unauthenticated request to /internalRestart also takes the service down until an administrator restarts it by hand. After publication the vendor told InfoGuard that Rollout 528 (30 June 2026) disables the entire affected functionality by default and deprecates the interface, a statement the researchers could not verify because the functionality is gone. The CVE records, revised on 2026-09-07, now give every build before Rollout 528 as affected and carry the same statement."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dde4dce9-0298-565d-8d9d-fd71f154a852",
+    "value": "Requests to `/.well-known/mta-sts.` are not inherently hostile; MTA-STS is a real mail-security mechanism and a policy fetch is ordinary. Two things separate the leak from that traffic in web-server access logs: a legitimate client fetches `mta-sts.txt` at the documented path, whereas exploitation requests a varying stream of extensions that do not exist, and it repeats; the leak returns whatever happens to be in reused heap, so an attacker polls rather than fetching once. A run of 200 responses to distinct non-existent extensions from one source is the signal; a single `mta-sts.txt` fetch is not."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a31cd901-e79d-5ba2-8a96-b93bada6a6f0",
+    "value": "Treat this as an exposure-and-credential problem rather than a patching one, while noting the one piece of good news in the same recommendation block, the researchers say the two endpoint flaws this entry leads on, the `/internalRestart` denial of service and the `/.well-known/mta-sts.` heap leak, seem to be fixed in the newest version, and the vendor now says Rollout 528 disables the whole affected functionality by default ([InfoGuard Labs, 2026-08-07, revised 2026-09-25](https://labs.infoguard.ch/posts/22-cves-in-david-a-secure-m365-alternative/)). The vendor also told them on 2026-05-29 that it was working on a rewrite, without commenting on the CVE drafts ([InfoGuard Labs, 2026-08-07](https://labs.infoguard.ch/posts/22-cves-in-david-a-secure-m365-alternative/)), so remediation work existed before publication, and Rollout 528 is now the build number to check for. The researchers' own guidance is to keep the Webbox off the open internet behind a VPN or a filtering reverse proxy that blocks the non-essential endpoints, restrict outbound SMB, rotate credentials on the basis that reversible storage means any earlier file-system exposure already leaked usable passwords, and consider migrating; their stated reasoning being that the issues are rooted in the file-based architecture rather than isolated coding mistakes, so a comparable security baseline would need substantial re-engineering ([InfoGuard Labs, 2026-08-07](https://labs.infoguard.ch/posts/22-cves-in-david-a-secure-m365-alternative/)). For a Swiss or German public-sector body, the supplier question is the sharper one: this product is chosen precisely by organisations avoiding a hyperscale cloud suite, so it turns up in exactly the estates that assume self-hosting is the conservative option."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "6dc99de2-86bf-5eb7-b49b-b2cd6cdf5109",
+    "value": "CVE-2026-54203"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "6c7a28ea-7174-5046-859a-ec847a580009",
+    "value": "CVE-2026-54218"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "46c9c261-c29a-5803-9bfc-f82f383a33e0",
+    "value": "CVE-2026-54213"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "93fd8eba-75cb-5611-a6e0-d30c1594bfaa",
+    "value": "CVE-2026-54210"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "76904c00-5aca-540c-b55c-05473a8139b0",
+    "value": "CVE-2026-54212"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7be54584-c08f-54b4-9c21-4d3dfb254072",
+    "value": "CVE-2026-54211"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d0e6dd17-4e33-51e6-8f75-3df9d1932e07",
+    "value": "CVE-2026-54209"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b4047a73-c31a-5b02-b8c8-5a247ef2f7ae",
+    "value": "CVE-2026-54208"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "dedd2b23-3a75-5eaf-bdee-bd149fe3b928",
+    "value": "CVE-2026-54202"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "aaebbb56-8335-58d6-abce-c1965e17e588",
+    "value": "CVE-2026-54200"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "82e0b16d-03e1-5c32-8cb0-dbc253b39222",
+    "value": "CVE-2026-12070"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "e70c8332-14e4-5769-bba5-decb29dc4bd3",
+    "value": "CVE-2026-54204"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c59043ef-6cfe-5f55-9ae3-2964b64405e2",
+    "value": "CVE-2026-54201"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ae9a8b65-cec6-5c5d-9295-aa0340fa7bd5",
+    "value": "CVE-2026-54205"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a663de5c-fa19-5928-bf05-c05b6e42744a",
+    "value": "CVE-2026-54206"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "55bbf4e6-4877-500a-901c-be5cd05eeb3c",
+    "value": "CVE-2026-54207"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "e96fb38d-8826-5f83-aff4-9d5aa862fa7b",
+    "value": "CVE-2026-54216"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "1f0afa96-95e6-50e5-bada-bc89f0cdcd36",
+    "value": "CVE-2026-54217"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d201faf1-b669-5895-b8c0-9f044d2ba4c6",
+    "value": "CVE-2026-54215"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a971a7a3-aba3-5bd1-b6be-654d4897328c",
+    "value": "CVE-2026-54214"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "035c0b8d-feb1-5543-b81a-d2662b108ec8",
+    "value": "CVE-2026-54199"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7dc3fb94-cfdf-54fb-951d-6e54c11678d0",
+    "value": "CVE-2026-12071"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "caad53c6-51ad-50c8-baec-4697c68dda05",
+    "value": "https://ctipilot.ch/entries/2026-08-09/teamdavid-tobit-22-cves-unauth-mailbox-takeover-dach/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "InfoGuard Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724689",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "79d82264-3508-5093-a865-af85f7a512da",
+    "value": "https://labs.infoguard.ch/posts/22-cves-in-david-a-secure-m365-alternative/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Local System - T1005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Forced Authentication - T1187\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Endpoint Denial of Service - T1499\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-09",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "22 CVEs in Tobit TeamDavid, a DACH-region self-hosted Microsoft 365 alternative: an unauthenticated heap leak hands over stored mailbox passwords, and Rollout 528 disables the affected function",
+  "protected": false,
+  "publish_timestamp": "1790724689",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1790724689",
+  "uuid": "7f0effc6-3c21-5cec-bf28-979870b1b551"
+ }
+}

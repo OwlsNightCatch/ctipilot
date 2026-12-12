@@ -1,0 +1,208 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "74184986-7345-581a-bad1-c35c196d59f1",
+    "value": "JetBrains patches an unauthenticated remote-code-execution flaw reachable on every TeamCity On-Premises version ever shipped\n\nJetBrains disclosed CVE-2026-63077 on 2026-07-27: an attacker with nothing more than HTTP(S) access to a TeamCity On-Premises server can exploit the agent-polling protocol to bypass authentication checks and execute arbitrary operating-system commands as the TeamCity server process. Every On-Premises version is affected; fixes are 2025.11.7 and 2026.1.3, with a security-patch plugin available down to 2017.1 for estates that cannot upgrade immediately, and JetBrains says TeamCity Cloud needs no customer action because it is already mitigated. CISA listed the flaw as exploited on 2026-08-05, JetBrains reported active and attempted exploitation of unpatched servers on 2026-08-07, CISA's KEV catalog now marks known ransomware campaign use, and JetBrains' own Cadence service was breached through it. A build server compromise is a supply-chain compromise."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8526aac3-2980-52f7-bc3d-0b907e4f07bb",
+    "value": "Every TeamCity On-Premises server that an attacker can reach over HTTP(S) and that runs a build older than 2025.11.7 or 2026.1.3 on its branch without the security-patch plugin for 2017.1 and later is affected. TeamCity Cloud is already mitigated and needs no customer action ([JetBrains, 2026-07-27](https://blog.jetbrains.com/teamcity/2026/07/cve-2026-63077/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "17ef1390-52f8-5cd5-9046-213f6801563a",
+    "value": "JetBrains' own indicators are server-log occurrences of `com.thoughtworks.xstream.converters.ConversionException`, which \"may indicate an attempted or successful exploit\", and unexpected entries in the list of unauthorized build agents; the date shown for such an agent is not necessarily the attempt time, so rely on the log timestamps to date an attempt ([JetBrains, 2026-08-07](https://blog.jetbrains.com/teamcity/2026/08/cve-2026-63077-update/)). Beyond those, the observable is in the web-server or reverse-proxy access log in front of TeamCity and in process-creation telemetry on the server host. Requests to the agent-polling endpoint arriving from addresses that are not your registered build agents are the first signal, and the second, the one that matters if the first was missed, is any child process spawned by the TeamCity server process that is not part of a build it was asked to run: shells, interpreters, or network utilities parented to the server rather than to an agent's build step."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e65426ea-8b22-5512-afdf-f82598ea577c",
+    "value": "On a server that already runs a fixed version or the security-patch plugin, `com.thoughtworks.xstream.security.ForbiddenClassException` in the log marks an exploitation attempt that was blocked, not a compromise ([JetBrains, 2026-08-07](https://blog.jetbrains.com/teamcity/2026/08/cve-2026-63077-update/)). The agent-polling endpoint legitimately receives continuous check-in traffic from your build fleet, so request volume to it discriminates nothing on its own. Two things do. The source address set is finite and knowable: your registered agents are an inventory, so polling traffic from anything outside it is the anomaly. And on the server host, legitimate command execution belongs to agent processes running build steps; the server process itself spawning an interpreter or a network utility is not a quieter version of normal activity but a different thing entirely."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "895b6621-4436-5eb6-9e84-8dd73cbfb531",
+    "value": "Patch every TeamCity On-Premises server to 2025.11.7 or 2026.1.3, or install the security patch plugin on 2017.1 and later; on 2024.03 and newer the server downloads available security patch plugins automatically and notifies administrators if notifications are configured, and the pending patch is applied from Administration | Updates, under Available security updates ([JetBrains, 2026-07-27](https://blog.jetbrains.com/teamcity/2026/07/cve-2026-63077/)). Until one of those is in place, JetBrains strongly recommends temporarily restricting external access to an internet-facing server, and separately says internet-facing servers should also consider requiring connections through a VPN or an additional security layer ([JetBrains, 2026-08-07](https://blog.jetbrains.com/teamcity/2026/08/cve-2026-63077-update/)). Because CISA records ransomware use, treat any server that was internet-reachable and unpatched after 2026-07-27 as an incident-response case: check it for unenrolled build agents and for the server process spawning shells outside build execution, then rotate the credentials it holds (see the 2026-09-30 update)."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c878283d-a725-5bdb-bf32-fe911d852de5",
+    "value": "CVE-2026-63077"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a39e8f99-703b-551a-81f2-1f9ad135269c",
+    "value": "https://ctipilot.ch/entries/2026-07-29/cve-2026-63077-teamcity-onprem-unauth-deserialization-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "JetBrains (TeamCity PSIRT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3892de5a-e363-5d14-a3e6-7793c6106cdf",
+    "value": "https://blog.jetbrains.com/teamcity/2026/07/cve-2026-63077/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "12a30ca9-e6e5-5b16-aa26-3eb10a9843ef",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/08/05/cisa-adds-one-known-exploited-vulnerability-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b45b1bc1-bc17-51e2-960c-9dcabcfa6cf1",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "JetBrains (PyCharm Blog) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7a4a3e6c-b4df-5b56-982e-b251acadbc4a",
+    "value": "https://blog.jetbrains.com/pycharm/2026/08/cadence-security-incident-august-2026/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "JetBrains (TeamCity PSIRT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cbfc546a-0d65-54e0-a44b-0d4328fd6ee2",
+    "value": "https://blog.jetbrains.com/teamcity/2026/08/cve-2026-63077-update/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (JetBrains' CVE-2026-63077 record) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570789",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a4223624-337a-5ad4-a51e-2069832eda76",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-49369"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-63077: JetBrains TeamCity On-Premises unauthenticated RCE through the agent-polling protocol, every on-prem version affected (critical)",
+  "protected": false,
+  "publish_timestamp": "1792570789",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792570789",
+  "uuid": "7b1e59a3-e90a-5edf-afb5-f9660a6bb371"
+ }
+}

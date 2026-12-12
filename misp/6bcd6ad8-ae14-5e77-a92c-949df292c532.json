@@ -1,0 +1,184 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792726740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a5a6fd24-b3a5-5d58-9fcd-7383444bd267",
+    "value": "Huntress: stolen post-MFA M365 tokens replayed within minutes; a password reset leaves planted devices and MFA methods\n\nHuntress reports that between 2026-07-14 and 2026-09-22 it detected 497 Microsoft 365 sign-in events in 79 organizations that replayed tokens stolen through adversary-in-the-middle relays, device-code phishing and social engineering, within minutes of capture and from one rented hosting range. The operators then registered rogue Entra devices, wiped and replaced MFA methods in 19 organizations and hid mail with inbox rules; a password reset alone removes none of it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792726740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "013dccd2-5d31-54fb-88de-3cb94fb907e7",
+    "value": "Any Entra tenant where users can sign in to Microsoft 365 from unmanaged networks and Conditional Access does not require MFA or block for all users, all cloud apps and all client app types unconditionally, or where the device-code flow is open; Huntress names no victim, sector or country ([Huntress, 2026-10-22](https://www.huntress.com/blog/token-replay-spray))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792726740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8a919411-61b9-5d18-9ad6-70ee6a5dd84e",
+    "value": "In Entra sign-in logs, OAuth2:Token and Cmsi:Cmsi requests from hosting infrastructure that use the Microsoft Office or Authentication Broker client with a `node` or bare `Mozilla/5.0` user agent, above all those that touch user mailboxes or the Device Registration Service; in the Entra audit log, device registrations from hosting addresses with the DESKTOP-plus-eight-hex name shape and MFA methods deleted and re-added within minutes; in Exchange audit data, inbox rules with the short names described above, especially created through the REST API ([Huntress, 2026-10-22](https://www.huntress.com/blog/token-replay-spray))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792726740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "67f1db97-2fa6-5ea7-850f-fcb1bf0c279e",
+    "value": "A `node` user agent with an Office client identifier can be legitimate automation, so Huntress focuses on sign-ins that touch user mailboxes or the Device Registration Service from hosting infrastructure, and it says the device-name pattern is rare but not unique to this campaign, so a device should be confirmed before it is deleted ([Huntress, 2026-10-22](https://www.huntress.com/blog/token-replay-spray))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792726740",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dca89df8-3084-5a60-983d-9e42572dbf1b",
+    "value": "Revoke sessions as well as resetting the password, because the access token lives about 90 minutes after a reset, then audit devices, MFA methods, inbox rules and newly consented enterprise applications; as controls, require MFA or block for all users, all cloud apps and all client app types unconditionally, restrict the device-code flow with authentication-flow policies, and disable user consent to new applications ([Huntress, 2026-10-22](https://www.huntress.com/blog/token-replay-spray))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792726740",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "da2b5d2e-85b6-5e81-9468-0cb04258a3ea",
+    "value": "https://ctipilot.ch/entries/2026-10-23/m365-token-spray-replay-rogue-entra-devices-mfa-wipe/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792726740",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7275b476-9605-5d10-857e-79fbadfc6df9",
+    "value": "https://www.huntress.com/blog/token-replay-spray"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-hop Proxy - T1090.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Device Registration - T1098.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication - T1556.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Adversary-in-the-Middle - T1557\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Email Hiding Rules - T1564.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Link - T1566.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"M365 token spray and replay campaign (Huntress)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-23",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "M365 token spray and replay: Huntress tracks a 10-week campaign that replays stolen post-MFA tokens from rented hosting within minutes, registers rogue Entra devices, wipes and re-registers MFA methods and hides mail with inbox rules of one to three characters or punctuation only",
+  "protected": false,
+  "publish_timestamp": "1792726740",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792726740",
+  "uuid": "6bcd6ad8-ae14-5e77-a92c-949df292c532"
+ }
+}

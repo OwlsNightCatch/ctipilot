@@ -1,0 +1,150 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337220",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1a62a09b-88a5-53dd-b23e-cdcce5bfa4a3",
+    "value": "Root escalated once, then spent the intrusion impersonating ordinary users so the audit trail would look ordinary\n\nGroup-IB's DFIR team documents a May 2026 covert Monero-mining intrusion whose defining feature is anti-forensics rather than the miner. Initial access came through a trusted third-party relationship. After escalating to root the actor abused the pam_rootok policy (which lets root use su without a password) to assume the identities of multiple low-privileged users, deliberately avoiding the root-level activity that raises SOC alerts, and planted redundant cron persistence across those unmonitored accounts so remediating the root compromise alone would let the implant regenerate. Core logging services were stopped and authentication logs tampered with, and the binary self-deletes after establishing a mutex, continuing to run from memory."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337220",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "00e63e5e-0481-518b-82df-ff2be4359435",
+    "value": "Administrators legitimately use `su` to operate as service accounts, and cron jobs under application accounts are normal; the discriminator is direction and tempo, root descending into several unrelated low-privileged identities in quick succession, with no corresponding administrative task, followed by new cron entries under those same accounts. A single `su` is noise; the fan-out is the signal."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337220",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ae7c5324-b9cc-5b5e-b2ba-3eaaffca090a",
+    "value": "Scope a Linux root compromise as a compromise of every account on the host, and hunt persistence under unprivileged accounts before declaring eviction; the design here assumes you will not."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337220",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "403c7a0e-171c-5fc4-92b8-e23b16357e4e",
+    "value": "https://ctipilot.ch/entries/2026-08-10/pam-rootok-identity-shuffle-as-anti-forensics-xmrig/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Group-IB (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337220",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e4983318-94e4-541d-9e09-23b2dc9ea108",
+    "value": "https://www.group-ib.com/blog/xmrig-covert-linux-pam-abuse/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Fileless Storage - T1027.011\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Trusted Relationship - T1199\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Pluggable Authentication Modules - T1556.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Linux or Mac System Logs - T1685.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"PAM-impersonation Monero-mining campaign\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-10",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "An intruder used pam_rootok to move between low-privileged identities as a deliberate forensic smokescreen, inverting what a responder infers from the authentication trail",
+  "protected": false,
+  "publish_timestamp": "1786337220",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786337220",
+  "uuid": "66bc0ecb-13aa-5bf0-9e61-6ec8a6bea103"
+ }
+}

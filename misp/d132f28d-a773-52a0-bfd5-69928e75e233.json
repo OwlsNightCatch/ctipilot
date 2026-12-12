@@ -1,0 +1,181 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3a543edd-bf76-5d46-95fd-821f716984e6",
+    "value": "Bricksforge's Pro Forms upload flaw is exploited without login since 7 October; fixed in 3.1.8.10 and 4.0.0, related fix in 4.0.1\n\nPatchstack reports that CVE-2026-85097, an unauthenticated arbitrary file upload in the Pro Forms module of Bricksforge, a paid WordPress add-on for the Bricks page builder, has been targeted in the wild since 2026-10-07: it lets an attacker with no account get a PHP file written to the uploads directory and executed, on versions up to and including 3.1.8.9 with Pro Forms active (about 6,000 active installations). Bricksforge's revised changelog states the flaw was fixed in 3.1.8.10 and 4.0.0 and lists a related Pro Forms upload fix in 4.0.1 of 2026-10-08; the exploitation report rests on Patchstack's telemetry."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "53d8a071-0431-5e8b-bffc-cfe87a66c306",
+    "value": "WordPress sites running Bricksforge versions up to and including 3.1.8.9 ([Patchstack, 2026-10-08](https://patchstack.com/articles/critical-unauthenticated-arbitrary-file-upload-vulnerability-exploited-in-bricksforge-plugin/)) with the Pro Forms module active, including sites whose forms have no upload field ([Bricksforge, 2026-10-13](https://bricksforge.io/version-changelog/)). Patchstack and Dr. Web bound the affected range at 3.1.8.9 ([Dr. Web, 2026-10-09](https://www.drweb.de/bricksforge-sicherheitsluecke-upload-aktiv-ausgenutzt/)); the vendor states that 4.0.0 already carries the fix, while the related upload issue fixed in 4.0.1 affects every site with Pro Forms active, and the changelog names no 3.x build for that second fix ([Bricksforge, 2026-10-13](https://bricksforge.io/version-changelog/)). Bricksforge is not in the wordpress.org plugin directory, so no public version statistics exist, and updates come with an annual licence, so a site with a lapsed licence may not receive the fix ([Dr. Web, 2026-10-09](https://www.drweb.de/bricksforge-sicherheitsluecke-upload-aktiv-ausgenutzt/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2c6ad2c7-7b00-51cd-825f-7efad4af0276",
+    "value": "In web server and WordPress access logs, POST requests to `/wp-json/bricksforge/v1/form_submit` or to admin-ajax with the `bricksforge_form_submit` action that carry a `temporaryFileUploads` value pairing an image path with a PHP-extension destination, preceded by a call to the nonce endpoint and repeated with changing extensions, case or encodings, from 2026-10-07 onward; in file-integrity and endpoint telemetry, new PHP files in the WordPress uploads tree, the plugin's temporary upload folder first, and web requests to them ([Patchstack, 2026-10-08](https://patchstack.com/articles/critical-unauthenticated-arbitrary-file-upload-vulnerability-exploited-in-bricksforge-plugin/)). Patchstack says a site that ran a vulnerable version without protection should have its historical logs and the host reviewed for unexpected PHP files, unusual application activity and unauthorized changes ([Patchstack, 2026-10-08](https://patchstack.com/articles/critical-unauthenticated-arbitrary-file-upload-vulnerability-exploited-in-bricksforge-plugin/)); Dr. Web adds a check of the user list for unknown administrator accounts ([Dr. Web, 2026-10-09](https://www.drweb.de/bricksforge-sicherheitsluecke-upload-aktiv-ausgenutzt/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c07e2df0-e7ab-5f99-a6c8-d561ee6d91f8",
+    "value": "Update every Bricksforge site to 4.0.1 or later now, since the vendor lists the related Pro Forms upload fix only there; a 3.x site needs at least 3.1.8.10 ([Bricksforge, 2026-10-13](https://bricksforge.io/version-changelog/)); where that is not possible, deactivate Pro Forms or the plugin and block PHP execution in the uploads directory ([Dr. Web, 2026-10-09](https://www.drweb.de/bricksforge-sicherheitsluecke-upload-aktiv-ausgenutzt/)). On a site that was reachable and unpatched since 2026-10-07, run the log and file search above, and if code turns up restore from a backup older than 2026-10-07 and change all passwords ([Dr. Web, 2026-10-09](https://www.drweb.de/bricksforge-sicherheitsluecke-upload-aktiv-ausgenutzt/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0787010f-3e06-5016-b540-3ed790a7c82e",
+    "value": "CVE-2026-85097"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e37f9ae5-d8d9-54f8-b371-a075ea7f78ef",
+    "value": "https://ctipilot.ch/entries/2026-10-12/cve-2026-85097-bricksforge-pro-forms-upload-php-exploited/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Patchstack (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b86902d4-d4b3-590e-8a9f-8acfdd06a393",
+    "value": "https://patchstack.com/articles/critical-unauthenticated-arbitrary-file-upload-vulnerability-exploited-in-bricksforge-plugin/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Bricksforge (vendor changelog) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aa9ef7e1-a2c7-51e2-aac3-ddc92aded671",
+    "value": "https://bricksforge.io/version-changelog/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dr. Web (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a39414fc-b50a-5517-87e2-896df25cc4ad",
+    "value": "https://www.drweb.de/bricksforge-sicherheitsluecke-upload-aktiv-ausgenutzt/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Previdian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792935646",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "022f5e66-e3d0-579c-b500-5a4fe5510c75",
+    "value": "https://previdian.com/CVE-2026-85097"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerade File Type - T1036.008\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-12",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-85097, Bricksforge for WordPress: an unauthenticated upload in the Pro Forms module writes attacker PHP into the uploads directory, exploited since 7 October; fixed in 3.1.8.10 and 4.0.0, with a related upload fix in 4.0.1 (CVSS 9.8)",
+  "protected": false,
+  "publish_timestamp": "1792935646",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792935646",
+  "uuid": "d132f28d-a773-52a0-bfd5-69928e75e233"
+ }
+}

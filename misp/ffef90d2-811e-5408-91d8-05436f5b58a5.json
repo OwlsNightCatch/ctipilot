@@ -1,0 +1,369 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "66e99562-f3a5-56d4-8969-75c3d53be28d",
+    "value": "vCenter auth bypass exploited since September; Metasploit module in public review: patch to 9.1.2, 9.0.2.0300 or 8.0 U3m\n\nBroadcom's advisory VMSA-2026-0009 of 2026-11-19 fixes CVE-2026-123890, an authentication bypass in the VMware Directory Service of vCenter that needs only network access to vCenter (CVSS 3.1 9.8), with no workaround and, in Broadcom's words, an emergency change. Google Threat Intelligence Group and Mandiant say ARMORY CASTLE, a suspected PRC-nexus actor, exploited it from early September 2026 to move from a compromised remote-support appliance to vCenter, forge administrator SAML sessions and extract domain-controller data from guest virtual disks on ESXi; Broadcom's advisory does not state exploitation. Fixed builds for this flaw are 8.0 U3m, 9.0.2.0200, 9.1.1.0200 and VMware Cloud Foundation 5.2.5, but a second Directory Service bypass fixed on 2026-11-24 leaves 9.1.1.0200 and 9.0.2.0200 affected (9.1.2, 9.0.2.0300 and 8.0 U3m cover both). Rapid7 published a root-cause analysis and a Metasploit module is in a public pull request; vCenter 7.0 has no public fix."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "25449705-e809-5137-a16d-158774fd3ebf",
+    "value": "VCenter 7.0, 8.0, 9.0 and 9.1 before the fixed builds; the prerequisites are network access to TCP 2012 and a valid SSO principal name, and GTIG's actor reached vCenter from an internal Linux appliance, so exposure does not require an internet-facing vCenter ([Rapid7, 2026-11-24](https://www.rapid7.com/blog/post/ra-rapid7-analysis-vmware-vcenter-srp-authentication-bypass-to-root-cve-2026-123890); [GTIG, 2026-11-19](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7f74c83b-f577-542d-9ea7-ec2d0819b229",
+    "value": "In network telemetry, repeated calls to operation 1 of the SRP helper interface on TCP 2012 with no RPC authentication verifier and context UUIDs that differ mainly in their timestamp fields ([Rapid7, 2026-11-24](https://www.rapid7.com/blog/post/ra-rapid7-analysis-vmware-vcenter-srp-authentication-bypass-to-root-cve-2026-123890)), and sweeps of ports 2012, 5480 and 9080 from a Linux appliance that is not a management host ([GTIG, 2026-11-19](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/)); in appliance logs, a database-transfer grant in the vmdird log, the SSH-settings request and a new local administrator in the vAPI endpoint access log and the SSH enablement itself in the appliance management log, then an SSH login followed by sudo ([Rapid7, 2026-11-24](https://www.rapid7.com/blog/post/ra-rapid7-analysis-vmware-vcenter-srp-authentication-bypass-to-root-cve-2026-123890)); on ESXi, vpxuser or root logins, a new authorized_keys entry and a hidden directory on a VMFS volume ([GTIG, 2026-11-19](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/)). A forged SAML session looks like an administrator session, and because BONESAW extracts the SAML signing key the compromise check covers SSO and local administrators, signing material and ESXi keys from early September on ([GTIG, 2026-11-19](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6535ea0c-0795-5df7-9048-486ed855663c",
+    "value": "A connection to TCP 2012 or an administrator SRP login alone proves nothing; the signal is the call pattern and log sequence above ([Rapid7, 2026-11-24](https://www.rapid7.com/blog/post/ra-rapid7-analysis-vmware-vcenter-srp-authentication-bypass-to-root-cve-2026-123890))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "38853b76-380e-5544-8e38-988a6cc363da",
+    "value": "Treat the update as an emergency change and move 9.x vCenter straight to 9.1.2 or 9.0.2.0300, which cover this flaw and the second bypass; until then GTIG's hardening guidance drops inbound TCP 2012 from non-allowlisted addresses, tested first because the port carries SSO traffic ([GTIG, 2026-11-19](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/); [Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "69b27c82-5144-511a-acc8-fd0c306b2e76",
+    "value": "CVE-2026-123890"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "90d500f2-f524-5b3d-ab4b-8af4180b22d2",
+    "value": "CVE-2026-123891"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "60bce176-f0fa-563f-b216-9f49691ba916",
+    "value": "CVE-2026-123892"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c9bcfe4d-ebdc-5fff-afc9-fa1271198669",
+    "value": "CVE-2026-123893"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "e84a12a6-4171-50dd-8ae7-0f342faea96e",
+    "value": "CVE-2026-123894"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "39819ffe-9996-5aac-bcef-c9eb192ae872",
+    "value": "https://ctipilot.ch/entries/2026-11-20/vmware-vcenter-cve-2026-123890-auth-bypass-exploited-gtig/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Broadcom (VMSA-2026-0009) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cf72a911-bc53-5a59-9ab1-59d9fb66013a",
+    "value": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Broadcom (VMSA-2026-0009 Q&A) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "252db5f4-590c-5ed8-ada0-fd0400330ad1",
+    "value": "https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0009/README.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google Threat Intelligence Group / Mandiant (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "175a5212-1914-5d38-8439-80572b7b4435",
+    "value": "https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "12b58b30-3afd-5d79-aad4-3c41c6918332",
+    "value": "https://www.bleepingcomputer.com/news/security/vmware-patches-vcenter-zero-day-exploited-in-attacks-since-september/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "179edee8-a86a-539b-9188-9262ff131267",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/20/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5f1ce40c-0003-59a7-9dd0-6b5f19c9cd1f",
+    "value": "https://www.rapid7.com/blog/post/ra-rapid7-analysis-vmware-vcenter-srp-authentication-bypass-to-root-cve-2026-123890"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Metasploit (pull request) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8f0053a1-0b40-52d7-b32e-8e40bccb6d50",
+    "value": "https://github.com/rapid7/metasploit-framework/pull/22173"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Broadcom (VMSA-2026-0011 Q&A) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "54f05ecd-643b-5bef-aab0-05fc45ec6b71",
+    "value": "https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Broadcom (VMSA-2026-0011) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796570136",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6c93ca16-2998-5eed-8c0e-cb77b806e31c",
+    "value": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTDS - T1003.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH - T1021.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Service Discovery - T1046\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH Authorized Keys - T1098.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Bidirectional Communication - T1102.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation of Remote Services - T1210\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Setuid and Setgid - T1548.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SAML Tokens - T1606.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"VerdantBamboo\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"BEARBONES\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"BONESAW\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"LAZYBONES\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"SAWSNAKE\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-123890, VMware vCenter Server: an unauthenticated authentication bypass in the Directory Service gives an administrator session; GTIG reports the suspected China-nexus actor ARMORY CASTLE exploited it from early September, Broadcom lists no workaround; first fixed in 8.0 U3m, 9.0.2.0200 and 9.1.1.0200, with 9.1.2 and 9.0.2.0300 now superseding the 9.x builds (CVSS 3.1 9.8)",
+  "protected": false,
+  "publish_timestamp": "1796570136",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1796570136",
+  "uuid": "ffef90d2-811e-5408-91d8-05436f5b58a5"
+ }
+}

@@ -1,0 +1,221 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5ba75276-7195-5904-8e38-e612c6e36051",
+    "value": "Node-RED flaw in Siemens IoT2050 hit a VulnCheck canary; V4.3.4-1 fixes Industrial OS, Example Image has no fix\n\nSiemens ProductCERT advisory SSA-834709 of 2026-08-11 discloses CVE-2026-58115, rated 10.0 on both CVSS 3.1 and 4.0: SIMATIC IoT2050 devices with Node-RED installed do not enforce authentication on the Node-RED HTTP interface, so an unauthenticated attacker with network reach can create a flow and run code with maximum privileges. Siemens' advisory, revised on 2026-11-10, lists the Advanced, Basic, M.2 and SM variants in two configurations: all versions below V4.3.4-1 running Industrial OS, fixed in V4.3.4-1, and all versions running Example Image versions, for which no fix is available; Siemens offers uninstalling or hardening Node-RED as interim mitigations. VulnCheck reports that on 2026-10-30 one of its canaries caught exploitation, a single request that deployed a flow downloading and running a Linux bot, with web-shell flows from the same address since; the target was a canary and the activity looks like opportunistic mass scanning."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "178c18ef-75e5-51db-a2a5-8619c6a2fbb9",
+    "value": "A SIMATIC IoT2050 (Advanced, Basic, M.2 or SM) below V4.3.4-1 running Industrial OS, or running Example Image versions, with Node-RED installed and its HTTP interface reachable by an attacker ([Siemens ProductCERT, 2026-08-11](https://cert-portal.siemens.com/productcert/html/ssa-834709.html)); VulnCheck says Node-RED instances without adminAuth are being found and exploited automatically and that Node-RED is embedded in other ICS and OT products ([VulnCheck, 2026-11-01](https://www.vulncheck.com/blog/exploitation-targeting-node-red))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7f83f1fd-37a5-5b8c-b68b-8d88ad0edff3",
+    "value": "In web or reverse-proxy access logs, POST requests to the Node-RED /flows endpoint from sources that are not engineering workstations, above all bodies that deploy an exec node carrying a base64 string piped into sh, which a filter matching only wget or curl misses; on the host, hidden files started from /dev/shm or /tmp and detached with setsid or nohup by the Node-RED process, and deployed flows with exec nodes or http-in endpoints that nobody built, since the web-shell flows survive the loss of the memory-resident implant ([VulnCheck, 2026-11-01](https://www.vulncheck.com/blog/exploitation-targeting-node-red))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "437c84c6-7341-58c3-9677-e09053b88a8c",
+    "value": "Legitimate engineering deployments also POST to /flows; the signal is a deployment from a non-engineering address whose exec node carries encoded shell or a download-and-execute chain (an inference from the described mechanism)."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9b3edb01-3f44-5ffc-b6e6-a00e50add5f8",
+    "value": "Update every Industrial OS IoT2050 to V4.3.4-1 or later and, for Example Image units that have no fix, uninstall or harden Node-RED, and take the Node-RED interface of any device off networks that untrusted hosts can reach, because exploitation takes one request and is now observed; on any exposed Node-RED, review the deployed flows for planted exec nodes and http-in endpoints."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "2306b5a1-9af3-581c-a56f-48a09992ac00",
+    "value": "CVE-2026-58115"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "92c431eb-5ee2-5196-a271-8c23df2f0f24",
+    "value": "https://ctipilot.ch/entries/2026-08-13/cve-2026-58115-simatic-iot2050-node-red-unauth-root/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Siemens ProductCERT (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4a54ee4a-6c45-5b7f-82dc-57e36dd4fdcb",
+    "value": "https://cert-portal.siemens.com/productcert/html/ssa-834709.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ANSSI / CERT-FR (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "40c3c3e9-7852-5919-aba3-571cad39915b",
+    "value": "https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-1009/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-NL (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d3f8a8f6-9e4b-56bb-989e-33b1278297b8",
+    "value": "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0282"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VulnCheck (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "23bb2c29-3acb-548f-964a-3cba06a1970b",
+    "value": "https://www.vulncheck.com/blog/exploitation-targeting-node-red"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Register (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794457456",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5299b142-cdb5-549c-be11-4529e9af89e0",
+    "value": "https://www.theregister.com/security/2026/11/02/max-severity-bug-in-widely-used-ot-programming-tool-exploited-to-deliver-linux-malware/5307086"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-58115, Siemens SIMATIC IoT2050 Advanced, Basic, M.2 and SM ship a Node-RED interface with no authentication, so one unauthenticated HTTP request runs code with maximum privileges on an OT edge gateway (CVSS 10.0); VulnCheck's canary caught exploitation",
+  "protected": false,
+  "publish_timestamp": "1794457456",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1794457456",
+  "uuid": "be85f1ff-4c11-55aa-9ab9-c0fcb9280cc4"
+ }
+}

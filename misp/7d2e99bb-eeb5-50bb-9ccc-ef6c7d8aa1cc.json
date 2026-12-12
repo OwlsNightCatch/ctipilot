@@ -1,0 +1,136 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724755",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "64ca487b-c493-5ae5-977f-c253b68f87db",
+    "value": "F5 out-of-band patches a 15-year-old pre-auth heap overflow in nginx's script engine; credited researcher shows it reaches RCE\n\nF5 shipped an out-of-band fix (nginx 1.30.4 / 1.31.3, NGINX Plus R36 P7 / 37.0.3.1) for CVE-2026-42533, a pre-auth heap buffer overflow reachable via crafted HTTP requests on any nginx config that references a regex `map` variable after a regex capture in the same evaluated string. F5 frames real-world risk as primarily denial-of-service; the credited discoverer disputes that and demonstrates a reliable pre-auth RCE that defeats ASLR in a single request. The discoverer published the proof of concept (crash, leak and RCE modes) and the full exploitation write-up three weeks after the patch. No in-the-wild exploitation is reported and the CVE is not in CISA KEV, but the bug affects nginx 0.9.6 (2011) onward; anyone running internet-facing nginx/NGINX Plus should treat the F5 OOB patch as out-of-cycle."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724755",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0440e074-ffa1-5f5e-855b-d82ea6fb062b",
+    "value": "Nginx and NGINX Plus terminate internet-facing traffic across virtually every public-sector e-government portal, CI-operator API gateway and public service, so exposure is broad even though the trigger depends on a specific config pattern. Because F5's advisory understates the ceiling as DoS, treat this as a pre-auth RCE candidate on exposed edge and prioritise the out-of-band patch on that basis, not on the DoS reading. The config-pattern dependency is the discriminator that turns \"patch everything\" into \"know your exposure first\": most nginx deployments will not combine a regex capture with a later regex-`map` reference in one evaluated string, and the ones that do are the immediate-risk set. The public PoC gives each mode its own signature. The crash mode and a missed RCE attempt show as anomalously large or malformed requests immediately followed by nginx worker-process crashes and restarts on edge hosts, and a miss repeats the same way because the respawned worker keeps the heap layout. The leak mode is a single GET whose response body carries uninitialised heap memory and does not crash the worker ([Stan Shaw, revised since](https://cyberstan.co.uk/nginx-rce/)). A two-request info-leak-GET-then-overflow-POST shape is inferable from the mechanism but not a source-stated detection rule. The author's public static config scanner (`github.com/0xCyberstan/CVE-2026-42533-Config-Scanner`) follows `include`s, handles cross-directive triggering and distinguishes exploitable from safe ordering; run it against every internet-facing config now to enumerate which vhosts were exposed before you patch."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724755",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "04224b14-42be-5bab-a6f2-86eb4fbf3f4c",
+    "value": "CVE-2026-42533"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724755",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b394f212-9916-5a76-9d57-1491eab66ab8",
+    "value": "https://ctipilot.ch/entries/2026-07-20/cve-2026-42533-nginx-pcre-capture-clobber-preauth-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Stan Shaw (cyberstan.co.uk) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724755",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8919a99f-9d01-5612-a30b-676bce67400f",
+    "value": "https://cyberstan.co.uk/nginx-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724755",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "446a5306-2fe2-57cf-8b9d-3cfb5747ee41",
+    "value": "https://www.securityweek.com/f5-patches-multiple-nginx-big-ip-vulnerabilities/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790724755",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "29ec3a9c-9f0e-5333-9c4d-1853c854011f",
+    "value": "https://thehackernews.com/2026/07/critical-nginx-vulnerability-can-crash.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-42533, nginx / NGINX Plus: PCRE capture-clobber pre-auth heap overflow, researcher demonstrates RCE beyond F5's DoS-only framing (CVSS 9.2)",
+  "protected": false,
+  "publish_timestamp": "1790724755",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1790724755",
+  "uuid": "7d2e99bb-eeb5-50bb-9ccc-ef6c7d8aa1cc"
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9e3418e8-7224-5695-b9ac-4fabbedab12f",
+    "value": "Dirty Frag: two kernel page-cache write flaws give local root; Microsoft saw su escalation that may be it or Copy Fail\n\nDirty Frag is two Linux kernel flaws, CVE-2026-43284 in the xfrm-ESP receive path and CVE-2026-43500 in RxRPC, that let a local user write into the page cache of read-only files and gain root deterministically. A public exploit appeared on 2026-05-07, mainline and distribution fixes are released, and Microsoft reports limited su-based escalation in the wild that may be Dirty Frag or Copy Fail."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e08fab64-f07e-5bc8-88b0-a4b0dee05fe8",
+    "value": "Linux hosts on kernels without their distribution's fix where a local user can run code; the ESP path needs the privilege to create a user namespace, and the RxRPC path needs the `rxrpc` module, which Ubuntu loads by default ([V4bel, 2026-05-07](https://github.com/V4bel/dirtyfrag/blob/master/README.md))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "78376e8a-9146-5f08-ac1c-ab398ce9a55f",
+    "value": "The write modifies the page cache in RAM ([V4bel write-up, 2026-05-07](https://github.com/V4bel/dirtyfrag/blob/master/assets/write-up.md)) while the file on disk never changes ([Aikido Security, 2026-09-04](https://www.aikido.dev/blog/dirty-frag)), so file-write watches do not fire. Look instead for setuid binaries such as `su` executed from an unprivileged shell and returning root without an authentication event, for `esp4`, `esp6` or `rxrpc` module loads on hosts that use neither IPsec nor AFS, and, after an incident, for differences between cached and on-disk file contents. Microsoft notes that malicious modifications may persist in cached file content after the vulnerable modules are disabled, and suggests validating critical files and considering clearing the page cache ([Microsoft Security Blog, 2026-05-08](https://www.microsoft.com/en-us/security/blog/2026/05/08/active-attack-dirty-frag-linux-vulnerability-expands-post-compromise-risk/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "73843824-cdcd-5bc9-8f48-d205e73ff6f9",
+    "value": "Install the distribution kernel update, which makes the module mitigations unnecessary ([Ubuntu, 2026-05-08](https://ubuntu.com/blog/dirty-frag-linux-vulnerability-fixes-available)); where it cannot be installed yet, disabling unprivileged user namespaces is the mitigation Red Hat gives for its affected kernels ([Red Hat RHSB-2026-003](https://access.redhat.com/security/vulnerabilities/RHSB-2026-003))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "bbaac0ca-b7ca-5db1-afef-34b449bf7606",
+    "value": "CVE-2026-43284"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "118d17c2-ef25-5888-92f6-b8d68610ce00",
+    "value": "CVE-2026-43500"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "836b7002-a68c-510c-bd67-3134d6d392ad",
+    "value": "https://ctipilot.ch/entries/2026-05-09/cve-2026-43284-cve-2026-43500-linux-dirty-frag-deterministic/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "V4bel (Hyunwoo Kim) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc151343-17c6-5238-8fb7-75092456eeae",
+    "value": "https://github.com/V4bel/dirtyfrag/blob/master/README.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "V4bel write-up (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4c8d5a62-0d1c-569f-8998-9fd69a02640f",
+    "value": "https://github.com/V4bel/dirtyfrag/blob/master/assets/write-up.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3351ce8b-1a9a-5bcc-a97c-603062708e15",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/05/08/active-attack-dirty-frag-linux-vulnerability-expands-post-compromise-risk/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-CH advisory 12547 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "87049f3d-9f9c-523a-a981-e10502335123",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/12547"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat RHSB-2026-003 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bef2f4ca-9c5c-5597-99d4-99aa45920d40",
+    "value": "https://access.redhat.com/security/vulnerabilities/RHSB-2026-003"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ubuntu (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0d2def2e-2d0c-5b9f-872b-c59a5036bce0",
+    "value": "https://ubuntu.com/blog/dirty-frag-linux-vulnerability-fixes-available"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CCB Belgium (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc706523-16b6-5a6c-bff9-bf72f6c753f1",
+    "value": "https://ccb.belgium.be/advisories/warning-dirty-frag-new-linux-local-privilege-escalation-vulnerability-was-disclosed"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Aikido Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f0c1d90f-a8e4-5273-8de4-d1f7bf3e8f59",
+    "value": "https://www.aikido.dev/blog/dirty-frag"
+   },
+   {
+    "category": "External analysis",
+    "comment": "FIRST.org EPSS API (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e45f6546-68cd-591b-8cfe-7c5dabcab65e",
+    "value": "https://api.first.org/data/v1/epss?cve=CVE-2026-43284,CVE-2026-43500&date=2026-09-04"
+   },
+   {
+    "category": "External analysis",
+    "comment": "FIRST.org EPSS API (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792584633",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3f5ec8c6-68b1-5fce-b895-b28d865cf23d",
+    "value": "https://api.first.org/data/v1/epss?cve=CVE-2026-43284,CVE-2026-43500&date=2026-10-20"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Escape to Host - T1611\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-09",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-43284 / CVE-2026-43500 Linux Dirty Frag: deterministic page-cache write to root through xfrm-ESP and RxRPC, public exploit, fixes released",
+  "protected": false,
+  "publish_timestamp": "1792584633",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792584633",
+  "uuid": "d79ad4ea-408c-523a-b213-6450c1f05a26"
+ }
+}

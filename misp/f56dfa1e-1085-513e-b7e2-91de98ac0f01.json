@@ -1,0 +1,868 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d3767dd5-0dd7-5714-bbe4-24f3472c110f",
+    "value": "N-central: servers to Hotfix 5, Agents and Probes to Hotfix 4; 4EverAble2Shell exploited, PoCs public\n\nAn independent researcher published proof-of-concept code on 2026-11-08 and 2026-11-09 for what Huntress counts as 33 critical flaws in N-able's N-central appliance, and a second disclosure on 2026-11-12 added 4EverAble2Shell, a chain through Apache Axis (CVE-2026-90436) that works against Hotfix 2 when the Legacy API is on and is exploited on at least 21 production servers, and Agent2Shell, SYSTEM commands on managed Windows endpoints. Hotfix 2 (build 2026.4.1.26, 2026-11-10) fixed seven CVE ids and Hotfix 3 (build 2026.4.1.39, 2026-11-16) fixes 17 more, hardens how Agents and Probes authenticate and blocks the Legacy API permanently, but N-able does not name either chain or say it is fixed; Huntress reports public proof-of-concept code for all 17 and no exploitation of them in its partners' environments. Hotfix 4 (build 2026.4.1.40, 2026-11-20) builds on Hotfix 3, updates N-central's Java for CVE-2026-114938 and re-enables remote control and Intune, and N-able tells customers to move every on-premises server and every Agent and Probe to it, including those upgraded for an earlier hotfix. Hotfix 5 (2026-12-07) fixes CVE-2026-125958 and eight newer ids, CVE-2026-148703 to CVE-2026-148710, for which N-able says proof-of-concept exploits are public, and N-able asks on-premises customers to upgrade their server to it, with no Agent or Probe upgrade required for that hotfix."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2e2a0523-e128-55a6-a046-a4473c8a8a52",
+    "value": "An on-premises N-central server, yours or an IT provider's, below Hotfix 5 ([ENISA EUVD, 2026-12-09](https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151498)), and for the second set any build up to Hotfix 2 when the Legacy API, off by default, is on and reachable ([Huntress, 2026-11-13](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)); an Agent or Probe not on Hotfix 3 can be impersonated ([N-able, 2026-11-16](https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/)). A compromised server reaches the systems N-central manages ([Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7376d1aa-f218-5125-9274-17c4b0153ff6",
+    "value": "In N-central's authentication and audit logs from 2026-11-08 onward, unexpected logins, new administrator accounts and changes to stored credentials or API integrations; on managed endpoints, unscheduled software deployments, scripts and remote-control sessions ([Huntress, 2026-11-09](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains); [Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days)). For 4EverAble2Shell, Huntback names POST requests to the Axis endpoint /dms/services/ServerUI, a symlink at the N-central flag file path, a systemd unit or cron entry relaunching a miner and a hidden miner directory under /tmp or /var/tmp ([Huntback, 2026-11-12](https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers)). Huntress's Agent2Shell indicators are static analysis only: SYSTEM PowerShell with an encoded command spawned by the Agent, where an Agent child PowerShell is common and the command is what matters ([Huntress, 2026-11-13](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "33c97c41-9ba8-5bbe-8574-4a7cf8f32e83",
+    "value": "Upgrade on-premises servers to Hotfix 5 ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)), then every Agent and Probe to Hotfix 4's build 2026.4.1.40 ([N-able, 2026-11-20](https://www.n-able.com/blog/n-able-vulnerability-remediation-update)), and, on a server not yet upgraded, confirm the Legacy API is disabled and not internet-reachable, because Hotfix 2 did not stop 4EverAble2Shell, 19 of the 21 compromised servers already ran it ([Huntback, 2026-11-12](https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers)); treat a hit as a full compromise and rotate the administrator, service and integration credentials the platform holds where activity looks unauthorised ([Field Effect, 2026-11-09](https://fieldeffect.com/blog/n-central-offline-alleged-zero-days)). Ask each IT provider managing your endpoints through N-central whether its on-premises server is upgraded."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "3dad9c38-75ef-56c0-a336-c4d3fd95ada6",
+    "value": "CVE-2026-125883"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "1cc34da5-e127-5fe2-97b7-049b796f285e",
+    "value": "CVE-2026-125881"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "6e37b515-77bf-56d3-852c-ec8a661d0fd3",
+    "value": "CVE-2026-125878"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "de66c910-768a-5dae-a778-df8b0a2d16b9",
+    "value": "CVE-2026-125882"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c3efe1ed-b5b7-57fd-bbf0-72ee625f8c4c",
+    "value": "CVE-2026-125879"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "dbb54390-b7be-52c5-8b0e-a0d95e37b529",
+    "value": "CVE-2026-91000"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "3b9a096d-7cd4-52f2-9904-97ff2a28cb34",
+    "value": "CVE-2026-125880"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "06699cca-45d5-5dae-835f-40a13df2807f",
+    "value": "CVE-2026-90436"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "73b15f83-828e-52c3-a714-c9e7b88361d5",
+    "value": "CVE-2026-129271"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "5b99fd2a-84da-51a2-a350-234b56c1749c",
+    "value": "CVE-2026-129272"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "abc22441-9108-5933-891c-af6e5298e08d",
+    "value": "CVE-2026-129273"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "639ce8cf-8fff-5899-8b37-d148d87968c0",
+    "value": "CVE-2026-129274"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "21ef6bc7-bca7-5f63-b359-0f53a617423d",
+    "value": "CVE-2026-129275"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "15e63f85-3efe-5361-935e-442d060dac41",
+    "value": "CVE-2026-129276"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "50017b29-e84e-50fa-af96-718702890918",
+    "value": "CVE-2026-129277"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "79cd471c-6932-5443-8c05-82787200e134",
+    "value": "CVE-2026-129278"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d505753a-1302-50c4-bf8c-971688e6cdf3",
+    "value": "CVE-2026-129279"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "96f05068-3e32-5ef5-b872-f88a7f5096f0",
+    "value": "CVE-2026-129280"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "50d645a6-be6c-579b-a251-550c0af5a4f0",
+    "value": "CVE-2026-129281"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0afe32f0-c642-5c8f-a6ff-36e303aa1a10",
+    "value": "CVE-2026-129282"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "187b3b83-549e-57f6-b9ec-613032f6c62a",
+    "value": "CVE-2026-129283"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "83bc72c2-0c26-5e98-91ab-ec11de143e2d",
+    "value": "CVE-2026-129284"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "72b64609-8137-5ea0-b0a4-17ec6b974931",
+    "value": "CVE-2026-129285"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d89c8933-8777-5406-81bc-c1986e94efec",
+    "value": "CVE-2026-129286"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b6fd8463-100b-58bf-ab7f-d50d1a23e9af",
+    "value": "CVE-2026-129287"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0d96b6f9-f912-5096-a6a7-c6c57bc2c076",
+    "value": "CVE-2026-125958"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "f6e748b0-9b12-54b6-afd8-a42c64eecac1",
+    "value": "CVE-2026-148703"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "98af2dec-eaee-511d-9d5b-47a0cb4ca553",
+    "value": "CVE-2026-148704"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "27a11a91-dbe7-5822-a856-e20ee8f8ae4e",
+    "value": "CVE-2026-148705"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c62a0d8d-2eb4-59e6-b8af-2b0c557a20a1",
+    "value": "CVE-2026-148706"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "8a3e9817-c97b-5045-ac12-c1998759cc6a",
+    "value": "CVE-2026-148707"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a9f7ce9e-d3ae-5214-89b7-2ab4f4af3824",
+    "value": "CVE-2026-148708"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "9ecc9c9f-6b69-5d22-975b-2b2127b93a4d",
+    "value": "CVE-2026-148709"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a25637c7-ab2d-5d85-ae4d-576598d90dd9",
+    "value": "CVE-2026-148710"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "13b5b242-01d0-5e2f-baad-84318db29faf",
+    "value": "https://ctipilot.ch/entries/2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source) | Huntress (update of 2026-11-10) (corroborating source) | Huntress (updates of 2026-11-12) (corroborating source) | Huntress (updates of 2026-11-13) (corroborating source) | Huntress (updates of 2026-11-17) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ed78a413-c9a2-5249-b751-61195eab553a",
+    "value": "https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2eda26b7-41e6-58dc-9c77-97d81209c06e",
+    "value": "https://www.bleepingcomputer.com/news/security/n-able-takes-cloud-platform-offline-after-30-plus-zero-days-published/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Field Effect (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "57e2ffcb-2cf0-5fa7-87e5-c322330944b5",
+    "value": "https://fieldeffect.com/blog/n-central-offline-alleged-zero-days"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Censys (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c7d28485-714b-5444-a7b7-560541c3537b",
+    "value": "https://censys.com/advisory/n-able-n-central/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "N-able (N-central 2026.4 HF2 release notes) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7ec21a43-4baf-5357-8182-25ff5c6c6c5e",
+    "value": "https://status.n-able.com/2026/11/10/n-central-2026-4-hf2-release-notes/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "N-able CNA record CVE-2026-125883, via ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5199c336-3a5b-5b44-983c-f92189700001",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-122942"
+   },
+   {
+    "category": "External analysis",
+    "comment": "N-able CNA record CVE-2026-125881, via ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0cd5fc01-7b61-591b-acc2-8a462abb8c2f",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-122961"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "43617e1e-ad8f-50ce-b39a-7343ab78cc8b",
+    "value": "https://www.bleepingcomputer.com/news/security/new-n-able-4everable2shell-zero-day-exploited-hours-after-poc-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntback (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "312fc668-2331-52f8-9065-c02f67fa62c9",
+    "value": "https://huntback.io/blog/ncentral-4everable2shell-miners-on-live-servers"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Previdian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e2eb308c-ba98-53e3-8637-4f2e345fc7dc",
+    "value": "https://previdian.com/VULN-2026-0009"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9fb724a0-41f0-57df-848a-d68c1463e65a",
+    "value": "https://thehackernews.com/2026/11/new-n-central-exploits-work-against.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tenable (FAQ, revised in place) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c86ad14a-3154-5784-bc0d-5ba631801ad0",
+    "value": "https://www.tenable.com/blog/able2shell-frequently-asked-questions-for-reported-n-able-n-central-zero-day-vulnerabilities"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Apache Axis project (via oss-security) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2271d771-34e0-5f61-bebd-6f5282afe401",
+    "value": "https://openwall.com/lists/oss-security/2026/11/06/12"
+   },
+   {
+    "category": "External analysis",
+    "comment": "N-able (N-central 2026.4 HF3 release notes) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e014b673-229d-58b9-960b-ffb91a1fe8d6",
+    "value": "https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4816ffdf-83e9-55a7-b0b1-206c98932f34",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/18/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "N-able (vulnerability remediation update, revised in place) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ae9f4bb2-a088-5405-9f33-c765942b75e8",
+    "value": "https://www.n-able.com/blog/n-able-vulnerability-remediation-update"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "07881d0c-2155-5e92-884c-8871250b85fa",
+    "value": "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "N-able CNA record (ENISA EUVD) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f4f45aa6-10bc-5dbe-8be3-6edecfeaee93",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-122957"
+   },
+   {
+    "category": "External analysis",
+    "comment": "N-able (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5c73ac51-0742-5985-9969-d17a89a88eaf",
+    "value": "https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available"
+   },
+   {
+    "category": "External analysis",
+    "comment": "RavenAI (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8e38a6a0-06d2-55bd-9644-08c656f701db",
+    "value": "https://ravenai.sh/blog/one-port-to-root-them-all"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "043288f8-f589-59bb-95a7-b43985b06099",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151498"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d0ccec52-400c-58e6-b022-4ec9da84f19c",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151499"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "909f1476-887d-5d93-b1c5-7dd3a2ebef93",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151500"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "00beec77-d50b-5e07-9a90-274feb7bd4a4",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151501"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2d9b3845-4cd1-5dd0-ab90-401e4b63582b",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151502"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2eed70f8-ebb5-522c-9e77-f7a11c55cf55",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151503"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e512d888-16e9-5729-aed2-cca8f2290840",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151504"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (N-able as CNA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964188",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "184b1173-172a-5f2e-a860-2631c107c954",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151505"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Command and Scripting Interpreter - T1059\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Indicator Removal - T1070\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Software Deployment Tools - T1072\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Create Account - T1136\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compute Hijacking - T1496.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Systemd Service - T1543.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"N-able N-central Able2Shell public disclosure (November 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-10",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "N-able N-central: 33 alleged flaws with public proof-of-concept code, 4EverAble2Shell (Apache Axis CVE-2026-90436) exploited, Hotfix 5 the current fix target",
+  "protected": false,
+  "publish_timestamp": "1796964188",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1796964188",
+  "uuid": "f56dfa1e-1085-513e-b7e2-91de98ac0f01"
+ }
+}

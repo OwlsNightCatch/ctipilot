@@ -1,0 +1,138 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789965840",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "007dd07c-d9d5-54bc-8cf1-201607d7865c",
+    "value": "Huntress lays out why no single VSS event, on its own, ever justifies an alert\n\nHuntress documents three classes of Volume Shadow Copy Service abuse it detects (pre-ransomware shadow-copy deletion, quiet NTDS.dit theft via a purpose-created shadow copy, and shadow-copy size/configuration manipulation) and the event-correlation logic needed to separate each from routine RMM and backup-agent VSS housekeeping, which performs the identical raw API calls constantly. A worked incident shows PsExec, `vssadmin create shadow` and an attempted cover-up correlating into a single escalation no individual step would justify alone."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789965840",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "628457cc-0356-5b14-8dc5-cf9f705043bd",
+    "value": "A shadow copy being created or deleted is one of the most common legitimate Windows operations (routine RMM tooling and backup agents do it constantly) so the raw event carries almost no signal by itself. The discriminator is context: lateral-movement activity and credential-harvesting-adjacent commands appearing in the same time window as the VSS event is what separates an attacker's shadow-copy abuse from a backup agent's routine housekeeping."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789965840",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4fd3423e-68f6-56c1-af2c-9f62938ce182",
+    "value": "Build (or verify an existing) correlation rule that pairs any `vssadmin create shadow` (or equivalent) event on a domain controller or credential-bearing host with lateral-movement indicators, PsExec-style SYSTEM shell spawns, RDP session enumeration, or authentication sweeps, occurring in the same narrow time window, rather than alerting on the VSS event alone; a shadow-copy deletion attempt following a shadow-copy creation on the same host within a narrow window, minutes, not hours, is close to definitionally malicious and warrants a high-severity rule of its own regardless of which tool performed the deletion."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789965840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b53c93a7-dc20-57ce-af64-4c0bad7da56e",
+    "value": "https://ctipilot.ch/entries/2026-09-21/huntress-vss-abuse-detection-correlation-ntds-shadow-copy/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1789965840",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "10770da4-0747-5906-88d7-82f4a2a3f9ed",
+    "value": "https://www.huntress.com/blog/vss-abuse-explained"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTDS - T1003.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SMB/Windows Admin Shares - T1021.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Owner/User Discovery - T1033\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Inhibit System Recovery - T1490\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Service Execution - T1569.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Huntress: distinguishing malicious Volume Shadow Copy abuse (NTDS.dit theft via shadow copy, anti-recovery deletion) from routine RMM/backup housekeeping requires event correlation, not single-event alerting",
+  "protected": false,
+  "publish_timestamp": "1789965840",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1789965840",
+  "uuid": "0c7c3428-341b-59a4-9593-cd4976db27dd"
+ }
+}

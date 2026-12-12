@@ -1,0 +1,159 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "577a4e84-53e8-5353-bc4a-67c3571b16de",
+    "value": "A developer's own browser is the attack path into a local Ray cluster, CISA catalogued the flaw as exploited on 17 August\n\nCISA added CVE-2025-62593 to its Known Exploited Vulnerabilities catalog on 2026-08-17, recording confirmed exploitation of a code-injection flaw in Ray, the distributed-computing framework widely used for machine-learning and data-engineering workloads. Ray's dashboard exposes unauthenticated job-submission endpoints by design, and the only guard against browser-borne requests is a check that the User-Agent header begins with \"Mozilla\", which Firefox and Safari allow a page to overwrite through fetch(). Combined with DNS rebinding, a developer who visits a malicious page or is served a malicious advertisement has their own browser used as a proxy into a Ray instance that was never exposed to the internet, yielding code execution on the host. Fixed in Ray 2.52.0, which is also the first release to offer authentication at all, and it is disabled by default."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1dba330e-648d-5380-b46e-83e4d0c7da25",
+    "value": "The observable sequence is a browser process making a local or internal HTTP request it has no business making. In DNS and resolver telemetry, the rebinding step is a hostname whose answer changes to a loopback or RFC 1918 address within a short TTL window on a host that has just browsed externally, the classic signature, and the one that fires before anything reaches Ray. In the Ray dashboard's own access logs, the anchor is a POST to the job-submission endpoints carrying an Origin or Referer that names an external site rather than local tooling. In host process and network telemetry, correlate an outbound browser session with a subsequent connection to the dashboard port (8265 by default) from that same browser process, and then with Ray spawning a job-worker process tree that no scheduler or CLI invocation accounts for."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "11ad2d25-a101-534b-ba36-4bb5e9d2477d",
+    "value": "Legitimate dashboard traffic comes from the Ray CLI, a notebook kernel or an IDE extension, local, non-browser processes with no cross-origin headers, and job submissions that correlate with a developer's own session. Browser-originated POSTs to those endpoints have no benign equivalent, and the DNS answer that recently pointed elsewhere is the corroborating half."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d463409f-508c-5576-882a-89876d8faa33",
+    "value": "The exposure here is not on an asset inventory, because the vulnerable service is bound to a developer's own machine and the attacker arrives through the browser rather than the network. For this constituency the population to check is research computing, data-engineering and machine-learning environments in federal and cantonal bodies, universities and public research institutes, where Ray is run as a local development tool rather than a managed platform. Upgrading to 2.52.0 closes the User-Agent bypass; turning on the authentication that release introduces is the part that survives the next variant of the same idea, and it will not happen by itself."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "311ffce2-be0a-5750-a42f-ebcba0334cf7",
+    "value": "CVE-2025-62593"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b6143e12-9d76-5794-b8e4-ce6072ec3f5c",
+    "value": "https://ctipilot.ch/entries/2026-08-18/cve-2025-62593-ray-dashboard-dns-rebinding-browser-rce-kev/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ray project (GitHub Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "85451086-1ee8-5ed7-8983-a17744468e40",
+    "value": "https://github.com/ray-project/ray/security/advisories/GHSA-q279-jhrf-cc6v"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA, Known Exploited Vulnerabilities Catalog (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787028000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e7d5874e-b7aa-520d-a281-50ee63fa922b",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Drive-by Compromise - T1189\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation of Remote Services - T1210\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-18",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2025-62593; Ray's dashboard is defended against browsers by a User-Agent string check, and CISA now records the DNS-rebinding bypass as exploited",
+  "protected": false,
+  "publish_timestamp": "1787028000",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1787028000",
+  "uuid": "86317d54-ad13-5521-82bd-3c645350674b"
+ }
+}

@@ -1,0 +1,148 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785387000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7f58aa2b-881e-5cfb-8daf-8a147e2381e9",
+    "value": "A 22-year-old IPMI design flaw hands the password hashes of exposed server management controllers to anyone, and offline cracking leaves no trace\n\nLava scanned the internet for baseboard management controllers on 2026-05-06 and found 36,872 exposed IPMI hosts, of which 24,650 returned a password-derived HMAC-SHA1 authentication value before the client had authenticated at all, CVE-2013-4786, a design flaw in the IPMI 2.0 RAKP handshake present in the specification since 2004, for which no vendor patch is on offer: remediation is exposure removal and credential replacement. Because the hash comes back once per request rather than per login attempt, an attacker cracks it entirely offline with no lockout, no rate limit and no failed-login record on the controller, and the factory password formats used by Supermicro and HPE iLO are short enough to search exhaustively on GPU hardware. Lava found a live HPE iLO 4 login page displaying a ransom note, making this confirmed in-the-wild abuse of the server management plane rather than a theoretical exposure."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785387000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c3f1ff8c-7403-58a2-bf85-50068fd0842a",
+    "value": "Legitimate BMC traffic originates inside a known management VLAN from a small set of administrative hosts. An inbound UDP/623 session from a WAN-facing or unrecognised source is not merely suspicious but inherently anomalous, since there is no benign reason for an out-of-band management controller to answer the public internet; and because the disclosure step generates no authentication event, the absence of suspicious BMC login entries is not evidence that nothing happened."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785387000",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d774c1cb-0687-5ccd-b04a-cea87ec6adb9",
+    "value": "Treat any BMC that has been internet-reachable as having already surrendered its password, and plan for platform-level recovery rather than an OS rebuild if one shows signs of tampering. For Swiss and European operators the exposure concentrates wherever bare-metal is self-run or colocated, data centres, energy and telco plant, and the on-premises estates still common across public-sector infrastructure."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785387000",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "23db6062-72d4-5bc9-a122-b24e5ae97c5d",
+    "value": "CVE-2013-4786"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785387000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f9039e99-29a4-53f7-9635-1da25a5b42a3",
+    "value": "https://ctipilot.ch/entries/2026-07-30/cve-2013-4786-exposed-bmc-ipmi-rakp-hash-disclosure/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Lava (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785387000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f2ec1560-86ae-5500-b8e4-5512427d7e9f",
+    "value": "https://lavahq.io/research/bmc-exposure-alert"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dark Reading (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785387000",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ef8f194c-7c6b-581d-a106-3678e5cb90fc",
+    "value": "https://www.darkreading.com/cyber-risk/flaw-exposes-data-centers-server-takeover"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Default Accounts - T1078.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Cracking - T1110.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Firmware - T1542.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-30",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2013-4786, 24,650 internet-exposed BMCs hand a crackable password hash to any unauthenticated caller, and Lava found ransom notes on live management interfaces",
+  "protected": false,
+  "publish_timestamp": "1785387000",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1785387000",
+  "uuid": "25cafb90-1420-56c5-8da9-c739cc820813"
+ }
+}

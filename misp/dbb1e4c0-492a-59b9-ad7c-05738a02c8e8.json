@@ -1,0 +1,168 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a20216e8-76b5-5c8f-aba0-c94155be85a7",
+    "value": "Microsoft documents the cloaking layer in front of a ClickFix campaign, researchers and scanners get a decoy, qualified Macs get the payload\n\nMicrosoft Threat Intelligence documents an evolution of the macOS ClickFix campaign delivering the MacSync and Atomic Stealer (AMOS) infostealers: the actor now fronts the lure with a server-side visitor-qualification gate across hundreds of algorithmically named domains. The gate submits browser, hardware and runtime attributes to the server for a decision, including a WebGL GPU query and anti-analysis probes, among them a counter incremented by a function's own toString() call, which detects a developer console or a log-capturing tool rather than a virtual machine. Visitors that pass get a counterfeit \"Download for macOS\" page with an obfuscated curl one-liner; everyone else gets a decoy."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9476f8df-83ee-59cc-a53d-a50bc14b4220",
+    "value": "Developers legitimately fetch install scripts with `curl` and pipe them to a shell, so the command shape alone is not the signal; the discriminators are the age and reputation of the host being fetched, the absence of the long-lived vendor domain a real install script would use, and the preceding browser navigation that supplied the command; a paste-and-run whose source was a page the user reached from an advertisement or search result, rather than a repository README they were already working in."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0ea87c5e-182c-5816-9ea2-46adc015bbfd",
+    "value": "Treat a clean verdict on one of these URLs as no evidence at all, and move detection to the endpoint, where the gate has no vote. The user still has to paste a command into a terminal, and that action is what leaves a durable trace. Detection concepts, telemetry class first: in process-creation telemetry with parent lineage, a terminal process spawning a network-fetch utility that pipes its output into an interpreter, shortly after browser activity, is the sequence to alert on regardless of which domain served it; in egress and proxy telemetry, a fetch from a very recently registered host immediately following a user-initiated browser session is the corroborating signal Microsoft points to. There is also one network-side pivot that survives the cloaking, and it is a generation rule rather than a blocklist: Microsoft's own guidance is to \"hunt the generation pattern\" and, \"where feasible, alert the `file<word><word>` domain pattern rather than maintaining a list of individual domains\" ([Microsoft Threat Intelligence, 2026-08-05](https://www.microsoft.com/en-us/security/blog/2026/08/05/macos-clickfix-campaign-learned-hide/)), which is durable in a way that the individual hostnames, rotated constantly, are not. Hardening has to target the paste, not the download, because the download protections never engage: Microsoft's point is that \"because execution starts from a user-run Terminal command rather than a downloaded app bundle, the flow can avoid parts of the normal macOS application trust path, including quarantine handling, code-signing evaluation, and notarization checks typically applied to downloaded applications\" ([Microsoft Threat Intelligence, 2026-08-05](https://www.microsoft.com/en-us/security/blog/2026/08/05/macos-clickfix-campaign-learned-hide/)). The platform lever that does apply is recent: \"on macOS 26.4 and later, Apple introduced a mitigation that displays a warning when a user attempts to paste a potentially malicious command into Terminal, directly addressing the ClickFix delivery mechanism\" ([Microsoft Threat Intelligence, 2026-08-05](https://www.microsoft.com/en-us/security/blog/2026/08/05/macos-clickfix-campaign-learned-hide/)), so estate-wide upgrade to 26.4 or later is the one control that breaks this pattern at the delivery step."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "84d1950e-543c-5ffa-9c0a-fa145336ebfb",
+    "value": "https://ctipilot.ch/entries/2026-08-07/macos-clickfix-server-side-fingerprinting-gate-amos/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786077660",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dac11970-dff2-5bf6-ae01-7500f98bbcea",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/08/05/macos-clickfix-campaign-learned-hide/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Drive-by Compromise - T1189\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious Copy and Paste - T1204.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Checks - T1497.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Drive-by Target - T1608.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"ClickFix macOS expansion\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-07",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "The macOS ClickFix chain now qualifies visitors server-side before showing the lure, with anti-analysis probes that detect a console rather than a sandbox",
+  "protected": false,
+  "publish_timestamp": "1786077660",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786077660",
+  "uuid": "dbb1e4c0-492a-59b9-ad7c-05738a02c8e8"
+ }
+}

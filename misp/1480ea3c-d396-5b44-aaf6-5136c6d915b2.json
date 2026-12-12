@@ -1,0 +1,186 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785558299",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b6988f40-81a4-5ff7-8c54-6ee564ca90e1",
+    "value": "Unit 42 documents an XCSSET rebuild that lives in memory and disables macOS's own update, telemetry and signature-database channels\n\nUnit 42 published an analysis of XCSSET v40 on 2026-07-31, the macOS malware family that spreads by infecting Xcode projects and Git repositories so the payload executes when a developer builds the project locally. Since early April 2026 it has spread through the Xcode projects of dozens of legitimate applications with thousands of active users. Version 40 keeps its core logic in memory, deletes its installation files after the memory-resident loop starts, and adds a fileless persistence mechanism that stores a Base64 staging payload in a per-host macOS preferences domain under randomised keys. It also degrades the platform's defences directly, disabling the software-update configuration channel, killing the cloud telemetry process, holding an exclusive file lock on the XProtect signature database, and resetting the TCC permission database to re-prompt a user who declines."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785558299",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "11c763c7-2d78-5ad7-98fb-8d2e56cb08d2",
+    "value": "`defaults write` is ordinary macOS administration and appears constantly in benign automation, so the command alone is noise. The discriminators the report supports are the shape of the data and the parent: a preferences domain that does not correspond to any installed application, holding long Base64 values under keys that follow no product's naming convention, written by a script interpreter in a build or terminal process lineage rather than by the owning application. Legitimate software writes its own domain under its bundle identifier; this writes a per-host generated one. The defence-degradation cluster gives a second, independent test that needs no attribution: software-update configuration values flipped off, the cloud telemetry process repeatedly terminated, and a long-lived Perl process holding a handle on the XProtect signature database are each individually explicable and collectively not. On the delivery side, a script interpreter spawning from an Xcode build phase, and modifications to Git hooks in repositories no one has intentionally reconfigured, are the earliest points in the chain."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785558299",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2b4d88f2-485e-5552-869e-94e1805c6b2a",
+    "value": "For a public-sector estate the relevant exposure is not the general macOS fleet but the developer subset, anyone building iOS or macOS software in-house or through a supplier, and anyone pulling Xcode projects from public repositories. The infection is triggered by a routine local build, so the control point is what enters the developer's project tree, not what the user clicks. Unit 42's own mitigation list is behavioural: watch for abnormal AppleScript instances, monitor browser launcher paths and block unauthorised file writes there, identify and block creation and modification of abnormal local `defaults` domains, track ad-hoc-signed applications and untrusted local code signers that bypass Gatekeeper, and run automated supply-chain dependency scanning so poisoned repositories are intercepted before they reach internal pipelines ([Unit 42, 2026-07-31](https://unit42.paloaltonetworks.com/xcsset-v40-malware-analysis/)). Note also the second-order effect worth checking on any suspect Mac: a host whose macOS signature databases have quietly stopped updating is not merely out of date, it may be held that way."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785558299",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4a69b5f9-2b0e-57d2-b9f1-e4f3b2a14566",
+    "value": "https://ctipilot.ch/entries/2026-08-01/xcsset-v40-macos-defaults-fileless-persistence/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785558299",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f390a10c-f444-56da-ac4c-8f0ac700ec7a",
+    "value": "https://unit42.paloaltonetworks.com/xcsset-v40-malware-analysis/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Keylogging - T1056.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clipboard Data - T1115\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Dependencies and Development Tools - T1195.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Daemon - T1543.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell Configuration Modification - T1546.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"TCC Manipulation - T1548.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Host Software Binary - T1554\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"XCSSET\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-01",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "XCSSET v40 turns the macOS `defaults` preference system into a fileless re-infection store and holds an exclusive lock on the XProtect signature database",
+  "protected": false,
+  "publish_timestamp": "1785558299",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1785558299",
+  "uuid": "1480ea3c-d396-5b44-aaf6-5136c6d915b2"
+ }
+}

@@ -1,0 +1,231 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d96f09bd-88cb-54d5-bd5c-1598da7a5edb",
+    "value": "Kaspersky: an APT group that abused Microsoft's own developer-tunnel feature to expose RDP outward, then attempted DCSync once it held a privileged account\n\nKaspersky's Global Emergency Response Team documents NightEagle (also tracked as APT-Q-95), active since at least 2023 and previously focused on Asia, now confirmed against Russian organizations. The group deploys an Exchange backdoor (GhostContainer) that Kaspersky assesses, with high confidence, was delivered through VIEWSTATE injection and that carries a CVE-2020-0688 exploit component, abuses Microsoft's legitimate dev-tunnels service plus the rdp2tcp tool to expose RDP outward through legitimate services without opening additional suspicious ports, exploited CVE-2019-0708 (BlueKeep) in one incident to create a local administrator, and attempted DCSync after obtaining a sufficiently privileged account."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8a6641e9-c143-5792-9f93-3f7c2ec24271",
+    "value": "Microsoft dev-tunnels traffic to `*.devtunnels.ms` is legitimate on developer workstations running Visual Studio or the Dev Tunnels CLI: the discriminator is the host class: a production server, domain controller, or non-developer endpoint establishing an outbound dev-tunnels connection has no legitimate reason to do so."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "65a02a4c-73e5-5dd6-86e7-cfb91d5a7d60",
+    "value": "Any environment permitting outbound access to `*.devtunnels.ms` should treat an unexpected dev-tunnels connection from a server or workstation as equivalent to an unauthorized reverse-tunnel opening; rdp2tcp's presence inside an RDP session is detectable via Windows event IDs 132 and 148 in `Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational.evtx`, where the RemoteFX virtual-channel name reads \"rdp2tcp\" or a random string in place of a legitimate RDS channel name. Confirm Exchange servers are current on CVE-2020-0688 and RDP-exposed legacy Windows builds are patched against CVE-2019-0708, both long listed as exploited in CISA's catalog ([CISA KEV catalog, 2021-11-03](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)); a Kerberos ticket request combining `Forwardable`, `Proxiable` and `Renewable` flags together is an anomalous pattern worth a dedicated detection rule ahead of any DCSync attempt."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "c16fa66a-6eee-50ec-996a-a687aca765f1",
+    "value": "CVE-2020-0688"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "054743bc-2508-54e8-968a-5e8db883ff56",
+    "value": "CVE-2019-0708"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9b2b75df-eda7-51cb-bc8a-913c7f1b2b53",
+    "value": "https://ctipilot.ch/entries/2026-09-21/nighteagle-apt-q-95-ghostcontainer-devtunnels-rdp2tcp-dcsync/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (GERT) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d695309f-4272-5861-bfaa-c45ffdb5def8",
+    "value": "https://securelist.com/tr/nighteagle-apt-ghostcontainer-and-tunneling/121323/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727669",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "27eccdf4-601e-56e1-b947-27b5c4ff9a81",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DCSync - T1003.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Desktop Protocol - T1021.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Internal Proxy - T1090.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation of Remote Services - T1210\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal or Forge Kerberos Tickets - T1558\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"NightEagle\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"GhostContainer\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "NightEagle (APT-Q-95) pivots to Russian targets, tunnels RDP through Microsoft's own legitimate dev-tunnels service, and attempts DCSync against Active Directory",
+  "protected": false,
+  "publish_timestamp": "1791727669",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791727669",
+  "uuid": "89bd0d89-e066-56c6-bf57-ea6e381e0d6d"
+ }
+}

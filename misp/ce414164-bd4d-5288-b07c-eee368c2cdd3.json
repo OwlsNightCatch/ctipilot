@@ -1,0 +1,244 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784435011",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6b828e26-13ef-5082-bcd8-26fd66314ea9",
+    "value": "ClickLock: a modular macOS stealer that locks the desktop by killing every app until the user surrenders their password; Europe is the top victim region\n\nGroup-IB has documented ClickLock Stealer, a previously undetected modular macOS infostealer delivered via ClickFix social engineering (paste-into-Terminal) that needs no exploit and no elevated privilege. Its signature move: on next login, a module kills every visible application every ~210 ms, leaving only a fake password dialog on screen (for up to ~83 hours) until the victim types their macOS password (validated locally so only the correct one is exfiltrated); a parallel module uses the same coercion to force a real Keychain-authorization dialog and steal Chrome's Safe Storage key. More than 50% of the ~100 identified victims across 33 countries are in Europe, making this directly relevant to any Swiss or European organization issuing macOS endpoints."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784435011",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c00afb1e-18c1-5e7b-bb14-9c6030f8efc8",
+    "value": "A legitimate application querying its own Keychain item does so from the application process itself; a `bash`/shell process requesting Chrome's Safe Storage key, or a burst of process terminations that leaves only a credential prompt on screen, is the malicious pattern; there is no benign administrative task that repeatedly kills Finder, Dock and Activity Monitor every fraction of a second."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784435011",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f46d93a9-a6fb-57e2-98cb-597f8f91916f",
+    "value": "The malware's design gives defenders a narrow but distinctive behavioral window, because the payloads are hosted on clean-reputation compromised domains, the script had zero detections at discovery, and the stealer modules self-delete; signature and reputation controls will largely miss it, so hunt on behavior. The strongest single discriminator is Group-IB's own: \"rapid, repeated `pkill` or `killall` activity targeting system processes (Finder, Dock, SystemUIServer, NotificationCenter) at sub-second intervals… has no legitimate use case\" ([Group-IB, 2026-07-16](https://www.group-ib.com/blog/clicklock-stealer-macos-malware/)). Layer onto that: `osascript` spawning password dialogs (especially with an icon loaded from an unusual path); `security find-generic-password` invoked from a shell or other non-browser parent; bulk reads of browser-profile directories (Login Data, Cookies, extension storage) followed by outbound connections to the Telegram bot API; LaunchAgent creation by a shell process; and the presence of a `~/.cacheb/` staging directory or unfamiliar plists in `~/Library/LaunchAgents/`. Because initial access is paste-into-Terminal, the highest-value prevention is user-facing (treat any workflow that tells a user to paste a command into Terminal to \"verify\" themselves as hostile) reinforced by restricting or monitoring Full Disk Access grants to Terminal on managed macOS fleets."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784435011",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4e3d893a-5ec9-5712-a47c-e15503655fa5",
+    "value": "https://ctipilot.ch/entries/2026-07-19/clicklock-stealer-macos-clickfix-forced-password-coercion/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Group-IB Threat Intelligence (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784435011",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d8697985-226c-5b81-a01f-cf5172482723",
+    "value": "https://www.group-ib.com/blog/clicklock-stealer-macos-malware/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784435011",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a9a80845-d881-58df-9ddc-c00a87cf808c",
+    "value": "https://www.bleepingcomputer.com/news/security/new-clicklock-macos-malware-traps-users-into-revealing-login-password/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Forbes (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784435011",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9c8d3253-cceb-52ab-af28-21eb3721728d",
+    "value": "https://www.forbes.com/sites/daveywinder/2026/07/18/app-killing-mac-malware-triggers-83-hour-password-entry-loop/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"GUI Input Capture - T1056.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Timestomp - T1070.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Service - T1102\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Automated Collection - T1119\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious Copy and Paste - T1204.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell Configuration Modification - T1546.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Keychain - T1555.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Hidden Files and Directories - T1564.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Web Service - T1567\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"ClickLock Stealer\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-19",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ClickLock Stealer, a macOS ClickFix infostealer that force-kills every visible app until the victim types their login password",
+  "protected": false,
+  "publish_timestamp": "1784435011",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784435011",
+  "uuid": "ce414164-bd4d-5288-b07c-eee368c2cdd3"
+ }
+}

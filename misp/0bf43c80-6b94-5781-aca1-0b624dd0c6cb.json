@@ -1,0 +1,137 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a52c410d-5eb5-5036-bdc4-c36e1e5a1a09",
+    "value": "Huntress: attacker JavaScript in a signed Windows AppX host drives Microsoft's own OAuth broker, so a genuine login yields MFA-surviving refresh tokens\n\nHuntress documents a post-compromise token-theft technique with no phishing page and no lookalike domain. An AppX package whose manifest declares WindowsRuntimeAccess=\"all\" gives attacker-hosted JavaScript the full Windows Runtime surface inside a Microsoft-signed host process, including the legacy WebAuthenticationBroker. The JavaScript opens a genuine login.microsoftonline.com dialog using Microsoft Office's own first-party client ID and an out-of-band redirect, so the authorization code returns to the attacker rather than a browser. The user authenticates and completes MFA normally; the resulting refresh token keeps minting access tokens from any network until it is revoked. The prerequisite is Developer Mode or an enterprise sideloading policy; after that no admin rights, UAC prompt, SmartScreen check or code signature is involved."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c07820c8-42a4-5355-9807-378420092cef",
+    "value": "Endpoint and identity telemetry come up empty by design here, because the process is Microsoft-signed, the endpoint is Microsoft's, and the client ID is Microsoft Office's. The network leg is what separates the two. Every AppX web host renders through the legacy EdgeHTML engine, which announces itself in the user agent as `MSAppHost/3.0` paired with `Edge/18`; Chromium-based Edge retired EdgeHTML years ago, so \"No modern browser produces that string\" ([Huntress, 2026-09-23](https://www.huntress.com/blog/stealing-oauth-tokens-through-microsofts-front-door)). Proxy and egress logs carrying that user agent to any destination outside Microsoft-owned infrastructure are the signal, and because the rule keys on the shared rendering engine rather than a host binary name, it covers the whole class. On the endpoint, package-registration events for AppX packages that no software-distribution system deployed are the complementary tell, as is the state of the Developer Mode registry value across the fleet. In Entra ID sign-in logs the record looks like a routine Office desktop sign-in with no risk flags, and the one field that differs is the user agent Microsoft itself records for the authentication leg, `MSAuthHost` on the Trident engine rather than `MSAppHost/3.0`, which is a reason to correlate the identity and network sides rather than to rely on either alone."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0dbe047c-96af-5ff8-8fa7-730fb7560f5d",
+    "value": "`MSAppHost/3.0` reaching Microsoft-owned infrastructure is ordinary AppX behaviour and not a finding; the same user agent reaching an origin outside Microsoft is what has no benign explanation. Likewise, an Office sign-in from a managed device is unremarkable on its own, so the discriminator is the pairing: a successful Office-client-ID sign-in on a host that also produced outbound EdgeHTML-engine traffic to a non-Microsoft origin in the same window."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "15fa112e-8097-5007-a6b7-bf442c16bec9",
+    "value": "The prerequisite toggle is the whole control surface, so audit where Developer Mode and enterprise sideloading are enabled and remove them where they are not needed; treat developer workstations, build runners and cloud VMs as the population that most likely carries them. Where a token is suspected stolen, a password reset is not a remedy: revoke the user's refresh tokens explicitly, because the stolen token keeps working from any network until revocation, a revocation event, or Continuous Access Evaluation ends it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7c47b153-6c21-54f8-ab3d-099de016d16e",
+    "value": "https://ctipilot.ch/entries/2026-09-27/wwahost-appx-webauthbroker-oauth-token-theft/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791726736",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "95cd38da-3a26-5569-bd6c-24912c03d84f",
+    "value": "https://www.huntress.com/blog/stealing-oauth-tokens-through-microsofts-front-door"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Binary Proxy Execution - T1218\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Application Access Token - T1528\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-27",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "A sideloaded AppX package turns a Microsoft-signed web host into an OAuth token thief: the login dialog is genuine, the MFA is genuine, and the tokens go to the attacker",
+  "protected": false,
+  "publish_timestamp": "1791726736",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791726736",
+  "uuid": "0bf43c80-6b94-5781-aca1-0b624dd0c6cb"
+ }
+}

@@ -1,0 +1,179 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786250520",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4201cf99-7775-5a6a-9dc3-49fc0bf79316",
+    "value": "A mobile-carrier private APN, shared by a wind farm and a heat plant, carried an attacker from a substation firewall to the turbine controls\n\nCERT Polska published a follow-up forensic report on 2026-08-08 disclosing a second, previously undisclosed victim of the 29 December 2025 attacks on Poland's energy sector: a smaller combined heat and power plant supplying heat to about 50,000 residents, where three Siemens PLCs were switched to STOP mode and password-locked, shutting down a steam turbine and the process-water treatment system. The attacker reached it from an already-compromised wind-farm substation by tunnelling over SSH through a cellular router into the distribution system operator's private APN, a mobile network shared by both sites, and then into a WAGO PFC200 controller whose WAN-side web interface answered on factory credentials. CERT Polska assesses this is the first observed real-world use of a private APN as the path into an OT network, and states the enabling misconfiguration (arbitrary device-to-device communication inside the APN) is common in Poland and believed widely deployed elsewhere."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786250520",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5a91defc-a2ab-501b-9809-abc614fc94ea",
+    "value": "An engineering contractor doing legitimate remote maintenance also logs into a cellular router and reaches PLCs over S7, so neither event alone separates the two. The discriminators here are direction and sequence, the session enters from the APN side of a device whose administrative interface was never meant to face it, port scanning precedes the PLC access by days, and the run-state change is followed within minutes by configuration writes to unrelated serial servers and switches. This plant's operators initially read the shutdown as contractor error during scheduled maintenance and reported it for information only; CERT Polska opened an investigation anyway because it knew of similar events, which is what turned an unexplained failure into a confirmed intrusion ([CERT Polska, 2026-08-08](https://cert.pl/uploads/docs/CERT_Polska_Energy_Sector_Incident_Follow_up_Report_2025.pdf))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786250520",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f5639095-3b30-5ea1-896f-306491a5372a",
+    "value": "A private APN is not a private network in the sense operators tend to assume; it is a shared layer-3 segment with other subscribers' devices on it, and CERT Polska's recommendations treat it accordingly: audit the APN configuration and enable client isolation between end devices, treat the APN as untrusted from the OT side with segmentation and traffic control at least equal to a corporate WAN boundary (and equal to the internet where the organisation cannot verify its configuration), allowlist only the connections the business function requires between the OT network and the APN gateway device, monitor that traffic for deviation from the expected communication profile, centralise logging on the gateway devices, minimise administrative services reachable from the APN, change default credentials on everything connected to it, and pull private APNs into penetration-test and architecture-review scope ([CERT Polska, 2026-08-08](https://cert.pl/uploads/docs/CERT_Polska_Energy_Sector_Incident_Follow_up_Report_2025.pdf)). For hunting, the useful telemetry classes are the carrier-side and device-side session records rather than anything on a corporate endpoint: administrative logins on cellular routers and controller web interfaces, SSH sessions originating from a router's APN-facing interface where none should exist, scans for industrial protocol ports sourced from inside the APN rather than the engineering network, and PLC run-state transitions outside a maintenance window."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786250520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "852865de-c3c0-5c72-8ec4-f428e7db9004",
+    "value": "https://ctipilot.ch/entries/2026-08-09/cert-polska-private-apn-pivot-into-ot-chp-plant-shutdown/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT Polska (NASK) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786250520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4557199f-1e44-5558-9820-20ed07fe2d17",
+    "value": "https://cert.pl/en/posts/2026/08/incident-follow-up-report-energy-sector-2025/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT Polska (NASK) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786250520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0a400cd4-7cca-5432-84bb-9e73934f44cc",
+    "value": "https://cert.pl/uploads/docs/CERT_Polska_Energy_Sector_Incident_Follow_up_Report_2025.pdf"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH - T1021.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Network Service Discovery - T1046\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Indicator Removal - T1070\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Default Accounts - T1078.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Access Removal - T1531\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disk Structure Wipe - T1561.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Poland energy-sector destructive attack (29 December 2025)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-09",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CERT Polska: a second Polish CHP plant was shut down on 29 December 2025 through the distribution operator's private APN, the first real-world use of that path into an OT network",
+  "protected": false,
+  "publish_timestamp": "1786250520",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1786250520",
+  "uuid": "014b325e-746e-522b-97db-25a7fb76637b"
+ }
+}

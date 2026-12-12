@@ -1,0 +1,193 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1a915672-f261-5ed7-b9de-1fcbf18e49a4",
+    "value": "ESET: an emailed RAR ran code on MDaemon servers via ClamAV's UnRAR; fixed in MDaemon 26.0.4, ClamAV 1.4.6 and 1.5.4\n\nESET reports an active campaign in Ukraine in which Russia-aligned attackers exploited MDaemon mail servers: a crafted RAR archive mailed to any address makes MDaemon invoke ClamAV, whose old bundled UnRAR library carries the path-traversal flaw CVE-2025-8088, and the exploit writes a malicious DLL to the server with no user interaction. MDaemon fixed it in 26.0.4 on 2026-08-25, and ClamAV's own notes show that every Windows ClamAV from 0.101.0 to 1.5.3 is affected, fixed in 1.4.6 and 1.5.4. The attackers deployed the HELLAGE mail-stealing backdoor and the Telegram-controlled HELLTAG backdoor."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "22fe645a-f1e2-5c6a-9650-14ebaeb25160",
+    "value": "An MDaemon server on Windows below 26.0.4 that accepts inbound mail ([ESET Research, 2026-10-28](https://web-assets.esetstatic.com/wls/en/papers/threat-reports/eset-apt-activity-report-q2-2026-q3-2026.pdf)), and any other Windows host that scans mail or files with ClamAV 0.101.0 to 1.5.3 ([ClamAV, 2026-08-07](https://blog.clamav.net/2026/08/clamav-154-and-146-security-patch.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d5aec612-6ad0-52e0-8bd3-e8ecdacdc6b5",
+    "value": "Because the attack needs no lure, the mail log shows an ordinary message with a RAR attachment. The telemetry that matters is file creation of a DLL by the ClamAV or mail-service scanning process outside ClamAV's temporary scan directory, inbound RAR attachments whose member names carry alternate-data-stream syntax with path separators, and the mail service process starting unexpected children or connecting to Telegram's bot interface; these follow from the described chain and are not an ESET detection list. An update does not remove a DLL or backdoor that was already written, so check the server after patching."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b61dede9-a7a5-514f-984f-af0ed3c032df",
+    "value": "Patch the mail scanning path first on any internet-facing Windows mail server, then look for unexpected DLLs and persistence and treat stored mail as exposed, since HELLAGE steals email ([ESET Research, 2026-10-28](https://web-assets.esetstatic.com/wls/en/papers/threat-reports/eset-apt-activity-report-q2-2026-q3-2026.pdf))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "dc635cc8-72d2-5d76-b50c-2420fb0056c2",
+    "value": "CVE-2025-8088"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f22d69db-839d-5165-8adb-79d8652f7571",
+    "value": "https://ctipilot.ch/entries/2026-10-29/mdaemon-clamav-unrar-cve-2025-8088-exploited-in-ukraine/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ESET Research (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b51670f5-f678-55e1-9985-0a8d92f35dd3",
+    "value": "https://www.welivesecurity.com/en/eset-research/eset-apt-activity-report-q2-2026-q3-2026/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ESET Research (APT Activity Report, April to September 2026) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bd621172-704c-52c7-9b89-43abc4bc0a93",
+    "value": "https://web-assets.esetstatic.com/wls/en/papers/threat-reports/eset-apt-activity-report-q2-2026-q3-2026.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ClamAV (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e8a54643-6bd2-5b96-a7df-c70754526487",
+    "value": "https://blog.clamav.net/2026/08/clamav-154-and-146-security-patch.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "103e0779-998c-5943-af78-d228fe72e92b",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Service - T1102\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Email Collection - T1114.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"HELLAGE\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"HELLTAG\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "MDaemon mail server below 26.0.4 and Windows ClamAV 0.101.0 to 1.5.3: a crafted RAR emailed to any address runs code on the server through the bundled UnRAR flaw CVE-2025-8088, and ESET saw Russia-aligned attackers use it in Ukraine to deploy the HELLAGE and HELLTAG backdoors",
+  "protected": false,
+  "publish_timestamp": "1793249160",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1793249160",
+  "uuid": "bee370c8-ae5f-5f39-9427-b8e7215db397"
+ }
+}

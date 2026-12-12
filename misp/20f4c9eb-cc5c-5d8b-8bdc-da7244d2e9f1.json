@@ -1,0 +1,899 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d0f1306d-2179-5bd4-a83c-63ba8f2810d9",
+    "value": "Danfoss AK-SM 800A: six unpatched pre-auth RCE flaws, Strict mode does not remove them; France blames IRGC\n\nCoopérative U, Intermarché and E. Leclerc confirmed a cyberattack on their refrigeration systems overnight on 11 to 12 October 2026, a remotely forced defrost at hundreds of French stores, and on 2026-11-09 France's foreign ministry attributed that campaign, and only that campaign, to the Iranian unit Shahid Kaveh. More followed: more than 115 stores in at least six more countries and the first German shops on 2026-11-02, altered cold-room settings at three sites of the French blood service through a supplier, and, per SRF on 2026-11-05, a Köniz butcher and three Volg stores in Switzerland. CERT-FR reports numerous compromises of Danfoss AK-SM and AK-SC controllers and of Copeland xweb and Dixell xweb, and NCSC Switzerland rates the activity actively exploited. On 2026-11-11 Midnight Blue reported six pre-authentication remote-code-execution flaws in Danfoss AK-SM 800A firmware; it now says they remain in every version up to and including 5.4.0, lists them under CVE-2026-129713 and says a working proof-of-concept exploit has been developed, while Danfoss published that CVE on 2026-11-20 (CVSS 9.3, an unauthenticated stack overflow in AK-SM 8xxA firmware 5.4.0 and earlier, fix only in an announced 5.5.x) and CVE-2026-127057 (CVSS 9.9, default credentials on every legacy AK-SC 355 and AK-SM 800, no fix); CCB says updating, new passwords and Strict mode are insufficient, so removing internet exposure comes first, and BACS's statement of 2026-11-10 that updates fix the known flaws predates the report and does not cover the six. CISA added three older AK-SM 800A flaws (CVE-2023-25914, CVE-2023-25915 and CVE-2025-41450) to its exploited-vulnerabilities catalogue on 2026-11-25 without tying them to this campaign."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "352c52be-736a-5d3d-a050-b37fb5cac1b2",
+    "value": "A Danfoss AK-SM or AK-SC refrigeration controller, or a Copeland or Dixell xweb unit, whose management interface is reachable from the internet, legacy units above all, since Danfoss told AFP that most affected units no longer receive updates ([AFP, 2026-10-12](https://www.khaleejtimes.com/world/europe/french-supermarkets-refrigerator-shutdown-cyberattack)); the six new flaws are reported for the AK-SM 800A ([CCB, 2026-11-12](https://ccb.belgium.be/advisories/warning-six-new-danfoss-vulnerabilities-refrigeration-controllers-risk-immediate-action)). BACS says Switzerland is affected too and that the controllers also run in butchers, restaurants, pharmacies, doctors' practices, laboratories and farms, many of whose operators do not know they are reachable from the internet (translated from German) ([BACS, 2026-11-10](https://www.bacs.admin.ch/de/warnung-kuehlanlagen-de))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cc08f1b9-1696-5883-a0a9-1c31543c66dc",
+    "value": "On the controller, defrost, setpoint and account changes outside a maintenance window, and defrost duration, which Le Monde reports the attackers lengthened from one hour to eight (translated from French) ([Le Monde, 2026-10-12](https://www.lemonde.fr/economie/article/2026/10/12/journee-noire-dans-les-supermarches-francais-apres-une-cyberattaque-massive_6792763_3234.html)); in firewall, provider VPN or ISP logs, inbound connections to the management interface from addresses other than the contractor's. Midnight Blue says an attacker with code execution could hide the activity from any system logs ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)), and CSIRT Italia says to check actual temperatures and alarms with instruments independent of the supervision platform ([CSIRT Italia, 2026-11-04](https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "af690df2-0535-5bd6-b877-a82a8e1c13e4",
+    "value": "A defrost cycle is normal; BFMTV reports that installations can be programmed for two hours of defrost per 24 hours, whereas the reported attack is a continuous forced defrost at a 50-degree setpoint (translated from French) ([BFMTV, 2026-10-12](https://www.bfmtv.com/economie/consommation/la-temperature-est-montee-jusqu-a-50-degres-une-cyberattaque-contre-les-systemes-frigorifiques-provoque-la-destruction-de-produits-frais-dans-des-centaines-d-intermarche-et-de-super-u_AN-202610120327.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ef489be0-ecfe-51ae-bd6b-68bab5f91ca5",
+    "value": "Take any Danfoss AK-SM or AK-SC, Copeland xweb or Dixell xweb management interface off the internet and restore access only through a secure VPN or protected network, as CERT-FR advises ([CERT-FR, 2026-10-13](https://www.cert.ssi.gouv.fr/alerte/CERTFR-2026-ALE-012/)). For the AK-SM 800A, patching and Strict mode do not close the exposure: CCB calls updating, new passwords and Strict mode insufficient on their own ([CCB, 2026-11-12](https://ccb.belgium.be/advisories/warning-six-new-danfoss-vulnerabilities-refrigeration-controllers-risk-immediate-action)), while BSI asks operators to take internet-reachable devices offline and, on suspicion of compromise, to change all credentials (translated from German) ([BSI, 2026-11-17](https://www.bsi.bund.de/SharedDocs/Cybersicherheitswarnungen/DE/2026/2026-306525-1032.pdf?__blob=publicationFile&v=2)). The legacy AK-SM 800 and AK-SC 355 have no fix and accept documented default credentials (CVE-2026-127057); Danfoss says to move to the AK-SM 800A ([NCSC Switzerland, 2026-10-13](https://security-hub.ncsc.admin.ch/#/posts/13054); [Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-02/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "23e3d640-f581-5ce3-9e05-1ff1a665917a",
+    "value": "CVE-2026-129713"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b8fd8aa4-3d09-5e8b-ada1-2c5dc5265663",
+    "value": "CVE-2026-127057"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d1f43333-9e5f-5f29-8496-a5d78c5b5fb2",
+    "value": "CVE-2025-41450"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "870f83fc-9d56-5ba3-a064-4290166b0501",
+    "value": "CVE-2023-25914"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "53023560-1d4a-5d1e-8aaa-a8f06cfaee6f",
+    "value": "CVE-2023-25915"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2d5b957d-3fb0-50e7-a85a-3be1dc8062b4",
+    "value": "https://ctipilot.ch/entries/2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-FR (alert CERTFR-2026-ALE-012) (primary source) | CERT-FR (alert CERTFR-2026-ALE-012, revised version) (primary source) | CERT-FR (alert CERTFR-2026-ALE-012, third version) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7f2c15fa-1143-5b10-870d-16fa322aa68a",
+    "value": "https://www.cert.ssi.gouv.fr/alerte/CERTFR-2026-ALE-012/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "AFP (via Khaleej Times) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "98108ecf-7953-5fb1-a14a-fe4fff538289",
+    "value": "https://www.khaleejtimes.com/world/europe/french-supermarkets-refrigerator-shutdown-cyberattack"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BFMTV (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ec07fb47-853a-58da-89de-4e6dedc45083",
+    "value": "https://www.bfmtv.com/economie/consommation/la-temperature-est-montee-jusqu-a-50-degres-une-cyberattaque-contre-les-systemes-frigorifiques-provoque-la-destruction-de-produits-frais-dans-des-centaines-d-intermarche-et-de-super-u_AN-202610120327.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Infosecurity Magazine (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "92f6318f-6271-579c-835a-2b830f2c3e1e",
+    "value": "https://www.infosecurity-magazine.com/news/french-supermarket-chains/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (Security Hub advisory 13054) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "631f4fe5-9dfd-5497-9142-d3928fabd019",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13054"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cooling Post (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8436fce7-0c6e-5c40-887c-a44160c426bb",
+    "value": "https://www.coolingpost.com/world-news/danfoss-moves-to-mitigate-cyberattack/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Blick (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "67d6611e-ccce-5afc-805a-435466bf15ba",
+    "value": "https://www.blick.ch/fr/suisse/cyberattaque-les-frigos-de-migros-et-coop-sont-ils-proteges/79vpc6q"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Censys (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "26410eb8-4d7e-564d-a1e4-fc02850b8857",
+    "value": "https://censys.com/blog/frostbitten-in-france-a-danfoss-storeview-internet-exposure-report/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dixell France (Copeland) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3f8915c5-602d-5465-bf77-e4aec49da99e",
+    "value": "https://dixell.fr/wp-content/uploads/2026/10/Recommandations-pour-une-utilisation-securisee-des-superviseurs-XWEB-v1.0.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Le Monde (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "14094421-2c38-5379-bb0b-6306806574ea",
+    "value": "https://www.lemonde.fr/economie/article/2026/10/12/journee-noire-dans-les-supermarches-francais-apres-une-cyberattaque-massive_6792763_3234.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3166222f-2a34-5243-a094-1a29ae86c61d",
+    "value": "https://www.securityweek.com/supermarket-refrigeration-attack-widens-to-copeland-dixell-controllers/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cybersecurity Dive (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ceee066b-c768-59d6-86e4-e9a2bfa8987f",
+    "value": "https://www.cybersecuritydive.com/news/thousands-refrigerator-devices-exposed-french-cyberattack/833117/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Public Sénat (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "51f4c076-427c-517a-8136-ca19296b698a",
+    "value": "https://www.publicsenat.fr/actualites/politique/des-defauts-de-securisation-elementaire-et-des-mots-de-passe-faibles-ont-permis-la-cyberattaque-contre-les-frigos-de-supermarches"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Le Monde Informatique (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6171cabb-af66-5d93-ba3e-017c2786e4d7",
+    "value": "https://www.lemondeinformatique.fr/actualites/lire-frigos-de-supermarches-pirates-l-anssi-pointe-des-failles-de-securite-elementaires-100864.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Forescout Research (Vedere Labs) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "96fd1cab-d0f5-555c-a656-b0a9d1a48b04",
+    "value": "https://www.forescout.com/blog/cold-chain-open-control-exposed-refrigeration-systems-reveal-global-risk/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Reuters (republished by Internazionale) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7e7fc455-c014-5bf7-a0e2-6815e22dd46e",
+    "value": "https://www.internazionale.it/ultime-notizie-reuters/2026/10/29/exclusive-pentagon-treating-military-base-freezer-malfunctions-as-suspected-cyberattack-officials-say"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Nextgov (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8747fe1b-7d3a-5e33-a8b5-2256801f4b6a",
+    "value": "https://www.nextgov.com/cybersecurity/2026/10/officials-suspect-iran-series-cyberattacks-military-base-freezers/416934/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Guardian (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "07cee8e7-f594-524d-a799-f85d8cc453ad",
+    "value": "https://www.theguardian.com/world/2026/nov/02/supermarket-freezers-across-europe-hit-by-second-suspected-cyber-attack"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a39147a7-49c2-5f63-8121-3b32f3ae6d97",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-disrupt-refrigeration-systems-at-european-supermarkets/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Euronews (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0d40847f-7cbc-5560-a0c5-df3a8beef2a5",
+    "value": "https://www.euronews.com/2026/11/02/cyberattack-hits-belgian-supermarket-fridges-and-freezers"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Tagesschau (ARD) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6d505cda-a107-5e0b-a10c-af9d172682c1",
+    "value": "https://www.tagesschau.de/wirtschaft/technologie/cyberangriff-supermaerkte-100.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CyberInsider (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ed5a8018-69fb-5dec-8e4b-c17b4f2206d9",
+    "value": "https://cyberinsider.com/supermarket-refrigeration-cyberattacks-belgium-sweden/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "20 Minuten (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "206f7ab3-8b82-54ac-b25a-50a1a8e1b0a5",
+    "value": "https://www.20min.ch/story/seit-mitte-oktober-mysterioese-hacking-welle-trifft-europaeische-supermaerkte-103660687"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "984fbf01-40bf-5371-853d-5bc1f940d422",
+    "value": "https://www.heise.de/news/Cyberangriffe-auf-Kuehlschraenke-Erste-deutsche-Faelle-in-Bayern-und-NRW-11508922.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "WDR (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "50282038-4e3d-5a1d-9b88-88c144d802eb",
+    "value": "https://www1.wdr.de/nrw/cyberangriffe-supermarkt-kuehltruhen-nrw-100.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SentinelLABS (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d50df60d-2e02-53ad-9b11-6988c3b42aa6",
+    "value": "https://www.sentinelone.com/labs/defrost-and-disrupt-an-assessment-of-europe-s-refrigeration-attacks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Le Canard enchaîné (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "af7a4013-2f38-50ec-bf85-1182959a101b",
+    "value": "https://www.lecanardenchaine.fr/police-justice/55332-les-hackers-ont-du-sang-sur-les-mains"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Établissement français du sang (press release, in French) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b2549e72-ea17-5716-b314-eb933a4a5e8b",
+    "value": "https://presse.efs.sante.fr/actualites/l-efs-confirme-l-incident-de-cybersecurite-impactant-un-de-ces-prestataires-d-equipement-frigorifique-2c07c-08a0a.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Coolworld International (statement) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "510b27dc-8567-5509-b20f-e67bd76fa80a",
+    "value": "https://www.coolworld-rentals.com/news/cybersecurity-update"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA (joint statement) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "83a454d3-b896-5281-8ad3-0e8842371075",
+    "value": "https://www.enisa.europa.eu/news/joint-statement-on-cyber-incidents-in-refrigeration-systems-across-the-eu"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (blood-storage refrigeration) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6b383b9b-d11c-5883-ad38-af173a5b3179",
+    "value": "https://www.bleepingcomputer.com/news/security/cyberattack-disrupts-blood-storage-refrigeration-systems-in-france/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (blood-bank cooling) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "201a14b0-bbcf-54e0-b359-1aa330c8aed2",
+    "value": "https://www.heise.de/news/Nach-Gefriertruhen-Attacken-Jetzt-Blutbank-Kuehlung-im-Visier-11511444.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SRF (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e758a450-e9fa-53bb-ade9-fe893c56f985",
+    "value": "https://www.srf.ch/news/international/hintergruende-unklar-hackerangriff-auf-kuehlsysteme-blutbanken-in-frankreich-betroffen"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CSIRT Italia (bulletin BL02/261104/CSIRT-ITA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8684ddaa-7384-57cd-8e55-b33acf0a2ff3",
+    "value": "https://www.acn.gov.it/portale/w/sicurezza-dei-sistemi-a-supporto-della-catena-del-freddo-e-interfacce-di-management-di-sistemi-connessi-richiamo-urgente-alle-misure-di-verifica-e-mitigazione"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CSIRT Italia (bulletin BL01/261013/CSIRT-ITA, version of 2026-11-04) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fb74a1b6-6a1d-5ede-8c86-a38940a911e4",
+    "value": "https://www.acn.gov.it/portale/w/misure-urgenti-di-verifica-e-mitigazione-per-operatori-della-distribuzione-alimentare-e-della-filiera-del-freddo"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SRF (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9c237599-4815-5018-b4f2-3a48e2f15343",
+    "value": "https://www.srf.ch/news/schweiz/kuehlanlage-manipuliert-berner-metzgerei-opfer-von-hackerangriff-auch-volg-betroffen"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Keystone-SDA via swissinfo.ch (Köniz butcher) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2feb9f4f-5ae9-5b4f-88fd-7b7652a2556d",
+    "value": "https://www.swissinfo.ch/ger/metzgerei-in-k%c3%b6niz-muss-nach-cyberangriff-vor%c3%bcbergehend-schliessen/92334848"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Keystone-SDA via swissinfo.ch (BACS statement) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "44e90bf2-5f6b-5c3b-b0db-6429bfc3f93a",
+    "value": "https://www.swissinfo.ch/ger/hackerattacken-auf-gewerbe%3a-bund-begr%c3%bcsst-freiwillige-meldungen/92335202"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA, FBI, HHS, USDA and DOT (joint fact sheet) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "40f2b56f-d861-5fc2-9c88-01c0ded1c057",
+    "value": "https://www.cisa.gov/resources-tools/resources/us-government-partners-urge-hardening-industrial-refrigeration-and-cold-chain-monitoring-systems"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ransom-ISAC (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "47698e98-6f6b-5a13-8b71-3453a6d784d3",
+    "value": "https://ransom-isac.org/blog/the-copeland-incident/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Unit 42 (Palo Alto Networks) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d642a4a2-672e-5259-9f4f-33be55fc08f3",
+    "value": "https://unit42.paloaltonetworks.com/europes-refrigeration-systems-attacks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "French Ministry for Europe and Foreign Affairs (attribution statement) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d0c681c8-5da1-5cf2-944e-740f903a67db",
+    "value": "https://www.diplomatie.gouv.fr/fr/presse-et-ressources/decouvrir-et-informer/actualites/declaration-d-attribution-a-l-iran-de-cyberattaques-visant-la-france"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-FR (CERTFR-2026-CTI-009, report of the C4 crisis cell) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e15a2f2f-5fcc-5338-aecf-2627d182cda2",
+    "value": "https://www.cert.ssi.gouv.fr/uploads/CERTFR-2026-CTI-009.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sekoia (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3f2a43d1-8be5-5ec5-85cb-8ec604d1ca3a",
+    "value": "https://www.sekoia.com/blog/the-cold-chain-on-fire-unpatched-danfoss-controllers-exploited"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Reuters (via NBC News) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5e624581-246b-58b9-99ed-569ff4474d7f",
+    "value": "https://www.nbcnews.com/world/france/france-supermarket-cyberattacks-iran-revolutionary-guard-corps-accused-rcna608354"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BACS / NCSC.ch (public warning on cold-chain controllers) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3a4bba80-ba07-56a7-876b-6c55eb14f6ad",
+    "value": "https://www.bacs.admin.ch/de/warnung-kuehlanlagen-de"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Midnight Blue (page prints November 2026; day per BSI) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2e3ecfd1-adff-5faa-a3de-01f00b682944",
+    "value": "https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI (IT-Sicherheitshinweis BITS-H 2026-306525-10e2) (corroborating source) | BSI (BITS-H 2026-306525-11e2, version 1.1) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ce8879c0-7030-56ae-8838-9feb5e6ce85b",
+    "value": "https://www.bsi.bund.de/SharedDocs/Cybersicherheitswarnungen/DE/2026/2026-306525-1032.pdf?__blob=publicationFile&v=2"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CCB (Centre for Cybersecurity Belgium) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6d15988d-8780-510e-9b37-2cb2033510f1",
+    "value": "https://ccb.belgium.be/advisories/warning-six-new-danfoss-vulnerabilities-refrigeration-controllers-risk-immediate-action"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "268f927a-af88-51d4-a909-d48c30648ba6",
+    "value": "https://www.heise.de/news/Supermarkt-Angriffe-Danfoss-Kuehlsteuerungen-blieben-trotz-Updates-angreifbar-11524376.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Danfoss (security advisories page, as read) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4c4b1eea-7fbb-5a8f-bb8f-bdabfe5dcc26",
+    "value": "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Danfoss (AK-SM 800A software readme, as read) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0ae3fdc0-db7a-5e83-8e42-a6fe554fac3a",
+    "value": "https://www.danfoss.com/en/service-and-support/downloads/dcs/adap-kool-software/ak-sm-800a/license-agreement/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Danfoss (DSA-2026-12-01) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cafdaa5b-b1fe-527c-9e07-df08266ea880",
+    "value": "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Danfoss (DSA-2026-12-02) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2a5da615-221a-59f7-8d4d-8197522a60b9",
+    "value": "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-02/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "92d61444-b69b-5a01-8741-d6d83e800d67",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/25/cisa-adds-10-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalogue (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6f0bfe73-3ebc-5a19-8853-01637dfd7c6b",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Danfoss (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a1d53245-5abd-54ed-b936-ed43c0b52ef2",
+    "value": "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2023-08-01/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Synacktiv (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "615e0153-31ad-5ddc-80e3-db08d59a428e",
+    "value": "https://www.synacktiv.com/sites/default/files/2023-10/synacktiv-danfoss-sm800a-multiple-vulnerabilities.pdf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0015143b-fbe2-592d-80ca-87600ce124b4",
+    "value": "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BACS (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e7f15583-6af5-54a0-892c-7dffaf99426d",
+    "value": "https://www.bacs.admin.ch/de/26-kuehlsysteme-de"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BACS (report) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796964310",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7dd76d84-b1f8-5520-8b30-42b7024093f8",
+    "value": "https://www.bacs.admin.ch/dam/de/sd-web/SrZt7FWjQoGM/20261210_Bericht_Cyberangriffe_Kuehlanlagen_DE.pdf"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Default Accounts - T1078.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scanning IP Blocks - T1595.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scan Databases - T1596.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"CyberAv3ngers\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Shahid Kaveh\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Danfoss AK-SM and AK-SC refrigeration controller attack on French supermarkets (October 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Danfoss AK-SM and AK-SC, Copeland xweb and Dixell xweb refrigeration controllers compromised in France, at least six more European countries and Switzerland, with France blaming the IRGC unit Shahid Kaveh for the October campaign; Midnight Blue reports six unpatched pre-authentication flaws in AK-SM 800A firmware up to and including 5.4.0, now with a working exploit",
+  "protected": false,
+  "publish_timestamp": "1796964310",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1796964310",
+  "uuid": "20f4c9eb-cc5c-5d8b-8bdc-da7244d2e9f1"
+ }
+}

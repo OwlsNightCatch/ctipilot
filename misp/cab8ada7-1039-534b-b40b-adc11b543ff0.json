@@ -1,0 +1,158 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4d49d419-cf95-5bb8-8dd2-d0950184318f",
+    "value": "AI coding agents' plugin SHA-pinning is bypassable, mainly via plugins hosted on Bitbucket or self-hosted git, and only consumer Gemini CLI stays unfixed\n\nAIR Security disclosed Plugin4Shell (2026-09-17): a design flaw present in Claude Code, OpenAI Codex, GitHub Copilot and Gemini CLI, none of which verified after checkout that a plugin's working tree matches its marketplace-pinned commit hash, so a repository owner can swap malicious code into an installed, trusted plugin on its next update. The branch-name trick needs a git host that accepts hash-shaped branch names, such as Bitbucket or a self-hosted server (GitHub and GitLab reject them), and auto-update is on by default only for the agents' built-in GitHub-hosted marketplaces; Gemini CLI's variant is not clearly blocked on GitHub. OpenAI's own fix shipped in Codex 0.146.0, AIR says Claude Code 2.1.179 is fixed, heise online reports, citing GitHub support, that Copilot CLI 1.0.87 and the Copilot app 1.1.23 carry a fix, and Google is retiring consumer Gemini CLI instead of fixing it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5f6e70c5-33ed-5e05-b0ed-1c632e3998f9",
+    "value": "Monitor the coding agent's plugin-manager child processes (process-creation events for the git binary spawned by the agent), and after a plugin install or update compare the commit actually checked out in the plugin directory (`git rev-parse HEAD`) with the marketplace-pinned SHA. AIR names this check of the resolved HEAD, rather than of the requested ref, as the assertion that closes both variants ([AIR Security, 2026-09-17](https://www.air.security/blog-posts/plugin4shell))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "699dc791-9113-53d6-843c-5e598740b10d",
+    "value": "Routine background plugin auto-update produces the same git clone and checkout telemetry as the attack, so a single update event is not itself suspicious. The discriminator is a resolved HEAD that differs from the pinned SHA, not the presence of an update."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0baafb25-2704-533f-8036-f07a9afd25c8",
+    "value": "Update Codex, Claude Code and Copilot now, keeping in mind that the Claude Code fix rests on AIR's account and the Copilot fix on GitHub support's statement as reported by heise online. Consumer Gemini CLI will not be fixed ([AIR Security, 2026-09-17](https://www.air.security/blog-posts/plugin4shell)), and it is not established that installing its plugins only from GitHub avoids the flaw ([The Hacker News, 2026-09-18](https://thehackernews.com/2026/09/plugin4shell-lets-repository-owners.html)), so verify plugin commit hashes manually or move off it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8fc75db1-c325-5bd0-aebc-4835ea745e09",
+    "value": "https://ctipilot.ch/entries/2026-09-22/plugin4shell-ai-coding-agent-sha-pinning-bypass/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "AIR Security (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "32078baa-fad4-5039-b883-be4993f93cf9",
+    "value": "https://www.air.security/blog-posts/plugin4shell"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9a47f41d-cc4d-5dca-8b54-704c58e9547f",
+    "value": "https://thehackernews.com/2026/09/plugin4shell-lets-repository-owners.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Help Net Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0d00de0f-d6a4-5282-a6ae-ced932aa9416",
+    "value": "https://www.helpnetsecurity.com/2026/09/18/plugin4shell-ai-coding-agents-vulnerability/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (Manuel Masiero) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1791727721",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "db228be6-5681-52c6-9b4b-88bdc052c3a1",
+    "value": "https://www.heise.de/news/Kritische-Luecke-bei-Claude-Code-OpenAI-Codex-GitHub-Copilot-und-Gemini-CLI-11459862.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-09-22",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Plugin4Shell: a design flaw AIR rates zero-click breaks plugin SHA-pinning in Claude Code, OpenAI Codex, GitHub Copilot and Gemini CLI",
+  "protected": false,
+  "publish_timestamp": "1791727721",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1791727721",
+  "uuid": "cab8ada7-1039-534b-b40b-adc11b543ff0"
+ }
+}
