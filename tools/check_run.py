@@ -5351,6 +5351,14 @@ _SUSPECTED_RE = re.compile(
     r"may have|might have|could have|speculat\w*|alleged(?:ly)?|unclear whether|unproven)\b", re.I)
 
 
+def _sentence_bounds(text: str, at: int) -> tuple[int, int]:
+    """The start and end of the sentence holding offset `at` (a period and a
+    space, or a line break, ends one, so version numbers never split it)."""
+    start = max(text.rfind(". ", 0, at), text.rfind("\n", 0, at)) + 1
+    ends = [x for x in (text.find(". ", at), text.find("\n", at)) if x >= 0]
+    return start, (min(ends) if ends else len(text))
+
+
 def _only_suspected(cve: str, text: str) -> bool:
     """True when every mention of `cve` has an explicit doubt marker within
     150 characters in the same sentence (data/cves.json `mentions` still
@@ -5359,13 +5367,27 @@ def _only_suspected(cve: str, text: str) -> bool:
     if not spans:
         return False
     for at in spans:
-        start = max(text.rfind(". ", 0, at), text.rfind("\n", 0, at)) + 1
-        ends = [x for x in (text.find(". ", at), text.find("\n", at)) if x >= 0]
-        end = min(ends) if ends else len(text)
-        sentence = text[max(start, at - 150): min(end, at + 150)]
-        if not _SUSPECTED_RE.search(sentence):
+        start, end = _sentence_bounds(text, at)
+        if not _SUSPECTED_RE.search(text[max(start, at - 150): min(end, at + 150)]):
             return False
     return True
+
+
+# v4.136: the verbs of a sentence that lists what an advisory fixes or rates.
+_FIX_SENTENCE_RE = re.compile(
+    r"\b(?:fix(?:es|ed)?|patch(?:es|ed)?|address(?:es|ed)?|resolve[sd]?|remediat\w+|correct(?:s|ed)?|"
+    r"rate[sd]?|score[sd]?|assign(?:s|ed)?|disclose[sd]?|publishe[sd])\b", re.I)
+
+
+def _named_as_fixed(cve: str, text: str) -> bool:
+    """True when a sentence naming `cve` says something fixes, rates or
+    discloses it, the batch `advisory-cves` asks cves[] to carry. A CVE named
+    only as precedent or as an alternative explanation is context."""
+    for m in re.finditer(re.escape(cve), text, re.I):
+        start, end = _sentence_bounds(text, m.start())
+        if _FIX_SENTENCE_RE.search(text[start:end]):
+            return True
+    return False
 
 
 def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> None:
@@ -5403,7 +5425,10 @@ def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> N
     # flaw, a sibling advisory), so one name is no defect. A batch is: the
     # 2026-12-13 audit's nginx update listed six newly fixed flaws by CVE in
     # its section and none in cves[], so data/cves.json and the CVE pages
-    # never carried them. Three or more in one text this fire wrote.
+    # never carried them. Three or more in one text this fire wrote, each named
+    # in a sentence that says something fixes, rates or discloses it (v4.136:
+    # the audit's Ivanti entry named two earlier flaws as an alternative cause
+    # and a 2024 flaw as precedent, none of them this advisory's).
     batch = []
     for e in run_entries:
         if e.get("kind") != "vulnerability":
@@ -5416,7 +5441,8 @@ def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> N
             (f"section {sec.get('at')}", sec.get("body") or "") for sec in sections
             if is_new or str(sec.get("at")) in own_at]
         for where, text in texts:
-            missing = sorted({c.upper() for c in _BODY_CVE_RE.findall(text)} - have)
+            missing = sorted(c for c in {c.upper() for c in _BODY_CVE_RE.findall(text)} - have
+                             if _named_as_fixed(c, text))
             if len(missing) >= 3:
                 batch.append(f"{e['id']}: its {where} names {len(missing)} CVEs cves[] does not carry "
                              f"({', '.join(missing[:6])}{' ...' if len(missing) > 6 else ''}): list each the "

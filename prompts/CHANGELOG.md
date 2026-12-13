@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.137 — 2026-12-13 (the advisory-cves batch counts only CVEs named as fixed or rated)
+
+### Why
+
+Replaying the current gate over the 2026-12-13 audit, `advisory-cves` (v4.123) flags the audit's new Ivanti ITSM entry for three CVEs its analysis names outside `cves[]`. None is a flaw the advisory fixes: two are September ITSM flaws Previdian cannot yet rule out as the cause of an exploitation attempt, and one is a 2024 vTM bypass named as precedent for its KEV listing. Adding them to `cves[]` with fixed versions would misstate the advisory, and taking them out would drop the context an analyst needs. The nginx case the check was built on names its six CVEs in one sentence that says the releases fix them.
+
+### What changed
+
+- `tools/check_run.py` `check_campaign_cves`, the batch half: a CVE counts toward the three only when a sentence naming it says something fixes, patches, addresses, rates, scores, assigns or discloses it (`_named_as_fixed`). The sentence helper is shared with the v4.136 doubt-marker test. Test: `test_a_vulnerability_text_naming_a_cve_batch_lists_it` (extended). On the audit the Ivanti WARN goes and the nginx WARN stays.
+- `prompts/cti-run.md` Phase 3 step 6 states the narrower count.
+- `prompts/quality-audit.md`: the banner only (lockstep).
+
+### What stays
+
+The threshold of three, the run scope and the remedy text are unchanged, and so is `campaign-cves` for threat and incident entries.
+
+---
+
 ## 4.136 — 2026-12-13 (a suspected CVE link stays out of a campaign's cves[])
 
 ### Why

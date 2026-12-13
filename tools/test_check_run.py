@@ -1270,7 +1270,11 @@ def test_a_vulnerability_text_naming_a_cve_batch_lists_it():
           {"id": "m", "kind": "vulnerability", "run_id": "2026-11-19T0355Z-intel", "body": body, "updates": [rec],
            "cves": []},
           {"id": "o", "kind": "vulnerability", "run_id": "2026-11-19T0355Z-intel", "body": body,
-           "updates": [dict(rec, run_id="2026-12-02T0355Z-intel")], "cves": []}]
+           "updates": [dict(rec, run_id="2026-12-02T0355Z-intel")], "cves": []},
+          # v4.136: three names as context (an alternative cause, a precedent) are no batch
+          {"id": "p", "kind": "vulnerability", "run_id": run_id, "updates": [], "cves": [],
+           "body": "Previdian cannot attribute the attempt to it rather than CVE-2026-12744 and "
+                   "CVE-2026-12745. The 2024 bypass CVE-2024-7593 has been in KEV since 24 September 2024.\n"}]
     cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
     try:
         cr.check_campaign_cves(es, run_id)
