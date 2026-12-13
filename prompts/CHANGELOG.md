@@ -15,6 +15,7 @@ v4.122 bounded the audit's verifier loop at ten spawns and capped each pass's sh
 - `tools/claim_ledger.py`: `--claim-budget N` replaces `--spawn-budget`. It sums the `in_scope` of every iteration a pass was spawned for (a `verify.iter<m>*.started_at` marker or a verdict file) and refuses a new pass, exit 3 and no scope written, once that sum reaches N. The pass that crosses N runs whole and the tool says the loop ends after it. The shard count stays automatic (about 40 claims a shard, at most eight). `verifier_spawns_logged` and `budget_shards` are removed. Replayed on disk, the 12-13 audit read 1,007 claims and the 12-06 audit 540.
 - `prompts/quality-audit.md` § Session budget: item 2 bounds the research spawns at ten (six truth passes, G1 to G3, one follow-up) and leaves the verifier shards to item 3. Item 3 runs every pass with `--claim-budget 1200` and the automatic shard count, and gives the measurements above. Phase 3b item 8 names the claim budget.
 - `prompts/cti-run.md`: the banner only (lockstep).
+- `prompts/cleanup-coordinator.md`: a wave's closing loop runs the same way (`--claim-budget 1200`, automatic shards), and its 20-spawn bound covers the workers and research spawns.
 - `tools/run_record.py`, `tools/check_run.py`, `docs/pipeline.md`, `docs/architecture.md`: the budget is named a verifier claim budget.
 
 ### What stays

@@ -41,7 +41,7 @@ Throughout: `python3 tools/check_run.py --all` ends `0 warn · 0 fail` after eve
   - Shared files merge structurally: `tools/merge_state.py resolve` merges `state/cves_seen.json`, `entities/registry.yaml`, `sources/sources.json`, `state/legacy_review.json` and `work/cleanup/plan.json`, and re-renders `docs/cleanup/STATUS.md`. The auto-merge workflow runs it on every conflict, and a wave runs it when its own sync conflicts.
   - All sessions draw on one account-wide session limit, which the intel fires (daily, about 02:56Z) and the Sunday audit share. In October 2026 three audits at once exhausted it, so parallel waves are the operator's accepted trade-off: every wave keeps its own spawn cap, a wave that hits a rate limit is cut under § C8 instead of retrying in a loop, and no wave starts between Saturday 18:00Z and the Sunday audit's record landing on `main`.
   - A wave's `partial` claim never blocks the scheduled audit (v4.22). A wave that sees the scheduled audit's open claim spawns nothing until that record lands, then merges `origin/main` and continues (`prompts/quality-audit.md` Phase 0 step 2). Claims of different waves never stand each other down.
-- **One wave per session, at most 20 sub-agent spawns per wave**, retries and continuations included (the v4.21 bound). Log every spawn in `work/<run-id>/budget.tsv` with the `subagent_tokens` its completion notification reports.
+- **One wave per session, at most 20 worker and research spawns per wave**, retries and continuations included (the v4.21 bound). The Phase 5.7 verifier shards are bounded by the claims they read instead (§ C5 step 2, v4.129). Log every spawn in `work/<run-id>/budget.tsv` with the `subagent_tokens` its completion notification reports.
   - A spent budget is a forced cut: no further spawns, `verification.budget_cut` set, and the remaining rows go back to the tracker.
   - The run record and the report always ship.
 - **Merge continuously.**
@@ -128,9 +128,9 @@ The worker's duties:
    - runs `python3 tools/sync_products.py` and `python3 tools/legacy_review.py --done "$RUN_ID" <ids>` for legacy rows;
    - runs `python3 tools/check_run.py "$RUN_ID" --pre-verify` and fixes every FAIL and every warning the wave caused.
 2. Phase 5.7 as `prompts/quality-audit.md` scopes it for audits:
-   - `python3 tools/claim_ledger.py "$RUN_ID" --iteration N` (it reads `base.sha`, so updated entries contribute only their changed claims, and folded survivors are read whole);
-   - slices of about 300 claims, at most three for iteration 1 and for a confirmation pass, one for a post-fix pass;
-   - double-CLEAN gate, cap 8, fail-open, and `budget_cut` when the spawns run out.
+   - `python3 tools/claim_ledger.py "$RUN_ID" --iteration <N> --role <first|post-fix|confirmation|fix-check> --claim-budget 1200` (it reads `base.sha`, so updated entries contribute only their changed claims, and folded survivors are read whole);
+   - the tool's automatic shard count, every shard spawned in one message (v4.129: a verifier's cost follows its claims, so larger shards save nothing and miss more);
+   - double-CLEAN gate, cap 8, fail-open, and `budget_cut` when the claim budget is spent.
 3. Write `docs/audits/<RUN_DATE>-cleanup-wave-<NN>.md` covering scope, clean/total, findings applied and declined, folds, tool and doc changes, what the budget did not reach, and the tracker delta.
 4. Write the run record `runs/<RUN_DATE>/<RUN_ID>.md`:
    - `kind: audit` and the current `prompt_version`;
