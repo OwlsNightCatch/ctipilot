@@ -286,6 +286,24 @@ def test_kev_tag_cites_the_catalogue_feed():
         s.close()
 
 
+def test_kev_tag_names_text_the_listing_makes_stale():
+    # 2026-12-11: two sourcing_notes still said the vendor was the only source
+    stale = KEV.replace("tags: [vulnerability]\n", "tags: [vulnerability]\nsourcing_note: >\n"
+                        "  Fortinet is the only source for the exploitation. CISA's catalogue does not list it.\n", 1)
+    s = Store(stale)
+    try:
+        out = er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1"])
+        assert "the listing may contradict" in out and "only source" in out and "does not list it" in out, out
+        assert "--add-fields" in out, out
+    finally:
+        s.close()
+    s = Store(KEV)
+    try:
+        assert "may contradict" not in er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1"])
+    finally:
+        s.close()
+
+
 def test_kev_tag_joins_this_fires_record_and_refuses_legacy():
     s = Store(KEV)
     try:

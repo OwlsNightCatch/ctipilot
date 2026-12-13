@@ -352,6 +352,32 @@ def _cite_kev(lines: list[str], tagged: list[str], listing: dict) -> bool:
     return True
 
 
+# 2026-12-13: text a KEV listing makes stale. On 2026-12-11 two kev-tagged
+# entries kept a sourcing_note saying Fortinet was "the only source" for
+# the exploitation and that the catalogue did not list the flaw, and each
+# cost a verifier finding (F9). The tool now names such a sentence.
+_KEV_STALE_RE = re.compile(
+    r"not (?:yet )?(?:in|on|listed (?:in|on|by)) (?:CISA'?s? )?(?:KEV|Known Exploited)"
+    r"|(?:KEV|KEV catalogu?e|CISA'?s? catalogu?e|the catalogu?e) (?:does|did|had|has) not (?:yet )?"
+    r"(?:list|include|carry|listed|included|added)"
+    r"|\b(?:the )?(?:only|sole|single) (?:source|first-hand source|report)\b", re.IGNORECASE)
+
+
+def _kev_stale_text(entry: dict) -> list[str]:
+    """Sentences of the entry's current reader text a new KEV listing may contradict."""
+    main, _ = cm.split_update_sections(entry.get("body") or "")
+    out = []
+    for field in ("headline", "summary", "sourcing_note", "body"):
+        val = main if field == "body" else entry.get(field)
+        if not isinstance(val, str):
+            continue
+        flat = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", " ".join(val.split()))
+        for sent in re.split(r"(?<=[.!?])\s+", flat):
+            if _KEV_STALE_RE.search(sent):
+                out.append(f"{field}: \"{sent[:160]}\"")
+    return out
+
+
 def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | None = None,
             listing: dict | None = None) -> str:
     """Record a KEV listing on CVEs the entry already calls exploited (v4.88).
@@ -377,6 +403,11 @@ def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | N
     fields = ["cves", "evidence", "sources"] if cited else ["cves"]
     note = "" if cited or any(KEV_FEED in x for x in lines) else \
         " (no catalogue row to cite: cite a page that names the listing)"
+    stale = _kev_stale_text(entry)
+    if stale:
+        note += ("\n  the listing may contradict: " + "; ".join(stale) +
+                 "\n  rewrite what it makes untrue, then `entry_record.py amend " + entry["id"] +
+                 " --run-id " + run_id + " --add-fields <field>` (body changes need a section)")
     path.write_text(f"---\n" + "\n".join(lines) + f"\n---\n{body}", encoding="utf-8")
     try:
         if str(entry.get("run_id")) == run_id:
