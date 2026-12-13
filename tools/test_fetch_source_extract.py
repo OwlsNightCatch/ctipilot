@@ -1104,6 +1104,30 @@ def test_broadcom_listing_rows_lines_and_feed():
     assert "sign-in" in lines[0]
 
 
+def test_ico_listing_rows_lines_and_feed():
+    from datetime import datetime, timezone
+    # 2026-12-13: the ICO's listing renders client-side from its search API
+    doc = {"results": [
+        {"filterItemMetaData": "10 December 2026, Announcement", "title": "ico.org.uk  unavailable this weekend",
+         "createdDateTime": "2026-12-09T15:47:54.657Z", "url": "/about-the-ico/media-centre/news-and-blogs/2026/12/a/",
+         "description": ""},
+        {"filterItemMetaData": "", "title": "Fine issued", "createdDateTime": "2026-11-20T09:00:00Z",
+         "url": "https://ico.org.uk/b/", "description": "We fined a company."},
+        "not a row"], "pagination": {}}
+    rows = fs.ico_rows(doc)
+    assert rows[0] == {"date": "2026-12-10", "kind": "Announcement", "title": "ico.org.uk unavailable this weekend",
+                       "description": "",
+                       "url": "https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/2026/12/a/"}, rows
+    # no display date: the item's creation day
+    assert rows[1]["date"] == "2026-11-20" and rows[1]["kind"] == "", rows
+    feed = fs.ico_feed(rows)
+    assert feed["items"][0] == {"title": "ico.org.uk unavailable this weekend (Announcement)",
+                                "link": rows[0]["url"], "published": "2026-12-10"}, feed
+    assert feed["items"][1]["title"] == "Fine issued", feed
+    lines = fs.ico_lines(rows, days=7, now=datetime(2026, 12, 13, 22, 0, tzinfo=timezone.utc))
+    assert len(lines) == 2 and lines[1].startswith("2026-12-10 | Announcement | "), lines
+
+
 def test_a_reader_landing_on_a_sign_in_page_is_a_wall_not_content():
     # 2026-12-03: Broadcom's Symantec advisories render Broadcom's sign-in screen
     url = "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39897"

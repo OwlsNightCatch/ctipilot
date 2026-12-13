@@ -183,6 +183,9 @@ FEED_LISTINGS = {
     "ghsa": lambda n: ["ghsa", "100", "--feed"],
     # v4.102: Red Hat's critical CVEs, the span widened to the lookback
     "redhat-cve": lambda n: ["redhat-cve", "--days", "3", "--feed"],
+    # the ICO's news through its listing's search API (25 items a page, about
+    # five weeks)
+    "ico": lambda n: ["ico", "1", "--feed"],
     # ransomware.live's claims only through a health_cmd that names the
     # deployment's --country and --feed: the global list is about a hundred
     # claims a day
