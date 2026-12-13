@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.133 — 2026-12-13 (fire cost is compared per entry)
+
+### Why
+
+The cost line `retro.py digest` prints for each fire gave its total alone, and a total follows the window. The 2026-12-13 03:56Z fire cost $23 against $68.73, $73.57 and $62.83 on 12-10 to 12-12, which read as a cost cut. It wrote one entry and updated four, against 14 to 20 entries touched on each of the earlier days, so it cost $4.61 an entry against $3.44, $4.33 and $4.49. The cheaper total came from a quieter window, not a cheaper fire, and the audit's telemetry step compares fires from exactly that line.
+
+### What changed
+
+- `tools/retro.py` `cost_lines`: each line adds the fire's new and updated entries (its `entries_published` and `entries_updated` facts) and its cost an entry, or says it wrote and updated none. Test in `tools/test_retro.py`.
+- `prompts/quality-audit.md` Phase 3 item 1 (Telemetry): fires are compared by their cost an entry, with the 12-13 numbers as the example.
+- `prompts/cti-run.md`: the banner only (lockstep).
+
+### What stays
+
+The totals, the per-agent costs, the verifier load and every other part of the line are unchanged, and so is how `session_usage.py` measures a fire. The verifier loop's own bounds and the claim budget are unchanged.
+
+---
+
 ## 4.132 — 2026-12-13 (a spent audit claim budget still re-reads the last fixes)
 
 ### Why

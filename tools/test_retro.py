@@ -219,6 +219,7 @@ def test_digest_cost_line_carries_the_verifier_load():
         assert rc == 0, out
         assert ("verifier 2 iteration(s) after a first pass of 1 truth + 1 editorial finding(s)"
                 " (1 advisory)") in out, out
+        assert "2 new + 3 updated entries, $2.50 an entry" in out, out
         assert rt.verifier_load("no-such-run", root) is None
 
 

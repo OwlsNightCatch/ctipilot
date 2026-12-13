@@ -534,6 +534,20 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
                 f"main {main.get('calls', '?')} calls peaking at {(main.get('peak') or 0) // 1000}K")
         if top:
             line += f", costliest sub-agent {top.get('name')} ${top.get('cost_usd_est')}"
+        # v4.132: a fire's total follows its window, so the line carries the cost
+        # per entry it wrote or updated. The 2026-12-13 03:56Z fire cost $23
+        # against $63 to $74 the three days before, yet $4.61 an entry against
+        # $3.44 to $4.49: five entries touched against 14 to 20.
+        facts = fm.get("facts") or {}
+        try:
+            n_new, n_upd = int(facts.get("entries_published") or 0), int(facts.get("entries_updated") or 0)
+        except (TypeError, ValueError):
+            n_new = n_upd = 0
+        if isinstance(cost, (int, float)) and n_new + n_upd:
+            line += (f", {n_new} new + {n_upd} updated entries, "
+                     f"${cost / (n_new + n_upd):.2f} an entry")
+        elif isinstance(cost, (int, float)):
+            line += ", no entry written or updated"
         vl = verifier_load(path.stem, root)
         if vl:
             line += (f", verifier {vl['iterations']} iteration(s) after a first pass of "
