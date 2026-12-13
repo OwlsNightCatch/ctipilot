@@ -342,6 +342,39 @@ def test_a_search_with_run_marks_covered_stories():
             sys.modules["coverage_lookup"] = saved
 
 
+def test_a_busy_edition_never_takes_the_whole_list():
+    # v4.135: 25 recent Italian-edition items from Italy and 5 older Swiss items
+    # in the German edition, one Swiss item in the Italian edition
+    def item(i, lang, host, day):
+        return {"title": f"t{lang}{i}", "publisher": host, "publisher_site": f"https://www.{host}",
+                "published": f"{day:02d} Dec 2026 10:{i:02d}:00 GMT", "lang": lang}
+    items = [item(i, "it", "ansa.it", 13) for i in range(25)]
+    items += [item(i, "de", "nau.ch", 10) for i in range(5)]
+    items.append(item(0, "it", "tio.ch", 9))
+    out = fs._news_cut(items, 20, "CH")
+    assert len(out) == 20, len(out)
+    assert sum(it["lang"] == "de" for it in out) == 5, out           # the quiet edition keeps all it has
+    assert any(it["publisher_site"].endswith("tio.ch") for it in out)  # home press first in its share
+    dates = [fs._parse_feed_date(it["published"]) for it in out]
+    assert dates == sorted(dates, reverse=True), "printed newest first"
+    few = items[:3]
+    assert fs._news_cut(few, 20, "CH") == fs._newest_first(few, 20)
+    assert fs._news_cut([item(0, "en", "bbc.co.uk", 9), item(1, "en", "x.com", 13)], 1, "GB")[0][
+        "publisher"] == "bbc.co.uk"
+
+
+def test_an_unquoted_phrase_in_an_or_list_is_explained():
+    note = fs.or_phrase_note("Cyberangriff OR Datenleck OR attacco informatico")
+    assert "'informatico' after the last OR" in note and '("attacco informatico")' in note, note
+    assert "inside the OR list" in fs.or_phrase_note("cyberattaque OR fuite de données OR piratage")
+    assert "before the first OR" in fs.or_phrase_note("Kanton Cyberangriff OR Hackerangriff")
+    assert fs.or_phrase_note('"attacco informatico" OR ransomware') == ""
+    assert fs.or_phrase_note("Cyberangriff Gemeinde") == ""
+    text = fs.render_news({"query": "a OR b c", "country": "CH", "days": 3, "count": 0, "items": [],
+                           "query_note": fs.or_phrase_note("a OR b c")}, "de")
+    assert "'c' after the last OR" in text, text
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

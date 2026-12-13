@@ -4112,6 +4112,77 @@ def feed_recent(feed_url: str, count: int = 20, jina: bool = True) -> dict[str, 
 # the agent finds the article on the publisher (WebSearch of the title with
 # `site:`), then reads and cites THAT URL. Never cite a news.google.com link.
 
+# The hosts a country's own press publishes under, where the ISO code is not
+# the TLD (v4.135).
+_NEWS_HOME_TLDS = {"CH": (".ch", ".li"), "GB": (".uk",), "UK": (".uk",)}
+
+
+def _news_cut(items: list[dict[str, str]], count: int, country: str) -> list[dict[str, str]]:
+    """The `count` items news-search prints, newest first (v4.135). With more
+    items than that, each language gets an equal share and the country's own
+    publishers fill it before foreign ones, then what is left goes to the
+    newest of the rest. A plain newest cut let one busy edition take the whole
+    list: on 2026-12-13 a three-language query for CH printed 20 items, all
+    from the Italian edition and none from a Swiss publisher."""
+    if len(items) <= count:
+        return _newest_first(items, count)
+    suffixes = _NEWS_HOME_TLDS.get(country.upper(), (f".{country.lower()}",))
+
+    def home(it: dict[str, str]) -> bool:
+        host = (urllib.parse.urlparse(it.get("publisher_site") or "").hostname or "").lower()
+        return host.endswith(suffixes)
+
+    def ranked(group: list[dict[str, str]]) -> list[dict[str, str]]:
+        out = _newest_first(group, len(group))
+        out.sort(key=lambda it: not home(it))  # stable: home press first, newest within
+        return out
+
+    langs: list[str] = []
+    for it in items:
+        if it.get("lang") not in langs:
+            langs.append(it.get("lang"))
+    share = count // len(langs)
+    picked: list[dict[str, str]] = []
+    for lang in langs:
+        picked += ranked([it for it in items if it.get("lang") == lang])[:share]
+    chosen = {id(it) for it in picked}
+    picked += ranked([it for it in items if id(it) not in chosen])[:count - len(picked)]
+    return _newest_first(picked, count)
+
+
+def or_phrase_note(query: str) -> str:
+    """How Google News reads an OR list holding an unquoted phrase (v4.135).
+    `A OR B OR attacco informatico` is `(A OR B OR attacco) informatico`: every
+    article must carry "informatico". On 2026-12-13 that query returned 1
+    German article where the same list without the phrase returned 99. The
+    reading is right for an intended narrowing word (`Cyberangriff OR
+    Hackerangriff Gemeinde`), so the query is never rewritten, only explained."""
+    tokens = re.findall(r'"[^"]*"|\S+', query or "")
+    if "OR" not in tokens:
+        return ""
+    alts: list[list[str]] = [[]]
+    for tok in tokens:
+        if tok == "OR":
+            alts.append([])
+        else:
+            alts[-1].append(tok)
+    loose = [alt for alt in alts if len(alt) > 1]
+    if not loose:
+        return ""
+    parts = []
+    for alt in loose:
+        pos = alts.index(alt)
+        if pos == len(alts) - 1:  # trailing words narrow the whole list
+            parts.append(f"{' '.join(alt[1:])!r} after the last OR is a word every article must carry")
+        elif pos == 0:  # leading words narrow it too
+            parts.append(f"{' '.join(alt[:-1])!r} before the first OR is a word every article must carry")
+        else:
+            parts.append(f"{' '.join(alt)!r} inside the OR list splits it in two")
+    return ("Google reads this query by its words, not its phrases: " + "; ".join(parts)
+            + f". Quote a phrase you mean whole (\"{' '.join(loose[0])}\"), keep a narrowing word only "
+            "if every article must carry it.")
+
+
 def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
                 count: int = 20, country: str = "CH", resolve: bool = False,
                 run_id: str | None = None, show_seen: bool = False,
@@ -4165,7 +4236,7 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
                 else:
                     kept.append(it)
             results = kept
-    results = _newest_first(results, max(1, int(count)))
+    results = _news_cut(results, max(1, int(count)), country)
     if resolve:
         resolve_items(results)
     if run_id:
@@ -4176,6 +4247,9 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
         "note": "pointer links are Google redirects: find the article on publisher_site "
                 "and cite that URL, never the pointer",
     }
+    note = or_phrase_note(query)
+    if note:
+        out["query_note"] = note
     if hidden:
         out["hidden_seen"] = sum(hidden.values())
         out["hidden_seen_in"] = sorted(hidden)
@@ -4692,6 +4766,8 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
     lines = [head, "A line ending in → URL is the article on its publisher's site, matched in the "
                    "publisher's feed or news sitemap: read and cite that URL. Find the others on their site "
                    "(news-resolve, WebSearch \"<title>\" site:<host>, or the site's own search or feed)."]
+    if out.get("query_note"):
+        lines.append(out["query_note"])
     if not out.get("items") and not out.get("hidden_seen") and not out.get("errors"):
         lines.append(f'Google News returned no article for this query in the last {out.get("days")} d and '
                      "none was left out as already listed: an empty result, not a filtered one.")
@@ -6707,7 +6783,8 @@ def main(argv: list[str]) -> int:
                             "cite the publisher's article, never the pointer")
     p_news.add_argument("query", help='every word must match: one term sweeps ("Cyberangriff"), two narrow '
                                       '("Cyberangriff Gemeinde"), OR joins alternatives ("cyberattaque OR '
-                                      'piratage", one list of --count items)')
+                                      'piratage", one list of --count items), and a phrase inside an OR list '
+                                      'is quoted (\'"attacco informatico" OR ransomware\')')
     p_news.add_argument("--langs", default="de,fr,it")
     p_news.add_argument("--days", type=int, default=7)
     p_news.add_argument("--count", type=int, default=20)

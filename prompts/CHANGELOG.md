@@ -4,6 +4,27 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.135 — 2026-12-13 (news-search keeps every language and the home press in its list, and explains an OR list a phrase breaks)
+
+### Why
+
+A recall check of the last four days ran one `news-search` over the home country's three languages with the default 20 lines. Two defects showed:
+
+- **One edition took the whole list.** The tool merged the editions and kept the 20 newest. The Italian edition, mostly press from Italy, filled all 20 lines and no Swiss publisher appeared. With the per-language share and home press first, the same call lists the Swiss coverage of the window (the Bernese administration, the Rhaetian Railway, La Mobiliare, Nestlé, Läderach), each of which the fires had covered or recorded as a drop. A research agent's own search for a named lead in three languages met the same cut.
+- **An unquoted phrase broke the OR list.** `… OR cyberattaque OR attacco informatico` is read by Google as the list ending in "attacco", plus the word "informatico" every article must carry. The German edition returned 1 article for it and 99 for the list without the phrase, and nothing said why. The planner's own press queries quote their phrases. Agents write their own.
+
+### What changed
+
+- `tools/fetch_source.py` `news_search`: with more items than `--count`, `_news_cut` gives each language an equal share, fills it with the country's own publishers first (the country's TLD, `.ch` and `.li` for CH, `.uk` for GB), gives what is left to the newest of the rest and prints the list newest first. A list within `--count` is unchanged, so the planner's press sweep and threat watch (one language, 100 lines) read as before. `or_phrase_note` explains an OR list with an unquoted phrase in the output's head (and `query_note` in `--json`), without rewriting the query, because a narrowing word after the list is a legitimate query. The `query` help says to quote a phrase in an OR list. Tests in `tools/test_fetch_source_news.py`.
+- `.claude/agents/cti-research.md`: the `news-search` line states the shared count, the home-press order and the quoting rule.
+- `prompts/cti-run.md` and `prompts/quality-audit.md`: the banners only (lockstep).
+
+### What stays
+
+The editions searched, the 48-hour memory, the covered marks, `--resolve` and the planner's sweeps are unchanged. A query is sent exactly as written.
+
+---
+
 ## 4.134 — 2026-12-13 (the post-fix sample leaves out claims two passes already read ok)
 
 ### Why
