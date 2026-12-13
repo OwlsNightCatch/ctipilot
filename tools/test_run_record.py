@@ -502,6 +502,12 @@ def test_the_kev_facts_line_names_unreflected_ransomware_flags():
     line = rr.facts_line(dict(base, kev_window=kev))
     assert ("KEV window 7 addition(s), 1 not covered (1 unmentioned), "
             "1 ransomware flag(s) no covered entry mentions") in line, line
+    line = rr.facts_line(dict(base, kev_window=dict(kev, to="2026-12-10T03:55Z")))
+    assert line.count("mentions, window ending 2026-12-10T03:55Z") == 1, line
+    with Sandbox() as sb:
+        (sb.work / "kev-window.txt").write_text(
+            "CISA KEV additions since 2026-12-07: 0 (0 not covered by the store)\n", encoding="utf-8")
+        assert rr._kev_window_ended(RUN).get("to", "").endswith("Z"), rr._kev_window_ended(RUN)
 
 
 def test_truth_counts_read_every_file_shape():

@@ -291,6 +291,20 @@ def kev_window(run_id: str) -> dict:
     return out
 
 
+def _kev_window_ended(run_id: str) -> dict:
+    """The KEV window facts with the window's end, the fire's start (2026-12-13).
+
+    Phase 0 counts the additions up to the fire's start (`--now "$STARTED"`).
+    On 2026-12-10 three verifier passes re-ran the diff hours later, found
+    more additions and called the facts line stale: CISA's later additions
+    belong to the next fire's window. The end on the line says so."""
+    out = kev_window(run_id)
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z", run_id)
+    if out and m:
+        out["to"] = f"{m.group(1)}T{m.group(2)}:{m.group(3)}Z"
+    return out
+
+
 def _yaml_items(path: Path) -> list:
     try:
         doc = load_yaml(path)
@@ -321,7 +335,7 @@ def facts(run_id: str) -> dict:
         "entities_added": registry_added(),
         "cves_seen": {"added": added, "last_seen_bumped": len(bumped)},
         "sources": sources_delta(),
-        "kev_window": kev_window(run_id),
+        "kev_window": _kev_window_ended(run_id),
         "backlog_open": backlog_open(),
     }
     probe = WORK / run_id / "probe.json"
@@ -405,7 +419,8 @@ def facts_line(f: dict) -> str:
         parts.append(f"KEV window {kev.get('additions', 0)} addition(s), {kev.get('not_covered', 0)} not covered"
                      + (f" ({', '.join(split)})" if split else "")
                      + (f", {kev['ransomware']} ransomware flag(s) no covered entry mentions"
-                        if kev.get("ransomware") else ""))
+                        if kev.get("ransomware") else "")
+                     + (f", window ending {kev['to']}" if kev.get("to") else ""))
     bl = f.get("backlog_open") or []
     def _short(text: str, n: int = 60) -> str:
         text = re.split(r"\s+\(|,", text)[0].strip()
