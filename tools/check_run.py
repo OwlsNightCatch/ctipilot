@@ -1118,7 +1118,7 @@ def check_verification_confirmation(run: dict[str, Any], pre_verify: bool = Fals
     waived = str(ver.get("confirmation_waived")
                  or run.get("verification_confirmation_waived") or "").strip()
     if not waived and ver.get("budget_cut") and str(run.get("kind") or "") == "audit":
-        # v4.87: an audit whose spawn budget ran out at an unconfirmed CLEAN
+        # v4.87: an audit whose verifier budget ran out at an unconfirmed CLEAN
         # records it as budget_cut (quality-audit.md § Budget, item 4)
         waived = f"budget cut: {str(ver.get('budget_cut')).strip()}"
     if (not ver.get("confirmation_waived")) and run.get("verification_confirmation_waived") \

@@ -1247,30 +1247,41 @@ AUTO_SHARD_MAX = 8
 AUTO_SHARD_MIN = 10      # no shard smaller than this: its fixed cost would exceed the saving
 
 
-def verifier_spawns_logged(work: Path) -> int:
-    """The verifier spawns an audit's budget.tsv logs (rows named verify.*)."""
-    path = work / "budget.tsv"
-    if not path.is_file():
-        return 0
-    rows = path.read_text(encoding="utf-8").splitlines()[1:]
-    return sum(1 for r in rows if len(r.split("\t")) > 2 and r.split("\t")[2].strip().startswith("verify."))
+def verifier_claims_logged(work: Path, before: int) -> int:
+    """The claims the verifier passes of iterations 1 to before-1 were spawned
+    over: each spawned iteration's `in_scope` header. An iteration counts once
+    a pass of it started (a `verify.iter<m>*.started_at` marker or a verdict
+    file), so a scope written and never spawned costs nothing."""
+    total = 0
+    for m in range(1, before):
+        if not (any(work.glob(f"verify.iter{m}.started_at")) or any(work.glob(f"verify.iter{m}.s*.started_at"))
+                or any(work.glob(f"verification.iter{m}*.claims.yaml"))):
+            continue
+        files = sorted(work.glob(f"scope.iter{m}.s*.yaml")) or [work / f"scope.iter{m}.yaml"]
+        if not files[0].is_file():
+            continue
+        hit = re.search(r"^# in_scope: (\d+)", files[0].read_text(encoding="utf-8")[:4000], re.M)
+        total += int(hit.group(1)) if hit else 0
+    return total
 
 
-def budget_shards(k: int, role: str, budget: int, used: int) -> tuple[int, str]:
-    """The shard count an audit's verifier spawn budget allows (v4.122, 2026-12-13
-    audit retro R3: four shards in iteration 1 and three in iteration 2 spent
-    seven of its ten spawns, and the loop ended as a budget cut before a
-    confirmation). A first pass takes at most three and leaves two spawns (a
-    post-fix and a confirmation pass), a post-fix or fix-check pass one, a
-    confirmation pass at most three, none past the budget. Returns the count
-    and a note when it lowered K (0: the budget is spent)."""
-    left = budget - used
-    if left < 1:
-        return 0, f"the spawn budget is spent ({used}/{budget} verifier spawns logged)"
-    cap = {"first": min(3, max(1, left - 2)), "post-fix": 1, "fix-check": 1}.get(role, min(3, left))
-    if k > cap:
-        return cap, f"lowered to {cap} by the spawn budget ({used}/{budget} used)"
-    return k, ""
+def budget_claims(n_scope: int, budget: int, used: int) -> tuple[bool, str]:
+    """An audit's closing-loop budget in claim checks (v4.129). It replaces
+    v4.122's spawn budget: a verifier's cost follows the claims it reads, about
+    0.045 USD a claim at audit scale whether a shard holds 64 or 207 (2026-12-13:
+    64 claims 2.7 to 3.9 USD, 128 claims 4.5 to 5.6, 207 claims 9.3), so capping
+    spawns saved nothing and only made shards larger. Its post-fix cap of one
+    spawn put 207 claims into one verifier (281 calls, compacted, 39 minutes),
+    and shards over 45 claims miss about 36% of the defects a later pass finds
+    against 14% for shards of 40 or fewer (v4.122). A pass starts while the
+    loop has read fewer claims than the budget; the bound is the budget plus
+    one pass. Returns (may start, note)."""
+    if used >= budget:
+        return False, f"the claim budget is spent ({used}/{budget} claim checks logged)"
+    note = f"claim budget {used}+{n_scope}/{budget}"
+    if used + n_scope >= budget:
+        note += ": this pass spends it, the loop ends after it unless it closes"
+    return True, note
 
 
 def auto_shards(scope: list[dict]) -> int:
@@ -1812,11 +1823,10 @@ def main(argv=None) -> int:
                          "(scope.iterN.sK.yaml). Default auto (v4.48): one shard per about "
                          f"{AUTO_SHARD_CLAIMS} claims, at most {AUTO_SHARD_MAX} and at most one per "
                          "entry. Pass an integer to fix the count (1: one verifier)")
-    ap.add_argument("--spawn-budget", type=int, default=0,
-                    help="the audit's verifier spawn cap (v4.122): lowers the shard count so the loop "
-                         "keeps spawns for what follows, counting the verify.* rows of "
-                         "work/<run-id>/budget.tsv (first pass at most three and two spawns left after "
-                         "it, post-fix and fix-check one, confirmation at most three)")
+    ap.add_argument("--claim-budget", type=int, default=0,
+                    help="the audit's closing-loop budget in claim checks (v4.129, replaces v4.122's "
+                         "spawn budget): sums the in_scope of every iteration already spawned and "
+                         "refuses a pass (exit 3, no scope) once that reaches N; shards stay automatic")
     ap.add_argument("--sample", type=float, default=0.25,
                     help="post-fix: seeded random share of the claims outside the "
                          "changed / remediated-entry / class-sweep set (default 0.25)")
@@ -1929,16 +1939,14 @@ def main(argv=None) -> int:
             auto = str(args.shards).strip().lower() == "auto"
             k = auto_shards(scope) if auto else max(1, int(args.shards))
             how = "auto" if auto else "--shards"
-            if args.spawn_budget:
-                used = verifier_spawns_logged(work)
-                k, cap = budget_shards(k, args.role, args.spawn_budget, used)
-                if k < 1:
-                    print(f"claim_ledger: {cap}: write no scope, end the loop on the fail-open path "
+            if args.claim_budget:
+                may, note = budget_claims(len(scope), args.claim_budget, verifier_claims_logged(work, n))
+                if not may:
+                    print(f"claim_ledger: {note}: write no scope, end the loop on the fail-open path "
                           f"(`run_record.py verification render {args.run_id} --budget-cut \"<reason>\"`)",
                           file=sys.stderr)
                     return 3
-                if cap:
-                    how += f", {cap}"
+                how += f", {note}"
             parts = None
             if k == 1:
                 (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"], info["reread"]),

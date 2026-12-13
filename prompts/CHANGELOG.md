@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.129 — 2026-12-13 (the audit's closing loop is budgeted in claims, and its shards are automatic)
+
+### Why
+
+v4.122 bounded the audit's verifier loop at ten spawns and capped each pass's shards to save them: a first pass at most three, a post-fix or fix-check pass one, a confirmation pass at most three. A verifier's cost follows the claims it reads, not the spawn. On 2026-12-13 a shard cost about $0.045 a claim whether it held 64 claims ($2.7 to $3.9), 128 ($4.5 to $5.6) or 207 ($9.3), and a spawn's fixed cost is about $0.35 (the intel fires' ten-claim passes). Capping spawns therefore saved nothing and made shards larger. The 12-13 audit's fourth pass, a post-fix pass under the old caps, put 207 claims into one verifier: 281 calls, a compaction and 39 minutes. Under v4.122 the 12-20 audit's post-fix pass would do the same with about 290 claims, since an audit's post-fix scope is nearly its whole ledger (289, 256 and 207 of about 300 claims on 12-13). v4.122 itself measured that shards over 45 claims miss about 36% of the defects a later pass finds, against 14% for shards of 40 or fewer, and those misses are what make a loop run long.
+
+### What changed
+
+- `tools/claim_ledger.py`: `--claim-budget N` replaces `--spawn-budget`. It sums the `in_scope` of every iteration a pass was spawned for (a `verify.iter<m>*.started_at` marker or a verdict file) and refuses a new pass, exit 3 and no scope written, once that sum reaches N. The pass that crosses N runs whole and the tool says the loop ends after it. The shard count stays automatic (about 40 claims a shard, at most eight). `verifier_spawns_logged` and `budget_shards` are removed. Replayed on disk, the 12-13 audit read 1,007 claims and the 12-06 audit 540.
+- `prompts/quality-audit.md` § Session budget: item 2 bounds the research spawns at ten (six truth passes, G1 to G3, one follow-up) and leaves the verifier shards to item 3. Item 3 runs every pass with `--claim-budget 1200` and the automatic shard count, and gives the measurements above. Phase 3b item 8 names the claim budget.
+- `prompts/cti-run.md`: the banner only (lockstep).
+- `tools/run_record.py`, `tools/check_run.py`, `docs/pipeline.md`, `docs/architecture.md`: the budget is named a verifier claim budget.
+
+### What stays
+
+The double-CLEAN gate, the cap of eight iterations, the fail-open path, `--budget-cut` and its WARN, the class sweep and the seeded sample are unchanged. Every spawn is still logged in `budget.tsv`. The budget still bounds the loop's total spend: 1,200 claims is about $54 at audit scale, plus at most the one pass that crosses it, against $43.61 for the 12-13 loop's 1,007 claims, which ended unconfirmed. Intel fires pass no budget, as before.
+
+---
+
 ## 4.128 — 2026-12-13 (the audit report's facts line stays current, and the audit's main-agent calls get their own budget item)
 
 ### Why

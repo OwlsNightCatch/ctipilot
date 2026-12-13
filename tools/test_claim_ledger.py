@@ -745,20 +745,24 @@ def test_defect_classes_read_flow_mapping_findings():
             cl._previous_defect_classes(work, 3)
 
 
-def test_an_audit_spawn_budget_caps_the_shard_count():
-    # v4.122 (2026-12-13 audit retro R3)
+def test_an_audit_claim_budget_bounds_the_loop_not_the_shards():
+    # v4.129: the budget counts claim checks, shards stay automatic
     import tempfile as _tf
-    assert cl.budget_shards(4, "first", 10, 0) == (3, "lowered to 3 by the spawn budget (0/10 used)")
-    assert cl.budget_shards(3, "post-fix", 10, 3) == (1, "lowered to 1 by the spawn budget (3/10 used)")
-    assert cl.budget_shards(3, "confirmation", 10, 8) == (2, "lowered to 2 by the spawn budget (8/10 used)")
-    assert cl.budget_shards(2, "confirmation", 10, 4) == (2, "")
-    assert cl.budget_shards(1, "fix-check", 10, 10)[0] == 0
-    assert cl.budget_shards(3, "first", 3, 0)[0] == 1, "a small budget still allows one first pass"
+    assert cl.budget_claims(300, 1200, 0) == (True, "claim budget 0+300/1200")
+    ok, note = cl.budget_claims(290, 1200, 1000)
+    assert ok and note.endswith("this pass spends it, the loop ends after it unless it closes"), note
+    assert cl.budget_claims(10, 1200, 1200)[0] is False
     with _tf.TemporaryDirectory() as d:
-        (Path(d) / "budget.tsv").write_text(
-            "spawned_at\tphase\tname\tsubagent_tokens\nT\tphase1\ttruth-TA\t1\n"
-            "T\tphase5.7\tverify.iter1.s1\t1\nT\tphase5.7\tverify.iter1.s2\t1\n", encoding="utf-8")
-        assert cl.verifier_spawns_logged(Path(d)) == 2
+        work = Path(d)
+        for name, n in (("scope.iter1.s1.yaml", 300), ("scope.iter1.s2.yaml", 300),
+                        ("scope.iter2.yaml", 207), ("scope.iter3.yaml", 99)):
+            (work / name).write_text(f"# run_id: r\n# in_scope: {n}\nclaims:\n", encoding="utf-8")
+        (work / "verify.iter1.s1.started_at").write_text("t", encoding="utf-8")
+        (work / "verification.iter2.claims.yaml").write_text("claims: []\n", encoding="utf-8")
+        # iteration 1 counts once (every shard carries the pass's in_scope),
+        # iteration 2 by its verdict file, iteration 3 was never spawned
+        assert cl.verifier_claims_logged(work, 4) == 507, cl.verifier_claims_logged(work, 4)
+        assert cl.verifier_claims_logged(work, 2) == 300
 
 
 def test_brief_is_written_from_disk_and_never_overwritten():

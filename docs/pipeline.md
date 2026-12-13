@@ -1038,8 +1038,8 @@ verification:
                                # publishes omit it. `check_run.py` FAILs an unconfirmed final
                                # CLEAN on v3.23+ records unless this (or the cap) explains it,
                                # or it is a `fix-check` after a NEEDS_FIXES (rule 5, v4.60).
-  budget_cut: null             # optional (v4.87, audits only): the reason an audit's spawn budget
-                               # ended the loop, written by `run_record.py verification render
+  budget_cut: null             # optional (v4.87, audits only): the reason an audit's verifier budget
+                               # (claims, v4.129) ended the loop, written by `run_record.py verification render
                                # --budget-cut`, and it explains an unconfirmed final CLEAN as a WARN
   iterations:                  # v3.23+: a CLEAN publish requires the final TWO iterations both
                                # CLEAN — so a CLEAN publish has ≥2 iterations. v4.1+: both run

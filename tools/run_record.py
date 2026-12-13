@@ -1190,7 +1190,7 @@ def cmd_render(args) -> int:
         keep["confirmation_waived"] = args.waived or None
     keep.setdefault("confirmation_waived", None)
     if getattr(args, "budget_cut", None) is not None:
-        # v4.87: an audit's spent spawn budget ends its loop (quality-audit.md
+        # v4.87: an audit's spent verifier budget (claims, v4.129) ends its loop (quality-audit.md
         # § Budget, item 4), recorded here instead of typed into the block.
         keep["budget_cut"] = args.budget_cut or None
     iters = []
@@ -1333,7 +1333,7 @@ def main(argv=None) -> int:
     p.add_argument("run_id")
     p.add_argument("--waived", help="set verification.confirmation_waived (empty string clears)")
     p.add_argument("--budget-cut", dest="budget_cut",
-                   help="set verification.budget_cut: an audit's spent spawn budget ended the loop "
+                   help="set verification.budget_cut: an audit's spent verifier claim budget ended the loop "
                         "(empty string clears)")
     args = ap.parse_args(argv)
     if args.cmd == "verification":
