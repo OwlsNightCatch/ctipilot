@@ -55,6 +55,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -4788,6 +4789,14 @@ _IMPORT_CRASH_SIGNATURES = (
 )
 
 
+def _suite_env(tmp: str) -> dict:
+    """The environment a test suite runs in: TMPDIR points at a directory
+    the gate removes afterwards. The suites create fixture trees with
+    `tempfile.mkdtemp` and leave them, 46 directories a gate pass, and a
+    fire runs the full gate several times against a fixed disk allowance."""
+    return {**os.environ, "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp}
+
+
 def check_test_build(skip: bool) -> None:
     """Run site/test_build.py (the build-side smoke tests). Failure here
     means the entries will not render correctly even if their own metadata
@@ -4803,13 +4812,15 @@ def check_test_build(skip: bool) -> None:
         warn("test-build", f"{TEST_BUILD.relative_to(ROOT)} missing (site rewrite in flight?)")
         return
     try:
-        proc = subprocess.run(
-            [sys.executable, str(TEST_BUILD)],
-            cwd=str(ROOT),
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
+        with tempfile.TemporaryDirectory(prefix="gate-tests-") as tmp:
+            proc = subprocess.run(
+                [sys.executable, str(TEST_BUILD)],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                timeout=120,
+                env=_suite_env(tmp),
+            )
     except subprocess.TimeoutExpired:
         fail("test-build", "site/test_build.py timed out after 120s")
         return
@@ -4845,8 +4856,10 @@ def check_tool_tests(skip: bool) -> None:
     failed: list[str] = []
     for suite in suites:
         try:
-            proc = subprocess.run([sys.executable, str(suite)], cwd=str(ROOT),
-                                  capture_output=True, text=True, timeout=120)
+            with tempfile.TemporaryDirectory(prefix="gate-tests-") as tmp:
+                proc = subprocess.run([sys.executable, str(suite)], cwd=str(ROOT),
+                                      capture_output=True, text=True, timeout=120,
+                                      env=_suite_env(tmp))
         except subprocess.TimeoutExpired:
             failed.append(f"{suite.name}: timed out after 120s")
             continue
