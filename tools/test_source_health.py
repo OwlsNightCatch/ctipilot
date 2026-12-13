@@ -196,6 +196,23 @@ def test_blocked_record_is_probed_without_the_reader():
     assert calls == [["url", "https://ssd-disclosure.com/advisories/", "--direct"]], calls
 
 
+def test_recipe_content_read_retries_once_on_an_empty_answer():
+    # 2026-12-13 19:20Z: one empty ransomware-live API answer became a repair order
+    calls = []
+    answers = iter(["", '{"items": [{"title": "ven0m claims X (CH)"}]}'])
+    real, real_sleep = sh._run_fetch, sh.time.sleep
+    sh._run_fetch = lambda argv, timeout: (calls.append(argv), next(answers))[1]
+    sh.time.sleep = lambda s: None
+    try:
+        transport, text, _, _ = sh._content_fetch(
+            {"id": "ransomware-live", "fetch_method": "api", "url": "https://www.ransomware.live/",
+             "health_cmd": ["ransomware-live", "claims", "--feed"]}, timeout=1.0)
+    finally:
+        sh._run_fetch, sh.time.sleep = real, real_sleep
+    assert transport == "health_cmd" and "ven0m" in text, (transport, text)
+    assert len(calls) == 2, calls
+
+
 def test_probe_timeout_raises_the_bridge_budget_only_when_set():
     sh = _load_module()
     assert sh._bridge_timeout({}, 12.0) == 45.0

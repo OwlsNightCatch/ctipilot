@@ -726,6 +726,19 @@ def _run_fetch(argv: list[str], timeout: float) -> str:
     return proc.stdout if proc.returncode == 0 else ""
 
 
+def _run_fetch_retry(argv: list[str], timeout: float) -> str:
+    """`_run_fetch` with one retry after a short pause when the first read
+    returns nothing. The reachability probe has retried transient failures
+    since v3; the content read through a recipe had not, and one API blip
+    (ransomware-live, 2026-12-13 19:20Z, read fine minutes later) became a
+    `needs-content-fix` repair order."""
+    out = _run_fetch(argv, timeout)
+    if not out.strip():
+        time.sleep(3)
+        out = _run_fetch(argv, timeout)
+    return out
+
+
 def _content_fetch(s: dict[str, Any], *, timeout: float) -> tuple[str, str, str, list[str]]:
     """Read the source through its own recipe. Returns `(transport, text,
     raw_for_dates, feed_dates)`: `text` is what a reader would get (feed item
@@ -749,14 +762,14 @@ def _content_fetch(s: dict[str, Any], *, timeout: float) -> tuple[str, str, str,
                 text = "\n".join(f"{i.get('title', '')} {i.get('summary', '')}" for i in items)
                 return "feed", text, "", [str(i.get("published") or "") for i in items]
     if isinstance(s.get("health_cmd"), list) and s["health_cmd"]:
-        out = _run_fetch([str(a) for a in s["health_cmd"]], timeout)
+        out = _run_fetch_retry([str(a) for a in s["health_cmd"]], timeout)
         return "health_cmd", _strip_html(out) if out.lstrip().startswith("<") else out, out, []
     if fm == "api" and sid in API_BRIDGE_CMD:
         # The reachability probe asks for one item; the content read asks for a
         # real listing, since one advisory is too thin to judge volume or cadence.
         argv = [("10" if a in ("1", "3") and i == len(API_BRIDGE_CMD[sid]) - 1 else a)
                 for i, a in enumerate(API_BRIDGE_CMD[sid])]
-        out = _run_fetch(argv, timeout)
+        out = _run_fetch_retry(argv, timeout)
         return "api", _strip_html(out) if out.lstrip().startswith("<") else out, out, []
     raw_home = ""
     if fm == "rss":
