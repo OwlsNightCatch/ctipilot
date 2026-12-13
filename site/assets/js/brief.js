@@ -222,13 +222,40 @@
     function rebase(h) {
       return String(h || '').replace(/(\shref=")(?:\.\.\/)+/g, '$1' + esc(sitePrefix()));
     }
+    // Done marks on the Action Items, kept in this browser only (a static
+    // site has no shared state): {task key: ISO time}. The key is the
+    // finding's id and a hash of the task's text, so a task a later fire
+    // rewrites shows as open again. Marks older than 45 days are pruned.
+    var DONE_KEY = 'cti-actions-done';
+    function taskKey(id, h) {
+      var t = String(h || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      var n = 5381;
+      for (var i = 0; i < t.length; i++) n = ((n * 33) ^ t.charCodeAt(i)) >>> 0;
+      return id + '#' + n.toString(36);
+    }
+    var done = {};
+    try {
+      var stored = JSON.parse(localStorage.getItem(DONE_KEY) || '{}');
+      if (stored && typeof stored === 'object') done = stored;
+    } catch (_) { done = {}; }
+    (function () {
+      var cut = Date.now() - 45 * 864e5, pruned = false;
+      Object.keys(done).forEach(function (k) {
+        if (!(Date.parse(done[k]) >= cut)) { delete done[k]; pruned = true; }
+      });
+      if (pruned) { try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (_) {} }
+    })();
     function actionItemsHtml(list) {
       var rows = [];
       list.forEach(function (e) {
         var url = esc(sitePrefix() + relUrl(e));
         var label = esc(e.action_label || e.title || e.id);
         (e.actions_html || []).forEach(function (h) {
-          rows.push('<li class="action-list__item" data-entry-id="' + esc(e.id) + '">'
+          var k = taskKey(e.id, h), isDone = !!done[k];
+          rows.push('<li class="action-list__item' + (isDone ? ' action-list__item--done' : '')
+            + '" data-entry-id="' + esc(e.id) + '" data-task-key="' + esc(k) + '">'
+            + '<button class="action-done" type="button" aria-pressed="' + isDone + '"'
+            + ' title="Mark done (kept in this browser only)"><span class="visually-hidden">Done</span></button>'
             + '<div class="action-list__body">' + rebase(h) + '</div>'
             + '<a class="action-ref" href="' + url + '" aria-label="Open finding: ' + label + '">'
             + '<span class="action-ref__tag">Finding</span>'
@@ -447,7 +474,7 @@
         var actList = actionsEl.querySelector('[data-action-list]');
         var actCount = actionsEl.querySelector('[data-action-count]');
         if (actList) actList.innerHTML = actRows.join('');
-        if (actCount) actCount.textContent = '(' + actRows.length + ')';
+        actionCount();
         actionsEl.hidden = !actRows.length;
       }
 
@@ -484,6 +511,25 @@
       });
       return out;
     }
+    // The heading counts open tasks once any is marked done.
+    function actionCount() {
+      var el = actionsEl && actionsEl.querySelector('[data-action-count]');
+      if (!el) return;
+      var all = actionsEl.querySelectorAll('[data-action-list] .action-list__item').length;
+      var nd = actionsEl.querySelectorAll('[data-action-list] .action-list__item--done').length;
+      el.textContent = nd ? '(' + (all - nd) + ' open, ' + nd + ' done)' : '(' + all + ')';
+    }
+    if (actionsEl) actionsEl.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('.action-done') : null;
+      var li = b && b.closest('.action-list__item');
+      var k = li && li.getAttribute('data-task-key');
+      if (!k) return;
+      if (done[k]) delete done[k]; else done[k] = new Date().toISOString();
+      try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (_) {}
+      li.classList.toggle('action-list__item--done', !!done[k]);
+      b.setAttribute('aria-pressed', done[k] ? 'true' : 'false');
+      actionCount();
+    });
     var copyActs = actionsEl && actionsEl.querySelector('[data-copy-actions]');
     if (copyActs && navigator.clipboard && navigator.clipboard.writeText) {
       copyActs.hidden = false;
@@ -498,7 +544,7 @@
           var refLabel = ref && ref.querySelector('.action-ref__label');
           var text = body ? toMd(body).replace(/\s+/g, ' ').trim() : '';
           if (!text) return;
-          lines.push('- [ ] ' + text + (ref ? ' (finding: [' + (refLabel ? refLabel.textContent.trim() : 'open') + '](' + ref.href + '))' : ''));
+          lines.push((li.classList.contains('action-list__item--done') ? '- [x] ' : '- [ ] ') + text + (ref ? ' (finding: [' + (refLabel ? refLabel.textContent.trim() : 'open') + '](' + ref.href + '))' : ''));
         });
         var original = copyActs.textContent;
         navigator.clipboard.writeText(lines.join('\n') + '\n').then(function () {

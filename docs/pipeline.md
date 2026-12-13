@@ -1228,7 +1228,12 @@ is built entirely from `runs/**` frontmatter.
   ~35 days of entries by activity + run records, `data/briefbook.json`
   without the card HTML). Each timeline row carries
   priority / CVE / exploited / updated badges, a linked headline,
-  provenance, and a clickable source list.
+  provenance, and a clickable source list. Below the feed, § Action items
+  lists the window's do-now tasks. Each has a done mark kept in the
+  reader's browser only (`localStorage` `cti-actions-done`, keyed by the
+  entry id and a hash of the task text, so a rewritten task reopens,
+  pruned after 45 days), the heading counts open and done tasks, and
+  *Copy as checklist* writes done tasks as `- [x]`.
 - **`/daily/YYYY-MM-DD/`** — one settled page per **completed** UTC day
   (the still-rolling day lives only in the landing-page brief), in the classic editorial
   section order: TL;DR → Active Threats → Trending Vulnerabilities →

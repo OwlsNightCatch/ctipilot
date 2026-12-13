@@ -4290,7 +4290,8 @@ def render_live_brief_page(
         '<h2 class="section-head" id="action-items-h">Action items '
         f'<span class="verif-count" data-action-count>({n_act})</span></h2>'
         '<p class="muted action-panel__note">Do-now tasks recorded on the findings in this '
-        "window. Each one links the finding it comes from. Detection work for the last "
+        "window. Each one links the finding it comes from, and a tick marks it done in "
+        "this browser. Detection work for the last "
         f'30 days is on the <a href="{prefix}hunt/">hunt backlog</a>.</p>'
         '<button class="action-panel__copy" type="button" data-copy-actions hidden>'
         "Copy as checklist</button>"
