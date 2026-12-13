@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.136 — 2026-12-13 (a suspected CVE link stays out of a campaign's cves[])
+
+### Why
+
+The gate's `campaign-cves` check (v4.122) WARNs when a threat or incident analysis names a CVE its `cves[]` lacks, and offers two remedies: list it as exploited, or take it out of the analysis. Run over the 2026-12-13 03:56Z fire after v4.122, it flags the Czech interior ministry entry, which names NemesIIS (CVE-2026-142748) only as "Deník N's unconfirmed link". Listing it as exploited by this actor would state what no source states, and deleting it would drop the one lead the press gave. Under the zero-warning discipline the next fire to update that entry would have had to pick one of them. The rule behind the check (v4.111) asks `cves[]` for what the primary says the actor used or tried, which a suspicion is not.
+
+### What changed
+
+- `tools/check_run.py` `check_campaign_cves`: a CVE every mention of which has an explicit doubt marker ("unconfirmed", "suspected", "possibly", "may have", "alleged" and the like) within 150 characters in its own sentence is not flagged. Test: `test_a_campaign_entry_lists_the_cves_its_analysis_names` (extended).
+- `prompts/cti-run.md` Phase 3 step 6: a suspected link stays out of `cves[]` with its hedge in the body, and the CVE index finds the entry through the `mentions` map of `data/cves.json`.
+- `prompts/quality-audit.md`: the banner only (lockstep).
+
+### What stays
+
+A CVE the analysis names without such a marker still WARNs, and the vulnerability batch check (`advisory-cves`, v4.123) is unchanged.
+
+---
+
 ## 4.135 — 2026-12-13 (news-search keeps every language and the home press in its list, and explains an OR list a phrase breaks)
 
 ### Why

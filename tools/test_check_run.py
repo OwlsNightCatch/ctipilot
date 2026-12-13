@@ -1243,7 +1243,11 @@ def test_a_campaign_entry_lists_the_cves_its_analysis_names():
           {"id": "i", "kind": "incident", "run_id": "2026-12-01T0355Z-intel", "body": body, "updates": [rec],
            "cves": [{"id": "CVE-2026-1001"}, {"id": "cve-2026-2002"}]},
           {"id": "j", "kind": "incident", "run_id": "2026-12-01T0355Z-intel", "body": body,
-           "updates": [dict(rec, fields=["summary"])], "cves": []}]
+           "updates": [dict(rec, fields=["summary"])], "cves": []},
+          # v4.136: a link the text marks as unproven is not a CVE the actor used
+          {"id": "u", "kind": "incident", "run_id": run_id, "cves": [], "updates": [],
+           "body": "The only reported path is Deník N's unconfirmed link to NemesIIS, CVE-2026-3003, "
+                   "which Microsoft fixed.\n\nAnalysts suspect CVE-2026-3003 again.\n"}]
     cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
     try:
         cr.check_campaign_cves(es, run_id)

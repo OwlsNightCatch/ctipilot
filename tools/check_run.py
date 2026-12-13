@@ -5343,6 +5343,31 @@ def check_kev_tags(run_entries: list[dict], run_id: str | None = None) -> None:
 _BODY_CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 
 
+# v4.136: a link the text itself marks as unproven. The rule asks cves[] for
+# what the primary says the actor used or tried, and the 2026-12-12 Czech
+# ministry entry names NemesIIS only as "Deník N's unconfirmed link".
+_SUSPECTED_RE = re.compile(
+    r"\b(?:unconfirmed|not (?:yet )?confirmed|unverified|suspect(?:ed|s)?|possibl[ey]|"
+    r"may have|might have|could have|speculat\w*|alleged(?:ly)?|unclear whether|unproven)\b", re.I)
+
+
+def _only_suspected(cve: str, text: str) -> bool:
+    """True when every mention of `cve` has an explicit doubt marker within
+    150 characters in the same sentence (data/cves.json `mentions` still
+    finds the entry by it)."""
+    spans = [m.start() for m in re.finditer(re.escape(cve), text, re.I)]
+    if not spans:
+        return False
+    for at in spans:
+        start = max(text.rfind(". ", 0, at), text.rfind("\n", 0, at)) + 1
+        ends = [x for x in (text.find(". ", at), text.find("\n", at)) if x >= 0]
+        end = min(ends) if ends else len(text)
+        sentence = text[max(start, at - 150): min(end, at + 150)]
+        if not _SUSPECTED_RE.search(sentence):
+            return False
+    return True
+
+
 def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> None:
     """A threat or incident entry this fire wrote lists in `cves[]` every CVE
     its main analysis names (v4.122, from the v4.111 rule in cti-run.md Phase 3
@@ -5351,7 +5376,8 @@ def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> N
     held two. Run scope: a new entry, and an updated one whose record names
     `body`. WARN: add each the cited report says the actor used or tried
     (status `exploited`), or take a CVE named only for contrast out of the
-    analysis."""
+    analysis. A CVE every mention of which the text marks as an unproven
+    link ("unconfirmed", "suspected") is no defect (v4.136)."""
     flagged = []
     for e in run_entries:
         if e.get("kind") not in ("threat", "incident"):
@@ -5362,7 +5388,8 @@ def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> N
             continue
         main, _ = cm.split_update_sections(e.get("body") or "")
         have = {str(c.get("id") or "").upper() for c in (e.get("cves") or []) if isinstance(c, dict)}
-        missing = sorted({c.upper() for c in _BODY_CVE_RE.findall(main)} - have)
+        missing = sorted(c for c in {c.upper() for c in _BODY_CVE_RE.findall(main)} - have
+                         if not _only_suspected(c, main))
         if missing:
             flagged.append(f"{e['id']}: the analysis names {', '.join(missing[:6])}"
                            + (f" (+{len(missing) - 6})" if len(missing) > 6 else "")
