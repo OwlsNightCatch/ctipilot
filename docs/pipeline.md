@@ -537,7 +537,8 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
   first eight, sources past the first twelve (primary sources shown first)
   and a revision history of more than six records fold the same way, never
   to hide fewer than three items. Day pages, feeds and the briefbook never
-  fold.
+  fold. The page's *Copy for ticket* Markdown lists the same open sources
+  and closes with a link to `#sources` for the rest.
 - **Feeds**: `feed-items.xml` and the sector feeds emit one item per entry
   (`pubDate` = `discovered_at`) **and one item per changelog record**
   (`guid` = `<entry url>#update-<at>`, `pubDate` = `at`, title prefixed by

@@ -4667,6 +4667,10 @@ def render_days_index_page(
 
 # === PER-ENTRY PERMALINK (v3) ==========================================
 
+# How many sources the entry page shows before its fold, and the ticket
+# text lists before it points at the page.
+ENTRY_SOURCES_OPEN = 12
+
 
 def render_detail_sources(entry: dict[str, Any], *, keep: int = 0) -> str:
     """The `.srclist` on an entry-detail page · open-web sources with
@@ -5225,7 +5229,7 @@ def render_entry_page(
             + evidence_html + "</section>"
         )
 
-    sources_html = render_detail_sources(entry, keep=12)
+    sources_html = render_detail_sources(entry, keep=ENTRY_SOURCES_OPEN)
 
     body = f"""
 <a class="back" href="{_escape(parent_url)}" data-back-link>← Back to {_escape(parent_label)}</a>
@@ -11656,14 +11660,29 @@ def entry_ticket_md(entry: dict[str, Any], site_url: str) -> str:
     for kind, label in _FEED_GUIDANCE:
         if ins.get(kind):
             out += [f"**{label}:** {ins[kind]}", ""]
-    srcs = [x for x in (entry.get("sources") or []) if isinstance(x, dict) and x.get("url")]
+    srcs = [(i, x) for i, x in enumerate(entry.get("sources") or [])
+            if isinstance(x, dict) and x.get("url")]
+    more: list[tuple[int, dict[str, Any]]] = []
+    # A long-lived entry cites dozens of pages (Danfoss: 64), which buries
+    # the ticket under its own reading list. The ticket keeps what the
+    # entry page shows open (ENTRY_SOURCES_OPEN, primary sources first)
+    # and points at the page for the rest, the same cut as the page's fold.
+    if len(srcs) - ENTRY_SOURCES_OPEN >= 3:
+        def _is_primary(ix: tuple[int, dict[str, Any]]) -> bool:
+            i, x = ix
+            return str(x.get("role") or ("primary" if i == 0 else "")).startswith("primary")
+        srcs = sorted(srcs, key=lambda ix: not _is_primary(ix))
+        srcs, more = srcs[:ENTRY_SOURCES_OPEN], srcs[ENTRY_SOURCES_OPEN:]
     if srcs:
         out.append("**Sources:**")
-        for x in srcs:
+        for _i, x in srcs:
             who = str(x.get("publisher") or "").strip()
             when = str(x.get("date") or "").strip()
             label = ", ".join(b for b in (who, when) if b) or x["url"]
             out.append(f"- [{label}]({x['url']})")
+        if more:
+            k = sum(1 for ix in more if str(ix[1].get("role") or "").startswith("primary"))
+            out.append(f"- {len(more)} more sources ({k} primary) on the entry page: {url}#sources")
     return "\n".join(out).strip() + "\n"
 
 

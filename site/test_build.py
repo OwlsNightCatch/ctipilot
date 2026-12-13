@@ -1254,6 +1254,18 @@ assert_in("ticket carries the actions", "**Defender actions:**\n- Patch every ex
 assert_in("ticket carries the detection line", "**Detection:** Web-server logs for the crafted path.", _tk)
 assert_in("ticket carries the sources", "- [Vendor PSIRT, 2026-07-01](https://v.example/a)", _tk)
 assert_not_in("ticket invents no Triage line", "Triage:", _tk)
+# A long reading list: the ticket keeps what the page shows open, primary
+# sources first, and points at the page for the rest.
+_many = [{"url": f"https://p{i}.example/a", "publisher": f"P{i}",
+          "role": "primary" if i in (0, 16) else "corroborating"} for i in range(18)]
+_tkl = _b.entry_ticket_md(dict(_g_entry, sources=_many), "https://x.example/")
+_tk_src = _tkl.split("**Sources:**")[1]
+assert_eq("long ticket lists the open sources", _tk_src.count("\n- ["), _b.ENTRY_SOURCES_OPEN)
+assert_true("long ticket keeps a late primary source", "(https://p16.example/a)" in _tk_src)
+assert_in("long ticket points at the rest", "- 6 more sources (0 primary) on the entry page: https://x.example/entries/", _tkl)
+assert_true("long ticket's pointer is the sources anchor", _tkl.rstrip().endswith("#sources"))
+_tks = _b.entry_ticket_md(dict(_g_entry, sources=_many[:14]), "https://x.example/")
+assert_not_in("a ticket two over the cut lists every source", "more sources", _tks)
 
 # ---------------------------------------------------------------------
 # feeds from fixture entries
