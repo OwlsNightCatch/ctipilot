@@ -4954,12 +4954,17 @@ _META_REF_RE = re.compile(
 # here") and pointers to another entry ("under that flaw's entry"). Each
 # added form has no hit in threat prose across the 1,243 entries of
 # 2026-12-13; the store's hits are all narration in older sections.
+# v4.142: the past tense is left alone. A correction names the statement it
+# supersedes ("The 2026-12-01 section said the range was unconfirmed"), as
+# a published correction does, and the 2026-12-13 audit declined the
+# finding that asked it not to. What it may not do is narrate the edit
+# ("now says", "it now gives").
 _COMPOSITION_RE = re.compile(
     r"\bthe entry(?:'s)? (?:now |also |still |already )?(?:carries|carry|lists|adds|says|states|names|"
     r"keeps|drops|gives|records|notes|tracks|covers|count|unfixed|own)\b"
     r"|\bthe entry now\b"
     r"|\b(?:this|the|new|update|correction|improvement|(?:the )?\d{4}-\d{2}-\d{2}) section "
-    r"(?:now |still |also |no longer )?(?:adds|states|notes|records|says|said|names|carries|gives|reads)\b"
+    r"(?:now |still |also |no longer )?(?:adds|states|notes|records|says|names|carries|gives|reads)\b"
     r"|\bthe entry(?:'s)? (?:no longer|moves|moved)\b"
     r"|\bthe entry's (?:title|headline|summary|sources|body|exposure line|detection line|takeaway|"
     r"actions?|immediate action)\b"

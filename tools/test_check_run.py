@@ -1129,6 +1129,9 @@ def test_v4140_narration_forms_warn_and_threat_prose_passes():
           {"id": "u2", "run_id": "2026-12-01T0355Z-intel", "title": "t", "body": "Old.", "updates": [rec2]},
           {"id": "n2", "run_id": run_id, "title": "t", "summary": "The entry moves to high priority.",
            "body": "The ASP.NET flaw is covered under the existing entry.", "updates": []},
+          {"id": "c1", "run_id": run_id, "title": "t", "summary": "x",
+           "body": "The 2026-12-01 section said the affected range was unconfirmed. Rapid7 now lists it.",
+           "updates": []},
           {"id": "ok", "run_id": run_id, "title": "Loader writes a Run key",
            "summary": "The loader overwrites the registry entry's value and the .rsrc section carries the payload.",
            "body": ("Each section carries a XOR-encoded blob, and the entry point flaw lets the actor reach "
@@ -1144,7 +1147,7 @@ def test_v4140_narration_forms_warn_and_threat_prose_passes():
         assert "u2: updates[2026-12-12T05:00:00Z].summary says 'The earlier entry'" in joined, joined
         assert "n2: summary says 'The entry moves'" in joined, joined
         assert "n2: body says 'the existing entry'" in joined, joined
-        assert "ok:" not in joined, joined
+        assert "ok:" not in joined and "c1:" not in joined, joined
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 

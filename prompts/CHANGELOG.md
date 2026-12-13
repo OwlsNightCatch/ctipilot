@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.142 — 2026-12-13 (a correction may name what it supersedes)
+
+### Why
+
+v4.140 added the past tense "said" to the gate's dated-section pattern, so "The 2026-12-01 section said the remediation and the affected range were unconfirmed" warns. That sentence comes from the 2026-12-13 audit's correction on the N-able entry. Its verifier flagged the whole sentence as narration, and the audit declined the finding: "A correction section names the earlier statement it supersedes so the reader knows which claim no longer holds". That is how a published correction reads ("an earlier version said X"), and a responder who acted on the earlier statement needs it. The defect in that sentence is its second half, "it now gives Rapid7's current statements", which narrates the edit. Neither the composer rule nor the verifier's check 10(d) drew the line, so a verifier and an audit disagreed and the gate sided with the verifier.
+
+### What changed
+
+- `tools/check_run.py`: the dated-section pattern no longer matches the past tense "said". Present-tense and "now" forms ("the 2026-11-29 section now says") still warn.
+- `tools/test_check_run.py`: a correction naming the earlier statement in the past tense passes.
+- `prompts/cti-run.md` § Style and output discipline and `.claude/agents/cti-verification.md` check 10(d): a correction may name the statement it supersedes in the past tense, then states the current fact. Narrating the edit ("it now gives", "the section now says") stays a defect.
+- Banners of `prompts/cti-run.md` and `prompts/quality-audit.md` at v4.142.
+
+### What stays
+
+v4.82's rule that a substantive removal is stated as the current fact, the rest of the v4.140 patterns, and the check's run scope and WARN level.
+
+---
+
 ## 4.141 — 2026-12-13 (the compromise check of an exploited flaw stays an action)
 
 ### Why
