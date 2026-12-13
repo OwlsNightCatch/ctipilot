@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.141 — 2026-12-13 (the compromise check of an exploited flaw stays an action)
+
+### Why
+
+The composer's `actions[]` rule says an exploited vulnerability with constituency exposure typically yields two actions, the patch or mitigation and one specific compromise check, and the actionability contract puts the post-patch compromise check in the **Detection:** line as well. The verifier's check 17(b) flags any action that restates the body's detection guidance, with no exception. On the 2026-12-10 fire, pass 5 flagged the FortiManager compromise check (Fortinet's `diagnose system filesystem list tmp` check) as a restatement of the Detection line, and the fire swept the class: it dropped the compromise-check action from the Apereo CAS, Cisco Secure Email Gateway and FortiManager entries. The 2026-12-12 fire put the FortiManager check back with Fortinet's recovery guidance, and the Cisco entry still carries only the patch. Across the store, five compromise-check actions of October and November entries overlap their Detection line by 60% of their words or more and shipped as actions. The two rules disagreed, so the outcome depended on which pass read the entry.
+
+### What changed
+
+- `.claude/agents/cti-verification.md` check 17(b): an exploited flaw's one bounded compromise check (the exposed systems and the artifact, log or vendor check to run on them) is an action even where the Detection line describes it. An open-ended telemetry hunt still is not.
+- `prompts/cti-run.md` § `actions[]`: the same exception stated for the composer, with the 12-10 evidence.
+- Banners of `prompts/cti-run.md` and `prompts/quality-audit.md` at v4.141.
+
+### What stays
+
+The do-now bar, the three-action ceiling, (a) and (c) to (e) of check 17, and (b) for every other restatement: detection ideas, hunts and hardening stay in the body. No entry is changed here. The Cisco and Apereo entries are left to a later fire or audit, as content.
+
+---
+
 ## 4.140 — 2026-12-13 (the gate's narration check learns the phrasings verifiers still flagged)
 
 ### Why
