@@ -136,6 +136,35 @@ def test_victim_channels_of_incident_entries_are_watched_and_rendered_for_s4():
     assert rw.render({"changed": [], "pages": 1}, victim=True) == "", "no incident pages, no S4 section"
 
 
+
+def test_home_region_incidents_without_a_victim_page_are_listed_for_s4():
+    # v4.126 (2026-12-13 audit): the Bedag entry cited press relays only, so
+    # the provider's 12 December status reached no fire
+    root = _store()
+    (root / "config").mkdir()
+    (root / "config" / "org-profile.yaml").write_text('profile:\n  home_region: "switzerland"\n', encoding="utf-8")
+    d = root / "entries" / "2026-12-12"
+    d.mkdir(parents=True, exist_ok=True)
+
+    def incident(slug, regions, urls, at="2026-12-12T04:00:00Z"):
+        src = "".join(f"  - url: {u}\n    role: primary\n" for u in urls)
+        (d / f"{slug}.md").write_text(
+            f"---\ntitle: {slug}\nkind: incident\npriority: high\nregions: [{regions}]\n"
+            f"discovered_at: {at}\nupdated_at: null\nrun_id: 2026-12-12T0400Z-intel\n"
+            f"entities:\n  - incident:{slug}-2026-12\nsources:\n{src}---\n\nBody.\n", encoding="utf-8")
+    incident("bedag-cyberattack", "switzerland", ["https://press.example/bedag-attack"])
+    incident("pkzh-cyberattack", "switzerland", ["https://www.pkzh.example/cyberangriff", "https://press.example/pkzh"])
+    incident("czech-ministry-outage", "europe", ["https://press.example/czech"])
+    incident("older-cantonal-breach", "switzerland", ["https://press.example/old"], at="2026-12-08T04:00:00Z")
+    now = datetime(2026, 12, 13, 4, 0, tzinfo=timezone.utc)
+    got = rw.unfollowed_incidents(now)
+    assert got == [{"entry": "2026-12-12/bedag-cyberattack", "victim": "bedag cyberattack"}], got
+    doc = {"victim_pages": [], "changed": [], "unfollowed": got}
+    s4 = rw.render(doc, victim=True)
+    assert "no victim page cited" in s4 and "- 2026-12-12/bedag-cyberattack (bedag cyberattack)" in s4, s4
+    assert "id: victim-page" in s4
+    assert rw.unfollowed_incidents(now, region="") == []
+
 def test_a_switch_to_or_from_the_reader_is_a_re_rendering():
     _store()
     _check("2026-12-01T0400Z-intel", BASE)

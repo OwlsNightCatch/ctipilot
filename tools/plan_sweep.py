@@ -1242,7 +1242,7 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             extra = render_euvd(euvd, euvd_memory) + ("\n" + extra if extra else "")
         if d == "S4" and press and not press.get("error"):
             extra = render_press(press)
-        if d == "S4" and watch and not watch.get("error") and watch.get("victim_pages"):
+        if d == "S4" and watch and not watch.get("error") and (watch.get("victim_pages") or watch.get("unfollowed")):
             extra = (extra + "\n" if extra else "") + revision_watch.render(watch, victim=True)
         if d == "S3" and threats and not threats.get("error"):
             extra = render_threat_watch(threats)

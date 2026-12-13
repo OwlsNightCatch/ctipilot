@@ -593,7 +593,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   discovery and latest reader-facing record is listed once under
   "Dated after its entry last moved", first read included: a revision older
   than the page's first snapshot shows in no comparison (the snapshot row
-  keeps the date it showed, so the next fire is quiet).
+  keeps the date it showed, so the next fire is quiet). Since v4.126 the
+  S4 section also lists the home-region incident entries of the last 72 h
+  that cite no page of the victim's own, which S4 looks up once each: the
+  watch follows a victim only through a page an entry cites.
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses

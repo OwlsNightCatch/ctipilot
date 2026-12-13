@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.126 — 2026-12-13 (S4 looks up the victim page of a home-region incident that cites none)
+
+### Why
+
+The 2026-12-13 quality audit counted Bedag's 12 December status as a miss inside a fire's window. The Bedag entry cited press relays only, and the revision watch follows a victim only through a first-party page an entry cites (v4.68), so no fire saw the provider's own update. S2's mission already asks every incident lead to pivot to the victim's statement. Nothing showed a fire which covered incidents still lacked one.
+
+### What changed
+
+- `tools/revision_watch.py`: `unfollowed_incidents()` lists the incident entries of the profile's home region active in the last 72 hours whose sources hold no page of the victim's own (the same host test the victim watch uses). `check` records them, and the S4 section of the watch lists them after the victim-page changes: S4 looks once for each victim's statement, incident or status page and returns it as an `update-of` item, or as a source-only item the composer adds through an internal record when it adds nothing yet. Today it lists the Nestlé and border-systems entries. Run at 2026-12-12T23:00Z, before the audit added Bedag's incident page, it would have listed Bedag as well. Test: `test_home_region_incidents_without_a_victim_page_are_listed_for_s4`.
+- `tools/plan_sweep.py`: the S4 slice carries the section when the list is the only content.
+- `prompts/cti-run.md` Phase 0 and `docs/architecture.md`: the revision watch description.
+
+### What stays
+
+The victim watch itself, its host test and the 14-day activity window. Incidents outside the home region are not listed: their victim pages matter less to the constituency, and the list stays short enough for S4 to work every row.
+
+---
+
 ## 4.125 — 2026-12-13 (table cells an extract drops and the CVE record as a lookup)
 
 ### Why

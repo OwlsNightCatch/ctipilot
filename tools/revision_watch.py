@@ -455,6 +455,46 @@ def watched_pages(now: datetime, days: int) -> tuple[dict, set]:
     return pages, victim
 
 
+def _home_region() -> str:
+    try:
+        text = (ROOT / "config" / "org-profile.yaml").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    m = re.search(r"^\s*home_region:\s*[\"']?([a-z0-9-]+)", text, re.M)
+    return m.group(1) if m else ""
+
+
+def unfollowed_incidents(now: datetime, hours: int = 72, region: str | None = None) -> list[dict]:
+    """Home-region incident entries active in the last HOURS that cite no page
+    of the victim's own (v4.126). The watch follows a victim only through its
+    statement, incident or status page: the Bedag entry cited press relays
+    only, and the provider's 12 December status reached no fire (2026-12-13
+    audit)."""
+    from content_model import load_entry  # site/content_model.py
+    region = _home_region() if region is None else region
+    if not region:
+        return []
+    out = []
+    for path in sorted((ROOT / "entries").glob("*/*.md")):
+        try:
+            fm = load_entry(path)
+        except Exception:  # noqa: BLE001
+            continue
+        if fm.get("kind") != "incident" or region not in (fm.get("regions") or []):
+            continue
+        act = _dt(fm.get("updated_at") or fm.get("discovered_at"))
+        if act is None or not (now - timedelta(hours=hours) <= act <= now + timedelta(hours=1)):
+            continue
+        toks = victim_tokens(fm.get("entities"))
+        urls = [s.get("url") if isinstance(s, dict) else s for s in fm.get("sources") or []]
+        if not toks or any(isinstance(u, str) and first_party(u, toks) for u in urls):
+            continue
+        keys = [str(k).partition(":")[2] for k in fm.get("entities") or [] if str(k).startswith("incident:")]
+        out.append({"entry": fm.get("id") or path.stem,
+                    "victim": re.sub(r"-(?:19|20)\d\d(?:-\d\d)?$", "", keys[0]).replace("-", " ") if keys else ""})
+    return out
+
+
 def active_pages(now: datetime, days: int) -> dict:
     """{url: [entry ids]} for every watched page (watched_pages)."""
     return watched_pages(now, days)[0]
@@ -680,7 +720,8 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
            "victim_pages": sorted(victim), "unchanged_victim": unchanged_victim,
            "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable,
            "rerendered": rerendered, "partial": partial_reads,
-           "dated": [d for d in dated if d["url"] not in {c["url"] for c in changed}]}
+           "dated": [d for d in dated if d["url"] not in {c["url"] for c in changed}],
+           "unfollowed": unfollowed_incidents(now)}
     if not dry_run:
         out = ROOT / "work" / run_id
         out.mkdir(parents=True, exist_ok=True)
@@ -812,8 +853,23 @@ def render_victim(doc: dict) -> str:
     """The S4 section: first-party pages of active incident entries (status
     pages, newsroom notices, communiques) that changed since a fire read them."""
     vp = doc.get("victim_pages") or []
-    if not vp:
+    loose = doc.get("unfollowed") or []
+    if not vp and not loose:
         return ""
+    tail = []
+    if loose:
+        # v4.126: the watch cannot follow what no entry cites
+        tail = ["Home-region incident entries of the last 72 h that cite no page of the victim's own, so no "
+                "status change of theirs reaches this list. For each, look once for the victim's statement, "
+                "incident or status page (its newsroom, or the link the press article gives) and return it as "
+                "an `update-of:<entry-id>` item citing the page, with what it adds over the entry. A page that "
+                "adds nothing yet is still returned, as a source-only item the composer adds through an internal "
+                "record, so later fires follow it. Record the outcome in one source_ledger row "
+                "`{ id: victim-page, attempted: true, in_horizon_items: <listed>, returned: <items>, "
+                "note: \"<victim>: <found|none>; …\" }`:"]
+        tail += [f"- {u['entry']} ({u['victim'] or 'victim unnamed'})" for u in loose[:10]] + [""]
+    if not vp:
+        return "\n".join(["# Victim channels behind covered incidents — no victim page cited", ""] + tail).rstrip() + "\n"
     ch = [c for c in doc.get("changed") or [] if c.get("victim")]
     bad = [u for u in doc.get("unreadable") or [] if u.get("victim")]
     rer = [r for r in doc.get("rerendered") or [] if r.get("victim")]
@@ -849,7 +905,7 @@ def render_victim(doc: dict) -> str:
     if rer:
         out += ["Re-rendered (re-seeded, not compared): "
                 + "; ".join(f"{r['url']} ({', '.join(r['entries'])})" for r in rer[:10]), ""]
-    return "\n".join(out).rstrip() + "\n"
+    return "\n".join(out + tail).rstrip() + "\n"
 
 
 def load_leads(run_id: str) -> dict:
