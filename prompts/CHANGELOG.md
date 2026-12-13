@@ -4,6 +4,34 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.123 — 2026-12-13 (verdict rows are each claim's own reading, a vulnerability update lists the CVEs it names, and the audit's forensic files reach main)
+
+### Why
+
+The review of the 2026-12-13 quality audit found three gaps.
+
+Two of its six truth passes wrote their verdict rows by script. TB's generator gave every claim it had not flagged the verdict `ok` and a passage picked by word overlap from the cached pages, or a note in parentheses ("uncited derived or analytical sentence ... no single passage applies"): 240 of its 311 rows. TE's helper pasted one note per page on every claim of that page, the same text on up to 14 rows. `--truth-coverage` counted rows, so both closed with none missing. The scripts reached main only because `work/**/*.py` is not ignored.
+
+The audit's nginx update listed six newly fixed flaws by CVE id in its section and added none to `cves[]`, so `data/cves.json` and the CVE pages do not carry them. v4.122's `campaign-cves` check covers threat and incident entries only.
+
+The audit's run record cites `sweep-gaps.txt`, and the file is not on main: the `work/**/*.txt` rule ignores it, and with it `check-all.txt`, `page-checks.txt` and every `remediation.iter<N>.txt`.
+
+### What changed
+
+- `tools/claim_ledger.py`: `row_hygiene()` refuses one passage on more than seven `ok` rows and more than three `ok` rows with a note in parentheses or nothing in place of a passage (a `rating` row excepted). `--truth-coverage` runs it and exits 1 on a problem. Replayed over December, it flags the 12-13 TB and TE passes and the 12-06 TA and TB passes, and none of 174 sharded verifier passes. Test: `test_ok_rows_need_their_own_passage`.
+- `tools/verify_close.py`: the close runs the same check, so a pass with such rows writes nothing. Test: `test_a_pass_whose_ok_rows_share_a_page_note_does_not_close`.
+- `.claude/agents/cti-verification.md`: each row is the verifier's own judgment of that claim. A script may write rows the verifier composed, never pick a verdict or a passage, and a claim it could not check is `unreadable`.
+- `tools/check_run.py`: WARN `advisory-cves` when a vulnerability entry's new main analysis, or a section this fire wrote, names three or more CVEs its `cves[]` lacks. A single name stays fine: vulnerability entries name earlier flaws for context (16 of 62 main analyses since 2026-11-15 do). Test: `test_a_vulnerability_text_naming_a_cve_batch_lists_it`.
+- `prompts/cti-run.md` Phase 3 step 6: a vulnerability update that names the further flaws an advisory fixes adds each to `cves[]` with its fixed version.
+- `.gitignore`: `sweep-gaps.txt`, `check-all.txt`, `page-checks.txt` and `remediation.iter*.txt` under `work/` are committed again.
+- `docs/measurements/2026-12-06-cost-review.md`: the 2026-12-13 audit's cost by agent group (152.93 USD estimated against 106.83).
+
+### What stays
+
+The class sweep of post-fix passes. Measured over December's fires, every class finds defects at 1.2 to 7.8 per 100 swept claims against 0.5 for the random sample, so a narrower sweep would trade findings for tokens. A figure-in-passage check was measured and left out: honest passes quote a clause without its figure as often as the scripted ones did once dates are set aside. The nginx entry's missing CVEs are content and wait for the next fire or audit that touches it.
+
+---
+
 ## 4.122 — 2026-12-13 (the verifier loop stops paying for shard overload and run-record notes, with the week's review and retro fixes)
 
 ### Why

@@ -180,6 +180,28 @@ def test_without_base_scope_is_unchanged():
         s.close()
 
 
+def test_ok_rows_need_their_own_passage():
+    # v4.123: the 2026-12-13 audit's TB and TE truth passes defaulted every claim
+    # they did not flag to ok by script, with a page note on up to 40 rows or a
+    # placeholder in parentheses.
+    surfaces = {f"{i:010x}": "body" for i in range(20)}
+    surfaces["000000000r"] = "rating"
+    honest = [{"claim_id": f"{i:010x}", "verdict": "ok", "passage": f"sentence {i}"} for i in range(12)]
+    honest += [{"claim_id": f"{i:010x}", "verdict": "ok", "passage": "Exploited: Yes."} for i in range(12, 19)]
+    honest += [{"claim_id": "000000000r", "verdict": "ok", "passage": "(rating judged against the pages)"},
+               {"claim_id": f"{19:010x}", "verdict": "unreadable", "passage": "(page unreachable)"}]
+    assert cl.row_hygiene(honest, surfaces) == [], cl.row_hygiene(honest, surfaces)
+    note = "Vendor blog of 12/11: counts as of that day"
+    scripted = [{"claim_id": f"{i:010x}", "verdict": "ok", "passage": note} for i in range(8)]
+    scripted += [{"claim_id": f"{i:010x}", "verdict": "ok", "passage": "(uncited sentence, no single passage)"}
+                 for i in range(8, 12)]
+    out = cl.row_hygiene(scripted, surfaces)
+    assert len(out) == 2 and "one passage on 8 ok rows" in out[0] and "4 ok rows carry a note" in out[1], out
+    # a passage that only opens with a parenthesis is still a passage
+    mixed = [{"claim_id": f"{i:010x}", "verdict": "ok", "passage": f"(context) sentence {i}"} for i in range(6)]
+    assert cl.row_hygiene(mixed, surfaces) == []
+
+
 def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the_rows():
     root = Path(tempfile.mkdtemp(prefix="claim-ledger-truth-"))
     try:
@@ -213,7 +235,7 @@ def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the
                 f"record {EARLIER}", f"record {OWN}"} <= surfaces, surfaces
         assert text.count("  # entry: 2026-05-10/example-flaw (") == 1 and "\n    entry:" not in text, text[:600]
         ids = re.findall(r'^  - claim_id: "(\w+)"$', text, re.M)
-        rows = "claims:\n" + "".join(f"  - {{claim_id: {i}, verdict: ok, source_url: null, passage: ''}}\n"
+        rows = "claims:\n" + "".join(f"  - {{claim_id: {i}, verdict: ok, source_url: null, passage: 'line {i}'}}\n"
                                       for i in ids[:-1])
         (work / "truth-TA.claims.yaml").write_text(rows, encoding="utf-8")
         rc, out = cl.truth_coverage(work, "TA")

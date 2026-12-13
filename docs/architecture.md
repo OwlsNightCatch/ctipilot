@@ -632,7 +632,10 @@ every edit is recorded in the run record's `sources_changed[]`.
   grouped by entry) and `--truth-coverage TA` checks the pass's claim rows
   against it. Since v4.104 that ledger closes with the same `pages:` block,
   so a truth pass walks each cited page once, reads the cached body and
-  re-reads only the pages marked `fetch: fresh`.
+  re-reads only the pages marked `fetch: fresh`. Since v4.123 the coverage
+  check and `verify_close.py` refuse `ok` rows a script filled: one passage
+  on more than seven rows, or more than three rows with a note in place of
+  a passage.
 - [`tools/findings_close.py`](../tools/findings_close.py) — Phase 1 helper
   (v4.55): a research agent closes its sweep with one call, which checks
   every claim passage and evidence quote against the fire's cached bodies

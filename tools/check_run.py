@@ -5359,6 +5359,32 @@ def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> N
         warn("campaign-cves", f)
     if not flagged:
         ok("campaign-cves", "every CVE a threat or incident analysis of this fire names is in its cves[]")
+    # v4.123: a vulnerability entry names other CVEs for context (an earlier
+    # flaw, a sibling advisory), so one name is no defect. A batch is: the
+    # 2026-12-13 audit's nginx update listed six newly fixed flaws by CVE in
+    # its section and none in cves[], so data/cves.json and the CVE pages
+    # never carried them. Three or more in one text this fire wrote.
+    batch = []
+    for e in run_entries:
+        if e.get("kind") != "vulnerability":
+            continue
+        is_new = run_id is not None and str(e.get("run_id") or "") == str(run_id)
+        own_at = {str(r.get("at")) for r in (e.get("updates") or []) if str(r.get("run_id") or "") == str(run_id)}
+        main, sections = cm.split_update_sections(e.get("body") or "")
+        have = {str(c.get("id") or "").upper() for c in (e.get("cves") or []) if isinstance(c, dict)}
+        texts = ([("main analysis", main)] if is_new else []) + [
+            (f"section {sec.get('at')}", sec.get("body") or "") for sec in sections
+            if is_new or str(sec.get("at")) in own_at]
+        for where, text in texts:
+            missing = sorted({c.upper() for c in _BODY_CVE_RE.findall(text)} - have)
+            if len(missing) >= 3:
+                batch.append(f"{e['id']}: its {where} names {len(missing)} CVEs cves[] does not carry "
+                             f"({', '.join(missing[:6])}{' ...' if len(missing) > 6 else ''}): list each the "
+                             "advisory fixes or rates, with its fixed version, so the CVE index finds it")
+    for f in batch:
+        warn("advisory-cves", f)
+    if not batch:
+        ok("advisory-cves", "no vulnerability text of this fire names three or more CVEs outside cves[]")
 
 
 def check_cve_epss(entries: list[dict], store_mode: bool = False) -> None:

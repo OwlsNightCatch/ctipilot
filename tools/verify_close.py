@@ -179,6 +179,8 @@ def check(work: Path, tag: str) -> tuple[list[str], dict]:
             problems.append(f"finding {i}: no entry (or item for the run record)")
         if not str(f.get("summary") or "").strip():
             problems.append(f"finding {i}: no summary")
+    import claim_ledger  # noqa: PLC0415 — v4.123 row hygiene
+    problems += [f"verification.{tag}.claims.yaml: {h}" for h in claim_ledger.row_hygiene(rows, surfaces)]
     model = _one_line(notes.get("model") or "")
     if not model:
         problems.append(f"verification.{tag}.notes.yaml: model missing (the line your system prompt gives)")

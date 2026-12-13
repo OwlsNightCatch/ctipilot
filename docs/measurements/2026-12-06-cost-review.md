@@ -72,6 +72,17 @@ The first audit on the reworked machinery (2026-12-06 14:06Z, v4.81, Opus main a
 
 The costliest remaining agent is the main agent, 37% of the estimate. Its largest component is its own output carried through later calls (about 59.6M of its 102.4M cache reads: report text, record summaries, edits), then inspection output from `sed` and `grep` (13.6M) and the two prompts (five reads, 197K characters, 7.7M). Each truth or re-sweep agent re-read its slice or its two largest entries after compacting (G1 read `slice.S1.md` three times, TB the nginx2root and Java4Shell entries twice each). The progress files of v4.67 kept that to a re-read, never a lost decision.
 
+The 2026-12-13 audit (v4.120 at its start, from `usage.json`, no billed figure: the session ran into its five-hour limit after it had published) cost more again:
+
+| Audit | Estimate USD | Opus main USD / calls / cache reads | Truth passes USD | Re-sweeps USD | Closing loop USD | Spawns | Closing loop |
+|---|---|---|---|---|---|---|---|
+| 2026-12-06 | 106.83 | 39.18 / 536 / 102.4M | 23.36 (five) | 15.93 | 28.36 (nine passes) | 17 | 5 iterations, 2 shards, last a fix-check |
+| 2026-12-13 | 152.93 | 62.33 / 895 / 170.4M | 32.20 (six) | 14.79 | 43.61 (ten passes) | 19 | 4 iterations (4, 3, 2 and 1 shards), stopped by the spawn cap, 2 residuals |
+
+- **Main agent, plus 23 USD.** It shipped the v4.121 tooling inside the audit (fix-sweep items, `kev-tag` citing the catalogue feed, hub posts, the KEV ransomware rows) and tagged 21 entries store-wide. Its context mix: `sed` 143 calls (17.0M token reads), `grep` 174 (11.0M), the prompts five reads (6.4M), `python3` 88 (4.1M). Inspection output, not the prompts, is the largest part, as on 12-06.
+- **Closing loop, plus 15 USD.** The audit changed 255 claims across its entries, and each post-fix pass swept more than the first pass read (293, 303 and 304 claims), because the date, count and scope classes tag most claims. Every class still finds defects at 1.2 to 7.8 per 100 swept claims against 0.5 for the random sample (December, all fires), so the sweep stays. v4.122's `--spawn-budget` keeps the pass count inside the cap, and the `kev-tag-cited` WARN catches the uncited KEV tags behind five of the third pass's nine findings.
+- **Truth passes, 5.4 USD each as on 12-06.** Each ledger closes with its `pages:` block, and 77 of 1,832 claims sit under no page (4%, against 137 of 347 in the 12-06 TA rebuild). Two passes, TB and TE, wrote their rows by script: every claim they did not flag defaulted to `ok` with a word-overlap match or one page note pasted on up to 40 rows (240 of TB's 311 rows). v4.123 makes the close refuse such rows.
+
 ## Where a busy fire's money goes (2026-12-04)
 
 | Agent group | USD | Share |

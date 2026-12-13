@@ -1253,5 +1253,29 @@ def test_a_campaign_entry_lists_the_cves_its_analysis_names():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+
+def test_a_vulnerability_text_naming_a_cve_batch_lists_it():
+    # v4.123: the 2026-12-13 audit's nginx update named six newly fixed CVEs, cves[] none
+    run_id = "2026-12-13T1406Z-audit"
+    rec = {"at": "2026-12-13T15:29:53Z", "run_id": run_id, "type": "update", "fields": ["body"], "summary": "s"}
+    batch = "nginx 1.31.11 fixes CVE-2026-137663, CVE-2026-141128 and CVE-2026-141132."
+    body = ("Like CVE-2025-0001 and CVE-2025-0002 before it.\n\n## Update — 2026-12-02T19:15:56Z\n\n" + batch
+            + "\n\n## Update — 2026-12-13T15:29:53Z\n\n" + batch + "\n")
+    es = [{"id": "n", "kind": "vulnerability", "run_id": "2026-11-19T0355Z-intel", "body": body, "updates": [rec],
+           "cves": [{"id": "CVE-2026-141132"}]},
+          {"id": "m", "kind": "vulnerability", "run_id": "2026-11-19T0355Z-intel", "body": body, "updates": [rec],
+           "cves": []},
+          {"id": "o", "kind": "vulnerability", "run_id": "2026-11-19T0355Z-intel", "body": body,
+           "updates": [dict(rec, run_id="2026-12-02T0355Z-intel")], "cves": []}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_campaign_cves(es, run_id)
+        joined = " | ".join(cr.WARNS)
+        # two context names in the main analysis and two missing in n's section are fine,
+        # m's section of this fire names three, o's sections are another fire's
+        assert len(cr.WARNS) == 1 and "m: its section 2026-12-13T15:29:53Z names 3 CVEs" in joined, joined
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
 if __name__ == "__main__":
     sys.exit(main())

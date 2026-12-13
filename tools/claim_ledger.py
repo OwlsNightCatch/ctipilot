@@ -252,20 +252,91 @@ def truth_ledger(run_id: str, batch: str, paths: list[str], work: Path, root: Pa
             f"-> work/{run_id}/truth-{batch}.ledger.yaml")
 
 
+REUSE_MAX = 7   # one passage on more `ok` rows than this is a page note
+NOTE_MAX = 3    # more `ok` rows than this with a note instead of a passage
+
+
+def row_hygiene(rows: list[dict], surfaces: dict[str, str]) -> list[str]:
+    """Problems with a pass's `ok` rows: a passage is the sentence the verifier
+    read for that claim (v4.123). The 2026-12-13 audit's truth passes TB and TE
+    wrote their rows by script, and every claim they did not flag defaulted to
+    `ok` with a word-overlap match, a page-level note repeated on up to 40 rows
+    or a placeholder in parentheses: 240 of TB's 311 rows nobody checked one by
+    one. No sharded verifier pass of December trips either bound."""
+    by_passage: dict[str, list[str]] = {}
+    notes: list[str] = []
+    for r in rows:
+        if not isinstance(r, dict) or str(r.get("verdict") or "").strip() != "ok":
+            continue
+        cid = str(r.get("claim_id") or "").strip().strip("\"'")
+        if surfaces.get(cid, "") == "rating":
+            continue
+        p = " ".join(str(r.get("passage") or "").split())
+        if not p or (p.startswith("(") and p.endswith(")")):
+            notes.append(cid)
+            continue
+        by_passage.setdefault(p, []).append(cid)
+    out = []
+    for p, ids in by_passage.items():
+        if len(ids) > REUSE_MAX:
+            more = " ..." if len(ids) > 6 else ""
+            out.append(f"one passage on {len(ids)} ok rows ({', '.join(ids[:6])}{more}): \"{p[:80]}\" "
+                       "is a page note, not each claim's passage. Quote for each claim the sentence that "
+                       "carries it")
+    if len(notes) > NOTE_MAX:
+        more = " ..." if len(notes) > 8 else ""
+        out.append(f"{len(notes)} ok rows carry a note or nothing in place of a passage "
+                   f"({', '.join(notes[:8])}{more}): quote the sentence you read for each claim, "
+                   "or mark a claim you could not check unreadable")
+    return out
+
+
+def _rows_file(path: Path) -> list[dict]:
+    """A claims file's verdict rows, block or flow mappings, quoted keys or not."""
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8")
+    doc = None
+    try:
+        import yaml  # noqa: PLC0415 — optional dependency
+        doc = yaml.safe_load(text)
+    except Exception:  # noqa: BLE001
+        try:
+            doc = cm.parse_yaml_subset(text)
+        except Exception:  # noqa: BLE001
+            doc = None
+    if isinstance(doc, dict):
+        doc = next((v for v in doc.values() if isinstance(v, list)), [])
+    return [{str(k).strip("\"'"): v for k, v in r.items()} for r in doc or [] if isinstance(r, dict)]
+
+
+def _ledger_surfaces(path: Path) -> dict[str, str]:
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    return {m.group(1): m.group(2).strip().strip('"')
+            for m in re.finditer(r"^  - claim_id: \"?([0-9a-f]{10})\"?\s*\n(?:    (?!surface:).*\n)*?"
+                                 r"    surface: (.*)$", text, re.M)}
+
+
 def truth_coverage(work: Path, batch: str) -> tuple[int, str]:
-    """The truth pass's claim rows against its ledger: every claim answered."""
-    ledger = _load_ids(work / f"truth-{batch}.ledger.yaml")
+    """The truth pass's claim rows against its ledger: every claim answered,
+    each `ok` row with its own passage (v4.123)."""
+    ledger_path = work / f"truth-{batch}.ledger.yaml"
+    ledger = _load_ids(ledger_path)
     if not ledger:
         return 2, f"truth coverage {batch}: no ledger at truth-{batch}.ledger.yaml"
-    answered = _load_ids(work / f"truth-{batch}.claims.yaml")
+    rows_path = work / f"truth-{batch}.claims.yaml"
+    answered = _load_ids(rows_path)
     missing = sorted(ledger - answered)
     extra = sorted(answered - ledger)
+    hygiene = row_hygiene(_rows_file(rows_path), _ledger_surfaces(ledger_path)) if answered else []
     lines = [f"truth coverage {batch}: {len(ledger & answered)}/{len(ledger)} claims answered; "
              f"{len(missing)} missing" + (f"; {len(extra)} rows name no ledger claim (a typo in the id?)"
-                                          if extra else "")]
+                                          if extra else "")
+             + (f"; {len(hygiene)} row problem(s)" if hygiene else "")]
     lines += [f"  missing {cid}" for cid in missing[:40]]
     lines += [f"  unknown {cid}" for cid in extra[:10]]
-    return (0 if not missing and not extra else 1), "\n".join(lines)
+    lines += [f"  rows: {h}" for h in hygiene]
+    return (0 if not missing and not extra and not hygiene else 1), "\n".join(lines)
 
 
 def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]:

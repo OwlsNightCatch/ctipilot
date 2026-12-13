@@ -121,6 +121,22 @@ def test_a_clean_pass_with_unreadable_rows_needs_no_finding():
     assert "### Verdict\n\nCLEAN\n" in report and "(ok 1, unreadable 1)" in report, report
 
 
+def test_a_pass_whose_ok_rows_share_a_page_note_does_not_close():
+    # v4.123: the close refuses rows a script defaulted to ok with one note
+    ids = [f"{i:010x}" for i in range(8)]
+    scope = SCOPE.split("pages:")[0] + "".join(
+        f'  - claim_id: {i}\n    entry: 2026-12-03/widget-rce\n    surface: "body"\n    kind: cited\n'
+        f'    text: "Claim {i}."\n' for i in ids) + "pages:\n"
+    rows = "claims:\n" + "".join(
+        f'  - {{claim_id: {i}, verdict: ok, source_url: null, passage: "Read the vendor page on 12-11"}}\n'
+        for i in ["aaaaaaaaaa", "bbbbbbbbbb"] + ids)
+    work = _work(rows, "[]\n")
+    (work / "scope.iter2.s1.yaml").write_text(scope, encoding="utf-8")
+    rc, out = _run(work)
+    assert rc == 1 and "one passage on 10 ok rows" in out, out
+    assert not (work / "verification.iter2.s1.md").exists()
+
+
 def test_unquoted_all_digit_ids_match_their_scope_ids():
     work = _work("claims:\n  - {claim_id: aaaaaaaaaa, verdict: ok, source_url: null, passage: \"\"}\n"
                  "  - {claim_id: bbbbbbbbbb, verdict: ok, source_url: null, passage: \"\"}\n", "[]\n")
