@@ -4812,7 +4812,7 @@ def check_test_build(skip: bool) -> None:
         warn("test-build", f"{TEST_BUILD.relative_to(ROOT)} missing (site rewrite in flight?)")
         return
     try:
-        with tempfile.TemporaryDirectory(prefix="gate-tests-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="gate-tests-", ignore_cleanup_errors=True) as tmp:
             proc = subprocess.run(
                 [sys.executable, str(TEST_BUILD)],
                 cwd=str(ROOT),
@@ -4856,7 +4856,7 @@ def check_tool_tests(skip: bool) -> None:
     failed: list[str] = []
     for suite in suites:
         try:
-            with tempfile.TemporaryDirectory(prefix="gate-tests-") as tmp:
+            with tempfile.TemporaryDirectory(prefix="gate-tests-", ignore_cleanup_errors=True) as tmp:
                 proc = subprocess.run([sys.executable, str(suite)], cwd=str(ROOT),
                                       capture_output=True, text=True, timeout=120,
                                       env=_suite_env(tmp))
