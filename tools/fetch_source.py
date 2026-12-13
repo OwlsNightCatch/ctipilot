@@ -80,7 +80,7 @@ Usage:
     python3 tools/fetch_source.py ncsc-csh recent [N] --json         # the listing with every post's full content (the pre-v4.54 output)
     python3 tools/fetch_source.py ncsc-csh recent [N] --feed         # the dashboard listing in feed shape (the planner's probe)
     python3 tools/fetch_source.py adobe [N] [--days D] [--feed]      # Adobe security bulletins, one line each, newest first (APSB id, product, date, title)
-    python3 tools/fetch_source.py ico [PAGES] [--days D] [--feed]    # the UK ICO's news and statements through the listing's search API, newest first
+    python3 tools/fetch_source.py ico [PAGES] [--section S] [--days D] [--feed]  # the UK ICO's news and enforcement actions through the listings' search API, newest first
     python3 tools/fetch_source.py cisa-kev                           # full CISA KEV JSON catalog
     python3 tools/fetch_source.py cisa-kev [CVE…] [--since YYYY-MM-DD] # one line per CVE asked for or addition since the date ("not in KEV" for an absent id)
     python3 tools/fetch_source.py cisa page <URL>                    # one cisa.gov page body (direct → r.jina.ai reader fallback; Akamai 403s a direct hit)
@@ -2833,17 +2833,19 @@ def broadcom_feed(rows: list[dict]) -> dict:
 # read-only search API (`/js/search.js` POSTs the page's filter form). On
 # 2026-12-13 the record's sitemap health_cmd answered HTTP 500 through the
 # site's weekend maintenance while this API answered, and the listing page
-# itself carries no items (852 characters). 2816 is the listing page's node id
-# (its form's `data-node-id`).
+# itself carries no items (852 characters). The node ids are the listing
+# pages' own (their form's `data-node-id`): news and blogs, and the
+# enforcement actions (reprimands, fines, notices, public bodies among them).
 ICO_SEARCH_API = "https://ico.org.uk/api/search"
-ICO_NEWS_NODE = 2816
+ICO_SECTIONS = {"news": 2816, "enforcement": 17222}
 ICO_BASE = "https://ico.org.uk"
 
 
-def ico_rows(doc: Any) -> list[dict]:
-    """The listing's items: {date, kind, title, description, url}. The date is
-    the one the page displays ("10 December 2026, Announcement"), the
-    publication date, which can be a day after the item's `createdDateTime`."""
+def ico_rows(doc: Any, section: str = "news") -> list[dict]:
+    """The listing's items: {date, section, kind, title, description, url}.
+    The date is the one the page displays ("10 December 2026, Announcement",
+    "27 November 2026, Reprimands, Local government"), the publication date,
+    which can be a day after the item's `createdDateTime`."""
     rows = []
     for x in (doc or {}).get("results") or []:
         if not isinstance(x, dict):
@@ -2856,20 +2858,23 @@ def ico_rows(doc: Any) -> list[dict]:
         url = str(x.get("url") or "")
         if url.startswith("/"):
             url = ICO_BASE + url
-        rows.append({"date": date, "kind": kind.strip(),
+        rows.append({"date": date, "section": section, "kind": kind.strip(),
                      "title": " ".join(str(x.get("title") or "").split()),
                      "description": " ".join(str(x.get("description") or "").split()),
                      "url": url})
     return rows
 
 
-def ico_news(pages: int = 1) -> list[dict]:
-    """The newest `pages` pages (25 items each) of the ICO's news, blogs,
-    announcements and statements, newest first."""
+def ico_news(pages: int = 1, sections: tuple[str, ...] = ("news", "enforcement")) -> list[dict]:
+    """The newest `pages` pages (25 items each) of each listing, merged and
+    sorted by date, newest first. The API's own "newest" order is by creation
+    and can put a June penalty among December notices."""
     rows: list[dict] = []
-    for page in range(1, max(1, pages) + 1):
-        rows += ico_rows(_post_json(ICO_SEARCH_API, {"filters": [], "pageNumber": page,
-                                                     "order": "newest", "rootPageId": ICO_NEWS_NODE}))
+    for sec in sections:
+        for page in range(1, max(1, pages) + 1):
+            rows += ico_rows(_post_json(ICO_SEARCH_API, {"filters": [], "pageNumber": page, "order": "newest",
+                                                         "rootPageId": ICO_SECTIONS[sec]}), sec)
+    rows.sort(key=lambda r: (r["date"], r["url"]), reverse=True)
     return rows
 
 
@@ -2879,9 +2884,9 @@ def ico_lines(rows: list[dict], days: int | None = None, now: datetime | None = 
     keep = [r for r in rows if r["date"] >= cut]
     out = [f"# ico: {len(keep)} of {len(rows)} item(s)"
            + (f" of the last {days} day(s)" if days else "")
-           + ", newest first (date | type | title | page). Item pages read with `extract`."]
+           + ", newest first (date | listing | type | title | page). Item pages read with `extract`."]
     for r in keep:
-        out.append(f"{r['date']} | {r['kind'] or '?'} | {r['title']} | {r['url']}")
+        out.append(f"{r['date']} | {r['section']} | {r['kind'] or '?'} | {r['title']} | {r['url']}")
     return out
 
 
@@ -2889,7 +2894,8 @@ def ico_feed(rows: list[dict]) -> dict:
     """The items in `feed`'s JSON shape, which the planner's probe reads. A
     date-only `published` is in the window when any part of its day is."""
     return {"source": ICO_SEARCH_API, "items": [
-        {"title": f"{r['title']} ({r['kind']})" if r["kind"] else r["title"],
+        {"title": (f"{r['title']} (ICO {r['section']}: {r['kind']})" if r["kind"]
+                   else f"{r['title']} (ICO {r['section']})"),
          "link": r["url"], "published": r["date"]} for r in rows]}
 
 
@@ -3670,7 +3676,17 @@ _ICO_ENF_RE = re.compile(
 
 
 def ico_uk_enforcement(count: int = 20) -> dict[str, Any]:
-    body = fetch_text(ICO_SITEMAP_URL, accept="application/xml, text/xml, */*;q=0.5")
+    try:
+        body = fetch_text(ICO_SITEMAP_URL, accept="application/xml, text/xml, */*;q=0.5")
+    except (RuntimeError, OSError) as exc:
+        # The sitemap answered HTTP 500 through the site's maintenance of
+        # 2026-12-13 while the enforcement listing's search API answered.
+        rows = ico_news(-(-count // 25), ("enforcement",))[:count]
+        return {"source": "ico-uk-enforcement", "sitemap": None, "fallback": f"listing API ({exc})",
+                "count": len(rows), "total_in_sitemap": None,
+                "items": [{"url": r["url"], "lastmod": r["date"], "year": r["date"][:4],
+                           "month": r["date"][5:7], "slug": r["url"].rstrip("/").rsplit("/", 1)[-1],
+                           "title": r["title"], "type": r["kind"]} for r in rows]}
     matches = _ICO_ENF_RE.findall(body)
     matches.sort(key=lambda x: x[1], reverse=True)
     items = []
@@ -6586,9 +6602,11 @@ def main(argv: list[str]) -> int:
     p_bc.add_argument("--segment", default=",".join(BROADCOM_DEFAULT_SEGMENTS),
                       help="comma list of " + ", ".join(f"{k} ({v})" for k, v in BROADCOM_SEGMENTS.items()))
     p_bc.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
-    p_ico = sub.add_parser("ico", help="the UK ICO's news, blogs and statements through the listing's "
-                           "search API, one line each, newest first (the listing page renders client-side)")
-    p_ico.add_argument("pages", nargs="?", type=int, default=1, help="pages of 25 items")
+    p_ico = sub.add_parser("ico", help="the UK ICO's news and enforcement actions through the listings' "
+                           "search API, one line each, newest first (the listing pages render client-side)")
+    p_ico.add_argument("pages", nargs="?", type=int, default=1, help="pages of 25 items per listing")
+    p_ico.add_argument("--section", default="all", choices=["all", "news", "enforcement"],
+                       help="news and blogs, enforcement actions, or both (default)")
     p_ico.add_argument("--days", type=int, default=None, help="only items of the last N days")
     p_ico.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_rh = sub.add_parser("redhat-cve", help="CVEs Red Hat made public in the last N days, one line each, "
@@ -6981,7 +6999,7 @@ def main(argv: list[str]) -> int:
             return 0
         if args.cmd == "ico":
             try:
-                rows = ico_news(args.pages)
+                rows = ico_news(args.pages, tuple(ICO_SECTIONS) if args.section == "all" else (args.section,))
             except (RuntimeError, OSError, ValueError) as exc:
                 print(f"ico: {exc}", file=sys.stderr)
                 return 1

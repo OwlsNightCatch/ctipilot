@@ -1115,17 +1115,22 @@ def test_ico_listing_rows_lines_and_feed():
          "url": "https://ico.org.uk/b/", "description": "We fined a company."},
         "not a row"], "pagination": {}}
     rows = fs.ico_rows(doc)
-    assert rows[0] == {"date": "2026-12-10", "kind": "Announcement", "title": "ico.org.uk unavailable this weekend",
+    assert rows[0] == {"date": "2026-12-10", "section": "news", "kind": "Announcement",
+                       "title": "ico.org.uk unavailable this weekend",
                        "description": "",
                        "url": "https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/2026/12/a/"}, rows
     # no display date: the item's creation day
     assert rows[1]["date"] == "2026-11-20" and rows[1]["kind"] == "", rows
     feed = fs.ico_feed(rows)
-    assert feed["items"][0] == {"title": "ico.org.uk unavailable this weekend (Announcement)",
+    assert feed["items"][0] == {"title": "ico.org.uk unavailable this weekend (ICO news: Announcement)",
                                 "link": rows[0]["url"], "published": "2026-12-10"}, feed
-    assert feed["items"][1]["title"] == "Fine issued", feed
+    assert feed["items"][1]["title"] == "Fine issued (ICO news)", feed
     lines = fs.ico_lines(rows, days=7, now=datetime(2026, 12, 13, 22, 0, tzinfo=timezone.utc))
-    assert len(lines) == 2 and lines[1].startswith("2026-12-10 | Announcement | "), lines
+    assert len(lines) == 2 and lines[1].startswith("2026-12-10 | news | Announcement | "), lines
+    enf = fs.ico_rows({"results": [{"filterItemMetaData": "27 November 2026, Reprimands, Local government",
+                                    "title": "Dudley Metropolitan Borough Council", "url": "/action/x/"}]},
+                      "enforcement")
+    assert enf[0]["section"] == "enforcement" and enf[0]["kind"] == "Reprimands, Local government", enf
 
 
 def test_a_reader_landing_on_a_sign_in_page_is_a_wall_not_content():
