@@ -6011,7 +6011,11 @@ CVES_COMMENT = (
     "resolve to (page: entities/<key>/). max_priority is the highest "
     "priority among citing entries; entry_ids[] are newest first; "
     "last_changed_at is the latest reader-facing change of any citing entry "
-    "(poll and re-read a CVE when it moves). Entry permalink: "
+    "(poll and re-read a CVE when it moves). mentions maps every CVE an "
+    "entry names in its text without a cves[] record (a related, earlier or "
+    "sibling flaw, or one an actor used that the entry does not analyse) to "
+    "those entries' ids, newest first: context, not an analysis, so look a "
+    "CVE up in cves first and in mentions second. Entry permalink: "
     "<site>/entries/<entry id>/. See docs/pipeline.md."
 )
 
@@ -6047,10 +6051,20 @@ def build_cves_payload(
             "entry_ids": [e["id"] for e in reversed(es)],
             "last_changed_at": max(entry_last_changed_at(e) for e in es) or None,
         }
+    # A CVE an entry only names (2026-12-13: 202 ids, among them the six
+    # nginx flaws of an update section and the five CVEs a Hunt.io report
+    # says the actor used) had no row at all, so a triage agent looking one
+    # up found nothing although an entry discusses it.
+    mentions: dict[str, list[str]] = defaultdict(list)
+    for e in sorted(entries, key=lambda x: (str(x.get("discovered_at") or ""), x["id"]), reverse=True):
+        prose = "\n".join(str(e.get(k) or "") for k in ("title", "headline", "body"))
+        for cid in sorted(set(_CVE_IN_PROSE_RE.findall(prose)) - set(entry_cve_ids(e))):
+            mentions[cid].append(e["id"])
     return {
         "_comment": CVES_COMMENT,
         "generated_at": ref_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "cves": out,
+        "mentions": dict(sorted(mentions.items())),
     }
 
 
@@ -13523,7 +13537,7 @@ Generated {generated} · {n.get("entries", 0)} entries · {n.get("entities", 0)}
 ## Machine endpoints (prefer these over scraping HTML)
 
 - [actions.json]({site_url}data/actions.json): START HERE for "what do I do now". Every entry with a do-now task (actions[] or an immediate_action) changed in the last 14 days, any priority, critical first. Per item: id, permalink, markdown_url, priority, kind, headline, summary, last_changed_at, change (new|update|correction|improvement), immediate_action, actions[], exploited, kev, cves[{{id,cvss,cvss_note,status[],affected,fixed}}], affected_products[], product_keys[], techniques[], classification, verification. Act on a new id or a changed last_changed_at
-- [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at
+- [cves.json]({site_url}data/cves.json): every CVE the store analyses, keyed by id: cvss (the base score as a string such as "9.8", or null), cvss_note (the scorer, CVSS version or a vendor rating, when stated), status_union[], exploited, kev, affected, fixed, products[], max_priority, entry_ids[], last_changed_at. Its `mentions` map gives each CVE an entry only names in its text (no cves[] record) the ids of those entries: context, look there second
 - [cves.csv]({site_url}data/cves.csv): the same CVE records as one CSV row each (cve, cvss, exploited, kev, max_priority, status, products, affected, fixed, entry_count, last_changed_at, latest_entry_url), lists joined with "|", for a SIEM lookup table
 - [hunts.json]({site_url}data/hunts.json): the hunt backlog as JSON, every entry with a Detection line changed in the last 30 days: priority, techniques[], product_keys[], layer_url, detection and triage as Markdown
 - [alerts.json]({site_url}data/alerts.json): critical/high entries changed in the last 7 days (alert on a new id or a changed last_changed_at), with actions, CVEs, affected products, exploitation flags and each entry's exposure, detection, triage and takeaway lines as separate fields

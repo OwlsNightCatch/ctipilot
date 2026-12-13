@@ -169,6 +169,7 @@ _site/
     │                                     #   CVEs (fixed versions), products, exploited/kev: the agent poll surface
     ├── cves.json                         # every analysed CVE: cvss, status_union, exploited, kev, affected,
     │                                     #   fixed (newest citing entry), products, max_priority, entry_ids
+    │                                     #   + mentions: CVEs entries only name in their text → entry ids
     ├── cves.csv                          # the same records as one CSV row per CVE (lists joined with "|"),
     │                                     #   for a SIEM lookup table (Splunk lookup, Elastic enrich upload)
     ├── timeline.json                     # briefbook.json without the entries' and runs' `html`: what the landing

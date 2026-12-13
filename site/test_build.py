@@ -2633,6 +2633,17 @@ assert_eq("cves.json: max priority", _c["max_priority"], "critical")
 assert_eq("cves.json: entry ids newest first", _c["entry_ids"], [E_CRIT["id"], E_CVE_OLD["id"]])
 assert_eq("cves.json: products from citing entries", _c["products"], ["product:microsoft-sharepoint"])
 assert_eq("cves.json: last_changed_at = newest change of any citing entry", _c["last_changed_at"], UPD_AT)
+_E_NAMES = mk_entry(
+    "cve-names-sibling", day="2026-07-01", ts="2026-07-01T09:00:00Z", priority="notable",
+    cves=[{"id": "CVE-2026-34038", "cvss": "9.1", "status": ["patch-available"]}],
+    body="The update also fixes CVE-2026-41001 and CVE-2026-34038.",
+)
+_cpm = build.build_cves_payload([E_CVE_OLD, _E_NAMES], ref_ts=REF_TS, registry=_preg)
+assert_eq("cves.json: a CVE an entry only names is a mention, not an analysed row",
+          (sorted(_cpm["cves"]), _cpm["mentions"].get("CVE-2026-41001")),
+          (["CVE-2026-34038"], [_E_NAMES["id"]]))
+assert_not_in("cves.json: a listed CVE named in the text is no mention", "CVE-2026-34038",
+              " ".join(_cpm["mentions"]))
 
 print("== run links only to run pages ==")
 _saved_runs = set(build._LINK_RUN_IDS)
