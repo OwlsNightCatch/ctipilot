@@ -29,6 +29,17 @@ The first three fires after the 12-07 to 12-09 pause cost 63 to 74 USD each. The
 
 Measured and kept: the class sweep. On the 12-11 post-fix passes 19 of its 596 claim reads came back non-ok (3%), against 8 of 324 for the remediated surfaces (2.5%) and 1 of 93 for the random sample (1%). It finds real defects where the fire has proven weak, so it stays.
 
+Measured on 2026-12-13 over the post-fix passes of the 12-10, 12-11 and 12-12 fires, counted findings (not advisory, not low confidence) per scope reason:
+
+| Reason | Reads | Counted | Rate |
+|---|---|---|---|
+| changed | 453 | 37 | 8.2% |
+| class sweep | 1,657 | 29 | 1.8% |
+| remediated surface | 1,224 | 17 | 1.4% |
+| random sample | 335 | 1 | 0.3% |
+
+Split by how many earlier passes of the fire had read the claim ok, the random sample found 1 counted defect in 62 reads of claims read ok once and none in 273 reads of claims read ok twice or more. v4.134 leaves those out of the sample. The class sweep still found 14 counted defects in 1,287 reads of claims read ok twice or more, and the remediated surfaces 4 in 750, so both stay whole. Dropped hedges (class `modality`) are the class most often found after the first pass: 7 counted on first passes against 24 on later ones, across the 12-10 to 12-13 intel fires. A mechanical check for them was tried and dropped, because it caught 2 of the 20 such findings on restating fields (the same fires and the 12-13 audit): the hedge sits in the advisory more often than in the entry's own body.
+
 ## Before and after, per agent
 
 The cleanest baseline is the 2026-12-02 16:11Z fire on v4.40, the last fire measured before the call-economy work (v4.43 onward). Its numbers come from the session transcript (`2026-12-02-context-anatomy.md`), the later ones from each fire's `usage.json`. Cache reads are the measured quantity that tracks cost most closely, because every call re-reads its agent's context. The 12-03 figure is the billed one (its `usage.json` estimate reads 39.2M).
