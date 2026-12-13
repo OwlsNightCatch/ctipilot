@@ -22,6 +22,7 @@ Conventions: one topic per file, kebab-case filename, YAML front block (`name`, 
 - [CSAF/MSRC/CVE transcription](csaf-msrc-transcription.md) — structured fields over prose; verdict vs membership; base vs temporal CVSS; CNA vs ADP vs NVD; EPSS is FIRST.org's probability in [0,1] (EUVD renders it as a percentage)
 - [Dedup: store-wide CVE index](dedup-store-wide-cve-index.md) — 14-day read is a floor; check `cves.ids` store-wide; read the covered entry's body
 - [Scheduler & workflow races](scheduler-and-workflow-races.md) — operator-owned cadence, overtaken-run recovery, two local sessions in one worktree, pre-v3.33 durations are floors
+- [Usage limit is shared across sessions](usage-limit-shared-budget.md): fires, audits and interactive sessions draw on one 5-hour budget (the 2026-12-13 audit hit it), so no heavy interactive work in a routine window and fire reviews after 07:40Z
 - [Classifier trips on spawns](classifier-trips-on-spawns.md) — safeguards-flagged spawns: framing + checkpointing + pointer-not-enumeration; quiet output ≠ dead spawn
 - [Classification policy](classification-policy.md) — one rating per entry; a press write-up of one lab report is not a second source
 - [ATT&CK layer](attack-layer.md) — pinned dataset, revoked-id forwarding, evidence floor on mandatory mappings, never hardcode tactic tables
