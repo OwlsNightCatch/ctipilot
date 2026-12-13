@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.127 — 2026-12-13 (a round of entry fixes in one call)
+
+### Why
+
+The 2026-12-13 quality audit's main agent made 925 calls, 890 of them Bash, and 880 of its 901 messages carried a single call. It spent 498 calls applying truth findings, and about 330 of them were a per-entry loop: read the entry, outline it, edit it with a Python or sed replace, write the record with `add` or `amend`, run `diff`, run the gate. It also made 78 `cached --grep` reads of one page each. Each call re-reads the whole context, so on the Opus main agent the call count is the cost.
+
+### What changed
+
+- `tools/entry_record.py apply --run-id <run-id> --file <batch> [--check]`: one batch file carries a block per entry (`=== entry <id>`, `type:`, `internal:`, `--- replace` / `--- with` pairs of exact text, `--- summary`, `--- section`). Every block is checked before the first write: the entry exists, each replacement occurs exactly once (a match across re-wrapped lines is accepted and reported), the frontmatter still parses, and the record rules hold. Then it writes each entry and adds this fire's record, amends the record the fire already has, or writes no record on the fire's own new entry. `fields` is written from the diff against HEAD, the rule `changelog-fields` applies, with `body` for a reader-facing record. When a write fails, every entry of the batch is restored. An empty `--- with` deletes the text and closes the gap it leaves. Tests: `test_apply_writes_records_on_several_entries`, `test_apply_is_all_or_nothing`, `test_apply_amends_this_fires_record_and_matches_across_line_breaks`, `test_apply_on_the_fires_own_entry_writes_no_record_and_deletes_cleanly`, `test_apply_batch_format_errors`.
+- `entry_record.py outline` takes several entries in one call.
+- `tools/fetch_source.py cached` takes several URLs. With `--grep` it prints the matching passages of each page under its own heading, and it exits 1 when one has no cached body. Test: `test_cached_grep_reads_several_urls_in_one_call`.
+- `prompts/cti-run.md` Phase 4 § Updating an existing entry step 4 describes the batch, and Phase 5.7 "Apply a pass's fixes together" names it with the multi-page reads. `prompts/quality-audit.md` Phase 4 asks for findings to be applied as a set: one read of every cited passage, one outline call, one batch, one gate.
+- `docs/architecture.md` and the CLAUDE.md command table.
+
+### What stays
+
+`add`, `amend` and `kev-tag` keep their contracts, and `apply` calls them. Confirm-before-reverse still reads the passage before a reversal is applied. The batch only changes how many calls that takes. The gate still holds every record to `changelog-fields`, `silent-edit` and `entry-schema`.
+
+---
+
 ## 4.126 — 2026-12-13 (S4 looks up the victim page of a home-region incident that cites none)
 
 ### Why

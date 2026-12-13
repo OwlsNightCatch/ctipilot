@@ -6433,9 +6433,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("--context", type=int, default=2, metavar="N",
                    help="lines of context around each --grep match (default 2)")
     sub = p.add_subparsers(dest="cmd", required=True)
-    p_cached = sub.add_parser("cached", help="print the cache path(s) of a URL for --run (exit 1 if none), "
-                                             "with --grep the matching passages of each cached body")
-    p_cached.add_argument("url")
+    p_cached = sub.add_parser("cached", help="print the cache path(s) of each URL for --run (exit 1 if one has "
+                                             "none), with --grep the matching passages of each cached body; "
+                                             "several URLs in one call (v4.127)")
+    p_cached.add_argument("url", nargs="+")
     sub.add_parser("manifest", help="print the --run body-cache manifest as TSV (url, mode, chars, sha256, fetched_at)")
 
     p_url = sub.add_parser("url", help="direct browser-UA GET with automatic r.jina.ai reader fallback, prints body")
@@ -6717,9 +6718,17 @@ def main(argv: list[str]) -> int:
 
     try:
         if args.cmd == "cached":
-            hits = [str(pth) for mode in ("extract", "html", "url", "pdf", "jina")
-                    if (pth := body_cache_path(args.url, mode)) is not None and pth.is_file()]
-            if hits and _GREP is not None:
+            missing = 0
+            for url in args.url:
+                hits = [str(pth) for mode in ("extract", "html", "url", "pdf", "jina")
+                        if (pth := body_cache_path(url, mode)) is not None and pth.is_file()]
+                if not hits:
+                    missing += 1
+                    print(f"{'## ' if _GREP is not None else ''}no cached body for {url}")
+                    continue
+                if _GREP is None:
+                    print("\n".join(hits))
+                    continue
                 for h in hits:
                     raw = Path(h).read_text(encoding="utf-8", errors="replace")
                     first, _, rest = raw.partition("\n")
@@ -6731,11 +6740,9 @@ def main(argv: list[str]) -> int:
                             pass
                     elif h.endswith((".html.txt", ".url.txt")) and re.search(r"<(?:html|body|div|p|table)\b", text[:20000], re.I):
                         text = html_lines(text)  # the raw page's visible text, cells joined
-                    print(f"## {h}")
+                    print(f"## {h}" + (f"  ({url})" if len(args.url) > 1 else ""))
                     sys.stdout.write(grep_view(text, _GREP, _GREP_CONTEXT, args.max_chars))
-                return 0
-            print("\n".join(hits) if hits else f"no cached body for {args.url}")
-            return 0 if hits else 1
+            return 1 if missing else 0
         if args.cmd == "manifest":
             if not args.run:
                 print("error: manifest needs --run <run-id>", file=sys.stderr)

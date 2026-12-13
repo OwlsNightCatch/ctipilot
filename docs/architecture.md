@@ -779,7 +779,13 @@ every edit is recorded in the run record's `sources_changed[]`.
   its verifier: the current state whole, unchanged `updates[]`,
   `evidence[]` and `sources[]` records and untouched earlier sections
   folded to a line each, and with `--diff` the fire's word diff, trimmed
-  since v4.105 to the changed words and their nearby context. Edits the
+  since v4.105 to the changed words and their nearby context. `apply`
+  (v4.127) works a round of fixes over several entries from one batch file:
+  exact replacements per entry plus this fire's record (added, or amended
+  where the fire already has one, none on the fire's own new entries), every
+  block checked before the first write and every entry restored when a write
+  fails, `fields` written from the diff against HEAD. `outline` takes several
+  entries in one call. Edits the
   frontmatter as text and re-parses the result. Offline suite:
   [`tools/test_entry_record.py`](../tools/test_entry_record.py).
 - [`tools/state_edit.py`](../tools/state_edit.py) (v4.26): the one writer

@@ -493,6 +493,170 @@ def test_review_diff_trims_context_and_long_additions():
     assert "sources" in er.COLLAPSE_KEYS
 
 
+def _second(s: "Store", text: str, slug: str = "other-flaw") -> str:
+    path = s.dir / "entries" / "2026-05-10" / f"{slug}.md"
+    path.write_text(text, encoding="utf-8")
+    return f"2026-05-10/{slug}"
+
+
+def test_apply_writes_records_on_several_entries():
+    s = Store(FRESH)
+    try:
+        other = _second(s, UPDATED)
+        batch = f"""=== entry {s.id}
+type: correction
+--- replace
+The analysis ([Vendor, 2026-05-10](https://example.org/advisory)).
+--- with
+The corrected analysis ([Vendor, 2026-05-10](https://example.org/advisory)).
+--- summary
+The analysis
+  was wrong.
+--- section
+The analysis now says what the advisory says ([Vendor, 2026-05-10](https://example.org/advisory)).
+
+=== entry {other}
+type: improvement
+internal: true
+--- replace
+priority: notable
+--- with
+priority: high
+--- summary
+Priority raised.
+"""
+        plan = er.apply_batch(s.dir, RUN, batch, check_only=True, check_published=False)
+        assert "add a correction record" in plan[0] and "add an internal improvement record" in plan[1], plan
+        assert "corrected" not in s.text(), "--check writes nothing"
+        out = er.apply_batch(s.dir, RUN, batch, check_published=False)
+        e = s.entry()
+        rec = e["updates"][-1]
+        assert rec["type"] == "correction" and rec["fields"] == ["body"] and rec["summary"] == "The analysis was wrong.", rec
+        assert "The corrected analysis" in e["body"] and f"## Correction — {rec['at']}" in e["body"]
+        o = cm.load_entry(s.dir / "entries" / f"{other}.md", root=s.dir)
+        orec = o["updates"][-1]
+        assert orec.get("internal") is True and orec["fields"] == ["priority"] and o["priority"] == "high", orec
+        assert o["updated_at"] == "2026-05-12T04:00:00Z", "an internal record never moves updated_at"
+        assert "fields [body]" in out[0] and "fields [priority]" in out[1], out
+    finally:
+        s.close()
+
+
+def test_apply_is_all_or_nothing():
+    s = Store(FRESH)
+    try:
+        other = _second(s, UPDATED)
+        before_a, before_b = s.text(), (s.dir / "entries" / f"{other}.md").read_text(encoding="utf-8")
+        good = f"""=== entry {s.id}
+type: improvement
+internal: true
+--- replace
+priority: notable
+--- with
+priority: high
+--- summary
+Raised.
+"""
+        missing = good + f"""
+=== entry {other}
+type: improvement
+internal: true
+--- replace
+no such sentence
+--- with
+x
+--- summary
+y
+"""
+        _raises(lambda: er.apply_batch(s.dir, RUN, missing, check_published=False), "is not in the entry")
+        assert s.text() == before_a, "a plan error writes nothing"
+        # a failure at write time (a section heading moved off its record) restores the entries already written
+        broken = good + f"""
+=== entry {other}
+type: improvement
+internal: true
+--- replace
+## Update — 2026-05-12T04:00:00Z
+--- with
+## Update — 2026-05-12T04:00:01Z
+--- summary
+y
+"""
+        _raises(lambda: er.apply_batch(s.dir, RUN, broken, check_published=False), "nothing written")
+        assert s.text() == before_a and (s.dir / "entries" / f"{other}.md").read_text(encoding="utf-8") == before_b
+    finally:
+        s.close()
+
+
+def test_apply_amends_this_fires_record_and_matches_across_line_breaks():
+    s = Store(FRESH)
+    try:
+        er.add(s.dir, s.id, "correction", RUN, ["body"], "First summary.", "Old section text ([V](https://example.org/a)).", False)
+        batch = f"""=== entry {s.id}
+--- replace
+Old section
+text
+--- with
+New section text
+--- replace
+summary: >
+  An example.
+--- with
+summary: >
+  A sharper example.
+--- summary
+Second summary.
+"""
+        out = er.apply_batch(s.dir, RUN, batch, check_published=False)
+        e = s.entry()
+        assert len(e["updates"]) == 1, "amend never adds a second record"
+        rec = e["updates"][0]
+        assert rec["summary"] == "Second summary." and set(rec["fields"]) == {"body", "summary"}, rec
+        assert "New section text" in e["body"] and "matched across line breaks" in out[0], out
+        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- section\nMore.\n",
+                                       check_published=False), "already has its section")
+        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\ntype: update\n--- summary\nx\n",
+                                       check_published=False), "keep its type")
+    finally:
+        s.close()
+
+
+def test_apply_on_the_fires_own_entry_writes_no_record_and_deletes_cleanly():
+    text = FRESH.replace("The analysis (", "First paragraph.\n\nDrop this paragraph.\n\nThe analysis (")
+    s = Store(text)
+    own = "2026-05-10T0400Z-intel"
+    try:
+        out = er.apply_batch(s.dir, own, f"=== entry {s.id}\n--- replace\nDrop this paragraph.\n--- with\n\n",
+                             check_published=False)
+        assert "own entry" in out[0] and "no record" in out[0], out
+        assert "First paragraph.\n\nThe analysis (" in s.text(), s.text()
+        assert s.entry()["updates"] == []
+    finally:
+        s.close()
+
+
+def test_apply_batch_format_errors():
+    for text, needle in [
+        ("--- replace\nx\n", "before any"),
+        ("=== entry a/b\n--- with\nx\n", "without a `--- replace`"),
+        ("=== entry a/b\n--- replace\nx\n", "has no `--- with`"),
+        ("=== entry a/b\nwhat: x\n", "expected one of"),
+        ("=== entry a/b\n--- summary\nx\n=== entry a/b\n--- summary\ny\n", "one block per entry"),
+        ("", "no `=== entry"),
+    ]:
+        _raises(lambda t=text: er.parse_batch(t), needle)
+    s = Store(FRESH)
+    try:
+        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\ntype: update\n--- summary\nx\n",
+                                       check_published=False), "needs its `--- section`")
+        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- summary\nx\n",
+                                       check_published=False), "needs `type:`")
+        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\ntype: update\n--- replace\nExample flaw\n--- with\nB\n"
+                                       "--- summary\nx\n--- section\ny\n", check_published=False), "occurs")
+    finally:
+        s.close()
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

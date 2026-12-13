@@ -594,6 +594,33 @@ def test_cached_grep_reads_a_pdf_body_as_text():
         shutil.rmtree(root)
 
 
+def test_cached_grep_reads_several_urls_in_one_call():
+    import contextlib
+    import shutil
+    import tempfile
+    root = Path(tempfile.mkdtemp())
+    run = "2026-12-03T0355Z-intel"
+    a, b, c = "https://a.example/one", "https://b.example/two", "https://c.example/none"
+    try:
+        saved = fs.body_cache_path
+        fs.body_cache_path = lambda u, m, run_id=None: root / f"{u.split('/')[2]}.{m}.txt"
+        (root / "a.example.extract.txt").write_text(f"<!-- {a} -->\nIntro\nFixed in 4.2\n", encoding="utf-8")
+        (root / "b.example.extract.txt").write_text(f"<!-- {b} -->\nOther\nFixed in 9.1\n", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = fs.main(["--run", run, "--grep", "fixed", "--context", "0", "cached", a, b])
+        out = buf.getvalue()
+        assert rc == 0 and "Fixed in 4.2" in out and "Fixed in 9.1" in out and f"({a})" in out, out
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = fs.main(["--run", run, "cached", a, c])
+        assert rc == 1 and "a.example.extract.txt" in buf.getvalue() and f"no cached body for {c}" in buf.getvalue()
+    finally:
+        fs.body_cache_path = saved
+        fs._GREP = None
+        shutil.rmtree(root)
+
+
 def test_bsi_rss_prints_one_line_per_advisory_newest_first():
     from datetime import datetime as _dt, timezone as _tz
     xml = ("<?xml version='1.0'?><rss><channel>"

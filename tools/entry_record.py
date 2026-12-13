@@ -17,6 +17,11 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
     python3 tools/entry_record.py amend <entry-id> --run-id <run-id> \\
         [--summary-file s.txt] [--fields cves,body | --add-fields tags]
 
+    # several entries in one call (v4.127): exact replacements and this fire's record on
+    # each, all validated before any write and all restored when one fails; `fields`
+    # is written from the diff against HEAD, as the gate's `changelog-fields` reads it
+    python3 tools/entry_record.py apply --run-id <run-id> --file work/<run-id>/records/batch.txt [--check]
+
     # the fields this fire changed against a base (default HEAD), as `fields` must name them
     python3 tools/entry_record.py diff <entry-id> --run-id <run-id> [--base <ref>]
 
@@ -25,7 +30,7 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
 
     # the entry's map before an update: line-numbered paragraphs, word count and
     # headroom against the main-analysis bound, lengths of title and headline
-    python3 tools/entry_record.py outline <entry-id>
+    python3 tools/entry_record.py outline <entry-id> [<entry-id>...]
 
     # record a CISA KEV listing on CVEs the entry already calls exploited (v4.88):
     # `cisa-kev` added to each one's status, one internal `update` record (or
@@ -402,6 +407,29 @@ def _kev_listing() -> dict:
     return {str(r.get("cveID", "")).upper(): r for r in rows}
 
 
+def _fields_between(before_text: str, after_text: str, run_id: str) -> list[str]:
+    """The keys a record must name for the change from one text of an entry to
+    another: changed top-level frontmatter keys (bar the changelog's own) plus
+    `body` when the main analysis or an earlier section changed. Sections of
+    this fire's own records are left out on both sides."""
+    fm_b, body_b = cm.split_frontmatter(before_text)
+    fm_a, body_a = cm.split_frontmatter(after_text)
+    before, after = cm.parse_yaml_subset(fm_b), cm.parse_yaml_subset(fm_a)
+    changed = {k for k in set(before) | set(after)
+               if k not in ("updates", "updated_at") and before.get(k) != after.get(k)}
+    own = {str(u.get("at")) for d in (before, after) for u in d.get("updates") or []
+           if str(u.get("run_id")) == run_id}
+    main_a, secs_a = cm.split_update_sections(body_a)
+    main_b, secs_b = cm.split_update_sections(body_b)
+    kept = [main_a.strip()] + [f"{x.get('at')}\n{(x.get('body') or '').strip()}"
+                               for x in secs_a if str(x.get("at")) not in own]
+    prior = [main_b.strip()] + [f"{x.get('at')}\n{(x.get('body') or '').strip()}"
+                                for x in secs_b if str(x.get("at")) not in own]
+    if kept != prior:
+        changed.add("body")
+    return sorted(changed)
+
+
 def changed_fields(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> list[str]:
     """The keys `fields` must name: changed top-level frontmatter keys (bar the
     changelog's own) plus `body` when the analysis or an earlier section changed,
@@ -412,20 +440,7 @@ def changed_fields(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -
                           cwd=root, timeout=15)
     if show.returncode != 0:
         raise RecordError(f"cannot read {rel} at {base}: {show.stderr.strip()}")
-    fm_b, body_b = cm.split_frontmatter(show.stdout)
-    fm_a, body_a = cm.split_frontmatter(path.read_text(encoding="utf-8"))
-    before, after = cm.parse_yaml_subset(fm_b), cm.parse_yaml_subset(fm_a)
-    changed = {k for k in set(before) | set(after)
-               if k not in ("updates", "updated_at") and before.get(k) != after.get(k)}
-    own = {str(u.get("at")) for u in after.get("updates") or [] if str(u.get("run_id")) == run_id}
-    main_a, secs_a = cm.split_update_sections(body_a)
-    main_b, secs_b = cm.split_update_sections(body_b)
-    kept = [main_a.strip()] + [f"{x.get('at')}\n{(x.get('body') or '').strip()}"
-                               for x in secs_a if str(x.get("at")) not in own]
-    prior = [main_b.strip()] + [f"{x.get('at')}\n{(x.get('body') or '').strip()}" for x in secs_b]
-    if kept != prior:
-        changed.add("body")
-    return sorted(changed)
+    return _fields_between(show.stdout, path.read_text(encoding="utf-8"), run_id)
 
 
 def _published(root: Path, path: Path, run_id: str) -> bool:
@@ -723,6 +738,282 @@ def review(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> str:
     return "\n".join([head] + out)
 
 
+# ---------------------------------------------------------------------------
+# apply: one fire's edits and records on several entries from one batch file
+# ---------------------------------------------------------------------------
+
+_BATCH_ENTRY_RE = re.compile(r"^=== entry (\S+)\s*$")
+_BATCH_PART_RE = re.compile(r"^--- (replace|with|summary|section)\s*$")
+_BATCH_KEYS = ("type", "fields", "internal", "summary")
+
+
+def parse_batch(text: str) -> list[dict]:
+    """Read an `apply` batch file into one dict per entry block:
+
+        === entry <entry-id>
+        type: correction            (add: the record type, amend: optional)
+        internal: true              (optional)
+        fields: cves, body          (optional: the tool writes what the diff says)
+        --- replace
+        <exact text in the entry, any number of lines>
+        --- with
+        <its replacement, empty to delete>
+        --- summary
+        <the record summary>
+        --- section
+        <the section body, for a reader-facing record>
+
+    Text parts run to the next marker line, blank lines at their ends dropped."""
+    blocks: list[dict] = []
+    cur: dict | None = None
+    part: str | None = None
+    buf: list[str] = []
+
+    def close_part():
+        nonlocal part, buf
+        if cur is None or part is None:
+            part, buf = None, []
+            return
+        body = "\n".join(buf).strip("\n")
+        if part == "replace":
+            cur["edits"].append([body, None, cur["_line"]])
+        elif part == "with":
+            if not cur["edits"] or cur["edits"][-1][1] is not None:
+                raise RecordError(f"{cur['entry']}: `--- with` without a `--- replace` before it")
+            cur["edits"][-1][1] = body
+        else:
+            if cur.get(part) is not None:
+                raise RecordError(f"{cur['entry']}: a second `--- {part}`")
+            cur[part] = body
+        part, buf = None, []
+
+    for n, line in enumerate(text.split("\n"), 1):
+        m = _BATCH_ENTRY_RE.match(line)
+        p = _BATCH_PART_RE.match(line)
+        if m or p:
+            close_part()
+        if m:
+            cur = {"entry": m.group(1), "type": None, "fields": None, "internal": False,
+                   "summary": None, "section": None, "edits": [], "_line": n}
+            blocks.append(cur)
+            continue
+        if p:
+            if cur is None:
+                raise RecordError(f"line {n}: `--- {p.group(1)}` before any `=== entry <id>` line")
+            part, buf = p.group(1), []
+            cur["_line"] = n
+            continue
+        if part is not None:
+            buf.append(line)
+            continue
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if cur is None:
+            raise RecordError(f"line {n}: text before any `=== entry <id>` line")
+        k, sep, v = line.partition(":")
+        k, v = k.strip(), v.strip()
+        if not sep or k not in _BATCH_KEYS:
+            raise RecordError(f"line {n}: {cur['entry']}: expected one of {', '.join(_BATCH_KEYS)} "
+                              f"or a `--- replace|with|summary|section` line, got {line.strip()[:60]!r}")
+        if k == "type":
+            cur["type"] = v
+        elif k == "fields":
+            cur["fields"] = parse_fields(v.strip("[]"))
+        elif k == "internal":
+            cur["internal"] = v.lower() in ("true", "yes", "1")
+        else:
+            cur["summary"] = v
+    close_part()
+    for b in blocks:
+        for old, new, line in b["edits"]:
+            if new is None:
+                raise RecordError(f"{b['entry']}: the `--- replace` at line {line} has no `--- with`")
+            if not old.strip():
+                raise RecordError(f"{b['entry']}: an empty `--- replace` at line {line}")
+        if b["summary"] is not None:
+            b["summary"] = " ".join(b["summary"].split()) or None
+        if b["section"] is not None:
+            b["section"] = b["section"].strip() or None
+    ids = [b["entry"].removeprefix("entries/").removesuffix(".md") for b in blocks]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        raise RecordError(f"one block per entry: {', '.join(dup)} has more than one")
+    if not blocks:
+        raise RecordError("the batch file has no `=== entry <id>` block")
+    return blocks
+
+
+def _ws_pattern(old: str) -> re.Pattern:
+    """`old` with each run of spaces and line breaks matching any such run that
+    keeps a paragraph break a paragraph break (a folded summary re-wrapped, a
+    sentence quoted across a line end)."""
+    parts = re.split(r"(\s+)", old.strip())
+    out = []
+    for i, tok in enumerate(parts):
+        if i % 2:
+            out.append(r"[ \t]*\n[ \t]*\n\s*" if tok.count("\n") >= 2 else r"(?:[ \t]+\n?[ \t]*|\n[ \t]*)")
+        else:
+            out.append(re.escape(tok))
+    return re.compile("".join(out))
+
+
+def _replace_once(text: str, old: str, new: str, where: str) -> tuple[str, str | None]:
+    n = text.count(old)
+    if n > 1:
+        raise RecordError(f"{where}: the text occurs {n} times: add surrounding words so it is unique "
+                          f"({old[:70]!r})")
+    note = None
+    if n == 1:
+        s = text.index(old)
+        e = s + len(old)
+    else:
+        hits = list(_ws_pattern(old).finditer(text))
+        if len(hits) != 1:
+            head = " ".join(old.split())[:70]
+            raise RecordError(f"{where}: the text is not in the entry{'' if not hits else f' (or occurs {len(hits)} times across line breaks)'}"
+                              f": copy it exactly from `outline` or the file ({head!r})")
+        s, e = hits[0].span()
+        note = "matched across line breaks"
+    out = text[:s] + new + text[e:]
+    if new == "":
+        i, j = s, s
+        while i > 0 and out[i - 1] in " \t\n":
+            i -= 1
+        while j < len(out) and out[j] in " \t\n":
+            j += 1
+        gap = out[i:j]
+        if i > 0 and j < len(out):
+            sep = "\n\n" if gap.count("\n") >= 2 else ("\n" if "\n" in gap else " ")
+        else:
+            sep = gap
+        out = out[:i] + sep + out[j:]
+    return out, note
+
+
+def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict:
+    eid = b["entry"].removeprefix("entries/").removesuffix(".md")
+    path = entry_path(root, eid)
+    original = path.read_text(encoding="utf-8")
+    entry = cm.load_entry(path, root=root)
+    text, notes = original, []
+    for k, (old, new, line) in enumerate(b["edits"], 1):
+        text, note = _replace_once(text, old, new, f"{eid} replace #{k} (batch line {line})")
+        if note:
+            notes.append(f"replace #{k} {note}")
+    recs = [u for u in entry.get("updates") or [] if str(u.get("run_id")) == run_id]
+    if str(entry.get("run_id")) == run_id:
+        mode = "own"
+        if not b["edits"]:
+            raise RecordError(f"{eid}: this fire created the entry and the block has no replacement")
+        if b["summary"] or b["section"] or b["type"]:
+            notes.append("this fire created the entry: no record, its summary and section are not used")
+    elif recs:
+        mode = "amend"
+        rec = recs[-1]
+        if b["type"] and b["type"] != str(rec.get("type")):
+            raise RecordError(f"{eid}: this fire's record is a {rec.get('type')}, the block says {b['type']}: "
+                              "one record per fire per entry, keep its type")
+        if bool(b["internal"]) and not rec.get("internal"):
+            raise RecordError(f"{eid}: this fire's record is reader-facing, the block says internal")
+        if b["section"]:
+            raise RecordError(f"{eid}: this fire's record already has "
+                              f"{'no section (it is internal)' if rec.get('internal') else 'its section'}: "
+                              "change the section text with `--- replace`/`--- with`")
+        if check_published and _published(root, path, run_id):
+            raise RecordError(f"{eid}: the {run_id} record is already on origin/main: published records "
+                              "are append-only")
+        if not b["edits"] and b["summary"] is None and b["fields"] is None:
+            raise RecordError(f"{eid}: nothing to change")
+    else:
+        mode = "add"
+        if b["type"] not in TYPES:
+            raise RecordError(f"{eid}: a new record needs `type:` one of {', '.join(TYPES)}")
+        if not b["summary"]:
+            raise RecordError(f"{eid}: a new record needs its `--- summary`")
+        if b["internal"] and b["section"]:
+            raise RecordError(f"{eid}: an internal record carries no section")
+        if not b["internal"] and not b["section"]:
+            raise RecordError(f"{eid}: a reader-facing record needs its `--- section` (or `internal: true`)")
+    if text != original:
+        cm.parse_yaml_subset(cm.split_frontmatter(text)[0])  # a broken frontmatter fails here, before any write
+    return {"id": eid, "path": path, "original": original, "text": text, "mode": mode,
+            "block": b, "notes": notes, "internal": bool(b["internal"]) or bool(recs and recs[-1].get("internal"))}
+
+
+def _final_fields(root: Path, plan: dict, run_id: str, declared: list[str] | None) -> tuple[list[str], str | None]:
+    """The `fields` the gate will hold the record to: the diff against HEAD
+    (`changelog-fields`), else the declared and local changes; `body` for a
+    reader-facing record whose only change is its section."""
+    try:
+        fields = changed_fields(root, plan["id"], run_id, "HEAD")
+        source = "HEAD"
+    except Exception:
+        local = _fields_between(plan["original"], plan["path"].read_text(encoding="utf-8"), run_id)
+        fields = sorted(set(local) | set(declared or []))
+        source = "local"
+    if not plan["internal"] and "body" not in fields:
+        fields.append("body")
+    note = None
+    if declared is not None and set(declared) != set(fields) and source == "HEAD":
+        note = f"declared [{', '.join(declared)}], the diff against HEAD says [{', '.join(fields)}]: wrote the diff's"
+    return fields, note
+
+
+def apply_batch(root: Path, run_id: str, text: str, check_only: bool = False,
+                check_published: bool = True) -> list[str]:
+    """Validate every block, then write every entry, restoring all of them when
+    one write fails. Returns one line per entry."""
+    if not run_id:
+        raise RecordError("--run-id is required")
+    plans = [_plan_block(root, b, run_id, check_published) for b in parse_batch(text)]
+    out: list[str] = []
+    if check_only:
+        for p in plans:
+            what = {"own": "own entry, no record", "amend": "amend this fire's record",
+                    "add": f"add {'an internal' if p['internal'] else 'an' if str(p['block']['type'])[:1] in 'aeiou' else 'a'} "
+                           f"{p['block']['type']} record"}[p["mode"]]
+            out.append(f"{p['id']}: {what}, {len(p['block']['edits'])} replacement(s)"
+                       + "".join(f"; {n}" for n in p["notes"]))
+        return out
+    done: list[dict] = []
+    try:
+        for p in plans:
+            b = p["block"]
+            done.append(p)
+            if p["text"] != p["original"]:
+                p["path"].write_text(p["text"], encoding="utf-8")
+            if p["mode"] == "own":
+                cm.load_entry(p["path"], root=root)
+                out.append(f"{p['id']}: own entry, {len(b['edits'])} replacement(s), no record"
+                           + "".join(f"; {n}" for n in p["notes"]))
+                continue
+            if p["mode"] == "add":
+                provisional = b["fields"] or _fields_between(p["original"], p["text"], run_id) or ["body"]
+                at = add(root, p["id"], b["type"], run_id, provisional, b["summary"], b["section"],
+                         p["internal"])
+                verb = f"{b['type']}{' (internal)' if p['internal'] else ''} at {at}"
+            else:
+                at = amend(root, p["id"], run_id, b["summary"], None, None, check_published=False) \
+                    if b["summary"] is not None else None
+                verb = "this fire's record amended"
+            fields, note = _final_fields(root, p, run_id, b["fields"])
+            cur = [u for u in cm.load_entry(p["path"], root=root).get("updates") or []
+                   if str(u.get("run_id")) == run_id][-1]
+            if [str(f) for f in cur.get("fields") or []] != fields:
+                amend(root, p["id"], run_id, None, fields, None, check_published=False)
+            if note:
+                p["notes"].append(note)
+            out.append(f"{p['id']}: {verb}, {len(b['edits'])} replacement(s), fields [{', '.join(fields)}]"
+                       + "".join(f"; {n}" for n in p["notes"]))
+    except Exception as exc:
+        for p in done:
+            p["path"].write_text(p["original"], encoding="utf-8")
+        if isinstance(exc, RecordError):
+            raise RecordError(f"{exc} (every entry of the batch restored, nothing written)") from exc
+        raise RecordError(f"{type(exc).__name__}: {exc} (every entry of the batch restored, nothing written)") from exc
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
@@ -749,8 +1040,9 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("entry")
     d.add_argument("--run-id", required=True)
     d.add_argument("--base", default="HEAD")
-    o = sub.add_parser("outline", help="line-numbered paragraph map with word headroom")
-    o.add_argument("entry")
+    o = sub.add_parser("outline", help="line-numbered paragraph map with word headroom (several entries "
+                                       "in one call, v4.127)")
+    o.add_argument("entry", nargs="+")
     rv = sub.add_parser("review", help="an updated entry's current state and changes, history collapsed")
     rv.add_argument("entry")
     rv.add_argument("--run-id", required=True)
@@ -764,6 +1056,11 @@ def main(argv: list[str] | None = None) -> int:
     kt.add_argument("cves", nargs="+")
     kt.add_argument("--run-id", required=True)
     kt.add_argument("--at")
+    ap_ = sub.add_parser("apply", help="one batch file of replacements and records over several entries "
+                                       "(v4.127), all or nothing")
+    ap_.add_argument("--run-id", required=True)
+    ap_.add_argument("--file", required=True, help="the batch file (format: `parse_batch`)")
+    ap_.add_argument("--check", action="store_true", help="validate and print the plan, write nothing")
     pth = sub.add_parser("path", help="the entries/<date>/<slug>.md path of a new entry")
     pth.add_argument("title")
     pth.add_argument("--date", required=True, help="discovered_at's UTC date, YYYY-MM-DD")
@@ -777,8 +1074,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "kev-tag":
             print(kev_tag(root, args.entry, args.run_id, args.cves, args.at, _kev_listing()))
             return 0
+        if args.cmd == "apply":
+            lines = apply_batch(root, args.run_id, Path(args.file).read_text(encoding="utf-8"), args.check)
+            print("\n".join(lines))
+            if not args.check:
+                print(f"next: python3 tools/check_run.py {args.run_id} --fast")
+            return 0
         if args.cmd == "outline":
-            print(outline(root, args.entry))
+            print("\n\n".join(outline(root, e) for e in args.entry))
             return 0
         if args.cmd == "review":
             base = args.base or review_base(root, args.run_id)
