@@ -1933,6 +1933,17 @@ def main(argv=None) -> int:
                 [dict(c) for c in claims], run_id=args.run_id, iteration=n, role=args.role,
                 work=work, sample=args.sample,
                 classes=[x.strip() for x in args.classes.split(",") if x.strip()])
+            budget_note = ""
+            if args.claim_budget and (scope or args.role != "fix-check"):
+                # v4.132: decided before the iteration's old scope files go, so a
+                # refused pass leaves an earlier fix-check's scope in place
+                may, budget_note = budget_claims(len(scope), args.claim_budget,
+                                                 verifier_claims_logged(work, n), role=args.role)
+                if not may:
+                    print(f"claim_ledger: {budget_note}: write no scope, end the loop on the fail-open path "
+                          f"(`run_record.py verification render {args.run_id} --budget-cut \"<reason>\"`)",
+                          file=sys.stderr)
+                    return 3
             for old in _scope_files(work, n):
                 old.unlink()
             if args.role == "fix-check" and not scope:
@@ -1948,15 +1959,8 @@ def main(argv=None) -> int:
             auto = str(args.shards).strip().lower() == "auto"
             k = auto_shards(scope) if auto else max(1, int(args.shards))
             how = "auto" if auto else "--shards"
-            if args.claim_budget:
-                may, note = budget_claims(len(scope), args.claim_budget, verifier_claims_logged(work, n),
-                                          role=args.role)
-                if not may:
-                    print(f"claim_ledger: {note}: write no scope, end the loop on the fail-open path "
-                          f"(`run_record.py verification render {args.run_id} --budget-cut \"<reason>\"`)",
-                          file=sys.stderr)
-                    return 3
-                how += f", {note}"
+            if budget_note:
+                how += f", {budget_note}"
             parts = None
             if k == 1:
                 (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"], info["reread"]),
