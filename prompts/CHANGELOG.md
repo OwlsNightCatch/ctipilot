@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.130 — 2026-12-13 (a Detection line only where the sources give something to observe)
+
+### Why
+
+The labelled-line contract lets Exposure and Triage be omitted when the sources say nothing specific, but it gave Detection no such clause. The 2026-12-12 Bedag entry, a constituency incident shipped under the v4.79 exception with no stated behaviour and an empty `techniques[]`, therefore closed with "The sources give no vector, actor or attacker behaviour to hunt." as its Detection line. The site lifts every Detection line into the hunt backlog (`/hunt/`, `data/hunts.json`), so a detection engineer's queue carried a row with nothing to hunt. It is the only such line in the store.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 4 § The actionability contract, item 2: the Detection line is omitted when the sources give nothing to observe, as on a v4.79 constituency incident, and a sentence saying there is nothing to hunt is no Detection line.
+- `site/build.py` `build_hunts`: an incident that maps no technique (by the v4.79 rule, one whose sources state no behaviour) is left out of the hunt backlog, so entries already in the store drop out too. Test in `site/test_build.py`, the `data/hunts.json` comment and `docs/pipeline.md` § the hunt backlog say so.
+- `prompts/quality-audit.md`: the banner only (lockstep).
+
+### What stays
+
+An entry with an exploited or KEV-listed CVE still needs a Detection line (`check_run.py` `labelled-lines` WARN), and Detection stays source-dependent everywhere else. The v4.79 exception, the incident floor and the Defender takeaway rule are unchanged.
+
+---
+
 ## 4.129 — 2026-12-13 (the audit's closing loop is budgeted in claims, and its shards are automatic)
 
 ### Why

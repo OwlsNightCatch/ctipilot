@@ -5786,7 +5786,8 @@ HUNT_WINDOW_DAYS = 30
 
 HUNTS_COMMENT = (
     "The hunt and detection backlog: every entry with a Detection line whose "
-    "last_changed_at falls in the last 30 days, sorted by priority "
+    "last_changed_at falls in the last 30 days (an incident that maps no "
+    "technique, whose sources state no behaviour, left out), sorted by priority "
     "(critical, high, notable, routine), then most recently changed first. "
     "detection and triage are the entry's labelled lines as Markdown, from "
     "its main analysis (triage null where no honest benign-lookalike "
@@ -5818,8 +5819,13 @@ def build_hunts(
         ins = entry_insights(e)
         if not ins["detection"]:
             continue
-        permalink = site_url + entry_url_path(e)
         tids = content_model.entry_technique_ids(e, ATTACK_TECHNIQUES)
+        # An incident maps no technique only when its sources state no
+        # behaviour at all (cti-run.md v4.79), so its Detection line can only
+        # say there is nothing to hunt (Bedag, 2026-12-12).
+        if e.get("kind") == "incident" and not tids:
+            continue
+        permalink = site_url + entry_url_path(e)
         items.append({
             "id": e["id"],
             "permalink": permalink,

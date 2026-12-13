@@ -1261,6 +1261,8 @@ is built entirely from `runs/**` frontmatter.
   lines (Triage null where the entry has no honest discriminator), the
   techniques it maps, its resolved product keys and its Navigator layer.
   The detection engineer's queue, beside the responder's Action Items.
+  An incident that maps no technique is left out, since its sources state
+  no behaviour (v4.79) and its Detection line could only say so.
 - **The legacy flag**: an entry `state/legacy_review.json` lists as
   `pending` (v2-migrated, no audit has re-verified it) renders the
   verification label "not re-verified" on every card and a caveat on its

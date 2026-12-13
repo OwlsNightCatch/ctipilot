@@ -2810,11 +2810,15 @@ _h_crit = mk_entry("hunt-crit", day="2026-06-20", ts="2026-06-20T04:00:00Z", pri
 _h_none = mk_entry("hunt-nodet", priority="critical", body="Body without a detection line.")
 _h_stale = mk_entry("hunt-stale", day="2026-04-01", ts="2026-04-01T04:00:00Z", priority="critical",
                     body=_h_body)
-_hunts = build.build_hunts([_h_hi_old, _h_hi_new, _h_crit, _h_none, _h_stale],
+_h_blind = mk_entry("hunt-blind-incident", day="2026-07-02", ts="2026-07-02T05:00:00Z", priority="routine",
+                    kind="incident", techniques=[],
+                    body="Body.\n\n**Detection:** The sources give no vector or behaviour to hunt.")
+_hunts = build.build_hunts([_h_hi_old, _h_hi_new, _h_crit, _h_none, _h_stale, _h_blind],
                            ref_ts=REF_TS, site_url="https://x.example/")
 assert_eq("hunt backlog: priority first, newest first within a priority",
           [i["id"].split("/")[-1] for i in _hunts["items"]], ["hunt-crit", "hunt-hi-new", "hunt-hi-old"])
 _h0 = {i["id"].split("/")[-1]: i for i in _hunts["items"]}
+assert_true("an incident whose sources state no behaviour is no hunt", "hunt-blind-incident" not in _h0)
 assert_eq("hunt item carries the Detection line", _h0["hunt-hi-old"]["detection"],
           "Proxy logs for the login path.")
 assert_eq("hunt item carries the Triage line", _h0["hunt-hi-old"]["triage"], "A fabric address is benign.")
