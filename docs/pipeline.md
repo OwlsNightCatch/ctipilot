@@ -521,9 +521,12 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
   type and `summary` shown under the headline; the feed head's "updated"
   count includes it. An entry appears once, at its latest activity.
 - **Day pages** (`/daily/<date>/`): § Updates to Prior Coverage lists every
-  entry with a record dated that UTC day, rendered from the record (type,
-  time, summary, the section body, link to the entry); the entry's kind
-  section still shows it only on its `discovered_at` day.
+  entry with a record dated that UTC day. An `update` record renders as a
+  card (type, time, summary, the section body, link to the entry);
+  corrections and improvements follow as one compact row each (type, time,
+  the entry's title linked to its `#update-<at>` section, run, summary),
+  because an audit day carries dozens of them. The entry's kind section
+  still shows it only on its `discovered_at` day.
 - **Entry permalink**: "First published <discovered_at> · Updated
   <updated_at>" in the meta line; each `## <Type> — <at>` section renders
   as a timestamped, type-badged block; a *Revision history* panel lists the

@@ -602,11 +602,16 @@ assert_in("changelog block rendered inside the finding card",
 assert_in("changelog block carries the section body", "A public PoC has now surfaced", html)
 assert_in("§ Updates section renders", ">Updates to prior coverage<", html)
 assert_in("§ Updates counts both records dated that day", "Updates to prior coverage</span><span class=\"c\">2 items", html)
-assert_in("update card for the correction", 'class="entry-update entry-update--correction"', html)
-assert_in("update card carries the record summary",
+assert_in("the correction is a compact row, not a card", 'class="finding fix-row fix-row--correction"', html)
+assert_not_in("no full card for the correction", 'class="entry-update entry-update--correction"', html)
+assert_in("corrections follow the update cards under their own heading",
+          'Corrections and improvements<span class="esec-n">1</span>', html)
+assert_in("the row carries the record summary",
           "Victim count corrected from 12 to 8 hospitals", html)
-assert_in("update card links the living entry", 'href="entries/2026-07-01/old-item/"', html)
-assert_in("update card names the updating run", 'href="runs/' + RUN2_ID + '/"', html)
+assert_in("the row links the living entry's changelog section",
+          'href="entries/2026-07-01/old-item/#update-', html)
+assert_in("the row names the updating run", 'href="runs/' + RUN2_ID + '/"', html)
+assert_in("the row filters like a card", 'data-priority=', html.split('fix-row--correction')[1][:600])
 assert_true("the corrected old entry is NOT in a kind section of this day",
             'id="old-item"' not in html)
 html_no_upd = render_brief_sections(day_entries, [RUN], prefix="", entries_by_id=by_id)

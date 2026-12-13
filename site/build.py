@@ -3227,6 +3227,44 @@ def render_update_card(entry: dict[str, Any], record: dict[str, Any], *,
     )
 
 
+def render_fix_row(entry: dict[str, Any], record: dict[str, Any], *,
+                   prefix: str = "") -> str:
+    """A correction or improvement in a day's § Updates to Prior Coverage
+    as one compact row: type, time, the finding's title linked to its
+    changelog section, the run, and the record's summary. Only `update`
+    records (new developments) get the full card. An audit day carries up
+    to 147 corrections and improvements, and as full cards they made a
+    1 MB page that buried the five real updates. The row carries the
+    card's filter attributes, so the day page's chips hide it the same
+    way."""
+    rtype = str(record.get("type") or "correction")
+    at = str(record.get("at") or "")
+    rid = str(record.get("run_id") or "")
+    url = f"{prefix}{entry_url_path(entry)}#update-{at}"
+    run_html = (
+        (f' <a class="mono fix-row__run" href="{_escape(prefix)}runs/{_escape(rid)}/">run {_escape(rid)}</a>'
+         if _has_run_page(rid) else f' <span class="mono fix-row__run">run {_escape(rid)}</span>')
+        if rid else ""
+    )
+    return (
+        f'<li class="finding fix-row fix-row--{_escape(rtype)}" '
+        f'data-entry-id="{_escape(entry["id"])}" '
+        f'data-tags="{_escape(" ".join(entry.get("tags") or []))}" '
+        f'data-regions="{_escape(" ".join(entry.get("regions") or []))}" '
+        f'data-entities="{_escape(" ".join(entry_watch_keys(entry)))}" '
+        f'data-kind="{_escape(entry.get("kind") or "")}" '
+        f'data-priority="{_escape(_pri_of(entry))}" '
+        f'data-updated="{_escape(at)}">'
+        f'<span class="b upd upd--{_escape(rtype)}">{_escape(_update_type_label(rtype))}</span>'
+        f'<time class="mono fix-row__time" datetime="{_escape(at)}">{_escape(_fmt_long_stamp(at))}</time>'
+        f'<a class="fix-row__title" href="{_escape(url)}">{_escape(entry.get("title") or entry["id"])}</a>'
+        f"{run_html}"
+        + (f'<p class="fix-row__summary">{_inline_text(str(record.get("summary") or ""))}</p>'
+           if record.get("summary") else "")
+        + "</li>"
+    )
+
+
 def _entry_ref_label(entry: dict[str, Any] | None, *, max_len: int = 96) -> str:
     """The readable name of a referenced entry (its headline, else title),
     cut at a word boundary; empty when the entry is unknown."""
@@ -3906,10 +3944,23 @@ def render_brief_sections(
             if not update_hits:
                 continue
             num += 1
+            # New developments as full cards first; corrections and
+            # improvements (they never re-float an entry either) as one
+            # compact list after them.
             cards = "".join(
                 render_update_card(e, rec, prefix=prefix, base_url=base_url)
-                for e, rec in update_hits
+                for e, rec in update_hits if str(rec.get("type") or "update") == "update"
             )
+            fixes = [(e, rec) for e, rec in update_hits
+                     if str(rec.get("type") or "update") != "update"]
+            if fixes:
+                cards += (
+                    '<div class="fix-group">'
+                    f'<h3 class="fix-group__h">Corrections and improvements<span class="esec-n">{len(fixes)}</span></h3>'
+                    '<ul class="fix-list">'
+                    + "".join(render_fix_row(e, rec, prefix=prefix) for e, rec in fixes)
+                    + "</ul></div>"
+                )
             out.append(_sect_header(num, _sect_title(key, title), len(update_hits)) + cards)
             secnav_items.append((_sect_title(key, title), len(update_hits)))
             continue
