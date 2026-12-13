@@ -4,6 +4,27 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.125 — 2026-12-13 (table cells an extract drops and the CVE record as a lookup)
+
+### Why
+
+Two verifier passes of the 2026-12-13 quality audit (iteration 1 shard 3, iteration 3 shard 2) found no passage for the Atlassian bulletin's fixed builds. The extract had dropped the Fixed Version cells, which a merged table row spans, and the raw HTML copy in the same cache held 10.3.27 and 11.3.13. The ledger pointed each claim at its page's first cached copy only.
+
+A third pass (iteration 1 shard 4) needed a `cves[]` row's CVSS that the cited advisory did not state and read the CVE Program's JSON record by hand, because cve.org's page is a script shell. The record also carries the vendor advisory link and CISA's SSVC exploitation call, which research agents look up by hand from other pages.
+
+### What changed
+
+- `tools/claim_ledger.py`: `raw_passages()` adds a `(raw page)` passage from a page's other cached copy when a claim names a version none of its first copies holds. It covers cited claims, `cves[]` rows and the uncited claims whose passage came from an entry page. Replayed over three December runs, it fired on none of their claims, so it costs nothing where the extract is whole. Test: `test_a_version_only_the_raw_copy_holds_gets_a_raw_passage`.
+- `tools/fetch_source.py cve-record <CVE…>`: the CVE Services API record of each id, compact: CNA and CISA ADP CVSS with vectors, SSVC exploitation, the KEV date, affected ranges with their fixed versions, references with the vendor advisory first. The head line says it is a lookup, never a citation, and `check_run.py` still FAILs a cve.org citation. Test: `test_cve_record_lines_put_the_vendor_advisory_and_cisa_adp_first`.
+- `.claude/agents/cti-research.md` (structured recipes) and `.claude/agents/cti-verification.md` (fact confirmation) name the recipe.
+- `docs/architecture.md`: the claim ledger paragraph.
+
+### What stays
+
+The cited advisory stays the source of every fact an entry states. The record only settles a `cves[]` value the advisory leaves out and points at the page to cite. The first cached copy stays the passage source whenever it holds the claim's versions.
+
+---
+
 ## 4.124 — 2026-12-13 (the revision watch reads the date a page says it changed)
 
 ### Why

@@ -3001,6 +3001,73 @@ def redhat_cve_feed(rows: list[dict]) -> dict:
     return {"source": REDHAT_CVE_API, "items": items}
 
 
+# v4.125: the CVE Program's own record through the CVE Services API (no key):
+# the CNA's CVSS, affected ranges and references, and CISA's ADP enrichment
+# (SSVC exploitation, KEV date). cve.org's page is a script shell and never a
+# citation (check_run FAILs it), so the record is a lookup that points at the
+# advisory to cite. On the 2026-12-13 audit a verifier fetched the JSON by
+# hand to settle a cves[].cvss value.
+CVE_API = "https://cveawg.mitre.org/api/cve/"
+CVE_ID_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.I)
+
+
+def _cve_versions(a: dict, k: int = 6) -> str:
+    rows = sorted(a.get("versions") or [], key=lambda v: v.get("status") != "affected")
+    out = []
+    for v in rows[:k]:
+        s = str(v.get("version") or "?")
+        if v.get("lessThan"):
+            s += f" < {v['lessThan']}"
+        elif v.get("lessThanOrEqual"):
+            s += f" <= {v['lessThanOrEqual']}"
+        fixed = [c.get("at") for c in v.get("changes") or [] if c.get("status") == "unaffected" and c.get("at")]
+        out.append(f"{s} {v.get('status') or ''}".strip() + (f" (fixed {', '.join(fixed)})" if fixed else ""))
+    more = len(rows) - k
+    return "; ".join(out) + (f"; … {more} more" if more > 0 else "")
+
+
+def cve_record_lines(doc: dict) -> list[str]:
+    meta = doc.get("cveMetadata") or {}
+    cons = doc.get("containers") or {}
+    cna = cons.get("cna") or {}
+    who = (cna.get("providerMetadata") or {}).get("shortName") or meta.get("assignerShortName") or "?"
+    out = [f"# {meta.get('cveId') or '?'} · {meta.get('state') or '?'} · CNA {who} · published "
+           f"{str(meta.get('datePublished') or '')[:10]} · updated {str(meta.get('dateUpdated') or '')[:10]} "
+           "· a lookup: cite the advisory it references, never cve.org or this API"]
+    if cna.get("title"):
+        out.append(f"title: {' '.join(str(cna['title']).split())}")
+    desc = next((d.get("value") for d in cna.get("descriptions") or []
+                 if str(d.get("lang") or "").lower().startswith("en")), "")
+    if desc:
+        out.append("description: " + " ".join(str(desc).split())[:600])
+    holders = [("CNA", cna)] + [(f"ADP {(a.get('providerMetadata') or {}).get('shortName') or '?'}", a)
+                                for a in cons.get("adp") or []]
+    for name, c in holders:
+        for m in c.get("metrics") or []:
+            for k, v in m.items():
+                if not isinstance(v, dict):
+                    continue
+                if k.startswith("cvss"):
+                    out.append(f"{name} {k}: {v.get('baseScore')} {v.get('baseSeverity') or ''} "
+                               f"{v.get('vectorString') or ''}".rstrip())
+                elif k == "other" and v.get("type") == "ssvc":
+                    con = v.get("content") or {}
+                    opts = [f"{kk} {vv}" for o in con.get("options") or [] if isinstance(o, dict)
+                            for kk, vv in o.items()]
+                    out.append(f"{name} SSVC: {', '.join(opts)} (as of {str(con.get('timestamp') or '')[:10]})")
+                elif k == "other" and v.get("type") == "kev":
+                    out.append(f"{name} KEV: added {(v.get('content') or {}).get('dateAdded')}")
+    for a in (cna.get("affected") or [])[:8]:
+        out.append(f"affected: {a.get('vendor') or '?'} {a.get('product') or '?'}: {_cve_versions(a)}"
+                   + (f" (default {a['defaultStatus']})" if a.get("defaultStatus") else ""))
+    refs = sorted(cna.get("references") or [], key=lambda r: "vendor-advisory" not in (r.get("tags") or []))
+    for r in refs[:8]:
+        out.append(f"ref: {r.get('url')}" + (f" [{', '.join(r['tags'])}]" if r.get("tags") else ""))
+    if len(refs) > 8:
+        out.append(f"ref: … {len(refs) - 8} more")
+    return out
+
+
 # v4.64: an Apache or nginx autoindex listing, one row per file with its
 # last-modified stamp (Shibboleth publishes its advisories as PGP-signed text
 # files in one, and the 2026-12-02 SP flaw reached the fire only through
@@ -6458,6 +6525,10 @@ def main(argv: list[str]) -> int:
     p_rh.add_argument("--days", type=int, default=3)
     p_rh.add_argument("--severity", default="critical", help="comma list: critical, important, moderate, low")
     p_rh.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
+    p_cr = sub.add_parser("cve-record", help="the CVE Program's record of each CVE (CVE Services API, no key): "
+                          "CNA and CISA ADP CVSS, SSVC exploitation, KEV date, affected ranges, references "
+                          "with the vendor advisory first. A lookup, never a citation (v4.125)")
+    p_cr.add_argument("cves", nargs="+", help="CVE ids")
     p_gh = sub.add_parser("ghsa", help="GitHub's reviewed security advisories (REST API, no key), one "
                           "line each, newest first (v4.102)")
     p_gh.add_argument("count", nargs="?", type=int, default=50, help="advisories to read (at most 100)")
@@ -6843,6 +6914,23 @@ def main(argv: list[str]) -> int:
             else:
                 print("\n".join(redhat_cve_lines(rows, args.days)))
             return 0
+        if args.cmd == "cve-record":
+            ok = 0
+            for i, cid in enumerate(args.cves):
+                cid = cid.strip().upper()
+                if i:
+                    print()
+                if not CVE_ID_RE.match(cid):
+                    print(f"# {cid}: not a CVE id")
+                    continue
+                try:
+                    lines = cve_record_lines(fetch_json(CVE_API + cid))
+                except (RuntimeError, OSError, ValueError) as exc:
+                    print(f"# {cid}: {exc}")
+                    continue
+                ok += 1
+                print("\n".join(lines))
+            return 0 if ok else 1
         if args.cmd == "ghsa":
             try:
                 rows = ghsa_advisories(args.count, args.severity)

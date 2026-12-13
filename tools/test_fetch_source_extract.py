@@ -1017,6 +1017,39 @@ def test_redhat_cve_rows_lines_and_feed():
                         "https://access.redhat.com/security/cve/cve-2026-2"), lines
 
 
+
+def test_cve_record_lines_put_the_vendor_advisory_and_cisa_adp_first():
+    # v4.125: the CVE Program's record as a lookup (2026-12-13 audit: a
+    # verifier fetched the JSON by hand to settle a cves[].cvss value)
+    doc = {"cveMetadata": {"cveId": "CVE-2026-1", "state": "PUBLISHED", "assignerShortName": "acme",
+                           "datePublished": "2026-12-01T08:00:00Z", "dateUpdated": "2026-12-03T09:00:00Z"},
+           "containers": {
+               "cna": {"title": "Widget  RCE", "descriptions": [{"lang": "en", "value": "A flaw   in Widget."}],
+                       "metrics": [{"cvssV3_1": {"baseScore": 9.8, "baseSeverity": "CRITICAL",
+                                                 "vectorString": "CVSS:3.1/AV:N"}}],
+                       "affected": [{"vendor": "Acme", "product": "Widget", "defaultStatus": "unaffected",
+                                     "versions": [{"version": "1.0", "status": "unaffected"},
+                                                  {"version": "2.0", "lessThan": "2.4.1", "status": "affected",
+                                                   "changes": [{"at": "2.4.1", "status": "unaffected"}]}]}],
+                       "references": [{"url": "https://blog.example/x"},
+                                      {"url": "https://acme.example/psirt/1", "tags": ["vendor-advisory"]}]},
+               "adp": [{"providerMetadata": {"shortName": "CISA-ADP"},
+                        "metrics": [{"other": {"type": "ssvc", "content": {
+                            "options": [{"Exploitation": "active"}, {"Automatable": "yes"}],
+                            "timestamp": "2026-12-02T00:00:00Z"}}},
+                                    {"other": {"type": "kev", "content": {"dateAdded": "2026-12-02"}}}]}]}}
+    lines = fs.cve_record_lines(doc)
+    assert lines[0].startswith("# CVE-2026-1 · PUBLISHED · CNA acme · published 2026-12-01 · updated 2026-12-03"), lines
+    assert "never cve.org" in lines[0]
+    assert "title: Widget RCE" in lines and "description: A flaw in Widget." in lines
+    assert "CNA cvssV3_1: 9.8 CRITICAL CVSS:3.1/AV:N" in lines
+    assert "ADP CISA-ADP SSVC: Exploitation active, Automatable yes (as of 2026-12-02)" in lines
+    assert "ADP CISA-ADP KEV: added 2026-12-02" in lines
+    assert "affected: Acme Widget: 2.0 < 2.4.1 affected (fixed 2.4.1); 1.0 unaffected (default unaffected)" in lines
+    refs = [x for x in lines if x.startswith("ref: ")]
+    assert refs == ["ref: https://acme.example/psirt/1 [vendor-advisory]", "ref: https://blog.example/x"], refs
+    assert fs.CVE_ID_RE.match("CVE-2026-142748") and not fs.CVE_ID_RE.match("GHSA-x")
+
 def test_broadcom_listing_rows_lines_and_feed():
     from datetime import datetime, timezone
     # v4.64: the portal's listing API, a revised advisory dated by its revision

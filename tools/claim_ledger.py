@@ -891,6 +891,32 @@ def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
     return [text for _, text in scored_passages(claim_text, page, k)]
 
 
+_VERSION_RE = re.compile(r"(?<![\w.])\d+(?:\.\d+){1,3}(?![\w.])")
+
+
+def raw_passages(claim_text: str, firsts: list[str], others: dict[str, list[str]]) -> list[str]:
+    """`<url> :: (raw page) <window>` from a page's other cached copy when the
+    claim names a version that none of its first copies holds (v4.125). An
+    extract drops the cells a merged table row spans: on the 2026-12-13 audit
+    the Atlassian bulletin's fixed builds sat only in the raw HTML copy, and
+    two verifier passes found no passage for them."""
+    seen = " ".join(firsts)
+    missing = [v for v in dict.fromkeys(_VERSION_RE.findall(claim_text)) if v not in seen]
+    if not missing:
+        return []
+    for u, texts in others.items():
+        for other in texts:
+            hits = [v for v in missing if v in other]
+            if not hits:
+                continue
+            got = [p for _, p in scored_passages(claim_text, other, 4) if any(v in p for v in hits)]
+            if not got:
+                a = max(0, other.find(hits[0]) - 120)
+                got = [("…" if a else "") + other[a:a + _PASSAGE_CHARS].strip() + "…"]
+            return [f"{u} :: (raw page) {got[0]}"]
+    return []
+
+
 CODE_CLASSES = {"F13": "attribution", "F14": "count", "F5": "uncited", "F18": "actions"}
 CLASS_NAMES = tuple(TAG_RES) + ("uncited", "actions")
 
@@ -1123,6 +1149,7 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         for u in _entry_pages(eid, root):
             if u not in entry_urls.setdefault(eid, []):
                 entry_urls[eid].append(u)
+    alt_cache: dict[str, list[str]] = {}
     for c in scope:
         for u in c["urls"]:
             if u not in page_cache:
@@ -1165,6 +1192,14 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
                 found = got
             else:
                 c["cve_uncached"] = True
+        if _VERSION_RE.search(c["text"]):
+            pool = (c["urls"][:2] or (pool if m else [])
+                    or list(dict.fromkeys(str(p).split(" :: ", 1)[0] for p in found)))
+            for u in pool:
+                if u not in alt_cache:
+                    alt_cache[u] = list(_cache_texts(u, run_id, root))[1:]
+            found = raw_passages(c["text"], [page_cache.get(u) or "" for u in pool],
+                                 {u: alt_cache[u] for u in pool if alt_cache[u]}) + found
         if found or notes:
             c["passages"] = found[:2] + notes[:3 if bound else 1]
         if ABSENCE_RE.search(c["text"]):

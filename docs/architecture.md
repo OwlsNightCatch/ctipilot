@@ -640,7 +640,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   re-reads only the pages marked `fetch: fresh`. Since v4.123 the coverage
   check and `verify_close.py` refuse `ok` rows a script filled: one passage
   on more than seven rows, or more than three rows with a note in place of
-  a passage.
+  a passage. Since v4.125 a claim naming a version that none of its first
+  cached copies holds gets a `(raw page)` passage from the page's raw HTML
+  copy (an extract drops the cells a merged table row spans), and
+  `fetch_source.py cve-record <CVE…>` prints the CVE Program's record (CNA
+  and CISA ADP scores, SSVC, affected ranges, references) as a lookup for a
+  `cves[]` row, never a citation.
 - [`tools/findings_close.py`](../tools/findings_close.py) — Phase 1 helper
   (v4.55): a research agent closes its sweep with one call, which checks
   every claim passage and evidence quote against the fire's cached bodies

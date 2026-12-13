@@ -685,6 +685,37 @@ def test_a_cves_row_points_at_its_fixed_build_not_the_product_version():
     assert len(got) == 2 and "KB5137295" in got[1], got
 
 
+
+def test_a_version_only_the_raw_copy_holds_gets_a_raw_passage():
+    # v4.125 (2026-12-13 audit, verify.iter1.s3 and iter3.s2): the Atlassian
+    # bulletin's extract dropped the merged Fixed Version cells, the raw HTML
+    # copy held 10.3.27 and 11.3.13, and no pass got a passage for them
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        run = "2026-12-13T1406Z-audit"
+        work = root / "work" / run
+        (work / "quote-bodies").mkdir(parents=True)
+        url = "https://vendor.example/security/bulletin-2026-12"
+        key = __import__("hashlib").sha1(url.encode()).hexdigest()[:16]
+        (work / "quote-bodies" / f"{key}.extract.txt").write_text(
+            f"<!-- {url} -->\n" + "intro " * 80 + "| Jira Data Center | CVE-2026-1 | Critical |" + " end" * 80,
+            encoding="utf-8")
+        (work / "quote-bodies" / f"{key}.html.txt").write_text(
+            f"<!-- {url} -->\n<html><body>" + "<p>nav</p>" * 60
+            + "<table><tr><td rowspan=2>Jira Data Center</td><td>CVE-2026-1</td>"
+            "<td>Fixed Version: 10.3.27, 11.3.13</td></tr></table>" + "<p>foot</p>" * 60 + "</body></html>",
+            encoding="utf-8")
+        claims = [_claim("a" * 10, "E1", "body", "Jira Data Center is fixed in 10.3.27 and 11.3.13.", [url]),
+                  _claim("b" * 10, "E1", "body", "Jira Data Center is affected by CVE-2026-1.", [url])]
+        scope, _ = cl.build_scope([dict(c) for c in claims], run_id=run, iteration=1, role="first",
+                                  work=work, root=root)
+        fixed = next(c for c in scope if c["claim_id"] == "a" * 10)
+        assert fixed["passages"][0].startswith(url + " :: (raw page) ") and "10.3.27" in fixed["passages"][0], fixed
+        plain = next(c for c in scope if c["claim_id"] == "b" * 10)
+        assert not any("(raw page)" in p for p in plain.get("passages") or []), plain
+    assert cl.raw_passages("Fixed in 2.0.1.", ["fixed in 2.0.1"], {"u": ["x 2.0.1 y"]}) == []
+
 def test_absence_wording_and_name_suffixes():
     # v4.122 (2026-12-10 review): "prints no" is a limit clause, and a page
     # naming SAML2 mentions SAML
