@@ -527,7 +527,11 @@ Rules, all enforced by `tools/check_run.py` (`entry-updates`, `silent-edit`, and
 - **Entry permalink**: "First published <discovered_at> · Updated
   <updated_at>" in the meta line; each `## <Type> — <at>` section renders
   as a timestamped, type-badged block; a *Revision history* panel lists the
-  records (type · time · run link · summary · changed fields).
+  records (type · time · run link · summary · changed fields). When five or
+  more sections render, all but the newest three fold into one collapsed
+  block that names their count and date span (each keeps its
+  `#update-<at>` anchor, and a jump to one opens the fold). Day pages,
+  feeds and the briefbook never fold.
 - **Feeds**: `feed-items.xml` and the sector feeds emit one item per entry
   (`pubDate` = `discovered_at`) **and one item per changelog record**
   (`guid` = `<entry url>#update-<at>`, `pubDate` = `at`, title prefixed by

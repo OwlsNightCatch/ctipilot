@@ -3135,19 +3135,43 @@ def render_update_block(entry: dict[str, Any], record: dict[str, Any],
 def render_update_sections(entry: dict[str, Any], *, prefix: str = "",
                            base_url: str | None = None,
                            anchor: bool = True,
-                           with_provenance: bool = True) -> str:
+                           with_provenance: bool = True,
+                           keep_open: int = 0) -> str:
     """Every changelog record of the entry as a styled block, in order,
-    paired with its body section by `at`. Internal records never render."""
+    paired with its body section by `at`. Internal records never render.
+
+    `keep_open` (the entry permalink passes it) folds every record but the
+    newest `keep_open` into one collapsed `<details class="upd-older">`
+    when that hides at least two: a long-lived finding carries up to 20
+    sections, the main analysis already states the current picture, and a
+    returning reader wants the newest change, not 20,000 px of history.
+    The folded blocks keep their `#update-<at>` ids, and app.js opens the
+    fold when a link or the revision history jumps into it."""
     recs = visible_updates(entry)
     if not recs:
         return ""
     by_at = update_sections_by_at(entry)
-    return '<div class="entry-updates">' + "".join(
-        render_update_block(entry, r, by_at.get(str(r.get("at") or "")),
-                            prefix=prefix, base_url=base_url, anchor=anchor,
-                            with_provenance=with_provenance)
-        for r in recs
-    ) + "</div>"
+
+    def block(r: dict[str, Any]) -> str:
+        return render_update_block(entry, r, by_at.get(str(r.get("at") or "")),
+                                   prefix=prefix, base_url=base_url, anchor=anchor,
+                                   with_provenance=with_provenance)
+
+    older: list[dict[str, Any]] = []
+    if keep_open > 0 and len(recs) - keep_open >= 2:
+        older, recs = recs[:-keep_open], recs[-keep_open:]
+    fold = ""
+    if older:
+        first = _fmt_long_stamp(str(older[0].get("at") or ""))[:11].strip()
+        last = _fmt_long_stamp(str(older[-1].get("at") or ""))[:11].strip()
+        fold = (
+            '<details class="upd-older">'
+            f'<summary class="mono">{len(older)} earlier changelog sections'
+            f' <span class="muted">{_escape(first)} to {_escape(last)}</span></summary>'
+            '<div class="entry-updates">' + "".join(block(r) for r in older) + "</div>"
+            "</details>"
+        )
+    return '<div class="entry-updates">' + fold + "".join(block(r) for r in recs) + "</div>"
 
 
 def render_update_card(entry: dict[str, Any], record: dict[str, Any], *,
@@ -4966,7 +4990,7 @@ def render_entry_page(
     )
     upd_records = visible_updates(entry)
     updates_html = render_update_sections(entry, prefix=prefix, base_url=canonical,
-                                          with_provenance=False)
+                                          with_provenance=False, keep_open=3)
     if updates_html:
         updates_html = (
             '<section class="esec esec--updates" id="updates">'

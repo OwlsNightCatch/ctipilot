@@ -824,6 +824,26 @@ assert_in("revision history keeps the changed-field audit trail",
           'class="revision__fields muted">Changed: ', epage)
 assert_in("entry JSON-LD points at the markdown encoding",
           '"encodingFormat":"text/markdown"', epage)
+# A long-lived finding folds every changelog section but the newest three
+# into one collapsed <details>, keeping each block's #update-<at> anchor;
+# two or fewer older sections never fold, and day pages never fold.
+_many = {"id": "fold-x", "body": "Main analysis.\n\n" + "".join(
+             f"## Update — 2026-10-1{i}T03:00:00Z\n\nDelta {i}.\n\n" for i in range(6)),
+         "updates": [{"at": f"2026-10-1{i}T03:00:00Z", "run_id": "r", "type": "update",
+                      "summary": f"s{i}", "fields": ["body"]} for i in range(6)]}
+_folded = build.render_update_sections(_many, keep_open=3)
+assert_eq("three older sections fold", _folded.count('<details class="upd-older">'), 1)
+assert_in("fold names its count and date span",
+          "3 earlier changelog sections <span class=\"muted\">10 Oct 2026 to 12 Oct 2026</span>", _folded)
+assert_true("folded blocks keep their anchors",
+            _folded.index('id="update-2026-10-10T03:00:00Z"') < _folded.index("</details>")
+            < _folded.index('id="update-2026-10-13T03:00:00Z"'))
+assert_eq("every section still renders once", _folded.count('class="entry-update '), 6)
+_few = dict(_many, updates=_many["updates"][:4])
+assert_not_in("one older section never folds", "upd-older",
+              build.render_update_sections(_few, keep_open=3))
+assert_not_in("unfolded by default (day pages, feeds)", "upd-older",
+              build.render_update_sections(_many))
 assert_in("deep-dive badge carries the category",
           "deep dive · edge-infrastructure", build.render_badges(E_DEEP, full=True))
 builds_on_page = render_entry_page(

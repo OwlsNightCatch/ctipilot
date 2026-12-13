@@ -37,6 +37,7 @@
     wireOpsPagers();
     wireTableOverflow();
     foldOnPhone();
+    wireFoldedUpdates();
     await Promise.all([wireGlobalSearch(), wireGithubBadge(), wireListFilters()]);
   }
 
@@ -865,6 +866,28 @@
       });
       listEmpty(scope, document.querySelector('[data-filter-list="entities"]'), n);
     }
+  }
+
+  // ── folded changelog sections on a long-lived entry ────────────────
+  // The build folds all but the newest changelog sections of an entry into
+  // one <details class="upd-older">. A jump to a folded #update-<at> (the
+  // revision history, /changes/, a feed link) opens the fold first, and a
+  // printout carries every section.
+  function wireFoldedUpdates() {
+    var folds = document.querySelectorAll('details.upd-older');
+    if (!folds.length) return;
+    function openHash() {
+      var id = decodeURIComponent((location.hash || '').slice(1));
+      var el = id && document.getElementById(id);
+      if (!el) return;
+      var fold = el.closest && el.closest('details.upd-older');
+      if (fold && !fold.open) { fold.open = true; el.scrollIntoView(); }
+    }
+    window.addEventListener('hashchange', openHash);
+    window.addEventListener('beforeprint', function () {
+      folds.forEach(function (d) { d.open = true; });
+    });
+    openHash();
   }
 
   // ── list-page statistics fold away on a phone ──────────────────────
