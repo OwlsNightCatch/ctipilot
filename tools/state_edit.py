@@ -259,6 +259,9 @@ COUNTER_DEFAULTS = {"consecutive_fetch_failures": 0, "consecutive_failures": 0,
 def cmd_source_add(args) -> int:
     if args.shape:
         print(json.dumps(SOURCE_SHAPE, indent=1, ensure_ascii=False))
+        methods = sorted(k for k in (load(SOURCES)[0].get("fetch_methods") or {}) if not k.startswith("_"))
+        if methods:
+            print(f"fetch_method is one of: {', '.join(methods)}")
         return 0
     if not args.file:
         print("state_edit: give --file record.json (the shape: source-add --shape)", file=sys.stderr)
@@ -277,6 +280,13 @@ def cmd_source_add(args) -> int:
         return 2
     if not isinstance(rec.get("category"), list):
         print("state_edit: `category` is always a list", file=sys.stderr)
+        return 2
+    # Retro 2026-12-13#R6: an unknown fetch_method passed here and only the
+    # full gate's sources check refused it, a call later.
+    methods = {k for k in (data.get("fetch_methods") or {}) if not k.startswith("_")}
+    if methods and rec.get("fetch_method") not in methods:
+        print(f"state_edit: fetch_method {rec.get('fetch_method')!r} is not one of {sorted(methods)}",
+              file=sys.stderr)
         return 2
     if any(s.get("id") == rec["id"] for s in data["sources"]):
         print(f"state_edit: id {rec['id']!r} exists — use `source {rec['id']} --set`", file=sys.stderr)

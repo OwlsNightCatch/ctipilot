@@ -1,7 +1,7 @@
 ---
 schema: 1
 kind: vulnerability
-title: "TYPO3 core security releases of 2026-11-17 (ten advisories): a low-privileged backend user can write a file into the web root and re-enable the unauthenticated installer, which creates an administrator and leads to code execution (SA-026, SA-027 Critical), and TYPO3 states that a Form Framework flaw (SA-029) is actively exploited; fixed in 14.3.12, 13.4.40, 12.4.52 ELTS, 11.5.57 ELTS and 10.4.63 ELTS"
+title: "TYPO3 core security releases of 2026-11-17 (ten advisories): a low-privileged backend user can write a file into the web root and re-enable the unauthenticated installer, which creates an administrator and leads to code execution (SA-027 Critical), and TYPO3 states that a Form Framework flaw (SA-029) is actively exploited; fixed in 14.3.12, 13.4.40, 12.4.52 ELTS, 11.5.57 ELTS and 10.4.63 ELTS"
 headline: "TYPO3: backend user to installer to admin and RCE (SA-027 Critical); Form Framework flaw SA-029 exploited; update now"
 summary: >
   TYPO3 published ten core advisories on 2026-11-17 for 10.0.0 to 14.3.11, fixed in 14.3.12 LTS, 13.4.40 LTS, 12.4.52 ELTS, 11.5.57 ELTS and 10.4.63 ELTS. The one rated Critical (SA-027) lets a file named FIRST_INSTALL placed in the web root re-enable the installer without authentication, which creates an administrator and leads to remote code execution, and SA-026 lets any low-privileged backend user create such a file. TYPO3 states that SA-029, a Medium information disclosure in the Form Framework that can become cross-site scripting through uploaded HTML, is known to be actively exploited, naming no actor or victim.
@@ -19,7 +19,7 @@ techniques: [T1190, T1078, T1136, T1552.001]
 affected_products: ["TYPO3 CMS"]
 cves:
   - id: CVE-2026-119623
-    cvss: "9.4"
+    cvss: null
     epss: null
     type: auth-bypass
     vector: zero-click
@@ -28,7 +28,7 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-119622
-    cvss: "7.1"
+    cvss: null
     epss: null
     type: auth-bypass
     vector: zero-click
@@ -37,16 +37,16 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-125160
-    cvss: "6.3"
+    cvss: null
     epss: null
     type: info-disclosure
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-119621
-    cvss: "7.7"
+    cvss: null
     epss: null
     type: path-traversal
     vector: zero-click
@@ -55,7 +55,7 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-125159
-    cvss: "8.2"
+    cvss: null
     epss: null
     type: info-disclosure
     vector: zero-click
@@ -64,7 +64,7 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-125163
-    cvss: "6.3"
+    cvss: null
     epss: null
     type: logic-flaw
     vector: zero-click
@@ -73,7 +73,7 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-125162
-    cvss: "8.2"
+    cvss: null
     epss: null
     type: dos
     vector: zero-click
@@ -82,7 +82,7 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11 with cHash validation not enforced"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-125164
-    cvss: "6.3"
+    cvss: null
     epss: null
     type: info-disclosure
     vector: zero-click
@@ -91,7 +91,7 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-125161
-    cvss: "5.3"
+    cvss: null
     epss: null
     type: logic-flaw
     vector: user-interaction
@@ -100,7 +100,7 @@ cves:
     affected: "TYPO3 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39, 14.0.0 to 14.3.11"
     fixed: "10.4.63 ELTS, 11.5.57 ELTS, 12.4.52 ELTS, 13.4.40 LTS, 14.3.12 LTS"
   - id: CVE-2026-125165
-    cvss: "5.3"
+    cvss: null
     epss: null
     type: ssrf
     vector: zero-click
@@ -153,6 +153,10 @@ sources:
     publisher: "TYPO3 release announcement"
     date: "2026-11-17"
     role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2026-11-30"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "This vulnerability is known to be actively exploited."
@@ -164,9 +168,12 @@ evidence:
   - quote: "any authenticated, low-privileged backend user, even without file mounts or module access, could create online media files with a partially controllable file name in the public web root."
     publisher: "TYPO3 Security Team (TYPO3-CORE-SA-2026-026)"
     source_url: "https://news.typo3.com/security/advisory/typo3-core-sa-2026-026"
+  - quote: "TYPO3 CMS Information Disclosure Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: single-source
 sourcing_note: >
-  TYPO3 is the disclosing party and its own CVE numbering authority; the advisory pages carry the CVSS 4.0 vectors but no scores, so the scores in the CVE records are the ones TYPO3 published with the CVE records. TYPO3 states that SA-029 is actively exploited and gives no actor, victim, number of sites or behaviour; its reporter is a member of the TYPO3 Security Team, and an automated CISA ADP record made about twenty minutes after release lists exploitation as none. SA-027 is the only advisory rated Critical.
+  TYPO3 is the disclosing party and its own CVE numbering authority, and its advisory pages carry CVSS 4.0 vectors but no scores, so the CVE records carry no score here. TYPO3 states that SA-029 is actively exploited and gives no actor, victim, number of sites or behaviour; its reporter is a member of the TYPO3 Security Team.
 confidence: high
 references: []
 deep_dive: false
@@ -178,7 +185,17 @@ classification:
 watchlist_hit: false
 actions:
   - "Update every TYPO3 instance to 14.3.12, 13.4.40, 12.4.52 ELTS, 11.5.57 ELTS or 10.4.63 ELTS now, and on 14.x configure HTTP/allowed_hosts/dashboard_rss; until then check the public web root and the project root for unexpected files whose name starts with FIRST_INSTALL and the backend for administrator or system maintainer accounts nobody created, because a low-privileged backend user can re-enable the installer and TYPO3 states that one flaw in the same release is actively exploited."
-updates: []
+updates:
+  - at: "2026-12-13T14:33:24Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2026-125160 in its Known Exploited Vulnerabilities catalog, which the CVE status now
+      records. The CVSS scores were removed because TYPO3's advisories publish vectors without scores, and
+      the sourcing note no longer cites the automated CISA record of release day that listed no
+      exploitation. The title no longer reads as rating SA-026 Critical: only SA-027 is.
+    fields: [cves, sourcing_note, sources, evidence, title]
 migrated_from: null
 ---
 

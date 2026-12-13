@@ -188,12 +188,20 @@ def test_in_place_advisories_beyond_the_living_pattern_are_watched():
               "https://www.n-able.com/blog/n-able-vulnerability-remediation-update",
               "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/",
               "https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md",
-              "https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-1.md"):
+              "https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-1.md",
+              # 2026-12-13 audit: discloser write-ups named for their CVE and
+              # vendor incident notices are revised in place too.
+              "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation/",
+              "https://www.rapid7.com/blog/post/etr-nemesiis-net-framework/",
+              "https://hol.org/blog/cve-2026-126124-ivanti-itsm-rce",
+              "https://kubiobuilder.com/security-incident-dec-5th/"):
         assert rw.watched(u), u
     for u in ("https://api.github.com/repos/a/b/security-advisories?per_page=100",
               "https://www.bleepingcomputer.com/news/security/x/",
               "https://github.com/Cacti/documentation/blob/develop/User-Management.md",
-              "https://github.com/mandiant/Vulnerability-Disclosures"):
+              "https://github.com/mandiant/Vulnerability-Disclosures",
+              "https://www.rapid7.com/blog/post/2026/12/01/quarterly-threat-report/",
+              "https://nvd.example/cve-2026-1/details"):
         assert not rw.watched(u), u
     short = "---\ntitle: EUVD-2026-1\n---\n" + "Base score 9.8, exploited: yes. " * 10
     assert rw.readable(short, "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-1") is None
@@ -449,6 +457,17 @@ def test_a_publisher_revision_note_on_affected_products_is_marked_for_checking()
     text = rw.render(doc)
     assert "  ! 1.9 Changed Widget Director" in text and "  + Copyright 2026" in text
     assert "never churn" in text
+
+
+def test_an_euvd_epss_move_is_no_revision_but_an_exploitation_date_is():
+    head = "Assigner: GitHub_M. Published Nov 30, 2026, 10:25:25 PM.\n"
+    a = head + "EPSS: 10.79. Exploited since Dec 10, 2026, 12:00:00 AM.\n"
+    b = head + "EPSS: 12.46. Exploited since Dec 10, 2026, 12:00:00 AM.\n"
+    c = head + "EPSS: 12.46. Exploited since Dec 11, 2026, 12:00:00 AM.\n"
+    fa = rw.fingerprint(a, "2026-12-12T04:00:00Z")
+    assert fa["sha"] == rw.fingerprint(b, "2026-12-13T04:00:00Z")["sha"]
+    assert not rw.diff(fa, b)["added"]
+    assert rw.diff(fa, c)["added"], rw.diff(fa, c)
 
 
 if __name__ == "__main__":

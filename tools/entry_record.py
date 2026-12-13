@@ -29,7 +29,8 @@ changed key. The 2026-10-18 audit wrote two run-local helpers for this
 
     # record a CISA KEV listing on CVEs the entry already calls exploited (v4.88):
     # `cisa-kev` added to each one's status, one internal `update` record (or
-    # `cves` added to this fire's existing record)
+    # `cves` added to this fire's existing record); CISA's catalogue feed is
+    # cited as a source with each listing's title as an evidence quote
     python3 tools/entry_record.py kev-tag <entry-id> <CVE>... --run-id <run-id>
 
     # an updated entry for review: current state and this fire's changes whole,
@@ -312,7 +313,42 @@ def _tag_status(lines: list[str], cve: str) -> bool:
     raise RecordError(f"{cve} has no `status` in the entry's cves[]")
 
 
-def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | None = None) -> str:
+KEV_FEED = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+KEV_PUBLISHER = "CISA Known Exploited Vulnerabilities catalogue"
+
+
+def _cite_kev(lines: list[str], tagged: list[str], listing: dict) -> bool:
+    """Cite CISA's catalogue feed for the tags just written (2026-12-13 audit):
+    one `sources[]` record dated the latest listing and one evidence quote per
+    CVE, the catalogue's own `vulnerabilityName`. The audit added the feed to
+    20 of its 21 KEV-tagged entries, whose tags rested on no page naming it. An entry that already
+    cites the feed, or a listing without the tagged CVEs, is left as it is."""
+    rows = {c: listing.get(c) or {} for c in tagged}
+    if any(KEV_FEED in x for x in lines) or not all(r.get("vulnerabilityName") for r in rows.values()):
+        return False
+    if "closed_sources: []" not in lines and not any(x.startswith("closed_sources:") for x in lines):
+        return False
+    date = max(str(r.get("dateAdded") or "") for r in rows.values())
+    i = next(k for k, x in enumerate(lines) if x.startswith("closed_sources:"))
+    lines[i:i] = [f'  - url: "{KEV_FEED}"', f'    publisher: "{KEV_PUBLISHER}"',
+                  f'    date: "{date}"', "    role: corroborating"]
+    ev = []
+    for c in tagged:
+        name = str(rows[c]["vulnerabilityName"]).replace('"', "'")
+        ev += [f'  - quote: "{name}"', f'    publisher: "{KEV_PUBLISHER}"', f'    source_url: "{KEV_FEED}"']
+    if "evidence: []" in lines:
+        k = lines.index("evidence: []")
+        lines[k:k + 1] = ["evidence:"] + ev
+    else:
+        k = lines.index("evidence:") + 1
+        while k < len(lines) and (lines[k].startswith(" ") or not lines[k].strip()):
+            k += 1
+        lines[k:k] = ev
+    return True
+
+
+def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | None = None,
+            listing: dict | None = None) -> str:
     """Record a KEV listing on CVEs the entry already calls exploited (v4.88).
 
     PD-13 calls the tag bookkeeping, and before v4.88 no fire wrote it, so
@@ -332,21 +368,38 @@ def kev_tag(root: Path, entry_id: str, run_id: str, cves: list[str], at: str | N
     tagged = [c.upper() for c in cves if _tag_status(lines, c)]
     if not tagged:
         return f"{entry['id']}: {', '.join(c.upper() for c in cves)} already carry cisa-kev, no record"
+    cited = _cite_kev(lines, tagged, {str(k).upper(): v for k, v in (listing or {}).items()})
+    fields = ["cves", "evidence", "sources"] if cited else ["cves"]
+    note = "" if cited or any(KEV_FEED in x for x in lines) else \
+        " (no catalogue row to cite: cite a page that names the listing)"
     path.write_text(f"---\n" + "\n".join(lines) + f"\n---\n{body}", encoding="utf-8")
     try:
         if str(entry.get("run_id")) == run_id:
             cm.load_entry(path, root=root)
-            return f"{entry['id']}: cisa-kev added to {', '.join(tagged)} (this fire's own entry, no record)"
+            return f"{entry['id']}: cisa-kev added to {', '.join(tagged)} (this fire's own entry, no record){note}"
         if any(str(u.get("run_id")) == run_id for u in entry.get("updates") or []):
-            got = amend(root, entry_id, run_id, None, None, ["cves"])
-            return f"{entry['id']}: cisa-kev added to {', '.join(tagged)}, `cves` in this fire's record at {got}"
+            got = amend(root, entry_id, run_id, None, None, fields)
+            return (f"{entry['id']}: cisa-kev added to {', '.join(tagged)}, "
+                    f"`{', '.join(fields)}` in this fire's record at {got}{note}")
         summary = (f"CISA lists {', '.join(tagged)} in its Known Exploited Vulnerabilities catalog, "
                    "which the CVE status now records.")
-        got = add(root, entry_id, "update", run_id, ["cves"], summary, None, True, at)
-        return f"{entry['id']}: cisa-kev added to {', '.join(tagged)}, internal update at {got}"
+        got = add(root, entry_id, "update", run_id, fields, summary, None, True, at)
+        return f"{entry['id']}: cisa-kev added to {', '.join(tagged)}, internal update at {got}{note}"
     except Exception:
         path.write_text(original, encoding="utf-8")
         raise
+
+
+def _kev_listing() -> dict:
+    """The catalogue's rows by CVE id, through the bridge fetcher; {} when it
+    cannot be read (the tag is still written, and the output says to cite)."""
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import fetch_source  # noqa: E402
+        rows = fetch_source.cisa_kev().get("vulnerabilities") or []
+    except Exception:  # noqa: BLE001
+        return {}
+    return {str(r.get("cveID", "")).upper(): r for r in rows}
 
 
 def changed_fields(root: Path, entry_id: str, run_id: str, base: str = "HEAD") -> list[str]:
@@ -722,7 +775,7 @@ def main(argv: list[str] | None = None) -> int:
             print(new_entry_path(root, args.title, args.date, args.current))
             return 0
         if args.cmd == "kev-tag":
-            print(kev_tag(root, args.entry, args.run_id, args.cves, args.at))
+            print(kev_tag(root, args.entry, args.run_id, args.cves, args.at, _kev_listing()))
             return 0
         if args.cmd == "outline":
             print(outline(root, args.entry))

@@ -1,0 +1,150 @@
+batch: TF
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-12-13T14:20:23Z'
+  ended: '2026-12-13T14:40:45Z'
+entries:
+- entry: 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'critical holds (v4.95): in-window, KEV-listed 2026-12-10, FG-IR-26-290 ''Known Exploited: Yes'' (FG-IR-26-295 ''No''), unauthenticated management-plane flaw; CVSS 9.6/9.8, EUVD-152089/152105 and Fortinet timeline (initial publication 2026-12-09 only) match; T1190 active.'
+  leads_6a: []
+- entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'high holds: Fortinet field ''Known Exploited: No'' and NCSC-CH post 13337 ''exploited according to Fortinet, not yet in KEV'' are both stated and the dispute is carried in the entry; not in KEV (2026.12.11); pre-auth admin bypass on an edge WAF with a decision due inside 7 days, but exploitation unconfirmed so not critical. NCSC ''Temporary'' measure text and Virtual Patch ''No'' match.'
+  leads_6a: []
+- entry: 2026-12-10/cve-2026-0342-palo-alto-networks-pan-os-saml-signature-flaw
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'critical holds (v4.95): advisory maturity ''ATTACKED'' (CVSS-BT 8.3, E:A) and ''Palo Alto Networks has become aware of exploit attempts on unpatched PAN-OS devices without mitigations applied'' are carried in the body with the vendor''s own terms, status exploited matches, KEV 2026-12-10. The 2026-12-11 record is correctly type update: the original takeaway said the Threat IDs ''need SSL decryption'', and the advisory timeline (2026-12-10 20:20, ''Updated Workarounds and Mitigations section to clarify SSL Decryption requirements for Threat ID'') changed that; later 2026-12-11 revisions only removed some hotfix ETAs, while seven hotfixes still carry the 12/16 ETA the entry states.'
+  leads_6a: []
+- entry: 2026-12-10/cve-2026-131530-cisco-secure-email-gateway-unauthenticated
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'critical holds (v4.95): advisory 1.0 Final 2026-DEC-09, SIR Critical, base 6.5, Anti-Spam 3.13.3-118; CISA catalogue lists it 2026-12-09; EUVD ''Exploited since Dec 9, 2026''; evidence quotes verbatim.'
+  leads_6a: []
+- entry: 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 564f681d8b
+    where: body, Detection paragraph, "the EUVD record flags exploitation since 2026-12-09, the day CISA listed it"; the preceding "No cited source gives an observed start date" is wrong with it
+    defect: No cited source gives an observed start date; the EUVD record flags exploitation since 2026-12-09, the day CISA listed it
+    ground_truth: 'EUVD-2026-151540 (record updated Dec 10, 2026, 4:57:01 AM, i.e. after the entry was filed at 04:45Z) now reads: ''EPSS: 12.46. Exploited since Dec 5, 2024, 12:00:00 AM.'' The record gives a start date, and it is 2024-12-05, not 2026-12-09 (the Cisco record EUVD-2026-151655 carries Dec 9, 2026 correctly).'
+    ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540
+    fix: State what the record now says ('flags exploitation since 2024-12-05, a date that precedes the CVE's publication and that no other cited source supports') or drop the start-date sentence; keep the advice to check every VDI-profile APM reachable before the hotfix.
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+  verdict: clean
+  findings: []
+  length_note: main analysis 532 words (under 550); headline 90 chars
+  note: 'Priority high holds: Cloud Software Group rates the bulletin Critical and ''strongly urges ... as soon as possible''; three 9.3 flaws are AV:N/PR:N with potential RCE on Gateway, AAA and LB/CS virtual servers (the core configured roles of the edge class), NCSC-CH published an advisory the same day saying ''Upgrade immediately, starting with appliances ... reachable from the Internet''; no exploitation, PoC or KEV listing (cisa-kev 2026.12.11: all four not in KEV), so critical is not met, and a decision inside 7 days is realistic for an edge class the constituency runs. The preconditions are the product''s ordinary roles, not an exotic non-default option.'
+  leads_6a:
+  - finding: NCSC.ch post 13354 interim measure missing (F8, low confidence, declined at the cap)
+    outcome: held
+    passage: 'Post 13354: ''Temporary: Citrix lists no workaround. Limiting the management interfaces (NSIP, SNIP or CLIP with management access, SVM management IP) to administrative networks reduces exposure to CVE-2026-141110 and CVE-2026-141121 only.'' The entry already states the SVM precondition (''The SVM flaw needs access to the management IP'') and lists ''management-plane access to the SVM or Console from addresses outside the administrators'' range'' under Detection; the omitted measure covers one critical and one non-critical CVE and none of the three memory-overflow flaws that carry the priority. Low-value omission, no false statement: residual not a defect.'
+  - finding: 'run-record NetScaler rationale (F14): three of four critical flaws network-reachable, no privileges'
+    outcome: held
+    passage: 'CTX697390: CVE-2026-141111/141112/141113 ''CVSS v4.0 Base Score: 9.3 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/...'' with configuration pre-conditions; CVE-2026-141110 ''CVSS v4.0 Base Score: 9.4 (CVSS:4.0/AV:A/AC:L/AT:N/PR:N/...'' with ''Access to Citrix NetScler SVM Management IP''. Run record (published paragraph): ''three of the four critical flaws are scored network-reachable with no privileges when their configuration is present and the fourth needs adjacent access to the SVM management IP'' matches. Residual: the earlier iteration note in the same record (F16 remediation_applied) still reads ''four pre-authentication network-reachable 9.3 to 9.4 flaws on default-exposed edge appliances'', which the bulletin does not support (one row is AV:A, all four carry pre-conditions); historical iteration text, advisory only.'
+- entry: 2026-11-25/greynoise-gt13-check-point-management-servers
+  verdict: imprecision
+  findings:
+  - code: F14
+    claim_id: d43feef110
+    where: title, headline and summary (the body states it correctly)
+    defect: 'title: ''held persistent access to at least 24 Check Point Security Management servers at 22 organisations''; summary: ''persistent access to at least 24 Check Point Security Management servers at 22 organisations''; headline: ''GT13 holds Check Point management servers at 22 organisations'''
+    ground_truth: 'GreyNoise: ''impacting at least 22 distinct organizations globally'' and ''save command results and data stolen from 24 distinct Check Point Security Management Servers''. The hedge sits on the organisation count, the server count is given flatly; the entry''s body (''at least 22 organisations and 24 servers'') has it right, the title, headline and summary move ''at least'' onto 24 and drop it from 22.'
+    ground_truth_url: https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign
+    fix: Write 'at least 22 organisations' and '24 servers' (or 'two dozen') in the title, headline and summary, as the body does.
+  - code: F8
+    claim_id: 72815ec0f7
+    where: cves[CVE-2026-61500].status
+    defect: 'status: [exploited, patch-available]'
+    ground_truth: 'cisa-kev lookup (catalogue 2026.12.11): ''CVE-2026-61500 · added 2026-11-30 · Rejetto HTTP File Server (HFS)''. The listing predates the entry''s 2026-12-10 improvement record but the status list never gained cisa-kev (CVE-2026-16232 in the same entry carries it).'
+    ground_truth_url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+    fix: Add cisa-kev to the CVE-2026-61500 status.
+  length_note: main analysis 542 words (under 550); headline 107 chars
+  note: 'priority high holds at filing: multi-organisation persistent compromise of firewall management planes by an unattributed, apparently ongoing actor, with a patch-does-not-evict lesson; 18 days old at audit and not a single-victim event.'
+  leads_6a: []
+- entry: 2026-11-22/synology-dsm-oauth-api-cve-2026-120382-unauth-file-write
+  verdict: clean
+  findings: []
+  length_note: main analysis 401 words; headline 115 chars
+  note: 'exploited status holds with the hedge stated: Tom''s Hardware reports one owner''s compromise through CVE-2026-120382 (''one Reddit user recently got bit''), and the headline (''one owner reports''), body (''one NAS owner''s write-up'') and sourcing_note all keep it a single relayed account; no actively-exploited tag. priority high holds on a pre-auth file write on an exposed storage appliance with a reported compromise and an all-branch fix now available. Synology advisory revision table re-read 2026-12-13: five revisions, last 2026-12-09, matches the entry.'
+  leads_6a: []
+- entry: 2026-09-11/apereo-cas-embargoed-rce-7-3-8-3-patch-now
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'critical holds under v4.95 on the cited facts: CrowdStrike (2026-12-07, in window) reports three in-the-wild compromises of CAS servers, 2026-10-04 to 2026-10-09, in one of which the operator re-exploited the instance through a theme-resolution SpEL injection that ''closely match[es]'' the 2026-09-08 advisory (''This strongly suggests this was the initial exploit vector across all three incidents''); Apereo describes it as unauthenticated command execution through the public login endpoint; CAS is identity-provider infrastructure; the exploitation is first reported in the window and the stolen keys, TOTP seeds and keytabs make the action same-day. The ''likely'' hedge is carried everywhere (title, headline, summary, sourcing_note, body). All 27 claims verified against Apereo 2026-09-08 and 2026-12-04, CrowdStrike (visible date December 07, 2026), CERT-FR AVI-1150 (first version 10 September 2026); both evidence quotes in French/English verbatim; the 2026-12-10 update record is a genuine delta (mechanism now stated on the September page, December advisory, CrowdStrike recommendations).'
+  leads_6a: []
+- entry: 2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'Fresh read of MISA-2026-0015 on 2026-12-13: Revision 2.0 / Last Updated 2026-12-10 is still current, revision log ''2.0 | 2026-12-10 | Solution updated with additional compatibility for MiCollab hardening script.'', MiCollab script ''supported on v10.2 SP1 FP2 and v9.8 SP3 FP2'', still ''Security updates are in development''. The R2.1.0.9 versus R2.1.0.9-2 claim is revision-bound to a state the page cannot show: both CERT-FR AVI-1668 and Cyber Centre AV26-1227 (both 2026-12-03) read ''R2.1.0.9-2'', which supports the entry''s hedged ''as CERT-FR relayed it''; Mitel''s revision log does not itself list the row change. high holds: exploited, no patch, authentication state not stated so the v4.95 critical pattern is not established. No newer Mitel revision.'
+  leads_6a: []
+- entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'notable holds: bulletin TV-2026-1017 (Issue and Last Update both Dec 7, 2026, unchanged) says ''no indication that it has been exploited'', details withheld, and BleepingComputer relays ''no proof-of-concept exploits''; a vendor server-side protection is already in place by default (''Devices running an affected version will only accept connections from partners that have successfully connected to them before''); not in KEV (2026.12.11). The ''high'' bar needs a decision beyond the regular cycle on a flaw that is neither exploited nor weaponised and is already cloud-side mitigated; doubt resolves to notable. Fixed-versions table, CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H (raw page) and CVE id match.'
+  leads_6a: []
+- entry: 2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template
+  verdict: imprecision
+  findings:
+  - code: F13
+    claim_id: 3a30f2074a
+    where: 'actions[0] (''every 6.4.12 instance to 6.4.12-sp2 whether or not it runs those modules'') and summary (claim 18baf69890: ''the fixes are 6.2.78-sp1, 6.3.28-sp1 and 6.4.11-sp1, and 6.4.12 needs its own service pack'')'
+    defect: The summary and the action present 6.4.12-sp2 as part of the remediation of CVE-2026-141170 and put 6.4.12 in scope of the flaw. No cited page ties 6.4.12-sp2 to this CVE.
+    ground_truth: 'Magnolia''s service-pack table: ''6.4.11-sp1 | 6.4.11 | November 4, 2026 | Security fix for CVE-2026-141170, a critical vulnerability in mail rendering (Form and Public User Registration modules)'' versus ''6.4.12-sp2 | 6.4.12 | December 7, 2026 | Security fixes for MAGNOLIA-10445, MAGNOLIA-10455 and PAGES-1838 ...''; the 6.4.12 release notes say ''Magnolia 6.4.11-sp1 introduced this change, and 6.4.12 includes it''; EUVD-2026-153848 gives the affected range as ''6.4 before 6.4.11-sp1'', so 6.4.12 is outside the CVE''s range. The 6.4.12 known-issues page names only unspecified ''security vulnerabilities''.'
+    ground_truth_url: https://docs.magnolia-cms.com/product-docs/releases/
+    fix: Say in the summary and action that 6.4.12 already carries the CVE fix and that Magnolia separately recommends 6.4.12-sp2 for unspecified security vulnerabilities (not tied to CVE-2026-141170); drop 'whether or not it runs those modules' from the CVE action, or move the 6.4.12-sp2 advice to its own clause. The vendor's table also dates the CVE fix to 2026-11-04, five weeks before the CVE record, which the entry could state.
+  length_note: null
+  note: 'notable holds: the only exploitation statement is the EUVD field ''Exploited since Dec 11, 2026, 12:00:00 AM'' (identical to the publication day), the vendor pages carry no exploitation text (grepped), not in KEV (2026.12.11), vendor fix available since 2026-11-04, constituency exposure not shown; the entry states all of that. Everything else verified: EUVD CVSS 9.8 and ranges, vendor callout quote verbatim, known-issues text, KEV absence; the GitHub advisory GHSA-fq74-298c-mfgx repeats the EUVD text with no exploitation statement.'
+  leads_6a:
+  - finding: sectors set to technology after F4 (low confidence) 'no cited page names a sector'
+    outcome: held
+    passage: 'Entry now reads ''sectors: [technology]''. No cited page names a victim sector because none is reported; the field here records the product class (a CMS vendor product), the same convention as the TeamViewer and Mitel entries (''sectors: [technology]''). EUVD-2026-153848 names the product as ''Magnolia International Ltd. Magnolia DX Core and Magnolia CMS Community Edition''. Not an unsupported factual claim about targeting.'
+- entry: 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven
+  verdict: factual-error
+  findings:
+  - code: F3
+    claim_id: 74d61e4b36
+    where: body, 'No CVE is assigned, and Wordfence rates the flaw CVSS 3.1 5.4, medium'
+    defect: Wordfence rates the flaw CVSS 3.1 5.4, medium
+    ground_truth: 'Wordfence (revised 2026-12-09): ''CVSS Rating 4.7 (Medium) - CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N''; Update History: ''December 9, 2026: ... corrected the CVSS score from 5.4 to 4.7 (UI:R).'''
+    ground_truth_url: https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    fix: Write CVSS 3.1 4.7, medium, as revised by Wordfence on 2026-12-09.
+  - code: F3
+    claim_id: 0c6e7e046a
+    where: 'headline (''plugins closed, no fix to download'', claim 3860064ea8), summary (claim e2ed0836cc: ''Kubio has a listed fix that cannot be downloaded, and the patch status of the other seven is unconfirmed'') and body (''Wordfence says the Kubio listing shows 2.9.5.1 with a fix, unavailable while the plugin is closed, and that the patch status of the others is unconfirmed'')'
+    defect: No fix to download; Kubio's fix is listed but unavailable; the other seven's patch status unconfirmed.
+    ground_truth: 'Wordfence (revised 2026-12-09): ''At our December 9 check, six directory plugins remained closed. One Page Express Companion 1.6.58 and iConvert Email Marketer 1.2.2 were available for download'' (notification code removed in both); ExtendThemes'' incident notice (2026-12-07): ''WordPress.org pushed an automatic Kubio update to every site''; the page no longer carries ''Kubio 2.9.5.1'' and the live Kubio listing shows Version 2.9.6 while still closed (''This closure is temporary, pending a full review'').'
+    ground_truth_url: https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    fix: State, as of 2026-12-09, that two plugins (One Page Express Companion 1.6.58, iConvert Email Marketer 1.2.2) are downloadable with the notification code removed, six remain closed, Kubio was auto-updated by WordPress.org, and drop 'no fix to download' from the headline.
+  - code: F3
+    claim_id: f43aaa236a
+    where: body, 'the SiteLeads and iConvert feeds were clean when checked'
+    defect: Wordfence reports the SiteLeads and iConvert feeds were clean when checked.
+    ground_truth: 'The 2026-12-09 revision no longer says it. The page now reads: ''During our investigation, both the kubiobuilder.com and extendthemes.com endpoints served a malicious notification. We did not observe this payload execute through SiteLeads or the two iConvert plugins.'''
+    ground_truth_url: https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    fix: Replace with 'Wordfence did not observe the payload execute through SiteLeads or the two iConvert plugins'.
+  - code: F3
+    claim_id: 22c03281aa
+    where: sourcing_note ('Wordfence's own investigation ... is the only account of the attack')
+    defect: Wordfence is the only account of the attack.
+    ground_truth: 'ExtendThemes'' own incident notice (dated 2026-12-07) gives its account: ''On December 5th at 20:25 UTC, an attacker got into that server and replaced one of those notifications with harmful code ... It could add a hidden administrator account and install a fake plugin'', exposure only ''between 5 December, 20:25 UTC and 7 December, 14:18 UTC''; Wordfence''s 2026-12-09 update cites it. The exposure window is also absent from the entry''s Exposure line.'
+    ground_truth_url: https://kubiobuilder.com/security-incident-dec-5th/
+    fix: Name the vendor notice as a second account (first-party, attacker access but not method), reconsider single-source/credibility, and add the vendor's exposure window to Exposure.
+  length_note: null
+  note: All four findings are publisher revisions of 2026-12-09 after the entry (filed 2026-12-07, no update record). high holds as filed (active in-window compromise, 80,000+ installs, hidden administrators, closed plugins), though the vendor's feed was switched off and the last cached notice expired 2026-12-07 14:18 UTC, so a changelog record should now narrow the action to the compromise check. Techniques T1195.002, T1059.007, T1136.001, T1564, T1036 active and supported; the other 12 claims (chain description, versions, detection artefacts, takeaway) match the current page.
+  leads_6a: []
+leads_prepass: []
+leads_carry: []

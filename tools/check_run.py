@@ -2543,6 +2543,15 @@ _JS_SHELL_RE = re.compile(
     r'\s*<div id="app">\s*</div>', re.I)
 
 
+def _cached_as_pdf(cache_dir: "Path | None", key: str) -> bool:
+    """A PDF served from a path without the `.pdf` suffix (Publica's
+    newsletters under /de/dokumente/, 2026-12-13 audit) is read by the
+    bridge's `pdf` reader, which caches `<key>.pdf.txt`. When that copy
+    exists the page is a PDF: its `extract` cache holds raw PDF bytes, and
+    comparing a quote with those reported a verbatim quote as a mismatch."""
+    return bool(cache_dir) and (Path(cache_dir) / f"{key}.pdf.txt").is_file()
+
+
 def _page_text(raw: str, mode: str) -> str | None:
     """The prose of one fetched page, as the page checks compare it; None when
     the read carries no prose to compare (an image-only or near-empty PDF).
@@ -2666,7 +2675,7 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
         out: list[str] = []
         # A PDF (joint advisories, authority reports) is read with the bridge's
         # `pdf` text extraction, never compared as raw bytes.
-        is_pdf = urlsplit(url).path.lower().endswith(".pdf")
+        is_pdf = urlsplit(url).path.lower().endswith(".pdf") or _cached_as_pdf(cache_dir, key)
         modes = ((("extract", ["extract", url]),) if structured else
                  (("pdf", ["pdf", url, "--json"]),) if is_pdf else
                  (("html", ["url", url, "--direct"]), ("extract", ["extract", url])))
@@ -5621,7 +5630,26 @@ def check_changelog_declares_diff(run: dict[str, Any] | None, run_id: str,
                 text = re.sub(r"\s*\(\s*T\d{4}(?:\.\d{3})?(?:\s*[,;/]\s*T\d{4}(?:\.\d{3})?)*\s*\)", "", text)
                 text = re.sub(r"`?\b[\w.-]+\[\.\][\w.\-/]+`?", "", text)
                 return text.split()
-            wa, wb = _words(prior), _words(kept)
+            # A paragraph moved without a word changed (labelled lines put
+            # back into the contract order, 2026-12-13 audit) tells the reader
+            # nothing new: paragraphs both sides carry verbatim drop out of the
+            # comparison, so only edited, added or removed paragraphs count.
+            from collections import Counter
+            pa = [p.strip() for p in re.split(r"\n\s*\n", prior[0]) if p.strip()]
+            pb = [p.strip() for p in re.split(r"\n\s*\n", kept[0]) if p.strip()]
+            shared = Counter(pa) & Counter(pb)
+            def _unshared(paras):
+                left = Counter(shared)
+                out = []
+                for p in paras:
+                    if left[p]:
+                        left[p] -= 1
+                    else:
+                        out.append(p)
+                return "\n\n".join(out)
+            prior_cmp = [_unshared(pa)] + prior[1:]
+            kept_cmp = [_unshared(pb)] + kept[1:]
+            wa, wb = _words(prior_cmp), _words(kept_cmp)
             sm = difflib.SequenceMatcher(a=wa, b=wb, autojunk=False)
             changed_words = 0
             for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -5977,8 +6005,13 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
                 warns.append(f"{e['id']}: source {src['url']} is never cited inline or by an "
                              "evidence record — cite it at the claim it supports or drop it (PD-2)")
     for e in run_entries:
-        src_dates = {str(x.get("url")): str(x.get("date") or "") for x in (e.get("sources") or [])
-                     if isinstance(x, dict) and x.get("url")}
+        # A page cited in several dated versions carries one sources[] record per
+        # version (CERT-FR's alert revisions, 2026-12-13 audit): a label matching
+        # any of them is the page's own date, never only the last record's.
+        src_dates: dict = {}
+        for x in e.get("sources") or []:
+            if isinstance(x, dict) and x.get("url"):
+                src_dates.setdefault(str(x.get("url")), set()).add(str(x.get("date") or ""))
         own_ats = {str(r.get("at")) for r in (e.get("updates") or [])
                    if str(r.get("run_id") or "") == str(run_id)}
         main, sections = cm.split_update_sections(e.get("body") or "")
@@ -5998,9 +6031,10 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
         for text in texts:
             for m in re.finditer(r"\[[^\]\n]*?(\d{4}-\d{2}-\d{2})\]\((https?://[^)\s]+)\)", text):
                 d, u = m.group(1), m.group(2)
-                if u in src_dates and src_dates[u] and src_dates[u] != d:
+                known = src_dates.get(u, set()) - {""}
+                if known and d not in known:
                     warns.append(f"{e['id']}: inline citation dated {d} for {u}, whose sources[] "
-                                 f"record says {src_dates[u]} — use the page's own publication date")
+                                 f"record says {', '.join(sorted(known))} — use the page's own publication date")
         for c in e.get("cves") or []:
             if not isinstance(c, dict):
                 continue

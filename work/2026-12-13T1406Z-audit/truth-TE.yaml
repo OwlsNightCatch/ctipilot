@@ -1,0 +1,98 @@
+batch: TE
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-12-13T14:20:14Z'
+  ended: '2026-12-13T14:40:23Z'
+entries:
+- entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+  verdict: imprecision
+  findings:
+  - code: F4
+    claim_id: ec9c888d6b
+    where: sourcing_note
+    defect: 'sourcing_note: ''Completed ransomware encryption rests on Unit 42''s telemetry alone'''
+    ground_truth: 'Huntress ''Update #8: 12/12 @ 11:40AM ET'' (before the entry''s last record at 2026-12-13T04:21:47Z): ''As of December 12, we have observed ransomware deployed shortly after NemesIIS exploitation in a limited number of incidents. So far, this activity has affected hosts running Windows Server 2012 R2.'' and ''The threat actors encrypted files and gave them the `.sorry` extension.'' (also 3,395 servers as of Dec 12 13:33 UTC)'
+    ground_truth_url: https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    fix: Name Huntress's .sorry encryption on Windows Server 2012 R2 hosts as a second observer of completed encryption (or drop 'alone'); optionally refresh the dated Huntress count (3,374 as of 12-11 22:31 UTC, still literally true, now 3,395 as of 12-12 13:33 UTC).
+  length_note: null
+  note: 'All other claims verified: MSRC rev 2.1 (exploited, CVSS 9.8), KEV 2026-12-09 with ransomware known, CERT-EU 2026-024, Huntress #6 and #7, Bitdefender, Truesec, Elastic, Sophos, Unit 42, SOCRadar, Hudson Rock, Previdian, Citrix, Siemens, Xerox, Neuchatel and ICTjournal; all 8 evidence quotes verbatim; all 14 techniques active; critical fits. CVE-2026-145705 affected list follows CERT-EU (Unit 42 lists Server 2016 and Win 11 23H2 too), a silent source difference, not flagged.'
+  leads_6a:
+  - finding: 'run record 2026-12-12T0356Z-intel NemesIIS list: six items now match six findings'
+    outcome: held
+    passage: 'Run record line 2129 lists ARTEX, Hudson Rock, Huntress 3,374, Previdian IIS2Bleed honeypot counts and public PoC (one item), Citrix CTX697427 and Neuchatel; the entry''s 2026-12-12T04:32:43Z section and record summary carry each: ''Microsoft says its analysts directly observed the agentic framework ARTEX'', ''Hudson Rock describes an exposed operator workspace listing 91 hostnames, 90 of them .gov'', ''at least 3,374 impacted servers as of 2026-12-11 22:31 UTC'', ''Previdian''s honeypots log exploitation attempts and a public proof of concept exists'', ''Citrix says NetScaler ADC, Gateway and Console are not impacted'', ''the canton of Neuchatel announced a second precautionary shutdown ... on 2026-12-11''.'
+- entry: 2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'critical confirmed (Microsoft Exploited Yes, KEV added 2026-12-10, unauthenticated network flaw on IIS). Visual Studio question: no affected/fixed statement is wrong; cves[].affected names Visual Studio 2017-2026 while fixed carries only the Windows builds, and MSRC''s Security Updates table (affectedProduct API, 31 rows) lists Visual Studio fixed builds 18.13.1, 18.11.6, 17.14.47, 16.11.65 and 15.9.87 plus the KBs. Completeness gap only (a reader on Visual Studio has no fixed build in the entry); not counted as a defect. Windows builds/KBs, hotpatch KB5143587/KB5143588, MSRC rev 2.1 ASP.NET Forms authentication or URL based authorization wording, Censys, CCCS, 0patch and the Microsoft TI quote all verified.'
+  leads_6a:
+  - finding: immediate_action no-restart statement narrowed to Server 2025 and Windows 11 hotpatch packages (Tenable)
+    outcome: held
+    passage: 'Tenable: ''Its update table marks the Windows Server 2025 and Windows 11 hotpatch packages as not requiring a restart, and marks KB5143584 for Windows Server 2022 as requiring one''; KB5143587/KB5143588: ''will install and take effect without requiring you to restart your device''; MSRC affectedProduct rows: hotpatch KB5143588 (Server 2025 33922) and KB5143587 (Windows 11 10187) vs restart-required KB5143584 (Server 2022 6019); MSRC FAQ: ''You are not protected until the restart is complete''. A later hotpatch KB5143900 (build 10188, 12-11) does not contradict the entry.'
+- entry: 2026-12-07/exchange-server-se-owa-cross-site-scripting-cve-2026-145693
+  verdict: imprecision
+  findings:
+  - code: F3 (low confidence)
+    claim_id: 542e02cf25
+    where: section 2026-12-10T06:05:46Z and the matching record summary (834a7550e7)
+    defect: '''The Exchange Team revised its blog on 2026-12-07 and again on 2026-12-08'' (record summary: ''revised its blog on 2026-12-07 and 2026-12-08'')'
+    ground_truth: 'Cached blog (read 2026-12-13): a single revision note ''Update December 7:'' (EEMS XML propagated; ''EOMT script has been now fully updated (and instructions below are updated also)''), page meta article:modified_time 2026-12-10; no 2026-12-08 note or revision is visible.'
+    ground_truth_url: https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588
+    fix: Say 'revised on 2026-12-07' (the visible update note) and, if the page's later modification is wanted, name 2026-12-10; drop 'again on 2026-12-08' unless an archived copy shows it.
+  length_note: null
+  note: 'Open question confirmed: the reader-facing update section''s revised EOMT instruction holds (blog shows EOMT.ps1 -CVE "CVE-2026-145693"; MSRC page still says to specify CVE-2026-42897), the CISA JSON feed carries CVE-2026-145693 dateAdded 2026-12-07 (KEV tool agrees), the SU post 4579442 says the permanent fix is not yet available, CU1 post says security changes only up to October 2026, MSRC rev 1.1 (2026-12-10) FAQ matches. 3 evidence quotes verbatim, techniques active. Priority high retained by operator decision. A cisa.gov alert page would be a stronger citation than the raw feed (optional).'
+  leads_6a: []
+- entry: 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 9cfc49b0fe
+    where: section 2026-12-05T04:43:24Z (and record summary 6eb4c5148a)
+    defect: '''It says it demonstrated code execution on Windows, Linux and VxWorks runtimes and on a Schneider Electric Modicon M241'' cited to Limes'' PLC2Shell page; record: ''Limes, which says it demonstrated code execution on three runtimes and a Modicon M241'''
+    ground_truth: 'Limes page: ''During our research, we demonstrated code execution on Windows, Linux and VxWorks runtimes, as well as on an OEM PLC built on the CODESYS runtime.'' The page names no Modicon M241; the M241 wording is Ostorlab''s (''on a physical Schneider Electric Modicon M241 controller'') and The Hacker News''.'
+    ground_truth_url: https://plc2shell.com/en/plc2shell-vulnerability/
+    fix: Write 'an OEM PLC built on the CODESYS runtime' for Limes, or attribute the M241 detail to Ostorlab and cite https://blog.ostorlab.co/codesys-control-runtime-pre-auth-rce-cve-2026-127148.html; same in the 2026-12-05 record summary.
+  - code: F3
+    claim_id: abd55941b4
+    where: section 2026-12-05T04:43:24Z, summary (b6324240cb) and record 2026-12-05 (6eb4c5148a)
+    defect: '''Limes'' scan counted 1,094 confirmed CODESYS controllers reachable from the internet, and none of the 417 with a known version in its headline figures is patched'' cited to Limes'' internet-exposure page; summary: ''Limes counted 1,094 internet-reachable controllers, none of the 417 with a known version patched'''
+    ground_truth: 'Cited page now (modified 2026-12-10, scan of 3 December): ''1,287 confirmed CODESYS controllers'', ''44 countries'', ''0 of 591 with a known version are patched'', ''608 devices report their CODESYS runtime version''. 1,094 (43 countries) survives only in the Limes changelog item for 4 December; 417 is Ostorlab''s figure.'
+    ground_truth_url: https://plc2shell.com/en/plc2shell-vulnerability/internet-exposure/
+    fix: Date the figures to Limes' first publication on 2026-12-04 (changelog) and note the page now reads 1,287 controllers in 44 countries and none of 591 with a known version patched, or restate with the current figures in the section, summary and record.
+  length_note: null
+  note: Everything else verified against fresh CERT@VDE pages (VDE-2026-169/170/171/116 rev 1.0.0, CVSS 3.1 vectors give 9.8, 7.5, 8.1, 7.5, 7.5; CVE ids published 12/01/2026 09:00; 16 products; WebSocketSupportDisabled=1 only for CVE-2026-79626 and CVE-2026-127071), EUVD CVSS 4.0 9.3, ACN AL04/261204 (PoC 'Presente', no location), Ostorlab (PoC repositories 2026-12-01 and 2026-12-04, no ITW, not in KEV as of 12-05), VIVAVIS bulletin, Limes changelog items; not in KEV; evidence quotes verbatim ('planned in December 2026' is the VDE-2026-169 wording); T1190/T1210 active; notable and A/2 fit. Claim b8c2e837f7 (Ostorlab 'as of 2026-12-03', no public exploit code) rests on the earlier state of a page revised 2026-12-05; the cached current page cannot show it and no archive was reachable, so it is recorded unreadable, not a finding (the entry itself reports the revision in its 2026-12-06 section). Limes' own changelog item of 4 December also states two public PoCs on GitHub (a corroborator the
+    sourcing_note does not mention; not a defect).
+  leads_6a: []
+- entry: 2026-12-02/shibboleth-sp-opensaml-c-critical-forged-session-flaw-in-the
+  verdict: clean
+  findings: []
+  length_note: null
+  note: Advisory history unchanged since the 2026-12-08 revision (forensic detail, CVE assigned); FAQ 'Updated Dec 01'; CERT-FR AVI-1648 (first version 01 December 2026) 'versions anterieures a 3.6.1'; EUVD-2026-145859 published Dec 6, CVSS 4.0 9.1, OpenSAML C++ <3.3.2; ODBC advisory SP 3.6.1; SWITCH page undated and cited as read; 4 evidence quotes verbatim; T1190 and T1606.002 active; not in KEV; A/2 fits; high retained (weeks-old actioned pattern).
+  leads_6a: []
+- entry: 2026-12-02/jetbrains-teamcity-on-premises-cve-2026-136858
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'JetBrains advisory re-read fresh (modified 2026-12-02, still ''we are not aware of any active exploitation''); EUVD-2026-141890 CVSS 3.1 9.1; KEV added 2026-12-10 (no ransomware flag); CISA alert quote verbatim. Page-revised note, left: watchTowr updated its page on 2026-12-11 and the evidence quote ''CVE-2026-136858 is being exploited in the wild, as reported by watchTowr.'' now reads on the page ''as reported by watchTowr and CISA, which added it ...'' (the 12-04 wording was verbatim). Other evidence quotes verbatim; T1190 and T1195.002 active.'
+  leads_6a: []
+- entry: 2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center
+  verdict: imprecision
+  findings:
+  - code: F8
+    claim_id: null
+    where: title, summary, cves[], affected_products and Defender takeaway ('Atlassian's tickets limit the flaw to those builds')
+    defect: 'The entry scopes both CVEs to Jira Software Data Center only (affected_products: Atlassian Jira Software Data Center).'
+    ground_truth: 'Atlassian''s Security Bulletin of November 17, 2026 lists CVE-2026-21606 and CVE-2026-21607 twice: under Jira Software Data Center (JSWSERVER-27106, JSWSERVER-27107) and under Jira Service Management Data Center (JSDSERVER-16937 and JSDSERVER-16938, ''Path Traversal (Arbitrary Read/Write) in Jira Service Management Data Center'', 8.7 High). The JSDSERVER tickets require login, so their affected builds could not be read (the bulletin''s product row spans JSM DC and Server 10.3.0 to 10.3.26 and 11.3.0 to 11.3.12).'
+    ground_truth_url: https://confluence.atlassian.com/security/security-bulletin-november-17-2026-1874690748.html
+    fix: Add Jira Service Management Data Center (JSDSERVER-16937/-16938) to affected_products and the exposure line, with the builds the bulletin or those tickets give, and qualify 'Atlassian's tickets limit the flaw to those builds' to the Jira Software tickets.
+  length_note: null
+  note: 'Remaining claims verified: JSWSERVER-27106/27107 (created 12/Nov/2026, resolved 17/Nov/2026, introduced in 10.3.26 and 11.3.12, CVSS 4.0 8.7, fixed >= 10.3.27 / 11.3.13), CCB 2026-12-09 (CVE-2026-21606 only, public PoC, no confirmed exploitation, Issue Collector filter, WEB-INF), CCCS AV26-1166 Update 1 of 2026-12-07 (exploitation attempts for both CVEs; ''Versions prior to 10.3.27 / 11.3.13''), Daily Security Review 2026-12-08 (Shadowserver honeypots, Nuclei template for CVE-2026-21606, double URL-decode); not in KEV; T1190 and T1005 active; notable fits.'
+  leads_6a: []
+- entry: 2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race
+  verdict: clean
+  findings: []
+  length_note: null
+  note: 'Apache vulnerabilities_24 (14 CVEs: 1 critical, 4 important, 4 moderate, 5 low; 2.4.17 through 2.4.71; fixed 2.4.72 on 2026-12-09), Striga (20 of 33 rounds, 11 of 11, median 21 minutes, .htaccess and shared-hosting note, reproducer at github.com/striga-ai/CVE-2026-137827), NCSC-CH post 13359 via ncsc-csh (PoC ''crash only'', exploit not public, no fixed standalone mod_http2 release named; mod_h2 GitHub repository archived 2026-06-09 at v2.0.42) all hold. cvss null correct (Apache publishes no score; NCSC-CH''s 9.8 is a CERT-derived score). Not in KEV; T1190 active; notable and A/1 fit.'
+  leads_6a: []
+leads_prepass: []
+leads_carry: []

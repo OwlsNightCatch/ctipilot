@@ -453,6 +453,32 @@ def test_truth_counts_read_every_file_shape():
     assert tv == {"held": 2, "corrected": 1}, tv
 
 
+def test_kev_window_keeps_the_header_total_and_names_the_split():
+    """Retro 2026-12-10#R3: the NOT COVERED row count overwrote the header's
+    total, so a window with one unmentioned and one mention-only addition
+    read "1 not covered"."""
+    import tempfile as _tf
+    old = rr.WORK
+    with _tf.TemporaryDirectory() as d:
+        rr.WORK = Path(d)
+        work = Path(d) / RUN
+        work.mkdir()
+        (work / "kev-window.txt").write_text(
+            "CISA KEV additions since 2026-12-06: 12 (2 not covered by the store)\n\n"
+            "  COVERED       2026-12-07  CVE-2026-1    A\n"
+            "  MENTION-ONLY  2026-12-08  CVE-2026-2    B\n"
+            "  NOT COVERED   2026-12-09  CVE-2026-3    C\n", encoding="utf-8")
+        try:
+            kev = rr.kev_window(RUN)
+        finally:
+            rr.WORK = old
+    assert kev["not_covered"] == 2 and kev["not_covered_rows"] == 1 and kev["mention_only"] == 1, kev
+    f = {"new_entries": [], "records": {"total": 0, "by_type": {}, "internal": 0}, "updated_entry_ids": [],
+         "entities_added": [], "cves_seen": {"added": [], "last_seen_bumped": 0}, "kev_window": kev}
+    line = rr.facts_line(f)
+    assert "KEV window 12 addition(s), 2 not covered (1 unmentioned, 1 mention-only)" in line, line
+
+
 def test_model_and_timestamp_parsers():
     assert rr.parse_model_line("**Model:** Sonnet 5.5 (`claude-sonnet-5-5`)") == ("Sonnet 5.5", "claude-sonnet-5-5")
     m = rr.parse_model_line("**Model:** Opus 5.5 (`claude-opus-5-5` — container default, env fallback)")

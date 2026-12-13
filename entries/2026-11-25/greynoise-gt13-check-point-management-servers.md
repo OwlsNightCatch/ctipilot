@@ -1,17 +1,17 @@
 ---
 schema: 1
 kind: threat
-title: "GreyNoise GT13: an unattributed actor that GreyNoise believes used LLM tooling held persistent access to at least 24 Check Point Security Management servers at 22 organisations, government among them, using CVE-2026-16232 and a Rejetto HFS relay hijacked through CVE-2026-61500"
-headline: "GT13 holds Check Point management servers at 22 organisations; patching does not evict it, check audit logs"
+title: "GreyNoise GT13: an unattributed actor that GreyNoise believes used LLM tooling held persistent access to 24 Check Point Security Management servers in at least 22 organisations, government among them, using CVE-2026-16232 and a Rejetto HFS relay hijacked through CVE-2026-61500"
+headline: "GT13 holds Check Point management servers in at least 22 organisations; patching does not evict it, check audit logs"
 summary: >
-  GreyNoise reports that an actor it tracks as GT13 had persistent access to at least 24 Check Point Security Management servers at 22 organisations in 17 named countries and territories (Switzerland is not among them), government among seven sectors, with confirmed activity from 2026-10-17 to 2026-11-02. The actor used a script for the SmartConsole authentication bypass CVE-2026-16232, which Check Point confirms and which has been fixed since July, to launch more than 100 management tasks that copied the firewall database and the internal certificate authority. GreyNoise does not know how the actor first got in or who it is, and expects the campaign to be ongoing.
+  GreyNoise reports that an actor it tracks as GT13 had persistent access to 24 Check Point Security Management servers in at least 22 organisations in 17 named countries and territories (Switzerland is not among them), government among seven sectors, with confirmed activity from 2026-10-17 to 2026-11-02. The actor used a script for the SmartConsole authentication bypass CVE-2026-16232, which Check Point confirms and which has been fixed since July, to launch more than 100 management tasks that copied the firewall database and the internal certificate authority. GreyNoise does not know how the actor first got in or who it is, and expects the campaign to be ongoing.
 discovered_at: "2026-11-25T04:38:00Z"
 updated_at: null
 event_date: "2026-11-23"
 run_id: 2026-11-25T0356Z-intel
 priority: high
 immediate_action: null
-tags: [ai-abuse, actively-exploited, auth-bypass]
+tags: [ai-abuse, actively-exploited, auth-bypass, cisa-kev]
 regions: [global]
 sectors: [public-sector, finance, energy, transport, manufacturing]
 entities: [actor:gt13, product:check-point-security-management-server, product:check-point-smartconsole, product:rejetto-hfs]
@@ -33,7 +33,7 @@ cves:
     type: auth-bypass
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "Rejetto HFS 3.0.0 to below 3.2.1"
     fixed: "3.2.1"
 sources:
@@ -56,6 +56,10 @@ sources:
   - url: "https://blog.checkpoint.com/security/security-advisory-action-required-active-exploitation-of-check-point-smartconsole-authentication-bypass-cve-2026-16232/"
     publisher: "Check Point"
     date: "2026-07-22"
+    role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2026-11-30"
     role: corroborating
 closed_sources: []
 evidence:
@@ -94,6 +98,14 @@ updates:
       a script on its relay host to check for the bug and then tried to drop IPv4 packets carrying IP
       options with nftables.
     fields: [body]
+  - at: "2026-12-13T15:25:37Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: correction
+    summary: >
+      GreyNoise's count is at least 22 organisations and 24 Check Point Security Management servers: the
+      hedge applies to the organisation count, while the server count is stated flatly. CISA added
+      CVE-2026-61500, the Rejetto HFS flaw used to hijack the relay, to its KEV catalogue on 2026-11-30.
+    fields: [body, headline, summary, title, cves, sources, tags]
 migrated_from: null
 ---
 
@@ -112,3 +124,7 @@ The actor planted an SSH key on its relay, and GreyNoise concludes from scp deli
 ## Improvement — 2026-12-10T04:57:29Z
 
 GreyNoise's post says the actor used or attempted to exploit multiple CVEs, naming among others CVE-2025-5777 (Citrix NetScaler), CVE-2024-21893 (Ivanti), CVE-2026-41089 (Windows NetLogon) and CVE-2026-98432 (Linux IPv4 use-after-free), besides the Check Point and Rejetto HFS flaws above; it does not say which of them succeeded ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)). For CVE-2026-98432, GreyNoise saw the actor run a script on its relay host to check for the bug and then try to drop IPv4 packets carrying IP options with nftables, which it describes as protecting the relay from others who might exploit the bug ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)).
+
+## Correction — 2026-12-13T15:25:37Z
+
+GreyNoise reports the campaign impacting at least 22 distinct organisations, and data and command results taken from 24 distinct Check Point Security Management servers: its hedge applies to the organisation count, while the server count is stated flatly ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)). CISA added CVE-2026-61500, the Rejetto HFS flaw used to hijack the relay, to its Known Exploited Vulnerabilities catalogue on 2026-11-30 ([CISA KEV catalogue, 2026-11-30](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)).

@@ -822,6 +822,18 @@ def test_a_run_record_delta_goes_to_the_shard_that_owns_the_record():
     assert len(s1) == 2 and s2 == [], (s1, s2)
 
 
+def test_ledger_strings_stay_valid_yaml_and_binary_bodies_give_no_mentions():
+    # 2026-12-13 audit: a ZIP cached under an article URL put DEL and C1 bytes
+    # into a mention line and the truth ledger stopped parsing as YAML
+    raw = "a\x7fb\x85c\x9fd\ufffee"
+    out = cl._yq(raw)
+    assert not re.search("[\x7f-\x84\x86-\x9f\ufffe]", out), out
+    assert json.loads(out) == raw, out
+    zipish = "PK\x03\x04" + "\ufffd\x01\x02" * 400
+    assert cl._binary(zipish) and not cl._binary("Plain article text, no exploitation reported.")
+    assert cl.mentions("The vendor does not report exploitation by Akira.", "https://x.test/a", [zipish]) == []
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

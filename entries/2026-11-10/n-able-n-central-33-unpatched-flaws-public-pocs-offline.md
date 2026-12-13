@@ -327,7 +327,7 @@ cves:
     status:
       - poc-public
       - patch-available
-    affected: "N-central appliances that accept an .nsp update package from an authenticated administrator; N-able's CNA record says N-central through 24.6.1, while Rapid7 demonstrated the chain on 2026.3.1.10 (CVSS 4.0 7.5 per both)"
+    affected: "N-central appliances that accept an .nsp update package from an authenticated administrator; N-able's CNA record says N-central through 24.6.1, while Rapid7 says every version before 2026.4.1.57 is vulnerable (CVSS 4.0 7.5 per both)"
     fixed: N-central 2026.4 Hotfix 5 (version 2026.4.1.57 per Rapid7), released 2026-12-07, which N-able's blog lists among the CVEs it addresses
   - id: CVE-2026-148703
     cvss: '8.7'
@@ -593,11 +593,16 @@ evidence:
   - quote: An unauthenticated attacker can chain CVE-2026-86206 and CVE-2026-86207 (Remediated via N-central 2026.3 Hotfix 3) with CVE-2026-125958 to achieve RCE with root privileges on an affected appliance.
     publisher: Rapid7
     source_url: https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/
-  - quote: but has not confirmed if remediation is available or not.
+  - quote: "On December 7, 2026, the vendor released N-central 2026.4 Hotfix 5 (version 2026.4.1.57), which remediates CVE-2026-125958. All versions of N-central prior to 2026.4.1.57 are vulnerable."
     publisher: Rapid7
     source_url: https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/
 verification: multi-source
-sourcing_note: 'N-able''s release notes carry the builds, scope and upgrade order; the CVE descriptions are Huntress''s, with CVSS 4.0 scores and affected versions from N-able''s CNA records in ENISA''s database. The 33-flaw count and every technical claim are the researcher''s and unvalidated; BleepingComputer dates the repository to the evening of 8 November, Censys the disclosure to 8 November and the proof of concept to 9 November. Exploitation of the second chain rests on Huntback''s mining-pool count and Previdian''s honeypot as BleepingComputer and Tenable report, the proof-of-concept claim for the 17 new ids on Huntress alone, and N-able''s statements are as those sources relay them.'
+sourcing_note: >
+  N-able's release notes and blog posts, cited directly, carry the builds, scope and upgrade order,
+  and the CVE descriptions are Huntress's, with CVSS 4.0 scores and affected versions from N-able's
+  CNA records in ENISA's database. The 33-flaw count and every technical claim are the researcher's
+  and unvalidated, and exploitation of the second chain rests on Huntback's mining-pool count and
+  Previdian's honeypot as BleepingComputer and Tenable report them.
 confidence: medium
 references:
   - 2026-11-11/confluence-dc-cve-2026-90436-apache-axis-remote-api-rce
@@ -709,6 +714,15 @@ updates:
       On-premises customers upgrade the server to Hotfix 5 with no Agent or Probe upgrade required, and,
       as of 2026-12-09, N-able has no definitive indicator-of-compromise procedure for them.
     fields: [actions, body, cves, headline, sources, summary, title]
+  - at: "2026-12-13T15:17:19Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: correction
+    summary: >
+      Rapid7's revised CVE-2026-125958 post says Hotfix 5 (2026.4.1.57) remediates the upgrade-package
+      flaw and every N-central version before it is vulnerable, and records N-able's 2026-12-02 answer
+      that CVE-2026-129271 is a distinct flaw; the 2026-12-01 section no longer calls the remediation and
+      the affected range unconfirmed.
+    fields: [body, cves, sourcing_note, evidence]
 migrated_from: null
 ---
 An independent researcher published what Huntress counts as 33 critical flaws in the N-central appliance, chaining into four exploits, and N-able took its hosted environments offline on 2026-11-09 ([Huntress, 2026-11-09](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains)).
@@ -749,7 +763,7 @@ CISA added the Apache Axis flaw CVE-2026-90436 to its Known Exploited Vulnerabil
 
 ## Update — 2026-12-01T04:40:56Z
 
-Rapid7 disclosed CVE-2026-125958 on 2026-11-30, the third flaw of an unauthenticated root code-execution chain it reported to N-able in August; CVE-2026-86206 and CVE-2026-86207, the first two, were fixed in N-central 2026.3 Hotfix 3 in September ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). CVE-2026-125958 (CWE-494, CVSS 4.0 7.5) is a package-authenticity flaw in the upgrade worker: an authenticated administrator uploads an .nsp update package through the version-management upload endpoint and starts it through the upgrade endpoint, the worker checks the archive against a checksum file taken from the same package and never verifies a vendor signature, and it then runs the package's upgrade script as root ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). Rapid7 published a proof of concept that chains the three flaws into unauthenticated root code execution against a 2026.3.1.10 appliance, says N-able has published an advisory but has not confirmed whether remediation is available, and records that a third party had publicly disclosed the same issue by 2026-11-09 ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). It also asked N-able on 2026-11-25 whether CVE-2026-129271, the patch-management local privilege escalation that N-able lists under Hotfix 3 ([N-able, 2026-11-16](https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/)), duplicates it, and its page records no answer ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). The sources disagree on the affected range: N-able's own CVE record says N-central through 24.6.1 ([N-able CNA record, 2026-11-10](https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-122957)), while Rapid7 demonstrated the chain on 2026.3.1.10 and tells customers to contact N-able about their exposure ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)), so whether builds after 2026.3 Hotfix 3 are affected is unconfirmed.
+Rapid7 disclosed CVE-2026-125958 on 2026-11-30, the third flaw of an unauthenticated root code-execution chain it reported to N-able in August; CVE-2026-86206 and CVE-2026-86207, the first two, were fixed in N-central 2026.3 Hotfix 3 in September ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). CVE-2026-125958 (CWE-494, CVSS 4.0 7.5) is a package-authenticity flaw in the upgrade worker: an authenticated administrator uploads an .nsp update package through the version-management upload endpoint and starts it through the upgrade endpoint, the worker checks the archive against a checksum file taken from the same package and never verifies a vendor signature, and it then runs the package's upgrade script as root ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). Rapid7 published a proof of concept that chains the three flaws into unauthenticated root code execution against a 2026.3.1.10 appliance and records that a third party had publicly disclosed the same issue by 2026-11-09 ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). It also asked N-able on 2026-11-25 whether CVE-2026-129271, the patch-management local privilege escalation that N-able lists under Hotfix 3 ([N-able, 2026-11-16](https://status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/)), duplicates it; its post, updated to reflect Hotfix 5 of 2026-12-07, records N-able's answer of 2026-12-02 that the two are distinct flaws with distinct root causes ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). N-able's own CVE record says N-central through 24.6.1 ([N-able CNA record, 2026-11-10](https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-122957)), while the updated Rapid7 post says Hotfix 5, version 2026.4.1.57, remediates the flaw and every N-central version before it is vulnerable ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)).
 
 ## Update — 2026-12-06T14:54:49Z
 
@@ -762,3 +776,7 @@ N-able released N-central 2026.4 Hotfix 5 on 2026-12-07 and, in a blog post upda
 N-able says proof-of-concept exploits for the related CVEs have been publicly released, which increases the risk of exploitation, and asks partners to apply the hotfix as soon as possible; on-premises customers upgrade the server, no Agent or Probe upgrade is required for this hotfix, and N-able manages the upgrade for hosted environments ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)). RavenAI, which reported the eight CVEs, says it built four exploit chains from them, each ending in code execution on the appliance and two reaching root ([RavenAI, 2026-12-09](https://ravenai.sh/blog/one-port-to-root-them-all)). Its chains start, among others, from anyone who can send a link to a logged-in Technician, which needs one click and ends as root, from any authenticated UI user with any role, and from an unauthenticated network attacker whose planted content runs when a ProductAdmin opens an ordinary page ([RavenAI, 2026-12-09](https://ravenai.sh/blog/one-port-to-root-them-all)).
 
 As of 2026-12-09 N-able has not yet published a definitive indicator-of-compromise procedure for the new claims, and warns that some exploit paths may resemble legitimate N-central traffic, so a partial list of indicators could give false assurance ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)). Meanwhile it asks partners to preserve logs and other evidence, avoid changes that could destroy evidence, and contact N-able Support on suspicious administrator accounts, scripts, scheduled tasks, remote sessions or unexpected Agent or Probe activity ([N-able, 2026-12-07](https://www.n-able.com/de/blog/continuing-to-strengthen-n-central-hotfix-5-now-available)).
+
+## Correction — 2026-12-13T15:17:19Z
+
+Rapid7's CVE-2026-125958 post, updated after N-able released Hotfix 5 on 2026-12-07, says N-central 2026.4 Hotfix 5, version 2026.4.1.57, remediates the flaw, and every N-central version before 2026.4.1.57 is vulnerable ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). Its timeline adds that N-able answered on 2026-12-02 that CVE-2026-129271 and CVE-2026-125958 are distinct flaws with distinct root causes ([Rapid7, 2026-11-30](https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/)). The 2026-12-01 section said the remediation and the affected range were unconfirmed; it now gives Rapid7's current statements.

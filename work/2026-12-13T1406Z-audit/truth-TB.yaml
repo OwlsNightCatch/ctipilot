@@ -1,0 +1,137 @@
+batch: TB
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-12-13T14:20:16Z'
+  ended: '2026-12-13T14:49:23Z'
+entries:
+- entry: 2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: null
+    where: summary, main analysis, Exposure line, actions[0] and latest section 2026-12-10 (updated_at 2026-12-10T04:59:06Z)
+    defect: 'The entry still presents Publica''s position as "presumably" lost data / the extent "still being clarified" (latest section cites only the Federal Council
+      answer) and omits Publica''s own results of 7 Dec 2026: data stolen, data sets destroyed, all insured persons possibly affected, individuals not determinable.'
+    ground_truth: 'Publica page, "Stand: 7.12.2026 - Vierter Newsletter ... Ergebnisse der Datenanalyse": "Datenbestände zerstört ... Der mutmasslich betroffene Datenbestand
+      enthielt Testdaten aller aktuell versicherten, ehemals versicherten und rentenbeziehenden Personen. Da die ursprünglichen Datenbestände nicht vollständig wiederhergestellt
+      werden konnten, lässt sich nicht abschliessend feststellen, welche Personen und welche ihrer Daten tatsächlich vom Abfluss betroffen sind." The linked newsletter
+      PDF adds: "Wir gehen davon aus, dass Personendaten abgeflossen sind. Alle bei Publica versicherten, ehemals versicherten und rentenbeziehenden Personen könnten
+      betroffen sein ... vorsorglich von einer persönlichen Betroffenheit auszugehen"; "keine gesicherten Hinweise auf einen Missbrauch"; the further development
+      of the pension application stays stopped.'
+    ground_truth_url: 'https://www.publica.ch/de/cyberangriff-auf-softwarelieferanten (newsletter: https://www.publica.ch/de/dokumente/cybervorfall-erkenntnisse-zum-datenabfluss)'
+    fix: Add an update record and section citing the 7 Dec Publica statement (data stolen and data sets destroyed, all insured possibly affected so assume personal
+      exposure, no confirmed misuse); align summary, Exposure and the "presumably" wording with it. The 12-10 Federal Council section stays correct.
+  - code: F3
+    claim_id: null
+    where: section 2026-10-10 / body / actions[0], BPK wording ("can neither confirm nor rule out")
+    defect: (low confidence) BPK is reported as unable to confirm or rule out an effect; its page has since moved to "assume not affected" and adds a benign-lookalike
+      warning, neither of which the entry carries.
+    ground_truth: 'BPK page, "Mitteilung vom 10. Dezember 2026": "Wir gehen weiter davon aus, dass die Daten der versicherten Personen der BPK nicht betroffen sind.
+      Solange aber kein Ergebnis vorliegt, können wir es nicht ausschliessen." plus a warning that random-amount SMS messages resembling the pension payment amount
+      are widespread (Kantonspolizei Bern) and unrelated to the payment; 26 Nov notice: "weiterhin unklar".'
+    ground_truth_url: https://bpk.ch/hauptnavigation/cybervorfall
+    fix: State BPK's current position as of 2026-12-10 (assumes its insured persons are not affected, cannot exclude it) and add the SMS lookalike warning to Detection/Triage
+      if the entry keeps a BPK-facing action.
+  length_note: main analysis about 1,055 words (over the 550-word bound, not a deep dive); headline 115 chars; title 318 chars. Advisory only.
+  leads_6a: []
+  note: 'Verified against fresh pages: admin.ch, PK Softech (8 Oct, 10 Nov notices), Publica page and newsletters (22 Oct), BPK, BLVK, pkpost (9/15 Oct), Inside IT
+    x7, Tages-Anzeiger x2, Netzwoche, watson x4, NZZ x2, Blick, EDÖB, cybercrimepolice, IPCT letter, Federal Council answer 26.8086: 148 of 160 claims hold. UNREADABLE:
+    pkzh.ch (both cited URLs: connection reset by peer, jina 402, WebFetch 503, archive blocked) so 12 PKZH-cited claims could not be checked on the cited page (secondary
+    corroboration exists: Inside IT 2026-10-16 quotes the PKZH notice, Inside IT 2026-11-03, NZZ 2026-10-13); 47 of the 52 evidence[] originals are verbatim on cached
+    bodies, the 5 PKZH quotes (evidence indices 17-21; index 19 is carried verbatim by Inside IT 2026-10-16 as a quote of PKZH) could not be confirmed on pkzh.ch.
+    Priority high held (multi-victim Swiss public-sector supply-chain incident with an in-window development, call-back actions). Classification A/2 not plainly wrong
+    (admin.ch is the authority for its own jurisdiction; several victim statements would be B). T1199 debatable (the compromise sits at a supplier) but defensible;
+    T1486 (BPK ransomware wording) and T1657 (extortion letters per Publica) supported.'
+- entry: 2026-08-15/france-dgfip-tax-authority-credential-intrusion
+  verdict: factual-error
+  findings:
+  - code: F4
+    claim_id: d84ab475e3
+    where: section 2026-08-21T06, Triage line
+    defect: '"There is no malware, no exploited vulnerability and no CVE anywhere in this cluster, so nothing here produces a detection signal on an endpoint." Never
+      scoped or marked as superseded; the entry''s own later sections (ANSSI 2026-09-29 and CNIL 2026-12-10) say the opposite about malware.'
+    ground_truth: 'CNIL: "après avoir installé des logiciels espions sur ces appareils, de récupérer des identifiants et mots de passe professionnels et de prendre
+      ainsi le contrôle de plusieurs comptes"; The Hacker News (reporting the ANSSI incident report): "They were probably taken by infostealers, malware that quietly
+      copies saved logins, from computers the DGFIP did not manage".'
+    ground_truth_url: https://www.cnil.fr/fr/mise-en-demeure-dgfip ; https://thehackernews.com/2026/09/french-tax-data-theft-using-stolen.html
+    fix: Scope the sentence ("as of 2026-08-21, no public source named malware") and state the later finding (credentials harvested by spyware/infostealers on devices
+      the DGFiP did not manage), or delete the "no malware" clause and its detection conclusion.
+  - code: F5
+    claim_id: 6ad1ffad88
+    where: main analysis, paragraph on the access path
+    defect: '"...the same shape as the compromised professional account at France''s Ministère de l''Éducation nationale in July and the external service-provider
+      account at Żabka." Uncited; no page the entry cites carries either fact.'
+    ground_truth: 'franceinfo (the only cited Education page) says only: "victime d''une intrusion frauduleuse dans l''un de ses systèmes d''information"; the Żabka
+      supplier-account fact appears only in other store entries (2026-08-10/zabka-supplier-account-jira-access-confirmed, 2026-08-01/france-education-nationale-agent-training-breach).'
+    ground_truth_url: https://www.franceinfo.fr/internet/securite-sur-internet/cyberattaques/zerobytes-a-l-origine-du-vol-de-donnees-du-fisc-revendique-un-piratage-de-donnees-visant-l-education-nationale-fin-juillet_8152235.html
+    fix: Drop the two analogies or cite a primary stating a compromised professional account (Education) and a supplier account (Żabka).
+  - code: F14
+    claim_id: 4fdcb5a67c
+    where: section 2026-08-21, Defender takeaway
+    defect: '"the honest answer in three separate French cases this summer was no" (would anyone have noticed volume reads). No cited page says whether volume reads
+      would have been noticed in the Education or DGCCRF/Bloctel cases.'
+    ground_truth: No source discusses detectability of bulk reads in those two cases; the DGFiP detection gap is covered only by ANSSI's 2026-09-29 report.
+    ground_truth_url: https://cyber.gouv.fr/actualites/lanssi-publie-le-rapport-dincident-sur-les-cyberattaques-ayant-touche-la-dgfip/
+    fix: 'Limit the claim to the DGFiP case (ANSSI: neither wave was detected) or remove the count of cases.'
+  - code: F3
+    claim_id: 0990e8686a
+    where: section 2026-09-06
+    defect: (low confidence) "together carrying up to ten years' imprisonment" binds the ten-year bound to the two charges together.
+    ground_truth: 'ZATAZ: "L''enquête porte aussi sur une possible participation à une association de malfaiteurs préparant un délit passible de dix années d''emprisonnement"
+      (the bound belongs to the offence prepared in the possible conspiracy charge).'
+    ground_truth_url: https://www.zataz.com/deux-suspects-interpelles-apres-le-piratage-du-fisc/
+    fix: Name the ten-year bound as attached to the offence prepared in the possible criminal-association charge.
+  - code: F13
+    claim_id: 5aae9db356
+    where: record 2026-09-06 summary
+    defect: '(low confidence) The record says the Paris prosecutor''s office confirms two suspects including an 18-year-old ("ChatNoir"), "a presumed Epsilon-collective
+      co-founder previously tied to the Free/LDLC/BFM-TV/RMC breaches": the handle and Epsilon identification is ZATAZ''s, not the prosecutor''s (the body attributes
+      it correctly, the record compresses it).'
+    ground_truth: 'ZATAZ: "Il est identifié par ZATAZ comme un ancien membre et cofondateur présumé du collectif Epsilon."'
+    ground_truth_url: https://www.zataz.com/zerobytes-deux-arrestations-et-des-alias-a-demeler/
+    fix: Attribute the handle and Epsilon link to ZATAZ in the record summary.
+  - code: F3
+    claim_id: 1783d29cc1
+    where: section 2026-08-21
+    defect: (low confidence) The claim that the OCCRP link "traces, through its own hyperlink, to a French broadcast report that discusses only the tax authority
+      and the Education Ministry" states RTL's content, which OCCRP does not carry; RTL (2026-08-18) also names the handball federation and Intermarché.
+    ground_truth: 'OCCRP: "media reports indicating that the same hacker claimed responsibility for selling data extracted from both government systems" (tax authority
+      and Education); it does not describe the RTL report''s scope.'
+    ground_truth_url: https://www.occrp.org/en/news/french-authorities-investigate-widespread-government-data-breaches
+    fix: Say OCCRP links media reports tying the same hacker to the tax and Education systems and drop the "discusses only" description, or cite the RTL page for
+      it.
+  - code: F11
+    claim_id: null
+    where: record 89c09535b0 and section 2026-09-06 (claim 0ffb50572d)
+    defect: 'Workflow language in reader-facing text: "this pipeline covered" and "this store also tracks".'
+    ground_truth: n/a (style)
+    ground_truth_url: n/a
+    fix: Rewrite without references to the pipeline or store.
+  length_note: main analysis about 653-692 words (over 550); headline 117 chars. Advisory only.
+  leads_6a: []
+  note: 'Open question decided: `notable` (lowered from high on 2026-12-11) is correct: June-August intrusions, the 2026-12-10 CNIL notice is a regulatory consequence
+    with no new technique, not Swiss, no decision inside 7 days beyond the regular cycle, single-victim event older than 30 days. Classification A/1 held (ANSSI and
+    CNIL are the authorities for their own findings), but sourcing_note is stale (names only the ministry statement while the entry rests on ANSSI, CNIL, THN, ZATAZ).
+    All 15 evidence quotes verbatim on their cached pages. 101 of 107 claims ok; the ANSSI 2026-09-29, CNIL 2026-12-10 and ministry pages carry their claims. Techniques
+    T1078/T1199/T1119 supported.'
+- entry: 2026-12-12/czech-interior-ministry-shuts-down-its-network-after
+  verdict: clean
+  findings: []
+  length_note: null
+  leads_6a: []
+  note: 'Open question decided: no first-party ministry or DIA page is retrievable. The DIA notice (https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu)
+    returns HTTP 404 fresh, and one search surfaced only the ministry''s X post (x.com/vnitro/status/2131167901084205184) as quoted by Novinky. All 27 claims hold
+    on the cited relays (BleepingComputer, POŽÁRY, Deník N via Novinky, Lupa.cz x2, SÚKL, Novinky); the sourcing_note says honestly that the primary is a trade-press
+    relay. T1190 rests on Deník N''s unnamed source which the ministry calls far from confirmed; the body hedges it ("unconfirmed source claim", "not a finding"),
+    so held. cves: [] correct (NemesIIS CVE-2026-142748 is KEV-listed 2026-12-09, ransomware use known, and the entry does not assert it was used). priority notable,
+    classification B/2 consistent. No evidence[] quotes, no em dashes in new text.'
+- entry: 2026-12-10/nestle-investigates-an-incident-claimed-by-emperador
+  verdict: clean
+  findings: []
+  length_note: about 138 words of prose before the labelled lines (about 222 with them) against the ~120-word routine bound; gate WARN only; headline 110 chars.
+  leads_6a: []
+  note: 'Open question decided: T1657 (Financial Theft) is supported: ATT&CK T1657 covers extortion, and the body cites the $80 million demand attributed to Emperador
+    and the second group''s claim (Inside IT). The evidence quote "Nestlé is currently investigating indications of a cybersecurity incident" is verbatim on its cited
+    page. All 17 claims ok; statements about what Nestlé does not confirm match Inside IT ("Einen Datenabfluss bestätigt Nestlé ebenfalls nicht ausdrücklich").'
+leads_prepass: []
+leads_carry: []

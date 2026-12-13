@@ -1,0 +1,5 @@
+- Bedag's incident page (https://www.bedag.ch/de/aktuelles/meldungen/2026/cybervorfall-bei-der-bedag.php) carries no metadata date; its visible text prints "Datum 13.12.2026" and the dated statuses "13.12.2026: 14:00 Uhr" and "12.12.2026: 12:00 Uhr", so the label 2026-12-13 is the page's own date. The page is a living status page: read it fresh once.
+- The CISA KEV JSON feed (https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json) is cached for this fire; each new evidence quote on it is the catalogue's `vulnerabilityName` for the tagged CVE, and the source's date is that CVE's `dateAdded` (the later one where an entry carries two). `python3 tools/fetch_source.py cisa-kev <CVE>` prints both.
+- Both Limes PLC2Shell pages print JSON-LD dateModified 2026-12-10 (the basis of "last modified on 2026-12-10").
+- The BerriAI GHSA-v4p8-mg3p-g94g page prints "Published: 2026-04-21T17:19:18Z · updated 2026-09-15T14:20:40Z" (read fresh this fire).
+- verify_in_this_iteration: deltas 1-3 (CODESYS), 8 (Bedag), 12-13 and the class sweep (KEV feed on 14 entries), 14 (Brotli labelled lines), 15 (LiteLLM).

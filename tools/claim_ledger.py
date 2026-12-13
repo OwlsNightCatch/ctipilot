@@ -641,6 +641,28 @@ MENTION_SHOWN = 4      # mentions shown per term, the rest counted
 MENTION_SIDE = 90      # characters either side of a mention
 
 
+# YAML (1.1 and 1.2) refuses C1 controls, DEL, lone surrogates and U+FFFE/F
+# unescaped, while json.dumps escapes only U+0000-U+001F: one binary cached
+# body (a ZIP served under an article URL) made the 2026-12-13 audit's truth
+# ledger unparseable. Escape them so every ledger line stays valid YAML.
+_YAML_REFUSED = re.compile("[\x7f-\x84\x86-\x9f\ud800-\udfff\ufffe\uffff]")
+
+
+def _yq(value) -> str:
+    """A double-quoted YAML scalar for any string (JSON spelling, YAML-safe)."""
+    return _YAML_REFUSED.sub(lambda m: "\\u%04x" % ord(m.group()), json.dumps(value, ensure_ascii=False))
+
+
+def _binary(text: str) -> bool:
+    """A cached copy that is a binary file decoded as text (ZIP, OLE, PDF
+    stream): its "mentions" would be byte noise, never a passage."""
+    head = text[:4096]
+    if not head:
+        return False
+    noise = sum(1 for ch in head if ch == "\ufffd" or (ord(ch) < 32 and ch not in "\t\n\r"))
+    return noise > len(head) * 0.05
+
+
 def mention_terms(claim_text: str) -> list[str]:
     """The names an absence claim rests on: those after its first limit verb,
     then its others, or where it names none, its longest content words."""
@@ -665,6 +687,7 @@ def mentions(claim_text: str, url: str, copies: list[str]) -> list[str]:
     `<url> :: <term> ×N: «…» | «…»`, with a line where the raw page holds more
     than the extract. The verifier settles "the page does not say X" from
     these lines and reads the page whole only where they are cut short."""
+    copies = [c for c in copies if not _binary(c)]
     if not copies:
         return []
     out = []
@@ -1091,10 +1114,10 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
         lines.append(f"  - claim_id: {c['claim_id']}")
         if not by_entry:
             lines.append(f"    entry: {c['entry']}")
-        lines.append(f"    surface: {json.dumps(c['surface'], ensure_ascii=False)}")
+        lines.append(f"    surface: {_yq(c['surface'])}")
         if not by_entry:
             lines.append(f"    kind: {c['kind']}")
-        lines.append(f"    text: {json.dumps(c['text'], ensure_ascii=False)}")
+        lines.append(f"    text: {_yq(c['text'])}")
         if c["urls"]:
             lines.append("    urls: [" + ", ".join(json.dumps(u) for u in c["urls"]) + "]")
         if c.get("tags"):
@@ -1110,11 +1133,11 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
         for i, p in enumerate((c.get("passages") or []) if print_passages else []):
             if i == 0:
                 lines.append("    passages:")
-            lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
+            lines.append(f"      - {_yq(p)}")
         for i, p in enumerate(c.get("mentions") or []):
             if i == 0:
                 lines.append("    mentions:  # absence claim: every mention of its terms on the cached body")
-            lines.append(f"      - {json.dumps(p, ensure_ascii=False)}")
+            lines.append(f"      - {_yq(p)}")
     if bodies is not None:
         lines += _pages_block(claims, bodies, set(reread or ()))
     return "\n".join(lines) + "\n"

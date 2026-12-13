@@ -140,6 +140,20 @@ def test_source_add_from_the_shape_defaults_the_counters():
         assert se.main(["source-add"]) == 2
 
 
+def test_source_add_refuses_a_fetch_method_outside_the_vocabulary():
+    with Sandbox() as sb:
+        data = json.loads(sb.src.read_text())
+        data["fetch_methods"] = {"rss": "", "bridge": "", "webfetch": ""}
+        sb.src.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        f = Path(sb.tmp.name) / "rec.json"
+        f.write_text(json.dumps(dict(se.SOURCE_SHAPE, id="x-src", fetch_method="extract")), encoding="utf-8")
+        before = sb.src.read_text()
+        assert se.main(["source-add", "--file", str(f)]) == 2
+        assert sb.src.read_text() == before, "a refused record writes nothing"
+        f.write_text(json.dumps(dict(se.SOURCE_SHAPE, id="x-src", fetch_method="bridge")), encoding="utf-8")
+        assert se.main(["source-add", "--file", str(f)]) == 0
+
+
 def test_promote_flips_only_due_candidates_with_a_note():
     import types
     src = {**SOURCES, "sources": SOURCES["sources"] + [

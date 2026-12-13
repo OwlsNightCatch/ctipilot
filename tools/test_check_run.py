@@ -338,6 +338,30 @@ def test_entry_shape_title_limit():
         cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
 
 
+def test_a_label_matching_any_dated_version_of_a_page_passes():
+    # CERT-FR's alert carries one sources[] record per dated version; a label
+    # matching any of them is the page's own date (2026-12-13 audit).
+    saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
+    warns = []
+    run = "2026-12-13T1406Z-audit"
+    u = "https://cert.example/alerte/ALE-012/"
+    try:
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = cr.fail = lambda label, detail="": None
+        cr._committed_entry = lambda eid: None
+        new = {"id": "2026-12-13/acme", "run_id": run, "title": "Acme", "headline": "Short",
+               "body": f"CERT-FR alerted ([CERT-FR, 2026-10-12]({u})).",
+               "sources": [{"url": u, "date": "2026-10-12"}, {"url": u, "date": "2026-10-16"}]}
+        cr.check_entry_shape_v417([new], [new], run, enforce=True)
+        assert not [d for _, d in warns if "inline citation dated" in d], warns
+        bad = dict(new, body=f"CERT-FR alerted ([CERT-FR, 2026-12-01]({u})).")
+        cr.check_entry_shape_v417([bad], [bad], run, enforce=True)
+        assert any("inline citation dated 2026-12-01" in d and "2026-10-12, 2026-10-16" in d
+                   for _, d in warns), warns
+    finally:
+        cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
+
+
 def test_entry_shape_flags_growth_of_an_updated_entry():
     saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
     warns = []
@@ -855,6 +879,58 @@ def test_internal_improvement_may_cut_an_over_length_analysis():
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         _sh.rmtree(root, ignore_errors=True)
+
+
+def test_internal_record_may_reorder_paragraphs():
+    """2026-12-13 audit: putting the labelled lines back into the contract
+    order moves whole paragraphs without changing a word, which tells the
+    reader nothing new, so an internal record may carry it. An edit inside a
+    moved paragraph still counts."""
+    import shutil as _sh
+    import tempfile as _tf
+    root = Path(_tf.mkdtemp())
+    run_id = "2026-12-13T1406Z-audit"
+    entry = root / "entries" / "2026-08-12" / "x.md"
+    entry.parent.mkdir(parents=True)
+    para = lambda n, w: " ".join(f"{w}{i}" for i in range(n)) + "."
+    narr, take, tri = para(80, "n"), "**Defender takeaway:** " + para(60, "d"), "**Triage:** " + para(60, "t")
+
+    def text(paras, internal=True):
+        recs = "" if internal is None else (
+            "updates:\n  - at: \"2026-12-13T14:33:23Z\"\n    run_id: " + run_id + "\n    type: update\n"
+            "    summary: \"s\"\n    fields: [body]\n    internal: true\n")
+        return ("---\nid: 2026-08-12/x\nrun_id: 2026-08-12T0355Z-intel\ntitle: \"T\"\n" + recs
+                + "---\n\n" + "\n\n".join(paras) + "\n")
+    try:
+        git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, check=True)
+        git("init", "-q"); git("config", "user.email", "t@example.invalid"); git("config", "user.name", "t")
+        entry.write_text(text([narr, take, tri], None), encoding="utf-8")
+        git("add", "-A"); git("commit", "-qm", "base")
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text([narr, tri, take]), encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert not cr.FAILS, cr.FAILS
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        entry.write_text(text([narr, tri.replace("t5 t6", "x5 x6 y7 y8 y9 y10 y11 y12 y13 y14 y15 y16 y17"), take]),
+                         encoding="utf-8")
+        cr.check_changelog_declares_diff(None, run_id, root, enforce=True)
+        assert cr.FAILS and "only record is `internal: true`" in cr.FAILS[0], cr.FAILS
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        _sh.rmtree(root, ignore_errors=True)
+
+
+def test_a_suffixless_pdf_with_a_pdf_cache_counts_as_pdf():
+    import shutil as _sh
+    import tempfile as _tf
+    d = Path(_tf.mkdtemp())
+    try:
+        assert not cr._cached_as_pdf(d, "abc")
+        assert not cr._cached_as_pdf(None, "abc")
+        (d / "abc.pdf.txt").write_text("<!-- u -->\n{}", encoding="utf-8")
+        assert cr._cached_as_pdf(d, "abc")
+    finally:
+        _sh.rmtree(d, ignore_errors=True)
 
 
 def test_labelled_lines_takeaway_and_order():

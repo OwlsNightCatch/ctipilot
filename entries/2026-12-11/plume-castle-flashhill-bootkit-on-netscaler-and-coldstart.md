@@ -25,7 +25,7 @@ cves:
     type: auth-bypass
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "SharePoint Server Subscription Edition, 2019 and 2016 before the July 2026 security update"
     fixed: "Subscription Edition build 16.0.19725.20434 or later, 2019 build 16.0.10417.20175 or later, 2016 build 16.0.5561.1001 or later"
 sources:
@@ -37,6 +37,10 @@ sources:
     publisher: "Microsoft MSRC"
     date: "2026-07-14"
     role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2026-07-14"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "GTIG assesses with high confidence that the activity described in this report was conducted by PLUME CASTLE, a suspected PRC-nexus cyber espionage cluster"
@@ -45,6 +49,9 @@ evidence:
   - quote: "standard patching, rebooting, or configuration resets alone will not evict the threat actor once access is established"
     publisher: "Google Threat Intelligence Group / Mandiant"
     source_url: "https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework/"
+  - quote: "Microsoft SharePoint Server Missing Authentication for Critical Function Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: single-source
 sourcing_note: >
   Google Threat Intelligence Group and Mandiant report their own investigations; no second party has confirmed the attribution, and the post does not name the NetScaler vulnerability. Microsoft's record confirms only that CVE-2026-56164 is exploited.
@@ -60,7 +67,15 @@ watchlist_hit: false
 actions:
   - "On every internet-facing NetScaler ADC and Gateway, audit the configuration file and its backups for content-switching and authentication policies that match on custom request headers and check the appliance for the replaced boot loader; where either is found, rebuild instead of upgrading (a fresh VPX instance from trusted media, an SDX factory reset and redeployment, NetScaler Support for a physical MPX)."
   - "On every external SharePoint server confirm the fixed build and look in the Temporary ASP.NET Files directory for assemblies nobody deployed; if one is found, rotate the ASP.NET machine keys twice across all farm nodes after patching and removing it."
-updates: []
+updates:
+  - at: "2026-12-13T15:28:13Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2026-56164 in its Known Exploited Vulnerabilities catalog, which the CVE status now
+      records.
+    fields: [cves, sources, evidence]
 migrated_from: null
 ---
 

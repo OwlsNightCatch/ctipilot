@@ -9,7 +9,7 @@ summary: >
   EC7856 and the newly listed AltaLink C8030 to C8070, AltaLink B8045 to B8090, EC8036 and EC8056 are mitigated, not fixed, by a system software patch that Xerox says reduces exposure; Fiery patches are due between 2026-11-09 and 2026-11-23 as of Xerox's revision of 2026-11-13, which also marks the Worldwide Ticketing Tool remediated by Xerox with no customer action. Bulletin XRX26-016 gives no statement on exploitation of Xerox devices, while XRX26-022 says it is not detected on them, and CISA lists both PHP flaws as exploited.
 discovered_at: "2026-11-02T04:24:00Z"
 updated_at: "2026-12-11T04:47:25Z"
-event_date: "2026-10-28"
+event_date: "2026-10-23"
 run_id: 2026-11-02T0256Z-intel
 priority: notable
 immediate_action: null
@@ -39,22 +39,14 @@ cves:
     affected: "Xerox AltaLink 82xx and 81xx on 122.xxx builds up to 122.xxx.036.21800 and on 123.xxx builds before 123.xxx.006.29800; EC81xx before release 123.xxx.006.29800; VersaLink C/B415, C/B625 and C/B620 on 122.xxx builds up to 122.xxx.036.21800 and on 123.xxx builds before 123.xxx.006.30100; AltaLink C8030/C8035, C8045/C8055 and C8070, AltaLink B8045/B8055 and B8065/B8075/B8090, EC8036 and EC8056; WorkCentre 3655, EC7836 and EC7856; Fiery Digital Front End (bulletin XRX26-016 of 2026-11-06, with the 122.xxx build boundaries from bulletin XRX26-022 of 2026-12-10)"
     fixed: "AltaLink 82xx, 81xx and EC81xx release 123.xxx.006.29800 and VersaLink C/B415, C/B625 and C/B620 release 123.xxx.006.30100, each adding PHP 8.2.35; WorkCentre 3655, EC7836 and EC7856 (bulletin XRX26-017) and AltaLink C80xx and B80xx, EC8036 and EC8056 (bulletin XRX26-018): a system software patch that reduces exposure, no fix; Fiery patches by 2026-11-09 (FS500 to FS800, Pro included), 2026-11-16 (FS300 to FS400, Pro included) and 2026-11-23 (FS200, Pro included); Worldwide Ticketing Tool remediated by Xerox, no customer action (bulletin XRX26-016 of 2026-11-13); AltaLink and VersaLink devices that stay on the 122.xxx firmware branch: SPAR 122.xxx.056.31800 (bulletin XRX26-022 of 2026-12-10)"
 sources:
-  - url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v4.pdf"
-    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-10-28)"
-    date: "2026-10-28"
+  - url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
+    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-06)"
+    date: "2026-11-06"
     role: primary
   - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
     publisher: "CISA Known Exploited Vulnerabilities catalog (version 2026.10.30)"
     date: "2026-10-30"
     role: corroborating
-  - url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v5.pdf"
-    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-03)"
-    date: "2026-11-03"
-    role: primary
-  - url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
-    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-06)"
-    date: "2026-11-06"
-    role: primary
   - url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v7.pdf"
     publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-13)"
     date: "2026-11-13"
@@ -66,17 +58,14 @@ sources:
 closed_sources: []
 evidence:
   - quote: "Xerox is aware of the recently disclosed critical vulnerabilities in the PHP runtime"
-    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-10-28)"
-    source_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v4.pdf"
-  - quote: "Fix being tested. Expected to post to web November 6, 2026."
-    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-10-28)"
-    source_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v4.pdf"
+    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-06)"
+    source_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
   - quote: "The vulnerable PHP component is used by a limited number of pages in the device’s Embedded Web Server."
-    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-03)"
-    source_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v5.pdf"
-  - quote: "Disabling HTTP/HTTPS also disables the Embedded Web Server and any features that depend on it."
-    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-03)"
-    source_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v5.pdf"
+    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-06)"
+    source_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
+  - quote: "Disabling HTTP/HTTPS disables the Embedded Web Server, all authentication, authorization and accounting (AAA) solutions, and any features that rely on the Embedded Web Server"
+    publisher: "Xerox (Security Bulletin XRX26-016, version of 2026-11-06)"
+    source_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
 verification: single-source
 sourcing_note: >
   Xerox's bulletins are the first-party source: XRX26-016 gives no CVSS score and no statement on exploitation of Xerox devices or on authentication, while XRX26-022 scores each flaw 9.2 on CVSS v4, calls them exploitable by an unauthenticated remote attacker and says exploitation is not detected on Xerox devices.
@@ -136,6 +125,14 @@ updates:
       remediated by Xerox, the review complete, and the WorkCentre and AltaLink C80xx and B80xx rows
       Mitigated rather than Affected.
     fields: [body, cves, sources, summary, sourcing_note, actions]
+  - at: "2026-12-13T15:08:04Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: correction
+    summary: >
+      Xerox no longer publishes the 2026-10-28 and 2026-11-03 versions of bulletin XRX26-016, so the
+      mitigation guidance now rests on the version of 2026-11-06, the dating of the mitigation section to
+      2026-11-03 is no longer stated, and the bulletin's publication date is given as 2026-10-23.
+    fields: [body, event_date, evidence, sources]
 migrated_from: null
 ---
 
@@ -147,12 +144,16 @@ Xerox's security bulletin XRX26-016, published 2026-10-23, marks AltaLink 82xx a
 
 ## Update — 2026-11-05T03:51:20Z
 
-Xerox revised bulletin XRX26-016 on 2026-11-03 and added a mitigation section for AltaLink, EC81xx, VersaLink and WorkCentre devices, which the version of 2026-10-28 did not carry ([Xerox, 2026-11-03](https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v5.pdf); [Xerox, 2026-10-28](https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v4.pdf)). It says the vulnerable PHP component is used by a limited number of pages in the device's embedded web server, and that until the fix is installed customers can restrict the web interface (HTTP/HTTPS) to trusted networks or management hosts, for example with a firewall or segmentation, or disable HTTP/HTTPS if remote web administration is not required, which also disables the embedded web server and the features that depend on it ([Xerox, 2026-11-03](https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v5.pdf)). The section does not cover the Fiery Digital Front End or the Worldwide Ticketing Tool, and the affected table and the fix dates are unchanged.
+Xerox's bulletin XRX26-016 carries a mitigation section for AltaLink, EC81xx, VersaLink and WorkCentre devices ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)). It says the vulnerable PHP component is used by a limited number of pages in the device's Embedded Web Server, and that until the fix is installed customers can restrict the web interface (HTTP/HTTPS) to trusted networks or management hosts, for example with a firewall or network segmentation, or disable HTTP/HTTPS where appropriate, which disables the Embedded Web Server, all authentication, authorization and accounting (AAA) solutions and the features that rely on it, cannot be re-enabled remotely, and is not for devices that run an AAA solution or are managed remotely ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)). The section does not cover the Fiery Digital Front End or the Worldwide Ticketing Tool.
 
 ## Update — 2026-11-08T13:57:15Z
 
-Xerox updated bulletin XRX26-016 on 2026-11-06: AltaLink 82xx and 81xx and EC81xx (release 123.xxx.006.29800) and VersaLink C/B415, C/B625 and C/B620 (release 123.xxx.006.30100) are remediated by releases that add PHP 8.2.35 ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)). WorkCentre 3655, EC7836 and EC7856 stay affected but now have a system software patch that Xerox says reduces exposure (bulletin XRX26-017), and the bulletin newly lists AltaLink C8030/C8035, C8045/C8055 and C8070, AltaLink B8045/B8055 and B8065/B8075/B8090, EC8036 and EC8056 as affected, with the same kind of patch (bulletin XRX26-018) ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)). It now also warns that HTTP/HTTPS, once disabled, cannot be re-enabled remotely and should not be disabled on a device that runs an AAA solution or is managed remotely ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)). The Fiery target dates are unchanged.
+Xerox updated bulletin XRX26-016 on 2026-11-06: AltaLink 82xx and 81xx and EC81xx (release 123.xxx.006.29800) and VersaLink C/B415, C/B625 and C/B620 (release 123.xxx.006.30100) are remediated by releases that add PHP 8.2.35 ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)). WorkCentre 3655, EC7836 and EC7856 stay affected but now have a system software patch that Xerox says reduces exposure (bulletin XRX26-017), and the bulletin newly lists AltaLink C8030/C8035, C8045/C8055 and C8070, AltaLink B8045/B8055 and B8065/B8075/B8090, EC8036 and EC8056 as affected, with the same kind of patch (bulletin XRX26-018) ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)). The Fiery target dates are unchanged.
 
 ## Update — 2026-12-11T04:47:25Z
 
 Xerox bulletin XRX26-022 of 2026-12-10 covers CVE-2026-109618 and CVE-2026-109619 in the Embedded Web Server of AltaLink and VersaLink multifunction printers running 122.xxx.xxx.xxx firmware ([Xerox, 2026-12-10](https://security.business.xerox.com/wp-content/uploads/2026/12/Xerox-Security-Bulletin-XRX26-022-SPAR-Release-122.xxx_.056.31800-R26-08-Fixes-PHP2Shell-.pdf)). It releases SPAR 122.xxx.056.31800 for customers who stay on the 122.xxx release, and says the new general release 123.xxx.006.29800 or later also contains the fix ([Xerox, 2026-12-10](https://security.business.xerox.com/wp-content/uploads/2026/12/Xerox-Security-Bulletin-XRX26-022-SPAR-Release-122.xxx_.056.31800-R26-08-Fixes-PHP2Shell-.pdf)). Xerox rates each flaw Critical at CVSS v4 9.2, says both can be exploited by an unauthenticated remote attacker, and says it is not aware of any malicious use of them against Xerox products and that exploitation is not detected on Xerox devices, while exploitation against internet-facing PHP web servers is publicly reported ([Xerox, 2026-12-10](https://security.business.xerox.com/wp-content/uploads/2026/12/Xerox-Security-Bulletin-XRX26-022-SPAR-Release-122.xxx_.056.31800-R26-08-Fixes-PHP2Shell-.pdf)). Earlier, Xerox's revision of XRX26-016 on 2026-11-13 marked the Worldwide Ticketing Tool remediated by Xerox, said its Product Security team had completed its review of Xerox products, relabelled the WorkCentre 3655, EC7836, EC7856 and AltaLink C80xx and B80xx rows from Affected to Mitigated, and kept the Fiery target dates of 2026-11-09 to 2026-11-23 ([Xerox, 2026-11-13](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v7.pdf); [Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)).
+
+## Correction — 2026-12-13T15:08:04Z
+
+Xerox no longer publishes the versions of bulletin XRX26-016 dated 2026-10-28 and 2026-11-03 that were cited earlier, so the date of the bulletin's mitigation section and the comparison between those versions can no longer be checked and are no longer stated. The mitigation guidance now rests on the version of 2026-11-06, which gives the bulletin's publication date as 2026-10-23 ([Xerox, 2026-11-06](https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf)).

@@ -86,7 +86,7 @@ _TOKENS = [
 _TOKENS_V2 = _TOKENS + [
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
 ]
-NORM = 4  # 3 (v4.54): multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers
+NORM = 5  # 3 (v4.54): multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers; 5: _EPSS
 # norm 4 (2026-12-06 audit): lines that come and go with the reader, not the
 # page. The Belgian CCB Danfoss advisory reported a change on four fires in a
 # row from a reader's "Published Time:" header and from its bullets printed as
@@ -97,6 +97,11 @@ _VOLATILE_V4 = re.compile(
     r"accept (?:all )?cookies|our website (?:requires|uses) (?:some )?cookies\b.*|no results for undefined|"
     r"(?:©|\(c\)|copyright)\s*all rights reserved\.?)$", re.I)
 _BULLET = re.compile(r"^[*+]\s")
+# norm 5 (2026-12-13 audit): an EUVD record carries its EPSS score, which
+# moves daily; the score alone reported the page as revised on every fire,
+# burying the exploitation-date change that mattered. The score compares as
+# a placeholder, every other field of the line still compares.
+_EPSS = re.compile(r"\b(EPSS:\s*)[0-9]+(?:\.[0-9]+)?%?", re.I)
 # GitHub advisories (v4.53): `extract` opens the body with the advisory record
 # from GitHub's API (severity, CVSS vector, affected and patched ranges). The
 # API allows 60 unauthenticated calls an hour, and a read past the limit comes
@@ -194,6 +199,8 @@ def normalise(text: str, norm: int = NORM) -> list[str]:
             if _VOLATILE_V4.match(line):
                 continue
             line = _BULLET.sub("- ", line)
+        if norm >= 5:
+            line = _EPSS.sub(r"\1<n>", line)
         if not line or _VOLATILE.match(line) or (line.startswith("<!-- ") and line.endswith(" -->")):
             continue
         out.append(line)
@@ -340,7 +347,14 @@ WATCH_RE = re.compile(
     r"/security-advisory/|/security[-_]notice|oracle\.com/security-alerts/|"
     r"-faq(?:/|\.html?|$)|frequently-asked-questions|what-we-know|remediation-update|"
     r"cert\.(?:cyber|ssi)\.gouv\.fr/alerte/|cisa\.gov/news-events/ics-advisories/icsa-\d|"
-    r"github\.com/[^/]+/[^/]*(?:vulnerabilit|disclosure)[^/]*/blob/", re.I)
+    r"github\.com/[^/]+/[^/]*(?:vulnerabilit|disclosure)[^/]*/blob/|"
+    # 2026-12-13 audit: four of the week's publisher revisions sat on pages
+    # outside these patterns, a discloser's write-up named for its CVE (Limes
+    # on CODESYS, Rapid7 on N-able, hol.org on Ivanti) and a vendor's incident
+    # notice (Kubio). Rapid7's `ve-` (vulnerability) and `etr-` (emergent
+    # threat) posts are revised in place as exploitation and fixes move.
+    r"rapid7\.com/blog/post/(?:ve|etr)-|/security-incident|"
+    r"/[^/?#]*cve-\d{4}-\d{4,}[^/?#]*/?$", re.I)
 _NOT_WATCHED = re.compile(r"^https://api\.github\.com/", re.I)
 # Structured reads (fetch_source.structured_page) are short by nature: an EUVD
 # record of one CVE is 500 characters and complete.

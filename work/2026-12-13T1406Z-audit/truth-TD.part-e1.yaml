@@ -1,0 +1,37 @@
+  - entry: 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+    verdict: imprecision
+    findings:
+      - code: F3
+        claim_id: 942fd09941
+        where: "section 2026-12-01T04:40:56Z, Rapid7 clauses (claims 4d14fe2d55 and 942fd09941) and the closing 'so whether builds after 2026.3 Hotfix 3 are affected is unconfirmed'; frontmatter cves[CVE-2026-125958].affected (6d14d7c3ce)"
+        defect: "The entry says Rapid7 'says N-able has published an advisory but has not confirmed whether remediation is available' and 'tells customers to contact N-able about their exposure ... so whether builds after 2026.3 Hotfix 3 are affected is unconfirmed'; cves[].affected keeps the CNA 'through 24.6.1' versus '2026.3.1.10' split with no Rapid7 range."
+        ground_truth: "Rapid7's post (published 2026-11-30, revised after 2026-12-07: 'This blog has been updated to reflect this new remediation information') now reads: 'On December 7, 2026, the vendor released N-central 2026.4 Hotfix 5 (version 2026.4.1.57), which remediates CVE-2026-125958. All versions of N-central prior to 2026.4.1.57 are vulnerable.' The 'has not confirmed ... remediation' and 'contact N-able' wording is gone."
+        ground_truth_url: "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/"
+        fix: "Date the clause ('in Rapid7's 2026-11-30 post, since revised') and add Rapid7's current range ('all versions prior to 2026.4.1.57'); drop the present-tense 'unconfirmed' ending; add that range to cves[CVE-2026-125958].affected."
+      - code: F3
+        claim_id: dd957d82f8
+        where: "section 2026-11-11T03:49:03Z, first sentence"
+        defect: "'hosted servers are already upgraded, on-premises customers must upgrade their own servers' (cited to the Hotfix 2 release notes)."
+        ground_truth: "HF2 release notes: 'customers running on-premises N-central deployments should upgrade their servers as soon as possible. Hosted N-central servers are upgraded by N-able.' The word 'must' is used only for Agents and Probes: 'All customers, both hosted and on-premises, must upgrade their Agents and Probes.'"
+        ground_truth_url: "https://status.n-able.com/2026/11/10/n-central-2026-4-hf2-release-notes/"
+        fix: "Write 'on-premises customers should upgrade their own servers as soon as possible' (keep 'must' for Agents and Probes); the same 'must' sits in the record summary 9fb77e498d."
+      - code: F11
+        claim_id: 3dcb0edc51
+        where: "sourcing_note, last sentence"
+        defect: "'the proof-of-concept claim for the 17 new ids on Huntress alone, and N-able's statements are as those sources relay them.' The entry now cites N-able's own HF2, HF3, remediation-update and HF5 pages directly, and Tenable's changelog also carries the researcher's per-CVE proof-of-concept code. Only the status-page statements (scanning activity, no evidence of compromise, Agent2Shell needing the Legacy API) still arrive second-hand."
+        ground_truth: "Tenable FAQ changelog (Update Nov 19): adds 'the researcher's per-CVE proof-of-concept code'; N-able's blog 'Continuing to strengthen N-central: Hotfix 5 now available' and release notes are cited first-hand in the body."
+        ground_truth_url: "https://www.tenable.com/blog/able2shell-frequently-asked-questions-for-reported-n-able-n-central-zero-day-vulnerabilities"
+        fix: "Narrow to: 'N-able's release notes and blog posts are cited directly; its status-page statements on scanning activity and the absence of compromise reach this entry only through Huntress, Tenable and BleepingComputer.' Drop 'on Huntress alone'. Advisory (the 2026-12-11 fire's stale-clause flag holds)."
+      - code: F11
+        claim_id: 9fb77e498d
+        where: "updates[] record 2026-11-11T03:49:03Z summary"
+        defect: "'which replaces the entry's statements that no fix, no CVE ids and no affected or fixed builds existed' narrates the entry's own earlier text in a reader-facing record (pre-existing, advisory)."
+        ground_truth: "Record summaries state what the section states, as neutral current fact."
+        ground_truth_url: "https://status.n-able.com/2026/11/10/n-central-2026-4-hf2-release-notes/"
+        fix: "Say 'N-able released ... with seven CVE ids' without the replacement clause."
+    length_note: "main analysis 543 words (limit 550); headline 103 characters"
+    leads_6a: []
+    decisions:
+      - "sourcing_note clause 'N-able's statements are as those sources relay them': stale in part (the entry cites N-able's own pages first-hand); finding F11 above narrows it."
+      - "actions[0] watch item: holds. actions[0] now reads 'Upgrade every on-premises N-central server to 2026.4 Hotfix 5 and every Agent and Probe to 2026.4.1.40 even if upgraded for an earlier hotfix.' It is a concrete versioned task consistent with N-able's Hotfix 5 post (no Agent or Probe upgrade needed for HF5) and no longer restates the Detection hunt."
+      - "priority high holds: Hotfix 5 CVEs disclosed in window with public PoC, on-prem management plane, decision within 7 days; exploitation of the earlier chain (4EverAble2Shell) predates the window. CVE-2026-90436 (Axis) is KEV-listed 2026-11-18, outside the window."

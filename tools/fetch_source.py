@@ -2524,14 +2524,36 @@ def structured_page(url: str) -> tuple[str, str] | None:
     m = NCSC_NL_PAGE_RE.match(url.strip())
     if m:
         return csaf_text(ncsc_nl_csaf(m.group(1).upper())), "ncsc-nl-csaf"
+    # 2026-12-13 audit: a hub post URL read through `extract` returned the SPA's
+    # dashboard, which then sat in the run cache as the post's body and failed the
+    # gate's page checks on the Ivanti entry; the post's API record is the page.
+    m = NCSC_CSH_POST_RE.match(url.strip())
+    if m:
+        return csh_post_text(ncsc_post(int(m.group(1)))), "ncsc-csh-api"
     return None
+
+
+NCSC_CSH_POST_RE = re.compile(r"^https://security-hub\.ncsc\.admin\.ch/#/posts/(\d+)\b")
+
+
+def csh_post_text(post: dict) -> str:
+    """One NCSC.ch security-hub post as the page a reader sees: title, dates, body."""
+    edited = [str(h.get("date") or h.get("modified") or h.get("created") or "")[:10]
+              for h in post.get("history") or [] if isinstance(h, dict)]
+    head = [f"# {post.get('title') or ''}".rstrip(),
+            f"created {str(post.get('created') or '')[:10]}"
+            + (f" · history {', '.join(d for d in edited if d)}" if any(edited) else "")
+            + f" · {post.get('citation_url') or ''}"]
+    if post.get("summary"):
+        head.append(str(post["summary"]).strip())
+    return "\n\n".join(head + [str(post.get("content") or "").strip()]) + "\n"
 
 
 def has_structured_read(url: str) -> bool:
     """Whether `extract <url>` reads this browser-only page through its API record
     (`structured_page`), so the gate's page checks can compare against it."""
     u = url.strip()
-    return any(r.match(u) for r in (EUVD_PAGE_RE, MSRC_PAGE_RE, BSI_PORTAL_RE, NCSC_NL_PAGE_RE))
+    return any(r.match(u) for r in (EUVD_PAGE_RE, MSRC_PAGE_RE, BSI_PORTAL_RE, NCSC_NL_PAGE_RE, NCSC_CSH_POST_RE))
 
 
 BSI_PORTAL_RE = re.compile(r"^https://wid\.cert-bund\.de/portal/wid/securityadvisory\?name=(WID-SEC-\d{4}-\d{1,5})\b",

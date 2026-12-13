@@ -6,6 +6,7 @@ headline: "Huntress reconstructs a productised CitrixBleed 2-to-DragonForce runb
 summary: >
   Huntress reconstructed a single, mechanically identical intrusion chain across at least six unrelated organisations in H1 2026, run by an initial-access broker (tracked by Sophos as STAC3725): pre-auth session-token theft via CitrixBleed 2 (CVE-2025-5777) on internet-facing Citrix NetScaler Gateway/AAA appliances, a portable registry-symlink local-privilege-escalation tool that abuses the Group Policy engine and the AppMgmt service to reach SYSTEM, ScreenConnect/Zoho Assist persistence, and — in the most progressed case — DragonForce ransomware. Any organisation running an unpatched NetScaler Gateway must patch and terminate all live sessions, because stolen tokens survive patching.
 discovered_at: "2026-07-10T04:36:19Z"
+updated_at: null
 event_date: "2026-07-09"
 run_id: 2026-07-10T0409Z-intel
 priority: high
@@ -23,7 +24,7 @@ cves:
     type: info-disclosure
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "NetScaler ADC/Gateway configured as a Gateway (VPN/ICA-Proxy/CVPN/RDP-Proxy) or AAA virtual server"
     fixed: "per Citrix's NetScaler security bulletin for CVE-2025-5777 (specific fixed builds not restated in the sources cited here)"
 sources:
@@ -39,6 +40,10 @@ sources:
     publisher: "Sophos X-Ops"
     date: "2026-04-16"
     role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2025-07-10"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "By spraying enough of those requests, an adversary can then sift through the heap fragments for valid session tokens of someone who is currently logged in."
@@ -47,10 +52,12 @@ evidence:
     publisher: "Huntress"
   - quote: "Huntress assesses with high confidence that the activity is the work of an initial access broker (IAB) weaponising CVE-2025-5777 to gain footholds in Citrix environments before selling or handing off access, ultimately for the purpose of ransomware deployment."
     publisher: "IT Security Guru"
+  - quote: "Citrix NetScaler ADC and Gateway Out-of-Bounds Read Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: multi-source
 sourcing_note: null
 confidence: high
-update_of: null
 references: []
 deep_dive: true
 deep_dive_category: firewall-vpn-rce
@@ -61,10 +68,18 @@ classification:
 watchlist_hit: false
 actions:
   - "Patch every internet-facing NetScaler ADC/Gateway to the fixed build in Citrix's NetScaler security bulletin for CVE-2025-5777 now, and after patching terminate ALL active ICA/PCoIP and AAA sessions — tokens harvested via CVE-2025-5777 remain valid across the patch."
-  - "Hunt NetScaler ns.log for a burst of AAA LOGIN_FAILED events carrying binary/unprintable User values from a single source IP, and for any authenticated session driven from an IP that has no preceding successful authentication."
-  - "Forward NetScaler logs off-box to a SIEM before hunting — on-device ns.log rotates fast enough to lose the evidence."
-  - "Alert on gpupdate followed closely by an AppMgmt (Application Management) service start and a new SYSTEM-context process, and on net user / net localgroup Administrators account creation outside change management."
-  - "Inventory endpoints for unexpected ScreenConnect, Zoho Assist, Netbird or Atera installs not tied to a sanctioned RMM deployment."
+updates:
+  - at: "2026-12-13T14:33:23Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2025-5777 in its Known Exploited Vulnerabilities catalog, which the CVE status now
+      records. Four actions were dropped, leaving the patch-and-terminate step: two restated the
+      analysis's detection guidance (the gpupdate and AppMgmt sequence, the ns.log login-failure hunt),
+      and two were standing practice rather than a task this finding starts (off-box log forwarding, a
+      remote-management tool inventory).
+    fields: [actions, cves, sources, evidence]
 migrated_from: null
 ---
 

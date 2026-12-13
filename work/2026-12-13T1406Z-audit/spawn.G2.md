@@ -1,0 +1,13 @@
+# Spawn brief: G2 (incidents & ransomware, Swiss public-sector lens), quality audit 2026-12-13T1406Z-audit
+
+Read `work/2026-12-13T1406Z-audit/resweep-envelope.md` first (shared audit contract), then your definition's S2 and S4 domain missions.
+
+- **Name:** `G2`. **Domain:** incidents, ransomware, policy and the home-region press (S2 + S4 missions). **Slices:** `work/2026-12-13T1406Z-audit/slice.S2.md` and `work/2026-12-13T1406Z-audit/slice.S4.md` (S4 closes with 45 home-country press headlines over the window, leaving out what the fires listed, then the victim-page revision watch).
+- **Window:** `window_hours: 170` (2026-12-06T14:06Z → 2026-12-13T14:06Z). Today 2026-12-13. Sector lens: Swiss public sector (federal, cantonal, communal), emergency services, armed forces, their suppliers.
+
+## Audit duties this week
+
+1. **Open backlog row (one, `backlog_open`):** the Swiss wastewater treatment plant (operator and canton withheld) whose office network was compromised for months and found only after a cantonal police warning in mid-August 2026 traced through fedpol; held to 2026-12-21, reopen when the operator is named as a public body. Re-check with one `news-search` (de, fr) and report verbatim whatever names the operator or its ownership.
+2. **Swiss and neighbouring public-sector stories covered this week** (return only a missing material development as `update-of`): Bedag Informatik (canton of Bern IT provider), Infomaniak backups, Publica / PK Softech, the Booba water-plant entry and its RESE update, the Czech Interior Ministry shutdown, the French Treasury directorate breach, DGFiP's CNIL notice, Nestlé / Emperador, and the Neuchâtel shutdown carried in the NemesIIS entry. The research brief lists them all.
+3. **Re-judge the week's Swiss and neighbour drops** on today's facts, one search or read each, against each stated reopen condition: Abacus Research AG (a supplier to Swiss communes and cantons? any public-sector customer named?), Rhätische Bahn booking-platform breach (is RhB's public ownership stated by a source; vector?), Helsana portal takeover, Mobiliar, Fenaco, the INC Ransom claims on Maerki Baumann and Selvi, the French Health and Labour ministries hosting-platform attack of 6 December (vector now stated?), South Tyrol SIAG, Klinikum Chemnitz, Alsbach-Hähnlein, the Greek ministry wave, UK Atomic Energy Authority, UNHCR iRHIS, IONOS/Strato (any Swiss customer?).
+4. **Swiss cantonal and communal incidents in the window the fires may have missed:** sweep the S4 press headlines across the full 170 h, and the neighbouring countries' ministries and municipalities (AT, DE, FR, IT, CZ: the 2026-12-12 fire found the Czech shutdown only through a hand-made query).

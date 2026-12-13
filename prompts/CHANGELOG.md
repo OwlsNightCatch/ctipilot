@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.121 — 2026-12-13 (a fix sweeps its class across the fire; the week's revision leads and gate checks)
+
+### Why
+
+The 2026-12-10, 12-11 and 12-12 fires ran seven, eight and eight verifier iterations. From the third pass on, most findings were the class the previous pass had just named, found again on the next entry (a vendor hedge dropped, a padded `actions[1]`) or on a surface that restated the fixed text (a run-record count, a summary, an action), and two were labels no cited page used. Three retros (12-10#R1, 12-11#R3, 12-12#R1) proposed the same remedy. The 2026-12-13 audit also found tool defects in the week's record: EUVD records reported as revised on every fire because their EPSS score moves daily, four publisher revisions on pages the revision watch did not cover, a `kev_window_diff` "not in KEV" test that read a whole paragraph, an internal record that only moved paragraphs counted as rewritten, and a suffixless PDF link read as HTML by the page checks.
+
+### What changed
+
+- `prompts/cti-run.md` Phase 5.7, the fix-sweep paragraph: (6) a finding that names a class is swept across every new and updated entry of the fire and every surface restating the fixed text, in the same round, and a hedge, condition or label restored on one surface is restored on all; (7) a label a fix writes occurs on the cited page, or the clause uses the source's wording.
+- `tools/revision_watch.py`: snapshots at `norm` 5 compare an EPSS score as a placeholder (older snapshots still compare under their own norm); `WATCH_RE` adds Rapid7 `ve-`/`etr-` posts, `/security-incident` notices and a page whose last path segment names a CVE. Tests: `test_an_euvd_epss_move_is_no_revision_but_an_exploitation_date_is`, `test_in_place_advisories_beyond_the_living_pattern_are_watched`.
+- `tools/kev_window_diff.py`: a "not in KEV" statement counts only within its own sentence, and the KEV-added test matches "flags" and "marks".
+- `tools/check_run.py`: paragraphs present verbatim before and after an internal record drop out of its word count (a reorder is not a rewrite); a URL whose cached body is a PDF extraction is page-checked as a PDF whatever its suffix. An inline citation's date passes when it matches any `sources[]` record for its page, since a page cited in several dated versions carries one record per version. Tests: `test_internal_record_may_reorder_paragraphs`, `test_a_suffixless_pdf_with_a_pdf_cache_counts_as_pdf`, `test_a_label_matching_any_dated_version_of_a_page_passes`.
+- `tools/fetch_source.py`: `extract` on an NCSC.ch security-hub post URL (`/#/posts/<id>`) reads the post's API record, as `ncsc-csh post` does, because a verifier's `extract` of the Ivanti entry's hub citation cached the single-page app's dashboard as the post and the gate then found the post's CVSS missing from it. Test: `test_a_security_hub_post_url_reads_the_post_record`.
+- `tools/entry_record.py kev-tag`: cites CISA's catalogue feed in the same record, a `sources[]` record dated the latest listing and each listing's title as an evidence quote, because the audit's closing verifier found tags resting on no cited page that names the listing, and the audit added the feed to 20 of its 21 tagged entries. Test: `test_kev_tag_cites_the_catalogue_feed`.
+- `tools/claim_ledger.py`: claim text with binary or YAML-special characters is escaped. `tools/run_record.py`: the kev_window facts carry `not_covered_rows`. `tools/state_edit.py source-add` refuses an unknown `fetch_method`.
+
+### What stays
+
+A fix is still the smallest clause that answers the finding, and the five earlier sweep classes stand. The verifier loop, its cap and the double-CLEAN gate are unchanged. The revision watch still lists every changed page; the EPSS placeholder hides only the score, never the line's other fields.
+
 ## 4.120 — 2026-12-08 (the audit tells an unswept stretch from a missed item)
 
 ### Why

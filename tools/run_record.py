@@ -285,7 +285,9 @@ def kev_window(run_id: str) -> dict:
     for state in ("COVERED-STALE", "MENTION-ONLY", "NOT COVERED", "RANSOMWARE"):
         n = len(re.findall(rf"^\s*{re.escape(state)}\b", text, re.M))
         if n:
-            out[state.lower().replace(" ", "_").replace("-", "_")] = n
+            key = state.lower().replace(" ", "_").replace("-", "_")
+            # NOT COVERED rows get their own key: "not_covered" is the header's total.
+            out["not_covered_rows" if key == "not_covered" else key] = n
     return out
 
 
@@ -395,7 +397,13 @@ def facts_line(f: dict) -> str:
     ]
     kev = f.get("kev_window") or {}
     if kev:
-        parts.append(f"KEV window {kev.get('additions', 0)} addition(s), {kev.get('not_covered', 0)} not covered")
+        # The header's "not covered" counts every row short of COVERED, so the
+        # line names the split (retro 2026-12-10#R3): a MENTION-ONLY row is a
+        # different decision from a NOT COVERED one.
+        split = [f"{kev[k]} {label}" for k, label in (("not_covered_rows", "unmentioned"),
+                 ("mention_only", "mention-only"), ("covered_stale", "stale")) if kev.get(k)]
+        parts.append(f"KEV window {kev.get('additions', 0)} addition(s), {kev.get('not_covered', 0)} not covered"
+                     + (f" ({', '.join(split)})" if split else ""))
     bl = f.get("backlog_open") or []
     def _short(text: str, n: int = 60) -> str:
         text = re.split(r"\s+\(|,", text)[0].strip()

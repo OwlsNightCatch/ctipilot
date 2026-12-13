@@ -1,0 +1,8 @@
+- Balbooa changelog (balbooa.com …/basics/changelog) carries no metadata date; its 2.4.1 entry is headed "2.4.1 — 09.07.2026", which is the label 2026-07-09.
+- mySites.guru's Balbooa post (published 2026-07-08, modified 2026-11-08) carries the heading "Update, 29 September 2026: 2.4.3.4 is now the minimum"; the label stays the publication date.
+- CISA KEV citations point at the catalogue's JSON feed; the dateAdded values are CVE-2026-56291 2026-07-10, CVE-2026-71362 2026-09-24, CVE-2026-86218 2026-09-08 (`python3 tools/fetch_source.py --run 2026-12-13T1406Z-audit cisa-kev <CVE>` prints them).
+- Atlassian bulletin of 2026-11-17: the extract drops the Fixed Version column. The raw page's Jira Service Management Data Center and Server row reads "… 10.3.0 to 10.3.26 (LTS) 10.2.0 to 10.2.1 | 11.3.13 (LTS) recommended Data Center Only 10.3.27 (LTS) Data Center Only" and covers every JSM CVE of the bulletin together (product level).
+- docs.nginx.com/nginx/releases/ is a living page whose sources[] record is dated 2026-11-23; its PLS.37.3.2.1 CR and PLS.37.0.10.1 LTS sections (both "December 09, 2026") list CVE-2026-137663, -141128, -141132, -141133, -141135 and -141138.
+- BPK's cyber-incident page (bpk.ch/hauptnavigation/cybervorfall) holds several dated notices on one URL; its sources[] record is 2026-10-30 and the prose names the notice it draws on (the 14 October letter).
+- CERT-FR alert CERTFR-2026-ALE-012 was published 2026-10-12 and closed 2026-12-01 (its version table); the Danfoss entry keeps one sources[] record per dated version, and a label matching any of them is the page's own date.
+- Corrections in this fire name the earlier statement they supersede ("the analysis had said …") by design: iteration 1 finding 23 was declined on that ground.

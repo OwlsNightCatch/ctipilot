@@ -1,7 +1,7 @@
 ---
 schema: 1
 kind: vulnerability
-title: "CVE-2026-133968, MONAI Label through 0.8.5: an unauthenticated path traversal in the datastore upload endpoints gives arbitrary file write and code execution, exploited since September 2026 (Amazon says Cairn AI agents found it as a zero-day against East Asian university servers); fixed in 0.8.6, authentication is off by default (CVSS 3.1 9.8)"
+title: "CVE-2026-133968, MONAI Label through 0.8.5: an unauthenticated path traversal in the datastore upload endpoints gives arbitrary file write and code execution, exploited since September 2026 (Amazon says Cairn AI agents found it as a zero-day against East Asian university servers); fixed in 0.8.6, authentication is off by default"
 headline: "MONAI Label CVE-2026-133968 exploited since September: upgrade to 0.8.6; authentication is off by default"
 summary: >
   The MONAI Label 0.8.6 security release of 2026-11-22 fixes CVE-2026-133968, a path traversal in the PUT /datastore/image and PUT /datastore/label endpoints of the medical-imaging annotation server that writes files anywhere the server process can write, reachable without credentials in the default configuration; the CVE record says it was exploited from September 2026. Amazon Threat Intelligence reports that a Chinese-nexus operator's Cairn AI agents found it as a zero-day, went from API mapping to arbitrary file write in about 11 minutes and later to a root shell on a university server.
@@ -19,12 +19,12 @@ techniques: [T1595.002, T1190, T1059.006, T1546.018, T1110.003, T1090]
 affected_products: ["MONAI Label"]
 cves:
   - id: CVE-2026-133968
-    cvss: "9.8"
+    cvss: null
     epss: null
     type: path-traversal
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MONAI Label through 0.8.5; authentication is off by default, and with authentication on the ANNOTATOR role is enough"
     fixed: "0.8.6"
 sources:
@@ -40,6 +40,10 @@ sources:
     publisher: "Amazon Threat Intelligence (AWS Security Blog)"
     date: "2026-11-20"
     role: primary
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2026-11-23"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "This is a security release. All MONAI Label server deployments should upgrade."
@@ -54,9 +58,12 @@ evidence:
   - quote: "so in the default configuration any network client that can reach the server can exploit this."
     publisher: "Project MONAI"
     source_url: "https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94"
+  - quote: "Project MONAI MONAI Label Path Traversal Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: multi-source
 sourcing_note: >
-  The CVSS 3.1 score of 9.8 is the CVE record's; Amazon's campaign dates support the exploitation since September 2026. Amazon does not name the product and links the project's advisory as the one released for the flaw it found; the advisory page still says the fix will be in the next release, which the 0.8.6 release notes of 2026-11-22 supersede. That the agents, not the operator, chose each step is Amazon's reading of the operator's exposed logs and has no second source.
+  Amazon does not name the product but links the project's advisory, whose promise of a fix in the next release the 0.8.6 release notes of 2026-11-22 supersede, and its campaign dates support the exploitation since September 2026. That the agents, not the operator, chose each step is Amazon's reading of the operator's exposed logs and has no second source.
 confidence: high
 references: []
 deep_dive: false
@@ -78,6 +85,15 @@ updates:
       The Detection line's image-parameter and dot-prefix detail comes from the project's security
       advisory, not the 0.8.6 release notes; the clause now cites the advisory beside the release notes.
     fields: [body]
+  - at: "2026-12-13T14:33:23Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2026-133968 in its Known Exploited Vulnerabilities catalog, which the CVE status now
+      records. The CVSS score was removed from the CVE record and the title because no cited page prints
+      it.
+    fields: [cves, title, sourcing_note, sources, evidence]
 migrated_from: null
 ---
 

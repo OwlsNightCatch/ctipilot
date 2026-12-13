@@ -817,6 +817,25 @@ def test_bsi_and_ncsc_nl_portal_pages_read_through_their_csaf():
     assert asked == ["WID-SEC-2026-4427", "NCSC-2026-0530"], asked
 
 
+def test_a_security_hub_post_url_reads_the_post_record():
+    # 2026-12-13 audit: `extract` on a hub post URL cached the SPA dashboard
+    post = {"id": 13350, "title": "[Advisory] Ivanti: Critical RCE", "created": "2026-12-10T10:24:11Z",
+            "summary": "Ivanti fixed CVE-2026-1 (CVSS 10.0).", "content": "##### SEVERITY\n- CVSS 10.0",
+            "citation_url": "https://security-hub.ncsc.admin.ch/#/posts/13350"}
+    text = fs.csh_post_text(post)
+    assert text.startswith("# [Advisory] Ivanti: Critical RCE\n\ncreated 2026-12-10 · https://"), text
+    assert "Ivanti fixed CVE-2026-1 (CVSS 10.0)." in text and "- CVSS 10.0" in text, text
+    asked, old = [], fs.ncsc_post
+    fs.ncsc_post = lambda i: asked.append(i) or post
+    try:
+        assert fs.structured_page("https://security-hub.ncsc.admin.ch/#/posts/13350")[1] == "ncsc-csh-api"
+        assert fs.structured_page("https://security-hub.ncsc.admin.ch/#/dashboard") is None
+        assert fs.has_structured_read("https://security-hub.ncsc.admin.ch/#/posts/13350")
+    finally:
+        fs.ncsc_post = old
+    assert asked == [13350], asked
+
+
 def test_api_listings_print_feed_items_for_the_probe():
     # v4.64: MSRC, EDGAR 8-K and ransomware.live claims in feed's JSON shape
     rows = [{"cveNumber": "CVE-2026-1", "cveTitle": "Windows SMB Remote Code Execution Vulnerability",

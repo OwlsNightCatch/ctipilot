@@ -1,0 +1,175 @@
+batch: TA
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-12-13T14:20:16Z'
+  ended: '2026-12-13T14:49:40Z'
+entries:
+- entry: 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 177454730b
+    where: cves[CVE-2026-127057].status (["no-patch","mitigation-only"]) and the entry as of its last
+      record 2026-12-11; the 2026-11-21 section sentence "Neither advisory reports exploitation in the
+      wild" was true on its date
+    defect: The entry never records that Danfoss revised DSA-2026-12-02 after the 2026-11-21 section;
+      status carries no exploitation.
+    ground_truth: 'DSA-2026-12-02 (update log "30 November, 2026: Update", "20 November, 2026: Publication")
+      now has an Exploitation Status section: "Danfoss is aware of reports indicating that this vulnerability
+      has been actively exploited in the wild." (DSA-2026-12-01 has no exploitation status and is unchanged.)'
+    ground_truth_url: https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-02/
+    fix: Add an update record and a neutral current-state sentence ("Danfoss revised DSA-2026-12-02 on
+      2026-11-30 and now says it is aware of reports of active exploitation in the wild of CVE-2026-127057")
+      and add `exploited` to the CVE status.
+  - code: F14
+    claim_id: 1eb7b54288
+    where: 'title: "...six unpatched pre-authentication flaws in AK-SM 800A firmware up to and including
+      5.4.0, now with a working exploit"'
+    defect: Title says the six flaws now have a working exploit.
+    ground_truth: Midnight Blue shows a hand-crafted exploit demo for the first flaw "targeted at version
+      3.3.0"; its update "a working proof-of-concept exploit has in the meantime been developed" sits
+      under the separate session-control (Strict-mode) bug. No exploit is stated for all six.
+    ground_truth_url: https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a
+    fix: Narrow to "with a working exploit for at least one of them" or name the bugs it covers.
+  - code: F14
+    claim_id: cd2bfce67b
+    where: 'actions[1]: "...closes the pre-authentication flaws Midnight Blue reports and a working exploit
+      for them exists"'
+    defect: 'Same overreach in the action item: "a working exploit for them exists" covers all six flaws.'
+    ground_truth: 'Midnight Blue: PoC update attaches to the sm_fcgi_app session-control bug only; first-bug
+      exploit demonstrated on 3.3.0.'
+    ground_truth_url: https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a
+    fix: '"and a working exploit exists for at least two of them" (or name them).'
+  - code: F5
+    claim_id: a7e383f13c
+    where: cves[CVE-2025-41450].cvss "8.2"
+    defect: cvss 8.2 appears on no page the entry cites.
+    ground_truth: 'Danfoss DSA-2025-03-01 (not cited; the KEV notes link to it): "Base Score: 8.2 (HIGH)",
+      AK-SM 8xxA "prior to version 4.2", patch 4.2. The value is right.'
+    ground_truth_url: https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01/
+    fix: Cite DSA-2025-03-01 in sources/body or set cvss to null.
+  - code: F3
+    claim_id: 7d90d26edb
+    where: 'section 2026-11-14: "BSI told it that it does not want to rule out vulnerabilities in firmware
+      5.4.0 of 12 November either"'
+    defect: Dates firmware 5.4.0 to 12 November; no cited page does.
+    ground_truth: 'heise 2026-11-13: "Das BSI teilt uns mit, auch bei 5.4.0 Schwachstellen nicht ausschließen
+      zu wollen." Midnight Blue says 5.4.0 was "released after initial publication"; neither gives a 12
+      November release date.'
+    ground_truth_url: https://www.heise.de/news/Supermarkt-Angriffe-Danfoss-Kuehlsteuerungen-blieben-trotz-Updates-angreifbar-11524376.html
+    fix: Drop "of 12 November" (or cite a page that dates the 5.4.0 release).
+  - code: F3
+    claim_id: null
+    where: 'entry-level currency (advisory, no false sentence): CERT-FR alert section 2026-10-18 "now
+      has a third version"'
+    defect: True on its date; the CERT-FR page has since gained a fourth version, the closure of the alert,
+      not recorded in the entry.
+    ground_truth: 'CERTFR-2026-ALE-012 now: "01 décembre 2026 - Clôture de l''alerte. Cela ne signifie
+      pas la fin d''une menace. Seule l''application de la mise à jour permet de vous prémunir contre
+      l''exploitation de la vulnérabilité correspondante."'
+    ground_truth_url: https://www.cert.ssi.gouv.fr/alerte/CERTFR-2026-ALE-012/
+    fix: Optional neutral sentence that CERT-FR closed the alert on 2026-12-01 while stating the vulnerabilities
+      still need the update.
+  note: 'Unreadable today (no finding): 1d422e570a (BSI v1.0 criticality 3/Orange and "nothing known about
+    active exploitation": v1.0 no longer retrievable, current v1.1 shows 2/Gelb and active exploitation,
+    entry already says "since revised") and 193fd64c46 with evidence quote #28 (SentinelLABS page behind
+    a Vercel checkpoint, HTTP 429 on every transport). 50 of 51 evidence quotes verbatim on their pages.
+    Priority high (Swiss victims, unpatched pre-auth flaws with PoC, BACS report in window) and A/2 hold;
+    techniques supported. NCSC post 13054 also carries a later VulnCheck update that does not contradict
+    the entry.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november
+  verdict: imprecision
+  findings:
+  - code: F1
+    claim_id: a9daa00eb0
+    where: 'section 2026-11-05 first sentence; sources[] and evidence[] quotes #1 to #4 cite the v4 and
+      v5 PDFs'
+    defect: The cited v4 and v5 PDFs now return HTTP 404, so the 2026-11-03 revision and the "version
+      of 2026-10-28 did not carry" comparison cannot be read on the cited URLs.
+    ground_truth: 'fetch_source: "upstream HTTP 404" for both ...-v4.pdf and ...-v5.pdf (read 2026-12-13).
+      v6 (published October 23, 2026) carries the mitigation section verbatim; quote #4 wording differs
+      from v6 ("Disabling HTTP/HTTPS disables the Embedded Web Server, all authentication, authorization
+      and accounting (AAA) solutions..."); quote #2 ("Fix being tested. Expected to post to web November
+      6, 2026.") is on no readable version.'
+    ground_truth_url: https://securitydocs.business.xerox.com/wp-content/uploads/2026/10/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v5.pdf
+    fix: 'Re-cite the v6/v7 PDFs for the mitigation text (and re-quote #4 from v6), or state that the
+      superseded versions are no longer published; drop or re-source quote #2.'
+  - code: F1
+    claim_id: 205c8a7daf
+    where: section 2026-11-05 second sentence (cited v5 URL)
+    defect: Cited v5 PDF returns HTTP 404; the sentence is supported verbatim by v6.
+    ground_truth: 'v6: vulnerable PHP "used by a limited number of pages", restrict HTTP/HTTPS or disable
+      it.'
+    ground_truth_url: https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf
+    fix: Re-cite v6 (or v7).
+  - code: F3
+    claim_id: ed04e6e236
+    where: frontmatter event_date "2026-10-28"
+    defect: event_date is the v4 revision date; the body says the bulletin was published 2026-10-23.
+    ground_truth: 'XRX26-016 v6 prints "Published: October 23, 2026".'
+    ground_truth_url: https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf
+    fix: Set event_date to 2026-10-23.
+  note: b538e11270 and 9df1e5cce8 (v4/v5 comparison, record summary) unreadable. Body facts rest on v6/v7/XRX26-022
+    and hold (SPAR 122.xxx.056.31800, CVSS v4 9.2, "Not detected on Xerox devices", PHP 8.2.35, KEV 2026-10-26,
+    Worldwide Ticketing Tool remediated, not-impacted list). Fiery target dates (9, 16, 23 Nov) are past
+    as of 2026-12-13; the entry anchors them "as of Xerox's revision of 2026-11-13". Priority notable
+    and A/2 hold.
+  length_note: null
+  leads_6a: []
+- entry: 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap
+  verdict: imprecision
+  findings:
+  - code: F3
+    claim_id: 7abff84fcf
+    where: 'body: "an unconfirmed researcher report that Proven Data relays names exposed RDP and phishing
+      and, in one case, fileless execution through an interactive PowerShell session..."'
+    defect: 'Drops the hedge "at least": the report says at least one case.'
+    ground_truth: 'Proven Data: "A security researcher has reported exposed RDP and phishing as entry
+      routes and, in at least one case, fileless execution through an interactive PowerShell session on
+      a host with no EDR agent."'
+    ground_truth_url: https://www.provendata.com/blog/booba-project-ransomware
+    fix: '"in at least one case".'
+  note: 'Open question (RESE): same actor (Booba, named by RESE) but a distinct incident (French public
+    water utility, no shared network split or MDR-coverage lesson, no entry route). Title, headline and
+    defender takeaway frame only the US plant/MDR gap, so the RESE section widens the entry to an actor-level
+    story; reading: either retitle toward the actor or move RESE to its own entry. The main agent decides.
+    Other: event_date 2026-11-25 is ThreatDown''s publication date (primary says only "in November"),
+    acceptable. ThreatDown also states Booba "already accounts for 44% of the ransomware compromises our
+    analysts have handled": a vanity metric the entry does not use.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-05/infomaniak-web-hosting-unauthorised-download-of-daily
+  verdict: clean
+  findings: []
+  note: 'Open question: `routine` is defensible (individually notified customers, a few hundred accounts,
+    T1530 only, no actor or vector; `notable` for the Swiss-supplier angle would also be defensible, not
+    an F16). The entry is long for routine (main analysis 210 words before the labelled lines, about 447
+    with them; the status-page facts are restated in the body, the 2026-12-10 section and the summary),
+    so a trim is advisory. actions[0] mirrors the takeaway but is a legitimate mitigation, no F18. All
+    23 claims supported by the status page, Fuites Infos, DPO Partage and French Breaches (read via WebFetch
+    because the cache holds a bot shell).'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+  verdict: clean
+  findings: []
+  note: All 13 claims supported by Inside IT, watson/Keystone-SDA and bluewin; routine with empty techniques
+    correct (no vector or behaviour stated); 85 words before labels.
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-13/french-treasury-directorate-breached-through-a-recent
+  verdict: clean
+  findings: []
+  note: 'Open question: T1190 holds: the communiqué says an actor "a exploité une récente faille critique
+    liée à un applicatif Microsoft pour accéder au système d''information" (exploitation of a flaw for
+    initial access; internet-facing exposure is inferred, not stated, no change needed). The Exposure
+    line is a pure limit statement that restates the headline ("names neither product nor CVE"); sources
+    cannot support more, so it is an F11 advisory (could be dropped). Title and headline say "flaw in
+    a Microsoft application"/"Microsoft flaw" where the source says "liée à" (tied to; the body keeps
+    "tied to"), a small strengthening, low confidence, below finding threshold. notable and B/2 hold.'
+  length_note: null
+  leads_6a: []
+leads_prepass: []
+leads_carry: []

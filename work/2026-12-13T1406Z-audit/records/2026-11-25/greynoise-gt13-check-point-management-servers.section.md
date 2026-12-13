@@ -1,0 +1,1 @@
+GreyNoise reports the campaign impacting at least 22 distinct organisations, and data and command results taken from 24 distinct Check Point Security Management servers: its hedge applies to the organisation count, while the server count is stated flatly ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)).

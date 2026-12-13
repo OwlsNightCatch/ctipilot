@@ -15,6 +15,7 @@ summary: >
   password resets. The advisory also records a defender-usable weakness: the Linux encryptor seeds its key generator
   with the system clock, so responders may reconstruct keys from file timestamps and recover data without paying.
 discovered_at: "2026-08-11T04:36:00Z"
+updated_at: null
 event_date: "2026-08-10"
 run_id: 2026-08-11T0411Z-intel
 priority: high
@@ -32,7 +33,7 @@ cves:
     type: auth-bypass
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "specific FortiOS and FortiProxy versions — see the CVE record; the advisory does not restate the range"
     fixed: "not stated in this advisory"
   - id: CVE-2025-24472
@@ -41,7 +42,7 @@ cves:
     type: auth-bypass
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "specific FortiOS and FortiProxy versions — see the CVE record; the advisory does not restate the range"
     fixed: "not stated in this advisory"
 sources:
@@ -52,6 +53,10 @@ sources:
   - url: "https://intel.breakglass.tech/post/gunra-ransomware-s-linux-variant-has-a-fatal-flaw-time-seeded-rand-makes-encrypted-files-recoverable-without-paying"
     publisher: "Breakglass Intelligence"
     date: "2026-03-12"
+    role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2025-03-18"
     role: corroborating
 closed_sources: []
 evidence:
@@ -65,10 +70,12 @@ evidence:
     publisher: "FBI, CISA, DC3, NSA, USSS and Republic of Korea National Police Agency"
   - quote: "Gunra ransomware appears to be based on, or significantly influenced by, the Conti ransomware source code leaked in 2022."
     publisher: "FBI, CISA, DC3, NSA, USSS and Republic of Korea National Police Agency"
+  - quote: "Fortinet FortiOS and FortiProxy Authentication Bypass Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: multi-source
 sourcing_note: "Primary is the joint advisory of six national authorities, which is also the disclosing party for the FBI and KNPA case material it describes; the Linux key-recovery weakness is corroborated by the independent research the advisory itself cites."
 confidence: high
-update_of: null
 references: []
 deep_dive: true
 deep_dive_category: ransomware-affiliate
@@ -80,6 +87,15 @@ watchlist_hit: false
 actions:
   - "Search authentication-server change history on every VDI, SSL-VPN and SSO portal for edits to authentication-processing files, and re-validate that a repeated OTP value cannot authenticate — a password reset and an MFA re-enrolment do not remove this backdoor."
   - "If a Linux host has been encrypted with the .GNRA extension, preserve the encrypted files, their timestamps and the system logs before any rebuild: the advisory states the keys can be reconstructed from file timestamps, and reimaging destroys the recovery path."
+updates:
+  - at: "2026-12-13T14:33:23Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2024-55591, CVE-2025-24472 in its Known Exploited Vulnerabilities catalog, which the
+      CVE status now records.
+    fields: [cves, sources, evidence]
 migrated_from: null
 ---
 

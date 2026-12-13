@@ -756,8 +756,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   record per fire per entry), rewrites that record's summary or `fields`
   before it is published (`amend`), and lists the fields a record must name
   (`diff`, the `changelog-fields` rule). `kev-tag` (v4.88) adds `cisa-kev`
-  to CVEs the entry already calls exploited and writes one internal record
-  or joins the fire's record. `review` (v4.53) prints an updated entry for
+  to CVEs the entry already calls exploited, cites CISA's catalogue feed
+  with each listing's title as an evidence quote (v4.121), and writes one
+  internal record or joins the fire's record. `review` (v4.53) prints an updated entry for
   its verifier: the current state whole, unchanged `updates[]`,
   `evidence[]` and `sources[]` records and untouched earlier sections
   folded to a line each, and with `--diff` the fire's word diff, trimmed

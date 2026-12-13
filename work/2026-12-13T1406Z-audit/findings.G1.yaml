@@ -1,0 +1,927 @@
+domain: G1
+run_id: 2026-12-13T1406Z-audit
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-13T14:20:22Z
+ended_at: 2026-12-13T14:53:29Z
+duration_seconds: 1987
+self_telemetry: { webfetch_calls: 2, websearch_calls: 20, bridge_fetches: 75 }
+covered:
+  - "KEV CVE-2026-145693 (2026-12-07/exchange-server-se-owa-cross-site-scripting-cve-2026-145693)"
+  - "KEV CVE-2026-131530 (2026-12-10/cve-2026-131530-cisco-secure-email-gateway-unauthenticated)"
+  - "KEV CVE-2026-142748 (2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net)"
+  - "KEV CVE-2026-145717 (2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution)"
+  - "KEV CVE-2026-52910 (2026-12-10/cve-2026-52910-linux-kernel-bpf-socket-reuseport-use-after)"
+  - "KEV CVE-2026-0342 (2026-12-10/cve-2026-0342-palo-alto-networks-pan-os-saml-signature-flaw)"
+  - "KEV CVE-2026-105519 (2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw)"
+  - "KEV CVE-2026-136858 JetBrains TeamCity, KEV CVE-2026-140097 Vite (covered per kev-window.txt)"
+  - "Apache httpd 2.4.72 CVE-2026-137827 (2026-12-12/cve-2026-137827-apache-httpd-mod-http2-host-name-lookup-race)"
+  - "CERT-EU 2026-024, 2026-026, 2026-027 (IIS/.NET/HTTP.sys, Cisco SEG, NetScaler) and CERT-FR AVI-1722, AVI-1724 (IIS OOB, Citrix); NCSC.ch hub posts 13353, 13354, 13358, 13359 covered by entries"
+  - "Horizon3 listing re-saves dated 2026-12-11 (CVE-2026-132165, -125812, -123158, -123890, -114924/-114925, H3-2026-0093) are all older covered stories"
+items:
+  - title: "Ivanti ITSM (CVE-2026-126124, CVSS 10.0 unauthenticated deserialization RCE) and vTM (CVE-2026-141275 admin auth bypass): a honeypot caught a deserialization exploit attempt one day after disclosure"
+    sources:
+      - { url: "https://security-hub.ncsc.admin.ch/#/posts/13350", publisher: "NCSC Switzerland Cyber Security Hub", date: "2026-12-10", role: "primary" }
+      - { url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1704/", publisher: "CERT-FR", date: "2026-12-09", role: "corroborating" }
+      - { url: "https://blog.previdian.com/ivanti-itsm-exploitation-attempts/", publisher: "Previdian", date: "2026-12-09", role: "corroborating" }
+      - { url: "https://www.securityweek.com/hackers-target-ivanti-itsm-a-day-after-max-severity-flaw-comes-to-light/", publisher: "SecurityWeek", date: "2026-12-09", role: "corroborating" }
+      - { url: "https://hol.org/blog/cve-2026-126124-ivanti-itsm-rce", publisher: "hol.org", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: audit brief duty 2 (Ivanti ITSM/vTM drop, honeypot hits reported) → pivot: NCSC.ch hub post 13350 via ncsc-csh post 13350 (cached https://security-hub.ncsc.admin.ch/api/v1/posts/13350/details) → pivots: CERT-FR https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1704/, Previdian https://blog.previdian.com/ivanti-itsm-exploitation-attempts/, SecurityWeek, hol.org → primary: Ivanti hub advisories (hub.ivanti.com) are a client-rendered shell that no fetch rung reads, so the national-CERT records and the researcher write-ups stand in"
+    summary: |
+      Ivanti's December security update (2026-12-08) fixes an unauthenticated remote code execution flaw in on-premises Ivanti IT Service Management, CVE-2026-126124 (CVSS 10.0, untrusted .NET deserialization with changed scope), three authenticated SQL injections (CVE-2026-126125, -126126, -126127, 8.8) and, in Virtual Traffic Manager (vTM), a missing-authentication flaw that gives an unauthenticated attacker full administrative access, CVE-2026-141275 (9.8), plus an authenticated administrator command injection, CVE-2026-142393 (7.2). NCSC-CH's hub post rates exploitation UNKNOWN and states that no workaround exists for ITSM (remove internet exposure while patching) and that vTM admin accounts created through the bypass survive an upgrade and need post-patch review.
+      Previdian reports that its honeypot network caught a malicious HTTP POST with a JSON-based .NET deserialization payload against an ITSM decoy one day after disclosure; the payload ran PowerShell and made an outbound HTTP request. Previdian says precise CVE attribution is open (three September-December ITSM deserialization CVEs are candidates) and is withholding the payload; Ivanti stated it has no evidence of exploitation. SecurityWeek found no other public exploitation report. This is an unattributed exploit attempt against a decoy, not confirmed in-the-wild compromise of a customer, and the item is returned because the earlier drop reason (no exploitation signal) no longer holds and because vTM already had a KEV-listed admin-bypass precedent (CVE-2024-7593, per hol.org).
+      Affected: ITSM on-premises 2025.3, 2025.4, 2026.1 and 2026.2 without the "Nov 2026 Security Patch" (which hol.org states was actually released on 8 December, ships on top of the same release so the console release number does not change, and must be verified in the installed-patch list); hosted tenants were moved to 2026.3.1.3 beforehand (CERT-FR lists Cloud 2026.3.x before 2026.3.1.3). vTM 22.9R6 and earlier, fixed in 22.9R7. Detection and hunt concept: web and reverse-proxy logs of ITSM servers for POSTs with JSON bodies to the application endpoints followed by PowerShell spawned from the ITSM worker process (process creation with parent lineage) and outbound connections from the ITSM host; for vTM, review the administrator account list and admin-interface access logs for accounts created without a change record, and place the admin panel on an internal interface.
+    claims:
+      - { text: "NCSC-CH lists CVE-2026-126124 as CVSS 10.0 unauthenticated RCE through deserialization of untrusted data in Ivanti ITSM", kind: fact, owner: "NCSC Switzerland (Cyber Security Hub)", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13350", passage: "CVE-2026-126124 CVSS3.1: 10.0 (CRITICAL) - Deserialization of untrusted data in Ivanti ITSM leading to unauthenticated RCE" }
+      - { text: "NCSC-CH lists CVE-2026-141275 as CVSS 9.8 missing authentication in vTM giving an unauthenticated administrator bypass", kind: fact, owner: "NCSC Switzerland (Cyber Security Hub)", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13350", passage: "CVE-2026-141275 CVSS3.1: 9.8 (CRITICAL) - Missing authentication in Ivanti vTM allowing unauthenticated administrator authentication bypass" }
+      - { text: "NCSC-CH: vTM admin accounts created through the bypass survive upgrades and need post-patch review", kind: fact, owner: "NCSC Switzerland (Cyber Security Hub)", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13350", passage: "unauthorized vTM admin accounts created via authentication bypass survive upgrades and require post-patch review" }
+      - { text: "NCSC-CH: no workaround for ITSM, remove internet exposure while patching", kind: fact, owner: "NCSC Switzerland (Cyber Security Hub)", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13350", passage: "No workaround exists for ITSM (remove internet exposure while patching)" }
+      - { text: "NCSC-CH rates the exploitation status UNKNOWN", kind: assessment, owner: "NCSC Switzerland (Cyber Security Hub)", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13350", passage: "Current exploitation status**: UNKNOWN" }
+      - { text: "CERT-FR lists vTM versions before 22.9R7 as affected", kind: fact, owner: "CERT-FR", source_url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1704/", passage: "Virtual Traffic Manager (VTM) versions antérieures à 22.9R7" }
+      - { text: "CERT-FR lists on-premises ITSM 2026.2 without the November 2026 patch as affected", kind: fact, owner: "CERT-FR", source_url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1704/", passage: "IT Service Management (On-Prem) versions 2026.2 sans le correctif de novembre 2026" }
+      - { text: "Previdian captured an exploitation attempt against an Ivanti ITSM decoy honeypot", kind: claim, owner: "Previdian", source_url: "https://blog.previdian.com/ivanti-itsm-exploitation-attempts/", passage: "Previdian captured an exploitation attempt against an Ivanti ITSM decoy honeypot." }
+      - { text: "Previdian says the payload ran PowerShell commands and started an outbound HTTP request", kind: claim, owner: "Previdian", source_url: "https://blog.previdian.com/ivanti-itsm-exploitation-attempts/", passage: "The payload was designed to execute Windows operating system commands using PowerShell and initiate an outbound HTTP request to an external server." }
+      - { text: "Previdian says CVE attribution is still under investigation and the payload is withheld", kind: claim, owner: "Previdian", source_url: "https://blog.previdian.com/ivanti-itsm-exploitation-attempts/", passage: "We are withholding the deserialization payload pending further investigation and CVE attribution." }
+      - { text: "Ivanti said it has no evidence of exploitation in the wild", kind: claim, owner: "Ivanti (quoted by SecurityWeek)", source_url: "https://www.securityweek.com/hackers-target-ivanti-itsm-a-day-after-max-severity-flaw-comes-to-light/", passage: "We have no evidence of these vulnerabilities being exploited in the wild" }
+      - { text: "hol.org: the patch named for November was made available on 8 December and the console release number does not show it", kind: claim, owner: "hol.org", source_url: "https://hol.org/blog/cve-2026-126124-ivanti-itsm-rce", passage: "The patch is named for November, but was in fact made available on 8 December." }
+    evidence:
+      - { quote: "Previdian captured an exploitation attempt against an Ivanti ITSM decoy honeypot.", attribution: "Previdian", source_url: "https://blog.previdian.com/ivanti-itsm-exploitation-attempts/" }
+      - { quote: "No workaround exists for ITSM (remove internet exposure while patching)", attribution: "NCSC Switzerland Cyber Security Hub", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13350" }
+    region_nexus: "global; Ivanti ITSM and vTM are internet-reachable help-desk and load-balancer products run by European public administrations; CERT-FR and NCSC-CH both published advisories"
+    primary_sector_nexus: "direct, help-desk and application-delivery infrastructure that holds directory-connected service credentials"
+    sector: "public-sector"
+    cves: [CVE-2026-126124, CVE-2026-141275, CVE-2026-142393, CVE-2026-126125, CVE-2026-126126, CVE-2026-126127]
+    techniques: [T1190, T1059.001, T1136]
+    affected_products: ["Ivanti IT Service Management on-premises 2025.3, 2025.4, 2026.1, 2026.2 without the Nov 2026 Security Patch", "Ivanti Virtual Traffic Manager 22.9R6 and earlier"]
+    entity_keys: ["product:ivanti-neurons-for-itsm", "product:ivanti-virtual-traffic-manager"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    cve_table:
+      - { cve: CVE-2026-126124, product: "Ivanti IT Service Management on-premises", cvss: "10.0 (CVSS 3.1)", epss: "", kev: "not in KEV", exploited: "unconfirmed; honeypot exploit attempt reported by Previdian, attribution to this CVE open", affected: "2025.3, 2025.4, 2026.1, 2026.2 without the Nov 2026 Security Patch", fixed: "Nov 2026 Security Patch (released 2026-12-08), hosted tenants 2026.3.1.3", type: "untrusted .NET deserialization RCE", vector: "AV:N unauthenticated, changed scope", auth: none, source: "https://security-hub.ncsc.admin.ch/#/posts/13350" }
+      - { cve: CVE-2026-141275, product: "Ivanti Virtual Traffic Manager", cvss: "9.8 (CVSS 3.1)", epss: "", kev: "not in KEV", exploited: "no report", affected: "22.9R6 and earlier", fixed: "22.9R7", type: "missing authentication, admin bypass", vector: "AV:N unauthenticated", auth: none, source: "https://security-hub.ncsc.admin.ch/#/posts/13350" }
+      - { cve: CVE-2026-142393, product: "Ivanti Virtual Traffic Manager", cvss: "7.2 (CVSS 3.1)", epss: "", kev: "not in KEV", exploited: "no report", affected: "22.9R6 and earlier", fixed: "22.9R7", type: "authenticated OS command injection", vector: "AV:N admin required", auth: "administrator", source: "https://security-hub.ncsc.admin.ch/#/posts/13350" }
+      - { cve: CVE-2026-126125, product: "Ivanti IT Service Management", cvss: "8.8 (CVSS 3.1)", epss: "", kev: "not in KEV", exploited: "no report", affected: "as above", fixed: "Nov 2026 Security Patch", type: "authenticated SQL injection (also -126126, -126127)", vector: "AV:N low-privilege authentication", auth: "low privilege", source: "https://security-hub.ncsc.admin.ch/#/posts/13350" }
+    extended_notes: |
+      Not in KEV (catalogue 2026.12.11). Ivanti's own advisory pages (hub.ivanti.com) are a JS shell that extract, WebFetch and the reader could not render, so fixed-version wording is taken from CERT-FR and hol.org and the EUVD record for CVE-2026-141275 (fixed in 22.9R7). The audit judges this a correction of the drop: honeypot evidence now exists. Reopen further conditions for upgrading to critical: Ivanti or CISA confirming exploitation, or a public PoC.
+  - title: "Drupal Webform 6.2.13 and 6.3.2: 27 advisories, six rated Critical (authenticated RCE, anonymous stored XSS, SSTI), same-day criticals in other contrib modules"
+    sources:
+      - { url: "https://www.drupal.org/security/all/rss.xml", publisher: "Drupal Security Team (security advisories feed: SA-CONTRIB-2026-0393 to 0415, PSA-2026-12-08)", date: "2026-12-09", role: "primary" }
+    discovery_trace: "first seen at: drupal-security slice record, 20 unseen in-window items → feed read https://www.drupal.org/security/all/rss.xml (the sa-contrib HTML pages return a Client Challenge page through extract, so the feed carries the advisory text) → primary: Drupal Security Team advisories SA-CONTRIB-2026-0393 to 0415 and PSA-2026-12-08"
+    summary: |
+      On 2026-12-08 the Drupal Security Team pre-announced (PSA-2026-12-08) a security release for a widely used contributed module on 9 December with a significant number of advisories, the highest rated critical, some exploitable by anonymous users, not covered by Drupal Steward; Drupal core is not affected. On 2026-12-09 it released Webform 6.2.13 and 6.3.2 with 27 advisories (SA-CONTRIB-2026-0393 to 0415). The Critical ones: 0393 remote code execution (18/25, an authenticated user who can create and edit their own webforms can execute code through custom composite element properties, CVE-2026-148966); 0394 path traversal on the Attachments export (17/25, CVE-2026-148967); 0395 stored XSS where an anonymous visitor's prepopulated input bypasses restrictions and executes when a privileged user views the submission (18/25, access complexity none, CVE-2026-148968); 0396 reflected XSS (16/25, CVE-2026-148969); 0397 server-side template injection where submitted data is evaluated as template code when the submission is displayed (15/25, exploit maturity "Proof", follow-up to SA-CONTRIB-2026-175, CVE-2026-148970); 0398 access bypass through the Remote Post handler (15/25, CVE-2026-148971). The other 21 are moderately critical or less (mostly stored XSS and access bypass).
+      Other contrib modules released critical advisories the same day, among them Persistent Visitor Parameters 2.0.0 (0385, PHP object injection to RCE through a gadget chain in a cookie, 18/25, CVE-2026-148958). Exploit maturity is Theoretical for all except 0397; no exploitation is reported. Webform is the form engine on a large share of Drupal government and municipal sites, so the population is wide and the anonymous-reachable XSS (0395) is the realistic abuse path against administrators; the RCE needs a webform-editing account. Hunt and hardening: inventory sites with the webform module (composer or drush pm list) and update to 6.2.13 or 6.3.2; until then restrict the "create and edit webforms" permission to trusted roles, review recently changed webform element and handler configuration, and watch web logs for anonymous submissions with script or template syntax in prepopulated fields. Drupal 10 also reached end of life on 2026-12-11 (PSA-2026-12-11), which leaves any remaining Drupal 10 site without these fixes' support path.
+    claims:
+      - { text: "Drupal pre-announced that some vulnerabilities in the coming widely used contributed module release can be exploited by anonymous users", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "Some of the vulnerabilities can be exploited by anonymous users." }
+      - { text: "The pre-announced releases are not covered by Drupal Steward", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "These releases will not be covered by Drupal Steward." }
+      - { text: "Drupal core is not affected", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "Drupal core is not affected." }
+      - { text: "SA-CONTRIB-2026-0393: an authenticated user who can create and edit their own webforms could execute arbitrary code", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "An authenticated user who can create and edit their own webforms could use this to execute arbitrary code." }
+      - { text: "SA-CONTRIB-2026-0395: an anonymous visitor can submit content that bypasses restrictions", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "an anonymous visitor can submit content that bypasses restrictions" }
+      - { text: "SA-CONTRIB-2026-0395: the content executes as stored XSS when a privileged user views the submission", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "This content can execute as stored cross-site scripting when a privileged user views the submission." }
+      - { text: "SA-CONTRIB-2026-0397: submitted data may be evaluated as template code when displayed", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "A user who can submit an affected webform may cause submitted data to be evaluated as template code when the submission is displayed" }
+      - { text: "Fixed in Webform 6.2.13 (6.2.x branch) and 6.3.2 (6.3.x branch)", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "Webform 6.2.13" }
+    evidence:
+      - { quote: "Some of the vulnerabilities can be exploited by anonymous users.", attribution: "Drupal Security Team PSA-2026-12-08", source_url: "https://www.drupal.org/security/all/rss.xml" }
+      - { quote: "An authenticated user who can create and edit their own webforms could use this to execute arbitrary code.", attribution: "Drupal Security Team SA-CONTRIB-2026-0393", source_url: "https://www.drupal.org/security/all/rss.xml" }
+    region_nexus: "global; Drupal and the Webform module are widely used by Swiss and European public-sector sites (feed notes the module is used on a significant portion of Drupal sites)"
+    primary_sector_nexus: "direct, citizen-facing form and portal sites run on Drupal"
+    sector: "public-sector"
+    cves: [CVE-2026-148966, CVE-2026-148967, CVE-2026-148968, CVE-2026-148969, CVE-2026-148970, CVE-2026-148971, CVE-2026-148958]
+    techniques: [T1190]
+    affected_products: ["Drupal Webform module < 6.2.13 and >= 6.3.0 < 6.3.2", "Drupal Persistent Visitor Parameters < 2.0.0"]
+    entity_keys: ["product:drupal-core"]
+    new_entities:
+      - { key: "product:drupal-webform", type: product, name: "Drupal Webform module", aliases: ["Webform"], summary: "Drupal contributed module for building forms and collecting submissions; 27 security advisories (SA-CONTRIB-2026-0393 to 0415) fixed in 6.2.13 and 6.3.2 on 2026-12-09 (Drupal Security Team)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: HIGH
+    novelty: new
+    cve_table:
+      - { cve: CVE-2026-148966, product: "Drupal Webform", cvss: "", epss: "", kev: "not in KEV", exploited: "no report, exploit maturity Theoretical", affected: "< 6.2.13; >= 6.3.0 < 6.3.2", fixed: "6.2.13; 6.3.2", type: "remote code execution (SA-CONTRIB-2026-0393, Critical 18/25)", vector: "authenticated webform creator", auth: "user who can create and edit webforms", source: "https://www.drupal.org/security/all/rss.xml" }
+      - { cve: CVE-2026-148968, product: "Drupal Webform", cvss: "", epss: "", kev: "not in KEV", exploited: "no report, exploit maturity Theoretical", affected: "< 6.2.13; >= 6.3.0 < 6.3.2", fixed: "6.2.13; 6.3.2", type: "stored cross-site scripting by anonymous visitor (SA-CONTRIB-2026-0395, Critical 18/25)", vector: "anonymous prepopulated input", auth: none, source: "https://www.drupal.org/security/all/rss.xml" }
+      - { cve: CVE-2026-148970, product: "Drupal Webform", cvss: "", epss: "", kev: "not in KEV", exploited: "no report, exploit maturity Proof", affected: "< 6.2.13; >= 6.3.0 < 6.3.2", fixed: "6.2.13; 6.3.2", type: "server-side template injection (SA-CONTRIB-2026-0397, Critical 15/25)", vector: "form submitter", auth: "anonymous or authenticated submitter", source: "https://www.drupal.org/security/all/rss.xml" }
+      - { cve: CVE-2026-148958, product: "Drupal Persistent Visitor Parameters", cvss: "", epss: "", kev: "not in KEV", exploited: "no report", affected: "< 2.0.0", fixed: "2.0.0", type: "PHP object injection (SA-CONTRIB-2026-0385, Critical 18/25)", vector: "cookie, anonymous", auth: none, source: "https://www.drupal.org/security/all/rss.xml" }
+    extended_notes: |
+      The vendor (Drupal Security Team) is the disclosing party; the advisory text was read from the team's own feed because the advisory HTML pages sit behind a client challenge from this container. Entry 2026-12-12 dropped only the PSA-2026-12-11 Drupal 10 end-of-life notice as a policy item, and nothing in the store covers the Webform release. Same-day critical SAs for other contrib modules: BankID, Spambot, Augmentor AI, Keycloak User Sync (0386 to 0390); Skribble (Swiss e-signature integration) had a moderately critical information disclosure on 2026-12-02.
+  - title: "Linux kernel Use-After-Rebirth (CVE-2026-143204, CVE-2026-143466): public Ubuntu PoC for local root and container escape in the TCP/IP stack, no user namespace needed"
+    sources:
+      - { url: "https://www.openwall.com/lists/oss-security/2026/12/09/12", publisher: "oss-security (Hyunwoo Kim)", date: "2026-12-09", role: "primary" }
+      - { url: "https://github.com/V4bel/UAR", publisher: "Hyunwoo Kim (V4bel) research repository", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: oss-security month index https://www.openwall.com/lists/oss-security/2026/12/ → day index https://www.openwall.com/lists/oss-security/2026/12/09/ → primary: https://www.openwall.com/lists/oss-security/2026/12/09/12 → pivot: https://github.com/V4bel/UAR"
+    summary: |
+      Hyunwoo Kim published (after the linux-distros embargo expired) Use-After-Rebirth, a class of Linux kernel TCP/IP bugs that arise when a socket is reused after a change of role (listener to connected) or address family (IPv6 to IPv4 through IPV6_ADDRFORM) while state from its previous role survives. The report covers CVE-2026-143204 and CVE-2026-143466; the researcher's repository documents seven local privilege escalation bugs of the class (use-after-free and slab out-of-bounds write), each with an exploit. The author states the flaws can be triggered without a user namespace and used for local privilege escalation on Linux servers and for container escape, and that CVE-2026-143204 also gave root from an untrusted app on a Samsung Galaxy S26 Ultra beta firmware (the Android exploit is withheld until Samsung patches).
+      A public proof of concept exists: the author states the public Ubuntu PoC turns the out-of-order-queue use-after-free into a root shell from an ordinary user on Ubuntu 26.04 kernel 7.0.0-30-generic. The upstream fixes (2026-09-08) block the listen/connect(AF_UNSPEC) role transitions and remove IPV6_ADDRFORM conversion; both change UAPI behaviour, so applications relying on those transitions break, and the author notes some bugs of the class remain. The oss-security post does not say which stable kernel releases or distribution packages carry the fix, and distribution advisory status was not verified here. Not in KEV (catalogue 2026.12.11); no exploitation in the wild is reported.
+      Defender relevance: any multi-tenant Linux host, shared jump host, CI runner or container node where an unprivileged account or a compromised container can open TCP sockets. Prioritise kernel updates on hosts that run untrusted workloads and on container nodes; for detection, look for unprivileged processes that make repeated listen, shutdown and connect or connect(AF_UNSPEC) sequences on one socket and then spawn a root shell (process creation with parent lineage, auditd syscall records for connect with AF_UNSPEC), and kernel crash or KASAN-style oops entries preceding such sessions.
+    claims:
+      - { text: "The report covers CVE-2026-143204 and CVE-2026-143466", kind: fact, owner: "Hyunwoo Kim", source_url: "https://www.openwall.com/lists/oss-security/2026/12/09/12", passage: "This report covers" }
+      - { text: "The author says the flaws are triggerable without a user namespace and usable for local privilege escalation and container escape", kind: claim, owner: "Hyunwoo Kim", source_url: "https://www.openwall.com/lists/oss-security/2026/12/09/12", passage: "These vulnerabilities can be triggered without a user namespace" }
+      - { text: "The public Ubuntu PoC exploits a use-after-free in the out of order queue", kind: claim, owner: "Hyunwoo Kim", source_url: "https://www.openwall.com/lists/oss-security/2026/12/09/12", passage: "The public Ubuntu PoC exploits one" }
+      - { text: "Both fixes change UAPI behavior and applications relying on the transitions must be rewritten", kind: fact, owner: "Hyunwoo Kim", source_url: "https://www.openwall.com/lists/oss-security/2026/12/09/12", passage: "Both fixes change UAPI behavior." }
+      - { text: "The public Ubuntu PoC launches a root shell from an ordinary user on Ubuntu 26.04 7.0.0-30-generic", kind: claim, owner: "Hyunwoo Kim", source_url: "https://github.com/V4bel/UAR", passage: "Starting as an ordinary user, it launches a root shell on a vulnerable Ubuntu 26.04" }
+      - { text: "The maintainers' two patches address most of the bug class, though some remain", kind: claim, owner: "Hyunwoo Kim", source_url: "https://github.com/V4bel/UAR", passage: "These two patches address **most** of the vulnerabilities in this bug class, though some remain." }
+    evidence:
+      - { quote: "These vulnerabilities can be triggered without a user namespace", attribution: "Hyunwoo Kim, oss-security", source_url: "https://www.openwall.com/lists/oss-security/2026/12/09/12" }
+      - { quote: "The public Ubuntu PoC turns this use-after-free into a full local privilege escalation.", attribution: "Hyunwoo Kim, V4bel/UAR", source_url: "https://github.com/V4bel/UAR" }
+    region_nexus: "global; Linux servers and container hosts, including Swiss public-sector estates"
+    primary_sector_nexus: "indirect, any Linux server or container node"
+    sector: "public-sector"
+    cves: [CVE-2026-143204, CVE-2026-143466]
+    techniques: [T1068, T1611]
+    affected_products: ["Linux kernel TCP/IP stack (socket role transitions, IPV6_ADDRFORM)"]
+    entity_keys: ["product:linux-kernel"]
+    new_entities:
+      - { key: "trend:use-after-rebirth-linux-tcp", type: trend, name: "Use-After-Rebirth", aliases: ["UAR"], summary: "Hyunwoo Kim's name for a class of Linux kernel TCP/IP socket-reuse bugs (CVE-2026-143204, CVE-2026-143466) with public local-root exploits (oss-security, 2026-12-09)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    cve_table:
+      - { cve: CVE-2026-143204, product: "Linux kernel TCP", cvss: "", epss: "", kev: "not in KEV", exploited: "public PoC, no in-the-wild report", affected: "kernels before the 2026-09-08 upstream commit 8cc3aef0cb19; distribution status not verified", fixed: "upstream commit 8cc3aef0cb19 (distribution packages not verified)", type: "use-after-free, local privilege escalation and container escape", vector: "local", auth: "unprivileged local user", source: "https://www.openwall.com/lists/oss-security/2026/12/09/12" }
+      - { cve: CVE-2026-143466, product: "Linux kernel IPv6", cvss: "", epss: "", kev: "not in KEV", exploited: "exploit per the researcher, no in-the-wild report", affected: "kernels with IPV6_ADDRFORM conversion before upstream commit 31c5ea8a3296", fixed: "upstream commit 31c5ea8a3296 (distribution packages not verified)", type: "use-after-free, local privilege escalation", vector: "local", auth: "unprivileged local user", source: "https://www.openwall.com/lists/oss-security/2026/12/09/12" }
+    extended_notes: |
+      Single discloser (the researcher), who holds the exploit code. The fixed stable kernel versions and distribution package status were not in the sources read; a defender needs the distribution's kernel advisory. Distinct from the covered KEV entry CVE-2026-52910 (BPF reuseport race).
+  - title: "Siemens SSA-774070: Desigo CC V8, V9 and V10 are affected by the exploited .NET flaw CVE-2026-142748 (NemesIIS) and HTTP.sys CVE-2026-145705"
+    sources:
+      - { url: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html", publisher: "Siemens ProductCERT", date: "2026-12-10", role: "primary" }
+      - { url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1723/", publisher: "CERT-FR", date: "2026-12-11", role: "corroborating" }
+    discovery_trace: "first seen at: anssi-fr slice record, CERT-FR avis-recent 8 (CERTFR-2026-AVI-1723) → primary: Siemens ProductCERT https://cert-portal.siemens.com/productcert/html/ssa-774070.html"
+    summary: |
+      Siemens published SSA-774070 (V1.0 on 2026-12-10, V1.1 the same day added Desigo CC V10) with CVSS v3.1 9.8: the Windows and .NET updates for CVE-2026-142748 (the exploited .NET Framework ASP.NET code injection, KEV-listed, covered by the store) and CVE-2026-145705 (the HTTP.sys flaw the store covers as IIS2Bleed, for which Previdian reports honeypot attempts) apply to Siemens Desigo CC, the building-management platform. CERT-FR AVI-1723 lists Desigo CC V8, V9 and V10, all versions without the latest Windows and .NET patches.
+      The remediation is to install the latest Windows and .NET security updates through Windows Update; Siemens's interim measures are restricting access to the IIS web applications to trusted networks and hosts (VPN, firewall or allowlist), temporarily disabling HTTP/2 and HTTP/3 in HTTP.sys for the second flaw, and rotating potentially disclosed secrets (ASP.NET machine keys, database credentials) because installing the update does not invalidate keys that may already have leaked. This is a new product population for the NemesIIS exploitation: building-automation servers on public-sector premises that run IIS, which the existing entry does not name. The covered entry does not mention Desigo CC or SSA-774070.
+    claims:
+      - { text: "SSA-774070 carries CVSS v3.1 base score 9.8", kind: fact, owner: "Siemens ProductCERT", source_url: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html", passage: "CVSS v3.1 Base Score: | 9.8" }
+      - { text: "Siemens remediation: install the latest Windows and .NET security updates via Windows Update", kind: fact, owner: "Siemens ProductCERT", source_url: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html", passage: "Install the latest Windows and .NET security updates via Windows Update." }
+      - { text: "Siemens says installing the update does not invalidate previously compromised credentials or keys", kind: fact, owner: "Siemens ProductCERT", source_url: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html", passage: "Installing the security update does not invalidate previously compromised credentials or cryptographic keys." }
+      - { text: "Siemens: V1.1 added Desigo CC family V10 to the list of affected products", kind: fact, owner: "Siemens ProductCERT", source_url: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html", passage: "Added Desigo CC family V10 to the list of affected products" }
+      - { text: "CERT-FR lists Desigo CC V8 as affected without the latest Windows and .NET patches", kind: fact, owner: "CERT-FR", source_url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1723/", passage: "Desigo CC family V8 toutes versions sans les derniers correctifs pour Windows et .NET" }
+    evidence:
+      - { quote: "Install the latest Windows and .NET security updates via Windows Update.", attribution: "Siemens ProductCERT SSA-774070", source_url: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html" }
+    region_nexus: "Desigo CC is a building-management platform run on premises by facility operators; the Swiss public-sector footprint is a sector inference, not stated by the sources"
+    primary_sector_nexus: "direct, building management and facility operations on public premises"
+    sector: "public-sector"
+    cves: [CVE-2026-142748, CVE-2026-145705]
+    techniques: [T1190]
+    affected_products: ["Siemens Desigo CC family V8, V9 and V10 without the latest Windows and .NET updates"]
+    entity_keys: ["product:siemens-desigo-cc"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Siemens Desigo CC (Microsoft .NET Framework)", cvss: "9.8 (CVSS 3.1, Siemens)", epss: "", kev: "2026-12-09 (ransomware: known)", exploited: "yes, per CISA KEV", affected: "Desigo CC V8, V9, V10 without latest Windows and .NET updates", fixed: "install latest Windows and .NET security updates via Windows Update", type: "code injection CWE-94", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html" }
+      - { cve: CVE-2026-145705, product: "Siemens Desigo CC (Windows HTTP.sys)", cvss: "7.5 (CVSS 3.1, Siemens)", epss: "", kev: "not in KEV", exploited: "attempts reported by Previdian per the covered entry", affected: "Desigo CC V8, V9, V10 without latest Windows updates", fixed: "install latest Windows security updates via Windows Update", type: "out-of-bounds read CWE-125", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html" }
+    extended_notes: |
+      The extract of the Siemens page shows two CVSS blocks (9.8 CWE-94 code injection and 7.5 CWE-125 out-of-bounds read) without their CVE headings, so the pairing with CVE-2026-142748 and CVE-2026-145705 follows the covered entry; the product column of the affected-products table is also dropped by extract, which is why CERT-FR's product list is cited. The earlier Desigo CC mention in the Brotli entry (CVE-2026-111497) concerns a different flaw.
+  - title: "nginx 1.31.11 and 1.30.9 (2026-12-09) fix six more worker-process flaws: the update target in the nginx2root entry has moved"
+    sources:
+      - { url: "https://nginx.org/en/CHANGES", publisher: "nginx project", date: "2026-12-09", role: "primary" }
+    discovery_trace: "first seen at: nginx-security-advisories slice record, 2 unseen items (nginx.org/#2026-12-09) → primary: https://nginx.org/en/CHANGES (release notes of 1.31.11); 1.30.9 stable carried the same fixes per the slice probe line"
+    summary: |
+      nginx 1.31.11 (mainline, 2026-12-09) and 1.30.9 (stable) fix six further security issues in the worker process: a use-after-free when a subrequest is created while discarding the request body (CVE-2026-137663), a segmentation fault with TLSv1.3 when a connection moves to keepalive with a pending write (CVE-2026-141128), a buffer overflow with the "underscores_in_headers" directive when proxying a crafted request to FastCGI, SCGI or uwsgi backends (CVE-2026-141132), uninitialized memory disclosure through the $document_root variable when root or alias use variables that can hold null characters (CVE-2026-141133, credited to Palo Alto Networks Unit 42), a use-after-free with HTTP/3 OCSP stapling or ssl_ocsp (CVE-2026-141135) and a buffer overflow in the ngx_http_mp4_module on a crafted mp4 file (CVE-2026-141138). No exploitation or public PoC is stated in the release notes.
+      The published nginx2root entry (2026-11-19) tells defenders to update to 1.31.10 or 1.30.8; that target is now superseded, so a host moved to 1.31.10 or 1.30.8 still lacks these fixes. F5 publishes the matching advisories for NGINX Plus and the commercial products as client-rendered K-articles that no rung here could read; the CERT-FR and CERT-EU records cover the earlier release. Exposure check: `nginx -V` and the Server header, then whether the host uses underscores_in_headers with FastCGI/SCGI/uwsgi backends, HTTP/3 with OCSP stapling, or the mp4 module.
+    claims:
+      - { text: "1.31.11 fixes a use-after-free when a subrequest is created while discarding the request body (CVE-2026-137663)", kind: fact, owner: "nginx project", source_url: "https://nginx.org/en/CHANGES", passage: "use-after-free might occur in a worker process if a" }
+      - { text: "1.31.11 fixes a buffer overflow with underscores_in_headers when proxying to FastCGI, SCGI or uwsgi backends (CVE-2026-141132)", kind: fact, owner: "nginx project", source_url: "https://nginx.org/en/CHANGES", passage: "a buffer overflow might occur in a worker process when using the \"underscores_in_headers\" directive" }
+      - { text: "1.31.11 fixes uninitialized memory disclosure through $document_root (CVE-2026-141133)", kind: fact, owner: "nginx project", source_url: "https://nginx.org/en/CHANGES", passage: "uninitialized memory of a worker process might be disclosed" }
+      - { text: "1.31.11 fixes a use-after-free in HTTP/3 with OCSP stapling (CVE-2026-141135) and an mp4 module overflow (CVE-2026-141138)", kind: fact, owner: "nginx project", source_url: "https://nginx.org/en/CHANGES", passage: "a buffer overflow might occur in a worker process while processing a specially crafted mp4 file with the ngx_http_mp4_module" }
+    evidence: []
+    region_nexus: "global; nginx fronts a large share of Swiss public-sector web estates"
+    primary_sector_nexus: "indirect, reverse-proxy and web-server layer"
+    sector: "public-sector"
+    cves: [CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135, CVE-2026-141138]
+    techniques: [T1190]
+    affected_products: ["nginx mainline up to 1.31.10", "nginx stable up to 1.30.8"]
+    entity_keys: ["product:f5-nginx-open-source"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws"
+    cve_table:
+      - { cve: CVE-2026-137663, product: "nginx", cvss: "", epss: "", kev: "not in KEV", exploited: "not stated", affected: "up to 1.31.10 / 1.30.8", fixed: "1.31.11; 1.30.9", type: "use-after-free in worker process", vector: "network", auth: none, source: "https://nginx.org/en/CHANGES" }
+      - { cve: CVE-2026-141132, product: "nginx", cvss: "", epss: "", kev: "not in KEV", exploited: "not stated", affected: "up to 1.31.10 / 1.30.8", fixed: "1.31.11; 1.30.9", type: "buffer overflow with underscores_in_headers to FastCGI/SCGI/uwsgi", vector: "network", auth: none, source: "https://nginx.org/en/CHANGES" }
+      - { cve: CVE-2026-141135, product: "nginx", cvss: "", epss: "", kev: "not in KEV", exploited: "not stated", affected: "up to 1.31.10 / 1.30.8", fixed: "1.31.11; 1.30.9", type: "use-after-free, HTTP/3 with OCSP stapling", vector: "network", auth: none, source: "https://nginx.org/en/CHANGES" }
+    extended_notes: |
+      Vendor release notes are the only source read (single-source, vendor on its own product). The exact vulnerable ranges per CVE are in nginx's security advisories page and F5's K-articles, which were not readable here.
+  - title: "SAP Commerce Cloud JavaScript Storefront note 3854530 (December Patch Day) lists the exploited Brotli flaw CVE-2026-111497"
+    sources:
+      - { url: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html", publisher: "SAP Security Notes", date: "2026-12-08", role: "primary" }
+    discovery_trace: "first seen at: SAP December 2026 Patch Day read (SecurityWeek https://www.securityweek.com/sap-patches-critical-flaws-on-december-2026-patch-day/) → primary: https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html"
+    summary: |
+      SAP's December 2026 Security Patch Day table lists note 3854530, "Multiple Node.js Vulnerabilities in SAP Commerce Cloud JavaScript Storefront", rated High (CVSS 8.1, AV:N/AC:H/PR:N) for COM_CLOUD 2211-JDK21, with CVE-2026-111497 as the lead CVE and CVE-2026-106069 and CVE-2026-105482 related. CVE-2026-111497 is the Brotli decoder flaw that CISA lists as exploited (KEV, added 2026-10-27) and that the store covers in three entries (2026-10-24, 2026-10-26, 2026-11-07), none of which names SAP Commerce Cloud among the affected or fixed products. The SAP page does not say whether SAP has seen exploitation; the note's CVSS is SAP's own.
+      A defender running SAP Commerce Cloud with the JavaScript Storefront (Spartacus/Node SSR) should apply note 3854530 and treat the Node.js server-side rendering process as the exposed component. The same patch day carries the new criticals covered in the separate borderline item.
+    claims:
+      - { text: "SAP note 3854530 (Multiple Node.js Vulnerabilities in SAP Commerce Cloud JavaScript Storefront) lists CVE-2026-111497 with related CVE-2026-106069 and CVE-2026-105482", kind: fact, owner: "SAP", source_url: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html", passage: "Multiple Node.js Vulnerabilities in SAP Commerce Cloud JavaScript Storefront" }
+    evidence: []
+    region_nexus: "global; SAP Commerce Cloud is an e-commerce and portal platform used by some public bodies"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-111497]
+    techniques: [T1190]
+    affected_products: ["SAP Commerce Cloud JavaScript Storefront COM_CLOUD 2211-JDK21"]
+    entity_keys: ["product:sap-commerce-cloud"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo"
+    cve_table:
+      - { cve: CVE-2026-111497, product: "SAP Commerce Cloud JavaScript Storefront", cvss: "8.1 (SAP)", epss: "", kev: "2026-10-27 (Google Brotli)", exploited: "yes per CISA KEV for the Brotli CVE; SAP states no exploitation", affected: "COM_CLOUD 2211-JDK21", fixed: "SAP note 3854530", type: "Node.js vulnerabilities including the Brotli decoder flaw", vector: "AV:N/AC:H/PR:N", auth: none, source: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html" }
+    extended_notes: |
+      Vendor on its own product; the SAP page mapping of the CVE to the Brotli flaw rests on the shared CVE id only (SAP's note title says Node.js vulnerabilities). Low priority: the update-of is a product-list delta on a covered exploited CVE.
+  - title: "F5 AI Guardrails and Red Team SSRF (CVE-2026-144435), KEV 2026-12-09: F5 states exploitation, but the flaw needs administrator access and a non-default setting"
+    sources:
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151552", publisher: "ENISA EUVD (carrying F5's advisory text)", date: "2026-12-09", role: "primary" }
+      - { url: "https://www.securityweek.com/f5-patches-exploited-big-ip-apm-ai-security-vulnerabilities/", publisher: "SecurityWeek", date: "2026-12-10", role: "corroborating" }
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev slice record / kev-window.txt (MENTION-ONLY) → primary: EUVD record EUVD-2026-151552 (F5's K000163962 is a client-rendered shell that no rung read) → corroboration: SecurityWeek, CISA KEV alert"
+    summary: |
+      F5 patched CVE-2026-144435 (CVSS 4.0 8.5, 3.1 6.5), a server-side request forgery in F5 AI Guardrails and Red Team: an attacker with high-level administrative access to the web interface can send HTTP requests to services on the local network. Fixed in 10.160.5.1 (affected from 10.102.0.7). F5's advisory text, carried in the EUVD record, states that the vulnerability has been exploited; CISA added it to KEV on 2026-12-09. SecurityWeek reports the flaw can only be triggered when the setting that lets workflows request private or local network URLs is enabled and that it is disabled by default. No actor, victim count or attack description has been published.
+      Re-judged on today's facts the reopen condition (a deployment count or an impact report) is not met: the product is a niche AI-security appliance with no stated Swiss or European public-sector deployment, exploitation needs an already-privileged administrator plus the non-default setting, and nothing public describes the activity. Keep as borderline and reopen if F5, CISA or a lab describes who is being hit or the product shows up in public-sector estates.
+    claims:
+      - { text: "F5's advisory text (EUVD) states the vulnerability has been exploited", kind: claim, owner: "F5 (advisory text carried by EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151552", passage: "Important: We have learned that this vulnerability has been exploited." }
+      - { text: "Exploitation requires high-level administrative access to the AI Guardrails and Red Team web interface", kind: fact, owner: "F5 (advisory text carried by EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151552", passage: "An authenticated attacker with high-level administrative access to the AI Guardrails and Red Team web interface may be able to send HTTP requests to services on the local network." }
+      - { text: "Affected 10.102.0.7 up to the fixed 10.160.5.1", kind: fact, owner: "F5 (EUVD record)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151552", passage: "F5 AI Guardrails and Red Team 10.102.0.7 <10.160.5.1" }
+      - { text: "SecurityWeek: the flaw is only triggerable with the private-network workflow setting enabled, default disabled", kind: claim, owner: "SecurityWeek", source_url: "https://www.securityweek.com/f5-patches-exploited-big-ip-apm-ai-security-vulnerabilities/", passage: "By default, it is disabled." }
+    evidence:
+      - { quote: "Important: We have learned that this vulnerability has been exploited.", attribution: "F5 advisory text via ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151552" }
+    region_nexus: "global; no stated deployment in the constituency"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-144435]
+    techniques: [T1190]
+    affected_products: ["F5 AI Guardrails and Red Team 10.102.0.7 to 10.160.5"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "KEV-listed with F5 stating exploitation, but admin-gated, non-default setting, niche product, no actor or deployment evidence. Reopen on a deployment count, an impact report or a named actor"
+    cve_table:
+      - { cve: CVE-2026-144435, product: "F5 AI Guardrails and Red Team", cvss: "8.5 (CVSS 4.0, CNA F5)", epss: "2.49", kev: "2026-12-09", exploited: "yes, per F5", affected: "10.102.0.7 up to < 10.160.5.1", fixed: "10.160.5.1", type: SSRF, vector: "AV:N/AC:L/AT:N/PR:H", auth: "administrator", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151552" }
+  - title: "WhatsApp for Android CVE-2026-23871 (KEV 2026-12-09): ad-reply URL validation leaks device IP, used in a scam campaign, fixed in 2.26.17.4"
+    sources:
+      - { url: "https://www.facebook.com/security/advisories/cve-2026-23871", publisher: "Meta security advisories", date: "2026-11-20", role: "primary" }
+      - { url: "https://www.securityweek.com/whatsapp-fixes-flaw-uncovered-while-disrupting-scam-campaign/", publisher: "SecurityWeek", date: "2026-11-20", role: "corroborating" }
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev slice record / kev-window.txt (NOT COVERED) → primary: Meta advisory https://www.facebook.com/security/advisories/cve-2026-23871 → corroboration: SecurityWeek, CISA KEV alert"
+    summary: |
+      Meta's advisory describes incomplete validation of external ad-reply URLs in WhatsApp for Android and WhatsApp Business for Android before 2.26.17.4: when a crafted Click-to-WhatsApp ad-reply message is rendered in a thread, the target's device can reveal its IP information to an attacker-controlled media URL. Meta says the issue may have been abused together with specific spam messages; SecurityWeek (2026-11-20) quotes WhatsApp that a scammer may have used it to make scam messages seem more credible. CISA added it to KEV on 2026-12-09. Impact is IP disclosure (CVSS 3.5 per the EUVD record); no spyware operator, targeted individuals or officials are named.
+      The reopen condition (tie to a spyware operator or officials' devices) is not met. Hygiene action for the constituency is the app update to 2.26.17.4 on managed Android devices.
+    claims:
+      - { text: "Meta: incomplete validation of external ad-reply URLs in WhatsApp for Android before 2.26.17.4 could reveal the device IP to an attacker", kind: fact, owner: "Meta", source_url: "https://www.facebook.com/security/advisories/cve-2026-23871", passage: "could have caused a target's device to reveal its IP information to an attacker" }
+      - { text: "Meta: the issue may have been abused in conjunction with specific spam messages", kind: claim, owner: "Meta", source_url: "https://www.facebook.com/security/advisories/cve-2026-23871", passage: "This issue may have been abused in conjunction with specific spam messages." }
+      - { text: "SecurityWeek: WhatsApp believes a scammer may have exploited it to make scam messages seem more credible", kind: claim, owner: "SecurityWeek", source_url: "https://www.securityweek.com/whatsapp-fixes-flaw-uncovered-while-disrupting-scam-campaign/", passage: "WhatsApp has patched a low-impact vulnerability in its Android apps that it believes a scammer may have exploited to make scam messages seem more credible." }
+    evidence: []
+    region_nexus: "global; Android fleets"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-23871]
+    techniques: []
+    affected_products: ["WhatsApp for Android and WhatsApp Business for Android before 2.26.17.4"]
+    entity_keys: ["product:whatsapp"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "low-impact IP disclosure used in a scam campaign, KEV-listed; reopen if tied to a spyware operator or officials' devices"
+    cve_table:
+      - { cve: CVE-2026-23871, product: "WhatsApp for Android", cvss: "3.5 (EUVD)", epss: "", kev: "2026-12-09", exploited: "yes, scam use per WhatsApp", affected: "before 2.26.17.4", fixed: "2.26.17.4", type: "input validation, IP disclosure", vector: "network, user interaction", auth: none, source: "https://www.facebook.com/security/advisories/cve-2026-23871" }
+  - title: "Craft CMS unauthenticated GraphQL SQL injection (CVE-2026-149920, CVSS 4.0 9.3): fixed 4.18.10, 5.12.6, 6.0.0-beta.4, no exploitation or PoC"
+    sources:
+      - { url: "https://www.hckrt.com/hacktivity/HCKRT-435GN4", publisher: "Hackrate (disclosed report)", date: "2026-12-10", role: "primary" }
+      - { url: "https://security-hub.ncsc.admin.ch/#/posts/13357", publisher: "NCSC Switzerland Cyber Security Hub", date: "2026-12-11", role: "corroborating" }
+    discovery_trace: "first seen at: ncsc-ch-security-hub slice record, post 13357 → primary: Hackrate report https://www.hckrt.com/hacktivity/HCKRT-435GN4 (the GitHub advisory GHSA-vr5f-x4ch-vcpx says further details follow on 2027-01-04)"
+    summary: |
+      Craft CMS 4.x before 4.18.10, 5.x before 5.12.6 and 6.0.0-beta before beta.4 carry an unauthenticated SQL injection in the GraphQL relatedTo* arguments. Preconditions per the report: the GraphQL API is reachable, the public schema is enabled with read access to at least one section, and Dev Mode is disabled (the production setting). Workaround: disable the public GraphQL schema or block anonymous GraphQL access. NCSC-CH's hub post (2026-12-11) rates exploitation UNKNOWN. No public PoC, no KEV listing (catalogue 2026.12.11) and the vendor's detail disclosure is scheduled for 2027-01-04. Reopen on a public PoC (the full details date is the likely trigger) or exploitation.
+    claims:
+      - { text: "Report: a Craft site with a public GraphQL endpoint allowing anonymous queries should update immediately", kind: claim, owner: "Hackrate report (Craft CMS)", source_url: "https://www.hckrt.com/hacktivity/HCKRT-435GN4", passage: "If you have a Craft site with a public GraphQL endpoint that allows anonymous queries, you should update immediately." }
+      - { text: "Fixed in Craft CMS 4.18.10, 5.12.6 or 6.0.0-beta.4", kind: fact, owner: "Craft CMS", source_url: "https://www.hckrt.com/hacktivity/HCKRT-435GN4", passage: "Update to Craft CMS 4.18.10, 5.12.6, or 6.0.0-beta.4" }
+      - { text: "Precondition: public schema enabled with read access to a section, Dev Mode disabled", kind: fact, owner: "Craft CMS", source_url: "https://www.hckrt.com/hacktivity/HCKRT-435GN4", passage: "The GraphQL API is reachable, and the public schema is enabled with read access to at least one section." }
+      - { text: "NCSC-CH hub post titled Craft CMS: Unauthenticated SQL Injection via GraphQL (CVE-2026-149920)", kind: fact, owner: "NCSC Switzerland (Cyber Security Hub)", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13357", passage: "Craft CMS: Unauthenticated SQL Injection via GraphQL (CVE-2026-149920)" }
+    evidence: []
+    region_nexus: "global; Craft CMS is used on public-sector marketing and information sites"
+    primary_sector_nexus: "indirect, CMS-driven public websites"
+    sector: "public-sector"
+    cves: [CVE-2026-149920]
+    techniques: [T1190]
+    affected_products: ["Craft CMS 4.x < 4.18.10, 5.x < 5.12.6, 6.0.0-beta < beta.4"]
+    entity_keys: ["product:craft-cms"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-auth SQLi on an internet-facing CMS but conditional on a public GraphQL schema, no PoC, not in KEV, details embargoed to 2027-01-04. Reopen on a public PoC or exploitation report"
+    cve_table:
+      - { cve: CVE-2026-149920, product: "Craft CMS", cvss: "9.3 (CVSS 4.0)", epss: "", kev: "not in KEV", exploited: "no report", affected: "4.0.0-beta.1 to < 4.18.10; 5.0.0-beta.1 to < 5.12.6; 6.0.0-beta.1 to < 6.0.0-beta.4", fixed: "4.18.10, 5.12.6, 6.0.0-beta.4", type: "SQL injection", vector: "AV:N unauthenticated via GraphQL relatedTo*", auth: none, source: "https://www.hckrt.com/hacktivity/HCKRT-435GN4" }
+  - title: "WatchGuard December 2026 release (nine PSIRT advisories, all published 2026-12-08): three pre-auth IKE-daemon flaws, management-channel RCEs and unauthenticated WSM management-server flaws; vendor not aware of exploitation"
+    sources:
+      - { url: "https://psirt.watchguard.com/CVE-2026-93887", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://psirt.watchguard.com/CVE-2026-133164", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://psirt.watchguard.com/CVE-2026-129184", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://psirt.watchguard.com/CVE-2026-129183", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://psirt.watchguard.com/CVE-2026-129093", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://psirt.watchguard.com/CVE-2026-142511", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://psirt.watchguard.com/CVE-2026-129112", publisher: "WatchGuard PSIRT", date: "2026-12-08", role: "primary" }
+      - { url: "https://ccb.belgium.be/advisories/warning-multiple-critical-vulnerabilities-watchguard-system-manager-and-fireware-os", publisher: "Centre for Cybersecurity Belgium", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: audit brief duty 2 (WatchGuard CVE-2026-93887 and CVE-2026-129093 drops) and the enisa-euvd slice window (WatchGuard: 9 records, max 9.9) → primary: the nine psirt.watchguard.com advisories, each fetched with extract → corroboration: CCB warning https://ccb.belgium.be/advisories/warning-multiple-critical-vulnerabilities-watchguard-system-manager-and-fireware-os (found on the ccb-belgium advisories listing)"
+    summary: |
+      WatchGuard published nine advisories on 2026-12-08, all credited to "WatchGuard AI Security Researchfinder" (some also to an external researcher). Firebox, Fireware OS (affected >= 2025.1 and < 2026.5, >= 12.0 and < 12.12.5, T15/T35 >= 12.0 and < 12.5.23 unless noted; fixed 2026.5, 12.12.5, 12.5.23): CVE-2026-93887 pre-authentication heap overflow in the IKEv2 EAP-MSCHAPv2 process (code execution; needs Mobile VPN with IKEv2 using EAP-MSCHAPv2, CVSS 9.3); CVE-2026-133164 pre-authentication heap overflow in the iked IKE daemon, out-of-bounds heap read and potential code execution through a crafted IKEv2 message (the advisory prints no required-configuration line, so any Firebox answering IKEv2 is the exposure to check); CVE-2026-129184 improper signature verification in iked that lets an unauthenticated remote attacker holding a copy of a trusted peer's certificate bypass IKEv1 peer authentication and impersonate it (IKEv1 VPN with DSA certificate authentication); CVE-2026-129183 stack overflow and CVE-2026-129189 use-after-free in the Management Server connection, each giving an on-path attacker between a managed Firebox and its Management Server potential root code execution (centrally managed Fireboxes only); CVE-2026-103596 SSRF in the WebFTP proxy. WatchGuard System Manager (>= 12.0 and < 2026.5, fixed 2026.5): CVE-2026-129093 unauthenticated improper authentication letting an attacker modify logging and service settings, read Log Server encryption keys and obtain CA-signed certificates with private keys; CVE-2026-142511 missing authentication on the Management Server agent interface (retrieve configuration data, modify server configuration and credential-store entries); CVE-2026-129112 injection letting an authenticated attacker create a Super Administrator account.
+      Every PSIRT page states WatchGuard is not aware of exploitation in the wild; none is in KEV and no PoC is cited. Defender relevance: Firebox VPN endpoints expose iked on the Internet by design, and WSM servers are the management plane for fleets of Fireboxes, so the combination of unauthenticated flaws in both is the exposure to close through the 2026.5 or 12.12.5 upgrade. Hardening before patching: restrict IKE to known peer addresses where the topology allows, do not expose the Management Server interface, and review the WSM server's certificate authority issuance and administrator accounts after patching (the key-read and CA-certificate flaws mean a patch does not revoke anything already obtained). The earlier drop (regular patch cycle, no PoC, no KEV) stands; reopen on a PoC, scanning reports for IKE on Firebox, or exploitation.
+    claims:
+      - { text: "WatchGuard: CVE-2026-93887 lets a remote unauthenticated attacker execute code through the IKEv2 EAP-MSCHAPv2 heap overflow", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-93887", passage: "allows a remote, unauthenticated attacker to execute arbitrary code by sending specially crafted network traffic" }
+      - { text: "WatchGuard: exploitation of CVE-2026-93887 requires Mobile VPN with IKEv2 using EAP-MSCHAPv2", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-93887", passage: "Exploitation requires that Mobile VPN with IKEv2 using EAP-MSCHAPv2 be enabled." }
+      - { text: "WatchGuard is not aware of exploitation of CVE-2026-93887", kind: claim, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-93887", passage: "WatchGuard is not aware of any exploitation of this vulnerability in the wild." }
+      - { text: "CVE-2026-133164: heap overflow in the iked daemon lets a remote unauthenticated attacker read out-of-bounds heap memory and potentially execute code via a crafted IKEv2 message", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-133164", passage: "allows a remote, unauthenticated attacker to read out-of-bounds heap memory and potentially execute code by sending a specially crafted IKEv2 message" }
+      - { text: "CVE-2026-129184: IKEv1 peer authentication bypass needs a copy of a trusted peer's certificate and an IKEv1 VPN with DSA certificate authentication", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-129184", passage: "This vulnerability affects Firebox deployments configured with an IKEv1 VPN that uses DSA certificate authentication." }
+      - { text: "CVE-2026-129183: stack overflow in the Management Server connection gives an on-path attacker potential root code execution on a centrally managed Firebox", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-129183", passage: "potentially execute arbitrary code with root privileges by sending a specially crafted response" }
+      - { text: "CVE-2026-129093: WSM Management Server flaw lets an unauthenticated attacker read Log Server keys and obtain CA-signed certificates with private keys", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-129093", passage: "read stored Log Server encryption keys, and obtain CA-signed certificates with their private keys" }
+      - { text: "CVE-2026-142511: missing authentication on the Management Server agent interface lets an unauthenticated attacker modify server configuration or credential store entries", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-142511", passage: "modify server configuration or credential store entries through an exposed management endpoint" }
+      - { text: "CCB warning scores CVE-2026-142511 at 9.9 (CVSS 4.0, unauthenticated network, high impact)", kind: claim, owner: "Centre for Cybersecurity Belgium", source_url: "https://ccb.belgium.be/advisories/warning-multiple-critical-vulnerabilities-watchguard-system-manager-and-fireware-os", passage: "CVE-2026-142511: 9.9 (CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:N)" }
+      - { text: "CVE-2026-129112: an authenticated attacker can create a Super Administrator account in the WSM Management Server", kind: fact, owner: "WatchGuard PSIRT", source_url: "https://psirt.watchguard.com/CVE-2026-129112", passage: "create an account with the Super Administrator role by sending specially crafted requests" }
+    evidence: []
+    region_nexus: "global; WatchGuard Firebox is common on small public bodies, communes and school networks"
+    primary_sector_nexus: "indirect, perimeter VPN and firewall management"
+    sector: "public-sector"
+    cves: [CVE-2026-93887, CVE-2026-133164, CVE-2026-129184, CVE-2026-129183, CVE-2026-129189, CVE-2026-103596, CVE-2026-129093, CVE-2026-142511, CVE-2026-129112]
+    techniques: [T1190, T1133]
+    affected_products: ["WatchGuard Fireware OS >= 2025.1 < 2026.5, >= 12.0 < 12.12.5, T15/T35 >= 12.0 < 12.5.23", "WatchGuard System Manager >= 12.0 < 2026.5"]
+    entity_keys: ["product:watchguard-fireware-os"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-auth edge RCE class (IKE daemon) and unauthenticated management-plane flaws, but vendor not aware of exploitation, no PoC, not in KEV. Reopen on a PoC, scanning reports for IKE on Firebox, or exploitation"
+    cve_table:
+      - { cve: CVE-2026-93887, product: "WatchGuard Fireware OS", cvss: "9.3", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: ">= 2025.1 < 2026.5; >= 12.0 < 12.12.5; T15/T35 >= 12.0 < 12.5.23", fixed: "2026.5; 12.12.5; 12.5.23", type: "heap overflow, IKEv2 EAP-MSCHAPv2", vector: "network, Mobile VPN IKEv2 EAP-MSCHAPv2", auth: none, source: "https://psirt.watchguard.com/CVE-2026-93887" }
+      - { cve: CVE-2026-133164, product: "WatchGuard Fireware OS", cvss: "9.3 (CVSS 4.0, per CCB)", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: ">= 2025.1 < 2026.5; >= 12.0 < 12.12.5; T15/T35 >= 12.0 < 12.5.23", fixed: "2026.5; 12.12.5; 12.5.23", type: "heap overflow in iked, IKEv2", vector: "network", auth: none, source: "https://psirt.watchguard.com/CVE-2026-133164" }
+      - { cve: CVE-2026-129184, product: "WatchGuard Fireware OS", cvss: "", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: ">= 2025.1 < 2026.5; >= 12.0 < 12.12.5; T15/T35 >= 12.0 < 12.5.23", fixed: "2026.5; 12.12.5; 12.5.23", type: "improper signature verification, IKEv1 authentication bypass", vector: "network, IKEv1 VPN with DSA certificates", auth: "needs a copy of a trusted peer certificate", source: "https://psirt.watchguard.com/CVE-2026-129184" }
+      - { cve: CVE-2026-129183, product: "WatchGuard Fireware OS", cvss: "9.5 (CVSS 4.0, per CCB)", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: ">= 2025.1 < 2026.5; >= 12.0 < 12.12.5; T15/T35 >= 12.0 (no fix listed)", fixed: "2026.5; 12.12.5", type: "stack buffer overflow, Management Server connection", vector: "on-path between Firebox and Management Server", auth: none, source: "https://psirt.watchguard.com/CVE-2026-129183" }
+      - { cve: CVE-2026-129093, product: "WatchGuard System Manager", cvss: "9.3 (CVSS 4.0, per CCB)", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: ">= 12.0 < 2026.5", fixed: "2026.5", type: "improper authentication", vector: "network to WSM servers", auth: none, source: "https://psirt.watchguard.com/CVE-2026-129093" }
+      - { cve: CVE-2026-142511, product: "WatchGuard System Manager", cvss: "9.9 (CVSS 4.0, per CCB)", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: ">= 12.0 < 2026.5", fixed: "2026.5", type: "missing authentication, agent interface", vector: "network", auth: none, source: "https://psirt.watchguard.com/CVE-2026-142511" }
+      - { cve: CVE-2026-129112, product: "WatchGuard System Manager", cvss: "", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: ">= 12.0 < 2026.5", fixed: "2026.5", type: "injection, Super Administrator account creation", vector: "network", auth: "authenticated", source: "https://psirt.watchguard.com/CVE-2026-129112" }
+  - title: "Webmin and Usermin CRLF injection in miniserv external authentication (CVE-2026-149213, CVSS 9.2): fixed 2.680 and 2.580, no exploitation"
+    sources:
+      - { url: "https://www.vulncheck.com/advisories/webmin-before-2.680-and-usermin-before-2.580-authentication-bypass-via-miniserv-external-authentication-newline-injection", publisher: "VulnCheck", date: "2026-12-10", role: "primary" }
+    discovery_trace: "first seen at: audit brief duty 2 (Webmin drop) → primary: VulnCheck advisory"
+    summary: |
+      VulnCheck (CNA, 2026-12-10, CVSS 9.2) describes a CRLF injection in validate_external_user in miniserv-lib.pl: unauthenticated remote attackers can send HTTP Basic passwords containing newlines to desynchronize the shared extauth helper socket and claim a queued OK reply, logging in as another user (root in the described chain) and executing commands. It applies only where external authentication is configured. Fixed in Webmin 2.680 and Usermin 2.580. No exploitation or PoC statement, not in KEV. Webmin is an admin panel with exploited history (outside this fire's evidence), so keep as borderline and reopen on a PoC or exploitation report.
+    claims:
+      - { text: "VulnCheck: CRLF injection in validate_external_user lets unauthenticated remote attackers log in as other users", kind: fact, owner: "VulnCheck", source_url: "https://www.vulncheck.com/advisories/webmin-before-2.680-and-usermin-before-2.580-authentication-bypass-via-miniserv-external-authentication-newline-injection", passage: "contain a CRLF injection vulnerability in validate_external_user in miniserv-lib.pl that allows unauthenticated remote attackers to log in as other users" }
+      - { text: "Mechanism: HTTP Basic passwords containing newlines desynchronize the extauth helper socket", kind: fact, owner: "VulnCheck", source_url: "https://www.vulncheck.com/advisories/webmin-before-2.680-and-usermin-before-2.580-authentication-bypass-via-miniserv-external-authentication-newline-injection", passage: "Attackers can send HTTP Basic passwords containing newlines to desynchronize the shared extauth helper socket" }
+    evidence: []
+    region_nexus: "global; Webmin/Usermin administration panels on Linux servers"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-149213]
+    techniques: [T1190, T1078]
+    affected_products: ["Webmin < 2.680", "Usermin < 2.580"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "auth bypass to root on an exposed admin panel but conditional on external authentication being configured, no PoC or exploitation reported. Reopen on a PoC or exploitation"
+    cve_table:
+      - { cve: CVE-2026-149213, product: "Webmin / Usermin", cvss: "9.2 (CVSS 4.0, VulnCheck)", epss: "", kev: "not in KEV", exploited: "no report", affected: "Webmin < 2.680; Usermin < 2.580", fixed: "Webmin 2.680; Usermin 2.580", type: "CRLF injection, auth bypass", vector: "AV:N/AC:L/AT:P/PR:N", auth: none, source: "https://www.vulncheck.com/advisories/webmin-before-2.680-and-usermin-before-2.580-authentication-bypass-via-miniserv-external-authentication-newline-injection" }
+  - title: "PaperCut NG/MF December bulletin: CVE-2026-94182 unauthenticated Release Station token (9.3), fixed 26.0.7 and 25.0.14, vendor not aware of exploitation"
+    sources:
+      - { url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", publisher: "PaperCut", date: "2026-12-10", role: "primary" }
+    discovery_trace: "first seen at: audit brief duty 2 (PaperCut drop) and NCSC.ch hub post 13336 → primary: https://www.papercut.com/kb/Main/security-bulletin-dec-2026/"
+    summary: |
+      PaperCut's December bulletin fixes, among others, CVE-2026-94182: under some circumstances an unauthenticated attacker with network access to the Application Server can obtain a valid token for the Release Station XML-RPC interface, with which they can enumerate users and read user details, reset card PINs, create internal users, control print jobs and attempt credential guessing. Fixes: 26.0.7 (released 2026-11-23) resolves every issue; on 25.x, 25.0.14 (2026-12-08) fixes everything except the Linux and macOS Print Provider issues. All customers are told to apply two Release Station configuration changes even if they do not use Release Stations. PaperCut states it is not aware of any of the issues being actively exploited. The store carries earlier exploited PaperCut CVEs (Aug and Sep 2026), which is why the platform is a known target; reopen on exploitation, a PoC or CISA listing.
+    claims:
+      - { text: "PaperCut: not aware of any of the bulletin's issues being actively exploited", kind: claim, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "we are not aware of any of them being actively exploited" }
+      - { text: "CVE-2026-94182: an unauthenticated attacker with network access to the Application Server can obtain a valid Release Station XML-RPC token", kind: fact, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "Under some circumstances an **unauthenticated** attacker with network access to the Application Server can obtain a valid token for the Release Station XML-RPC interface." }
+      - { text: "PaperCut NG/MF customers should upgrade to 26.0.7 or later", kind: fact, owner: "PaperCut", source_url: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/", passage: "to version 26.0.7 or later. This resolves every issue in this bulletin." }
+    evidence: []
+    region_nexus: "global; PaperCut is widely used for print management in public administrations and schools"
+    primary_sector_nexus: "direct, print management servers in public bodies"
+    sector: "public-sector"
+    cves: [CVE-2026-94182]
+    techniques: [T1190]
+    affected_products: ["PaperCut NG/MF before 26.0.7 and before 25.0.14 (25.x)"]
+    entity_keys: ["product:papercut-mf", "product:papercut-ng"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "unauthenticated token theft in some configurations, vendor not aware of exploitation, no PoC or KEV. Reopen on exploitation or a public PoC"
+    cve_table:
+      - { cve: CVE-2026-94182, product: "PaperCut NG/MF", cvss: "9.3 (CVSS 4.0)", epss: "", kev: "not in KEV", exploited: "no (vendor not aware)", affected: "before 26.0.7; 25.x before 25.0.14", fixed: "26.0.7; 25.0.14", type: "improper authorization", vector: "network, unauthenticated, some configurations", auth: none, source: "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/" }
+  - title: "Fortinet FortiMail, FortiVoice, FortiRecorder and FortiNDR out-of-bounds write (FG-IR-26-281, CVE-2026-142384): unauthenticated code execution via crafted HTTP, fixed 2026-12-10, no exploitation stated"
+    sources:
+      - { url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-281", publisher: "Fortinet PSIRT", date: "2026-12-10", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152945", publisher: "ENISA EUVD", date: "2026-12-10", role: "corroborating" }
+    discovery_trace: "first seen at: audit brief duty 2 (FortiMail drop) → primary: https://fortiguard.fortinet.com/psirt/FG-IR-26-281 → CVE mapping from EUVD record EUVD-2026-152945 (the FortiGuard page as read does not print the CVE id)"
+    summary: |
+      Fortinet's advisory describes an out-of-bounds write [CWE-787] that may allow an unauthenticated attacker to execute code or commands through crafted HTTP requests on FortiMail (8.0.0, 7.6.0 to 7.6.5, 7.4.0 to 7.4.7), FortiNDR (7.6.0 to 7.6.4; 7.4, 7.2 and 7.1 all versions, migrate), FortiRecorder (7.6.0, 7.2.0 to 7.2.11) and FortiVoice (8.0.0 to 8.0.1, 7.4.0 to 7.4.1, 7.2.0 to 7.2.4; 7.0 all versions, migrate). Fixed: FortiMail 8.0.2, 7.6.6, 7.4.8; FortiNDR 7.6.5; FortiRecorder 7.6.1, 7.2.12; FortiVoice 8.0.2, 7.4.2, 7.2.5. EUVD (CVE-2026-142384) scores it CVSS 3.1 7.7 (AC:H) with temporal flag E:P (proof of concept maturity); neither source states exploitation. A sibling FortiMail flaw (CVE-2026-104286) was exploited in October, so the mail-gateway class is a target; reopen on exploitation, a public PoC or a KEV listing.
+    claims:
+      - { text: "Fortinet: out-of-bounds write may allow an unauthenticated attacker to execute code via crafted HTTP requests", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-281", passage: "may allow an unauthenticated attacker to execute arbitrary code or command via crafted HTTP requests" }
+      - { text: "FortiMail 7.6.0 through 7.6.5 upgrade to 7.6.6", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-281", passage: "FortiMail 7.6 | 7.6.0 through 7.6.5 | Upgrade to 7.6.6 or above" }
+      - { text: "EUVD record aliases the flaw CVE-2026-142384 with CVSS 3.1 7.7", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152945", passage: "CVE-2026-142384" }
+    evidence: []
+    region_nexus: "global; FortiMail mail gateways are common in Swiss public administrations"
+    primary_sector_nexus: "direct, mail security gateways"
+    sector: "public-sector"
+    cves: [CVE-2026-142384]
+    techniques: [T1190]
+    affected_products: ["Fortinet FortiMail 8.0.0, 7.6.0-7.6.5, 7.4.0-7.4.7", "FortiNDR 7.6.0-7.6.4 and 7.4/7.2/7.1", "FortiRecorder 7.6.0, 7.2.0-7.2.11", "FortiVoice 8.0.0-8.0.1, 7.4.0-7.4.1, 7.2.0-7.2.4, 7.0"]
+    entity_keys: ["product:fortinet-fortimail"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "unauthenticated RCE class on a mail gateway but AC:H, no exploitation or public PoC stated, not in KEV. Reopen on exploitation or a PoC"
+    cve_table:
+      - { cve: CVE-2026-142384, product: "Fortinet FortiMail/FortiVoice/FortiRecorder/FortiNDR", cvss: "7.7 (CVSS 3.1, Fortinet)", epss: "1.07", kev: "not in KEV", exploited: "not stated", affected: "see summary", fixed: "FortiMail 8.0.2, 7.6.6, 7.4.8; FortiNDR 7.6.5; FortiRecorder 7.6.1, 7.2.12; FortiVoice 8.0.2, 7.4.2, 7.2.5", type: "out-of-bounds write CWE-787", vector: "AV:N/AC:H/PR:N", auth: none, source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152945" }
+  - title: "Microsoft December 2026 Patch Tuesday, non-exploited remainder: pre-auth network RCE at CVSS 9.8 in Windows Kerberos (CVE-2026-132566), Windows DNS (CVE-2026-122851) and OpenSSH for Windows (CVE-2026-125570), all rated Exploitation Less Likely"
+    sources:
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132566", publisher: "Microsoft MSRC", date: "2026-12-08", role: "primary" }
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122851", publisher: "Microsoft MSRC", date: "2026-12-08", role: "primary" }
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125570", publisher: "Microsoft MSRC", date: "2026-12-08", role: "primary" }
+    discovery_trace: "first seen at: msrc-update-guide slice record → `fetch_source.py msrc triage 2026-Dec` (1336 CVEs; 4 exploited, all covered; 2 publicly disclosed; 26 pre-auth network rows at CVSS 9.0+) → per-CVE records via `msrc cve`, cached under the Security Update Guide URLs cited"
+    summary: |
+      The exploited four of the December release (Exchange OWA CVE-2026-145693, .NET/NemesIIS CVE-2026-142748, IIS CVE-2026-105519 and Azure API Management CVE-2026-139934) are covered by entries. The remainder that the planner's ranking surfaces is all rated Exploitation Less Likely and none is exploited or publicly disclosed in MSRC data, except two publicly disclosed rows (Entra Connect CVE-2026-20961 and Windows Narrator CVE-2026-135312): Windows Kerberos remote code execution CVE-2026-132566 (CVSS 9.8, out-of-bounds write, no authentication), Windows DNS CVE-2026-122851 (9.8, heap overflow reachable by a crafted DNS response processed during DNSSEC validation, SYSTEM, titled elevation of privilege), OpenSSH for Windows CVE-2026-125570 (9.8, stack overflow in the server reachable with a crafted request), plus rows at 9.0 and above in QUIC (CVE-2026-135352), WIC (CVE-2026-141666), Intune (CVE-2026-145700), Defender (CVE-2026-135332), Visio (CVE-2026-130095, -130098, -130134), OLE (CVE-2026-135353), Exchange (CVE-2026-118158, -132575, -132573), SharePoint (CVE-2026-130196, -136562), RDP client (CVE-2026-109470, 9.6), Hyper-V (CVE-2026-144371, 9.0), Teams SDK (CVE-2026-139933) and five cloud rows that need no customer action.
+      For a Swiss public-sector Windows estate the three network-reachable server-side rows are the ones to schedule ahead of the regular ring: domain controllers (Kerberos KDC and the DNS role), and any host running the OpenSSH for Windows server. Nothing here has a public PoC or exploitation report, so the regular patch cycle drops them; the audit documents the drop. Reopen on a PoC, an in-the-wild report or a KEV listing for any of the three.
+    claims:
+      - { text: "Windows Kerberos CVE-2026-132566: out-of-bounds write allows an unauthorized attacker to execute code over a network", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132566", passage: "Out-of-bounds write in Windows Kerberos allows an unauthorized attacker to execute code over a network." }
+      - { text: "CVE-2026-132566 is rated Exploitation Less Likely and is not exploited or publicly disclosed", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132566", passage: "Publicly disclosed: No. Exploited: No. Latest software release: Exploitation Less Likely." }
+      - { text: "Windows DNS CVE-2026-122851: an unauthenticated attacker can reach SYSTEM by a crafted DNS response processed during DNSSEC validation", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122851", passage: "An unauthenticated attacker with network access could exploit this vulnerability by causing an affected Windows DNS server to process a specially crafted DNS response during DNSSEC validation." }
+      - { text: "OpenSSH for Windows CVE-2026-125570: stack-based buffer overflow lets an unauthorized attacker execute code over a network", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125570", passage: "Stack-based buffer overflow in OpenSSH for Windows allows an unauthorized attacker to execute code over a network." }
+    evidence: []
+    region_nexus: "global; Windows Server, Active Directory DNS and OpenSSH for Windows are ubiquitous in Swiss public-sector estates"
+    primary_sector_nexus: "direct, domain controllers and Windows servers"
+    sector: "public-sector"
+    cves: [CVE-2026-132566, CVE-2026-122851, CVE-2026-125570]
+    techniques: [T1190, T1210]
+    affected_products: ["Windows Kerberos (KDC)", "Windows DNS Server", "OpenSSH for Windows"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-auth network RCE rows at 9.8 but all Exploitation Less Likely, not exploited, no PoC; regular patch cycle with priority for domain controllers. Reopen on a PoC or in-the-wild report"
+    cve_table:
+      - { cve: CVE-2026-132566, product: "Windows Kerberos", cvss: "9.8", epss: "", kev: "not in KEV", exploited: "no", affected: "per MSRC release 2026-Dec", fixed: "December 2026 cumulative update", type: "out-of-bounds write", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132566" }
+      - { cve: CVE-2026-122851, product: "Windows DNS Server", cvss: "9.8", epss: "", kev: "not in KEV", exploited: "no", affected: "per MSRC release 2026-Dec", fixed: "December 2026 cumulative update", type: "heap-based buffer overflow", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122851" }
+      - { cve: CVE-2026-125570, product: "OpenSSH for Windows", cvss: "9.8", epss: "", kev: "not in KEV", exploited: "no", affected: "per MSRC release 2026-Dec", fixed: "December 2026 update", type: "stack-based buffer overflow", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125570" }
+  - title: "Microsoft Entra Connect CVE-2026-20961 (Syncjacking hard-match takeover of a cloud account): publicly disclosed, not exploited, MSRC Exploitation Less Likely"
+    sources:
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20961", publisher: "Microsoft MSRC", date: "2026-12-08", role: "primary" }
+    discovery_trace: "first seen at: audit brief duty 2 (Entra Connect drop) and msrc triage 2026-Dec (publicly disclosed row) → primary: MSRC record via `msrc cve CVE-2026-20961`"
+    summary: |
+      MSRC (2026-12-08, CVSS 3.1 7.2, PR:H) states an attacker who exploits CVE-2026-20961 could escalate from write privileges on a synced on-premises Entra account to administrator in the Entra cloud tenant, the attack often referred to as Syncjacking: an authenticated attacker who can modify an unsynchronized on-premises AD account and delete a synchronized account manipulates Entra Connect hard matching so the attacker's account associates with a privileged cloud account. The update blocks hard matching when the target cloud account has an assigned or eligible Entra role or is already associated with an on-premises object, and customers should monitor Entra Connect or Cloud Sync for InvalidHardMatch synchronization errors. MSRC marks it publicly disclosed (yes), exploited (no), Exploitation Less Likely. Detection concept: directory audit for changes to the on-premises account attributes used for hard matching (the source anchor used for hard matching) and for deletion of a synchronized account, correlated with InvalidHardMatch errors in the sync service. Reopen on a public exploitation tool release or an in-the-wild report.
+    claims:
+      - { text: "MSRC: Syncjacking escalation from a synced on-premises account to Entra cloud tenant administrator", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20961", passage: "An attacker who successfully exploited this vulnerability could escalate from write privileges on a synced on-premises Entra account to administrator privileges in the Entra cloud tenant." }
+      - { text: "MSRC: monitor Entra Connect or Cloud Sync for InvalidHardMatch synchronization errors", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20961", passage: "Customers should monitor Microsoft Entra Connect or Cloud Sync for InvalidHardMatch synchronization errors" }
+      - { text: "MSRC: publicly disclosed yes, exploited no, Exploitation Less Likely", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20961", passage: "Publicly disclosed: Yes. Exploited: No. Latest software release: Exploitation Less Likely." }
+    evidence: []
+    region_nexus: "global; hybrid Entra/AD estates in Swiss public administrations"
+    primary_sector_nexus: "direct, hybrid identity synchronization"
+    sector: "public-sector"
+    cves: [CVE-2026-20961]
+    techniques: [T1078.004, T1098]
+    affected_products: ["Microsoft Entra Connect Sync", "Microsoft Entra Cloud Sync"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "privileged precondition (write on a synced account), not exploited, no PoC repository found; reopen on a public exploitation tool or in-the-wild report"
+    cve_table:
+      - { cve: CVE-2026-20961, product: "Microsoft Entra Connect", cvss: "7.2 (CVSS 3.1, Microsoft)", epss: "", kev: "not in KEV", exploited: "no (publicly disclosed: yes)", affected: "per MSRC", fixed: "December 2026 Entra Connect update", type: "incorrect authorization, hard-match takeover", vector: "AV:N/AC:L/PR:H", auth: "write on a synced on-premises account", source: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20961" }
+  - title: "Active Directory Federation Services CVE-2026-96222 (improper certificate validation, spoofing, CVSS 7.4 AC:H): Microsoft record dated 2026-10-13, not exploited"
+    sources:
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-96222", publisher: "Microsoft MSRC", date: "2026-10-13", role: "primary" }
+    discovery_trace: "first seen at: audit brief duty 2 (AD FS drop) → primary: MSRC record via `msrc cve CVE-2026-96222`"
+    summary: |
+      MSRC's record for CVE-2026-96222 (released 2026-10-13, revised 2026-10-16 to add download links for Visual Studio, informational only) describes improper certificate validation in AD FS that allows an unauthorized attacker to perform spoofing over a network, CVSS 7.4 with attack complexity high, publicly disclosed no, exploited no, Exploitation Less Likely. The source predates the audit window (October release, so it is returned only because the brief names it). It is not the exploited AD FS flaw the store tracked earlier in the year; that is a different CVE. Reopen on exploitation or a PoC.
+    claims:
+      - { text: "AD FS improper certificate validation allows an unauthorized attacker to perform spoofing over a network", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-96222", passage: "Improper certificate validation in Active Directory Federation Services (AD FS) allows an unauthorized attacker to perform spoofing over a network." }
+      - { text: "MSRC: publicly disclosed no, exploited no, Exploitation Less Likely", kind: fact, owner: "Microsoft MSRC", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-96222", passage: "Publicly disclosed: No. Exploited: No. Latest software release: Exploitation Less Likely." }
+    evidence: []
+    region_nexus: "global; AD FS servers in federated public-sector identity"
+    primary_sector_nexus: "direct, federation infrastructure"
+    sector: "public-sector"
+    cves: [CVE-2026-96222]
+    techniques: [T1606]
+    affected_products: ["Active Directory Federation Services (Windows Server)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "October release, AC:H spoofing, not exploited, no PoC. Reopen on exploitation or a PoC"
+    cve_table:
+      - { cve: CVE-2026-96222, product: "Active Directory Federation Services", cvss: "7.4 (CVSS 3.1, Microsoft)", epss: "", kev: "not in KEV", exploited: "no", affected: "per MSRC", fixed: "October 2026 updates", type: "improper certificate validation, spoofing", vector: "AV:N/AC:H/PR:N", auth: none, source: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-96222" }
+  - title: "Adobe ColdFusion APSB26-192 (2026-12-08, priority 2, 19 CVEs including critical rows): Adobe not aware of exploitation"
+    sources:
+      - { url: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192", publisher: "Adobe", date: "2026-12-08", role: "primary" }
+    discovery_trace: "first seen at: audit brief duty 2 (ColdFusion drop) → primary: https://www.adobe.com/trust/security/products/coldfusion/apsb26-192"
+    summary: |
+      Adobe's bulletin APSB26-192 (last updated 2026-12-08) is a priority 2 security update for ColdFusion that addresses vulnerabilities rated critical, among them CVE-2026-130526 (credit nbxiglk). Adobe states it is not aware of any exploits in the wild for any of the issues. ColdFusion is a repeat exploitation target (a trend entry for earlier CVSS 10 RCE flaws exists), so the product class is watched, but nothing in this bulletin moves beyond the regular patch cycle. Reopen on a PoC or exploitation report.
+    claims:
+      - { text: "Adobe is not aware of any exploits in the wild for the APSB26-192 issues", kind: claim, owner: "Adobe", source_url: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192", passage: "Adobe is not aware of any exploits in the wild for any of the issues addressed in this update." }
+      - { text: "APSB26-192 is a priority 2 update", kind: fact, owner: "Adobe", source_url: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192", passage: "Adobe has released a [priority 2]" }
+    evidence: []
+    region_nexus: "global; ColdFusion application servers in public administrations"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-130526]
+    techniques: [T1190]
+    affected_products: ["Adobe ColdFusion"]
+    entity_keys: ["product:adobe-coldfusion"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "regular-cycle priority-2 update, vendor not aware of exploitation. Reopen on a PoC or exploitation report"
+    cve_table:
+      - { cve: CVE-2026-130526, product: "Adobe ColdFusion", cvss: "", epss: "", kev: "not in KEV", exploited: "no (Adobe not aware)", affected: "see bulletin", fixed: "see APSB26-192", type: "critical row per bulletin", vector: "", auth: "", source: "https://www.adobe.com/trust/security/products/coldfusion/apsb26-192" }
+  - title: "Exim 4.100.3 (2026-12-01): remote SMTP out-of-bounds write from header decode, extended fix of 4.100.2; no exploitation reported"
+    sources:
+      - { url: "https://www.openwall.com/lists/oss-security/2026/12/01/6", publisher: "oss-security (forwarding the exim-announce release notice)", date: "2026-12-01", role: "primary" }
+    discovery_trace: "first seen at: audit brief duty 2 (Exim drop) → oss-security month index https://www.openwall.com/lists/oss-security/2026/12/ → primary: https://www.openwall.com/lists/oss-security/2026/12/01/6"
+    summary: |
+      The Exim maintainers released 4.100.3 as an extended version of the fix in 4.100.2 for an out-of-bounds write resulting from header decode (identifier EXIM-Security-2026-11-82.1), area SMTP reception, severity High: a remote attacker can cause a write outside an allocated area, followed by an expansion operation done with root privilege. The notice names no CVE id, no exploitation and no PoC. The disclosure predates the audit window (2026-12-01), so it is a lookback-style borderline for completeness. Reopen on a PoC or exploitation; Exim on internet-facing MX hosts is a high-value class.
+    claims:
+      - { text: "Exim 4.100.3 fixes an OOB write resulting from header decode (area SMTP reception, severity High)", kind: fact, owner: "Exim maintainers", source_url: "https://www.openwall.com/lists/oss-security/2026/12/01/6", passage: "Fix an OOB write resulting from header decode" }
+      - { text: "A remote attacker can cause a write outside an allocated area followed by an expansion operation done with root privilege", kind: fact, owner: "Exim maintainers", source_url: "https://www.openwall.com/lists/oss-security/2026/12/01/6", passage: "A remote attacker can cause a write outside an allocated area," }
+    evidence: []
+    region_nexus: "global; Exim MX servers"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1190]
+    affected_products: ["Exim before 4.100.3"]
+    entity_keys: ["product:exim"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-window disclosure (2026-12-01), no CVE id in the notice, no PoC or exploitation. Reopen on a PoC or exploitation report"
+    cve_table: []
+  - title: "Samba 4.25.3, 4.24.10 and 4.23.14 (2026-12-10): CVE-2026-120972 SMB reauthentication keeps signing keys (all versions), CVE-2026-110538 Samba AD LDAP domain takeover"
+    sources:
+      - { url: "https://www.samba.org/samba/security/CVE-2026-120972.html", publisher: "Samba Team", date: "2026-12-10", role: "primary" }
+      - { url: "https://www.openwall.com/lists/oss-security/2026/12/10/3", publisher: "oss-security (Samba release announcement)", date: "2026-12-10", role: "corroborating" }
+    discovery_trace: "first seen at: oss-security day index https://www.openwall.com/lists/oss-security/2026/12/10/ and CERT-FR AVI-1727 → primary: https://www.samba.org/samba/security/CVE-2026-120972.html"
+    summary: |
+      The Samba Team's advisory for CVE-2026-120972 (all versions of Samba) says it is the Samba counterpart of the Windows Kerberos flaw Microsoft disclosed on 2026-09-08 as CVE-2026-69676: a client can reauthenticate an existing SMB session as a different user while keeping the signing and encryption keys of the original authentication, which together with a captured or relayed authentication of another user lets the attacker act as that user; an anonymous session is enough, so no credentials are needed. The same releases fix CVE-2026-110538, where authenticated LDAP access to a Samba AD domain controller permits modification of internal LDB special DNs and thus a domain takeover, and CVE-2026-120378 (a domain controller crashing winbindd with an invalid domain index). No exploitation or PoC is stated and none of the CVEs is in KEV. Fixed in 4.25.3, 4.24.10 and 4.23.14. Detection and hardening concept: SMB session setup logs showing a session reauthenticating under a different principal, and SMB signing plus relay protections on file servers. Reopen on an exploit release or an in-the-wild report; Samba AD domain controllers are the priority hosts.
+    claims:
+      - { text: "Samba advisory: a client can reauthenticate an existing SMB session as a different user while keeping the signing and encryption keys", kind: fact, owner: "Samba Team", source_url: "https://www.samba.org/samba/security/CVE-2026-120972.html", passage: "A client can reauthenticate an existing SMB" }
+      - { text: "Samba advisory: an anonymous session is enough, so no credentials are needed", kind: fact, owner: "Samba Team", source_url: "https://www.samba.org/samba/security/CVE-2026-120972.html", passage: "session is enough, so no credentials are needed." }
+      - { text: "Release announcement: CVE-2026-110538 Samba AD authenticated LDAP access permits domain takeover", kind: fact, owner: "Samba Team", source_url: "https://www.openwall.com/lists/oss-security/2026/12/10/3", passage: "CVE-2026-110538: Samba AD authenticated LDAP access permits domain takeover" }
+    evidence: []
+    region_nexus: "global; Samba file servers and Samba AD domain controllers in public administrations"
+    primary_sector_nexus: "direct, file-serving and directory infrastructure"
+    sector: "public-sector"
+    cves: [CVE-2026-120972, CVE-2026-110538, CVE-2026-120378]
+    techniques: [T1557, T1550]
+    affected_products: ["Samba, all versions before 4.25.3, 4.24.10 and 4.23.14"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "needs a relayed or captured authentication (CVE-2026-120972) or a domain account (CVE-2026-110538), no PoC or exploitation. Reopen on an exploit release or in-the-wild report"
+    cve_table:
+      - { cve: CVE-2026-120972, product: "Samba", cvss: "", epss: "", kev: "not in KEV", exploited: "not stated", affected: "all versions", fixed: "4.25.3, 4.24.10, 4.23.14", type: "SMB session reauthentication keeps keys", vector: "network, needs captured or relayed authentication", auth: "anonymous session", source: "https://www.samba.org/samba/security/CVE-2026-120972.html" }
+      - { cve: CVE-2026-110538, product: "Samba AD DC", cvss: "", epss: "", kev: "not in KEV", exploited: "not stated", affected: "see Samba advisory", fixed: "4.25.3, 4.24.10, 4.23.14", type: "authenticated LDAP access to internal LDB special DNs, domain takeover", vector: "network", auth: "authenticated low privilege", source: "https://www.openwall.com/lists/oss-security/2026/12/10/3" }
+  - title: "Unbound 1.26.3 (CVE-2026-133569, CVE-2026-133557): DNS-over-QUIC use-after-free to arbitrary code execution, only when built with libngtcp2 and quic-port configured"
+    sources:
+      - { url: "https://www.nlnetlabs.nl/downloads/unbound/CVE-2026-133569.txt", publisher: "NLnet Labs", date: "2026-12-10", role: "primary" }
+    discovery_trace: "first seen at: redhat-product-security-cve slice record (Red Hat critical 9.8, 2026-12-09) → primary: NLnet Labs advisory https://www.nlnetlabs.nl/downloads/unbound/CVE-2026-133569.txt"
+    summary: |
+      NLnet Labs states that during mesh query jostling, cleanup of a request belonging to one DNS-over-QUIC connection can look up a stream through a different, currently executing connection; with the same stream ID Unbound can free the wrong connection's active stream, and later processing writes through the freed pointer, enabling arbitrary code execution. The flaw needs Unbound compiled with DoQ support (--with-libngtcp2) and quic-port configured on the listening interfaces; Unbound 1.26.3 fixes it (a sibling CVE-2026-133557 concerns the DoQ acknowledgment). Red Hat rates both critical, CVSS 9.8, as its own scoring. DoQ is off in most distribution builds and configurations, so exposure is narrow; no exploitation or PoC is stated. Check exposure with `unbound -V` for the ngtcp2 build option and the quic-port setting.
+    claims:
+      - { text: "The flaw needs Unbound compiled with DoQ support and quic-port configured", kind: fact, owner: "NLnet Labs", source_url: "https://www.nlnetlabs.nl/downloads/unbound/CVE-2026-133569.txt", passage: "This vulnerability needs Unbound to be compiled with DoQ support" }
+      - { text: "Unbound 1.26.3 fixes the DoQ stream jostling flaw", kind: fact, owner: "NLnet Labs", source_url: "https://www.nlnetlabs.nl/downloads/unbound/CVE-2026-133569.txt", passage: "Unbound 1.26.3 introduces a fix to properly use the correct connection when" }
+    evidence: []
+    region_nexus: "global; Unbound resolvers in public-sector DNS"
+    primary_sector_nexus: "indirect, recursive resolver"
+    sector: "public-sector"
+    cves: [CVE-2026-133569, CVE-2026-133557]
+    techniques: [T1190]
+    affected_products: ["NLnet Labs Unbound 1.22.0 to 1.26.2 built with DoQ and quic-port configured"]
+    entity_keys: ["product:nlnet-labs-unbound"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "only exposed with a non-default DoQ build and listener, no PoC or exploitation. Reopen on a PoC or exploitation report"
+    cve_table:
+      - { cve: CVE-2026-133569, product: "NLnet Labs Unbound", cvss: "9.8 (Red Hat)", epss: "", kev: "not in KEV", exploited: "no", affected: "1.22.0 to 1.26.2 with DoQ", fixed: "1.26.3", type: "use-after-free, code execution", vector: "network DoQ", auth: none, source: "https://www.nlnetlabs.nl/downloads/unbound/CVE-2026-133569.txt" }
+  - title: "SolarWinds Web Help Desk 2026.4: authenticated RCEs (CVE-2026-28333 9.9, CVE-2026-28334 9.1), privilege escalation to admin (CVE-2026-127238 9.8) and one unauthenticated information disclosure (CVE-2026-28332 7.5)"
+    sources:
+      - { url: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm", publisher: "SolarWinds", date: "2026-12-10", role: "primary" }
+      - { url: "https://ccb.belgium.be/advisories/warning-code-injection-vulnerabilities-solarwinds-web-help-desk-can-be-exploited-achieve", publisher: "Centre for Cybersecurity Belgium", date: "2026-12-11", role: "corroborating" }
+    discovery_trace: "first seen at: audit brief duty 2 (SolarWinds WHD drop) and ccb-belgium listing (CCB warning of 2026-12-11) → primary: SolarWinds WHD 2026.4 release notes → corroboration: CCB warning"
+    summary: |
+      SolarWinds Web Help Desk 2026.4 fixes CVE-2026-28333 (CVSS 9.9, remote code execution through an injected payload, user authentication required; credited to Piotr Bazydlo of watchTowr and the Intigriti program), CVE-2026-28334 (9.1, a second authenticated RCE), CVE-2026-127238 (9.8, broken access control that lets an authenticated user escalate to administrator) and CVE-2026-28332 (7.5, unauthenticated sensitive information disclosure). Help-desk servers are a recurring target class, but nothing here is stated exploited, no PoC is public and the RCEs need credentials (CCB reads CVE-2026-28333 as needing only a low-privileged account and CVE-2026-28334 an administrator, and issued a patch-immediately warning on 2026-12-11). The unauthenticated disclosure plus the privilege escalation is the chain to watch once a watchTowr write-up appears. Reopen on a watchTowr or other public technical write-up or exploitation report.
+    claims:
+      - { text: "CVE-2026-28333 is an RCE requiring authentication, CVSS 9.9", kind: fact, owner: "SolarWinds", source_url: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm", passage: "User authentication is required. | 9.9 Critical" }
+      - { text: "CVE-2026-28333 is credited to Piotr Bazydlo of watchTowr", kind: fact, owner: "SolarWinds", source_url: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm", passage: "Piotr Bazydlo (@chudyPB) of watchTowr" }
+      - { text: "CCB: CVE-2026-28333 only requires a low-privileged user account, CVE-2026-28334 requires administrator access", kind: claim, owner: "Centre for Cybersecurity Belgium", source_url: "https://ccb.belgium.be/advisories/warning-code-injection-vulnerabilities-solarwinds-web-help-desk-can-be-exploited-achieve", passage: "CVE-2026-28333 only requires a low-privileged user account, while CVE-2026-28334 requires administrator access." }
+      - { text: "CVE-2026-28332 is an unauthenticated sensitive information disclosure", kind: fact, owner: "SolarWinds", source_url: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm", passage: "SolarWinds Web Help Desk was found to be affected by an unauthenticated sensitive information disclosure vulnerability." }
+      - { text: "CVE-2026-127238 may let an authenticated user escalate privileges to administrator", kind: fact, owner: "SolarWinds", source_url: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm", passage: "broken access control vulnerability that may allow an authenticated user to escalate privileges to that of an administrator" }
+    evidence: []
+    region_nexus: "global; WHD is a help-desk product in public administrations"
+    primary_sector_nexus: "direct, IT service desks"
+    sector: "public-sector"
+    cves: [CVE-2026-28333, CVE-2026-28334, CVE-2026-127238, CVE-2026-28332]
+    techniques: [T1190, T1068]
+    affected_products: ["SolarWinds Web Help Desk before 2026.4"]
+    entity_keys: ["product:solarwinds-web-help-desk"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "RCEs need authentication, no PoC or exploitation, not in KEV. Reopen on a technical write-up or exploitation"
+    cve_table:
+      - { cve: CVE-2026-28333, product: "SolarWinds Web Help Desk", cvss: "9.9", epss: "", kev: "not in KEV", exploited: "no report", affected: "before 2026.4", fixed: "2026.4", type: "RCE", vector: "network", auth: "required", source: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm" }
+      - { cve: CVE-2026-28334, product: "SolarWinds Web Help Desk", cvss: "9.1", epss: "", kev: "not in KEV", exploited: "no report", affected: "before 2026.4", fixed: "2026.4", type: "RCE", vector: "network", auth: "required", source: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm" }
+      - { cve: CVE-2026-127238, product: "SolarWinds Web Help Desk", cvss: "9.8", epss: "", kev: "not in KEV", exploited: "no report", affected: "before 2026.4", fixed: "2026.4", type: "broken access control, privilege escalation", vector: "network", auth: "authenticated", source: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm" }
+      - { cve: CVE-2026-28332, product: "SolarWinds Web Help Desk", cvss: "7.5", epss: "", kev: "not in KEV", exploited: "no report", affected: "before 2026.4", fixed: "2026.4", type: "information disclosure", vector: "network", auth: none, source: "https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm" }
+  - title: "SAP December 2026 Patch Day: eight critical notes, two at CVSS 10.0 (Commerce Cloud yForms CVE-2026-120171, BTP Kyma API Gateway CVE-2026-120164), none reported exploited"
+    sources:
+      - { url: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html", publisher: "SAP Security Notes", date: "2026-12-08", role: "primary" }
+      - { url: "https://www.securityweek.com/sap-patches-critical-flaws-on-december-2026-patch-day/", publisher: "SecurityWeek", date: "2026-12-08", role: "corroborating" }
+    discovery_trace: "first seen at: cccs-alerts slice record (SAP December 2026 monthly rollup AV26-1239) → primary: SAP Security Notes December 2026 https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html → corroboration: SecurityWeek"
+    summary: |
+      SAP's December Patch Day (2026-12-08) carries eight critical notes per SecurityWeek, two at CVSS 10.0: CVE-2026-120171, a missing authorization check in SAP Commerce Cloud (yForms, note 3847861), exploitable without authentication if specific modules are enabled and the component is externally accessible; and CVE-2026-120164, an authorization bypass in SAP BTP Kyma Runtime (API Gateway) where overlapping permissive and restrictive API rules give unauthenticated access to a protected route (affected up to 3.12.1; GitHub advisory GHSA-5gqh-vj87-4rjh). Others: S4CRM CVE-2026-109795 (9.9, the November note updated with manual pre-implementation steps), SEEBURGER BIS bundled with SAP Global Trade Services CVE-2026-40477 (9.8, server-side template injection), a Cloud SDK OpenAPI Generator flaw (9.6), a HANA network protocol handler flaw (CVE-2026-120172, 9.1), Commerce Cloud improper certificate validation (CVE-2026-91403, 9.1) and Web Dispatcher CVE-2026-120161 (9.0). No note is stated exploited; SAP's own scores apply. The store covers a related SAP GitHub incident and an earlier SAP Portal flaw separately.
+      Constituency angle: SAP BTP/Kyma and Commerce Cloud are cloud components, so SAP-managed tenants may need no action while customer-run Kyma, GTS/SEEBURGER and on-premises components do; the S4CRM note requires manual steps, so verify the note version applied. Reopen on a public technical write-up (Onapsis or a watchTowr-style analysis) or exploitation.
+    claims:
+      - { text: "SAP note 3847861: CVE-2026-120171 missing authorization check in SAP Commerce Cloud (yForms), Critical 10.0", kind: fact, owner: "SAP", source_url: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html", passage: "Missing authorization check in SAP Commerce Cloud (yForms)" }
+      - { text: "SAP note: Kyma Runtime API Gateway authorization bypass, versions <= 3.12.1", kind: fact, owner: "SAP", source_url: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html", passage: "Authorization Bypass vulnerability in SAP BTP, Kyma Runtime (API Gateway)" }
+      - { text: "SecurityWeek: eight of the notes address critical-severity vulnerabilities, two with CVSS 10", kind: claim, owner: "SecurityWeek", source_url: "https://www.securityweek.com/sap-patches-critical-flaws-on-december-2026-patch-day/", passage: "address critical-severity vulnerabilities, including two that have a CVSS score of 10." }
+      - { text: "SecurityWeek: CVE-2026-120171 can be exploited without authentication if specific modules are enabled and the component is externally accessible", kind: claim, owner: "SecurityWeek", source_url: "https://www.securityweek.com/sap-patches-critical-flaws-on-december-2026-patch-day/", passage: "If specific modules are enabled and the component is externally accessible, the bug can be exploited without authentication." }
+    evidence: []
+    region_nexus: "global; SAP is widely deployed in Swiss federal and cantonal administrations"
+    primary_sector_nexus: "direct, ERP and portal estates"
+    sector: "public-sector"
+    cves: [CVE-2026-120171, CVE-2026-120164, CVE-2026-109795, CVE-2026-40477, CVE-2026-120166, CVE-2026-120172, CVE-2026-91403, CVE-2026-120161]
+    techniques: [T1190]
+    affected_products: ["SAP Commerce Cloud (yForms)", "SAP BTP Kyma Runtime API Gateway <= 3.12.1", "SAP S4CRM", "SEEBURGER BIS bundled with SAP GTS", "SAP HANA", "SAP Web Dispatcher"]
+    entity_keys: ["product:sap-commerce-cloud"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "vendor monthly patch day, criticals conditional on module or exposure, none stated exploited. Reopen on a technical write-up or exploitation report"
+    cve_table:
+      - { cve: CVE-2026-120171, product: "SAP Commerce Cloud (yForms)", cvss: "10.0 (SAP, CVSS 3.0)", epss: "", kev: "not in KEV", exploited: "no report", affected: "COM_CLOUD 2211-JDK21", fixed: "SAP note 3847861", type: "missing authorization", vector: "AV:N/AC:L/PR:N", auth: "none if modules enabled and externally accessible", source: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html" }
+      - { cve: CVE-2026-120164, product: "SAP BTP Kyma Runtime API Gateway", cvss: "10.0 (SAP)", epss: "", kev: "not in KEV", exploited: "no report", affected: "<= 3.12.1", fixed: "3.12.2 (SAP note 3850693)", type: "authorization bypass", vector: "network", auth: none, source: "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html" }
+  - title: "VirtueMart 4.0.0 to 4.8.7 unauthenticated LFI to RCE (CVE-2026-133335, CVSS 4.0 9.2): a single aggregator reports exploitation and a Nuclei template, fixed in 4.8.10"
+    sources:
+      - { url: "https://securityonline.info/cve-2026-133335-virtuemart-rce-vulnerability/", publisher: "securityonline.info", date: "2026-11-26", role: "primary" }
+    discovery_trace: "first seen at: audit brief duty 2 (VirtueMart drop; about five calls did not reach a VirtueMart or mySites.guru primary naming the version) → aggregator: https://securityonline.info/cve-2026-133335-virtuemart-rce-vulnerability/"
+    summary: |
+      securityonline.info (2026-11-26) reports hackers actively exploiting a CVSS 9.2 VirtueMart remote code execution flaw, CVE-2026-133335 (unauthenticated local file inclusion leading to RCE via controller fallback in VirtueMart 4.0.0 to 4.8.7), disclosed on 2026-11-25, listed as Exploited with a Nuclei template available, together with five further Joomla extension flaws; fix is VirtueMart 4.8.10. This is aggregator-only reporting (no vendor, CVE record owner or telemetry source read), pre-window, and VirtueMart is a Joomla e-commerce extension with little public-sector footprint; included with reduced confidence, only the aggregator source was available. Reopen on a primary from the VirtueMart project, a Joomla security notice or a telemetry vendor.
+    claims:
+      - { text: "securityonline.info reports active exploitation of the CVSS 9.2 VirtueMart RCE CVE-2026-133335", kind: claim, owner: "securityonline.info", source_url: "https://securityonline.info/cve-2026-133335-virtuemart-rce-vulnerability/", passage: "Hackers are actively hitting a CVSS 9.2 VirtueMart RCE vulnerability" }
+      - { text: "Aggregator table: unauthenticated LFI leading to RCE in VirtueMart 4.0.0-4.8.7, Exploited, Nuclei template available", kind: claim, owner: "securityonline.info", source_url: "https://securityonline.info/cve-2026-133335-virtuemart-rce-vulnerability/", passage: "Unauthenticated local file inclusion leading to remote code execution via controller fallback in VirtueMart extension 4.0.0-4.8.7" }
+    evidence: []
+    region_nexus: "global; Joomla shop extension, public-sector footprint not shown"
+    primary_sector_nexus: "none shown"
+    sector: "public-sector"
+    cves: [CVE-2026-133335]
+    techniques: [T1190]
+    affected_products: ["VirtueMart 4.0.0 to 4.8.7"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: LOW
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "aggregator-only exploitation claim, pre-window (2026-11-26), niche Joomla extension with no stated public-sector footprint. Reopen on a project or telemetry primary"
+    cve_table:
+      - { cve: CVE-2026-133335, product: "VirtueMart (Joomla extension)", cvss: "9.2 (CVSS 4.0, per aggregator)", epss: "", kev: "not in KEV", exploited: "yes, per securityonline.info only", affected: "4.0.0 to 4.8.7", fixed: "4.8.10", type: "unauthenticated LFI to RCE", vector: "network", auth: none, source: "https://securityonline.info/cve-2026-133335-virtuemart-rce-vulnerability/" }
+  - title: "ZITADEL Login V1 and V2 pre-authentication authenticator enrollment (CVE-2026-110796, CVSS 4.0 9.3): knowing a login name is enough to take over an account; fixed 4.16.2 and 3.4.14"
+    sources:
+      - { url: "https://github.com/zitadel/zitadel/security/advisories/GHSA-45f2-5q3r-xgg6", publisher: "ZITADEL (GitHub security advisory)", date: "2026-12-08", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-149884", publisher: "ENISA EUVD", date: "2026-12-08", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd slice window (9.0+ listing) → primary: https://github.com/zitadel/zitadel/security/advisories/GHSA-45f2-5q3r-xgg6 → corroboration: EUVD-2026-149884"
+    summary: |
+      ZITADEL's hosted login UIs (Login V1 and V2, OIDC and SAML front ends) accepted authenticator enrollment on an identify-only session after a login name is submitted but before a password or other primary factor is verified, so an unauthenticated attacker who knows only a victim's login name can attach their own passkey or other authenticator and complete login as that user. There is no configuration workaround. Affected 4.0.0 to 4.16.1 and 3.0.0 to 3.4.13, fixed in 4.16.2 and 3.4.14; the EUVD record (CVSS 4.0 9.3, published 2026-12-08) also names the legacy passwordless setup path. ZITADEL is a Swiss-founded open source identity provider used for citizen and workforce sign-in; the single anonymous flow to takeover of any account makes the mechanics strong, but no exploitation or PoC is reported. Hunt after patching: audit logs of authenticator or passkey registrations on accounts without a preceding primary-factor success.
+    claims:
+      - { text: "An unauthenticated attacker who knows only a login name can register an attacker-controlled passkey on the victim account and complete login", kind: fact, owner: "ZITADEL", source_url: "https://github.com/zitadel/zitadel/security/advisories/GHSA-45f2-5q3r-xgg6", passage: "allowed an unauthenticated attacker who knows only a victim’s login name to register an attacker-controlled passkey (or other authenticator) on the victim’s account, then complete login as that user" }
+      - { text: "No configuration fully closes the gap on unpatched versions", kind: fact, owner: "ZITADEL", source_url: "https://github.com/zitadel/zitadel/security/advisories/GHSA-45f2-5q3r-xgg6", passage: "There is no configuration that fully closes this gap on unpatched versions." }
+      - { text: "Affected 4.0.0 through 4.16.1 and 3.0.0 through 3.4.13", kind: fact, owner: "ZITADEL", source_url: "https://github.com/zitadel/zitadel/security/advisories/GHSA-45f2-5q3r-xgg6", passage: "4.x:** `4.0.0` through `4.16.1` (including RC versions)" }
+      - { text: "EUVD: CVSS 4.0 base score 9.3, published 2026-12-08, affected 4.0.0 below 4.16.2 and 3.0.0 below 3.4.14", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-149884", passage: "CVSS 4.0 base score 9.3" }
+    evidence: []
+    region_nexus: "global; ZITADEL was founded in Switzerland, no stated deployment in the constituency"
+    primary_sector_nexus: "indirect, identity provider"
+    sector: "public-sector"
+    cves: [CVE-2026-110796]
+    techniques: [T1078, T1556]
+    affected_products: ["ZITADEL 4.0.0-4.16.1", "ZITADEL 3.0.0-3.4.13"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:zitadel", type: product, name: "ZITADEL", aliases: [], summary: "Open source identity management platform (hosted Login V1/V2, OIDC/SAML); CVE-2026-110796 pre-authentication authenticator enrollment fixed in 4.16.2 and 3.4.14 (ZITADEL advisory, EUVD 2026-12-08)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "strong mechanics (anonymous account takeover) but no exploitation or PoC and no stated constituency deployment. Reopen on a PoC, exploitation, or a Swiss public-sector deployment"
+    cve_table:
+      - { cve: CVE-2026-110796, product: "ZITADEL", cvss: "9.3 (CVSS 4.0, GitHub CNA)", epss: "1.21", kev: "not in KEV", exploited: "no report", affected: "4.0.0-4.16.1; 3.0.0-3.4.13", fixed: "4.16.2; 3.4.14", type: "authentication bypass via pre-auth authenticator enrollment", vector: "AV:N/AC:L/AT:N/PR:N", auth: none, source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-149884" }
+  - title: "FortiAuthenticator CVE-2026-149138 (FG-IR-26-296, CVSS 3.1 9.1, temporal E:F): weak password recovery gives unauthenticated account access; fixed 8.0.5 and 6.6.12"
+    sources:
+      - { url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-296", publisher: "Fortinet PSIRT", date: "2026-12-09", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152102", publisher: "ENISA EUVD (Fortinet CNA)", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: fortinet-psirt slice record (FG-IR-26-296, 2026-12-09) → primary: https://fortiguard.fortinet.com/psirt/FG-IR-26-296 → corroboration (CVE id, score, vector): EUVD record EUVD-2026-152102"
+    summary: |
+      Fortinet's CNA record (via EUVD, 2026-12-09, CVSS 3.1 9.1, AV:N/AC:L/PR:N, temporal E:F meaning functional exploit code maturity) describes a weak password recovery mechanism for forgotten passwords in FortiAuthenticator 8.0.0 to 8.0.4 and 6.6.0 to 6.6.11 that may allow an unauthenticated attacker to gain unauthorized access to user accounts. Fixed in 8.0.5 and 6.6.12 (Fortinet PSIRT). No exploitation is stated; the E:F flag is a maturity rating, not an exploitation report. FortiAuthenticator is a RADIUS/MFA and identity server, so a bypass there matters beyond the product. Reopen on exploitation or a public PoC.
+    claims:
+      - { text: "Weak password recovery in FortiAuthenticator 8.0.0 through 8.0.4 and 6.6.0 through 6.6.11 may allow an unauthenticated attacker to gain unauthorized access to user accounts", kind: fact, owner: "Fortinet (CNA, via EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152102", passage: "Affected products: Fortinet FortiAuthenticator 8.0.0 ≤8.0.4; Fortinet FortiAuthenticator 6.6.0 ≤6.6.11." }
+      - { text: "Fortinet PSIRT: FortiAuthenticator 8.0.0 through 8.0.4 upgrade to 8.0.5; 6.6.0 through 6.6.11 upgrade to 6.6.12", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-296", passage: "FortiAuthenticator 6.6 | 6.6.0 through 6.6.11 | Upgrade to 6.6.12 or above" }
+      - { text: "EUVD CVSS 3.1 base score 9.1 with temporal E:F", kind: fact, owner: "Fortinet (CNA, via EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152102", passage: "CVSS 3.1 base score 9.1, vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N/E:F/RL:O/RC:C." }
+    evidence: []
+    region_nexus: "global; FortiAuthenticator is common in Swiss public-sector Fortinet estates"
+    primary_sector_nexus: "direct, RADIUS and MFA identity server"
+    sector: "public-sector"
+    cves: [CVE-2026-149138]
+    techniques: [T1078, T1110]
+    affected_products: ["Fortinet FortiAuthenticator 8.0.0-8.0.4, 6.6.0-6.6.11"]
+    entity_keys: ["product:fortinet-fortiauthenticator"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "unauthenticated account access on an MFA server but exploitation not stated, no PoC. Reopen on exploitation or a PoC"
+    cve_table:
+      - { cve: CVE-2026-149138, product: "Fortinet FortiAuthenticator", cvss: "9.1 (CVSS 3.1, Fortinet)", epss: "0.9", kev: "not in KEV", exploited: "not stated", affected: "8.0.0-8.0.4; 6.6.0-6.6.11", fixed: "8.0.5; 6.6.12", type: "weak password recovery", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-152102" }
+  - title: "FortiOS web-mode SSL VPN session hijack via Global Scope Override (FG-IR-26-287): virtual patch FG-VD-10009644 exists, workaround is to disable web mode"
+    sources:
+      - { url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-287", publisher: "Fortinet PSIRT", date: "2026-12-09", role: "primary" }
+    discovery_trace: "first seen at: fortinet-psirt slice record, 4 unseen in-window items (FG-IR-26-287, -285, -282, -296) → primary: https://fortiguard.fortinet.com/psirt/FG-IR-26-287"
+    summary: |
+      Fortinet's advisory (2026-12-09) describes an improperly implemented security check [CWE-358] in FortiOS Web-Mode SSLVPN that may allow a remote unauthenticated attacker to hijack a user session through a Global Scope Override in the SSL VPN portal JavaScript, requiring the victim to visit an attacker-owned malicious server. Affected: FortiOS 8.0.0 (fixed 8.0.1), 7.6.0 through 7.6.7 (fixed 7.6.8), and all of 7.4 and 7.2 (migrate to a fixed release). Fortinet ships a virtual patch named FG-VD-10009644.0day in FMWP db update 26.082 (the "0day" label is Fortinet's, with no exploitation statement) and advises disabling SSL VPN web mode if unused. Credit: OPSWAT Unit 515. The other three Fortinet advisories of 2026-12-09 on the slice (stored XSS in the admin interface FG-IR-26-285, unauthenticated GUI resource exhaustion FG-IR-26-282) are regular-cycle. Reopen on exploitation or a PoC.
+    claims:
+      - { text: "Fortinet: web-mode SSLVPN session hijack requires the victim to visit an attacker-owned malicious server", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-287", passage: "This requires the victim to visit an attacker owned malicious server." }
+      - { text: "Affected FortiOS 7.6.0 through 7.6.7 (fixed 7.6.8), 7.4 and 7.2 all versions", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-287", passage: "FortiOS 7.6 | 7.6.0 through 7.6.7 | Upgrade to 7.6.8 or above" }
+      - { text: "Virtual patch FG-VD-10009644.0day in FMWP db update 26.082; alternatively disable SSL VPN web mode", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-287", passage: "Disable SSL VPN web mode (agentless VPN from 7.6.3 onwards) if it is not actively used." }
+    evidence: []
+    region_nexus: "global; FortiGate SSL VPN is a common remote-access edge in Swiss public administrations"
+    primary_sector_nexus: "direct, remote-access edge"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1550.004, T1133]
+    affected_products: ["Fortinet FortiOS 8.0.0, 7.6.0-7.6.7, 7.4, 7.2 (web-mode SSL VPN)"]
+    entity_keys: ["product:fortinet-fortios"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "requires victim interaction, no exploitation stated, no CVE id on the page as read. Reopen on exploitation or a PoC"
+    cve_table: []
+  - title: "WhatsUp Gold CVE-2026-124048 (CVSS 9.8): unauthenticated insecure deserialization in a network service, fixed 26.1.0"
+    sources:
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146859", publisher: "ENISA EUVD (Progress CNA)", date: "2026-12-07", role: "primary" }
+    discovery_trace: "first seen at: enisa-euvd slice window → primary: EUVD-2026-146859 (Progress's bulletin on community.progress.com is a client-rendered shell that no rung read)"
+    summary: |
+      Progress WhatsUp Gold versions prior to 26.1.0 contain an insecure deserialization flaw in a network service that lets an unauthenticated remote attacker execute arbitrary code (CVSS 3.1 9.8, EUVD published 2026-12-07). Progress's bulletin could not be read here. No exploitation or PoC is reported by the sources read, and the product's earlier exploited flaws mean it is a target class. Reopen on exploitation, a PoC or a KEV listing.
+    claims:
+      - { text: "Versions prior to 26.1.0 have an insecure deserialization in a network service exploitable by an unauthenticated remote attacker", kind: fact, owner: "Progress Software (CNA, via EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146859", passage: "In Progress WhatsUp Gold versions prior to 26.1.0, an insecure deserialization vulnerability exists in a network service. An unauthenticated remote attacker can execute arbitrary code." }
+    evidence: []
+    region_nexus: "global; network monitoring server in public IT estates"
+    primary_sector_nexus: "indirect, monitoring infrastructure"
+    sector: "public-sector"
+    cves: [CVE-2026-124048]
+    techniques: [T1190]
+    affected_products: ["Progress WhatsUp Gold before 26.1.0"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-auth deserialization RCE on a monitoring server but no exploitation or PoC reported. Reopen on exploitation or a PoC"
+    cve_table:
+      - { cve: CVE-2026-124048, product: "Progress WhatsUp Gold", cvss: "9.8 (CVSS 3.1, Progress CNA)", epss: "1.64", kev: "not in KEV", exploited: "no report", affected: "before 26.1.0", fixed: "26.1.0", type: "insecure deserialization", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146859" }
+  - title: "ONLYOFFICE Workspace CVE-2026-142118 (CVSS 9.8): versions up to 12.8.0 sign authentication tokens with a shared default key; fixed in 12.9.0 with a per-installation key"
+    sources:
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146608", publisher: "ENISA EUVD (Airbus CNA)", date: "2026-12-07", role: "primary" }
+      - { url: "https://www.onlyoffice.com/blog/2026/11/onlyoffice-workspace-12-9", publisher: "ONLYOFFICE", date: "2026-11-18", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd slice window → primary: EUVD-2026-146608 → vendor release post https://www.onlyoffice.com/blog/2026/11/onlyoffice-workspace-12-9"
+    summary: |
+      The EUVD record (Airbus CNA, published 2026-12-07, CVSS 3.1 9.8) states ONLYOFFICE Workspace 12.8.0 and earlier use a shared default key to sign authentication tokens, so an unauthenticated remote attacker who knows this key can forge tokens and obtain administrator access to the portal. ONLYOFFICE's 12.9.0 release post describes "a unique security key for every installation" and says all users must sign in again after the update. Because the key is shared across installations, any exposed unpatched portal is a candidate; no PoC or exploitation is reported. Post-patch check: the update does not evict anyone who already forged a token, so review admin account sessions and portal audit logs.
+    claims:
+      - { text: "ONLYOFFICE Workspace 12.8.0 and earlier use a shared default key to sign authentication tokens", kind: fact, owner: "Airbus (CNA, via EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146608", passage: "ONLYOFFICE Workspace versions 12.8.0 and earlier use a shared default key to sign authentication tokens." }
+      - { text: "An unauthenticated attacker who knows the key can forge tokens and obtain administrator-level access", kind: fact, owner: "Airbus (CNA, via EUVD)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146608", passage: "An unauthenticated remote attacker who knows this key can forge authentication tokens and obtain administrator-level access to the Workspace portal." }
+      - { text: "Vendor: 12.9.0 adds a unique security key for every installation", kind: fact, owner: "ONLYOFFICE", source_url: "https://www.onlyoffice.com/blog/2026/11/onlyoffice-workspace-12-9", passage: "Stronger sign-in protection** with a unique security key for every installation" }
+    evidence: []
+    region_nexus: "global; self-hosted collaboration portals"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-142118]
+    techniques: [T1606, T1078]
+    affected_products: ["ONLYOFFICE Workspace <= 12.8.0"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "trivial-looking token forgery on self-hosted portals but no PoC or exploitation reported and niche deployment. Reopen on a PoC or exploitation"
+    cve_table:
+      - { cve: CVE-2026-142118, product: "ONLYOFFICE Workspace", cvss: "9.8 (CVSS 3.1, Airbus CNA)", epss: "0.86", kev: "not in KEV", exploited: "no report", affected: "<= 12.8.0", fixed: "12.9.0", type: "shared default signing key", vector: "AV:N/AC:L/PR:N", auth: none, source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146608" }
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no product or supplier watchlist configured" }
+candidate_sources:
+  - { id: previdian-blog, publisher: "Previdian (honeypot telemetry and exploitation-attempt blog)", url: "https://blog.previdian.com/ivanti-itsm-exploitation-attempts/", category: research, why: "first public exploitation-attempt signal for the Ivanti ITSM flaw and the IIS2Bleed attempt counts cited by the store; per-CVE exploitation telemetry within a day of disclosure" }
+coverage_gaps:
+  - { source_id: f5-security-advisories, reason: "my.f5.com K-articles (K000163962, NGINX K-series) are client-rendered; extract, WebFetch and the reader (credit exhausted, HTTP 402) all returned a shell. Working substitute: the EUVD record for the CVE (carries F5's advisory text and the K-article link) or nginx.org/en/CHANGES for NGINX" }
+  - { source_id: unregistered, reason: "hub.ivanti.com advisories and community.progress.com bulletins (WhatsUp Gold) are client-rendered shells on every rung; Ivanti and Progress primaries could not be read, so NCSC-CH hub post 13350, CERT-FR AVI-1704 and EUVD records stand in" }
+  - { source_id: drupal-security, reason: "drupal.org sa-contrib-* and psa-* HTML pages return a Client Challenge page through extract; working recipe: feed https://www.drupal.org/security/all/rss.xml (carries each advisory's risk line, CVE ids, description and solution), cached under that URL" }
+  - { source_id: horizon3-ai, reason: "feed 403 from the container, WebFetch of https://horizon3.ai/attack-research/ works; the listing re-dated old posts to 2026-12-11 (CVE-2026-132165, -125812, -123158, -123890, -114924/-114925 are November stories, all covered), so a listing date is not a publication date" }
+  - { source_id: ccb-belgium, reason: "extract on the advisories page returns no titles, but `url https://ccb.belgium.be/advisories` (no --direct) read cleanly this run and its cached HTML carries /advisories/<slug> hrefs with 09/12/2026 to 11/12/2026 dates; each warning page then reads with extract (it worked for six warnings). The recipe note about 403 and reader fallback is out of date" }
+  - { source_id: cccs-alerts, reason: "Android December 2026 rollup AV26-1240 body is two sentences with no CVE or exploitation text, and source.android.com/docs/security/bulletin/2026-12-01 read through the reader returned 15,416 characters with no CVE-2026 or exploit lines; whether the December Android bulletin lists limited targeted exploitation is not verified" }
+  - { source_id: unregistered, reason: "VirtueMart 4.8.11 backdoor lead: mysites.guru sitemap 404 and no VirtueMart or mySites.guru primary found after about five calls; bounded (aggregator-only item returned borderline)" }
+  - { source_id: atlassian-security-advisories, reason: "unswept stretch 2026-12-13: Bitbucket Data Center node-tar dependency tickets BSERV-20786 to BSERV-20800 (read BSERV-20790: High 7.2, CVE-2026-140238, Fixed) are regular dependency fixes with no exploitation; not returned as items" }
+  - { source_id: enisa-euvd, reason: "EUVD 9.0+ window: the Chrome (98 records, stable 159.0.8154.58) and Hitachi (35 records) batches, HP, Samsung Exynos, dromara MaxKey, MISP, coolify, Froxlor, SiYuan, aerospike and Malcolm clusters were triaged on vendor and product only, no exploitation text seen, not drilled one by one" }
+  - { source_id: unregistered, reason: "revision watch: Acronis SEC-12645 unreadable and the watchtowr PHP FAQ link 404 (from the slice); not retried" }
+  - { source_id: unregistered, reason: "unswept stretch 2026-12-13T03:56Z to 14:06Z: cisa-kev still at catalogue 2026.12.11 (latest addition CVE-2026-140097, 2026-12-11), the NCSC.ch hub's newest post is 13360 (2026-12-11), CERT-FR's newest advisories are 2026-12-11, CERT-EU 2026-027 is from 2026-12-10; nothing found that clears the critical/high bar" }
+fetch_failures: []
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "bridge:ncsc-nl recent 40 + extract", horizon_hours: 170, in_horizon_items: 25, returned: 0, note: "NCSC-2026-0560 to 0565 read as a set: Windows OOB (0562: CVE-2026-145711 Admin Center, -145712 DFS, -145713 MAU, all E:U local or authenticated), GitLab EE (0565, authenticated flaws, a few unauthenticated DoS) and the covered IIS/Citrix/NetScaler items; no item cleared the bar" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "bridge:cert-fr avis-recent + extract", horizon_hours: 170, in_horizon_items: 39, returned: 3, note: "AVI-1704 (Ivanti) and AVI-1723 (Siemens Desigo CC) cited in items; AVI-1722 IIS OOB and AVI-1724 Citrix covered; AVI-1727 Samba cited in the Samba borderline; AVI-1728 PostgreSQL Anonymizer (CVE-2026-136492) and AVI-1729 Stormshield SNS XSS, AVI-1730 Traefik dropped as minor" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "bridge:bsi-rss triage of the probe + bsi-csaf", horizon_hours: 170, in_horizon_items: 157, returned: 0, note: "127 unseen WID-SEC lines triaged on title and product; WID-SEC-2026-5164 Jenkins, 5173 Devolutions Server, 5182 CyberPanel, 5130 Arista, 5183 Fortinet bundle read or checked and dropped as regular-cycle" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "probe: quiet + bridge:cert-eu recent 3", horizon_hours: 170, in_horizon_items: 5, returned: 0, note: "5 in-window items all cited or triaged by an earlier fire (2026-024, -026, -027 covered)" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 170, in_horizon_items: 4, returned: 0, note: "4 in-window items all cited or triaged by an earlier fire" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "probe + slice listing", horizon_hours: 170, in_horizon_items: 21, returned: 0, note: "the one unseen item (2026-12-10 ASP.NET and .NET Framework alert) is covered by the NemesIIS entry" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev (catalogue 2026.12.11, 1826 records) + kev-window.txt", horizon_hours: 170, in_horizon_items: 12, returned: 2, note: "12 additions in the window, 10 covered; F5 AI Guardrails CVE-2026-144435 and WhatsApp CVE-2026-23871 re-judged and returned as borderline; no addition after 2026-12-11" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "slice window + bridge:enisa-euvd advisory", horizon_hours: 170, in_horizon_items: 496, returned: 8, note: "496 records at 9.0+ with 8 exploited-listing records (all covered); drilled ZITADEL, WhatsUp Gold, ONLYOFFICE, FortiAuthenticator, FortiMail, WatchGuard, F5 AI Guardrails; OpenNMS Hawtio CVE-2026-149771, MISP CVE-2026-146996, Payara CVE-2026-144879, dnsmasq CVE-2026-149676, Erlang OTP CVE-2026-128875, Forcepoint CVE-2026-86402, WD My Cloud CVE-2026-100284 and Eclipse Hono CVE-2026-141126 dropped as niche, conditional or EOL" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "bridge:ncsc-csh recent 40 and post <id>", horizon_hours: 170, in_horizon_items: 40, returned: 3, note: "40 posts read; uncovered ones were 13350 (Ivanti, returned), 13357 (Craft), 13336 (PaperCut), 13360 (Cirrus Link MQTT modules CVE-2026-129747, -134908, dropped, vendor advisory not read) and 13346 (Apache Airflow FAB CVE-2026-120352, dropped); post 13337 says FortiWeb exploited per Fortinet, not yet in KEV (covered)" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 170, in_horizon_items: 2, returned: 0, note: "2 in-window items, all cited or triaged by an earlier fire" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "probe: quiet + extract of the intelligence listing", horizon_hours: 170, in_horizon_items: 0, returned: 0, note: "probe: newest item 2026-11-05; the intelligence listing's newest items (NemesIIS, the IIS FAQ, TeamCity, vBulletin2Shell, 4HTTP2ROOT, NFS2ROOT) are all covered" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "probe + extract of FG-IR-26-281, -287, -296", horizon_hours: 170, in_horizon_items: 17, returned: 3, note: "FG-IR-26-285 (stored XSS in the admin interface) and -282 (unauthenticated GUI resource exhaustion) dropped as regular-cycle; FortiMail, FortiOS web-mode SSL VPN and FortiAuthenticator returned as borderline" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "bridge:msrc triage 2026-Dec + msrc cve", horizon_hours: 170, in_horizon_items: 200, returned: 3, note: "1336 CVEs, 4 exploited (covered), 2 publicly disclosed (Entra Connect returned, Narrator dropped), 26 pre-auth network rows at 9.0+ summarised in one borderline item" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 170, in_horizon_items: 13, returned: 0, note: "unseen CVE-2026-0338 Idira PAM Self-Hosted deployment-log information disclosure (medium) dropped on title; PAN-OS CVE-2026-0342 covered" }
+  - { id: aikido-security, tier: standard, attempted: true, transport: "probe", horizon_hours: 170, in_horizon_items: 12, returned: 0, note: "2 unseen posts are general guidance (PR checks for AI-written code, supply-chain triage), dropped on title" }
+  - { id: esentire, tier: standard, attempted: true, transport: "probe", horizon_hours: 170, in_horizon_items: 4, returned: 0, note: "4 unseen advisories all name CVEs covered by entries (CVE-2026-105519, -142748, -145693)" }
+  - { id: github-advisory, tier: standard, attempted: true, transport: "probe + extract", horizon_hours: 170, in_horizon_items: 21, returned: 0, note: "unseen OpenBao GHSA-rh46-vc3j-w2w3 (CVE-2026-104088, CVSS 4.0 9.2, published 2026-08-18 and updated 2026-12-07, fixed 2.6.2) dropped as niche secrets-manager token flaw predating the window" }
+  - { id: siemens-productcert, tier: standard, attempted: true, transport: "probe + extract", horizon_hours: 170, in_horizon_items: 33, returned: 1, note: "SSA-774070 (Desigo CC, returned); SSA-489635 Mendix Java4Shell read (CVSS 8.1, AC:H, no exploitation) and the other 2026-12-08 SSAs dropped on title as regular-cycle; SSA-166980 PHP2Shell covered" }
+  - { id: atlassian-security-advisories, tier: standard, attempted: true, transport: "probe + extract", horizon_hours: 170, in_horizon_items: 50, returned: 0, note: "37 unseen tickets, mostly Bitbucket Data Center node-tar dependency items dated 2026-12-13 (BSERV-20790 read, High 7.2, fixed); see coverage_gaps" }
+  - { id: cccs-alerts, tier: standard, attempted: true, transport: "probe + extract", horizon_hours: 170, in_horizon_items: 34, returned: 1, note: "9 unseen: SAP rollup AV26-1239 drilled to the SAP page (item returned), Android rollup AV26-1240 checked (no exploitation text, see coverage_gaps), Hitachi, Qualcomm, Dell, Apache, Red Hat and Microsoft rollups dropped on title" }
+  - { id: drupal-security, tier: standard, attempted: true, transport: "feed https://www.drupal.org/security/all/rss.xml", horizon_hours: 170, in_horizon_items: 50, returned: 1, note: "Webform 27 advisories returned as one item; PSA-2026-12-11 Drupal 10 end of life noted in it (dropped earlier as policy); Skribble SA of 2026-12-02 moderately critical" }
+  - { id: php-net-news, tier: standard, attempted: true, transport: "probe", horizon_hours: 170, in_horizon_items: 1, returned: 0, note: "the one unseen item is a conference announcement (Balcan PHP 2027)" }
+  - { id: oss-security, tier: standard, attempted: true, transport: "extract of the month and day indexes 2026-12-08 to 12-12 + message reads", horizon_hours: 170, in_horizon_items: 140, returned: 1, note: "Use-After-Rebirth returned; Apache httpd 2.4.72, Airflow FAB, Samba, Unbound, Exim covered or borderline; dbus 1.16.6 CVE-2026-143951 (local privilege escalation via forged replies) and Node.js, Go 1.27.5, curl 8.24.0, cups, rsyslog, Xen XSA-544 to 551, Apache CXF and StreamPipes batches dropped as local or regular-cycle" }
+  - { id: redhat-product-security-cve, tier: standard, attempted: true, transport: "probe", horizon_hours: 170, in_horizon_items: 6, returned: 1, note: "Unbound CVE-2026-133569 and -133557 returned as borderline; noobaa-core CVE-2026-86329 (Red Hat critical 9.8, ODF component) dropped as niche" }
+  - { id: nginx-security-advisories, tier: standard, attempted: true, transport: "probe + extract of nginx.org/en/CHANGES", horizon_hours: 170, in_horizon_items: 2, returned: 1, note: "1.31.11 / 1.30.9 returned as update-of; njs 1.0.3 hardening release dropped" }
+  - { id: ubuntu-usn, tier: standard, attempted: true, transport: "probe: partial", horizon_hours: 170, in_horizon_items: 10, returned: 0, note: "every item the feed holds is cited or triaged; the feed reaches back only to 2026-12-10T14:43Z" }
+  - { id: debian-security-tracker, tier: standard, attempted: true, transport: "probe", horizon_hours: 170, in_horizon_items: 24, returned: 0, note: "the one unseen item DSA-6705-1 chromium dropped (Chrome 159.0.8154.58 stable post carries no in-the-wild text)" }
+  - { id: euvd-exploited-vendor-watch, tier: standard, attempted: true, transport: "probe + extract", horizon_hours: 170, in_horizon_items: 59, returned: 2, note: "29 unseen: LiteLLM batch read (GHSA-m8fp-3f3g-j5p7 High, no CVE id, authenticated), Fortra DCS for Windows (7.8 and below) dropped; the PaperCut and SolarWinds rows returned as borderline" }
+  - { id: f5-security-advisories, tier: standard, attempted: true, transport: "probe + EUVD", horizon_hours: 170, in_horizon_items: 13, returned: 1, note: "unseen NGINX Gateway Fabric CVE-2026-144316 (8.7) dropped, K-article walled; F5 AI Guardrails returned as borderline via the EUVD record" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "url (reader fallback not needed) + extract", horizon_hours: 170, in_horizon_items: 10, returned: 1, note: "listing read from cached HTML; WatchGuard, WHD, FortiManager, PAN-OS and Cloudflare 1.1.1.1 warnings read; FortiManager CVE-2026-147577 and PAN-OS CVE-2026-0342 covered, Cloudflare 1.1.1.1 Belgian court-order withdrawal dropped as off-nexus" }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: "WebFetch of https://horizon3.ai/attack-research/", horizon_hours: 170, in_horizon_items: 12, returned: 0, note: "probe failed (403); the WebFetch listing shows 12 items dated 2026-12-09 to 2026-12-11, NemesIIS and 4HTTP2SHELL covered, the rest re-dated November stories all covered" }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: "bridge:msft-secblog recent 8", horizon_hours: 170, in_horizon_items: 8, returned: 0, note: "newest posts: ARTEX AI-enabled attacks (2026-12-11) and the critical ASP.NET and IIS exploitation guidance (2026-12-11), both off the CVE-delta bar or covered by the NemesIIS entry" }
+retro:
+  friction: "The three client-rendered vendor consoles (my.f5.com, hub.ivanti.com, community.progress.com) cannot be read on any rung with the reader credit exhausted, so every fix-version line for F5, Ivanti and Progress came from a CERT or EUVD record. The Drupal HTML pages sit behind a client challenge but the RSS carries the advisory text; its raw escaped markup means only single-element sentences pass the quote check. The ccb-belgium recipe note is stale (url without --direct works and extract reads the warnings)."
+  cost: "About 130 calls. The unprompted EUVD-window sweep paid off: the WatchGuard release had nine advisories (max CVSS 9.9) behind two drop lines, and the oss-security day indexes surfaced Use-After-Rebirth, a public local-root PoC no fire had seen. The per-vendor re-judge reads were cheap (one PSIRT page each)."
+  suggestion: "Put the EUVD window's vendor clusters with more than three records (WatchGuard 9, SAP 5, MISP 4, MaxKey 4) into the slice as drill prompts, since the earlier fires dropped single CVEs from a cluster and never read its siblings; and add oss-security day indexes (not only the feed) to the S1 sweep, because the feed reached back only 18 hours."

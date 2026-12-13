@@ -1,0 +1,1 @@
+The researcher report Proven Data relays describes fileless execution through an interactive PowerShell session on a host with no EDR agent in at least one case, not in exactly one ([Proven Data, 2026-10-16](https://www.provendata.com/blog/booba-project-ransomware)).

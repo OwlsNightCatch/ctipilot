@@ -40,7 +40,7 @@ cves:
     type: auth-bypass
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "<= 1.0.0"
     fixed: "1.0.1"
   - id: CVE-2026-49869
@@ -49,7 +49,7 @@ cves:
     type: auth-bypass
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "prior to 1.0.45 and 1.3.21"
     fixed: "1.0.45 / 1.3.21"
 sources:
@@ -59,7 +59,7 @@ sources:
     role: primary
   - url: "https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g"
     publisher: "BerriAI (GitHub Security Advisory)"
-    date: "2026-06-09"
+    date: "2026-04-21"
     role: corroborating
   - url: "https://github.com/Kludex/starlette/security/advisories/GHSA-86qp-5c8j-p5mr"
     publisher: "Starlette / Kludex (GitHub Security Advisory)"
@@ -68,6 +68,10 @@ sources:
   - url: "https://vulnerability.circl.lu/vuln/CVE-2026-49869"
     publisher: "CVE Program (via CIRCL Vulnerability-Lookup, sourcing Kestra's GHSA-5vc5-wxxq-3fjx)"
     date: "2026-06-26"
+    role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2026-09-02"
     role: corroborating
 closed_sources: []
 evidence:
@@ -80,6 +84,12 @@ evidence:
   - quote: "Microsoft assesses with high confidence that initial access likely occurred through exploitation of CVE-2026-49869, a critical authentication-bypass vulnerability in Kestra. Exploitation could allow an unauthenticated remote attacker with network access to bypass the login mechanism, define a malicious workflow using the Process runner, and trigger worker-side shell-script execution."
     publisher: "Microsoft Threat Intelligence"
     source_url: "https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/"
+  - quote: "Kludex Starlette HTTP Request/Response Smuggling Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  - quote: "Kestra OSS OS Command Injection Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: single-source
 sourcing_note: "First-party Microsoft telemetry from its own detection surface. Microsoft states high confidence in the LiteLLM and Kestra initial-access assessments, and explicitly low confidence in which vulnerability, if any, enabled the RAGFlow intrusion — that uncertainty is preserved in the body rather than resolved."
 confidence: high
@@ -93,11 +103,20 @@ classification:
 watchlist_hit: false
 actions:
   - "Audit every internet-reachable LiteLLM, RAGFlow or Kestra deployment for direct exposure of admin/management interfaces; patch LiteLLM against CVE-2026-42271/CVE-2026-48710 and Kestra against CVE-2026-49869 immediately, and rotate every credential (model-provider keys, LiteLLM master key, database connection strings) that gateway process could have held, since a patch alone does not invalidate an already-exposed secret."
-updates: []
+updates:
+  - at: "2026-12-13T14:33:23Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2026-48710 and CVE-2026-49869 in its Known Exploited Vulnerabilities catalog, which
+      the CVE statuses now record. A clause pointing at the store's earlier coverage was reworded to the
+      disclosure date.
+    fields: [body, cves, sources, evidence]
 migrated_from: null
 ---
 
-AI gateways, retrieval platforms and workflow orchestrators have become a new layer of enterprise infrastructure sitting between users, applications, data and models — and that position concentrates credentials, data access and execution privilege in one runtime. Microsoft Threat Intelligence confirms three separate real-world intrusions exploiting exactly that concentration: a LiteLLM gateway, a RAGFlow retrieval-augmented-generation deployment, and a Kestra workflow orchestration environment. The initial-access paths differed by product, and credential theft and durable persistence recur across all three, but resource monetisation was specific to two of them: Microsoft states the LiteLLM and Kestra objectives each included compute monetisation, while the RAGFlow intrusion's objective was narrower — intercepting newly configured LLM provider credentials and model metadata, with no miner deployment observed ([Microsoft Threat Intelligence, 2026-08-26](https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/)). The June 2026 disclosure of the LiteLLM chain itself is already tracked in this store; what is new here is confirmation that the chain reached real production environments, alongside two further distinct AI-workload intrusions with no vulnerability overlap.
+AI gateways, retrieval platforms and workflow orchestrators have become a new layer of enterprise infrastructure sitting between users, applications, data and models — and that position concentrates credentials, data access and execution privilege in one runtime. Microsoft Threat Intelligence confirms three separate real-world intrusions exploiting exactly that concentration: a LiteLLM gateway, a RAGFlow retrieval-augmented-generation deployment, and a Kestra workflow orchestration environment. The initial-access paths differed by product, and credential theft and durable persistence recur across all three, but resource monetisation was specific to two of them: Microsoft states the LiteLLM and Kestra objectives each included compute monetisation, while the RAGFlow intrusion's objective was narrower — intercepting newly configured LLM provider credentials and model metadata, with no miner deployment observed ([Microsoft Threat Intelligence, 2026-08-26](https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/)). LiteLLM's half of the chain was disclosed in April 2026 ([BerriAI (GitHub Security Advisory), 2026-04-21](https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g)); what is new here is confirmation that the chain reached real production environments, alongside two further distinct AI-workload intrusions with no vulnerability overlap.
 
 ## Case 1: LiteLLM gateway — credential harvesting to database exfiltration to cryptomining
 

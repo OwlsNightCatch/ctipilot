@@ -29,7 +29,7 @@ cves:
     type: rce
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "React Server Components 19.0, 19.1.0, 19.1.1 and 19.2.0, and the frameworks that include them (Next.js, React Router, Waku, @parcel/rsc, @vitejs/plugin-rsc, rwsdk)"
     fixed: "React 19.0.1, 19.1.2 and 19.2.1; Next.js and the other frameworks per their own advisories"
 sources:
@@ -40,6 +40,10 @@ sources:
   - url: "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components"
     publisher: "React Team"
     date: "2025-12-03"
+    role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2025-12-05"
     role: corroborating
 closed_sources: []
 evidence:
@@ -55,6 +59,9 @@ evidence:
   - quote: "There is an unauthenticated remote code execution vulnerability in React Server Components."
     publisher: "React Team"
     source_url: "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components"
+  - quote: "Meta React Server Components Remote Code Execution Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: single-source
 sourcing_note: "The campaign, its counts and its behaviour rest on CloudSEK's analysis of the operator's recovered server and are not corroborated by a second analyst; the flaw, its CVSS 10.0 score and the fixed React releases come from the React team's advisory."
 confidence: medium
@@ -68,7 +75,15 @@ classification:
 watchlist_hit: false
 actions:
   - "Upgrade every internet-facing app that supports React Server Components to React 19.0.1, 19.1.2 or 19.2.1 or later (Next.js to the release patched for CVE-2025-55182) and, for any that ran an older build while reachable, rotate every credential in its environment variables and secret files (cloud, AI-provider, database, registrar, payment and secrets-manager credentials) and review its authorized_keys files and cron jobs, because CloudSEK reports the actor plants an SSH key that survives patching."
-updates: []
+updates:
+  - at: "2026-12-13T14:33:23Z"
+    run_id: 2026-12-13T1406Z-audit
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2025-55182 in its Known Exploited Vulnerabilities catalog, which the CVE status now
+      records.
+    fields: [cves, sources, evidence]
 migrated_from: null
 ---
 

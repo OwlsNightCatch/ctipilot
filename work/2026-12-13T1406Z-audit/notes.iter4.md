@@ -1,0 +1,5 @@
+- The NCSC-CH security-hub post https://security-hub.ncsc.admin.ch/#/posts/13350 is cached as its API record (`fetch_source.py extract` now reads hub post URLs through the post API); an earlier cache of the SPA dashboard under that URL was the wrong page and is replaced.
+- Synology SA-26:20 was re-read fresh this iteration: revision 6 of 2026-12-09 "Update fix status for DSM 6.2", row "DSM 6.2 | Critical | Upgrade to 6.2.4-25556-9 or above", DSM Enterprise 1.0 "OnGoing". The page prints no date in its metadata; the revision table carries it.
+- nginx CHANGES and CHANGES-1.30 print "Changes with nginx 1.31.11 09 Dec 2026" and "Changes with nginx 1.30.9 09 Dec 2026"; the 2026-12-09 sources[] records stand for that version of the living changelogs.
+- Every entry where this fire added cisa-kev now cites the CISA KEV JSON feed (cached), with the catalogue's vulnerabilityName as the evidence quote and the CVE's dateAdded as the source date.
+- verify_in_this_iteration: deltas 1-5 (Lazarus, Gunra KEV feed; Adobe Commerce cut), 16 (ExtendThemes event_date), 17 (Bedag summary), 20-22 (nginx labels and Synology DSM 6.2).

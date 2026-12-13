@@ -1,0 +1,125 @@
+batch: TD
+model: Sonnet 5.5 (claude-sonnet-5-5)
+timestamps: {started: 2026-12-13T14:20:16Z, ended: 2026-12-13T14:39:57Z}
+entries:
+  - entry: 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+    verdict: imprecision
+    findings:
+      - code: F3
+        claim_id: 942fd09941
+        where: "section 2026-12-01T04:40:56Z, Rapid7 clauses (claims 4d14fe2d55 and 942fd09941) and the closing 'so whether builds after 2026.3 Hotfix 3 are affected is unconfirmed'; frontmatter cves[CVE-2026-125958].affected (6d14d7c3ce)"
+        defect: "The entry says Rapid7 'says N-able has published an advisory but has not confirmed whether remediation is available' and 'tells customers to contact N-able about their exposure ... so whether builds after 2026.3 Hotfix 3 are affected is unconfirmed'; cves[].affected keeps the CNA 'through 24.6.1' versus '2026.3.1.10' split with no Rapid7 range."
+        ground_truth: "Rapid7's post (published 2026-11-30, revised after 2026-12-07: 'This blog has been updated to reflect this new remediation information') now reads: 'On December 7, 2026, the vendor released N-central 2026.4 Hotfix 5 (version 2026.4.1.57), which remediates CVE-2026-125958. All versions of N-central prior to 2026.4.1.57 are vulnerable.' The 'has not confirmed ... remediation' and 'contact N-able' wording is gone."
+        ground_truth_url: "https://www.rapid7.com/blog/post/ve-cve-2026-125958-n-able-n-central-privilege-escalation-via-unsigned-upgrade-packages/"
+        fix: "Date the clause ('in Rapid7's 2026-11-30 post, since revised') and add Rapid7's current range ('all versions prior to 2026.4.1.57'); drop the present-tense 'unconfirmed' ending; add that range to cves[CVE-2026-125958].affected."
+      - code: F3
+        claim_id: dd957d82f8
+        where: "section 2026-11-11T03:49:03Z, first sentence"
+        defect: "'hosted servers are already upgraded, on-premises customers must upgrade their own servers' (cited to the Hotfix 2 release notes)."
+        ground_truth: "HF2 release notes: 'customers running on-premises N-central deployments should upgrade their servers as soon as possible. Hosted N-central servers are upgraded by N-able.' The word 'must' is used only for Agents and Probes: 'All customers, both hosted and on-premises, must upgrade their Agents and Probes.'"
+        ground_truth_url: "https://status.n-able.com/2026/11/10/n-central-2026-4-hf2-release-notes/"
+        fix: "Write 'on-premises customers should upgrade their own servers as soon as possible' (keep 'must' for Agents and Probes); the same 'must' sits in the record summary 9fb77e498d."
+      - code: F11
+        claim_id: 3dcb0edc51
+        where: "sourcing_note, last sentence"
+        defect: "'the proof-of-concept claim for the 17 new ids on Huntress alone, and N-able's statements are as those sources relay them.' The entry now cites N-able's own HF2, HF3, remediation-update and HF5 pages directly, and Tenable's changelog also carries the researcher's per-CVE proof-of-concept code. Only the status-page statements (scanning activity, no evidence of compromise, Agent2Shell needing the Legacy API) still arrive second-hand."
+        ground_truth: "Tenable FAQ changelog (Update Nov 19): adds 'the researcher's per-CVE proof-of-concept code'; N-able's blog 'Continuing to strengthen N-central: Hotfix 5 now available' and release notes are cited first-hand in the body."
+        ground_truth_url: "https://www.tenable.com/blog/able2shell-frequently-asked-questions-for-reported-n-able-n-central-zero-day-vulnerabilities"
+        fix: "Narrow to: 'N-able's release notes and blog posts are cited directly; its status-page statements on scanning activity and the absence of compromise reach this entry only through Huntress, Tenable and BleepingComputer.' Drop 'on Huntress alone'. Advisory (the 2026-12-11 fire's stale-clause flag holds)."
+      - code: F11
+        claim_id: 9fb77e498d
+        where: "updates[] record 2026-11-11T03:49:03Z summary"
+        defect: "'which replaces the entry's statements that no fix, no CVE ids and no affected or fixed builds existed' narrates the entry's own earlier text in a reader-facing record (pre-existing, advisory)."
+        ground_truth: "Record summaries state what the section states, as neutral current fact."
+        ground_truth_url: "https://status.n-able.com/2026/11/10/n-central-2026-4-hf2-release-notes/"
+        fix: "Say 'N-able released ... with seven CVE ids' without the replacement clause."
+    length_note: "main analysis 543 words (limit 550); headline 103 characters"
+    leads_6a: []
+    decisions:
+      - "sourcing_note clause 'N-able's statements are as those sources relay them': stale in part (the entry cites N-able's own pages first-hand); finding F11 above narrows it."
+      - "actions[0] watch item: holds. actions[0] now reads 'Upgrade every on-premises N-central server to 2026.4 Hotfix 5 and every Agent and Probe to 2026.4.1.40 even if upgraded for an earlier hotfix.' It is a concrete versioned task consistent with N-able's Hotfix 5 post (no Agent or Probe upgrade needed for HF5) and no longer restates the Detection hunt."
+      - "priority high holds: Hotfix 5 CVEs disclosed in window with public PoC, on-prem management plane, decision within 7 days; exploitation of the earlier chain (4EverAble2Shell) predates the window. CVE-2026-90436 (Axis) is KEV-listed 2026-11-18, outside the window."
+  - entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    verdict: imprecision
+    findings:
+      - code: F3
+        claim_id: 310f0bf7f1
+        where: "section 2026-12-10T04:58:21Z, first sentence (and record 474e8c2bcf summary)"
+        defect: "'Broadcom's Enterprise Security Group advisory 39635, rated High and still open, lists three Broadcom products as affected by Java4Shell: Data Loss Prevention ...; LiveUpdate Administrator ...; and Symantec Endpoint Protection Manager ...'. affected_products and entities carry the same three."
+        ground_truth: "The page now shows 'Last Updated 11 December 2026' and lists four Affected Products (Data Center Security (DCS) Manager, Data Loss Prevention, LiveUpdate Administrator, Symantec Endpoint Protection Manager); revision line: '2026-12-10 17:00 PT - Data Center Security Manager moved to affected.'"
+        ground_truth_url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39635"
+        fix: "Add that Data Center Security Manager moved to affected on 2026-12-10 (the page links Broadcom advisory 39958 for it), say four products, and add Data Center Security Manager to affected_products and entities."
+      - code: F3
+        claim_id: 6aec075805
+        where: "main analysis, **Exposure:** line: 'Fortinet lists none as confirmed affected and dozens as under investigation'"
+        defect: "'dozens as under investigation' (also in section 2026-11-19, which was true when written)."
+        ground_truth: "Fortinet's page (timeline: 'Products investigation updated' 2026-11-27, 'Products under investigation list updated' 2026-12-02) now lists seven products under investigation: FortiEDR, FortiEndpoint, FortiSIEM, FortiSIEM Cloud, FortiAnalyzer-BigData, FortiCNAPP, FortiCASB, and 'Products confirmed NOT Impacted' for the rest."
+        ground_truth_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-278"
+        fix: "Write 'seven under investigation as of 2026-12-13' (name them or give the count with the date) in the Exposure line."
+      - code: F3
+        claim_id: 8a6049bff4
+        where: "frontmatter cves[CVE-2026-114938].fixed: 'Splunk lists AppDynamics On-Premises Virtual Appliance 26.7.2 and Controller, Events Service and Enterprise Console 26.7.4 as fixed' (section 2026-11-29T14:44:34Z, claim 8844438b58, carries the same list)"
+        defect: "Events Service is given the fixed version 26.7.4."
+        ground_truth: "Splunk SVD-2026-1102 (Last Updated 2026-12-10): 'AppDynamics On-Premises Events Service | Upgrade to 26.7.2 or higher'; changelog '2026-12-10: Updated Events Service fix version from 26.7.4 to 26.7.2'. Controller and Enterprise Console remain 26.7.4."
+        ground_truth_url: "https://advisory.splunk.com/advisories/SVD-2026-1102"
+        fix: "Give Events Service 26.7.2 in cves[].fixed; note the 2026-12-10 revision."
+      - code: F3
+        claim_id: a97a459942
+        where: "section 2026-11-22T04:45:27Z, Citrix clause: 'Citrix lists ... UniconOS Management (Scout) as impacted with fixed builds still to be determined'"
+        defect: "Scout is shown as impacted; the 2026-12-06 section corrected only the Linux VDA row."
+        ground_truth: "Citrix CTX697367 now reads 'UniconOS Management (Scout) | Not Impacted'; changelog '2026-12-09 | Updated status for UniconOS Management (Scout)'. Analytics, Endpoint Management (XenMobile Server) and App Layering remain 'Impacted. Fixed build: TBD'."
+        ground_truth_url: "https://support.citrix.com/external/article/CTX697367/citrix-security-advisory-for-cve20261149.html"
+        fix: "Add that Citrix changed UniconOS Management (Scout) to not impacted on 2026-12-09 (low severity: a dated clause, advisory-grade)."
+    length_note: "main analysis 545 words (limit 550); headline 113 characters"
+    leads_6a: []
+    decisions:
+      - "priority high holds: no confirmed in-the-wild exploitation (GreyNoise attempts, Talos none, Cisco and Palo Alto not aware of malicious use); vendor-by-vendor patch decisions run through December, so within-7-days decisions continue in window; CVE-2026-114938 is not in KEV."
+      - "classification A/2 consistent: Oracle and OpenJDK are the vendor primaries, Calif the discloser, corroborated by many vendors; exploitation attempts are single-source (GreyNoise via Tenable) so credibility 2."
+      - "T1190 and T1203 active in ATT&CK v20.1 and supported (pre-auth server chains; client-side TLS path)."
+  - entry: 2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root
+    verdict: clean
+    findings: []
+    length_note: "main analysis 548 words (limit 550); headline 120 characters (at the 120 bound, not over)"
+    leads_6a: []
+    decisions:
+      - "cves[CVE-2026-99362]: CVSS 3.1 9.8 is the cve.org column (Red Hat 9.4, NVD N/A) on Red Hat's CVE page; fixed 6.12.117, 6.18.61, 7.3.2, 7.4-rc1 match the kernel CNA announcement (read via a reader proxy: lore.kernel.org is behind a proof-of-work wall); older-branch fixes 5.10.275, 5.15.226, 6.1.193, 6.6.163 match ENISA EUVD-2026-130020 (updated 2026-12-08) and watchTowr's table."
+      - "Distribution claims re-read against current pages: Red Hat Security Data API (RHEL 7 ELS RHSA-2026:107000/107001 2026-12-02, RHEL 8 RHSA-2026:103817, RHEL 9 RHSA-2026:105696 listed 2026-12-02 in the API and issued 2026-12-01 on the erratum, RHEL 10 RHSA-2026:105695, kpatch RHSA-2026:110569 2026-12-08, RHEL 6 not affected, OpenShift CoreOS affected); Debian tracker (DLA-4942-1 bookworm 6.1.192-3, DLA-4927-1 6.12 backport, trixie 6.12.117-1); DLA-4942-1 posted 2026-11-27; Ubuntu page last updated 2026-12-10 (26.10 7.3.0-15.15, 26.04 7.0.0-48.48 fixed, 24.04 and 22.04 generic vulnerable work in progress, cloud 7.0 kernels fixed for 24.04 in aws, azure-fde, gcp, oracle). No revision since the last record 2026-12-11 changes the entry."
+      - "KEV: CVE-2026-99362 is not in the CISA catalogue (2026.12.11, 1826 records); watchTowr's 'no exploitation in the wild' as of 2026-11-26 is still on its page (revised 2026-12-03)."
+      - "linux-nfs lore message (cb45aff710) is behind a proof-of-work wall and unreadable; the 2026-08-17 date is corroborated by watchTowr ('surfaced upstream by the community on August 17, 2026') and the message-id slug."
+      - "priority notable holds: not in KEV, exploit private, no reported exploitation, not edge infrastructure; classification B/2 consistent (kernel CNA primary, discloser blog claims uncorroborated)."
+      - "techniques T1190 and T1059.004 active in ATT&CK v20.1; evidence quotes verbatim on OpenSec, watchTowr and Red Hat pages."
+  - entry: 2026-12-10/cve-2026-52910-linux-kernel-bpf-socket-reuseport-use-after
+    verdict: imprecision
+    findings:
+      - code: F8
+        claim_id: 1a61c0afdb
+        where: "main analysis, Exposure line: 'No source describes the exploitation, so this reading of the vector is an inference.' (also Detection line and techniques[] T1068)"
+        defect: "The entry presents the local-attacker reading, and the privilege-escalation behaviour behind T1068 and the uid-0 hunt, as an inference no source states. The CISA catalogue entry that the listing rests on states both, but the entry cites only the alert (title only) and EUVD."
+        ground_truth: "CISA KEV catalogue (version 2026.12.11) entry for CVE-2026-52910: 'Linux Kernel contains a race condition in the BPF reuseport mechanism due to improper synchronization when a cBPF program is detached while existing readers may still access it. This condition can result in use-after-free and memory corruption. An attacker with local access may exploit the vulnerability to escalate privileges and potentially obtain root-level execution.' (dateAdded 2026-12-09, knownRansomwareCampaignUse Unknown, forensicTriage Yes)."
+        ground_truth_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+        fix: "Cite the catalogue entry for the impact (local access, privilege escalation to root), state it as sourced rather than as an inference, and keep 'no source says who exploits it or how' (the catalogue names no actor or method). Low severity: the conclusion and T1068 hold, only their support is uncited."
+    length_note: "main analysis 340 words; headline 99 characters"
+    leads_6a: []
+    decisions:
+      - "KEV: CVE-2026-52910 added 2026-12-09 (CISA alert 2026-12-09 lists it as 'Linux Kernel BPF Reuseport Race Condition Vulnerability'; catalogue knownRansomwareCampaignUse Unknown). The entry's 'EUVD record, updated 2026-12-09' now reads 'updated Dec 10, 2026, 4:55:43 AM' on EUVD-2026-38034 (four minutes after the entry was written; the record is a living page, left as a page-revised note, no finding)."
+      - "EUVD-2026-38034 content verified: published Jun 19 2026, CVSS 3.1 7.8 AV:L/PR:L, 'Exploited since Dec 9, 2026, 12:00:00 AM.' (quote verbatim), fixed 5.10.259, 5.15.210, 6.1.176, 6.6.143, 6.12.94, 6.18.36, 7.0.13, 7.1, affected from Linux 4.5, 'resulting in various bugs' verbatim; no IOCs."
+      - "priority notable holds on doubt: exploited (KEV) but local-only, no actor or method, fixes in stable kernels since June 2026; neither the critical edge pattern nor a stated 7-day decision beyond the regular cycle. classification A/2 consistent (CISA on its own listing; EUVD adds no independent observation)."
+      - "T1068 active in ATT&CK v20.1."
+  - entry: 2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads
+    verdict: clean
+    findings: []
+    length_note: "main analysis 370 words; headline 116 characters"
+    leads_6a: []
+    decisions:
+      - "KEV: CVE-2026-140097 added 2026-12-11 (CISA alert 2026-12-11 'Vite Improper Encoding or Escaping of Output Vulnerability', 'based on evidence of active exploitation'; catalogue: unauthenticated remote attacker, code injection through crafted module identifiers, knownRansomwareCampaignUse Unknown). Both evidence quotes are verbatim on the CISA alert and on EUVD-2026-139792."
+      - "Per-CVE authority: GHSA-p4f5-76q4-ffq7 (published 2026-11-10, updated 2026-11-30; CVSS 4.0 AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N, Critical) and EUVD-2026-139792 (GitHub CNA; CVSS 4.0 9.1; fixes 6.4.6, 7.3.8, 8.1.7, 8.2.5, 8.3.7 and vite-plus 1.5.1; affected ranges identical). Condition '--host or server.host' is in the advisory's Impact section."
+      - "EUVD record now reads 'updated Dec 12, 2026, 4:55:16 AM' where the entry says 'updated on 2026-12-11' (changed after the entry was written; page-revised, no finding). CSA Singapore AL-2026-124 (17 September 2026) carries the F5 Labs mass-scanning statement for CVE-2026-39364, a different flaw, as the entry says."
+      - "priority notable holds: exploited but a dev server reachable only with an explicit network bind, not edge, mail, identity or management infrastructure; no stated 7-day decision beyond the regular cycle. classification A/2 consistent (the Vite project's own advisory is first-hand for the technical facts)."
+      - "Advisory (format): evidence[] rows carry no source_url, so the gate's quote-literal check cannot bind the quotes to a page; both quotes were verified by hand. Add source_url to each row."
+      - "techniques T1190, T1059.007 and T1005 active in ATT&CK v20.1 and supported (public-facing dev server; eval-based code execution; file reads)."
+leads_prepass:
+  - entry: 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+    check: quote-literal
+    outcome: page-revised
+    note: "Rapid7 post was revised after 2026-12-07 (Hotfix 5 remediation added); the evidence quote 'but has not confirmed if remediation is available or not.' is no longer on the page. Left as stale-but-historical: the entry's own Hotfix 5 section contradicts it. The revised range is raised as an F3 on the 2026-12-01 section."
+leads_carry: []

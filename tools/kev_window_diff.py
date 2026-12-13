@@ -91,7 +91,30 @@ _NOT_KEV_RE = re.compile(
     r"|\bKEV (?:does not|doesn't) list|\bno KEV (?:listing|entry)", re.I)
 _KEV_ADDED_RE = re.compile(
     r"\b(?:added|listed|lists|adds|addition)\b[^.]{0,60}\b(?:KEV|Known Exploited)"
-    r"|\bKEV\b[^.]{0,40}\b(?:added|lists|listed|since)\b", re.I)
+    r"|\bKEV\b[^.]{0,40}\b(?:added|lists|listed|since|flags|marks)\b", re.I)
+# v4.121: a "not on KEV" sentence that names other CVE ids and not this one is
+# about another flaw. The 2026-12-13 audit's KEV-CONTRADICTED row on the
+# NemesIIS entry came from Previdian's "not in CISA's catalogue" about the
+# separate IIS2Bleed CVE, in an entry whose summary reports the listing.
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[(*])")
+
+
+def says_not_kev(text: str, cve: str) -> bool:
+    """True when `text` says `cve` is not on KEV and nowhere reports a listing.
+
+    A negative sentence counts for `cve` when it names `cve` or no CVE id at
+    all; one that names only other ids is about those flaws."""
+    cve = cve.upper()
+    hit = False
+    for sent in _SENT_SPLIT_RE.split(text):
+        if not _NOT_KEV_RE.search(sent):
+            continue
+        ids = {m.upper() for m in CVE_RE.findall(sent)}
+        if ids and cve not in ids:
+            continue
+        hit = True
+        break
+    return hit and not _KEV_ADDED_RE.search(_NOT_KEV_RE.sub(" ", text))
 
 
 def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
@@ -121,8 +144,6 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                     continue
                 data = entry.data if hasattr(entry, "data") else entry
                 text_all = " ".join(str(data.get(k) or "") for k in ("summary", "body"))
-                says_not_kev = bool(_NOT_KEV_RE.search(text_all)) and not _KEV_ADDED_RE.search(
-                    _NOT_KEV_RE.sub(" ", text_all))
                 says_ransomware = ("ransomware" in (data.get("tags") or [])
                                    or "ransomware" in str(data.get("summary") or "").lower()
                                    or "ransomware" in str(data.get("body") or "").lower())
@@ -135,7 +156,7 @@ def _store_cve_ids() -> tuple[dict[str, dict], set[str]]:
                     cur = covered.setdefault(cid, {"entry": eid, "stale": [], "entries": [],
                                                    "ransomware": False, "says_not_kev": [],
                                                    "untagged": []})
-                    if says_not_kev:
+                    if says_not_kev(text_all, cid):
                         cur["says_not_kev"].append(eid)
                     cur["entry"] = eid  # newest carrying entry
                     cur["entries"].append(eid)

@@ -250,6 +250,42 @@ def test_kev_tag_writes_one_internal_record():
         s.close()
 
 
+KEV_SOURCED = KEV.replace("tags: [vulnerability]\n", """tags: [vulnerability]
+sources:
+  - url: "https://example.org/kev"
+    publisher: "Vendor"
+    date: "2026-05-12"
+    role: primary
+closed_sources: []
+evidence: []
+""", 1)
+
+
+def test_kev_tag_cites_the_catalogue_feed():
+    # 2026-12-13 audit: 20 of 21 KEV tags rested on no cited page
+    s = Store(KEV_SOURCED)
+    try:
+        listing = {"CVE-2026-1": {"dateAdded": "2026-05-11", "vulnerabilityName": "Acme Widget RCE Vulnerability"},
+                   "CVE-2026-2": {"dateAdded": "2026-05-12", "vulnerabilityName": "Acme Widget \"SSRF\" Vulnerability"}}
+        out = er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1", "CVE-2026-2"], listing=listing)
+        assert "internal update" in out and "no catalogue row" not in out, out
+        e = s.entry()
+        feed = [x for x in e["sources"] if x["url"] == er.KEV_FEED]
+        assert len(feed) == 1 and str(feed[0]["date"]) == "2026-05-12", feed
+        quotes = [x["quote"] for x in e["evidence"] if x["source_url"] == er.KEV_FEED]
+        assert quotes == ["Acme Widget RCE Vulnerability", "Acme Widget 'SSRF' Vulnerability"], quotes
+        assert [str(f) for f in e["updates"][-1]["fields"]] == ["cves", "evidence", "sources"]
+    finally:
+        s.close()
+    s = Store(KEV_SOURCED)
+    try:
+        out = er.kev_tag(s.dir, s.id, RUN, ["CVE-2026-1"], listing={})
+        assert "no catalogue row to cite" in out, out
+        assert not any(x["url"] == er.KEV_FEED for x in s.entry()["sources"])
+    finally:
+        s.close()
+
+
 def test_kev_tag_joins_this_fires_record_and_refuses_legacy():
     s = Store(KEV)
     try:

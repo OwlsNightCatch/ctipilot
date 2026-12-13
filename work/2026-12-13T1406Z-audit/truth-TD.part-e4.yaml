@@ -1,0 +1,17 @@
+  - entry: 2026-12-10/cve-2026-52910-linux-kernel-bpf-socket-reuseport-use-after
+    verdict: imprecision
+    findings:
+      - code: F8
+        claim_id: 1a61c0afdb
+        where: "main analysis, Exposure line: 'No source describes the exploitation, so this reading of the vector is an inference.' (also Detection line and techniques[] T1068)"
+        defect: "The entry presents the local-attacker reading, and the privilege-escalation behaviour behind T1068 and the uid-0 hunt, as an inference no source states. The CISA catalogue entry that the listing rests on states both, but the entry cites only the alert (title only) and EUVD."
+        ground_truth: "CISA KEV catalogue (version 2026.12.11) entry for CVE-2026-52910: 'Linux Kernel contains a race condition in the BPF reuseport mechanism due to improper synchronization when a cBPF program is detached while existing readers may still access it. This condition can result in use-after-free and memory corruption. An attacker with local access may exploit the vulnerability to escalate privileges and potentially obtain root-level execution.' (dateAdded 2026-12-09, knownRansomwareCampaignUse Unknown, forensicTriage Yes)."
+        ground_truth_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+        fix: "Cite the catalogue entry for the impact (local access, privilege escalation to root), state it as sourced rather than as an inference, and keep 'no source says who exploits it or how' (the catalogue names no actor or method). Low severity: the conclusion and T1068 hold, only their support is uncited."
+    length_note: "main analysis 340 words; headline 99 characters"
+    leads_6a: []
+    decisions:
+      - "KEV: CVE-2026-52910 added 2026-12-09 (CISA alert 2026-12-09 lists it as 'Linux Kernel BPF Reuseport Race Condition Vulnerability'; catalogue knownRansomwareCampaignUse Unknown). The entry's 'EUVD record, updated 2026-12-09' now reads 'updated Dec 10, 2026, 4:55:43 AM' on EUVD-2026-38034 (four minutes after the entry was written; the record is a living page, left as a page-revised note, no finding)."
+      - "EUVD-2026-38034 content verified: published Jun 19 2026, CVSS 3.1 7.8 AV:L/PR:L, 'Exploited since Dec 9, 2026, 12:00:00 AM.' (quote verbatim), fixed 5.10.259, 5.15.210, 6.1.176, 6.6.143, 6.12.94, 6.18.36, 7.0.13, 7.1, affected from Linux 4.5, 'resulting in various bugs' verbatim; no IOCs."
+      - "priority notable holds on doubt: exploited (KEV) but local-only, no actor or method, fixes in stable kernels since June 2026; neither the critical edge pattern nor a stated 7-day decision beyond the regular cycle. classification A/2 consistent (CISA on its own listing; EUVD adds no independent observation)."
+      - "T1068 active in ATT&CK v20.1."

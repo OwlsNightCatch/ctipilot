@@ -34,6 +34,19 @@ def test_negative_kev_statements():
     assert not _stale("Exploitation is confirmed by the vendor.")
 
 
+def test_a_negative_about_another_cve_is_not_a_contradiction():
+    text = ("CVE-2026-142748 lets an unauthenticated attacker run code; CISA's KEV catalogue flags known "
+            "ransomware campaign use. For the separate IIS2Bleed flaw (CVE-2026-145705), Previdian says "
+            "the flaw is not in CISA's catalogue ([Previdian](https://previdian.com/CVE-2026-145705)).")
+    assert not kw.says_not_kev(text, "CVE-2026-142748")
+    other = ("For the separate flaw (CVE-2026-145705), Previdian says the flaw is not in CISA's catalogue. "
+             "CVE-2026-142748 is exploited.")
+    assert not kw.says_not_kev(other, "CVE-2026-142748")
+    assert kw.says_not_kev(other, "CVE-2026-145705")
+    assert kw.says_not_kev("Drupal says it is exploited, but the flaw is not on the list of known exploited "
+                           "vulnerabilities.", "CVE-2026-1")
+
+
 def test_persist_never_replaces_the_phase0_artefact():
     with tempfile.TemporaryDirectory() as d:
         saved = kw.ROOT
