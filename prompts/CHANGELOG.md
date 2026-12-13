@@ -4,6 +4,23 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.138 — 2026-12-13 (the audit's scope rule names when a verifier read may go)
+
+### Why
+
+`prompts/quality-audit.md` Phase 3 item 1 tells the audit never to narrow the verifier scope to cut the count. v4.134 did narrow it: the post-fix sample leaves out claims two passes already read ok, because 273 such reads on the 2026-12-10 to 12-12 fires found no counted defect. Read as written, the rule would have a later audit treat v4.134 as a violation and restore reads that find nothing, while the rule's purpose (never trade defects found for cost) is met by the evidence behind it.
+
+### What changed
+
+- `prompts/quality-audit.md` Phase 3 item 1: the rule keeps its default and names its one exception, a narrowing whose removed reads found no counted defect over several busy fires, measured per scope reason and per prior ok readings, with the evidence in the CHANGELOG and every read that still finds defects kept.
+- `prompts/cti-run.md`: the banner only (lockstep).
+
+### What stays
+
+The class sweep, the remediated surfaces, the changed claims, the first and confirmation passes and the double-CLEAN gate are unchanged, and the audit still fixes recurring finding codes through the composition rules first.
+
+---
+
 ## 4.137 — 2026-12-13 (the advisory-cves batch counts only CVEs named as fixed or rated)
 
 ### Why
