@@ -4946,11 +4946,25 @@ _META_REF_RE = re.compile(
 # action"), "now/item/line/string" after it, "and the triage advice" or
 # "and the hotfix sentences" after it, or an ordinal ending its clause
 # ("Huntress's hunt for it and a second action.").
+# v4.140: the phrasings 17 of 20 narration findings of the 2026-12-04 to
+# 12-13 verifier passes carried past this check: a dated section as subject
+# ("the 2026-11-29 section now says"), the entry's own fields as subject
+# ("The entry's title now describes", "the entry no longer says", "The entry
+# moves to high priority"), the citation list as a place ("no page cited
+# here") and pointers to another entry ("under that flaw's entry"). Each
+# added form has no hit in threat prose across the 1,243 entries of
+# 2026-12-13; the store's hits are all narration in older sections.
 _COMPOSITION_RE = re.compile(
     r"\bthe entry(?:'s)? (?:now |also |still |already )?(?:carries|carry|lists|adds|says|states|names|"
     r"keeps|drops|gives|records|notes|tracks|covers|count|unfixed|own)\b"
     r"|\bthe entry now\b"
-    r"|\b(?:this|the|new|update|correction|improvement) section (?:adds|states|notes|records|says|names)\b"
+    r"|\b(?:this|the|new|update|correction|improvement|(?:the )?\d{4}-\d{2}-\d{2}) section "
+    r"(?:now |still |also |no longer )?(?:adds|states|notes|records|says|said|names|carries|gives|reads)\b"
+    r"|\bthe entry(?:'s)? (?:no longer|moves|moved)\b"
+    r"|\bthe entry's (?:title|headline|summary|sources|body|exposure line|detection line|takeaway|"
+    r"actions?|immediate action)\b"
+    r"|\b(?:cited|carried|listed|quoted|of its own) here\b|\breach(?:es|ed)? the entry\b"
+    r"|\b(?:that|this) (?:flaw|CVE|incident|campaign|actor|vulnerability)'s entry\b"
     r"|\bthe main analysis\b|\bcovered here\b"
     r"|\b(?:adds?|added|removes?|removed|drops?|dropped|replac(?:e|es|ed)|rewr(?:ite|ites|ote|itten)|"
     r"keeps?|kept|shortens?|shortened|splits?|rewords?|reworded|moves?|moved|merges?|merged|"
@@ -5131,7 +5145,8 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
             if not isinstance(val, str):
                 continue
             if enforce_v417 and (is_new or field.startswith("body section")):
-                chit = _COMPOSITION_RE.search(val)
+                chit = _COMPOSITION_RE.search(val) or (
+                    _STORE_XREF_RE.search(val) if field != "sourcing_note" else None)
                 if chit:
                     flagged.append(f"{e['id']}: {field} says {chit.group(0)!r}: the reader gets the "
                                    "finding, not how the entry is put together. State the fact itself")
@@ -5189,7 +5204,7 @@ def check_reader_text_internals(run_entries: list[dict], run_id: str | None = No
                         f"{e['id']}: updates[{rec.get('at')}].summary says {fhit.group(0)!r} — "
                         f"record summaries render on the entry's revision history")
                 if enforce_v417:
-                    for rx in (_COMPOSITION_RE, _META_REF_RE):
+                    for rx in (_COMPOSITION_RE, _META_REF_RE, _STORE_XREF_RE):
                         chit = rx.search(summ)
                         if chit:
                             flagged.append(

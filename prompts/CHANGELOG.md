@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.140 — 2026-12-13 (the gate's narration check learns the phrasings verifiers still flagged)
+
+### Why
+
+Editorial findings (F11) without a claim class were 43 of the counted verifier findings on the 2026-12-10 to 12-13 intel fires, second only to the scope class (57). Many of them flagged reader-facing text that talks about the entry itself. Of 20 such quotes from the 2026-12-04 to 12-13 passes, the gate's `reader-text-internals` check warned on 3 where they stood. The other 17 went through: a dated section as subject ("the 2026-11-29 section now says"), the entry's own fields as subject ("The entry's title now describes", "the entry no longer says", "The entry moves to high priority"), the citation list as a place ("no page cited here", "has no source of its own here", "statements reach the entry through"), and pointers to another entry in the body ("under that flaw's entry", "covered under the existing entry", which the gate checked only in `sourcing_note`). Each cost a verifier finding and usually a pass, for a defect a regex sees.
+
+### What changed
+
+- `tools/check_run.py` `_COMPOSITION_RE` also matches a dated or "now" section as subject with more verbs (carries, gives, reads, said), "the entry no longer", "the entry moves", "the entry's <field>", "cited/carried/listed/quoted/of its own here", "reach the entry" and "<that flaw>'s entry". The cross-entry pattern `_STORE_XREF_RE` ("the earlier entry", "the existing entry") now applies to every surface the fire wrote and to its record summaries, not only to `sourcing_note`. Now 15 of the 20 quotes warn. The other five are the removal wording v4.82 allows and two one-off rationale sentences. Across the 1,243 entries of 2026-12-13 the added forms hit 58 times: 57 are narration in older text and one is a source's own words in an `evidence[]` quote, which the check does not read. None is threat prose (a registry entry, a PE section). The check stays run-scope only and a WARN.
+- `tools/test_check_run.py`: a case with each new form and threat prose that must pass.
+- `prompts/cti-run.md` § Style and output discipline names the forms, so the composer avoids them before the gate sees them.
+- Banners of `prompts/cti-run.md` and `prompts/quality-audit.md` at v4.140.
+
+### What stays
+
+The v4.82 removal wording ("Tenable's revised FAQ no longer carries it", stated as the current fact) is allowed and not matched, nor are one-off rationale sentences no pattern can see without false positives. Older text is never flagged: the check reads only the fire's own entries, sections and record summaries.
+
+---
+
 ## 4.139 — 2026-12-13 (an advisory's "may allow" keeps its verb on every surface)
 
 ### Why

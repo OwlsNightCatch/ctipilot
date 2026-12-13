@@ -1113,6 +1113,42 @@ def test_composition_narration_warns_on_this_fires_text_and_summaries():
 
 
 
+def test_v4140_narration_forms_warn_and_threat_prose_passes():
+    """v4.140: the phrasings 17 of 20 verifier narration findings of 2026-12-04 to 12-13 carried."""
+    run_id = "2026-12-12T0356Z-intel"
+    rec = {"at": "2026-12-12T05:00:00Z", "run_id": run_id, "type": "update", "fields": ["body"],
+           "summary": "Nestle's statements reach the entry through two outlets."}
+    rec2 = dict(rec, summary="The earlier entry told readers to reset passwords; Rapid7 now says more.")
+    body = ("Old text.\n\n## Update — 2026-12-12T05:00:00Z\n\n"
+            "Synology revised the bulletin, so the 2026-11-29 section now says DSM 6.2 is unfixed.\n")
+    es = [{"id": "n1", "run_id": run_id, "title": "t",
+           "summary": "The entry's title now describes the water-plant case.",
+           "body": "No page cited here shows exploitation. Hosts are checked as described under that flaw's entry.",
+           "updates": []},
+          {"id": "u1", "run_id": "2026-12-01T0355Z-intel", "title": "t", "body": body, "updates": [rec]},
+          {"id": "u2", "run_id": "2026-12-01T0355Z-intel", "title": "t", "body": "Old.", "updates": [rec2]},
+          {"id": "n2", "run_id": run_id, "title": "t", "summary": "The entry moves to high priority.",
+           "body": "The ASP.NET flaw is covered under the existing entry.", "updates": []},
+          {"id": "ok", "run_id": run_id, "title": "Loader writes a Run key",
+           "summary": "The loader overwrites the registry entry's value and the .rsrc section carries the payload.",
+           "body": ("Each section carries a XOR-encoded blob, and the entry point flaw lets the actor reach "
+                    "the console. The registry entry stays after reboot."), "updates": []}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_reader_text_internals(es, run_id, enforce_v417=True)
+        joined = " | ".join(cr.WARNS)
+        assert "n1: summary says \"The entry's title\"" in joined, joined
+        assert "n1: body says 'cited here'" in joined, joined
+        assert "u1: body section 2026-12-12T05:00:00Z says 'the 2026-11-29 section now says'" in joined, joined
+        assert "u1: updates[2026-12-12T05:00:00Z].summary says 'reach the entry'" in joined, joined
+        assert "u2: updates[2026-12-12T05:00:00Z].summary says 'The earlier entry'" in joined, joined
+        assert "n2: summary says 'The entry moves'" in joined, joined
+        assert "n2: body says 'the existing entry'" in joined, joined
+        assert "ok:" not in joined, joined
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
 def test_an_open_vendor_status_this_fire_wrote_carries_its_date():
     run_id = "2026-12-07T0355Z-intel"
     rec = {"at": "2026-12-07T04:30:00Z", "run_id": run_id, "type": "update",
