@@ -2997,13 +2997,25 @@ def _cite_attribution_html(pub: str, src_by_pub: dict[str, dict[str, Any]]) -> s
     return f'<figcaption class="entry-cite__attr">{inner}</figcaption>'
 
 
-def render_entry_evidence(entry: dict[str, Any]) -> str:
+def _fold(summary_html: str, inner_html: str, cls: str = "") -> str:
+    """A collapsed `<details class="fold">` for the long reference parts of
+    an entry permalink (older changelog sections, quotes, sources, the
+    revision list). app.js opens it on a jump to an anchor inside and
+    before printing."""
+    c = f"fold {cls}".strip()
+    return (f'<details class="{c}"><summary class="mono">{summary_html}</summary>'
+            f"{inner_html}</details>")
+
+
+def render_entry_evidence(entry: dict[str, Any], *, keep_quotes: int = 0) -> str:
     """Verbatim source quotes rendered as a distinct "cited from the
     reporting" block · deliberately neutral so it never reads as the
     pipeline's own voice (that is the accent Defender-takeaway callout).
     Consecutive quotes from the same publisher are grouped under a single
     attribution, so a source is cited once no matter how many lines it
-    backs (no citation-in-citation repetition)."""
+    backs (no citation-in-citation repetition). `keep_quotes` (the
+    permalink passes it) shows the groups that reach that many quotes and
+    folds the rest when at least three more remain."""
     evs = [
         ev for ev in (entry.get("evidence") or [])
         if isinstance(ev, dict) and ev.get("quote")
@@ -3031,9 +3043,24 @@ def render_entry_evidence(entry: dict[str, Any]) -> str:
             f"{quote_html}{_cite_attribution_html(pub, src_by_pub)}"
             "</figure>"
         )
+    fold = ""
+    if keep_quotes > 0:
+        shown = cut = 0
+        while cut < len(groups) and shown < keep_quotes:
+            shown += len(groups[cut][1])
+            cut += 1
+        rest = groups[cut:]
+        n_rest = sum(len(q) for _p, q in rest)
+        if n_rest >= 3:
+            pubs = len({p for p, _q in rest})
+            fold = _fold(
+                f'{n_rest} more quotes <span class="muted">from {pubs} '
+                f'{"publisher" if pubs == 1 else "publishers"}</span>',
+                '<div class="entry-cites">' + "".join(figures[cut:]) + "</div>")
+            figures = figures[:cut]
     return (
         '<div class="entry-cites" role="group" aria-label="Quoted from the reporting">'
-        + "".join(figures)
+        + "".join(figures) + fold
         + "</div>"
     )
 
@@ -3164,13 +3191,11 @@ def render_update_sections(entry: dict[str, Any], *, prefix: str = "",
     if older:
         first = _fmt_long_stamp(str(older[0].get("at") or ""))[:11].strip()
         last = _fmt_long_stamp(str(older[-1].get("at") or ""))[:11].strip()
-        fold = (
-            '<details class="upd-older">'
-            f'<summary class="mono">{len(older)} earlier changelog sections'
-            f' <span class="muted">{_escape(first)} to {_escape(last)}</span></summary>'
-            '<div class="entry-updates">' + "".join(block(r) for r in older) + "</div>"
-            "</details>"
-        )
+        fold = _fold(
+            f'{len(older)} earlier changelog sections'
+            f' <span class="muted">{_escape(first)} to {_escape(last)}</span>',
+            '<div class="entry-updates">' + "".join(block(r) for r in older) + "</div>",
+            "upd-older")
     return '<div class="entry-updates">' + fold + "".join(block(r) for r in recs) + "</div>"
 
 
@@ -4592,10 +4617,14 @@ def render_days_index_page(
 # === PER-ENTRY PERMALINK (v3) ==========================================
 
 
-def render_detail_sources(entry: dict[str, Any]) -> str:
+def render_detail_sources(entry: dict[str, Any], *, keep: int = 0) -> str:
     """The `.srclist` on an entry-detail page · open-web sources with
-    roles + closed-source citations (referenced, never linked)."""
+    roles + closed-source citations (referenced, never linked). `keep`
+    shows that many and folds the rest when at least three more remain
+    (a long-lived finding cites up to 65); a folding list shows its
+    primary sources first, each group in cited order."""
     rows: list[str] = []
+    primary: list[bool] = []
     for i, s in enumerate(entry.get("sources") or []):
         if not isinstance(s, dict):
             continue
@@ -4609,6 +4638,7 @@ def render_detail_sources(entry: dict[str, Any]) -> str:
             f'<a class="src" href="{url}" target="_blank" rel="noopener noreferrer">'
             f'{label}<span class="role">{role}</span><span class="arw" aria-hidden="true">↗</span></a>'
         )
+        primary.append(role.startswith("primary"))
     for c in entry.get("closed_sources") or []:
         if not isinstance(c, dict):
             continue
@@ -4617,12 +4647,24 @@ def render_detail_sources(entry: dict[str, Any]) -> str:
             extras.append(f"ref: {c['ref']}")
         label = _escape("“" + str(c.get("title", "")) + "”" + (f" ({', '.join(extras)})" if extras else ""))
         rows.append(f'<span class="src">{label}<span class="role">closed source</span></span>')
+        primary.append(False)
     if not rows:
         return ""
+    fold = ""
+    if keep > 0 and len(rows) - keep >= 3:
+        order = sorted(range(len(rows)), key=lambda i: not primary[i])
+        n_prim = sum(1 for i in order[keep:] if primary[i])
+        fold = _fold(f"{len(rows) - keep} more sources"
+                     + (f' <span class="muted">{n_prim} primary</span>' if n_prim else
+                        ' <span class="muted">none primary</span>'),
+                     '<div class="srclist">' + "".join(rows[i] for i in order[keep:]) + "</div>")
+        shown = [rows[i] for i in order[:keep]]
+    else:
+        shown = rows
     return (
         '<section class="esec" id="sources"><h2 class="esec-h">Sources'
         f'<span class="esec-n">{len(rows)}</span></h2>'
-        '<div class="srclist">' + "".join(rows) + "</div></section>"
+        '<div class="srclist">' + "".join(shown) + "</div>" + fold + "</section>"
     )
 
 
@@ -5041,10 +5083,18 @@ def render_entry_page(
            (f' <span class="mono revision__run">{_escape(rid0)}</span>' if rid0 else ""))
         + "</li>"
     )
+    rev_list = f'<ol class="revision-list">{first_li}{"".join(rev_bits)}</ol>'
+    if len(rev_bits) > 6:
+        # A long audit trail folds whole: the changelog sections above
+        # already carry each record's time and type.
+        rev_list = _fold(
+            f"{len(rev_bits)} changelog records"
+            f' <span class="muted">last {_escape(_fmt_long_stamp(str(visible_updates(entry)[-1].get("at") or ""))[:11].strip())}</span>',
+            rev_list)
     revision_html = (
         '<section class="esec revision-history" id="revision-history">'
         '<h2 class="esec-h">Revision history</h2>'
-        f'<ol class="revision-list">{first_li}{"".join(rev_bits)}</ol></section>'
+        f'{rev_list}</section>'
     ) if rev_bits else ""
 
     # --- header ---------------------------------------------------------
@@ -5117,14 +5167,14 @@ def render_entry_page(
         + "</ul></section>"
     ) if actions else ""
 
-    evidence_html = render_entry_evidence(entry)
+    evidence_html = render_entry_evidence(entry, keep_quotes=8)
     if evidence_html:
         evidence_html = (
             '<section class="esec esec--cites"><h2 class="esec-h">Cited evidence</h2>'
             + evidence_html + "</section>"
         )
 
-    sources_html = render_detail_sources(entry)
+    sources_html = render_detail_sources(entry, keep=12)
 
     body = f"""
 <a class="back" href="{_escape(parent_url)}" data-back-link>← Back to {_escape(parent_label)}</a>

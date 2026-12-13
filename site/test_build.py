@@ -832,7 +832,7 @@ _many = {"id": "fold-x", "body": "Main analysis.\n\n" + "".join(
          "updates": [{"at": f"2026-10-1{i}T03:00:00Z", "run_id": "r", "type": "update",
                       "summary": f"s{i}", "fields": ["body"]} for i in range(6)]}
 _folded = build.render_update_sections(_many, keep_open=3)
-assert_eq("three older sections fold", _folded.count('<details class="upd-older">'), 1)
+assert_eq("three older sections fold", _folded.count('<details class="fold upd-older">'), 1)
 assert_in("fold names its count and date span",
           "3 earlier changelog sections <span class=\"muted\">10 Oct 2026 to 12 Oct 2026</span>", _folded)
 assert_true("folded blocks keep their anchors",
@@ -844,6 +844,26 @@ assert_not_in("one older section never folds", "upd-older",
               build.render_update_sections(_few, keep_open=3))
 assert_not_in("unfolded by default (day pages, feeds)", "upd-older",
               build.render_update_sections(_many))
+# Quotes past the first eight and sources past the first twelve fold the
+# same way on the permalink only, and never to hide fewer than three.
+_ev = {"id": "ev-x", "sources": [{"publisher": f"P{i}", "url": f"https://e.test/{i}",
+                                  "role": "primary" if i in (0, 14) else "corroborating"}
+                                 for i in range(16)],
+       "evidence": [{"publisher": f"P{i // 2}", "quote": f"q{i}"} for i in range(13)]}
+_evh = build.render_entry_evidence(_ev, keep_quotes=8)
+assert_in("five quotes fold from three publishers",
+          '5 more quotes <span class="muted">from 3 publishers</span>', _evh)
+assert_eq("every quote still renders once", _evh.count('class="entry-cite__quote"'), 13)
+assert_not_in("briefbook evidence never folds", "<details", build.render_entry_evidence(_ev))
+assert_not_in("two extra quotes never fold", "<details",
+              build.render_entry_evidence(dict(_ev, evidence=_ev["evidence"][:10]), keep_quotes=8))
+_srch = build.render_detail_sources(_ev, keep=12)
+assert_in("four sources fold", '<summary class="mono">4 more sources <span class="muted">none primary</span></summary>', _srch)
+assert_true("a late primary source is shown before the fold",
+            _srch.index(">P14<") < _srch.index("<details"))
+assert_eq("every source still renders once", _srch.count('class="src"'), 16)
+assert_not_in("two extra sources never fold", "<details",
+              build.render_detail_sources(dict(_ev, sources=_ev["sources"][:14]), keep=12))
 assert_in("deep-dive badge carries the category",
           "deep dive · edge-infrastructure", build.render_badges(E_DEEP, full=True))
 builds_on_page = render_entry_page(

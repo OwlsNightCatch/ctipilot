@@ -868,19 +868,20 @@
     }
   }
 
-  // ── folded changelog sections on a long-lived entry ────────────────
-  // The build folds all but the newest changelog sections of an entry into
-  // one <details class="upd-older">. A jump to a folded #update-<at> (the
-  // revision history, /changes/, a feed link) opens the fold first, and a
-  // printout carries every section.
+  // ── folded reference parts of a long-lived entry ───────────────────
+  // The build folds an entry's older changelog sections, its quotes and
+  // sources past the first few, and a long revision list into
+  // <details class="fold">. A jump to an anchor inside one (the revision
+  // history, /changes/, a feed link to #update-<at>) opens it first, and
+  // a printout carries everything.
   function wireFoldedUpdates() {
-    var folds = document.querySelectorAll('details.upd-older');
+    var folds = document.querySelectorAll('details.fold');
     if (!folds.length) return;
     function openHash() {
       var id = decodeURIComponent((location.hash || '').slice(1));
       var el = id && document.getElementById(id);
       if (!el) return;
-      var fold = el.closest && el.closest('details.upd-older');
+      var fold = el.closest && el.closest('details.fold');
       if (fold && !fold.open) { fold.open = true; el.scrollIntoView(); }
     }
     window.addEventListener('hashchange', openHash);
