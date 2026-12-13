@@ -736,6 +736,12 @@ def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
     import fetch_source  # noqa: E402 — the cache layout lives there
     pages = active_pages(now, days)
     prior = prior_snapshots(run_id)
+    try:
+        # the rows Phase 0's check wrote for this run: a dated lead's `shown`
+        # date stays when this snapshot re-writes a first-read page's row
+        own = json.loads((ROOT / "work" / run_id / SNAPSHOT).read_text(encoding="utf-8")).get("pages") or {}
+    except (OSError, ValueError):
+        own = {}
     rows, kept, missing = {}, 0, 0
     for url in sorted(pages):
         text = None
@@ -753,8 +759,9 @@ def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
         if old is not None and old.get("sha") == fp["sha"]:
             kept += 1
             continue
-        if (old or {}).get("shown"):
-            fp["shown"] = old["shown"]
+        shown = (own.get(url) or {}).get("shown") or (old or {}).get("shown")
+        if shown:
+            fp["shown"] = shown
         rows[url] = fp
     if rows:
         _write_snapshot(run_id, rows, replace=False)

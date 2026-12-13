@@ -524,6 +524,24 @@ def test_a_revision_older_than_the_first_snapshot_is_led_by_its_stated_date():
     assert "1 dated after their entry" in rw.summary_line(doc)
     snap = json.loads((root / "work" / "2026-12-01T0400Z-intel" / "advisory-watch.json").read_text())
     assert snap["pages"][ADV]["shown"] == "2026-11-29"
+    # Phase 6 re-writes the first-read page's row from the cache and keeps the date
+    cache = root / "work" / "2026-12-01T0400Z-intel" / "quote-bodies"
+    cache.mkdir(parents=True)
+    body = cache / "x.extract.txt"
+    body.write_text(f"<!-- {ADV} -->\n" + logged, encoding="utf-8")
+
+    class FS:
+        @staticmethod
+        def body_cache_path(url, mode, run_id=None):
+            return body if (url, mode) == (ADV, "extract") else cache / "missing.txt"
+
+    sys.modules["fetch_source"] = FS
+    try:
+        assert rw.snapshot("2026-12-01T0400Z-intel", datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc))["written"] == 1
+    finally:
+        del sys.modules["fetch_source"]
+    snap = json.loads((root / "work" / "2026-12-01T0400Z-intel" / "advisory-watch.json").read_text())
+    assert snap["pages"][ADV]["shown"] == "2026-11-29", snap
     # shown once: the next fire reads the same log quietly
     doc = _check("2026-12-02T0400Z-intel", logged)
     assert not doc["dated"] and not doc["changed"], doc
