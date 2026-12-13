@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.139 — 2026-12-13 (an advisory's "may allow" keeps its verb on every surface)
+
+### Why
+
+Dropped hedges (claim class `modality`) are the class verifier passes find most often after the first pass: on the 2026-12-10 to 12-13 intel fires 25 counted modality findings came from later passes, against 7 from first passes. One pattern recurs: an advisory's impact verb ("may allow", "could allow an attacker to execute code") written flatly as "allows", "lets" or "unauthenticated code execution", mostly in a title, headline, summary or action. Nine of the 45 counted modality findings since 2026-11-20 were this pattern, eight of them on the 2026-12-10 fire. That fire's first pass flagged none of the eight. Passes three, four and five found them on the Fortinet, Cisco and TeamViewer entries in turn. Four sat in first-draft text the first pass had read (the Fortinet headline, the Cisco immediate action and body, the TeamViewer title) and four in summaries and actions a fix had rewritten. Composition rule 3 already asks for the source's modality word for word, but neither the composer's canonical phrasing nor the verifier's check 8 named the impact verb, and a title or headline is where it gets dropped to save words.
+
+### What changed
+
+- `prompts/cti-run.md` § Canonical phrasing: a new **Impact statements** line. The advisory's "may allow" or "could allow" reads "may let" or "could let" on every surface, title and headline included, and a report of exploitation does not settle what the exploitation reached.
+- `.claude/agents/cti-verification.md` check 8: the matching line, so a first pass checks the impact verb on every surface it reads.
+- Banners of `prompts/cti-run.md` and `prompts/quality-audit.md` at v4.139.
+
+### What stays
+
+Composition rule 3 and the verifier's modality line are unchanged, and the v4.121 sweep (a fix restores a hedge on every surface that restates it) still carries the half of these findings that fixes introduce. No mechanical check is added: a lint for hedges on restating fields was tried on 2026-12-13 and caught 2 of 20 such findings, because the hedge sits in the advisory more often than in the entry's own body.
+
+---
+
 ## 4.138 — 2026-12-13 (the audit's scope rule names when a verifier read may go)
 
 ### Why
