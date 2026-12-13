@@ -588,11 +588,34 @@ def refresh_facts_line(run_id: str) -> bool:
         path.write_text("\n".join(lines), encoding="utf-8")
         return True
     fresh = facts_line(facts(run_id))
+    report = _refresh_report_facts(run_id, fresh)
     if lines[at].strip() == fresh:
-        return False
+        return report
     indent = lines[at][:len(lines[at]) - len(lines[at].lstrip())]
     lines[at] = indent + fresh
     path.write_text("\n".join(lines), encoding="utf-8")
+    return True
+
+
+def _refresh_report_facts(run_id: str, fresh: str) -> bool:
+    """An audit's report carries the same pasted line (quality-audit.md Phase 5),
+    and every fix after the paste left it stale: the 2026-12-13 audit spent
+    calls after each verifier pass re-syncing the report's counts. `fill`
+    refreshes the report's line with the record's (v4.128). A report without
+    the line is left alone (the audit pastes it into the header once)."""
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})T\d{4}Z-audit$", run_id)
+    if not m:
+        return False
+    report = ROOT / "docs" / "audits" / f"{m.group(1)}-quality-audit.md"
+    if not report.is_file():
+        return False
+    lines = report.read_text(encoding="utf-8").split("\n")
+    at = next((i for i, ln in enumerate(lines) if ln.strip().startswith(FACTS_PREFIX)), None)
+    if at is None or lines[at].strip() == fresh:
+        return False
+    indent = lines[at][:len(lines[at]) - len(lines[at].lstrip())]
+    lines[at] = indent + fresh
+    report.write_text("\n".join(lines), encoding="utf-8")
     return True
 
 

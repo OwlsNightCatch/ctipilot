@@ -367,6 +367,31 @@ def test_fill_refreshes_a_pasted_facts_line():
             rr.facts, rr.facts_line = saved
 
 
+def test_fill_refreshes_the_audit_reports_pasted_facts_line():
+    with Sandbox() as sb:
+        saved = (rr.facts, rr.facts_line)
+        audit = "2026-12-03T1406Z-audit"
+        try:
+            rr.facts = lambda rid: {}
+            rr.facts_line = lambda f: "- Facts (generated): 0 new entries · records correction 3"
+            rec = sb.root / "runs" / "2026-12-03" / f"{audit}.md"
+            rec.write_text(RECORD + "\n- Facts (generated): 0 new entries · records correction 3\n",
+                           encoding="utf-8")
+            report = sb.root / "docs" / "audits" / "2026-12-03-quality-audit.md"
+            report.parent.mkdir(parents=True)
+            report.write_text("# Audit\n\n- Facts (generated): 0 new entries · records correction 2\n\nText.\n",
+                              encoding="utf-8")
+            assert rr.refresh_facts_line(audit) is True, "the record is fresh, the report is not"
+            assert "records correction 3" in report.read_text(encoding="utf-8")
+            assert report.read_text(encoding="utf-8").endswith("\n\nText.\n")
+            assert rr.refresh_facts_line(audit) is False, "both fresh"
+            report.write_text("# Audit without the line\n", encoding="utf-8")
+            assert rr.refresh_facts_line(audit) is False and "Facts" not in report.read_text(encoding="utf-8")
+            assert rr._refresh_report_facts(RUN, "x") is False, "an intel fire has no report"
+        finally:
+            rr.facts, rr.facts_line = saved
+
+
 def test_fill_adds_the_facts_line_under_the_notes_heading():
     with Sandbox() as sb:
         saved = (rr.facts, rr.facts_line)

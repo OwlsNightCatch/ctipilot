@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.128 — 2026-12-13 (the audit report's facts line stays current, and the audit's main-agent calls get their own budget item)
+
+### Why
+
+The 2026-12-13 audit's main agent cost $62 of the audit's $153 (estimated from its transcripts): 895 calls at an average context of about 190 K tokens. 41 of those calls were report and run-record writes, and many re-synced counts after each verifier pass (16:13, 16:55, 17:23, 17:57 twice, 18:44). `run_record.py fill` kept the run record's pasted facts line current since v4.45, but the report's copy had to be re-pasted by hand, and `check_run.py` WARNed (`run-facts`) until it was. The audit's § Session budget bounded the sub-agents only, and guard #11's batching rule was not followed: 880 of the 901 main-agent messages carried a single call.
+
+### What changed
+
+- `tools/run_record.py`: `refresh_facts_line` (run by `fill`, which `publish_run.py close` runs) also replaces the `- Facts (generated):` line in an audit's `docs/audits/<date>-quality-audit.md` with the record's. A report without the line is left alone. Test: `test_fill_refreshes_the_audit_reports_pasted_facts_line`.
+- `tools/check_run.py`: the `run-facts` WARN on a stale report line names `run_record.py fill` as the fix.
+- `prompts/quality-audit.md`: § Session budget item 5 puts the main agent's calls in the budget with the 12-13 measurement and points at guard #11 and Phase 4 § Apply findings in batches (the former item 5 is now item 6). Phase 5 says the report's line is pasted once and `fill` keeps it current.
+- `docs/architecture.md`: the `run_record.py` paragraph.
+
+### What stays
+
+The report still carries the pasted line in its header, and the gate still WARNs when it drifts. Counts are still generated and never typed. The sub-agent bounds of items 1 to 4 are unchanged.
+
+---
+
 ## 4.127 — 2026-12-13 (a round of entry fixes in one call)
 
 ### Why

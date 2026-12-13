@@ -4570,7 +4570,7 @@ def _check_report_facts(day: str, run_id: str, expect: str, prefix: str) -> None
         if len(a) != len(b):
             diff.append(f"{len(a)} vs {len(b)} parts")
         warn("run-facts", f"{rel}: the report's facts line differs from disk: " + "; ".join(diff)
-             + f". Paste the line `python3 tools/run_record.py facts {run_id}` prints after the last edit")
+             + f". `python3 tools/run_record.py fill {run_id}` refreshes it with the record's line (v4.128)")
     else:
         ok("run-facts", f"{rel}: the report's facts line matches disk")
     _check_report_word_figures(report)

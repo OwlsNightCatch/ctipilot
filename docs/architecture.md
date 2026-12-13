@@ -704,7 +704,8 @@ every edit is recorded in the run record's `sources_changed[]`.
   `subagent` records each spawn, `verification ingest|render` turns the
   verifier's files into the verification block, `restamp` and `publish`
   handle the clock and publish-status amendments. Nothing in a run record
-  that a tool can compute is typed by hand.
+  that a tool can compute is typed by hand. `fill` also refreshes the
+  facts line an audit report carries (v4.128).
 - [`tools/run_summary.py`](../tools/run_summary.py) — Phase 0 helper:
   compact state digest (known CVE ids, active sources, last run + gap
   anchor, fetch-gap rotation candidates, and the rolling-24 h budget
