@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.132 — 2026-12-13 (a spent audit claim budget still re-reads the last fixes)
+
+### Why
+
+The 2026-12-13 audit's closing loop ended at its verifier budget with fixes applied after its last pass: two date clauses (JFrog's watchTowr report date, Ivanti's Previdian report date) were narrowed and no verifier read them, which its retrospective names as an open doubt. Under v4.129 the claim budget refuses every pass once it is spent, a `fix-check` included, so an audit that reaches its budget always publishes its last round of fixes unread. On intel fires v4.60 measured what that costs: eight of twelve fires published fixes no verifier had read, and post-fix passes keep finding defects in fix text. A fix-check reads only the claims the fixes changed, usually a handful of claims on cached bodies, so it costs well under a dollar.
+
+### What changed
+
+- `tools/claim_ledger.py` `budget_claims`: with `--claim-budget`, a spent budget still admits one `fix-check` pass whose scope holds at most 40 claims (one shard), and its note says the loop ends after it. A larger fix-check, or any other role, is refused as before. Test in `tools/test_claim_ledger.py`.
+- `prompts/quality-audit.md` § Session budget, item 4: when the refused pass would have re-read fixes applied after the last pass, run that one fix-check first and resolve its findings as `cti-run.md` decision rule 5 says, then end on the fail-open path.
+- `docs/architecture.md`: the ledger paragraph names the exception.
+- `prompts/cti-run.md`: the banner only (lockstep).
+
+### What stays
+
+The 1,200-claim budget, the automatic shards, `--budget-cut` and its WARN, and decision rule 5 are unchanged. A fix-check never starts another pass, so the loop's bound is the budget, plus the pass that crosses it, plus at most one fix-check of 40 claims (about $2 at audit scale). Intel fires pass no budget, as before.
+
+---
+
 ## 4.131 — 2026-12-13 (the research agent's recipe list names the ICO listing reader)
 
 ### Why

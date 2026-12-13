@@ -626,7 +626,8 @@ every edit is recorded in the run record's `sources_changed[]`.
   one pass of the fire has re-read it), shards it by entry (v4.48:
   one shard per about 40 claims, at most eight since v4.122, on an audit
   too since v4.129, whose `--claim-budget` refuses a pass once the passes
-  already spawned have read that many claims), writes each
+  already spawned have read that many claims, except one `fix-check` of at
+  most 40 claims that re-reads the last fixes, v4.132), writes each
   shard's brief with its own post-fix deltas (since v4.122 a post-fix brief
   lists only the run-record note lines the fixes changed), and
   reports coverage so an incomplete pass's CLEAN never counts. Since v4.53

@@ -1265,7 +1265,7 @@ def verifier_claims_logged(work: Path, before: int) -> int:
     return total
 
 
-def budget_claims(n_scope: int, budget: int, used: int) -> tuple[bool, str]:
+def budget_claims(n_scope: int, budget: int, used: int, role: str = "") -> tuple[bool, str]:
     """An audit's closing-loop budget in claim checks (v4.129). It replaces
     v4.122's spawn budget: a verifier's cost follows the claims it reads, about
     0.045 USD a claim at audit scale whether a shard holds 64 or 207 (2026-12-13:
@@ -1275,8 +1275,17 @@ def budget_claims(n_scope: int, budget: int, used: int) -> tuple[bool, str]:
     and shards over 45 claims miss about 36% of the defects a later pass finds
     against 14% for shards of 40 or fewer (v4.122). A pass starts while the
     loop has read fewer claims than the budget; the bound is the budget plus
-    one pass. Returns (may start, note)."""
+    one pass. Returns (may start, note).
+
+    v4.132: a spent budget still admits one `fix-check` pass of at most one
+    shard (AUTO_SHARD_CLAIMS claims). The 2026-12-13 audit ended at its budget
+    with two date clauses fixed after its last pass, and no verifier read
+    them. A fix-check never starts another pass (`cti-run.md` decision rule 5),
+    so the bound becomes the budget plus one pass plus one small fix-check."""
     if used >= budget:
+        if role == "fix-check" and n_scope <= AUTO_SHARD_CLAIMS:
+            return True, (f"claim budget spent ({used}/{budget}), a fix-check of {n_scope} claims "
+                          "still re-reads the last fixes: the loop ends after it")
         return False, f"the claim budget is spent ({used}/{budget} claim checks logged)"
     note = f"claim budget {used}+{n_scope}/{budget}"
     if used + n_scope >= budget:
@@ -1940,7 +1949,8 @@ def main(argv=None) -> int:
             k = auto_shards(scope) if auto else max(1, int(args.shards))
             how = "auto" if auto else "--shards"
             if args.claim_budget:
-                may, note = budget_claims(len(scope), args.claim_budget, verifier_claims_logged(work, n))
+                may, note = budget_claims(len(scope), args.claim_budget, verifier_claims_logged(work, n),
+                                          role=args.role)
                 if not may:
                     print(f"claim_ledger: {note}: write no scope, end the loop on the fail-open path "
                           f"(`run_record.py verification render {args.run_id} --budget-cut \"<reason>\"`)",

@@ -752,6 +752,11 @@ def test_an_audit_claim_budget_bounds_the_loop_not_the_shards():
     ok, note = cl.budget_claims(290, 1200, 1000)
     assert ok and note.endswith("this pass spends it, the loop ends after it unless it closes"), note
     assert cl.budget_claims(10, 1200, 1200)[0] is False
+    # v4.132: a spent budget still admits one small fix-check, never a larger pass
+    ok, note = cl.budget_claims(12, 1200, 1250, role="fix-check")
+    assert ok and "the loop ends after it" in note, note
+    assert cl.budget_claims(41, 1200, 1250, role="fix-check")[0] is False
+    assert cl.budget_claims(12, 1200, 1250, role="post-fix")[0] is False
     with _tf.TemporaryDirectory() as d:
         work = Path(d)
         for name, n in (("scope.iter1.s1.yaml", 300), ("scope.iter1.s2.yaml", 300),
