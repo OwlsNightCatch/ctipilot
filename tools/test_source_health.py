@@ -102,6 +102,23 @@ def test_a_titles_only_vendor_feed_is_judged_by_its_own_page():
         sh._run_fetch = real
 
 
+def test_an_empty_query_feed_is_a_quiet_result_and_an_empty_listing_stays_broken():
+    # v4.122 (2026-12-13 retro R5): Red Hat's critical CVEs of three days were
+    # none and the feed-shaped answer read as a shell (needs-content-fix).
+    body = '{"source": "https://access.redhat.com/hydra/rest/securitydata/cve.json", "items": []}'
+    real = sh._content_fetch
+    sh._content_fetch = lambda s, timeout: ("health_cmd", body, body, [])
+    try:
+        quiet = sh._content_assess({"id": "redhat-product-security-cve", "fetch_method": "bridge",
+                                    "health_cmd": ["redhat-cve", "--days", "3", "--feed"]}, timeout=1.0, now=_NOW)
+        broken = sh._content_assess({"id": "cert-x", "fetch_method": "bridge",
+                                     "health_cmd": ["feed", "https://cert.example/rss"]}, timeout=1.0, now=_NOW)
+    finally:
+        sh._content_fetch = real
+    assert quiet["content_verdict"] == "relevant" and quiet["content_empty_result_set"], quiet
+    assert broken["content_verdict"] != "relevant", broken
+
+
 def test_latvian_security_news_is_relevant():
     """CERT.LV's news stream is Latvian: its own vocabulary must count."""
     body = "\n".join(

@@ -230,6 +230,32 @@ def test_ingest_and_render():
         assert run["verification"]["confirmation_waived"] is None
 
 
+def test_next_step_counts_entry_findings_and_never_lets_a_note_hold_the_loop():
+    run = "2026-12-12T0356Z-intel"
+    rec = "runs/2026-12-12/2026-12-12T0356Z-intel"
+    note_f4 = {"code": "F4", "entry": rec, "summary": "Huntress never says that"}
+    entry_f3 = {"code": "F3", "entry": "2026-12-12/a", "summary": "range"}
+    entry_f4 = {"code": "F4", "entry": "2026-12-12/a", "summary": "no source"}
+    low = {"code": "F4", "entry": "2026-12-12/a", "summary": "(low confidence) maybe"}
+    # the 2026-12-12 iteration 3: two F4 findings on the notes, every entry clean
+    got = rr.next_step(run, 3, "post-fix", [note_f4, dict(note_f4), low], None)
+    assert got.startswith("rule 5: every counted finding is on the run record's notes"), got
+    assert "--iteration 4 --role fix-check" in got and "fix the 2 finding(s)" in got, got
+    assert rr.next_step(run, 3, "post-fix", [entry_f4, note_f4], None).startswith("rule 3: F4 on an entry")
+    assert rr.next_step(run, 3, "post-fix", [entry_f3] * 3, None).startswith("rule 4: 3 counted")
+    got = rr.next_step(run, 3, "post-fix", [entry_f3, note_f4, note_f4], None)
+    assert got.startswith("rule 5: 1 counted finding(s) on entries"), got
+    # a missed story filed on the run record still drives the loop
+    f10 = {"code": "F10", "entry": rec, "summary": "NCSC-CH advisory missed"}
+    assert rr.next_step(run, 1, "first", [f10] * 3, None).startswith("rule 4: 3 counted")
+    assert rr.next_step(run, 2, "post-fix", [low], None).startswith("rule 2: unconfirmed CLEAN")
+    assert rr.next_step(run, 3, "confirmation", [], "CLEAN").startswith("rule 1: confirmed CLEAN")
+    assert rr.next_step(run, 8, "post-fix", [], None).startswith("rule 2 at the cap")
+    assert rr.next_step(run, 8, "post-fix", [entry_f4], None).startswith("rule 6")
+    assert rr.next_step(run, 5, "fix-check", [], "NEEDS_FIXES").startswith("rule 5: the early exit")
+    assert rr.next_step(run, 5, "fix-check", [entry_f3], "NEEDS_FIXES").startswith("rule 5: resolve")
+
+
 def test_ingest_flags_unanswered_scope():
     with Sandbox() as sb:
         (sb.work / "scope.iter1.yaml").write_text(
@@ -433,6 +459,24 @@ def test_keys_writes_the_fires_own_keys_from_the_shape():
         ok.write_text("sources_changed:\n  - {id: bsi-de, change: \"candidate added, reliability A\", reason: x}\n",
                       encoding="utf-8")
         assert rr.main(["keys", RUN, "--file", str(ok)]) == 0
+
+
+def test_the_kev_facts_line_names_unreflected_ransomware_flags():
+    # v4.122: a RANSOMWARE row is a KEV flag no covered entry mentions, a decision
+    # the facts line dropped
+    with Sandbox() as sb:
+        (sb.work / "kev-window.txt").write_text(
+            "CISA KEV additions since 2026-12-07: 7 (1 not covered by the store)\n\n"
+            "  COVERED       2026-12-07  CVE-2026-1  A B\n"
+            "  NOT COVERED   2026-12-08  CVE-2026-2  C D\n"
+            "  RANSOMWARE    2026-12-09  CVE-2026-1  A B\n", encoding="utf-8")
+        kev = rr.kev_window(RUN)
+    assert kev == {"additions": 7, "not_covered": 1, "not_covered_rows": 1, "ransomware": 1}, kev
+    base = {"new_entries": [], "updated_entry_ids": [], "records": {"total": 0, "internal": 0, "by_type": {}},
+            "entities_added": [], "cves_seen": {"added": [], "last_seen_bumped": 0}}
+    line = rr.facts_line(dict(base, kev_window=kev))
+    assert ("KEV window 7 addition(s), 1 not covered (1 unmentioned), "
+            "1 ransomware flag(s) no covered entry mentions") in line, line
 
 
 def test_truth_counts_read_every_file_shape():

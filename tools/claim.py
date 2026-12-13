@@ -16,9 +16,14 @@ Exit codes and what the agent does with them:
      drill. Add `claimed_by: <agent>` to the ledger row and hand any source URL
      the holder may lack in coverage_gaps.
   2  possible: no shared identifier, but another agent's live claim reads like
-     the same story (most of the shorter key's or key-and-title's words, or two
-     proper names and most of the shorter set of them). Read that claim. The
-     same story: as for 3. A different one: claim it again with --force.
+     the same story (most of the shorter key's or key-and-title's words, two
+     proper names and most of the shorter set of them, or a key that is one
+     proper name the other claim names, v4.122). Read that claim. The same
+     story: as for 3. A different one: claim it again with --force.
+
+A claim that succeeds also prints any borderline drop of the last seven days
+that names the story, with its reason (v4.122): drill it only for what that
+reason says would change.
 
 Why a tool: on the 2026-12-02 15:07Z fire S2 and S4 both drilled the Czech
 citizen-portal defacement (about eight duplicate fetches, retro R1), because
@@ -152,6 +157,38 @@ def _alike(a: set, b: set) -> set:
     return common if len(common) >= need and len(common) / small >= OVERLAP else set()
 
 
+def _lone_name(a: dict, b: dict) -> str:
+    """The name a one-name key shares with the other claim's key or title."""
+    if len(a["key_words"]) != 1:
+        return ""
+    w = next(iter(a["key_words"]))
+    return w if len(w) >= 4 and w in a["names"] and (w in b["key_words"] or w in b["names"]) else ""
+
+
+def prior_drops(run_id: str, key: str, title: str) -> list[str]:
+    """Borderline drops of the last seven days naming the claimed story, with
+    their reasons (v4.122: the 2026-12-10 agents re-drilled the lattice-crypto
+    thread and IONOS against reopen conditions an earlier fire had written,
+    which only `coverage_lookup.py check` printed)."""
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import coverage_lookup as cov  # noqa: PLC0415
+        old_root, cov.ROOT = cov.ROOT, ROOT
+        try:
+            drops = cov.recent_drops(run_id[:10], 7)
+        finally:
+            cov.ROOT = old_root
+    except Exception:  # noqa: BLE001 (a claim never fails on the lookup)
+        return []
+    items = [key] + [c.upper() for c in CVE_RE.findall(title) if c.upper() not in key.upper()]
+    out: list[str] = []
+    for item in items:
+        for line in cov.drop_matches(item, drops):
+            if line not in out:
+                out.append(line)
+    return out
+
+
 def read_claims(path: Path) -> list[dict]:
     """Live claims, oldest first. A RELEASED row by the same agent on the same
     key ends that agent's claim."""
@@ -201,6 +238,13 @@ def match(agent: str, key: str, title: str, claims: list[dict]) -> tuple[str, li
         names = _alike(me["names"], them["names"])
         if len(names) >= 2 and not (me["cves"] and them["cves"]):
             possible.append((c, "same names: " + ", ".join(sorted(names))))
+            continue
+        # v4.122: a key that is one proper name ("IONOS cyberattack") shares one
+        # word with its twin ("IONOS group compromise …"), and S2 and S4 of the
+        # 2026-12-10 fire both drilled it
+        lone = _lone_name(me, them) or _lone_name(them, me)
+        if lone and not (me["cves"] and them["cves"]):
+            possible.append((c, f"same name: {lone}"))
     if held:
         return "held", held
     if own:
@@ -245,9 +289,13 @@ def claim(run_id: str, agent: str, key: str, title: str, *, force: bool = False,
                 return 0
             fh.write(f"{agent}\t{key}\t{title}\n")
             print(f"claimed: {key}")
-            return 0
         finally:
             fcntl.flock(fh, fcntl.LOCK_UN)
+    drops = prior_drops(run_id, key, title)
+    if drops:
+        print("An earlier fire dropped this story: drill it only for what its reason says would change.")
+        print("\n".join(drops))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

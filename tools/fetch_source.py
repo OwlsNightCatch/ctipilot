@@ -2512,7 +2512,7 @@ def structured_page(url: str) -> tuple[str, str] | None:
         return euvd_record_text(enisa_euvd_advisory(m.group(1).upper())), "euvd-api"
     m = MSRC_PAGE_RE.match(url.strip())
     if m:
-        return msrc_cve_text(msrc_cve(m.group(1).upper())), "msrc-api"
+        return msrc_page_text(m.group(1).upper()), "msrc-api"
     # v4.67: the BSI WID portal and the NCSC-NL advisory page are Angular shells in
     # every transport, and the CSAF body their recipes read was cached under the
     # CSAF URL, not the portal URL entries cite (2026-12-05 retro R4: S1 spent several
@@ -2538,10 +2538,16 @@ NCSC_CSH_POST_RE = re.compile(r"^https://security-hub\.ncsc\.admin\.ch/#/posts/(
 
 def csh_post_text(post: dict) -> str:
     """One NCSC.ch security-hub post as the page a reader sees: title, dates, body."""
-    edited = [str(h.get("date") or h.get("modified") or h.get("created") or "")[:10]
+    # v4.122: the post API's history rows carry `type` and `timestamp`, so a
+    # revised post prints when it changed (a verifier dating a hub revision read
+    # the JSON by a second call)
+    edited = [" ".join(x for x in (str(h.get("type") or ""),
+                                   str(h.get("timestamp") or h.get("date") or h.get("modified")
+                                       or h.get("created") or "")[:10]) if x)
               for h in post.get("history") or [] if isinstance(h, dict)]
     head = [f"# {post.get('title') or ''}".rstrip(),
             f"created {str(post.get('created') or '')[:10]}"
+            + (f" · last change {str(post['lastChange'])[:10]}" if post.get("lastChange") else "")
             + (f" · history {', '.join(d for d in edited if d)}" if any(edited) else "")
             + f" · {post.get('citation_url') or ''}"]
     if post.get("summary"):
@@ -3971,15 +3977,17 @@ def news_search(query: str, langs: str = "de,fr,it", days: int = 7,
         url = ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
             {"q": q, "hl": lang, "gl": country, "ceid": f"{country}:{lang}"}, safe=":"))
         root = None
-        for attempt in (1, 2):
+        # v4.122: three tries, 2 s and 6 s apart: the 2026-12-10 planner's threat
+        # term queries met 503 twice running and its S3 slice went without them
+        for attempt in (1, 2, 3):
             try:
                 body = fetch_text(url, accept="application/rss+xml, application/xml, */*;q=0.5")
                 root = _ET.fromstring(body)
                 break
             except Exception as e:  # noqa: BLE001 — one language failing is not fatal
                 errors[lang] = str(e)[:140]
-                if attempt == 1:
-                    time.sleep(2)
+                if attempt < 3:
+                    time.sleep(2 if attempt == 1 else 6)
         if root is None:
             continue
         errors.pop(lang, None)
@@ -4512,10 +4520,18 @@ def mark_covered(items: list, run_id: str | None) -> None:
         match = coverage_lookup.title_matcher(run_id)
     except Exception:  # noqa: BLE001
         return
+    try:
+        note = coverage_lookup.cover_noter(run_id)
+    except Exception:  # noqa: BLE001 (the marks stand without their note)
+        note = lambda *_a: ""  # noqa: E731
     for it in items:
         hits = match(str(it.get("title") or ""), str(it.get("url") or ""))
         if hits:
-            it["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
+            # the article URL where it resolved, else the publisher's site: the
+            # note only asks whether the entry cites that host
+            link = str(it.get("url") or it.get("publisher_site") or "")
+            it["covered"] = [f"{term} → {entry}{note(entry, link, str(it.get('published') or ''))}"
+                             for term, entry in hits[:2]]
 
 
 def render_news(out: dict[str, Any], langs: str = "") -> str:
@@ -4557,6 +4573,8 @@ def render_news(out: dict[str, Any], langs: str = "") -> str:
     if any(it.get("covered") for it in out.get("items") or []):
         lines.append("A line marked [covered? <term> → <entry>] names a story that in-window entry carries: "
                      "open it only for a development the entry lacks, and triage a false match as new. "
+                     "The parenthesis says whether the entry cites the publisher and whether the article "
+                     "is dated after the entry's last update. "
                      "A mark reading <CVE> (older entry) names an entry outside the coverage window "
                      "that carries the CVE: news on it is an update record there when it clears PD-11.")
     if out.get("errors"):
@@ -4642,9 +4660,57 @@ def msrc_cve(cve_id: str) -> dict[str, Any]:
 
 
 MSRC_CVE_PAGE = "https://msrc.microsoft.com/update-guide/vulnerability/"
+MSRC_UPDATE_ROWS = 150
 
 
-def msrc_cve_text(rec: dict[str, Any]) -> str:
+def msrc_affected(cve_id: str) -> list[dict[str, Any]]:
+    """The per-CVE Security Updates table from the SUG service (v4.122): one
+    record per affected product and platform with its KB articles and fixed
+    builds, the table the Update Guide page shows under the CVE's text."""
+    if not _MSRC_CVE_RE.match(cve_id):
+        raise ValueError(f"refused: invalid CVE id {cve_id!r}")
+    qs = urllib.parse.urlencode({"$filter": f"cveNumber eq '{cve_id}'", "$top": "500"},
+                                quote_via=urllib.parse.quote)
+    return list(_msrc_fetch_strict_json(f"{MSRC_SUG_BASE}/affectedProduct?{qs}").get("value") or [])
+
+
+def msrc_updates_lines(rows: list[dict[str, Any]]) -> list[str]:
+    """The Security Updates table as text, one row per product and platform:
+    product | platform | update (KB, type) | fixed build | status. The
+    2026-12-12 fire could state that a revision added IIS and Visual Studio as
+    affected but never their fixed builds: the cached page text had no table."""
+    out = ["## Security Updates (product | platform | update | fixed build | status)"]
+    for r in sorted(rows, key=lambda x: (str(x.get("product") or ""), str(x.get("platform") or "")))[:MSRC_UPDATE_ROWS]:
+        kbs = [k for k in r.get("kbArticles") or [] if isinstance(k, dict)]
+        upd = "; ".join(" ".join(p for p in (f"KB{k['articleName']}" if str(k.get("articleName") or "").isdigit()
+                                             else str(k.get("articleName") or ""), str(k.get("downloadName") or ""))
+                                 if p) for k in kbs) or "no update listed"
+        build = "; ".join(dict.fromkeys(str(k.get("fixedBuildNumber") or "") for k in kbs if k.get("fixedBuildNumber"))) or "-"
+        status = str(r.get("productStatus") or "")
+        if r.get("customerActionRequired") is False:
+            status = (status + ", no customer action").lstrip(", ")
+        out.append(" | ".join((str(r.get("product") or "?"), str(r.get("platform") or "-"), upd, build, status or "-")))
+    if len(rows) > MSRC_UPDATE_ROWS:
+        out.append(f"… {len(rows) - MSRC_UPDATE_ROWS} more row(s): `msrc cve <CVE>` prints the record, the page lists all")
+    if len(out) == 1:
+        out.append("no affected product listed")
+    return out
+
+
+def msrc_page_text(cve_id: str) -> str:
+    """The Update Guide page's text for one CVE: the record and its Security
+    Updates table. A table the service refuses is named as unread, never as
+    empty."""
+    rec = msrc_cve(cve_id)
+    try:
+        products: list[dict[str, Any]] | None = msrc_affected(cve_id)
+    except (RuntimeError, ValueError, OSError) as exc:
+        products = None
+        rec = dict(rec, _affected_error=str(exc)[:160])
+    return msrc_cve_text(rec, products)
+
+
+def msrc_cve_text(rec: dict[str, Any], products: list[dict[str, Any]] | None = None) -> str:
     """The per-CVE record as the reader's text (v4.56): what the Security Update
     Guide page shows, title, ratings, description, FAQ and mitigation articles,
     revisions. With --run it is cached under the page URL an entry cites, so the
@@ -4667,6 +4733,10 @@ def msrc_cve_text(rec: dict[str, Any]) -> str:
         if body:
             title = plain(a.get("title"))
             out += ["", f"## {title}", body] if title else ["", body]
+    if products is not None:
+        out += [""] + msrc_updates_lines(products)
+    elif rec.get("_affected_error"):
+        out += ["", "## Security Updates", f"not read: {rec['_affected_error']} (says nothing about the fixes)"]
     revs = rec.get("revisions") or []
     if revs:
         out += ["", "## Revisions"]
@@ -5865,6 +5935,78 @@ def _pdf_extract(body: bytes) -> tuple[str, str, list[bytes], list[bytes], dict[
     return text, method, streams, content, cmap
 
 
+# v4.122: the decoders print every text-show operation on its own line, so a
+# report reads "XRX26\n-\n023" and "CVE\n-\n2026\n-\n142748" (median line of 9 to
+# 16 characters on the BACS, Xerox, FBI and CERT Polska PDFs the 2026-12-10 and
+# 12-11 fires cited). A grep for a CVE id or a phrase found nothing, and eight
+# verifier passes and S2 decoded the BACS and Xerox PDFs by hand.
+_PDF_GLUE_AFTER = tuple("-–/([{“‘\"'@#")
+_PDF_GLUE_BEFORE = tuple("-–/.,;:!?)]}”’\"'%")
+_PDF_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜÉÈÀ0-9\"“(])")
+_PDF_LINE_MAX = 400
+
+
+def _pdf_glues(prev: str, run: str) -> bool:
+    """Whether two text runs belong to one word: a run that carries its own
+    space, punctuation or a hyphen at the seam, digits on both sides, or a
+    capital split off a word ("T" "LP")."""
+    a, b = prev[-1], run[0]
+    if a.isspace() or b.isspace() or prev.endswith(_PDF_GLUE_AFTER) or run.startswith(_PDF_GLUE_BEFORE):
+        return True
+    if a.isdigit() and b.isdigit():
+        return True
+    last = prev.rsplit(None, 1)[-1]
+    return len(last) == 1 and last.isupper() and last not in "AI" and b.isupper()
+
+
+def _pdf_join(parts: list[str]) -> str:
+    """One block's text runs as running text, whitespace collapsed. A run that
+    is a lone stop or colon sat inside a token ("CERT" "." "PL"), so the run
+    after it is glued too."""
+    out, prev = "", ""
+    for p in parts:
+        glue = not out or _pdf_glues(out, p) or prev in (".", ":")
+        out = out + ("" if glue else " ") + p
+        prev = p
+    return " ".join(out.split())
+
+
+def _pdf_flow(text: str) -> tuple[str, bool]:
+    """A fragmented decode (median line under 30 characters over 40 or more
+    lines) as running lines: blocks at empty lines, runs joined, dot leaders
+    shortened, long blocks split at sentence ends. Whitespace and line breaks
+    only: every character of the page stays, in order."""
+    lines = text.split("\n")
+    sizes = sorted(len(x.strip()) for x in lines if x.strip())
+    if len(sizes) < 40 or sizes[len(sizes) // 2] >= 30:
+        return text, False
+    blocks: list[list[str]] = [[]]
+    for ln in lines:
+        if ln == "":
+            if blocks[-1]:
+                blocks.append([])
+        else:
+            blocks[-1].append(ln)
+    out: list[str] = []
+    for parts in blocks:
+        para = re.sub(r"\.{4,}(?:\s*\.{4,})*", " … ", _pdf_join(parts))
+        # a line-end hyphenation the layout set as a spaced soft or non-breaking
+        # hyphen ("initi ‑ ated") is healed, a hyphen inside a word stays
+        para = " ".join(re.sub("(\\w) [\u00ad\u2011] (\\w)", r"\1\2", para).split())
+        if not para:
+            continue
+        line = ""
+        for sent in _PDF_SENTENCE.split(para):
+            if line and len(line) + len(sent) + 1 > _PDF_LINE_MAX:
+                out.append(line)
+                line = sent
+            else:
+                line = f"{line} {sent}" if line else sent
+        if line:
+            out.append(line)
+    return "\n".join(out) + "\n", True
+
+
 def pdf_text(url: str) -> dict[str, Any]:
     """Fetch a PDF and return its extracted text.
 
@@ -5891,7 +6033,10 @@ def pdf_text(url: str) -> dict[str, Any]:
             "nothing about what it contains — find an unencrypted copy or the HTML advisory"
         )
     text, method, streams, content, cmap = _pdf_extract(body)
+    text, flowed = _pdf_flow(text)
     notes = [f"decode: {method}"]
+    if flowed:
+        notes.append("text runs joined into running lines")
     if not content:
         notes.append(
             "no text objects found — this is very likely a scanned or "
@@ -6573,7 +6718,11 @@ def main(argv: list[str]) -> int:
             if args.csh_cmd == "list":
                 json.dump(ncsc_list(args.count), sys.stdout, indent=2)
             elif args.csh_cmd == "post":
-                json.dump(ncsc_post(args.id), sys.stdout, indent=2)
+                post = ncsc_post(args.id)
+                if cache_put(post["citation_url"], "extract", csh_post_text(post)):
+                    print(f"# cached as text under {post['citation_url']}: `--grep '<regex>' cached "
+                          f"{post['citation_url']}` finds a passage", file=sys.stderr)
+                json.dump(post, sys.stdout, indent=2)
             elif args.csh_cmd == "recent":
                 if args.feed:
                     json.dump(ncsc_feed(ncsc_list(page_size=args.count)), sys.stdout, indent=1)
@@ -6637,7 +6786,10 @@ def main(argv: list[str]) -> int:
                 advs = euvd_vendor_advisories(enisa_euvd_vendor(args.vendors, args.days, args.product,
                                                                 args.min_score, truncated=trunc))
                 if args.feed:
-                    doc = euvd_vendor_feed(advs)
+                    # v4.122: every advisory of the span, up to 500. The 60-item cap cut
+                    # the 34-vendor watch at 2026-12-08T15:28Z on the 2026-12-10 fire, so
+                    # its 74 h lookback read as a short feed and nobody read the rest
+                    doc = euvd_vendor_feed(advs, count=min(max(60, len(advs)), 500))
                     if not trunc and len(advs) <= len(doc["items"]):
                         # the query reads whole days from this date on, so the
                         # span is complete and a later oldest item is no short feed
@@ -6891,7 +7043,11 @@ def main(argv: list[str]) -> int:
             elif args.msrc_cmd == "cve":
                 rec = msrc_cve(args.cve)
                 page = MSRC_CVE_PAGE + args.cve.upper()
-                if cache_put(page, "extract", msrc_cve_text(rec)):
+                try:
+                    products: list | None = msrc_affected(args.cve.upper())
+                except (RuntimeError, ValueError, OSError) as exc:
+                    products, rec = None, dict(rec, _affected_error=str(exc)[:160])
+                if cache_put(page, "extract", msrc_cve_text(rec, products)):
                     print(f"# cached as text under {page}: cite that page, `--grep '<regex>' cached {page}` "
                           "finds a passage", file=sys.stderr)
                 json.dump(rec, sys.stdout, indent=2)

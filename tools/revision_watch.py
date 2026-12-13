@@ -669,7 +669,10 @@ def render(doc: dict, victim: bool = False) -> str:
     nv = len(doc.get("victim_pages") or [])
     head = (f"# Revised advisories behind covered entries — {len(ch)} changed of {doc.get('pages', 0) - nv} "
             f"watched ({len([u for u in doc.get('seeded') or [] if u not in (doc.get('victim_pages') or [])])} seeded, "
-            f"{len(mine(doc.get('unreadable')))} unreadable, "
+            # v4.122: a gone page (404/410) is no unreadable one
+            f"{len([u for u in mine(doc.get('unreadable')) if not u.get('gone')])} unreadable, "
+            + (f"{len([u for u in mine(doc.get('unreadable')) if u.get('gone')])} gone, "
+               if any(u.get("gone") for u in mine(doc.get("unreadable"))) else "")
             + (f"{len(doc.get('partial') or [])} partial, " if doc.get("partial") else "") + 
             f"{doc.get('unchanged', 0) - doc.get('unchanged_victim', 0)} unchanged)")
     out = [head, ""]
@@ -786,7 +789,9 @@ def summary_line(doc: dict) -> str:
     sig = sum(1 for c in ch if c.get("signal"))
     return (f"revision watch: {doc.get('pages', 0)} cited advisories read, {len(ch)} changed "
             f"({sig} with signal words), {len(doc.get('seeded') or [])} seeded, "
-            f"{len(doc.get('unreadable') or [])} unreadable"
+            f"{len([u for u in doc.get('unreadable') or [] if not u.get('gone')])} unreadable"
+            + (f", {len([u for u in doc.get('unreadable') or [] if u.get('gone')])} gone"
+               if any(u.get("gone") for u in doc.get("unreadable") or []) else "")
             + (f", {len(doc['partial'])} partial" if doc.get("partial") else "") + f" → work/{doc.get('run_id')}/{LEADS} "
             "(listed in slice.S1.md"
             + (f", {len(doc['victim_pages'])} incident victim pages among them in slice.S4.md"

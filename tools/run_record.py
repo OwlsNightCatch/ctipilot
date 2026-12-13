@@ -403,7 +403,9 @@ def facts_line(f: dict) -> str:
         split = [f"{kev[k]} {label}" for k, label in (("not_covered_rows", "unmentioned"),
                  ("mention_only", "mention-only"), ("covered_stale", "stale")) if kev.get(k)]
         parts.append(f"KEV window {kev.get('additions', 0)} addition(s), {kev.get('not_covered', 0)} not covered"
-                     + (f" ({', '.join(split)})" if split else ""))
+                     + (f" ({', '.join(split)})" if split else "")
+                     + (f", {kev['ransomware']} ransomware flag(s) no covered entry mentions"
+                        if kev.get("ransomware") else ""))
     bl = f.get("backlog_open") or []
     def _short(text: str, n: int = 60) -> str:
         text = re.split(r"\s+\(|,", text)[0].strip()
@@ -973,6 +975,59 @@ def classify(f: dict) -> str:
     return "truth" if code in TRUTH_CODES else "editorial"
 
 
+VERIFIER_CAP = 8
+# v4.122: a finding on the run record's notes is fixed by deleting the clause or
+# cutting it to the decision, and never on its own selects rule 3 or 4. A missed
+# story (F10) still drives: it changes what the fire publishes.
+NOTE_DRIVING_CODES = {"F10"}
+
+
+def on_run_record(f: dict, run_id: str) -> bool:
+    where = str(f.get("entry") or f.get("item") or "").strip().lower()
+    return bool(where) and (run_id.lower() in where
+                            or where.startswith(("runs/", "run record", "run-record")))
+
+
+def next_step(run_id: str, n: int, role: str, findings: list[dict],
+              prev_verdict: str | None, cap: int = VERIFIER_CAP) -> str:
+    """The Phase 5.7 decision rule this pass selects (cti-run.md § Decision
+    rules), so the fire applies it rather than re-deriving it from the counts.
+    Rules 3 to 5 count the findings on entries (v4.122): on 2026-12-12 two F4
+    findings on run-record notes, with every entry clean, held rule 5 off at
+    iteration 3 and the loop ran to the cap."""
+    counted = [f for f in findings if classify(f) != "advisory"]
+    notes = [f for f in counted if on_run_record(f, run_id)
+             and str(f.get("code") or "").upper() not in NOTE_DRIVING_CODES]
+    driving = [f for f in counted if not any(f is g for g in notes)]
+    fix_notes = (f"; fix the {len(notes)} finding(s) on the run record's notes by deleting the clause "
+                 "or cutting it to the decision, never by restating more" if notes else "")
+    post = f"remediate, then `claim_ledger.py --iteration {n + 1} --role post-fix`"
+    check = f"remediate, then `claim_ledger.py --iteration {n + 1} --role fix-check`"
+    if not counted:
+        if role == "fix-check":
+            return "rule 5: the early exit's fixes read clean, publish (Phase 6)"
+        if prev_verdict == "CLEAN":
+            return "rule 1: confirmed CLEAN, publish (Phase 6)"
+        if n >= cap:
+            return 'rule 2 at the cap: publish with `verification render --waived "single CLEAN at iteration cap"`'
+        return f"rule 2: unconfirmed CLEAN, next `claim_ledger.py --iteration {n + 1} --role confirmation`"
+    if role == "fix-check":
+        return ("rule 5: resolve each finding by narrowing or removing its clause, or moving its citation "
+                "to the page that states it, never by new prose, then publish with the residuals logged")
+    if n >= cap:
+        return "rule 6: apply what you can and publish fail-open with the residuals"
+    if not driving:
+        return (f"rule 5: every counted finding is on the run record's notes, no entry finding{fix_notes}; "
+                f"then `claim_ledger.py --iteration {n + 1} --role fix-check`, which prints when no claim "
+                "changed and nothing is left to re-read")
+    codes = {str(f.get("code") or "").upper() for f in driving}
+    if codes & {"F1", "F4"}:
+        return (f"rule 3: {', '.join(sorted(codes & {'F1', 'F4'}))} on an entry, {post}{fix_notes}")
+    if len(driving) >= 3:
+        return f"rule 4: {len(driving)} counted findings on entries, {post}{fix_notes}"
+    return f"rule 5: {len(driving)} counted finding(s) on entries, no F1 or F4, {check}{fix_notes}"
+
+
 def _headers(run_id: str, n: int) -> list[dict]:
     """The verifier's own header lines (`**Model:**`, `**Timestamps:**`) of
     each shard report, taken verbatim — never estimated."""
@@ -1081,7 +1136,19 @@ def cmd_ingest(args) -> int:
           f"{record['claims_checked']}/{record['claims_in_scope']}"
           + (f" · {missing} unanswered — the pass is incomplete" if missing else "")
           + f" → {out.relative_to(ROOT)}")
-    return 0 if not missing else 1
+    if missing:
+        print("next: the pass is incomplete: touch its brief and spawn a fresh verifier on that same "
+              "brief as the same iteration")
+        return 1
+    prev = WORK / run_id / f"iter{n - 1}.record.json"
+    prev_verdict = None
+    if n > 1 and prev.is_file():
+        try:
+            prev_verdict = json.loads(prev.read_text(encoding="utf-8")).get("verdict")
+        except ValueError:
+            prev_verdict = None
+    print("next: " + next_step(run_id, n, args.role, findings, prev_verdict))
+    return 0
 
 
 def cmd_render(args) -> int:

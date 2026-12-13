@@ -85,9 +85,9 @@ def _load(path: Path, what: str, problems: list[str]):
 def _scope(path: Path) -> tuple[list[str], dict, dict[str, str]]:
     text = path.read_text(encoding="utf-8")
     head = dict(re.findall(r"^# (\w+): (.*)$", text, re.M))
-    ids = re.findall(r"^  - claim_id: ([0-9a-f]{10})\s*$", text, re.M)
+    ids = re.findall(r"^  - claim_id: \"?([0-9a-f]{10})\"?\s*$", text, re.M)
     surfaces = {m.group(1): m.group(2).strip().strip('"')
-                for m in re.finditer(r"^  - claim_id: ([0-9a-f]{10})\s*\n(?:    (?!surface:).*\n)*?"
+                for m in re.finditer(r"^  - claim_id: \"?([0-9a-f]{10})\"?\s*\n(?:    (?!surface:).*\n)*?"
                                      r"    surface: (.*)$", text, re.M)}
     return ids, head, surfaces
 

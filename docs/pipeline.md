@@ -1129,6 +1129,14 @@ out-of-window drops, stalled sub-agents, and the parseable lines —
 `Essential-coverage: …`.
 ```
 
+Since v4.122 a note records a decision, not the facts behind it: it names
+the entry it concerns by id and says what was decided, a dropped or held
+item gives the rule it failed and the one fact the decision turns on, and
+no note retells what an entry or its sources say. The generated facts line
+already lists every new entry and record. A finding on the notes is fixed by
+cutting the note and never on its own keeps the verifier loop going
+(`prompts/cti-run.md` Phase 5.7 § Decision rules).
+
 Since v4.26 every count, clock and id in the record is generated, never
 typed: `tools/run_record.py fill` writes the counters (`entries_published`,
 `entries_updated`, `updated_entry_ids`, `entities_added`), `restamp` the

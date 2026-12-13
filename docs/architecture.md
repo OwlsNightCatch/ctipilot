@@ -616,8 +616,9 @@ every edit is recorded in the run record's `sources_changed[]`.
   fire's cached bodies, and since v4.53 fetches fresh only for living
   advisories and uncached pages, since v4.85 a living advisory only until
   one pass of the fire has re-read it), shards it by entry (v4.48:
-  one shard per about 40 claims, at most four), writes each shard's brief
-  with its own post-fix deltas, and
+  one shard per about 40 claims, at most eight since v4.122), writes each
+  shard's brief with its own post-fix deltas (since v4.122 a post-fix brief
+  lists only the run-record note lines the fixes changed), and
   reports coverage so an incomplete pass's CLEAN never counts. Since v4.53
   the scope groups its claims by cited page (`pages:`), so a verifier reads
   each page once. Since v4.90 a claim that says what a page does not say

@@ -10,10 +10,24 @@ Measured 2026-12-06 from each fire's `work/<run-id>/usage.json` (`tools/session_
 | 2026-12-05 03:55Z | v4.66 | 3 new, 4 updated | 12 (4 iterations, up to 4 shards) | 34.77 | | 206 (303K, 2 compactions) |
 | 2026-12-06 03:55Z | v4.67 | 0 new, 2 updated | 3 (3 iterations) | 12.55 | 13.37 | 51 (295K) |
 | 2026-12-07 03:55Z | v4.88 | 2 new, 1 updated | 5 (3 iterations, 2 shards) | 14.60 | | 93 (302K, 1 compaction) |
+| 2026-12-10 03:55Z | v4.120 | 10 new, 10 updated | 25 (7 iterations, 4 shards) | 68.73 | | 393 (303K, 4 compactions) |
+| 2026-12-11 03:55Z | v4.120 | 4 new, 13 updated | 29 (8 iterations, 4 shards) | 73.57 | | 356 (303K, 4 compactions) |
+| 2026-12-12 03:56Z | v4.120 | 9 new, 5 updated | 32 (8 iterations, 4 shards) | 62.83 | | 298 (304K, 3 compactions) |
+| 2026-12-13 03:56Z | v4.120 | 1 new, 4 updated | 9 (5 iterations, 2 shards) | 23.06 | | 133 (290K, 1 compaction) |
 
 A quiet window costs about 12 to 13 USD. A busy one costs about 34 USD, and the difference is almost all verification and the main agent's fix work between passes. The 12-07 fire (v4.88) published two small entries and one update for 14.60 USD: 4.55 for the main agent, 5.96 for research and about 4.1 for five verifier passes, the largest share of which went to re-reading one 59K-character page. Two first drafts over the word bound cost two trim rounds before the first pass, and the findings came mostly from one scope a draft widened beyond its page and one clause joined to a campaign its page does not name.
 
 The one research outlier is S1 on 12-05: 6.99 USD over 195 calls, against 3.37 USD on 12-04, a fire with the same output (3 new, 4 updated). It compacted twice mid-sweep, read its 58K-character slice six times across its three context generations (about 4.7M of its 33.0M cache reads) and rebuilt its ledger by scanning its own transcript (one 29K-character result carried through 71 calls). v4.67 has research agents append a progress line per record as they go, so a compaction resumes from disk instead of from the transcript. The 12-06 S1 did not compact and cost 2.11 USD.
+
+## The busy fires of 2026-12-10 to 12-12 (v4.122)
+
+The first three fires after the 12-07 to 12-09 pause cost 63 to 74 USD each. The verifier loop took 34 to 44 USD of that and the main agent's fix work between passes 13 to 17 USD. Their claim ledgers held 204 to 280 claims, against 56 on 12-07, and nearly every pass split them into four shards. Each shard costs about 1.2 to 2.1 USD whatever its role, so a post-fix pass whose scope is nearly the whole fire costs about what the first pass did. Three causes kept the loop at seven or eight iterations:
+
+- **Overloaded shards.** A cap of four put 50 to 71 claims in each shard. Over every first pass from 12-02 to 12-13, shards of 40 claims or fewer missed 15 defects a later pass found against 91 they found themselves (about 14%). Shards over 45 claims missed 59 against 106 (about 36%). The misses surfaced one pass at a time. v4.122 raises the cap to eight, which keeps a 280-claim fire at about 40 claims a shard.
+- **Findings on the run record's notes.** On 12-12 iteration 3 every entry read clean and the only counted findings were two F4 on notes that retold a source. F4 blocks the early exit, so four more passes followed. Eleven of the thirteen counted run-record findings from 12-04 to 12-13 were notes retelling an entry or a source. v4.122 counts only entry findings toward rules 3 to 5, has `ingest` print the rule, limits a post-fix pass to the note lines the fixes changed, and asks the notes to record decisions rather than retell facts. Replayed over the four fires, the new rule changes one decision, the 12-12 iteration 3, from a post-fix pass to the early exit.
+- **Restated version tables.** On 12-11 the Xerox Fiery and the IIS entries restated per-model and per-build tables in `cves[]`, the Exposure line, the actions and the summary. They drew 26 of the 50 non-ok verdicts after the first pass, each fix leaving another surface out of step. v4.122 keeps a table of more than four rows on its page and has the restating fields name the update by its identity.
+
+Measured and kept: the class sweep. On the 12-11 post-fix passes 19 of its 596 claim reads came back non-ok (3%), against 8 of 324 for the remediated surfaces (2.5%) and 1 of 93 for the random sample (1%). It finds real defects where the fire has proven weak, so it stays.
 
 ## Before and after, per agent
 

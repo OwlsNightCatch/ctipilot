@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import tempfile
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -193,6 +194,30 @@ def test_brief_line_truncates_and_marks():
     assert "CVE-2026-1005 +2" in line and "CVE-2026-1006" not in line, line
     assert "actions 2" in line and "last dev 2026-11-29: Exploitation confirmed." in line, line
     assert "(1 rec)" in line, line
+
+
+def test_cover_notes_say_whether_the_entry_cites_the_publisher_and_is_older():
+    # v4.122 (2026-12-13 retro R1): S1 and S3 grepped entries to learn that a
+    # covered item came from a publisher the entry never cited, after it last moved.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "entries" / "2026-12-11").mkdir(parents=True)
+        (root / "entries" / "2026-12-11" / "iis-flaw.md").write_text(
+            "---\nsources:\n  - url: https://www.watchtowr.com/labs/iis\n---\nBody "
+            "([MSRC](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-1)).\n", encoding="utf-8")
+        cov = {"records": [{"id": "2026-12-11/iis-flaw", "updated_at": "2026-12-12T04:35:54Z"}]}
+        note = cl.cover_noter("r", root, coverage=cov)
+        assert note("2026-12-11/iis-flaw", "https://0patch.com/blog/x", "2026-12-12T20:45Z") == \
+            " (publisher not cited, dated after its last update)"
+        assert note("2026-12-11/iis-flaw", "https://watchtowr.com/labs/other", "2026-12-12") == \
+            " (publisher cited, older than its last update)"
+        assert note("2026-12-11/iis-flaw", "", "") == ""
+        # news-search items carry RFC 822 dates, compared as instants
+        assert note("2026-12-11/iis-flaw", "https://0patch.com/blog/x", "Sat, 12 Dec 2026 20:45:00 GMT") == \
+            " (publisher not cited, dated after its last update)"
+        assert note("2026-12-11/iis-flaw", "https://0patch.com/blog/x", "Fri, 11 Dec 2026 09:30:00 GMT") == \
+            " (publisher not cited, older than its last update)"
+        assert note("2026-12-09/gone", "https://msrc.microsoft.com/x", "2026-12-12") == " (publisher not cited)"
 
 
 def test_title_matcher_names_covered_stories_without_generic_words():

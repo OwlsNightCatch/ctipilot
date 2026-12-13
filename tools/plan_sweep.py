@@ -696,7 +696,16 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
 
 
 BULK_REWRITE_MIN = 8
+BULK_UNKNOWN_MIN = 30   # one-day pages that read as a re-save with no other evidence (v4.122)
 BULK_SHOWN = 3
+_URL_YEAR_RE = re.compile(r"(?<![0-9])(20[0-9]{2})(?![0-9])")
+
+
+def _older_year(link: str, day: str) -> bool:
+    """Whether a page's URL path names a year before its lastmod's."""
+    path = re.sub(r"^https?://[^/]+", "", link)
+    years = [int(y) for y in _URL_YEAR_RE.findall(path)]
+    return bool(years) and day[:4].isdigit() and max(years) < int(day[:4])
 FEED_GAP_RE = re.compile(
     r"feed (?:misses|omits|lacks|skips|under-?collects|does not carry|doesn't carry|carries only|covers only|only carries|is incomplete)"
     r"|(?:not in|missing from|absent from) (?:the|its) feed", re.I)
@@ -738,6 +747,16 @@ def bulk_rewrite(row: dict, listed: set | None = None) -> dict:
     known = listed or set()
     relisted = [i for i in unseen if _norm_url(i.get("link") or "") in known
                 or _url_key(i.get("link") or "") in known]
+    # v4.122: eight pages on one day is also a busy newsroom (the 2026-12-10
+    # fire's slice called The Record's news posts a re-save). A re-save needs
+    # evidence: half the day's pages listed by an earlier fire, half carrying
+    # an older year in their URL (KELA's 2022 slugs), or, with neither memory
+    # nor years to go by, more pages than a newsroom writes in a day.
+    same = [i for i in unseen if str(i.get("published") or "")[:10] == day]
+    listed_same = sum(1 for i in same if i in relisted)
+    older = sum(1 for i in same if _older_year(i.get("link") or "", day))
+    if not (listed_same * 2 >= len(same) or older * 2 >= len(same) or (not known and n >= BULK_UNKNOWN_MIN)):
+        return row
     if relisted:
         drop = {id(i) for i in relisted}
         items = [i for i in row.get("items") or [] if id(i) not in drop]
@@ -1027,6 +1046,30 @@ def take_rotation(ranked: list, size: int, recent: set, catch_up_window: float =
     return taken, excluded
 
 
+def _probe_recipe(rec: dict) -> str:
+    """The recipe a probe row ran, without the `--feed` the slice line adds."""
+    feed = str((rec.get("probe") or {}).get("feed") or "").strip()
+    return feed[:-len(" --feed")].rstrip() if feed.endswith(" --feed") else feed
+
+
+def failed_sweeps(domain: str, run_id: str, *, threats=None, press=None, watch=None) -> str:
+    """A line for each planner sweep of the domain's slice that raised (v4.122:
+    the 2026-12-10 S3 never learnt its threat-name watch had failed on a 503,
+    and an absent block reads as a quiet window)."""
+    out = []
+    for dom, doc, title, todo in (
+            ("S3", threats, "Active-threat press watch",
+             "run `news-search` yourself for the window's most-carried threat names (the coverage brief)"),
+            ("S4", press, "Home-country press sweep",
+             "run the home country's incident `news-search` yourself, one OR-joined query per language"),
+            ("S1", watch, "Revision watch",
+             f"run `python3 tools/revision_watch.py check {run_id} --now <STARTED> --dry-run` yourself")):
+        if domain == dom and isinstance(doc, dict) and doc.get("error"):
+            out.append(f"## {title}: not read\nThe planner's run failed ({doc['error']}), which says nothing "
+                       f"about the window: {todo}.\n")
+    return "\n".join(out)
+
+
 def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int,
           probe: bool, exclude_recent: bool, revisions: bool = True) -> dict:
     srcs = (json.loads((ROOT / "sources" / "sources.json").read_text(encoding="utf-8"))
@@ -1165,19 +1208,24 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     # (v4.72: the press sweep's headlines too, where a follow-up on a covered
     # incident otherwise reads like a new one)
     press_items = (press or {}).get("items") or [] if isinstance(press, dict) else []
-    matcher = (coverage_lookup.title_matcher(run_id) if probes or press_items or threats.get("items")
-               else (lambda title, link="": []))
+    # v4.122: each mark says whether the entry cites the item's publisher and
+    # whether the item is dated after the entry's last update (cover_noter)
+    marking = bool(probes or press_items or threats.get("items"))
+    matcher = coverage_lookup.title_matcher(run_id) if marking else (lambda title, link="": [])
+    noter = coverage_lookup.cover_noter(run_id) if marking else (lambda entry, link, when: "")
     for pr in probes.values():
         for item in (pr or {}).get("items") or []:
             if "seen_in" in item or "triaged_in" in item:
                 continue
             hits = matcher(item.get("title") or "", item.get("link") or "")
             if hits:
-                item["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
+                item["covered"] = [f"{term} → {entry}{noter(entry, item.get('link') or '', item.get('published') or '')}"
+                                   for term, entry in hits[:2]]
     for item in press_items + list(threats.get("items") or []):
         hits = matcher(item.get("title") or "", item.get("url") or "")
         if hits:
-            item["covered"] = [f"{term} → {entry}" for term, entry in hits[:2]]
+            item["covered"] = [f"{term} → {entry}{noter(entry, item.get('url') or '', item.get('published') or '')}"
+                               for term, entry in hits[:2]]
     for d in DOMAINS:
         recs = []
         for group in ("essential", "new", "rotation"):
@@ -1198,6 +1246,9 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             extra = (extra + "\n" if extra else "") + revision_watch.render(watch, victim=True)
         if d == "S3" and threats and not threats.get("error"):
             extra = render_threat_watch(threats)
+        failed = failed_sweeps(d, run_id, threats=threats, press=press, watch=watch)
+        if failed:
+            extra = (extra + "\n" if extra else "") + failed
         if d == "S2" and press and not press.get("error"):
             extra = ("## Home-country press sweep\nThe planner's incident-headline sweep of the home "
                      "country's press is in `slice.S4.md` § Home-country press sweep: read it for "
@@ -1380,7 +1431,10 @@ def render_press(doc: dict) -> str:
              "find the others with `news-resolve \"<title>\" <host>` or `WebSearch \"<title>\" site:<host>`. "
              "Your own `news-search` is for a named lead, a term this list lacks or a neighbour "
              "(`--country DE|AT|FR|IT`). A line marked `[covered? <term> → <entry>]` names an incident "
-             "or product that in-window entry carries: drill it only for a development the entry lacks."]
+             "or product that in-window entry carries: drill it only for a development the entry lacks. "
+             "The parenthesis says whether the entry cites the publisher and whether the article is "
+             "dated after the entry's last update: an uncited publisher or a later date is where a "
+             "development hides."]
     if doc.get("hidden_seen"):
         lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
     if not doc.get("items"):
@@ -1613,7 +1667,9 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
            "the titles first and drill only what can clear PD-11; a record whose items all "
            "fail the gate on their titles is attempted with zero items (say so in its row). "
            "An item marked `[covered? <term> → <entry>]` names a story that in-window entry "
-           "carries: open it only when its title promises a development the entry lacks "
+           "carries (its parenthesis: whether the entry cites this publisher, and whether the item "
+           "is dated after the entry's last update, v4.122): open it only when its title promises "
+           "a development the entry lacks, which an uncited publisher or a later date makes likely "
            "(`coverage_lookup.py check` prints the entry), and when the term is a false match, "
            "triage it as new. A mark reading `<CVE> (older entry)` names an entry outside the "
            "coverage window that carries the CVE: news on it is most likely a development, an "
@@ -1630,11 +1686,12 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                    # v4.89: what the probe ran, where it is not the recipe as written
                    # (the 2026-12-07 S1 re-swept `msrc recent` by hand for the exploited
                    # flag the probe's `msrc recent 60 --feed` lines already carried)
-                   + (f", probed as `{(r.get('probe') or {})['feed']} --feed`: the probe lines below are that "
+                   # (v4.122: a probe feed that already ends in --feed printed it twice)
+                   + (f", probed as `{_probe_recipe(r)} --feed`: the probe lines below are that "
                       "read, so re-run it only for what they leave out"
-                      if r.get("recipe") and (r.get("probe") or {}).get("feed")
-                      and not str(r["probe"]["feed"]).startswith("http")
-                      and str(r["probe"]["feed"]) != r["recipe"] else ""))
+                      if r.get("recipe") and _probe_recipe(r)
+                      and not _probe_recipe(r).startswith("http")
+                      and _probe_recipe(r) != r["recipe"] else ""))
         pr = r.get("probe")
         if pr:
             state = pr.get("state")

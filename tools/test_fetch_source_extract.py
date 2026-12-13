@@ -723,6 +723,60 @@ def test_msrc_cve_text_reads_like_the_update_guide_page():
     assert '\nIf an Exchange server uses the "Visio filter", exploitation could occur.\n' in text, text
     assert "1.2 2026-12-02: Updated FAQs." in text and "<p>" not in text and "## \n" not in text, text
 
+def test_the_msrc_page_text_carries_its_security_updates_table():
+    # v4.122 (2026-12-12 retro R3): a revision that added products could be
+    # stated as affected but never with a fixed build, the cached text had no table.
+    rows = [{"product": "Microsoft .NET Framework 4.8", "platform": "Windows Server 2016", "productStatus": "fixed",
+             "customerActionRequired": True,
+             "kbArticles": [{"articleName": "5137295", "downloadName": "Security Update", "fixedBuildNumber": "4.8.4813.0"}]},
+            {"product": "Azure Front Door", "platform": None, "productStatus": "fixed", "customerActionRequired": False,
+             "kbArticles": []}]
+    rec = {"cveNumber": "CVE-2026-2", "cveTitle": "x", "revisions": [{"version": "1", "revisionDate": "2026-12-08"}]}
+    text = fs.msrc_cve_text(rec, rows)
+    assert ("## Security Updates (product | platform | update | fixed build | status)\n"
+            "Azure Front Door | - | no update listed | - | fixed, no customer action\n"
+            "Microsoft .NET Framework 4.8 | Windows Server 2016 | KB5137295 Security Update | 4.8.4813.0 | fixed\n") in text, text
+    assert text.index("## Security Updates") < text.index("## Revisions"), text
+    assert "Security Updates" not in fs.msrc_cve_text(rec), "no table read, none printed"
+    unread = fs.msrc_cve_text(dict(rec, _affected_error="upstream HTTP 500"))
+    assert "not read: upstream HTTP 500 (says nothing about the fixes)" in unread, unread
+
+
+def test_a_hub_post_page_prints_its_history_and_last_change():
+    # v4.122 (2026-12-12 retro R4): the post API's history rows carry `type` and
+    # `timestamp`, and a revised post states when it changed
+    post = {"id": 13360, "tlpStatus": "Clear", "created": "2026-12-11T10:41:30Z", "title": "[Advisory] X: RCE",
+            "lastChange": "2026-12-12T08:00:00Z",
+            "history": [{"timestamp": "2026-12-11T10:41:30Z", "type": "Published"},
+                        {"timestamp": "2026-12-12T08:00:00Z", "type": "Updated"}],
+            "summary": "Two flaws.", "content": "##### AFFECTED PRODUCTS:\n- X 1.2",
+            "citation_url": "https://security-hub.ncsc.admin.ch/#/posts/13360"}
+    text = fs.csh_post_text(post)
+    assert text.startswith("# [Advisory] X: RCE\n\ncreated 2026-12-11 · last change 2026-12-12 · history "
+                           "Published 2026-12-11, Updated 2026-12-12 · https://security-hub"), text
+    assert "Two flaws.\n\n##### AFFECTED PRODUCTS:\n- X 1.2\n" in text, text
+
+
+def test_a_fragmented_pdf_decode_reads_as_running_lines():
+    # v4.122 (2026-12-11 retro R1): every text run on its own line, so a grep for
+    # a CVE id or a bulletin number found nothing in the Xerox and BACS PDFs.
+    runs = ["Xerox® Security Bulletin XRX26", "-", "023", " ", "Microsoft .NET Vulnerability (CVE", "-", "2026",
+            "-", "142748)", " ", "Bulletin Date: ", "December 10, 2026", "", "T", "LP: CLEAR", " ", "Report Is",
+            "CERT", " Polska", "(", "CERT", ".", "PL", ")", " ", "initi ", "\u2011", " ated", " ", "Contents",
+            "................................", "3"] * 2
+    text = "\n".join(runs)
+    flowed, done = fs._pdf_flow(text)
+    assert done, flowed
+    line = flowed.split("\n")[0]
+    for want in ("XRX26-023", "(CVE-2026-142748)", "Bulletin Date: December 10, 2026"):
+        assert want in line, (want, line)
+    assert "TLP: CLEAR Report Is CERT Polska (CERT.PL) initiated Contents … 3" in flowed, flowed
+    alnum = lambda t: "".join(c for c in t if c.isalnum())
+    assert alnum(flowed) == alnum(text), "only whitespace, hyphenation and dot leaders change"
+    table = "\n".join(f"Product {i} | fixed in version 4.{i}.1 and later on every supported platform" for i in range(50))
+    assert fs._pdf_flow(table) == (table, False), "a decode with whole lines stays as it is"
+
+
 def test_a_rail_taken_for_the_story_is_replaced_by_the_paragraph_run_and_a_real_story_is_kept():
     story = [f"Paragraph {i} of the story says the attacker probed {i} payment providers between November 17 "
              f"and 25 and then moved on to the next stage of the operation." for i in range(1, 25)]
@@ -752,10 +806,11 @@ def test_euvd_and_msrc_record_pages_read_through_their_apis():
     assert "Affected products: JetBrains TeamCity <2026.1.7." in text, text
     assert "TeamCity before 2026.1.7 agent" in text and "## References\nhttps://www.jetbrains.com/" in text, text
     asked = []
-    old = fs.enisa_euvd_advisory, fs.msrc_cve, fs.msrc_cve_text
+    old = fs.enisa_euvd_advisory, fs.msrc_cve, fs.msrc_cve_text, fs.msrc_affected
     fs.enisa_euvd_advisory = lambda i: asked.append(i) or rec
     fs.msrc_cve = lambda c: asked.append(c) or {}
-    fs.msrc_cve_text = lambda r: "msrc text"
+    fs.msrc_affected = lambda c: []
+    fs.msrc_cve_text = lambda r, products=None: "msrc text"
     try:
         for url in ("https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-141890",
                     "https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/euvd-2026-141890/"):
@@ -765,7 +820,7 @@ def test_euvd_and_msrc_record_pages_read_through_their_apis():
         assert fs.structured_page("https://euvd.enisa.europa.eu/") is None
         assert fs.structured_page("https://msrc.microsoft.com/blog/2026/12/x/") is None
     finally:
-        fs.enisa_euvd_advisory, fs.msrc_cve, fs.msrc_cve_text = old
+        fs.enisa_euvd_advisory, fs.msrc_cve, fs.msrc_cve_text, fs.msrc_affected = old
     assert asked == ["EUVD-2026-141890", "EUVD-2026-141890", "CVE-2026-1"], asked
 
 

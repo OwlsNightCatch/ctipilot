@@ -285,6 +285,14 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
             continue
         fields = {str(f) for r in recs for f in (r.get("fields") or [])}
         mine = _field_claims(e, fields)
+        if not fields & set(RATING_FIELDS) and any(
+                r.get("type") == "update" and not r.get("internal") for r in recs):
+            # v4.122 (2026-12-11 retro R4): an update re-judges the priority even
+            # when it leaves it alone, so the rating is in scope. A high entry on a
+            # single-victim event four months old stayed high through an update
+            # fire and drew F16 only from the fifth pass on, the first passes never
+            # having been shown a rating the fire did not change.
+            mine += _field_claims(e, {"priority"})
         if "body" in fields:
             mine += _prose_claims(e["id"], "body", main)
         old = _base_keys(e, base, root) if base else None
@@ -629,7 +637,9 @@ ABSENCE_RE = re.compile(
     r"describe|identify|give|list|connect|report|publish|indicate|explain)\b"
     r"|\b(?:not|never) (?:stated|named|disclosed|specified|mentioned|attributed|confirmed)\b"
     r"|\bwithout (?:naming|saying|stating|attributing)\b|\bsays nothing\b|\bis silent\b"
-    r"|\bnor\b[^.;]{0,60}\bsays?\b", re.I)
+    r"|\bnor\b[^.;]{0,60}\bsays?\b"
+    # v4.122: "the advisory prints no score", "lists no fixed build" (2026-12-10)
+    r"|\b(?:prints|lists|names|gives|carries|states|publishes|mentions) no\b", re.I)
 _NAME_RE = re.compile(r"\b[A-Z][A-Za-z0-9]*(?:[-.][A-Za-z0-9]+)*\b")
 _NAME_SKIP = {"The", "This", "That", "These", "Those", "It", "Its", "Neither", "Nor", "No", "Not", "A", "An",
               "In", "On", "Of", "For", "And", "But", "Or", "As", "At", "By", "To", "With", "Which", "Who",
@@ -693,8 +703,10 @@ def mentions(claim_text: str, url: str, copies: list[str]) -> list[str]:
     out = []
     for term in mention_terms(claim_text):
         # a name matches whole, a plain word with its endings (retail, retailers)
+        # and a name its digit suffix (v4.122: "SAML ×0" on a page naming SAML2
+        # read as an absence on the 2026-12-10 fire)
         rx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(term)
-                        + (r"(?![A-Za-z0-9])" if term[:1].isupper() else r"[a-z]{0,3}(?![A-Za-z0-9])"), re.I)
+                        + (r"\d*(?![A-Za-z0-9])" if term[:1].isupper() else r"[a-z]{0,3}(?![A-Za-z0-9])"), re.I)
         hits = list(rx.finditer(copies[0]))
         shown = []
         for h in hits[:MENTION_SHOWN]:
@@ -763,14 +775,21 @@ def cve_passages(cve_id: str, claim_text: str, pages: dict[str, str | None],
             fixed = str(json.loads(claim_text).get("fixed") or "")
         except (ValueError, AttributeError):
             fixed = ""
-        ver = (re.findall(r"\d+(?:\.\d+)+", fixed) or [""])[0]
-        if ver and ver not in frag0 and k > 1:
+        # v4.122: the most specific token first, a build (4.8.4813.0) or a KB
+        # id before a product version (".NET Framework 4.8"): the first dotted
+        # number of the 2026-12-10 NemesIIS rows was the product's own, found
+        # beside the CVE id, so no row got a fixed-build passage
+        cands = (sorted(set(re.findall(r"\d+(?:\.\d+){2,}", fixed)), key=lambda v: (-v.count("."), -len(v)))
+                 + re.findall(r"\bKB\d{6,8}\b", fixed, re.I) + re.findall(r"\d+\.\d+", fixed))
+        ver = next((v for v in cands if v not in frag0
+                    and any(v.lower() in (pg or "").lower() for pg in pages.values())), "")
+        if ver and k > 1:
             best = None
             for u, page in pages.items():
                 low = (page or "").lower()
                 start = hits = 0
                 while hits < 20:
-                    i = low.find(ver, start)
+                    i = low.find(ver.lower(), start)
                     if i < 0:
                         break
                     hits += 1
@@ -832,6 +851,50 @@ def _advisory(block: str, code: str) -> bool:
             or (summary.startswith("(pre-existing)") and code != "F4"))
 
 
+def _findings_file(path: Path) -> list[dict]:
+    """A findings file's records as dicts, whether the verifier wrote block or
+    flow (JSON-style) mappings (v4.122: the 2026-12-10 iteration 2 shard s1
+    wrote `- {"code": "F3", ...}`, the block-line regexes read no code, and its
+    ten findings added no class to the next sweep). Falls back to the text
+    blocks where the file does not parse."""
+    text = path.read_text(encoding="utf-8")
+    doc = None
+    try:
+        doc = cm.parse_yaml_subset(text)
+    except Exception:  # noqa: BLE001
+        try:
+            import yaml  # noqa: PLC0415 — optional dependency
+            doc = yaml.safe_load(text)
+        except Exception:  # noqa: BLE001
+            doc = None
+    items = doc if isinstance(doc, list) else (doc or {}).get("findings") if isinstance(doc, dict) else None
+    # the subset parser keeps a flow mapping's key quotes ('"code"')
+    rows = [{str(k).strip("\"'"): v for k, v in f.items()} for f in items or [] if isinstance(f, dict)] \
+        if isinstance(items, list) else []
+    if rows:
+        return rows
+    out = []
+    for block in _finding_records(text):
+        m = re.search(r"[\"']?code[\"']?\s*:\s*[\"']?(F\d+)", block)
+        if not m:
+            continue
+        cls = re.search(r"[\"']?\bclass[\"']?\s*:\s*[\"']?([a-z]+)", block)
+        out.append({"code": m.group(1), "class": cls.group(1) if cls else "",
+                    "_advisory": _advisory(block, m.group(1))})
+    return out
+
+
+def _advisory_finding(f: dict) -> bool:
+    """`_advisory` on a parsed finding: F11, `(low confidence)` in its summary
+    or quote, and a non-F4 `(pre-existing)` never widen the next pass."""
+    if "_advisory" in f:
+        return bool(f["_advisory"])
+    code = str(f.get("code") or "")
+    lead = " ".join(str(f.get(k) or "").lstrip("\"' ")[:40] for k in ("summary", "url_or_quote"))
+    return (code == "F11" or "(low confidence)" in lead
+            or ("(pre-existing)" in str(f.get("summary") or "")[:40] and code != "F4"))
+
+
 def _previous_defect_classes(work: Path, upto: int, *, last_only: bool = False) -> list[str]:
     """Classes an earlier iteration of this run found defective, from two
     places: the finding codes that name a class (F13 attribution, F14 count,
@@ -852,18 +915,15 @@ def _previous_defect_classes(work: Path, upto: int, *, last_only: bool = False) 
     classes: set[str] = set()
     for n in range(upto - 1 if last_only else 1, upto):
         for path in sorted(work.glob(f"verification.iter{n}*.findings.yaml")):
-            text = path.read_text(encoding="utf-8")
-            for block in _finding_records(text):
-                m = re.search(r"code:\s*[\"']?(F\d+)", block)
-                code = m.group(1) if m else ""
-                if not code or _advisory(block, code):
+            for f in _findings_file(path):
+                code = str(f.get("code") or "").strip()
+                if not code or _advisory_finding(f):
                     continue
                 if code in CODE_CLASSES:
                     classes.add(CODE_CLASSES[code])
                 # a verifier may tag a finding with its claim class (`class: version`)
-                for cls in re.findall(r"\bclass:\s*[\"']?([a-z]+)", block):
-                    if cls in CLASS_NAMES:
-                        classes.add(cls)
+                if str(f.get("class") or "").strip() in CLASS_NAMES:
+                    classes.add(str(f["class"]).strip())
         rem = work / f"remediation.iter{n}.txt"
         if rem.is_file():
             # `<finding no> | applied|declined|partial | <class> | <text>`
@@ -889,7 +949,7 @@ def _snapshot_claims(path: Path) -> dict[str, dict]:
         return out
     cur = None
     for line in path.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\s*- claim_id: ([0-9a-f]{10})", line)
+        m = re.match(r"\s*- claim_id: \"?([0-9a-f]{10})\"?", line)
         if m:
             cur = {"claim_id": m.group(1)}
             out[cur["claim_id"]] = cur
@@ -1037,13 +1097,21 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         if found or notes:
             c["passages"] = found[:2] + notes[:3 if bound else 1]
         if ABSENCE_RE.search(c["text"]):
-            # the claim's own first page, or an uncited claim's best passage page
-            u = (c["urls"] or [str(p).split(" :: ", 1)[0] for p in found[:1]] or [None])[0]
-            if u:
-                got = mentions(c["text"], u, list(_cache_texts(u, run_id, root)))
-                if got:
-                    c["absence"] = True
-                    c["mentions"] = got
+            # the claim's own first page; an uncited claim's every entry page
+            # whose body names a term, the best passage page first (v4.122:
+            # uncited limit clauses of the 2026-12-10 fire got no mentions
+            # where no passage scored, and verifiers read pages whole)
+            pool = c["urls"][:1] or list(dict.fromkeys(
+                [str(p).split(" :: ", 1)[0] for p in found[:1]] + entry_urls.get(c["entry"], [])[:8]))
+            got = []
+            for u in pool:
+                lines = mentions(c["text"], u, list(_cache_texts(u, run_id, root)))
+                got += lines if c["urls"] else [ln for ln in lines if " ×0:" not in ln]
+            if not got and pool and not c["urls"]:
+                got = mentions(c["text"], pool[0], list(_cache_texts(pool[0], run_id, root)))
+            if got:
+                c["absence"] = True
+                c["mentions"] = got[:3 * MENTION_TERMS]
     # every living page the scope reaches, not only those `living` happened to
     # test: `any` stops at a claim's first fresh page, and a page reached only
     # through an uncited claim's passage is never tested (v4.86)
@@ -1064,8 +1132,39 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
 # the fire cost together. The 2026-12-01 validation fire ran five unsharded
 # passes of 68-77 claims at about 11 M cache reads each.
 AUTO_SHARD_CLAIMS = 40   # about one shard per this many claims
-AUTO_SHARD_MAX = 4
+# v4.122: a cap of four put 50 to 71 claims in each shard of the 2026-12-10 to
+# 12-12 fires (204 to 280 claims). First-pass shards of 40 claims or fewer
+# (2026-12-02 to 12-13) missed 15 defects a later pass found against 91 they
+# found themselves, about 14%. Shards over 45 claims missed 59 against 106,
+# about 36%, and the misses became the seven- and eight-pass tails.
+AUTO_SHARD_MAX = 8
 AUTO_SHARD_MIN = 10      # no shard smaller than this: its fixed cost would exceed the saving
+
+
+def verifier_spawns_logged(work: Path) -> int:
+    """The verifier spawns an audit's budget.tsv logs (rows named verify.*)."""
+    path = work / "budget.tsv"
+    if not path.is_file():
+        return 0
+    rows = path.read_text(encoding="utf-8").splitlines()[1:]
+    return sum(1 for r in rows if len(r.split("\t")) > 2 and r.split("\t")[2].strip().startswith("verify."))
+
+
+def budget_shards(k: int, role: str, budget: int, used: int) -> tuple[int, str]:
+    """The shard count an audit's verifier spawn budget allows (v4.122, 2026-12-13
+    audit retro R3: four shards in iteration 1 and three in iteration 2 spent
+    seven of its ten spawns, and the loop ended as a budget cut before a
+    confirmation). A first pass takes at most three and leaves two spawns (a
+    post-fix and a confirmation pass), a post-fix or fix-check pass one, a
+    confirmation pass at most three, none past the budget. Returns the count
+    and a note when it lowered K (0: the budget is spent)."""
+    left = budget - used
+    if left < 1:
+        return 0, f"the spawn budget is spent ({used}/{budget} verifier spawns logged)"
+    cap = {"first": min(3, max(1, left - 2)), "post-fix": 1, "fix-check": 1}.get(role, min(3, left))
+    if k > cap:
+        return cap, f"lowered to {cap} by the spawn budget ({used}/{budget} used)"
+    return k, ""
 
 
 def auto_shards(scope: list[dict]) -> int:
@@ -1111,7 +1210,9 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
             last = c["entry"]
             n = sum(1 for x in claims if x["entry"] == last)
             lines.append(f"  # entry: {last} ({n} claims)")
-        lines.append(f"  - claim_id: {c['claim_id']}")
+        # quoted (v4.122, 2026-12-13 audit retro R4): an id of digits only
+        # loaded as an integer and broke the verifiers' id lookups
+        lines.append(f"  - claim_id: \"{c['claim_id']}\"")
         if not by_entry:
             lines.append(f"    entry: {c['entry']}")
         lines.append(f"    surface: {_yq(c['surface'])}")
@@ -1143,6 +1244,41 @@ def _dump(claims: list[dict], header: dict, bodies: dict | None = None,
     return "\n".join(lines) + "\n"
 
 
+_HEAD_DATE_RE = re.compile(r'^date_(published|modified|printed): "?([0-9-]{7,10})"?', re.M)
+_UPDATED_LABEL_RE = re.compile(
+    r"(?:last\s+)?(?:updated|revised|modified|aktualisiert|mis à jour|aggiornato)(?:\s+on)?\s*:?\s*"
+    r"((?:20\d\d-\d\d-\d\d)|(?:[A-Z][a-z]{2,8}\.? \d{1,2},? 20\d\d)|(?:\d{1,2}\.? [A-Z][a-z]{2,8}\.? 20\d\d))", re.I)
+_MSRC_REVISED_RE = re.compile(r"^Released (20\d\d-\d\d-\d\d) \([^)]*\), last revised (20\d\d-\d\d-\d\d)", re.M)
+
+
+def page_dates(body_path: str, root: Path = ROOT) -> str:
+    """The dates a cached page states about itself, for its pages row
+    (v4.122): the publication and modification dates of its metadata head,
+    a printed "Updated" label from the first part of its text, and an MSRC
+    record's release and revision days. A clause reporting a living page's
+    revised figure names that update (2026-12-13 retro R3 and R4: three of
+    five passes were paid for such clauses, and the dates sat only in the
+    body head)."""
+    try:
+        with open(root / body_path, encoding="utf-8", errors="replace") as fh:
+            head = fh.read(12000)
+    except OSError:
+        return ""
+    found: dict[str, str] = {}
+    for key, val in _HEAD_DATE_RE.findall(head[:4000]):
+        found.setdefault(key, val)
+    m = _MSRC_REVISED_RE.search(head)
+    if m:
+        found.setdefault("published", m.group(1))
+        if m.group(2) != m.group(1):
+            found.setdefault("modified", m.group(2))
+    m = None if m else _UPDATED_LABEL_RE.search(head)
+    parts = [f"{k} {found[k]}" for k in ("published", "printed", "modified") if k in found]
+    if m:
+        parts.append(f"prints \"{' '.join(m.group(0).split())[:60]}\"")
+    return ", ".join(parts)
+
+
 def _pages_block(claims: list[dict], bodies: dict, reread: set[str] | None = None) -> list[str]:
     """v4.53: every page the scope's claims rest on, once, in first-cited
     order, with its cached body, its read mode and the claims to check on it
@@ -1171,7 +1307,8 @@ def _pages_block(claims: list[dict], bodies: dict, reread: set[str] | None = Non
     out = ["pages:  # walk page by page: one call per page greps the passages of all its claims "
            "(several pages in one message). body: the fire's cached text, other: the raw page or another "
            "reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: "
-           "fresh = read it again with --fresh, cache = read the body"]
+           "fresh = read it again with --fresh, cache = read the body, dates: what the cached page states "
+           "about itself (a clause reporting a revised figure names the update)"]
     for u in order:
         cached = bodies.get(u)
         body, _, rest = (cached or "").partition("  # also ")
@@ -1180,6 +1317,9 @@ def _pages_block(claims: list[dict], bodies: dict, reread: set[str] | None = Non
                   f"body: {body.strip() or 'null'}"]
         if rest.strip():
             fields.append("other: [" + ", ".join(x.strip() for x in rest.split(",") if x.strip()) + "]")
+        dates = page_dates(body.strip()) if cached else ""
+        if dates:
+            fields.append(f"dates: {json.dumps(dates, ensure_ascii=False)}")
         if on[u]:
             fields.append("claims: [" + ", ".join(on[u]) + "]")
         if also.get(u):
@@ -1211,6 +1351,56 @@ def run_entries(run_id: str, root: Path = ROOT) -> tuple[list[str], dict[str, li
         if recs:
             updated[e["id"]] = recs
     return sorted(new), dict(sorted(updated.items()))
+
+
+# --- v4.122: the note lines a post-fix pass re-reads ----------------------
+# Every post-fix pass used to re-read the whole run record's notes. On the
+# 2026-12-12 fire the shard that owned them found two notes that restated a
+# source wrongly at iteration 3, when every entry was clean, and two more at
+# iteration 7: four of that fire's eight passes.
+
+NOTE_LIST_MAX = 15
+
+
+def record_note_lines(run_id: str, root: Path = ROOT) -> list[str] | None:
+    """The run record's notes, one item per non-empty line with whitespace
+    collapsed, headings and the generated facts line left out (`run_record.py
+    fill` writes that line). None when the record does not exist yet."""
+    path = root / "runs" / run_id[:10] / f"{run_id}.md"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    m = re.match(r"\A---\n.*?\n---\n", text, re.S)
+    out = []
+    for line in (text[m.end():] if m else text).splitlines():
+        line = " ".join(line.split())
+        if line and not line.startswith("#") and not line.startswith("- Facts (generated)"):
+            out.append(line)
+    return out
+
+
+def note_snapshot_path(work: Path, n: int) -> Path:
+    return work / f"run-notes.iter{n}.json"
+
+
+def save_note_snapshot(work: Path, n: int, lines: list[str] | None) -> None:
+    if lines is not None:
+        note_snapshot_path(work, n).write_text(json.dumps(lines, ensure_ascii=False, indent=0) + "\n",
+                                               encoding="utf-8")
+
+
+def changed_note_lines(work: Path, n: int, lines: list[str] | None) -> list[str] | None:
+    """The note lines that are new or changed since iteration N-1 read them,
+    or None when no snapshot of iteration N-1 exists (a fire that began
+    before v4.122): the brief then hands over the whole notes as before."""
+    prev = note_snapshot_path(work, n - 1)
+    if lines is None or n < 2 or not prev.is_file():
+        return None
+    try:
+        seen = set(json.loads(prev.read_text(encoding="utf-8")))
+    except ValueError:
+        return None
+    return [ln for ln in lines if ln not in seen]
 
 
 def gate_lines(work: Path) -> list[str]:
@@ -1257,17 +1447,7 @@ def prior_findings(work: Path, n: int) -> list[dict]:
     files = files or ([single] if single.is_file() else [])
     out: list[dict] = []
     for path in files:
-        text = path.read_text(encoding="utf-8")
-        try:
-            doc = cm.parse_yaml_subset(text)
-        except Exception:  # noqa: BLE001
-            try:
-                import yaml  # noqa: PLC0415 — optional dependency
-                doc = yaml.safe_load(text)
-            except Exception:  # noqa: BLE001
-                doc = None
-        items = doc if isinstance(doc, list) else (doc or {}).get("findings") if isinstance(doc, dict) else None
-        out += [f for f in items or [] if isinstance(f, dict)]
+        out += [f for f in _findings_file(path) if "_advisory" not in f]
     rem: dict[int, tuple[str, str]] = {}
     path = work / f"remediation.iter{n}.txt"
     if path.is_file():
@@ -1309,10 +1489,13 @@ def delta_lines(findings: list[dict], entries: set[str] | None, universe: set[st
 
 def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str] | None,
                new: list[str], updated: dict[str, list[dict]], gate: list[str],
-               deltas: list[str] | None = None, notes: str | None = None) -> str:
+               deltas: list[str] | None = None, notes: str | None = None,
+               note_changes: list[str] | None = None) -> str:
     """The verifier brief cti-run.md Phase 5.7 § Spawn asks for, from disk.
     `notes` (v4.50, `--notes-file`) fills `## Notes from the main agent`, so
-    the main agent never reads the brief back to append them."""
+    the main agent never reads the brief back to append them. `note_changes`
+    (v4.122): the run record's note lines changed since the previous pass,
+    which are all a post-fix or fix-check pass re-reads of the notes."""
     name = f"verify.iter{n}{shard_tag}"
     date = run_id[:10]
     keep = (lambda i: True) if entries is None else (lambda i: i in entries)
@@ -1347,6 +1530,7 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
         lines.append(f"- Run record: runs/{date}/{run_id}.md is yours only where a fix moved a fact its notes "
                      "state (a code, count, version or field a remediated finding changed). No whole-run "
                      "checks (19, 20) in a fix-check.")
+        lines += _note_change_lines(note_changes, n)
         if audit:
             lines.append(f"- Audit report: {report} is yours only where a fix moved a fact it states.")
         mine_new, mine_upd = [], {}
@@ -1366,6 +1550,17 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
             lines.append(f"  - entries/{i}.md ({desc})")
     if role == "fix-check":
         pass
+    elif role == "post-fix" and shard_tag in ("", ".s1") and note_changes is not None:
+        # v4.122: the first and confirmation passes read the notes whole and run
+        # the whole-run checks. A post-fix pass reads what the fixes changed.
+        lines.append(f"- Run record: runs/{date}/{run_id}.md is yours only for the deltas on it and the "
+                     f"note lines changed since iteration {n - 1}, listed below. No whole-run checks "
+                     "(19, 20) in a post-fix pass: the first and confirmation passes run them.")
+        lines += _note_change_lines(note_changes, n)
+        if audit:
+            lines.append(f"- Audit report: {report} (yours: every checkable claim it makes about entries, "
+                         "records, findings files and state holds on disk, its counts match the generated "
+                         "facts line, check 19)")
     elif shard_tag in ("", ".s1"):
         lines.append(f"- Run record: runs/{date}/{run_id}.md (yours: the truth of its notes and the whole-run "
                      "checks 19 and 20)")
@@ -1401,6 +1596,17 @@ def brief_text(run_id: str, n: int, role: str, shard_tag: str, entries: set[str]
     return "\n".join(lines) + "\n"
 
 
+def _note_change_lines(note_changes: list[str] | None, n: int) -> list[str]:
+    if note_changes is None:
+        return []
+    if not note_changes:
+        return [f"  - No note line changed since iteration {n - 1}."]
+    out = [f"  - {_clip(ln, 300)}" for ln in note_changes[:NOTE_LIST_MAX]]
+    if len(note_changes) > NOTE_LIST_MAX:
+        out.append(f"  - and {len(note_changes) - NOTE_LIST_MAX} more changed lines: read the notes whole")
+    return out
+
+
 def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[dict]] | None,
                  root: Path = ROOT, notes: str | None = None,
                  scope_entries: set[str] | None = None) -> list[str]:
@@ -1414,13 +1620,17 @@ def write_briefs(run_id: str, n: int, role: str, work: Path, parts: list[list[di
         (f".s{i}", {c["entry"] for c in part}) for i, part in enumerate(parts, 1)]
     prior = prior_findings(work, n - 1) if role in ("post-fix", "fix-check") and n > 1 else []
     universe = set(new) | set(updated) | {e for _, ents in targets if ents for e in ents}
+    changes = changed_note_lines(work, n, record_note_lines(run_id, root)) \
+        if role in ("post-fix", "fix-check") else None
     for tag, ents in targets:
         path = work / f"spawn.verify.iter{n}{tag}.md"
         if path.exists():
             out.append(f"{path.name} kept" + (" (the notes were NOT added: edit it)" if notes else ""))
             continue
+        owner = tag in ("", ".s1")
         path.write_text(brief_text(run_id, n, role, tag, ents, new, updated, gate,
-                                   delta_lines(prior, ents, universe, tag in ("", ".s1")), notes),
+                                   delta_lines(prior, ents, universe, owner), notes,
+                                   changes if owner else None),
                         encoding="utf-8")
         out.append(f"{path.name} written")
     # A brief written for another layout names a scope file this pass does not
@@ -1496,6 +1706,11 @@ def main(argv=None) -> int:
                          "(scope.iterN.sK.yaml). Default auto (v4.48): one shard per about "
                          f"{AUTO_SHARD_CLAIMS} claims, at most {AUTO_SHARD_MAX} and at most one per "
                          "entry. Pass an integer to fix the count (1: one verifier)")
+    ap.add_argument("--spawn-budget", type=int, default=0,
+                    help="the audit's verifier spawn cap (v4.122): lowers the shard count so the loop "
+                         "keeps spawns for what follows, counting the verify.* rows of "
+                         "work/<run-id>/budget.tsv (first pass at most three and two spawns left after "
+                         "it, post-fix and fix-check one, confirmation at most three)")
     ap.add_argument("--sample", type=float, default=0.25,
                     help="post-fix: seeded random share of the claims outside the "
                          "changed / remediated-entry / class-sweep set (default 0.25)")
@@ -1608,6 +1823,16 @@ def main(argv=None) -> int:
             auto = str(args.shards).strip().lower() == "auto"
             k = auto_shards(scope) if auto else max(1, int(args.shards))
             how = "auto" if auto else "--shards"
+            if args.spawn_budget:
+                used = verifier_spawns_logged(work)
+                k, cap = budget_shards(k, args.role, args.spawn_budget, used)
+                if k < 1:
+                    print(f"claim_ledger: {cap}: write no scope, end the loop on the fail-open path "
+                          f"(`run_record.py verification render {args.run_id} --budget-cut \"<reason>\"`)",
+                          file=sys.stderr)
+                    return 3
+                if cap:
+                    how += f", {cap}"
             parts = None
             if k == 1:
                 (work / f"scope.iter{n}.yaml").write_text(_dump(scope, shead, info["bodies"], info["reread"]),
@@ -1635,6 +1860,9 @@ def main(argv=None) -> int:
                 msg += "; brief: " + ", ".join(write_briefs(
                     args.run_id, n, args.role, work, parts, notes=notes,
                     scope_entries={c["entry"] for c in scope} if args.role == "fix-check" else None))
+            # v4.122: the notes as this pass reads them, so the next post-fix
+            # brief lists only the lines the fixes changed
+            save_note_snapshot(work, n, record_note_lines(args.run_id))
         snap.write_text(_dump(claims, header), encoding="utf-8")
     print(msg)
     return 0

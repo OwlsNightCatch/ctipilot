@@ -238,6 +238,9 @@ def test_a_page_that_answers_404_is_gone_not_unreadable():
     text = rw.render(doc)
     assert "Gone (HTTP 404 or 410" in text and "last read by 2026-12-01T0400Z-intel" in text, text
     assert "Unreadable this fire" not in text, text
+    # v4.122: the header counts a gone page apart from the unreadable ones
+    assert " 0 unreadable, 1 gone, " in text.splitlines()[0], text.splitlines()[0]
+    assert ", 0 unreadable, 1 gone" in rw.summary_line(doc), rw.summary_line(doc)
     doc = rw.check("2026-12-03T0400Z-intel", when, days=14, workers=1,
                    fetcher=lambda u: (None, "fetch_source: transport timed out"))
     assert not any(u.get("gone") for u in doc["unreadable"]) and "Unreadable this fire" in rw.render(doc)

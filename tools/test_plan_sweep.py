@@ -226,6 +226,10 @@ def test_a_listing_recipe_names_the_command_the_probe_ran():
                      "items": [{"title": "CVE-1 X [exploited]", "link": "https://msrc.example/x",
                                 "published": "2026-12-02T01:00Z"}]}}
     assert "probed as `msrc recent 60 --feed`" in ps.render_slice("S1", [rec], 24)
+    rec["probe"]["feed"] = "ghsa 100 --feed"   # v4.122: never "--feed --feed"
+    assert "probed as `ghsa 100 --feed`:" in ps.render_slice("S1", [rec], 24)
+    rec["probe"]["feed"] = "msrc recent 10 --feed"
+    assert "probed as" not in ps.render_slice("S1", [rec], 24)
     rec["probe"]["feed"] = "https://x.example/feed/"
     assert "probed as" not in ps.render_slice("S1", [rec], 24)
 
@@ -351,6 +355,21 @@ def test_a_site_wide_resave_is_flagged_not_listed():
     assert r["state"] == "quiet" and r["bulk_rewrite"]["relisted"] == 9 and "items" not in r, r
     r = ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, resaved), set(list(links)[:5]))
     assert r["state"] == "new" and len(r["items"]) == 4 and "5 listed by an earlier fire" in r["note"], r
+    # v4.122: nine new news posts on one day are a busy newsroom, not a re-save
+    news = _feed(*[(f"story {i}", f"https://news.example/news/story-{i}", f"2026-12-02T01:0{i}:00Z")
+                   for i in range(9)], ("Old", "https://news.example/news/o", "2026-11-20T03:00:00Z"))
+    assert "bulk_rewrite" not in ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, news))
+    assert "bulk_rewrite" not in ps.bulk_rewrite(ps.assess({}, 24, NOW, {}, news), {"https://news.example/news/o"})
+
+
+def test_a_failed_planner_sweep_says_so_in_its_slice():
+    # v4.122: the 2026-12-10 S3 slice carried no threat watch and no word why
+    err = {"error": "RuntimeError: HTTP 503"}
+    text = ps.failed_sweeps("S3", "2026-12-10T0355Z-intel", threats=err)
+    assert text.startswith("## Active-threat press watch: not read\nThe planner's run failed (RuntimeError: HTTP 503)"), text
+    assert ps.failed_sweeps("S4", "r", threats=err) == ""
+    assert "revision_watch.py check r --now" in ps.failed_sweeps("S1", "r", watch=err)
+    assert ps.failed_sweeps("S3", "r", threats={"items": []}) == ""
 
 
 def test_a_page_an_earlier_fire_listed_is_marked_as_a_moved_lastmod():

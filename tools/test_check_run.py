@@ -386,6 +386,47 @@ def test_entry_shape_flags_growth_of_an_updated_entry():
         cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
 
 
+def test_entry_shape_flags_a_long_summary_the_fire_wrote():
+    saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
+    warns = []
+    run = "2026-12-14T0355Z-intel"
+    long_summary = " ".join(["word"] * 120)
+    try:
+        cr._committed_entry = lambda eid: ({"headline": "Short", "summary": long_summary}, "x")
+        cr.warn = lambda label, detail="": warns.append((label, detail))
+        cr.ok = cr.fail = lambda label, detail="": None
+        new = {"id": "2026-12-14/acme", "run_id": run, "title": "T", "headline": "Short",
+               "summary": long_summary,
+               "body": "Acme fixed it ([Acme, 2026-12-14](https://acme.example/as-1)).",
+               "sources": [{"url": "https://acme.example/as-1", "date": "2026-12-14"}]}
+        cr.check_entry_shape_v417([new], [new], run, enforce=True)
+        assert any("summary is 120 words (limit 100)" in d for _, d in warns), warns
+        warns.clear()
+        # an update that changed the summary is judged on the summary it leaves
+        upd = {"id": "2026-11-19/nginx", "run_id": "2026-11-19T0355Z-intel", "headline": "Short",
+               "summary": long_summary, "body": "x", "updates": [{"run_id": run, "fields": ["summary"]}]}
+        cr.check_entry_shape_v417([], [upd], run, enforce=True)
+        assert any("2026-11-19/nginx: summary is 120 words" in d for _, d in warns), warns
+        warns.clear()
+        # a record that left the summary alone, a short summary, or a run before v4.122 never warns
+        cr.check_entry_shape_v417([], [dict(upd, updates=[{"run_id": run, "fields": ["cves"]}])], run,
+                                  enforce=True)
+        cr.check_entry_shape_v417([], [dict(upd, summary="Acme fixed it.")], run, enforce=True)
+        cr.check_entry_shape_v417([], [upd], run, enforce=True, summary_rule=False)
+        assert not [d for _, d in warns if "summary is" in d], warns
+        # a critical action may name the bulletin id `fixed` carries instead of a build
+        crit = dict(new, summary="Acme fixed it.", priority="critical",
+                    cves=[{"id": "CVE-2026-1", "fixed": "122.040.056.31800 and later per XRX26-022"}],
+                    immediate_action={"title": "Patch", "action": "Install the SPAR release XRX26-022 lists"})
+        cr.check_entry_shape_v417([crit], [crit], run, enforce=True)
+        assert not [d for _, d in warns if "immediate_action" in d], warns
+        vague = dict(crit, immediate_action={"title": "Patch", "action": "Update now"})
+        cr.check_entry_shape_v417([vague], [vague], run, enforce=True)
+        assert [d for _, d in warns if "immediate_action names none" in d], warns
+    finally:
+        cr._committed_entry, cr.warn, cr.ok, cr.fail = saved
+
+
 def test_entry_shape_flags_uncited_source_added_by_an_update():
     saved = (cr._committed_entry, cr.warn, cr.ok, cr.fail)
     warns = []
@@ -958,6 +999,15 @@ def test_labelled_lines_takeaway_and_order():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
         cr.check_labelled_lines(es, {"c"}, {"prompt_version": "4.63"})
         assert not cr.FAILS and not cr.WARNS, (cr.FAILS, cr.WARNS)
+        # v4.122: one to three sentences each, on a new entry
+        long = ("Narr.\n\n**Detection:** One. Two (see [it](https://x.example/a.b)). Three, e.g. v1.2 here. "
+                "Four.\n\n**Defender takeaway:** z\n")
+        ls = [{"id": "n", "body": long}, {"id": "o", "body": long}]
+        cr.check_labelled_lines(ls, {"n"}, {"prompt_version": "4.122"})
+        assert len(cr.WARNS) == 1 and "n: the `**Detection:**` paragraph runs to 4 sentences" in cr.WARNS[0], cr.WARNS
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        cr.check_labelled_lines(ls, {"n"}, {"prompt_version": "4.121"})
+        assert not cr.WARNS, cr.WARNS
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
@@ -1097,6 +1147,111 @@ def test_an_open_vendor_status_this_fire_wrote_carries_its_date():
         assert "u2:" not in joined and "ok:" not in joined, joined
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+def test_status_as_of_reads_kev_state_pending_branches_and_unavailable_fixes():
+    # v4.122 (review of the 2026-12-10 fire): three undated changeable states passed
+    run_id = "2026-12-10T0355Z-intel"
+    es = [{"id": "n1", "run_id": run_id, "title": "t", "updates": [],
+           "summary": "CISA's catalogue does not list it. Fixes shipped for 11.2, some branches pending.",
+           "body": "Microsoft says the permanent fix is not yet available. It is not in KEV."},
+          {"id": "ok", "run_id": run_id, "title": "t", "updates": [],
+           "summary": "As of 2026-12-10 CISA's catalogue does not list it.",
+           "body": "The release notes list a pending reboot flag. The product is in KEV since 2025."}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_status_as_of(es, run_id)
+        joined = " | ".join(cr.WARNS)
+        assert "n1: summary says \"CISA's catalogue does not list\"" in joined, joined
+        assert "n1: body says 'fix is not yet available'" in joined, joined
+        assert "ok:" not in joined, joined
+        assert cr._OPEN_STATUS_RE.search("some branches pending")
+        assert cr._OPEN_STATUS_RE.search("not yet listed in KEV")
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_a_kev_status_the_fire_wrote_rests_on_a_cited_page():
+    # v4.122 (2026-12-13 audit retro R2)
+    import hashlib
+    import tempfile as _tf
+    run_id = "2026-12-13T0356Z-intel"
+    vendor = "https://vendor.example/advisory/1"
+    rec = {"at": "2026-12-13T05:00:00Z", "run_id": run_id, "type": "update", "fields": ["cves"], "summary": "s"}
+    kev = [{"id": "CVE-2026-1", "status": ["exploited", "cisa-kev"]}]
+    es = [{"id": "new-bare", "run_id": run_id, "cves": kev, "sources": [{"url": vendor}], "updates": []},
+          {"id": "new-feed", "run_id": run_id, "cves": kev, "updates": [],
+           "sources": [{"url": vendor}, {"url": "https://www.cisa.gov/sites/default/files/feeds/"
+                                                 "known_exploited_vulnerabilities.json"}]},
+          {"id": "upd", "run_id": "2026-12-01T0355Z-intel", "cves": kev, "sources": [{"url": vendor}],
+           "updates": [rec]},
+          {"id": "upd-body", "run_id": "2026-12-01T0355Z-intel", "cves": kev, "sources": [{"url": vendor}],
+           "updates": [dict(rec, fields=["body"])]},
+          {"id": "cached", "run_id": run_id, "cves": kev, "updates": [],
+           "sources": [{"url": "https://cert.example/kev-note"}]}]
+    old_dir = cr.WORK_DIR
+    with _tf.TemporaryDirectory() as d:
+        cr.WORK_DIR = Path(d)
+        bodies = Path(d) / run_id / "quote-bodies"
+        bodies.mkdir(parents=True)
+        key = hashlib.sha1(b"https://cert.example/kev-note").hexdigest()[:16]
+        (bodies / f"{key}.extract.txt").write_text(
+            "CISA added CVE-2026-1 to its Known Exploited Vulnerabilities catalogue.", encoding="utf-8")
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        try:
+            cr.check_kev_tags(es, run_id)
+            joined = " | ".join(cr.WARNS)
+            assert "new-bare: CVE-2026-1 carries cisa-kev" in joined and "upd: CVE-2026-1" in joined, joined
+            assert "new-feed:" not in joined and "upd-body:" not in joined and "cached:" not in joined, joined
+            assert not cr.FAILS
+        finally:
+            cr.WORK_DIR = old_dir
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_audit_report_word_figures_match_current_counts():
+    # v4.122 (2026-12-13 audit retro R1): three closing-loop findings were
+    # word counts the report typed before the last fixes moved them
+    import tempfile as _tf
+    old_root = cr.ROOT
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries" / "2026-12-10").mkdir(parents=True)
+        (root / "entries" / "2026-12-10" / "a.md").write_text(
+            "---\ntitle: \"A\"\n---\n" + "word " * 12 + "\n", encoding="utf-8")
+        (root / "docs" / "audits").mkdir(parents=True)
+        report = root / "docs" / "audits" / "2026-12-13-quality-audit.md"
+        report.write_text("Trimmed A (analysis 12/550). Still over: B 1,021/550.\n", encoding="utf-8")
+        cr.ROOT = root
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        try:
+            cr._check_report_word_figures(report)
+            joined = " | ".join(cr.WARNS)
+            assert "word figure(s) 1,021/550 match no entry's current" in joined and "12/550" not in joined, joined
+        finally:
+            cr.ROOT = old_root
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
+
+def test_a_campaign_entry_lists_the_cves_its_analysis_names():
+    # v4.122 (v4.111 rule): the 2026-12-10 GT13 record named six tried CVEs, cves[] held two
+    run_id = "2026-12-10T0355Z-intel"
+    rec = {"at": "2026-12-10T05:00:00Z", "run_id": run_id, "type": "update", "fields": ["body"], "summary": "s"}
+    body = "Sensors saw CVE-2026-1001 and CVE-2026-2002 tried.\n\n## Update — 2026-12-10T05:00:00Z\n\nCVE-2026-9009.\n"
+    es = [{"id": "t", "kind": "threat", "run_id": run_id, "body": body, "updates": [],
+           "cves": [{"id": "CVE-2026-1001"}]},
+          {"id": "v", "kind": "vulnerability", "run_id": run_id, "body": body, "updates": [], "cves": []},
+          {"id": "i", "kind": "incident", "run_id": "2026-12-01T0355Z-intel", "body": body, "updates": [rec],
+           "cves": [{"id": "CVE-2026-1001"}, {"id": "cve-2026-2002"}]},
+          {"id": "j", "kind": "incident", "run_id": "2026-12-01T0355Z-intel", "body": body,
+           "updates": [dict(rec, fields=["summary"])], "cves": []}]
+    cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+    try:
+        cr.check_campaign_cves(es, run_id)
+        joined = " | ".join(cr.WARNS)
+        assert len(cr.WARNS) == 1 and "t: the analysis names CVE-2026-2002 and cves[]" in joined, joined
+    finally:
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+
 
 if __name__ == "__main__":
     sys.exit(main())

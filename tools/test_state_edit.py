@@ -154,6 +154,26 @@ def test_source_add_refuses_a_fetch_method_outside_the_vocabulary():
         assert se.main(["source-add", "--file", str(f)]) == 0
 
 
+def test_a_source_value_outside_its_vocabulary_is_refused():
+    # v4.122 (2026-12-13 retro R6): `fetch_method: extract` passed source-add and
+    # FAILed the gate's sources-schema afterwards.
+    with Sandbox() as sb:
+        data = json.loads(sb.src.read_text())
+        data.update(fetch_methods={"_ladder": "note", "rss": "", "bridge": "", "webfetch": ""},
+                    tiers={"standard": "", "essential": ""}, categories={"vulns": "", "news": ""})
+        sb.src.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        f = Path(sb.tmp.name) / "rec.json"
+        bad = dict(se.SOURCE_SHAPE, id="new-src", fetch_method="extract", category=["vulns"])
+        f.write_text(json.dumps(bad), encoding="utf-8")
+        assert se.main(["source-add", "--file", str(f)]) == 2
+        assert se.vocab_errors(bad, data) == ["fetch_method extract is not in the vocabulary (rss, bridge, webfetch)"]
+        f.write_text(json.dumps(dict(bad, fetch_method="bridge")), encoding="utf-8")
+        assert se.main(["source-add", "--file", str(f)]) == 0
+        assert se.main(["source", "a-src", "--set", "fetch_method=_ladder"]) == 2, "a note key is no value"
+        assert se.main(["source", "a-src", "--set", 'category=["vulns","press"]']) == 2
+        assert se.main(["source", "a-src", "--set", "fetch_method=webfetch"]) == 0
+
+
 def test_promote_flips_only_due_candidates_with_a_note():
     import types
     src = {**SOURCES, "sources": SOURCES["sources"] + [

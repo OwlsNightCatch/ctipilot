@@ -243,6 +243,70 @@ _LEAK_CLAIM_RE = re.compile(
     r"^.+?\s(?:claims|claimed|revendique|rivendica|reivindica)\s+(.+)$", re.IGNORECASE)
 
 
+_URL_HOST_RE = re.compile(r"https?://([^/\s)\]>\"']+)")
+
+
+def _host(url: str) -> str:
+    m = _URL_HOST_RE.match(str(url or "").strip())
+    host = m.group(1).lower() if m else ""
+    return host[4:] if host.startswith("www.") else host
+
+
+def _iso(value) -> str:
+    """An item date as ISO text: news-search items carry RFC 822 dates
+    ("Sat, 05 Dec 2026 09:30:00 GMT"), probe items ISO ones."""
+    text = str(value or "").strip()
+    if not text or re.match(r"^\d{4}-\d\d-\d\d", text):
+        return text
+    try:
+        from email.utils import parsedate_to_datetime  # noqa: PLC0415
+        dt = parsedate_to_datetime(text)
+    except (TypeError, ValueError, IndexError):
+        return ""
+    if dt.tzinfo is not None:
+        from datetime import timezone as _tz  # noqa: PLC0415
+        dt = dt.astimezone(_tz.utc)
+    return dt.strftime("%Y-%m-%dT%H:%MZ")
+
+
+def cover_noter(run_id: str, root: Path = ROOT, *, coverage: dict | None = None):
+    """A function (entry id, item link, item date) -> the note a `[covered? …]`
+    mark carries for that entry (v4.122): whether the entry already cites the
+    item's publisher, and whether the item is dated after the entry's last
+    update. A covered story whose publisher the entry never cited, or that
+    came out after the entry last moved, may hold a delta; the 2026-12-13 S1
+    and S3 grepped entries to learn that SOCRadar, watchTowr and 0patch did."""
+    if coverage is None:
+        try:
+            coverage = load_coverage(run_id) if (WORK_DIR / run_id / "prior_coverage.json").is_file() else {}
+        except (SystemExit, ValueError):
+            coverage = {}
+    updated = {str(r.get("id")): str(r.get("updated_at") or r.get("discovered_at") or "")
+               for r in (coverage or {}).get("records") or [] if isinstance(r, dict)}
+    hosts: dict[str, set] = {}
+
+    def cited(entry_id: str) -> set:
+        if entry_id not in hosts:
+            try:
+                text = (root / "entries" / f"{entry_id}.md").read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            hosts[entry_id] = {_host(m.group(0)) for m in _URL_HOST_RE.finditer(text)}
+        return hosts[entry_id]
+
+    def note(entry_id: str, link: str, published: str) -> str:
+        parts = []
+        host = _host(link)
+        if host and host not in ("news.google.com",):
+            parts.append("publisher cited" if host in cited(entry_id) else "publisher not cited")
+        last, when = updated.get(entry_id, ""), _iso(published)
+        if last and len(when) >= 10:
+            later = when[:16] > last[:16] if len(when) >= 16 else when[:10] > last[:10]
+            parts.append("dated after its last update" if later else "older than its last update")
+        return f" ({', '.join(parts)})" if parts else ""
+    return note
+
+
 def title_matcher(run_id: str, root: Path = ROOT, *, coverage: dict | None = None,
                   registry: dict | None = None):
     """A function title, link -> [(term, entry id)] naming the in-window

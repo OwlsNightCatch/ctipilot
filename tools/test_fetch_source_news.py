@@ -50,7 +50,7 @@ def test_news_search_parses_and_dedups():
     assert first["pointer"].startswith("https://news.google.com/")
     assert "when:3d" in urls[0] and "gl=CH" in urls[0] and "ceid=CH:de" in urls[0], urls[0]
     assert out["errors"] == {"it": "upstream HTTP 503"}, out.get("errors")
-    assert sum("hl=it" in u for u in urls) == 2  # one retry, then give up on that language
+    assert sum("hl=it" in u for u in urls) == 3  # two retries (v4.122), then give up on that language
 
 
 def test_compact_rendering_drops_the_pointer():

@@ -177,6 +177,10 @@ def cmd_source(args) -> int:
                   "use --note)", file=sys.stderr)
             return 2
         value = _parse_value(raw)
+        errors = vocab_errors({key: value}, data, [key])
+        if errors:
+            print("state_edit: " + "; ".join(errors), file=sys.stderr)
+            return 2
         if rec.get(key) != value:
             rec[key] = value
             changed.append(key)
@@ -242,6 +246,29 @@ def _record_changes(run_id: str, changes: list[dict]) -> None:
 
 
 REQUIRED = ("id", "publisher", "url", "category", "status", "tier", "fetch_method", "reliability")
+# v4.122 (2026-12-13 retro R6): source-add took `fetch_method: extract` for two
+# candidates and the gate then FAILed sources-schema. Each field's vocabulary is
+# the top-level map of the same name in sources.json (keys starting "_" are notes).
+VOCAB = {"fetch_method": "fetch_methods", "tier": "tiers", "status": "statuses",
+         "reliability": "reliability_codes", "category": "categories"}
+
+
+def vocab_errors(rec: dict, data: dict, keys=None) -> list[str]:
+    """Each controlled field of a source record outside its sources.json vocabulary,
+    named with the allowed values."""
+    out = []
+    for key in keys or VOCAB:
+        if key not in rec or key not in VOCAB:
+            continue
+        top = data.get(VOCAB[key])
+        allowed = [k for k in (top.keys() if isinstance(top, dict) else top or []) if not str(k).startswith("_")]
+        if not allowed:
+            continue
+        values = rec[key] if isinstance(rec[key], list) else [rec[key]]
+        bad = [v for v in values if v not in allowed]
+        if bad:
+            out.append(f"{key} {', '.join(map(str, bad))} is not in the vocabulary ({', '.join(map(str, allowed))})")
+    return out
 
 
 # A candidate record's shape (v4.66): the 2026-12-04 03:55Z fire read earlier
@@ -259,9 +286,11 @@ COUNTER_DEFAULTS = {"consecutive_fetch_failures": 0, "consecutive_failures": 0,
 def cmd_source_add(args) -> int:
     if args.shape:
         print(json.dumps(SOURCE_SHAPE, indent=1, ensure_ascii=False))
-        methods = sorted(k for k in (load(SOURCES)[0].get("fetch_methods") or {}) if not k.startswith("_"))
-        if methods:
-            print(f"fetch_method is one of: {', '.join(methods)}")
+        data, _ = load(SOURCES)
+        for key, top in VOCAB.items():
+            vals = data.get(top)
+            vals = [k for k in (vals.keys() if isinstance(vals, dict) else vals or []) if not str(k).startswith("_")]
+            print(f"# {key}: {', '.join(map(str, vals))}")
         return 0
     if not args.file:
         print("state_edit: give --file record.json (the shape: source-add --shape)", file=sys.stderr)
@@ -281,15 +310,12 @@ def cmd_source_add(args) -> int:
     if not isinstance(rec.get("category"), list):
         print("state_edit: `category` is always a list", file=sys.stderr)
         return 2
-    # Retro 2026-12-13#R6: an unknown fetch_method passed here and only the
-    # full gate's sources check refused it, a call later.
-    methods = {k for k in (data.get("fetch_methods") or {}) if not k.startswith("_")}
-    if methods and rec.get("fetch_method") not in methods:
-        print(f"state_edit: fetch_method {rec.get('fetch_method')!r} is not one of {sorted(methods)}",
-              file=sys.stderr)
-        return 2
     if any(s.get("id") == rec["id"] for s in data["sources"]):
         print(f"state_edit: id {rec['id']!r} exists — use `source {rec['id']} --set`", file=sys.stderr)
+        return 2
+    errors = vocab_errors(rec, data)
+    if errors:
+        print("state_edit: " + "; ".join(errors), file=sys.stderr)
         return 2
     data["sources"].append(rec)
     data["last_updated"] = _today()

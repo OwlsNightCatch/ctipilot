@@ -2498,7 +2498,7 @@ def _quote_skeleton(text: str) -> str:
 _MIN_PAGE_SKELETON = 600
 # Hosts whose article text is rendered client-side, so both direct transports
 # see navigation chrome that clears the size floor but none of the content.
-# Their structured recipes (`bsi-csaf`, `ncsc-nl csaf`, `msrc cve`) are the
+# Their structured recipes (`bsi-csaf`, `ncsc-nl csaf`, `msrc cve`, `ncsc-csh post`) are the
 # real read: where `extract` serves the page through one (fetch_source
 # `has_structured_read`, v4.67) the page checks compare against that text, and
 # the verifier checks quotes from the other hosts by hand.
@@ -2667,9 +2667,10 @@ def _page_skeletons(urls: list[str], run_id: str) -> dict[str, list[str]]:
         structured = False
         if (urlsplit(url).hostname or "").lower() in _JS_RENDERED_HOSTS or "#/" in url:
             # v4.67: a page `extract` reads through its API record (a BSI WID or
-            # NCSC-NL advisory's CSAF, an EUVD or MSRC record) is compared with
-            # that text; any other browser-only page only with a reader copy.
-            structured = "#/" not in url and _fetch_source_tool().has_structured_read(url)
+            # NCSC-NL advisory's CSAF, an EUVD or MSRC record, v4.122 an NCSC-CH
+            # hub post) is compared with that text; any other browser-only page
+            # only with a reader copy.
+            structured = _fetch_source_tool().has_structured_read(url)
             if not structured:
                 return [b for b in _reader_copy(key) if len(b) >= _MIN_PAGE_SKELETON]
         out: list[str] = []
@@ -3729,6 +3730,17 @@ def check_actions_discipline(run_entries: list[dict], run: dict[str, Any] | None
 LABELLED_LINES_FROM = (4, 64)
 _LABEL_ORDER = ("Exposure", "Detection", "Triage", "Defender takeaway")
 _LABEL_LINE_RE = re.compile(r"^\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*", re.M)
+LABEL_SENTENCES_FROM = (4, 122)
+
+
+def _labelled_paragraphs(main: str) -> list[tuple[str, str]]:
+    """(label, flattened text) for each labelled paragraph of a main analysis."""
+    out = []
+    for para in re.split(r"\n\s*\n", main or ""):
+        m = re.match(r"\*\*(Exposure|Detection|Triage|Defender takeaway):\*\*\s*(.*)", para.strip(), re.S)
+        if m:
+            out.append((m.group(1), re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", " ".join(m.group(2).split()))))
+    return out
 
 
 def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
@@ -3768,6 +3780,18 @@ def check_labelled_lines(run_entries: list[dict], new_ids: set[str],
                  "paragraph: the telemetry class the cited mechanism shows in, and the post-patch "
                  "compromise check where patching does not evict (cti-run.md Phase 4 § The "
                  "actionability contract)")
+        # v4.122: one to three sentences each (cti-run.md Phase 4 § The
+        # actionability contract). 9 of 147 December labelled lines ran to four
+        # to six, and the 2026-12-10 NemesIIS Detection line drew a finding.
+        if e["id"] in new_ids and v >= LABEL_SENTENCES_FROM:
+            for label, para in _labelled_paragraphs(main):
+                n = len([x for x in _STATUS_SENT_RE.split(para) if x.strip()])
+                if n > 3:
+                    bad += 1
+                    warn("labelled-lines",
+                         f"{e['id']}: the `**{label}:**` paragraph runs to {n} sentences, the contract "
+                         "allows one to three: keep the decision-bearing ones, the rest belong in the "
+                         "narrative")
         if seq != sorted(seq, key=_LABEL_ORDER.index) or len(seq) != len(set(seq)):
             bad += 1
             warn("labelled-lines",
@@ -4549,6 +4573,44 @@ def _check_report_facts(day: str, run_id: str, expect: str, prefix: str) -> None
              + f". Paste the line `python3 tools/run_record.py facts {run_id}` prints after the last edit")
     else:
         ok("run-facts", f"{rel}: the report's facts line matches disk")
+    _check_report_word_figures(report)
+
+
+_WORD_FIGURE_RE = re.compile(r"(?<![\d,.])(\d{1,2},\d{3}|\d{1,4})\s*/\s*(550|1,?100)\b")
+
+
+def _check_report_word_figures(report: Path) -> None:
+    """v4.122 (2026-12-13 audit retro R1): an audit report's "N/550" and
+    "N/1,100" figures are main-analysis word counts, typed while the fixes
+    still moved them (three closing-loop findings were such stale numbers).
+    A figure that is no entry's current count WARNs: quote it from the
+    `# main analysis words` line `run_record.py facts` prints."""
+    text = report.read_text(encoding="utf-8")
+    figures = [(m.group(0), int(m.group(1).replace(",", "")), int(m.group(2).replace(",", "")))
+               for m in _WORD_FIGURE_RE.finditer(text)]
+    if not figures:
+        return
+    try:
+        import entry_record as er
+    except ImportError:  # pragma: no cover
+        return
+    current: set[tuple[int, int]] = set()
+    for path in (ROOT / "entries").rglob("*.md"):
+        try:
+            fm_text, body = cm.split_frontmatter(path.read_text(encoding="utf-8"))
+            fm = cm.parse_yaml_subset(fm_text)
+        except Exception:  # noqa: BLE001
+            continue
+        main, _ = cm.split_update_sections(body)
+        current.add((er._words(main), er.DEEP_DIVE_WORDS if fm.get("deep_dive") else er.MAIN_WORDS))
+    stale = sorted({shown for shown, n, bound in figures if (n, bound) not in current})
+    rel = report.relative_to(ROOT)
+    if stale:
+        warn("run-facts", f"{rel}: word figure(s) {', '.join(stale)} match no entry's current main-analysis "
+             "count: quote each from the `# main analysis words` line `run_record.py facts` prints after "
+             "the last fix")
+    else:
+        ok("run-facts", f"{rel}: {len(figures)} word figure(s) match current main-analysis counts")
 
 
 RETRO_FROM = (4, 30)        # fires before the retrospective contract carry none
@@ -5145,7 +5207,15 @@ _OPEN_STATUS_RE = re.compile(
     r"(?: is| was)? yet|not yet (?:patched|fixed)|"
     r"(?:is|are) (?:currently |still )?preparing (?:a )?(?:fix|patch|fixed (?:build|release|version)|update)|"
     r"fix(?:es)? (?:is |are )?(?:still )?pending|"
-    r"(?:has|have) not (?:yet )?(?:released|shipped|published|issued) (?:a |any )?(?:fix|patch|update))\b",
+    r"(?:has|have) not (?:yet )?(?:released|shipped|published|issued) (?:a |any )?(?:fix|patch|update)|"
+    # v4.122 (review of the 2026-12-10 fire): "the permanent fix is not yet
+    # available", "some branches pending", and a KEV listing state, which CISA
+    # changes daily ("CISA's catalogue does not list it", "not in KEV")
+    r"(?:fix|patch|update|build|release)(?:es|s)? (?:is |are )?(?:still )?not (?:yet )?(?:available|released|out)|"
+    r"(?:branch|branches|version|versions|build|builds|release|releases|platforms?) (?:are |is |remain |remains )?"
+    r"(?:still )?pending|"
+    r"not (?:yet )?(?:in|on|listed (?:in|on|by)) (?:CISA'?s? )?(?:KEV|Known Exploited)|"
+    r"(?:KEV|KEV catalogu?e|CISA'?s? catalogu?e) (?:does|did) not (?:yet )?(?:list|include|carry))\b",
     re.IGNORECASE)
 _STATUS_DATE_RE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b|\b(?:January|February|March|April|May|June|July|August|September|"
@@ -5198,6 +5268,97 @@ def check_status_as_of(run_entries: list[dict], run_id: str | None = None) -> No
     else:
         ok("status-as-of", f"{len(run_entries)} entr{'y' if len(run_entries) == 1 else 'ies'}: "
            "every open vendor status this fire wrote carries its date")
+
+
+_KEV_WORDS_RE = re.compile(r"Known Exploited Vulnerabilit|\bKEV\b", re.I)
+
+
+def _cached_page_names_kev(url: str, run_id: str, cve: str) -> bool:
+    """A run-cached body of `url` names `cve` within 400 characters of the KEV
+    catalogue's name."""
+    import hashlib
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    pat = re.compile(r"(?<![0-9A-Za-z])" + re.escape(cve) + r"(?!\d)", re.I)
+    for mode in ("extract", "html", "jina", "url", "pdf"):
+        try:
+            body = (WORK_DIR / run_id / "quote-bodies" / f"{key}.{mode}.txt").read_text(
+                encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for m in pat.finditer(body):
+            if _KEV_WORDS_RE.search(body[max(0, m.start() - 400):m.end() + 400]):
+                return True
+    return False
+
+
+def check_kev_tags(run_entries: list[dict], run_id: str | None = None) -> None:
+    """A `cisa-kev` status this fire wrote rests on a cited page that lists it
+    (v4.122, 2026-12-13 audit retro R2: 16 entries carried the tag on no page
+    that names the listing, found one by one by the audit's verifier passes).
+    Run scope: a new entry's cves[], and an updated entry's when this fire's
+    record names `cves`. Passes on a cited cisa.gov page (the catalogue feed
+    `entry_record.py kev-tag` cites, a KEV alert) or a cited page whose cached
+    body names the CVE beside the catalogue. WARN, fixed by `kev-tag` on an
+    updated entry or the feed in a new entry's `sources[]`."""
+    flagged, checked = [], 0
+    for e in run_entries:
+        is_new = run_id is not None and str(e.get("run_id") or "") == str(run_id)
+        own = [r for r in (e.get("updates") or []) if str(r.get("run_id") or "") == str(run_id)]
+        if not is_new and not any(str(f).split("[")[0].split(".")[0] == "cves"
+                                  for r in own for f in (r.get("fields") or [])):
+            continue
+        urls = [str(x.get("url") or "") for x in (e.get("sources") or []) if isinstance(x, dict)]
+        if any(re.match(r"https://(?:www\.)?cisa\.gov/", u) for u in urls):
+            continue
+        for c in e.get("cves") or []:
+            if not isinstance(c, dict) or "cisa-kev" not in (c.get("status") or []):
+                continue
+            checked += 1
+            cve = str(c.get("id") or "")
+            if not any(_cached_page_names_kev(u, run_id or "", cve) for u in urls if u.startswith("https://")):
+                flagged.append(f"{e['id']}: {cve} carries cisa-kev, and no cited page names its listing "
+                               "(no cisa.gov source, no cached cited page naming it beside the catalogue): "
+                               f"`python3 tools/entry_record.py kev-tag {e['id']} {cve} --run-id <run-id>` on an "
+                               "updated entry, the catalogue feed in a new entry's sources[]")
+    for f in flagged:
+        warn("kev-tag-cited", f)
+    if not flagged:
+        ok("kev-tag-cited", f"{checked} cisa-kev status(es) this fire wrote rest on a cited page"
+           if checked else "no cisa-kev status written without a cisa.gov source")
+
+
+_BODY_CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
+
+
+def check_campaign_cves(run_entries: list[dict], run_id: str | None = None) -> None:
+    """A threat or incident entry this fire wrote lists in `cves[]` every CVE
+    its main analysis names (v4.122, from the v4.111 rule in cti-run.md Phase 3
+    step 6: an alert on any CVE the actor used or tried must find the campaign).
+    The 2026-12-10 GT13 record named six CVEs the sensors saw tried and `cves[]`
+    held two. Run scope: a new entry, and an updated one whose record names
+    `body`. WARN: add each the cited report says the actor used or tried
+    (status `exploited`), or take a CVE named only for contrast out of the
+    analysis."""
+    flagged = []
+    for e in run_entries:
+        if e.get("kind") not in ("threat", "incident"):
+            continue
+        is_new = run_id is not None and str(e.get("run_id") or "") == str(run_id)
+        own = [r for r in (e.get("updates") or []) if str(r.get("run_id") or "") == str(run_id)]
+        if not is_new and not any(str(f).split("[")[0] == "body" for r in own for f in (r.get("fields") or [])):
+            continue
+        main, _ = cm.split_update_sections(e.get("body") or "")
+        have = {str(c.get("id") or "").upper() for c in (e.get("cves") or []) if isinstance(c, dict)}
+        missing = sorted({c.upper() for c in _BODY_CVE_RE.findall(main)} - have)
+        if missing:
+            flagged.append(f"{e['id']}: the analysis names {', '.join(missing[:6])}"
+                           + (f" (+{len(missing) - 6})" if len(missing) > 6 else "")
+                           + " and cves[] does not: list each the cited report says the actor used or tried "
+                           "(status exploited), so an alert on it finds the campaign")
+    for f in flagged:
+        warn("campaign-cves", f)
+    if not flagged:
+        ok("campaign-cves", "every CVE a threat or incident analysis of this fire names is in its cves[]")
 
 
 def check_cve_epss(entries: list[dict], store_mode: bool = False) -> None:
@@ -5872,6 +6033,13 @@ def _committed_entry(entry_id: str) -> tuple[dict, str] | None:
 TITLE_MAX = 160  # v4.27: the one-line title every list, feed and graph label shows
 TITLE_LIMIT_FROM = (4, 27)  # runs composed before the rule are never re-judged by it
 SLUG_RULE_FROM = (4, 29)  # entry ids are permanent: older slugs are never re-judged
+# v4.122: the summary is the TL;DR bullet, feed description and notification text.
+# Summaries a December record changed had a median of 118 words (27 of 41 over 100,
+# the longest 262), each update adding a sentence instead of replacing one.
+SUMMARY_MAX_WORDS = 100
+SUMMARY_RULE_FROM = (4, 122)
+# a bulletin, KB or release id (XRX26-022, KB5071234, CTX697390, FG-IR-26-281)
+_UPDATE_ID_RE = re.compile(r"\b(?:KB\d{5,8}|[A-Z]{2,}[A-Z0-9]*-[A-Z0-9-]*\d[A-Z0-9]*|[A-Z]{2,}\d{4,})\b")
 
 
 def _slug_defect(entry_id: str, title: str) -> str | None:
@@ -5889,7 +6057,8 @@ def _slug_defect(entry_id: str, title: str) -> str | None:
 
 
 def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run_id: str,
-                           enforce: bool, title_limit: bool = True, slug_rule: bool = True) -> None:
+                           enforce: bool, title_limit: bool = True, slug_rule: bool = True,
+                           summary_rule: bool = True) -> None:
     """Composition-shape checks the 2026-09-29 entry audit found missing
     (v4.17). New entries: the body carries at least one inline citation
     (FAIL); the headline stays within 120 characters, the main analysis within
@@ -5907,7 +6076,8 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
     v4.27: titles of the entries published 2026-11-15 to 12-02 had a median
     of 308 characters, and every list, feed and graph label shows them). A
     new entry's slug cut inside a word or ending on a stopword (WARN, v4.29:
-    `tools/entry_record.py path` makes the path)."""
+    `tools/entry_record.py path` makes the path). A summary over 100 words on a
+    new entry or one whose summary this fire changed (WARN, v4.122)."""
     if not enforce:
         return
     fails: list[str] = []
@@ -6051,12 +6221,28 @@ def check_entry_shape_v417(new_entries: list[dict], run_entries: list[dict], run
             tokens = {t for c in (e.get("cves") or []) if isinstance(c, dict)
                       for t in _VERSIONISH_RE.findall(str(c.get("fixed") or ""))}
             text = f"{ia.get('title') or ''} {ia.get('action') or ''}"
-            if tokens and not any(t in text for t in tokens) and \
+            # v4.122: a table of more than four rows stays on its page, and the
+            # action names the update by the bulletin or KB id `fixed` carries
+            idents = {i for c in (e.get("cves") or []) if isinstance(c, dict)
+                      for i in _UPDATE_ID_RE.findall(str(c.get("fixed") or ""))}
+            if tokens and not any(t in text for t in tokens | idents) and \
                     not re.search(r"no (?:fix|patch)|mitigat|workaround|isolat|disconnect|shut",
                                   text, re.IGNORECASE):
                 warns.append(f"{e['id']}: the immediate_action names none of the fixed versions "
                              f"{sorted(tokens)[:4]} its cves[] carries — the on-call reader acts on "
                              "this block alone")
+    if summary_rule:
+        for e in run_entries:
+            fresh = e.get("id") in new_ids or str(e.get("run_id") or "") == str(run_id)
+            touched = fresh or any(
+                isinstance(r, dict) and str(r.get("run_id") or "") == str(run_id)
+                and "summary" in (r.get("fields") or []) for r in (e.get("updates") or []))
+            words = len(str(e.get("summary") or "").split())
+            if touched and words > SUMMARY_MAX_WORDS:
+                warns.append(f"{e['id']}: summary is {words} words (limit {SUMMARY_MAX_WORDS}): it is "
+                             "the TL;DR bullet, feed description and notification text, so keep 1 to 3 "
+                             "sentences of the current state and cut what an update outdated or what "
+                             "the headline and labelled lines already carry")
     for m in fails:
         fail("entry-shape", m)
     for m in warns:
@@ -6253,6 +6439,12 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== open vendor status carries its date ==")
     check_status_as_of(run_entries, run_id)
 
+    print("\n== a cisa-kev status rests on a cited page ==")
+    check_kev_tags(run_entries, run_id)
+
+    print("\n== a campaign's CVEs are in its cves[] ==")
+    check_campaign_cves(run_entries, run_id)
+
     print("\n== cves[].epss units ==")
     check_cve_epss(run_entries)
 
@@ -6303,7 +6495,8 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     pv = _prompt_version_tuple((run or {}).get("prompt_version"))
     check_entry_shape_v417(new_entries, run_entries, run_id, enforce=_setup_review_enforced(run),
                            title_limit=pv is not None and pv >= TITLE_LIMIT_FROM,
-                           slug_rule=pv is not None and pv >= SLUG_RULE_FROM)
+                           slug_rule=pv is not None and pv >= SLUG_RULE_FROM,
+                           summary_rule=pv is not None and pv >= SUMMARY_RULE_FROM)
 
     print("\n== v4 shape (retired weekly fields / run kind) ==")
     check_legacy_shape(run, new_entries)

@@ -162,6 +162,22 @@ def test_two_shared_names_ask_even_when_the_words_differ():
     assert _claim("S3", "CVE-2026-2222", "Microsoft Exchange EWS deserialisation")[0] == 0
 
 
+def test_a_one_name_key_asks_and_a_prior_drop_is_printed():
+    # v4.122: S2 and S4 of the 2026-12-10 fire both drilled IONOS under keys
+    # sharing one word, and agents re-drilled stories an earlier fire dropped
+    _fresh()
+    _claim("S4", "IONOS cyberattack", "IONOS discloses a cyberattack on its hosting platform")
+    rc, out = _claim("S2", "IONOS group compromise customer data", "Hosting provider breach notice")
+    assert rc == 2 and "same name: iono" in out, out
+    day = cl.ROOT / "runs" / "2026-12-01"
+    day.mkdir(parents=True)
+    (day / "2026-12-01T0355Z-intel.md").write_text(
+        "- borderline-drop: Lattice crypto key-recovery preprint — no implementation or exploitation; "
+        "reopen when a vendor ships a fix\n", encoding="utf-8")
+    rc, out = _claim("S3", "Lattice crypto key-recovery", "Preprint on lattice key recovery")
+    assert rc == 0 and "An earlier fire dropped this story" in out and "reopen when a vendor ships" in out, out
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

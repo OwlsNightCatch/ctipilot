@@ -204,7 +204,7 @@ def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the
         assert "    passages:" not in text and "    fetch: cache" in text, text[:800]
         # an unlinked claim is filed under the page its best passage is on, so a
         # pass walking page by page meets it (before the fix 39% sat under none)
-        title_id = re.search(r'^  - claim_id: (\w+)\n    surface: "title"$', text, re.M).group(1)
+        title_id = re.search(r'^  - claim_id: "(\w+)"\n    surface: "title"$', text, re.M).group(1)
         statement = next(l for l in pages.splitlines() if '"https://example.org/statement"' in l)
         assert f"also: [{title_id}" in statement, statement
         surfaces = set(re.findall(r'^    surface: "(.*)"$', text, re.M))
@@ -212,7 +212,7 @@ def test_a_truth_ledger_holds_every_claim_of_its_entries_and_coverage_checks_the
         assert {"title", "body", f"section {EARLIER}", f"section {OWN}",
                 f"record {EARLIER}", f"record {OWN}"} <= surfaces, surfaces
         assert text.count("  # entry: 2026-05-10/example-flaw (") == 1 and "\n    entry:" not in text, text[:600]
-        ids = re.findall(r"^  - claim_id: (\w+)$", text, re.M)
+        ids = re.findall(r'^  - claim_id: "(\w+)"$', text, re.M)
         rows = "claims:\n" + "".join(f"  - {{claim_id: {i}, verdict: ok, source_url: null, passage: ''}}\n"
                                       for i in ids[:-1])
         (work / "truth-TA.claims.yaml").write_text(rows, encoding="utf-8")
@@ -650,6 +650,64 @@ def test_a_cves_row_points_at_its_cve_and_its_fixed_version():
         assert "    cve_uncached: true" in cl._dump(scope, {"run_id": run})
 
 
+def test_a_cves_row_points_at_its_fixed_build_not_the_product_version():
+    # v4.122: the 2026-12-10 NemesIIS rows took ".NET Framework 4.8" as the
+    # fixed version, found it beside the CVE id and got no fixed-build passage
+    page = ("Microsoft .NET Framework 4.8 is affected by CVE-2026-142748. " + "Detail. " * 80
+            + "| Windows Server 2016 | KB5137295 | 4.8.4813.0 |" + " End." * 40)
+    text = json.dumps({"id": "CVE-2026-142748", "fixed": ".NET Framework 4.8 build 4.8.4813.0 (KB5137295)"})
+    got = cl.cve_passages("CVE-2026-142748", text, {"https://msrc.example/a": page})
+    assert len(got) == 2 and "4.8.4813.0" in got[1], got
+    kb = json.dumps({"id": "CVE-2026-142748", "fixed": "kb5137295"})
+    got = cl.cve_passages("CVE-2026-142748", kb, {"https://msrc.example/a": page})
+    assert len(got) == 2 and "KB5137295" in got[1], got
+
+
+def test_absence_wording_and_name_suffixes():
+    # v4.122 (2026-12-10 review): "prints no" is a limit clause, and a page
+    # naming SAML2 mentions SAML
+    assert cl.ABSENCE_RE.search("The advisory prints no CVSS score for the SAML flaw.")
+    assert cl.ABSENCE_RE.search("Palo Alto lists no fixed build for 10.1.")
+    got = cl.mentions("The advisory does not say SAML is enabled by default.", "u",
+                      ["Only SAML2 single sign-on configurations are affected. SAMLResponse is unrelated."])
+    assert any(" :: SAML ×1:" in x for x in got), got
+
+
+def test_defect_classes_read_flow_mapping_findings():
+    # v4.122: the 2026-12-10 iteration 2 shard s1 wrote JSON-style findings and
+    # none of its ten added a class to the next sweep
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        work = Path(d)
+        (work / "verification.iter2.s1.findings.yaml").write_text(
+            '- {"code": "F3", "class": "modality", "entry": "e", "summary": "Both pages hedge."}\n'
+            '- {"code": "F14", "entry": "e", "summary": "count"}\n'
+            '- {"code": "F3", "class": "date", "entry": "e", "url_or_quote": "(low confidence) x", '
+            '"summary": "(low confidence) dated"}\n'
+            '- {"code": "F11", "class": "revision", "entry": "e", "summary": "Advisory: x"}\n', encoding="utf-8")
+        (work / "verification.iter2.s2.findings.yaml").write_text(
+            "- code: F3\n  class: version\n  summary: wrong build\n"
+            "- code: F4\n  class: scope\n  summary: (pre-existing) still counts\n", encoding="utf-8")
+        assert cl._previous_defect_classes(work, 3) == ["count", "modality", "scope", "version"], \
+            cl._previous_defect_classes(work, 3)
+
+
+def test_an_audit_spawn_budget_caps_the_shard_count():
+    # v4.122 (2026-12-13 audit retro R3)
+    import tempfile as _tf
+    assert cl.budget_shards(4, "first", 10, 0) == (3, "lowered to 3 by the spawn budget (0/10 used)")
+    assert cl.budget_shards(3, "post-fix", 10, 3) == (1, "lowered to 1 by the spawn budget (3/10 used)")
+    assert cl.budget_shards(3, "confirmation", 10, 8) == (2, "lowered to 2 by the spawn budget (8/10 used)")
+    assert cl.budget_shards(2, "confirmation", 10, 4) == (2, "")
+    assert cl.budget_shards(1, "fix-check", 10, 10)[0] == 0
+    assert cl.budget_shards(3, "first", 3, 0)[0] == 1, "a small budget still allows one first pass"
+    with _tf.TemporaryDirectory() as d:
+        (Path(d) / "budget.tsv").write_text(
+            "spawned_at\tphase\tname\tsubagent_tokens\nT\tphase1\ttruth-TA\t1\n"
+            "T\tphase5.7\tverify.iter1.s1\t1\nT\tphase5.7\tverify.iter1.s2\t1\n", encoding="utf-8")
+        assert cl.verifier_spawns_logged(Path(d)) == 2
+
+
 def test_brief_is_written_from_disk_and_never_overwritten():
     import tempfile as _tf
     run = "2026-12-03T0355Z-intel"
@@ -709,9 +767,12 @@ def test_auto_shards_split_by_entry_and_skip_small_shards():
     assert cl.auto_shards(scope({"E1": 20, "E2": 18})) == 1
     # the 2026-12-02 18:23Z post-fix scopes (68-77 claims, four entries) take two
     assert cl.auto_shards(scope({"E1": 30, "E2": 20, "E3": 15, "E4": 7})) == 2
-    # one shard per about 40 claims, capped by the entry count and at four
+    # one shard per about 40 claims, capped by the entry count and at eight
     assert cl.auto_shards(scope({"E1": 40, "E2": 40, "E3": 40})) == 3
-    assert cl.auto_shards(scope({f"E{i}": 30 for i in range(9)})) == 4
+    # v4.122: the 2026-12-10 to 12-12 scopes (204 to 280 claims) took six or seven
+    # shards of about 40, where a cap of four left 50 to 71 claims in each
+    assert cl.auto_shards(scope({f"E{i}": 30 for i in range(9)})) == 7
+    assert cl.auto_shards(scope({f"E{i}": 30 for i in range(14)})) == 8
     # a split that would leave a shard under ten claims is not worth its agent
     assert cl.auto_shards(scope({"E1": 70, "E2": 6})) == 1
     parts = cl.shard(scope({"E1": 30, "E2": 20, "E3": 15, "E4": 7}), 2)
@@ -802,6 +863,43 @@ def test_notes_file_fills_every_brief_and_findings_print_numbered():
         assert "   url_or_quote: 1.2 to 1.4" in out, out
 
 
+def test_an_update_puts_the_rating_in_scope_and_a_correction_does_not():
+    # v4.122 (2026-12-11 retro R4): an update re-judges the priority, so the
+    # rating is a claim of the fire even when the record leaves it alone.
+    if not _git_or_skip("test_an_update_puts_the_rating_in_scope_and_a_correction_does_not"):
+        return
+    st = Store()
+    try:
+        st.fire(earlier_edit=False)
+        assert "rating" not in st.surfaces(None), "a correction leaves the rating out"
+        st.path.write_text(st.path.read_text(encoding="utf-8").replace(
+            "    type: correction\n    summary: >\n      The customer count", "    type: update\n    summary: >\n"
+            "      The customer count", 1), encoding="utf-8")
+        got = st.surfaces(None)
+        assert len(got.get("rating") or []) == 1 and '"priority": "notable"' in got["rating"][0], got.get("rating")
+    finally:
+        st.close()
+
+
+def test_a_pages_row_carries_the_dates_the_page_states():
+    # v4.122 (2026-12-13 retro R4): the revision label and the metadata dates sat
+    # only in the cached body's head, so a date clause took a whole-page read.
+    with tempfile.TemporaryDirectory() as tmp:
+        body = Path(tmp) / "a.extract.txt"
+        body.write_text('<!-- https://x.example/a -->\n---\ntitle: A\ndate_published: "2026-12-09"  # JSON-LD '
+                        'datePublished\ndate_modified: "2026-12-11"  # JSON-LD dateModified\n---\nUpdated: '
+                        'December 11, 2026 with the ransomware paragraph.\n', encoding="utf-8")
+        msrc = Path(tmp) / "m.extract.txt"
+        msrc.write_text("<!-- https://msrc.example -->\n# CVE-2026-1 T\nReleased 2026-12-08 (2026-Dec), last "
+                        "revised 2026-12-09. Assigning CNA: Microsoft.\n", encoding="utf-8")
+        assert cl.page_dates(str(body)) == 'published 2026-12-09, modified 2026-12-11, prints "Updated: December 11, 2026"'
+        assert cl.page_dates(str(msrc)) == "published 2026-12-08, modified 2026-12-09"
+        assert cl.page_dates(str(Path(tmp) / "missing.txt")) == ""
+        rows = cl._pages_block([{"claim_id": "c1", "urls": ["https://x.example/a"]}],
+                               {"https://x.example/a": str(body)})
+        assert 'dates: "published 2026-12-09, modified 2026-12-11, prints \\"Updated: December 11, 2026\\""' in rows[1], rows
+
+
 def test_a_rating_fix_changes_the_rating_claim():
     e = {"id": "2026-12-06/x", "title": "T", "priority": "high", "verification": "multi-source",
          "classification": {"reliability": "B", "credibility": 2}, "techniques": ["T1190"]}
@@ -832,6 +930,46 @@ def test_ledger_strings_stay_valid_yaml_and_binary_bodies_give_no_mentions():
     zipish = "PK\x03\x04" + "\ufffd\x01\x02" * 400
     assert cl._binary(zipish) and not cl._binary("Plain article text, no exploitation reported.")
     assert cl.mentions("The vendor does not report exploitation by Akira.", "https://x.test/a", [zipish]) == []
+
+
+def test_a_post_fix_brief_lists_only_the_note_lines_the_fixes_changed():
+    import tempfile as _tf
+    run = "2026-12-12T0356Z-intel"
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "entries").mkdir()
+        work = root / "work" / run
+        work.mkdir(parents=True)
+        rec = root / "runs" / "2026-12-12" / f"{run}.md"
+        rec.parent.mkdir(parents=True)
+        head = "---\nrun_id: x\n---\n## Verification & coverage notes\n\n- Facts (generated): 9 new entries\n\n"
+        rec.write_text(head + "**Backlog rows.** Wastewater stays open.\n\n"
+                       "**Contradictions.** Huntress dates the first exploitation it saw 2026-12-08.\n",
+                       encoding="utf-8")
+        lines = cl.record_note_lines(run, root)
+        assert lines == ["**Backlog rows.** Wastewater stays open.",
+                         "**Contradictions.** Huntress dates the first exploitation it saw 2026-12-08."], lines
+        # no snapshot of the previous pass (a fire begun before v4.122): the whole notes as before
+        assert cl.changed_note_lines(work, 3, lines) is None
+        cl.save_note_snapshot(work, 2, lines)
+        rec.write_text(head + "**Backlog rows.** Wastewater stays open.\n\n"
+                       "**Contradictions.** Held in the NemesIIS entry's sourcing note.\n", encoding="utf-8")
+        parts = [[_claim("a" * 10, "2026-12-12/a", "body", "x")],
+                 [_claim("b" * 10, "2026-12-12/b", "body", "y")]]
+        cl.write_briefs(run, 3, "post-fix", work, parts, root)
+        s1 = (work / "spawn.verify.iter3.s1.md").read_text(encoding="utf-8")
+        s2 = (work / "spawn.verify.iter3.s2.md").read_text(encoding="utf-8")
+        assert "note lines changed since iteration 2" in s1 and "No whole-run checks (19, 20)" in s1, s1
+        assert "  - **Contradictions.** Held in the NemesIIS entry's sourcing note." in s1, s1
+        assert "Wastewater" not in s1 and "belongs to shard s1" in s2, s2
+        # a first or confirmation pass still reads the notes whole with the whole-run checks
+        cl.write_briefs(run, 4, "confirmation", work, parts, root)
+        c1 = (work / "spawn.verify.iter4.s1.md").read_text(encoding="utf-8")
+        assert "the truth of its notes and the whole-run checks 19 and 20" in c1, c1
+        # nothing changed: the brief says so
+        cl.save_note_snapshot(work, 4, cl.record_note_lines(run, root))
+        cl.write_briefs(run, 5, "post-fix", work, None, root)
+        assert "No note line changed since iteration 4." in (work / "spawn.verify.iter5.md").read_text(encoding="utf-8")
 
 
 def main() -> int:

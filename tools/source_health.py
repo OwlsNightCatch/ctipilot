@@ -823,7 +823,10 @@ def _page_backs_feed(s: dict[str, Any], transport: str, min_terms: int,
     return False
 
 
-_QUERY_RECIPES = {"sec-edgar", "osv", "enisa-euvd"}  # enisa-euvd: a vendor quiet for a week (v4.64)
+_QUERY_RECIPES = {"sec-edgar", "osv", "enisa-euvd",  # enisa-euvd: a vendor quiet for a week (v4.64)
+                  # v4.122 (2026-12-13 retro R5): Red Hat's critical CVEs of three days
+                  # are often none, and the feed shape carries no count
+                  "redhat-cve"}
 _QUERY_SOURCE_IDS = {"sec-disclosures-edgar"}
 
 
@@ -893,6 +896,8 @@ def _content_assess(s: dict[str, Any], *, timeout: float, now: datetime) -> dict
                 # relevant).
                 recipe = (s.get("health_cmd") or [""])[0] if isinstance(s.get("health_cmd"), list) else ""
                 is_query = recipe in _QUERY_RECIPES or s.get("id") in _QUERY_SOURCE_IDS
+                if payload.get("items") == [] and not any(isinstance(c, int) for c in counts):
+                    counts.append(0)  # a query recipe in feed shape: no count, an empty item list
                 empty_envelope = is_query and any(c == 0 for c in counts if isinstance(c, int))
                 lists = [payload.get(k) for k in ("hits", "items", "results", "vulnerabilities", "vulns")]
                 structured_hits = any(isinstance(v, list) and v for v in lists)
