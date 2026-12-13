@@ -4,6 +4,29 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.134 — 2026-12-13 (the post-fix sample leaves out claims two passes already read ok)
+
+### Why
+
+A post-fix pass reads the changed claims, the remediated surfaces, the class sweep and a seeded 25% of every other claim. That sample is the net for claims no rule sends back to a reader. On the busy fires of 2026-12-10 to 12-12 it took 335 claim reads, and by the later iterations it drew mostly claims two or more passes had already read ok. Counted by the readings each claim had before the pass:
+
+- read ok once: 62 sample reads, 3 not ok, 1 counted finding
+- read ok two or more times: 273 sample reads, 1 not ok (an advisory), no counted finding
+
+At about 0.03 USD a claim read in a post-fix pass, the 273 reads cost about 8 USD over the three fires and found nothing to fix. The class sweep and the remediated surfaces behave differently: their reads of claims read ok two or more times still found 14 counted defects (mostly dropped hedges and actions restating the body), so they stay as they are.
+
+### What changed
+
+- `tools/claim_ledger.py`: `_ok_readings` counts the `ok` verdict rows each claim id has in the earlier passes of the fire (block and flow rows alike). A claim id hashes the claim's text, so a reworded claim starts again at zero. The post-fix sample draws its 25% from the claims with fewer than two such readings, and the ledger's output line says how many it left out. Test: `test_post_fix_scope_and_shards` (extended).
+- `prompts/cti-run.md` Phase 5.7, the post-fix row, and `docs/architecture.md` name the rule.
+- `prompts/quality-audit.md`: the banner only (lockstep).
+
+### What stays
+
+The changed claims, the remediated surfaces, the class sweep, the first and confirmation passes (every claim), the fix-check and the double-CLEAN gate are unchanged. The sample still reads every claim a single pass has read ok, at the same share.
+
+---
+
 ## 4.133 — 2026-12-13 (fire cost is compared per entry)
 
 ### Why

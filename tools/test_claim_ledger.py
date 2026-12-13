@@ -412,6 +412,24 @@ def test_post_fix_scope_and_shards():
         full, finfo = cl.build_scope([dict(c) for c in new], run_id=run, iteration=2,
                                      role="confirmation", work=work, root=root)
         assert len(full) == len(new)
+        # v4.134: the sample leaves out claims two passes already read ok
+        # (block and flow verdict rows alike); a reworded claim has a new id
+        plain = [f"{i:010d}" for i in range(8)]
+        (work / "verification.iter1.claims.yaml").write_text(
+            "claims:\n" + "".join(f"- {{claim_id: {cid}, verdict: ok}}\n" for cid in plain), encoding="utf-8")
+        (work / "verification.iter2.s1.claims.yaml").write_text(
+            "claims:\n" + "".join(f"  - claim_id: \"{cid}\"\n    source_url: x\n    verdict: ok\n"
+                                  for cid in plain[:6])
+            + f"  - claim_id: \"{plain[6]}\"\n    verdict: F3\n", encoding="utf-8")
+        oks = cl._ok_readings(work, 3)
+        assert oks[plain[0]] == 2 and oks[plain[6]] == 1 and oks[plain[7]] == 1, oks
+        s3s, i3s = cl.build_scope([dict(c) for c in third], run_id=run, iteration=3,
+                                  role="post-fix", work=work, sample=1.0, root=root)
+        sampled = {c["claim_id"] for c in s3s if c["why"] == "random-sample"}
+        assert sampled == {"b" * 10, "d" * 10, plain[6], plain[7]}, sampled
+        assert i3s["sample_pool"] == (4, 6), i3s
+        for p in ("verification.iter1.claims.yaml", "verification.iter2.s1.claims.yaml"):
+            (work / p).unlink()
         # v4.39: a cold pass reads the cached body; fresh only for a living
         # advisory or a page nobody cached
         mode = {c["claim_id"]: c["fetch"] for c in full}

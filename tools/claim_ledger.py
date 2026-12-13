@@ -1031,6 +1031,28 @@ def _previous_defect_classes(work: Path, upto: int, *, last_only: bool = False) 
     return sorted(classes)
 
 
+def _ok_readings(work: Path, upto: int) -> dict[str, int]:
+    """How many verifier passes of iterations 1 to upto-1 gave each claim an
+    `ok` verdict row (v4.134). A claim id hashes the claim's text, so the
+    count follows an unchanged claim and a reworded one starts at zero."""
+    key = re.compile(r"""["']?claim_id["']?\s*:\s*["']?([0-9a-f]{10})""")
+    verdict = re.compile(r"""["']?verdict["']?\s*:\s*["']?([A-Za-z0-9-]+)""")
+    seen: dict[str, int] = {}
+    for n in range(1, upto):
+        for path in [work / f"verification.iter{n}.claims.yaml"] + sorted(
+                work.glob(f"verification.iter{n}.s*.claims.yaml")):
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            hits = list(key.finditer(text))
+            for i, m in enumerate(hits):
+                row = text[m.end(): hits[i + 1].start() if i + 1 < len(hits) else len(text)]
+                v = verdict.search(row)
+                if v and v.group(1).lower() == "ok":
+                    seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+    return seen
+
+
 def _in_class(c: dict, cls: str) -> bool:
     if cls == "uncited":
         return c.get("kind") == "uncited"
@@ -1068,7 +1090,8 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     mode and pre-located passages. first / confirmation: every claim.
     post-fix: changed claims, the other claims of every entry a changed
     claim sits in, every claim of a class the previous pass found defective,
-    and a seeded random share of the rest. fix-check (v4.60, after a rule-5
+    and a seeded random share of the rest that no two passes have read ok
+    (v4.134). fix-check (v4.60, after a rule-5
     early exit's remediation): the changed claims and the claims that restate
     them (the entry's title, headline, summary and immediate action) only,
     no class sweep. Every role reads the fire's
@@ -1112,6 +1135,15 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
             elif role != "fix-check" and any(_in_class(c, cls) for cls in defect_classes):
                 reason[c["claim_id"]] = "class-sweep"
         rest = sorted(c["claim_id"] for c in claims if c["claim_id"] not in reason)
+        # v4.134: the sample is the net for claims no rule sent back to a
+        # reader, so a claim two passes of this fire already read ok is out
+        # of it. On the 2026-12-10 to 12-12 fires 273 such sample reads found
+        # nothing counted (one advisory), against 1 counted finding in 62
+        # reads of claims read ok once.
+        oks = _ok_readings(work, iteration)
+        pool = [cid for cid in rest if oks.get(cid, 0) < 2]
+        info["sample_pool"] = (len(pool), len(rest) - len(pool))
+        rest = pool
         rng = random.Random(f"{run_id}:{iteration}")
         share = 0 if role == "fix-check" else sample
         for cid in rng.sample(rest, k=round(len(rest) * share)) if rest else []:
@@ -1981,6 +2013,9 @@ def main(argv=None) -> int:
                         f"all {k} in one message")
             if info["defect_classes"]:
                 msg += f"; class sweep: {', '.join(info['defect_classes'])}"
+            if info.get("sample_pool") and info["sample_pool"][1]:
+                msg += (f"; sample drawn from {info['sample_pool'][0]} claims, "
+                        f"{info['sample_pool'][1]} read ok twice left out")
             if not args.no_brief:
                 notes = None
                 if args.notes_file:
