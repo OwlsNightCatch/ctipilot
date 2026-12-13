@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.131 — 2026-12-13 (the research agent's recipe list names the ICO listing reader)
+
+### Why
+
+The `ico` recipe (2026-12-13) reads the UK ICO's news and enforcement listings through the API its own listing pages call, and the `ico-uk` source record probes it. The research agent's recipe list still named only `ico-uk enforcement`, which reads a sitemap that no longer answers reliably, so an agent drilling the ICO by hand would reach for the weaker reader.
+
+### What changed
+
+- `.claude/agents/cti-research.md`, the structured recipes: `ico [pages] [--days D] [--section news|enforcement]` with what it prints, and a note that `ico-uk enforcement` falls back to the same API.
+- `docs/architecture.md`: `ico` joins the list of structured subcommands.
+- `prompts/cti-run.md` and `prompts/quality-audit.md`: the banners only (lockstep).
+
+### What stays
+
+The planner already probes the ICO through `ico 1 --feed`, so the slices are unchanged. Every other recipe and rule is unchanged.
+
+---
+
 ## 4.130 — 2026-12-13 (a Detection line only where the sources give something to observe)
 
 ### Why

@@ -735,7 +735,7 @@ every edit is recorded in the run record's `sources_changed[]`.
   with no structured recipe are read with `WebFetch`, which runs outside the
   walled container (v4.18). Structured subcommands
   (`cisa-kev`, `ncsc-csh`, `enisa-euvd`, `bsi-rss/csaf`, `ncsc-nl`,
-  `cert-eu`, `cert-fr`, `ico-uk`, `sec-edgar`, `feed`, `msrc`) wrap
+  `cert-eu`, `cert-fr`, `ico`, `ico-uk`, `sec-edgar`, `feed`, `msrc`) wrap
   JS-rendered listing pages. `pdf <URL>` extracts the text of a PDF-only
   advisory — the shape multi-agency joint advisories and national-authority
   reports routinely take, and previously unreadable here at all (no
