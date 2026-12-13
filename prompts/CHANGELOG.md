@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.124 — 2026-12-13 (the revision watch reads the date a page says it changed)
+
+### Why
+
+The 2026-12-13 quality audit found Danfoss DSA-2026-12-02 revised on 2026-11-30 with the exploitation of a flaw the covered entry called unexploited, and no fire had triaged the revision. The page entered the revision watch on 2026-12-06, when the audit widened the watched patterns. Its first snapshot already held the revision, and the watch compares each read with an earlier snapshot only, so the change never showed. The page's own update log named the date the whole time ("30 November, 2026: Update").
+
+### What changed
+
+- `tools/revision_watch.py`: `stated_update()` reads the latest day a page says it changed, from the extract head's `date_modified` or a `dates_in_text` line naming an update, a revision or a modification (English, German, French, Italian). `check` lists a watched advisory once under "Dated after its entry last moved" when that day is later than every citing entry's discovery and latest non-internal record, first read included. The snapshot row keeps the date it showed (`shown`), and Phase 6 `snapshot` carries it forward, so the next fire is quiet. Victim pages are left out: their pages carry news dates, not revisions. Replayed over the newest cached body of each page watched today (113 of 279 have one), it leads one page, a GitHub advisory updated ten days after its entry. The cached DSA-2026-12-02 body, with the Danfoss entry as it stood before the audit corrected it, leads 2026-11-30. Test: `test_a_revision_older_than_the_first_snapshot_is_led_by_its_stated_date`.
+- `prompts/cti-run.md` Phase 0: the revision watch sentence names the dated list.
+- `docs/architecture.md`: the revision watch paragraph.
+
+### What stays
+
+Comparisons with the newest earlier snapshot stay the watch's main signal, and a page read for the first time is still only seeded. An internal record never counts as the entry moving, because it fixes metadata and reads no page: the Danfoss entry's internal correction of 2026-12-06 would otherwise have hidden the lead.
+
+---
+
 ## 4.123 — 2026-12-13 (verdict rows are each claim's own reading, a vulnerability update lists the CVEs it names, and the audit's forensic files reach main)
 
 ### Why

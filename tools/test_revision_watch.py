@@ -473,6 +473,35 @@ def test_an_euvd_epss_move_is_no_revision_but_an_exploitation_date_is():
     assert rw.diff(fa, c)["added"], rw.diff(fa, c)
 
 
+
+def test_a_revision_older_than_the_first_snapshot_is_led_by_its_stated_date():
+    # 2026-12-13 audit: Danfoss DSA-2026-12-02 was revised on 2026-11-30 with
+    # the exploitation; the page entered the watch on 2026-12-06, after the
+    # revision, so no comparison could show it. Its update log named the date.
+    root = _store()
+    logged = BASE.replace('fetched: "2026-12-01"', 'fetched: "2026-12-01"\ndates_in_text:\n'
+                          '  - "2026-11-29: Update log › 29 November, 2026: Update › 20 November, 2026: Publication"\n'
+                          '  - "2026-11-20: 20 November, 2026: Publication"')
+    assert rw.stated_update(logged) == "2026-11-29"
+    assert rw.stated_update(BASE) == "" and rw.stated_update(logged.replace("Update", "Note")) == ""
+    assert rw.stated_update('---\ndate_modified: "2026-11-27"\n---\nBody') == "2026-11-27"
+    doc = _check("2026-12-01T0400Z-intel", logged)
+    assert doc["seeded"] == [ADV], doc
+    assert doc["dated"] == [{"url": ADV, "entries": ["2026-11-28/widget-server-rce"],
+                             "stated": "2026-11-29", "moved": "2026-11-28"}], doc["dated"]
+    text = rw.render(doc)
+    assert "Dated after its entry last moved" in text and "the page says 2026-11-29" in text
+    assert "Nothing to triage here" not in text
+    assert "1 dated after their entry" in rw.summary_line(doc)
+    snap = json.loads((root / "work" / "2026-12-01T0400Z-intel" / "advisory-watch.json").read_text())
+    assert snap["pages"][ADV]["shown"] == "2026-11-29"
+    # shown once: the next fire reads the same log quietly
+    doc = _check("2026-12-02T0400Z-intel", logged)
+    assert not doc["dated"] and not doc["changed"], doc
+    # an update the entry already followed leads nothing
+    assert rw.dated_after(ADV, logged, ["e"], None, moved=lambda e: "2026-11-29T05:00:00Z") is None
+    assert rw.dated_after(ADV, logged, ["e"], {"shown": "2026-11-29"}, moved=lambda e: "2026-11-01") is None
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

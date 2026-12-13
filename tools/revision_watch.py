@@ -552,6 +552,58 @@ def fetch(run_id: str, url: str, timeout: int = 75) -> tuple[str | None, str | N
     return proc.stdout, None
 
 
+_UPDATE_WORD_RE = re.compile(
+    r"\b(?:update[ds]?|updating|revised|revision|modified|aktualisiert|mise à jour|mis à jour|aggiornat[oa])\b",
+    re.I)
+_DATED_LINE_RE = re.compile(r'^\s*- "(20\d\d-\d\d-\d\d): (.*)"\s*$', re.M)
+
+
+def stated_update(text: str) -> str:
+    """The latest day the page says it changed (v4.124): the metadata
+    modification date of the extract head, or a `dates_in_text` line that
+    names an update, a revision or a modification ("Update log › 30 November,
+    2026: Update"). Empty when the page states none."""
+    head = (text or "")[:6000]
+    best = ""
+    m = re.search(r'^date_modified: "?(20\d\d-\d\d-\d\d)', head, re.M)
+    if m:
+        best = m.group(1)
+    for day, line in _DATED_LINE_RE.findall(head):
+        if _UPDATE_WORD_RE.search(line) and day > best:
+            best = day
+    return best
+
+
+def last_moved(entry_id: str) -> str:
+    """The entry's last reader-facing change: its discovery or its latest
+    non-internal record (an internal record fixes metadata, it reads no page)."""
+    from content_model import load_entry  # site/content_model.py
+    try:
+        fm = load_entry(ROOT / "entries" / f"{entry_id}.md")
+    except Exception:  # noqa: BLE001
+        return ""
+    days = [str(fm.get("discovered_at") or "")]
+    days += [str(r.get("at") or "") for r in fm.get("updates") or []
+             if isinstance(r, dict) and not r.get("internal")]
+    return max(days)
+
+
+def dated_after(url: str, text: str, entries: list, old: dict | None, moved=last_moved) -> dict | None:
+    """A lead when the page says it changed after every citing entry last
+    moved and no earlier fire was shown that date (v4.124). The 2026-12-13
+    audit found Danfoss's DSA-2026-12-02 revised on 2026-11-30 with the
+    exploitation of CVE-2026-127057: the page entered the watch on 2026-12-06,
+    after the revision, and a comparison with the first snapshot shows
+    nothing. Its own update log named the date the whole time."""
+    stated = stated_update(text)
+    if not stated or stated == str((old or {}).get("shown") or ""):
+        return None
+    last = max((moved(e) for e in entries), default="")
+    if not last or stated <= last[:10]:
+        return None
+    return {"url": url, "entries": entries, "stated": stated, "moved": last[:10]}
+
+
 def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run: bool = False,
           fetcher=None) -> dict:
     pages, victim = watched_pages(now, days)
@@ -562,6 +614,7 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
         reads = list(ex.map(fetcher, urls))
     at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     changed, seeded, unreadable, rerendered, partial_reads, rows = [], [], [], [], [], {}
+    dated: list[dict] = []
     unchanged = unchanged_victim = 0
     for url, (text, err) in zip(urls, reads):
         why = err or readable(text, url)
@@ -578,6 +631,14 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
             partial_reads.append(url)
             continue
         fp = fingerprint(text, at)
+        if (old or {}).get("shown"):
+            fp["shown"] = old["shown"]
+        lead = None if url in victim else dated_after(url, text, pages[url], old)
+        if lead:
+            # shown once: the row keeps the date, so the next fire is quiet
+            fp["shown"] = lead["stated"]
+            rows[url] = fp
+            dated.append(lead)
         if old is None or completes(url, text, old):
             seeded.append(url)
             rows[url] = fp
@@ -618,7 +679,8 @@ def check(run_id: str, now: datetime, days: int = 14, workers: int = 8, dry_run:
     doc = {"run_id": run_id, "now": at, "days": days, "pages": len(urls),
            "victim_pages": sorted(victim), "unchanged_victim": unchanged_victim,
            "unchanged": unchanged, "changed": changed, "seeded": seeded, "unreadable": unreadable,
-           "rerendered": rerendered, "partial": partial_reads}
+           "rerendered": rerendered, "partial": partial_reads,
+           "dated": [d for d in dated if d["url"] not in {c["url"] for c in changed}]}
     if not dry_run:
         out = ROOT / "work" / run_id
         out.mkdir(parents=True, exist_ok=True)
@@ -650,6 +712,8 @@ def snapshot(run_id: str, now: datetime, days: int = 14) -> dict:
         if old is not None and old.get("sha") == fp["sha"]:
             kept += 1
             continue
+        if (old or {}).get("shown"):
+            fp["shown"] = old["shown"]
         rows[url] = fp
     if rows:
         _write_snapshot(run_id, rows, replace=False)
@@ -676,6 +740,19 @@ def render(doc: dict, victim: bool = False) -> str:
             + (f"{len(doc.get('partial') or [])} partial, " if doc.get("partial") else "") + 
             f"{doc.get('unchanged', 0) - doc.get('unchanged_victim', 0)} unchanged)")
     out = [head, ""]
+    dated = doc.get("dated") or []
+    if dated:
+        # v4.124: a revision older than the page's first snapshot shows in no
+        # comparison, only in the date the page prints for it
+        out += ["Dated after its entry last moved (the page says it changed on a day after every citing entry's "
+                "last update, and no fire compared that revision: its first snapshot came later). Read the "
+                "page's update log or revision notes with `--grep` on the cached copy and triage the change "
+                "like a revised advisory below:"]
+        out += [f"- {d['url']} ({', '.join(d['entries'])}): the page says {d['stated']}, the entry last moved "
+                f"{d['moved']}" for d in dated[:15]]
+        if len(dated) > 15:
+            out.append(f"- … {len(dated) - 15} more in work/<run-id>/revisions.json")
+        out.append("")
     gone = [u for u in mine(doc.get("unreadable")) if u.get("gone")]
     bad = [u for u in mine(doc.get("unreadable")) if not u.get("gone")]
     tail = ([f"Gone (HTTP 404 or 410: the publisher removed or moved the page, a dead citation the quality "
@@ -698,7 +775,8 @@ def render(doc: dict, victim: bool = False) -> str:
         tail += [f"{len(part)} GitHub advisories came back without the API record their snapshot carries: "
                  f"not compared this fire, their last full snapshots stand. Nothing to open.", ""]
     if not ch:
-        out.append("No cited advisory changed since an earlier fire read it. Nothing to triage here.")
+        out.append("No cited advisory changed since an earlier fire read it." if dated else
+                   "No cited advisory changed since an earlier fire read it. Nothing to triage here.")
         return "\n".join(out + [""] + tail).rstrip() + "\n"
     out.append(
         "Each page below is cited by the named entry and changed since the fire named read it. "
@@ -792,7 +870,8 @@ def summary_line(doc: dict) -> str:
             f"{len([u for u in doc.get('unreadable') or [] if not u.get('gone')])} unreadable"
             + (f", {len([u for u in doc.get('unreadable') or [] if u.get('gone')])} gone"
                if any(u.get("gone") for u in doc.get("unreadable") or []) else "")
-            + (f", {len(doc['partial'])} partial" if doc.get("partial") else "") + f" → work/{doc.get('run_id')}/{LEADS} "
+            + (f", {len(doc['partial'])} partial" if doc.get("partial") else "")
+            + (f", {len(doc['dated'])} dated after their entry" if doc.get("dated") else "") + f" → work/{doc.get('run_id')}/{LEADS} "
             "(listed in slice.S1.md"
             + (f", {len(doc['victim_pages'])} incident victim pages among them in slice.S4.md"
                if doc.get("victim_pages") else "") + ")")

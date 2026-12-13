@@ -588,7 +588,12 @@ every edit is recorded in the run record's `sources_changed[]`.
   disclosures, Rapid7's Zimbra tracker) are watched as well (2026-12-06).
   Since v4.89 a page that answers HTTP 404 or 410 is listed as `gone`,
   apart from the unreadable ones: a dead citation the quality audit
-  repoints (step 15).
+  repoints (step 15). Since v4.124 a page whose update log, revision line
+  or metadata modification date names a day after every citing entry's
+  discovery and latest reader-facing record is listed once under
+  "Dated after its entry last moved", first read included: a revision older
+  than the page's first snapshot shows in no comparison (the snapshot row
+  keeps the date it showed, so the next fire is quiet).
 - [`tools/claim.py`](../tools/claim.py) — the Phase 1 claim ledger
   (v4.40): a research agent claims a story before drilling it, and under
   one file lock the tool appends to `work/<run-id>/claimed.tsv` or refuses
