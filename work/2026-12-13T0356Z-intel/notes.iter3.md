@@ -1,0 +1,2 @@
+- Fix round 2 changed: the SOCRadar and Hudson Rock clauses in the NemesIIS entry, the IIS Exposure citation and the revision clauses (MSRC page versus MSRC customer guidance, the guidance's 2026-12-12 clarification), the Czech entry's wording for the BleepingComputer-linked announcement, the Booba summary's RESE unaffected clause and the run record's Published paragraph.
+- Finding 3 of iteration 2 (T1190 on the Treasury entry, low confidence) was declined with a rebuttal in remediation.iter2.txt.

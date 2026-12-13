@@ -1,0 +1,28 @@
+# State digest 2026-12-13T03:56:00Z
+
+- last intel run: 2026-12-12T0356Z-intel started 2026-12-12T03:56:02Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-12T0356Z-intel, window_hours 26, developing_window_hours 72
+- store: 1845 CVEs in cves_seen (189 seen in the last 14 days); sources 249 active, 112 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): none
+- last 24 h: 9 new entries {'vulnerability': 5, 'threat': 1, 'incident': 3}, 5 updated, critical 0, high 1, deep dives today 0
+- borderline drops of the last intel fire: 17 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - Fortinet FortiMail FG-IR-26-281 CVE-2026-142384
+  - PaperCut December bulletin CVE-2026-94182
+  - Samba 4.25.3, 4.24.10 and 4.23.14 (CVE-2026-120972, CVE-2026-110538)
+  - Craft CMS CVE-2026-149920
+  - Drupal 10 end of life
+  - Federal Council Army support policy and the E-CSC founding (NCSC-CH, 2026-12-11)
+  - Alsbach-Haehnlein ransomware (hessenschau)
+  - iVerify DarkSword and Coruna
+  - CGI Advantage and US state systems
+  - GitLab hidden AI block
+  - ARTEX Cyber Command breach reports
+  - Mobiliar (private insurer)
+  - Fenaco (private cooperative, single BauernZeitung relay)
+  - Greek ministry cyber wave
+  - Nestlé third claimant (Onslaught)
+  - Publica
+  - Abacus Research and the SRF energy-sector cybersecurity centre
+- open backlog rows: 1
+  - 2026-12-07 (2026-12-03T0356Z-intel (S4#1, verified, re-queued by the 2026-12-07 platform review)): Swiss wastewater treatment plant (operator and canton withheld): office network compromised for months, found only after a cantonal police warning in mid-August 2026 that traced back through fedpol… — held until 2026-12-21

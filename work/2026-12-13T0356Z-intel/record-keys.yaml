@@ -1,0 +1,39 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: ico-uk
+    url_tried: https://ico.org.uk/sitemap.xml
+    fetch_method: bridge:ico-uk
+    status_code: 500
+    error_class: transport-5xx
+    attempted_methods: [bridge:url, bridge:ico-uk enforcement]
+    mitigation_applied: none, the ICO read is skipped for a second fire in a row (publisher-side error)
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.dia.gov.cz/cs/aktuality/docasna-nedostupnost-czechpoint-portalu-obcana-pvs-a-edokladu
+    fetch_method: bridge:extract
+    status_code: 404
+    error_class: transport-404
+    attempted_methods: [bridge:extract]
+    mitigation_applied: the Czech ministry entry now cites Lupa.cz and BleepingComputer for what the notice said
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: no addition in the window, no KEV row to dispose
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window
+    outcome: the window's 9.0+ records were read in slice S1, none cleared the gate
+  - id: news-search
+    method: tools/fetch_source.py news-search
+    outcome: surfaced the French Treasury and RESE incidents and the Czech follow-ups, read through the victims' own pages
+  - id: ransomware-live
+    method: tools/fetch_source.py ransomware-live claims
+    outcome: leak-site claims checked, none corroborated beyond the Booba entry's cases
+sources_changed:
+  - id: asd-acsc-alerts
+    change: "candidate added (reliability A, extract): the Australian national CERT's alerts and advisories, primary for the AI-enabled offensive tools advisory and the IIS CVE alerts"
+  - id: lupa-cz
+    change: "candidate added (reliability C, extract): first to report the Czech ministry press conference with primary links, now the primary of the Czech ministry entry"
+  - id: ico-uk
+    change: "consecutive_fetch_failures raised: the sitemap and the enforcement recipe returned HTTP 500 twice in a row, no demotion for a 5xx"

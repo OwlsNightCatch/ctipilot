@@ -1,0 +1,2 @@
+- Fix round 1 changed: the Sophos citation date (2026-12-09 page, ransomware paragraph in its 2026-12-11 update), the SOCRadar and Hudson Rock same-workspace wording, ICI attribution in the Booba entry, the IIS authorization condition (Microsoft revision 2.1 of 2026-12-12 on the MSRC page and the MSRC customer guidance), the 0patch chain, the Czech record summary and the Treasury Exposure and takeaway wording and references.
+- Finding 7 of iteration 1 (separate entry for the RESE case) was declined with a rebuttal in remediation.iter1.txt.

@@ -1,0 +1,766 @@
+# S1#2
+title: 'IIS CVE-2026-105519: 0patch says Windows Server 2008 R2, 2012 and 2012 R2 got no IIS update and ships micropatches;
+  names the iisutil.dll function and the machineKey route to code execution'
+sources:
+- url: https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+  publisher: ACROS Security / 0patch
+  date: '2026-12-12'
+  role: primary
+- url: https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519
+  publisher: Microsoft MSRC
+  date: '2026-12-10'
+  role: corroborating
+discovery_trace: 'first seen at: 0patch-blog probe, URL https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+  (probe line dated 2026-12-12, marked covered by CVE only; no entry cites it) → primary (no pivot needed); Microsoft''s
+  own scope statement from msrc-blog listing → https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519
+  (revised 2026-12-11 and 2026-12-12, informational).'
+summary: '0patch (ACROS Security) published micropatches for the exploited IIS flaw CVE-2026-105519 on 2026-12-12
+  and adds three points the covered entry lacks. It states that legacy Windows computers such as Windows Server
+  2008 R2, 2012 and 2012 R2 did not receive IIS updates and remain exposed; Microsoft''s guidance says the out-of-band
+  update is available for applicable supported versions of Windows and Windows Server (0patch''s own list shows
+  Server 2012 and 2012 R2 at Extended Security Updates year 3, October 2026), so a legacy IIS host that cannot be
+  moved has no vendor fix in these sources. It names the defect as IIS''s user-mode URL cleaner, UlpCleanAndCopyUrlByType
+  in iisutil.dll, splitting path and query string in the wrong place when the path ends in /.. just before the first
+  ?, which makes IIS and ASP.NET disagree about the requested file and lets an unauthenticated attacker read files
+  that Forms authentication and URL authorization protect. It assesses that the read becomes code execution when
+  web.config holding a static machineKey is read, because the key lets the attacker forge a ViewState cookie that
+  IIS deserialises; the condition for code execution is therefore WebForms authentication plus a static machineKey.
+  0patch also issued patches for supported servers still on November 2026 updates (a stopgap for sites that cannot
+  take the update quickly) and offers a free trial. This is a vendor''s account of its own product with a commercial
+  interest; the function-level root cause and the legacy-OS statement are single-source. Actionable for defenders:
+  inventory IIS on 2008 R2, 2012 and 2012 R2 hosts (and ESU-expired 2012 hosts), remove or restrict internet reachability,
+  move Forms-authenticated applications off them, and treat machineKey rotation as part of the response on any host
+  that served protected content unpatched since 2026-12-10.
+
+  '
+claims:
+- text: 0patch states Windows Server 2008 R2, 2012 and 2012 R2 did not receive IIS updates and remain exposed
+  kind: claim
+  owner: ACROS Security / 0patch
+  source_url: https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+  passage: Although an official patch is available, legacy Windows computers such as Windows Servers 2008 R2, 2012
+    and 2012 R2 did not receive IIS updates and remain exposed.
+- text: Microsoft says the update is available for applicable supported versions of Windows and Windows Server
+  kind: fact
+  owner: Microsoft MSRC
+  source_url: https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519
+  passage: The update is available for applicable supported versions of Windows and Windows Server.
+- text: 0patch names the flawed function as the URL cleaner UlpCleanAndCopyUrlByType in iisutil.dll, which splits
+    path and query string wrongly when the path ends in /.. before the first ?
+  kind: claim
+  owner: ACROS Security / 0patch
+  source_url: https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+  passage: when the path ends in /.. right before the first ?, it splits path and query string in the wrong place
+- text: '0patch: the file read becomes code execution when web.config holding a static machineKey is read; condition
+    is WebForms authentication and a static machineKey'
+  kind: assessment
+  owner: ACROS Security / 0patch
+  source_url: https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+  passage: The main condition for RCE exploitability is therefore WebForms authentication and a static machineKey
+    in web.config.
+- text: 0patch also patched supported servers still on November 2026 updates
+  kind: claim
+  owner: ACROS Security / 0patch
+  source_url: https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+  passage: we have issued patches not only for legacy Windows Servers but also for all still-supported ones that
+    are currently still on November 2026 updates
+evidence:
+- quote: Although an official patch is available, legacy Windows computers such as Windows Servers 2008 R2, 2012
+    and 2012 R2 did not receive IIS updates and remain exposed.
+  attribution: ACROS Security / 0patch
+  source_url: https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+- quote: The update is available for applicable supported versions of Windows and Windows Server.
+  attribution: Microsoft MSRC
+  source_url: https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519
+region_nexus: global; relevant to Swiss administrations that still run IIS on Windows Server 2008 R2, 2012 or 2012
+  R2 (no Swiss victim named)
+primary_sector_nexus: indirect (legacy server estate)
+sector: public-sector
+cves:
+- CVE-2026-105519
+techniques:
+- T1190
+- T1552.001
+affected_products:
+- Microsoft Internet Information Services
+- Windows Server 2008 R2
+- Windows Server 2012
+- Windows Server 2012 R2
+entity_keys:
+- product:microsoft-iis
+new_entities: []
+relation_suggestions: []
+verification: SINGLE-SOURCE-OTHER
+confidence: MEDIUM
+novelty: update-of:2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw
+cve_table:
+- cve: CVE-2026-105519
+  product: Microsoft Internet Information Services (IIS)
+  cvss: '8.1 CVSS 3.1 (MSRC record: AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H)'
+  epss: unknown
+  kev: yes, added 2026-12-10 (cisa-kev, catalogue 2026.12.11)
+  exploited: 'yes, MSRC record: Exploited: Yes, Publicly disclosed: Yes'
+  affected: IIS applications using ASP.NET Forms authentication or URL-based authorization on supported Windows
+    10/11/Server; Visual Studio 2017 15.9, 2019 16.11, 2022 17.14, 2026 18.11 and 18.13 (IIS Express) since revision
+    2; per 0patch also unpatched Server 2008 R2, 2012, 2012 R2
+  fixed: 2026-12-10 out-of-band cumulative Windows update per supported release, restart required; no Microsoft
+    fix for 2008 R2/2012/2012 R2 per 0patch (third-party micropatches exist)
+  type: path equivalence / access-restriction bypass, RCE in the worst case
+  vector: crafted request, path ending in /.. before the first ?
+  auth: none
+  source: https://0patch.com/blog/micropatches-released-for-microsoft-internet-information-services-rce-vulnerabili
+extended_notes: 'The MSRC record (read through the msrc cve recipe, revision 2 of 2026-12-11, last revised 2026-12-12;
+  the 12-12 revision is an informational FAQ change) does not print a product table in the text I could read, so
+  the legacy-OS statement rests on 0patch plus Microsoft''s ''supported versions'' wording. Reopen condition for
+  a stronger claim: a Microsoft statement or table on 2012 R2 or an ESU patch.
+
+  Detection and hardening: web access logs for request paths ending in /.. before a query string against Forms-authenticated
+  applications; Microsoft Defender detections named on the MSRC blog (IIS worker loaded suspicious .NET assembly,
+  possible IIS compromise); hardening lever is the update plus restart, then machineKey rotation where web.config
+  was readable.
+
+  '
+
+# S3#3
+title: 'Czech Interior Ministry attack: ministry weighs two vector hypotheses and denies the Microsoft-flaw link
+  is confirmed, admits no network segmentation; SÚKL shut eRecept overnight and the central bank geo-blocked access'
+sources:
+- url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  publisher: Lupa.cz (Czech IT trade press), reporting the ministry's press conference
+  date: '2026-12-12'
+  role: primary
+- url: https://sukl.gov.cz/dulezite-informace/podezreni-na-kyberneticky-utok-na-system-erecept/
+  publisher: Státní ústav pro kontrolu léčiv (SÚKL, Czech State Institute for Drug Control)
+  date: '2026-12-12'
+  role: primary
+- url: https://www.e15.cz/domaci/vetsina-systemu-ministerstva-vnitra-jiz-po-kybernetickem-utoku-opet-funguje-1438036
+  publisher: E15.cz (ČTK)
+  date: '2026-12-12'
+  role: corroborating
+- url: https://www.lupa.cz/aktuality/ceska-narodni-banka-omezuje-pristup-ke-svym-systemum-reaguje-na-hackersky-utok-vedeny-na-stat/
+  publisher: Lupa.cz, quoting the Czech National Bank and the ministry
+  date: '2026-12-11'
+  role: corroborating
+- url: https://zpravy.aktualne.cz/domaci/bezpecnost-jako-cednik-expert-odhalil-jak-vnitro-pri-kyberutoku-fatalne-selhalo/r~aaa294d69866b338c4d50d9378e4a9df/
+  publisher: Aktuálně.cz (interview with Matej Kačic, Security Avengers)
+  date: '2026-12-12'
+  role: corroborating
+- url: https://securityaffairs.com/205379/hacking/czech-interior-ministry-shuts-down-systems-after-serious-cyberattack.html
+  publisher: Security Affairs (relay of Reuters and Radio Prague)
+  date: '2026-12-13'
+  role: corroborating
+discovery_trace: 'first seen at: securityaffairs (slice record, probe item 2026-12-13 ''Czech Interior Ministry
+  shuts down systems after serious cyberattack''), URL https://securityaffairs.com/205379/hacking/czech-interior-ministry-shuts-down-systems-after-serious-cyberattack.html
+  (relay, adds only the central-bank precaution) → news-search (''kyberútok OR kyberútoku OR kyberútoky'', CZ, cs,
+  2 d, --resolve) → pivot: Lupa.cz press-conference report, URL https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  → primary for SÚKL: its notice, URL https://sukl.gov.cz/dulezite-informace/podezreni-na-kyberneticky-utok-na-system-erecept/
+  (link found in the Lupa article). The ministry''s own statements were reached only through press reports; the
+  Digital and Information Agency notice the existing entry cites now returns HTTP 404 from the container.'
+summary: 'Update on the Czech Interior Ministry incident entry (shutdown on 2026-12-10, vector unknown). At a press
+  conference reported on 2026-12-12 the ministry said it is working two hypotheses for the vector, and the government
+  commissioner for digitalisation, Lukáš Klučka, said it is not certain that the attack used the vulnerabilities
+  Microsoft published that week: "these reports are far from confirmed", and the investigation does not point to
+  a causal link. He also said the attack probably does not relate to the attacks under way elsewhere in Europe,
+  and that the shutdown was active defence, warning that without it the outage could have lasted months. The ministry''s
+  own explanation of the wide impact, quoted by Lupa, is that its network historically also holds functions already
+  moved to the Digital and Information Agency and was never segmented, so shutting it took down population-register,
+  ID, passport and driving-licence services; an interview in Aktuálně.cz carries the premise that Klučka admitted
+  the segmentation was insufficient. Recovery: the population register, ID issuance, Czech POINT and justice systems
+  were back on the morning of 2026-12-12, the citizen and public-administration portals and eDoklady were being
+  reopened that evening, and the ministry''s internal case-file systems were still down. Separately SÚKL ran an
+  emergency outage of eRecept from 22:00 on 2026-12-11 to 06:00 on 2026-12-12 after monitoring showed operating
+  deviations that raised suspicion of a cyberattack, with other services limited over the weekend, and said by 19:00
+  on 2026-12-12 that all services were back in normal operation; the Czech National Bank restricted access to its
+  web and systems to the Czech Republic and Slovakia until further notice. The minister says these incidents, and
+  the Prague parking-system outage, are unrelated to the ministry attack; nobody has attributed any of them. Lupa
+  notes that geo-blocking helps against random activity rather than a targeted operation.
+
+  '
+claims:
+- text: 'Lupa, per the minister: the ministry is working two hypotheses for the possible attack vector'
+  kind: claim
+  owner: Czech Interior Minister Lubomír Metnar (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  passage: Ministerstvo podle Metnara momentálně pracuje se dvěma hypotézami možného vektoru útoku, které prověřuje.
+- text: 'Klučka: it is not yet certain that the attack exploited the vulnerabilities Microsoft published that week'
+  kind: claim
+  owner: Lukáš Klučka (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  passage: Podle Klučky zatím není jisté, že útok zneužil zranitelnosti, které tento týden zveřejnil Microsoft.
+- text: 'E15 (ČTK): Klučka denied speculation that the vector is confirmed and was a flaw Microsoft disclosed two
+    days before the incident'
+  kind: claim
+  owner: Lukáš Klučka (via E15/ČTK)
+  source_url: https://www.e15.cz/domaci/vetsina-systemu-ministerstva-vnitra-jiz-po-kybernetickem-utoku-opet-funguje-1438036
+  passage: Vládní zmocněnec pro digitalizaci Lukáš Klučka dnes popřel spekulace o tom, že je potvrzený vektor útoku
+    a že byl způsobený zranitelností, kterou dva dny před incidentem objevil Microsoft.
+- text: 'Klučka: no information that the attack is linked to attacks elsewhere in Europe'
+  kind: claim
+  owner: Lukáš Klučka (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  passage: V tuto chvíli nemáme žádné informace o tom, že by to útoky spolu souvisely
+- text: Klučka defended the disconnection as active defence that avoided a potentially months-long outage
+  kind: claim
+  owner: Lukáš Klučka (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  passage: V případě, že bychom k aktivní obraně nepřistoupili, mohl být dopad dalekosáhlejší a výpadek by mohl
+    potenciálně trvat i několik měsíců
+- text: 'Ministry statement quoted by Lupa: the network was never segmented in a way that would have reduced the
+    impact of the shutdown'
+  kind: claim
+  owner: Czech Ministry of the Interior (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/ceska-narodni-banka-omezuje-pristup-ke-svym-systemum-reaguje-na-hackersky-utok-vedeny-na-stat/
+  passage: V minulosti nedošlo k segmentaci sítě, která by dopady takového odstavení výrazně snížila.
+- text: 'Recovery as of 2026-12-12: population register and document issuance restored, portals and eDoklady being
+    reopened, internal case-file systems still down'
+  kind: claim
+  owner: Minister Metnar and deputy minister Klučka (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  passage: Podle Metnara zatím nejsou zprovozněny ani interní systémy spisových služeb ministerstva vnitra.
+- text: 'SÚKL: emergency outage of eRecept 22:00 on 2026-12-11 to 06:00 on 2026-12-12 after operating deviations
+    in security monitoring raised suspicion of a cyberattack'
+  kind: claim
+  owner: SÚKL
+  source_url: https://sukl.gov.cz/dulezite-informace/podezreni-na-kyberneticky-utok-na-system-erecept/
+  passage: V době od 22:00 hodin dne 11. prosince 2026 do 6:00 hodin dne 12. prosince 2026 proběhla mimořádná technická
+    odstávka systému eRecept. Důvodem byla identifikace provozních odchylek v rámci průběžného bezpečnostního monitoringu,
+    která vyvolala podezření na možný kybernetický útok.
+- text: 'SÚKL: all services, eRecept and the medical-devices system ISZP included, in full normal operation from
+    19:00 on Saturday 2026-12-12'
+  kind: fact
+  owner: SÚKL
+  source_url: https://sukl.gov.cz/dulezite-informace/podezreni-na-kyberneticky-utok-na-system-erecept/
+  passage: 'Aktuálně tak jsou od sobotní 19. hodiny již v plném běžném provozu všechny služby: lékovy záznam, ePoukaz,
+    mobilní a webová aplikace eRecept i ISZP.'
+- text: Czech National Bank restricted access to its web and systems to the Czech Republic and Slovakia until further
+    notice
+  kind: fact
+  owner: Czech National Bank (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/ceska-narodni-banka-omezuje-pristup-ke-svym-systemum-reaguje-na-hackersky-utok-vedeny-na-stat/
+  passage: Přístupy k webu a dalším systémům ČNB jsou do odvolání omezeny pouze na Českou republiku a Slovensko
+- text: The ministry says the attacks on other entities are unrelated to the attack on its systems
+  kind: claim
+  owner: Czech Ministry of the Interior (via Lupa.cz)
+  source_url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+  passage: Ministerstvo vnitra říká, že útoky na další subjekty s atakem na systémy vnitra nesouvisí.
+- text: 'Interview premise in Aktuálně.cz: Klučka admitted the ministry network was not sufficiently segmented'
+  kind: claim
+  owner: Aktuálně.cz (interview question)
+  source_url: https://zpravy.aktualne.cz/domaci/bezpecnost-jako-cednik-expert-odhalil-jak-vnitro-pri-kyberutoku-fatalne-selhalo/r~aaa294d69866b338c4d50d9378e4a9df/
+  passage: Vládní zmocněnec Lukáš Klučka připustil, že síť ministerstva nebyla dostatečně segmentovaná.
+evidence:
+- quote: Podle Klučky zatím není jisté, že útok zneužil zranitelnosti, které tento týden zveřejnil Microsoft.
+  attribution: Lupa.cz, reporting deputy minister Lukáš Klučka
+  source_url: https://www.lupa.cz/aktuality/stat-po-kyberutoku-obnovil-vydavani-dokladu-jak-utok-probehl-vnitro-stale-nezverejnilo/
+- quote: V minulosti nedošlo k segmentaci sítě, která by dopady takového odstavení výrazně snížila.
+  attribution: Czech Ministry of the Interior, quoted by Lupa.cz
+  source_url: https://www.lupa.cz/aktuality/ceska-narodni-banka-omezuje-pristup-ke-svym-systemum-reaguje-na-hackersky-utok-vedeny-na-stat/
+region_nexus: 'Czech Republic (central-European peer government); no Swiss nexus stated. Transferable lessons: flat
+  ministry network and shared register back end, precautionary shutdown, geo-blocking by a regulator.'
+primary_sector_nexus: 'direct (peer national administration): interior ministry, state drug-control institute, central
+  bank'
+sector: public-sector
+cves: []
+techniques: []
+affected_products: []
+entity_keys:
+- incident:czech-interior-ministry-cyberattack-2026-12
+new_entities: []
+relation_suggestions: []
+verification: MULTI-SOURCE
+confidence: MEDIUM
+novelty: update-of:2026-12-12/czech-interior-ministry-shuts-down-its-network-after
+extended_notes: 'Caveat on independence: Lupa, E15 (ČTK) and Aktuálně all report the same press conference, so the
+  ministry statements count as one first-hand source relayed three times; SÚKL and the central bank are separate
+  first-hand sources for their own measures. The ministry''s own posts and the DIA notice were not reachable (the
+  DIA URL cited by the existing entry returns 404).
+
+  E15 also reports ESET''s view that the ministry probably caught the attack in time and citizen data did not leak,
+  while ESET''s own earlier comment says the scope of the shutdown says nothing about the presence of specific malware:
+  an assessment, not a finding. Experts quoted by E15 say a denial-of-service or an exploit for an unpatched flaw
+  are both possible.
+
+  Nothing here changes the existing entry''s Deník N / NemesIIS question beyond the official non-confirmation; the
+  entry should not present the Microsoft-flaw link as more than an unconfirmed press claim.
+
+  '
+
+# S4#4
+title: 'RESE (Eau 17), Charente-Maritime''s public water utility, names the Booba ransomware: all systems down since
+  3 December, data stolen, drinking-water production unaffected'
+sources:
+- url: https://www.rese.fr/actualites/cyberattaque
+  publisher: RESE, régie publique du syndicat Eau 17 (communiqué; the page prints no date, press dates it 11 December)
+  date: '2026-12-11'
+  role: primary
+- url: https://www.ici.fr/nouvelle-aquitaine/charente-maritime-17/le-service-d-eau-potable-de-charente-maritime-victime-d-une-cyberattaque-1033203
+  publisher: ICI La Rochelle (Radio France)
+  date: '2026-12-11'
+  role: corroborating
+- url: https://my-angers.info/12/11/charente-maritime-la-rese-regie-de-leau-victime-dune-cyberattaque/204176
+  publisher: Angers Info
+  date: '2026-12-11'
+  role: corroborating
+- url: https://fuitesinfos.fr/article/2026-12-11-rese
+  publisher: Fuites Infos
+  date: '2026-12-12'
+  role: corroborating
+discovery_trace: 'first seen at: frenchbreaches (feed alert ''RESE (Eau 17)'') and fuitesinfos probe item ''RESE
+  : fuite de données après une cyberattaque par rançongiciel'', 2026-12-12 → pivot: frenchbreaches article (links
+  the communiqué), URL https://frenchbreaches.com/alertes/eau-potable-charente-maritime-cyberattaque-fuite-donnees-mxkeqqh1qujnpjuxrq9
+  → primary: RESE communiqué, URL https://www.rese.fr/actualites/cyberattaque; press corroboration via news-search
+  ''RESE Eau 17 cyberattaque Charente-Maritime'' (ICI, Angers Info)'
+summary: 'RESE, the public water and sanitation utility of the Eau 17 syndicate (361 communes in Charente-Maritime,
+  about 186,000 customers per ICI), says on its own site that it detected a ransomware attack, identified under
+  the name ''Booba'', on Thursday 3 December at 16:30. RESE describes an intrusion, data extraction and system encryption,
+  and says it stopped and isolated its entire information system on detection; the whole operating perimeter is
+  affected and day-to-day service is strongly disrupted. Drinking-water production and distribution and wastewater
+  treatment continue, and Eau 17''s director general told ICI that data from the sites no longer reached the water
+  manager (staff were redeployed to the field) and that the intrusion gave no control of the installations. RESE
+  declared the incident to ANSSI and the CNIL because personal data were extracted, filed a criminal complaint,
+  and says it is rebuilding the systems with experts; the nature and volume of the stolen data are still unknown
+  and agencies stay closed. Fuites Infos reports no Booba leak-site claim against RESE as of 12 December. This is
+  the same brand a Thurgau primary school confirmed on 11 December and that ThreatDown tied to a US water plant
+  and its local government, so a public-sector victim of this group is now named by the victim itself in France,
+  with the group''s name from the victim''s own communiqué.
+
+  '
+claims:
+- text: RESE says the attack is a sophisticated ransomware attack identified under the name Booba combining intrusion,
+    data extraction and system encryption
+  kind: claim
+  owner: RESE
+  source_url: https://www.rese.fr/actualites/cyberattaque
+  passage: attaque sophistiquée par rançongiciel, identifiée sous le nom « Booba »
+- text: Detected Thursday 3 December 2026 at 16:30
+  kind: fact
+  owner: RESE
+  source_url: https://www.rese.fr/actualites/cyberattaque
+  passage: 'Détection : le jeudi 3 décembre 2026 à 16h30.'
+- text: All the utility's information systems are stopped; the whole operating perimeter is affected
+  kind: fact
+  owner: RESE
+  source_url: https://www.rese.fr/actualites/cyberattaque
+  passage: l'ensemble des systèmes d'information de la régie est arrêté
+- text: Drinking-water production and wastewater treatment installations are not affected
+  kind: claim
+  owner: RESE
+  source_url: https://www.rese.fr/actualites/cyberattaque
+  passage: 'Ce qui n''est pas affecté : les installations de production d''eau potable et de traitement des eaux
+    usées.'
+- text: Regulatory declarations to ANSSI and the CNIL because of an extraction of personal data; a complaint was
+    filed
+  kind: fact
+  owner: RESE
+  source_url: https://www.rese.fr/actualites/cyberattaque
+  passage: Les déclarations réglementaires ont été faites auprès de l'ANSSI et de la CNIL, en raison d'une extraction
+    de données personnelles. Une plainte a été déposée.
+- text: 'Operational impact: data from the sites no longer reached the water manager'
+  kind: claim
+  owner: Eau 17 director general Hortense Bret, via ICI
+  source_url: https://www.ici.fr/nouvelle-aquitaine/charente-maritime-17/le-service-d-eau-potable-de-charente-maritime-victime-d-une-cyberattaque-1033203
+  passage: Les données ne remontaient plus au gestionnaire de l'eau potable
+- text: 'Eau 17 director general: even with an IT intrusion there is no takeover of the installations'
+  kind: claim
+  owner: Eau 17 director general Hortense Bret, via ICI
+  source_url: https://www.ici.fr/nouvelle-aquitaine/charente-maritime-17/le-service-d-eau-potable-de-charente-maritime-victime-d-une-cyberattaque-1033203
+  passage: il n'y a pas de prise en main de nos installations
+- text: RESE does not yet know the nature or scale of the stolen data and calls 186,000 customers to vigilance
+  kind: claim
+  owner: RESE, via ICI
+  source_url: https://www.ici.fr/nouvelle-aquitaine/charente-maritime-17/le-service-d-eau-potable-de-charente-maritime-victime-d-une-cyberattaque-1033203
+  passage: elle appelle donc 186 000 clients à la vigilance
+- text: As of 12 December no claim against RESE had been spotted
+  kind: claim
+  owner: Fuites Infos
+  source_url: https://fuitesinfos.fr/article/2026-12-11-rese
+  passage: Au 12 décembre 2026, aucune revendication visant la régie n'avait été relevée.
+evidence: []
+region_nexus: France, communal water and sanitation utility (a public-law syndicate serving 361 communes); the same
+  ransomware brand that hit a Thurgau primary school and listed more public bodies in CH, DE, NL and the US on 9
+  December
+primary_sector_nexus: 'direct comparator: a public utility (water, sanitation) with data theft, encrypted office
+  IT and a telemetry-to-operator gap, the profile of a communal water or wastewater operator in Switzerland'
+sector: public-sector
+cves: []
+techniques:
+- T1486
+affected_products: []
+entity_keys:
+- actor:booba
+new_entities:
+- key: incident:rese-eau17-booba-ransomware-2026-12
+  type: incident
+  name: RESE (Eau 17) Booba ransomware attack, December 2026
+  aliases:
+  - RESE cyberattaque
+  - Eau 17 rançongiciel Booba
+  summary: Ransomware attack with data extraction detected on 3 December 2026 at RESE, the public water utility
+    of the Eau 17 syndicate in Charente-Maritime, identified by RESE as 'Booba' (RESE communiqué, 11 December 2026).
+relation_suggestions:
+- subject: incident:rese-eau17-booba-ransomware-2026-12
+  object: actor:booba
+  basis: RESE's own communiqué identifies the ransomware as 'Booba' (RESE, 2026-12-11)
+verification: MULTI-SOURCE
+confidence: HIGH
+novelty: update-of:2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap
+extended_notes: 'The existing Booba entry carries the US water plant and the Primarschule Wilen listing; RESE is
+  a third, victim-named public-sector case and the first with the group''s name coming from the victim, so a standalone
+  incident entry is a reasonable option for the composer. Leak-site context (claims only, never cite): ransomware.live
+  lists several public-sector victims posted by Booba Project on 2026-12-09, among them the Swiss Primarschule Wilen,
+  a German school (Hameln), a Dutch school community, and US local bodies including a village, a city, a sheriff''s
+  office and a county emergency-management office; none of those other than Wilen was corroborated by a victim in
+  this run. The entry route is not disclosed by RESE. Detection hooks the source supports: loss of the telemetry
+  flow from operational sites to the central system is how the impact showed up operationally, which suggests monitoring
+  the OT-to-IT data path for sudden silence and keeping a manual operating plan (RESE redeployed staff). Reopen
+  for: the entry route, the data classes and volume, a Booba leak-site post, or the date the systems return.
+
+  '
+
+# S4#1
+title: French Treasury (DG Trésor) breached on 9-10 December through a 'recent critical flaw in a Microsoft application';
+  the social ministries report a separate hosting-platform attack from 6 December
+sources:
+- url: https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-du-tresor/
+  publisher: Ministère de l'Économie et des Finances (communiqué no. 1323, Paris 11 December 2026, page published
+    12 December)
+  date: '2026-12-12'
+  role: primary
+- url: https://www.challenges.fr/economie/ce-que-lon-sait-de-la-nouvelle-cyberattaque-a-bercy-a-la-direction-generale-du-tresor_647560
+  publisher: Challenges (AFP)
+  date: '2026-12-12'
+  role: corroborating
+- url: https://www.franceinfo.fr/internet/securite-sur-internet/cyberattaques/le-ministere-du-travail-et-de-la-sante-touche-par-une-cyberattaque-pas-de-vol-de-donnees-recense-a-ce-stade_8325921.html
+  publisher: Franceinfo
+  date: '2026-12-11'
+  role: corroborating
+- url: https://next.ink/brief-article/cyberattaque-a-la-direction-generale-du-tresor/
+  publisher: Next
+  date: '2026-12-12'
+  role: corroborating
+- url: https://rotek.fr/cyberattaque-au-ministere-de-leconomie-une-faille-microsoft-en-cause/
+  publisher: Rotek (relaying Cyberattaque.org)
+  date: '2026-12-12'
+  role: corroborating
+- url: https://fuitesinfos.fr/article/2026-12-12-direction-generale-du-tresor
+  publisher: Fuites Infos
+  date: '2026-12-12'
+  role: corroborating
+discovery_trace: 'first seen at: frenchbreaches (feed alert ''Direction générale du Trésor''), fuitesinfos and next-ink
+  probe items of 2026-12-12, plus the planner''s home-country press sweep → pivot: Challenges/AFP, URL https://www.challenges.fr/economie/ce-que-lon-sait-de-la-nouvelle-cyberattaque-a-bercy-a-la-direction-generale-du-tresor_647560
+  (links the communiqué) → primary: Ministère de l''Économie communiqué, URL https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-du-tresor/;
+  ministries of Health and Labour via Challenges → franceinfo, URL https://www.franceinfo.fr/internet/securite-sur-internet/cyberattaques/le-ministere-du-travail-et-de-la-sante-touche-par-une-cyberattaque-pas-de-vol-de-donnees-recense-a-ce-stade_8325921.html'
+summary: 'France''s Ministry of the Economy and Finance said in communiqué no. 1323 (dated 11 December, published
+  12 December) that the information system of the Direction générale du Trésor faces a cyberattack: in the night
+  of 9 to 10 December a malicious actor exploited a recent critical flaw tied to a Microsoft application to reach
+  the directorate''s system, and services were taken offline as a precaution for the duration of the investigation.
+  The ministry names neither the product nor a CVE, and its communiqué says nothing on data; the minister''s office
+  told AFP that no data theft had been identified at this stage and that the attack cannot spread to all of Bercy.
+  Separately, the ministries of Health and Labour told franceinfo and AFP that a cyberattack detected on Sunday
+  6 December hit a hosting platform used by a few of their applications; a crisis cell is active, ANSSI assists,
+  no claim of theft has been made and the services deemed essential remain operational. That attack predates the
+  Microsoft flaw window, so the two incidents have no stated link, and Next notes nothing establishes a link to
+  the DGFiP breach either. Rotek, relaying Cyberattaque.org, lists two candidate flaws that were being exploited
+  in that window (the .NET Framework ASP.NET code-injection flaw tracked as CVE-2026-142748 and the IIS path-equivalence
+  flaw CVE-2026-105519), an inference no authority has confirmed. The communiqué also arrives the day after the
+  CNIL formal notice to the DGFiP for the summer 2026 tax-system intrusions.
+
+  '
+claims:
+- text: Bercy states that on the night of 9 to 10 December a malicious actor exploited a recent critical flaw tied
+    to a Microsoft application to access the DG Trésor information system
+  kind: claim
+  owner: Ministère de l'Économie et des Finances
+  source_url: https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-du-tresor/
+  passage: Dans la nuit du 9 au 10 décembre, un acteur malveillant a exploité une récente faille critique liée à
+    un applicatif Microsoft pour accéder au système d'information de la direction.
+- text: Services were taken offline preventively for the duration of the investigation
+  kind: fact
+  owner: Ministère de l'Économie et des Finances
+  source_url: https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-du-tresor/
+  passage: Des services ont en particulier été mis hors ligne de manière préventive pour la durée des investigations.
+- text: The communiqué does not say which Microsoft software is involved
+  kind: fact
+  owner: Challenges (AFP)
+  source_url: https://www.challenges.fr/economie/ce-que-lon-sait-de-la-nouvelle-cyberattaque-a-bercy-a-la-direction-generale-du-tresor_647560
+  passage: qui ne précise pas de quel logiciel il s'agit
+- text: The minister's office reports no identified data theft at this stage
+  kind: claim
+  owner: Cabinet of the Minister of the Economy, via AFP/Challenges
+  source_url: https://www.challenges.fr/economie/ce-que-lon-sait-de-la-nouvelle-cyberattaque-a-bercy-a-la-direction-generale-du-tresor_647560
+  passage: A ce stade, on n'a pas identifié de vols de données
+- text: 'Health and Labour ministries: cyberattack detected Sunday 6 December'
+  kind: claim
+  owner: Cabinet of the Health Minister, via franceinfo
+  source_url: https://www.franceinfo.fr/internet/securite-sur-internet/cyberattaques/le-ministere-du-travail-et-de-la-sante-touche-par-une-cyberattaque-pas-de-vol-de-donnees-recense-a-ce-stade_8325921.html
+  passage: Le ministère du Travail et de la Santé a été touché par une cyberattaque détectée dimanche 6 décembre
+    dernier
+- text: That attack affects a hosting platform used by a few applications of the two ministries
+  kind: claim
+  owner: Cabinet of the Health Minister, via franceinfo
+  source_url: https://www.franceinfo.fr/internet/securite-sur-internet/cyberattaques/le-ministere-du-travail-et-de-la-sante-touche-par-une-cyberattaque-pas-de-vol-de-donnees-recense-a-ce-stade_8325921.html
+  passage: Ce raid informatique affecte une plateforme d'hébergement utilisée par quelques applications de ces ministères
+- text: Rotek, relaying Cyberattaque.org, says several critical Microsoft flaws were active at that moment and offers
+    two candidates (an inference, not confirmed by any authority)
+  kind: assessment
+  owner: Rotek / Cyberattaque.org
+  source_url: https://rotek.fr/cyberattaque-au-ministere-de-leconomie-une-faille-microsoft-en-cause/
+  passage: plusieurs failles Microsoft critiques étaient toutefois actives à ce moment-là
+- text: 'Next: nothing links the DGFiP attack to the DG Trésor attack'
+  kind: assessment
+  owner: Next
+  source_url: https://next.ink/brief-article/cyberattaque-a-la-direction-generale-du-tresor/
+  passage: Rien ne permet d’établir un lien entre l’attaque de la DGFiP et celle de la direction du Trésor.
+evidence:
+- quote: Dans la nuit du 9 au 10 décembre, un acteur malveillant a exploité une récente faille critique liée à un
+    applicatif Microsoft pour accéder au système d'information de la direction.
+  attribution: Ministère de l'Économie et des Finances, communiqué no. 1323
+  source_url: https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-du-tresor/
+region_nexus: France, central government (a neighbour of Switzerland); a federal-level finance directorate breached
+  through a Microsoft flaw within about 48 hours of the 8 December patch window, which is the same stack Swiss federal
+  and cantonal administrations run
+primary_sector_nexus: 'direct comparator: national central administration (finance); the same week as the Czech
+  Interior Ministry, UKAEA and Bolzano incidents'
+sector: public-sector
+cves: []
+techniques:
+- T1190
+affected_products:
+- unnamed Microsoft application (vendor named, product and CVE not disclosed by the ministry)
+entity_keys: []
+new_entities:
+- key: incident:france-dg-tresor-intrusion-2026-12
+  type: incident
+  name: DG Trésor (Bercy) intrusion, December 2026
+  aliases:
+  - accès illégitime au système d'information de la direction générale du Trésor
+  summary: Intrusion into the Direction générale du Trésor's information system in the night of 9 to 10 December
+    2026 through an unnamed critical Microsoft-application flaw, announced by the French economy ministry on 12
+    December 2026.
+- key: incident:france-social-ministries-hosting-platform-2026-12
+  type: incident
+  name: French social ministries hosting-platform cyberattack, December 2026
+  aliases:
+  - ministères sociaux cyberattaque plateforme d'hébergement
+  summary: Cyberattack detected on 6 December 2026 on a hosting platform used by a few applications of the French
+    Health and Labour ministries, disclosed on 11 and 12 December 2026.
+relation_suggestions: []
+verification: MULTI-SOURCE
+confidence: MEDIUM
+novelty: new
+extended_notes: 'Defender angle: the occurrence is victim-confirmed (two ministries, ANSSI involved) but the product,
+  CVE and entry route are not disclosed, so nothing here supports a claim that this is NemesIIS. The collector notes
+  only a timing coincidence: Microsoft shipped the NemesIIS fix on 2026-12-08, CISA lists exploitation from 2026-12-09
+  (store entry 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net), and the Czech Interior Ministry
+  entry already records a Czech press report tying that ministry to the same flaw, while The Times links the UKAEA
+  incident to it speculatively. Three public bodies (FR, UK, CZ) and a fourth in South Tyrol were hit in the 9-11
+  December window with an unconfirmed vector. If an authority (CERT-FR, ANSSI) names the flaw, this becomes an update
+  of the NemesIIS entry and the CVE-2026-105519 entry. The Health/Labour hosting-platform incident carries no technical
+  detail yet and shows no data-theft claim. Not verified this run: a CERT-FR page naming the Treasury flaw (CERT-FR''s
+  recent-advisory list returned only the CVE-2026-105519 Windows advisory dated 11 December).
+
+  '
+
+# S2#1
+title: 'Australia: a fortnight-long wave of AI-assisted breaches reaches federal and state government bodies; the
+  minister names ARTEX and ASD tells organisations to cut exposure and be ready to switch systems off'
+sources:
+- url: https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools
+  publisher: ASD / ACSC (cyber.gov.au)
+  date: '2026-12-03'
+  role: primary
+- url: https://www.nationaltribune.com.au/cybersecurity-incident-confirmed-overnight/
+  publisher: The National Tribune (relaying the Tasmanian Government's public release)
+  date: '2026-12-12'
+  role: primary
+- url: https://www.theguardian.com/technology/2026/dec/11/australia-cyber-attacks-everything-we-know-so-far-on-data-hacking-crisis
+  publisher: The Guardian
+  date: '2026-12-11'
+  role: corroborating
+- url: https://www.smh.com.au/technology/patch-unplug-and-report-can-business-do-what-the-government-asks-20261213-p61lr1.html
+  publisher: The Sydney Morning Herald
+  date: '2026-12-13'
+  role: corroborating
+- url: https://www.tagesschau.de/ausland/ozeanien/australien-cyberattacken-staatliche-einrichtungen-unternehmen-100.html
+  publisher: tagesschau.de (ARD)
+  date: '2026-12-12'
+  role: corroborating
+discovery_trace: 'first seen at: tagesschau (slice S2 probe), URL https://www.tagesschau.de/ausland/ozeanien/australien-cyberattacken-staatliche-einrichtungen-unternehmen-100.html
+  → pivot: news-search --country AU (query ''cyber attack Australia Post OR Attorney-General''s Department OR Woolworths''),
+  URL https://www.theguardian.com/technology/2026/dec/11/australia-cyber-attacks-everything-we-know-so-far-on-data-hacking-crisis
+  → pivot: news-search ''Patch unplug and report'', URL https://www.smh.com.au/technology/patch-unplug-and-report-can-business-do-what-the-government-asks-20261213-p61lr1.html
+  (the SMH names the ASD advisory) → primary: ASD advisory, URL https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools
+  (found via WebSearch ''cyber.gov.au ASD alert AI-enabled attacks patch disconnect report'', confirmed on https://www.cyber.gov.au/alerts-and-advisories)
+  and the Tasmanian Government release, URL https://www.nationaltribune.com.au/cybersecurity-incident-confirmed-overnight/
+  (news-search ''Tasmanian government cyber incident internal IT isolated'')'
+summary: 'Australia has spent about two weeks in a run of data-theft incidents. The Guardian counts at least 20
+  businesses and two government departments hit (Woolworths, Australia Post, Bunnings, NAB and Monash IVF among
+  the businesses): the federal Attorney-General''s Department confirmed unauthorised access to personal information
+  in its family dispute resolution register (about 2,500 practitioners), and the Queensland government said a malicious
+  actor may have obtained information from its justice department. On 12 December the Tasmanian Government said
+  it had isolated an internal ICT system after an incident and reported no disruption to services. No source states
+  an intrusion vector or a single actor: Australian authorities, as relayed by tagesschau, treat the cases as separate
+  incidents and the government rules out a state actor. Home Affairs and Cyber Security Minister Tony Burke, per
+  the SMH, calls it AI in the hands of criminal gangs and names the ARTEX framework; the sources do not say ARTEX
+  was used in any named incident. After the prime minister''s press conference on 11 December, ASD''s director-general
+  told organisations to take computers offline that need no connection, replace or fence off ageing systems, patch
+  more often and put security ahead of keeping services running; the minister framed a system taken down as a company
+  acting responsibly. ASD''s advisory of 3 December (not a reaction to this wave) describes one Australian case
+  where an actor went from initial access to domain-wide compromise of two linked organisations within minutes although
+  endpoint monitoring flagged it within 20 minutes, supplier and hosting platforms used as the way in, and most
+  reporting organisations detecting these intrusions through EDR or XDR. For a Swiss public-sector SOC this is a
+  peer-government data point behind BACS''s count of AI-agent attacks on cantonal authorities (already in the store):
+  the lesson is tempo, so containment (pre-approved, reversible isolation, an incident-response retainer, an organisation-wide
+  credential reset plan) has to be decided before the incident, with hunting on bursts of machine-speed activity
+  from one source and on identity, DNS, proxy and cloud-admin telemetry. ASD also warns that attack volume in Australia
+  is already straining commercial incident-response capacity. Unknown: the vector, the data classes taken at the
+  government bodies, whether one actor or tool links the cases.
+
+  '
+claims:
+- text: The Guardian counts at least 20 businesses and two government departments hit in the past fortnight, with
+    the personal data of tens of millions exposed
+  kind: claim
+  owner: The Guardian
+  source_url: https://www.theguardian.com/technology/2026/dec/11/australia-cyber-attacks-everything-we-know-so-far-on-data-hacking-crisis
+  passage: at least 20 Australian businesses and two government departments in the past fortnight has exposed the
+    personal data of tens of millions of Australians
+- text: The federal Attorney-General's Department confirmed unauthorised access to personal information in its family
+    dispute resolution register
+  kind: fact
+  owner: Attorney-General's Department (as reported by The Guardian)
+  source_url: https://www.theguardian.com/technology/2026/dec/11/australia-cyber-attacks-everything-we-know-so-far-on-data-hacking-crisis
+  passage: The attorney general’s department confirmed a cyber incident with unauthorised access to personal information
+    held within the family dispute resolution register, which manages information for 2,500 dispute resolution practitioners.
+- text: The Queensland government confirmed a malicious actor may have obtained information after an incident at
+    its justice department, with no data scope given
+  kind: fact
+  owner: Queensland Government (as reported by The Guardian)
+  source_url: https://www.theguardian.com/technology/2026/dec/11/australia-cyber-attacks-everything-we-know-so-far-on-data-hacking-crisis
+  passage: The Queensland government confirmed a malicious actor may have obtained information after a cyber incident
+    targeting the state justice department, but had no further information on the amount or type of data.
+- text: The Tasmanian Government identified an incident in an internal ICT system and isolated it
+  kind: fact
+  owner: Tasmanian Government
+  source_url: https://www.nationaltribune.com.au/cybersecurity-incident-confirmed-overnight/
+  passage: Overnight, the Tasmanian Government identified and responded to a cyber security incident affecting an
+    internal ICT system.
+- text: The Tasmanian release reports no disruption to government services
+  kind: claim
+  owner: Tasmanian Government
+  source_url: https://www.nationaltribune.com.au/cybersecurity-incident-confirmed-overnight/
+  passage: There is no disruption to government services, and no action required from the public.
+- text: Minister Burke attributes the capability to AI in the hands of criminal gangs
+  kind: claim
+  owner: Tony Burke, Home Affairs and Cyber Security Minister (as reported by the SMH)
+  source_url: https://www.smh.com.au/technology/patch-unplug-and-report-can-business-do-what-the-government-asks-20261213-p61lr1.html
+  passage: That capability is not AI going off acting on its own; it’s AI in the hands of these criminal gangs
+- text: The SMH reports Burke named ARTEX as the AI hacking tool
+  kind: claim
+  owner: The Sydney Morning Herald, reporting Tony Burke
+  source_url: https://www.smh.com.au/technology/patch-unplug-and-report-can-business-do-what-the-government-asks-20261213-p61lr1.html
+  passage: AI hacking tool ARTEX
+- text: The Australian government rules out a state actor
+  kind: claim
+  owner: Australian government (as relayed by tagesschau.de)
+  source_url: https://www.tagesschau.de/ausland/ozeanien/australien-cyberattacken-staatliche-einrichtungen-unternehmen-100.html
+  passage: Die australische Regierung schließt einen staatlichen Akteur aus.
+- text: Authorities say no single group is behind the actions and treat the attacks as separate incidents for now
+  kind: claim
+  owner: Australian authorities (as relayed by tagesschau.de)
+  source_url: https://www.tagesschau.de/ausland/ozeanien/australien-cyberattacken-staatliche-einrichtungen-unternehmen-100.html
+  passage: nicht eine einzelne Gruppe stecke hinter den Aktionen
+- text: ASD's director-general told organisations to take computers offline if not needed, replace or fence off
+    ageing systems and patch more often
+  kind: fact
+  owner: ASD director-general Abigail Bradshaw (as reported by the SMH)
+  source_url: https://www.smh.com.au/technology/patch-unplug-and-report-can-business-do-what-the-government-asks-20261213-p61lr1.html
+  passage: Bradshaw told organisations to take computers offline if they didn’t need to be connected, replace or
+    fence off ageing systems, and install security updates more often.
+- text: 'ASD advisory (3 December): domain-wide compromise of two interconnected organisations within minutes, detected
+    by endpoint monitoring within 20 minutes after credentials and privileged access were already taken'
+  kind: fact
+  owner: ASD / ACSC
+  source_url: https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools
+  passage: In one Australian incident, a threat actor progressed from initial access to a domain wide compromise
+    for two interconnected organisation within minutes.
+- text: ASD says most organisations that reported to it detected these incidents through existing EDR or XDR
+  kind: claim
+  owner: ASD / ACSC
+  source_url: https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools
+  passage: Majority of the organisations who have reported to ASD, have detected these incidents through existing
+    EDR or Extended Detection Response (XDR) capabilities.
+- text: ASD names bursts of machine-speed activity as a behavioural signal of AI-enabled offensive tooling
+  kind: assessment
+  owner: ASD / ACSC
+  source_url: https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools
+  passage: Bursts of machine speed activity.
+- text: ASD observed AI-enabled tools compromising third-party hosted platforms and services to reach a target,
+    forcing three organisations to activate incident response
+  kind: fact
+  owner: ASD / ACSC
+  source_url: https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools
+  passage: This targeting resulted in three different organisations having to initiate their incident response plans
+    and remove services to their customers.
+evidence:
+- quote: The attorney general’s department confirmed a cyber incident with unauthorised access to personal information
+    held within the family dispute resolution register, which manages information for 2,500 dispute resolution practitioners.
+  attribution: The Guardian, reporting the Attorney-General's Department
+  source_url: https://www.theguardian.com/technology/2026/dec/11/australia-cyber-attacks-everything-we-know-so-far-on-data-hacking-crisis
+- quote: Bradshaw told organisations to take computers offline if they didn’t need to be connected, replace or fence
+    off ageing systems, and install security updates more often.
+  attribution: The Sydney Morning Herald, reporting ASD's director-general
+  source_url: https://www.smh.com.au/technology/patch-unplug-and-report-can-business-do-what-the-government-asks-20261213-p61lr1.html
+- quote: In one Australian incident, a threat actor progressed from initial access to a domain wide compromise for
+    two interconnected organisation within minutes.
+  attribution: ASD / ACSC advisory, 2026-12-03
+  source_url: https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools
+region_nexus: 'Australia (peer national and state governments). No Swiss body named. Indirect for Switzerland: same
+  AI-agent attack wave BACS reports against Swiss cantonal authorities, and the first government-led ''patch faster,
+  disconnect, report'' instruction of this wave from an allied authority.'
+primary_sector_nexus: 'direct (peer public-sector): federal Attorney-General''s Department, Queensland justice department
+  and Queensland parliament website, Tasmanian Government internal ICT, Australia Post (state-owned)'
+sector: public-sector
+cves: []
+techniques:
+- T1199
+- T1078
+affected_products: []
+entity_keys:
+- tool:artex
+new_entities:
+- key: incident:australia-ai-attack-wave-2026-12
+  type: incident
+  name: Australian cyberattack wave (December 2026)
+  aliases:
+  - Woolworths and Australia Post breaches
+  summary: A run of data-theft incidents in the two weeks to 2026-12-11 against at least 20 Australian businesses
+    and two government departments (The Guardian), which the Australian government attributes to criminal gangs
+    using AI tooling and treats as separate incidents (tagesschau).
+relation_suggestions:
+- subject: incident:australia-ai-attack-wave-2026-12
+  object: tool:artex
+  basis: Minister Tony Burke named ARTEX when describing the AI tools criminal gangs now hold (SMH, 2026-12-13);
+    no source says ARTEX was used in a named incident
+verification: MULTI-SOURCE
+confidence: MEDIUM
+novelty: new
+extended_notes: 'Defender vantage: the ASD advisory''s call to action maps to what a Swiss public body can check
+  now: whether isolation of an exposed or compromised system can be ordered by the SOC without a committee (ASD:
+  pre-approved, narrowly scoped, reversible automated actions), whether an incident-response retainer exists before
+  demand outruns supply, whether identity, authentication, cloud activity, application admin, DNS, proxy, flow and
+  endpoint telemetry reach one place, and whether an organisation-wide credential reset is a rehearsed procedure.
+  Benign lookalikes for the burst signal: authorised vulnerability scanners and pentest tooling, which the ASD text
+  says AI-enabled tools resemble in volume but not in adaptive retrying after blocks.
+
+  Contradictions and gaps: the Tasmanian release says no service disruption while ABC''s headline (not read, search
+  snippet only) says personal data was not compromised; the Tasmanian Government''s own earlier incidents show early
+  no-data statements later revised (search snippet, not cited). Burke''s naming of ARTEX is a minister''s statement
+  in a press conference, reported by the SMH, and not tied to any victim. The wave''s start date and exact victim
+  count differ by outlet (Guardian: ''past fortnight'', Woolworths notified 2026-12-04).
+
+  Related in-window items outside S2''s slice: the US administration''s order to federal agencies to review AI-found
+  flaws (Watson FR, 20 Minutes FR relay, not fetched) and the Maryland state-of-emergency case (S4 claim).
+
+  '
+
