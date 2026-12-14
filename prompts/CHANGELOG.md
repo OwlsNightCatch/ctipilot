@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.143 — 2026-12-14 (source bookkeeping in one call)
+
+### Why
+
+Phase 5 tells the fire to move `last_successful_fetch` and the quiet and failure counters of every source its research agents read, and never to write `sources/sources.json` with an ad-hoc script. No command did it for a whole fire, so each fire wrote a loop of its own over the findings ledgers anyway: the 2026-12-10 to 2026-12-14 fires moved between 51 and 177 records each, with different rules. The 2026-12-14 fire's retro (R4) names the cost, and its loop missed the quiet increment on two of 77 rows (ec-presscorner-api and debian-security-tracker). The same fire's S1 slice showed Unit 42's revised NemesIIS page with eight of its 45 added lines in page order, and the dated note "Updated Dec. 13, 2026 ... to add additional details" sat among the 37 left out, so the composer dated the new clusters by the page's publication day until the verifier read the footer (retro R5).
+
+### What changed
+
+- `tools/state_edit.py ledger <run-id>`: reads every `source_ledger` row and `fetch_failures` id of the fire's findings files. A row with items returned sets `last_successful_fetch` to the fire's day and resets the counters. A row answered with none sets the day, resets the failure counters and adds one quiet period. A failed source that returned nothing adds one fetch failure. A row not attempted, or attempted through a search engine only, moves nothing. Counters count from the fire's base commit, so a second call changes nothing, and a counter the fire set by hand is kept. Replayed on the 2026-12-14 fire it matches the fire's 80 records except the two missed quiet rows.
+- `prompts/cti-run.md` Phase 5: the command in the state block and in the sources lifecycle paragraph.
+- `tools/revision_watch.py`: a dated revision note ranks first among a changed page's added lines, and one that says what the revision added is marked `!` with the signal to name that revision and its date. A bare date stamp ranks first but is not marked.
+- `CLAUDE.md`: the `state_edit.py` row names `ledger`.
+- Banners of `prompts/cti-run.md` and `prompts/quality-audit.md` at v4.143.
+
+### What stays
+
+The lifecycle rules themselves (demotion only on the content axis, a 403 never demotes, notes append-only), hand edits for metadata drift and new records, and the revision watch's shown-line count.
+
+---
+
 ## 4.142 — 2026-12-13 (a correction may name what it supersedes)
 
 ### Why

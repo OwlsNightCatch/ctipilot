@@ -87,7 +87,7 @@ def test_a_revision_is_listed_with_its_added_lines_signal_first():
     assert c["signal"] and c["added"][0].startswith("Revision 2"), c["added"]
     assert c["added_count"] == 2 and c["removed_count"] == 1
     text = rw.render(doc)
-    assert "update-of:<entry-id>" in text and "+ Revision 2" in text and ADV in text
+    assert "update-of:<entry-id>" in text and "! Revision 2" in text and ADV in text
     # the next fire compares with the revised read, not the seed
     doc = _check("2026-12-03T0400Z-intel", revised)
     assert not doc["changed"], "an accepted revision is not reported twice"
@@ -548,6 +548,25 @@ def test_a_revision_older_than_the_first_snapshot_is_led_by_its_stated_date():
     # an update the entry already followed leads nothing
     assert rw.dated_after(ADV, logged, ["e"], None, moved=lambda e: "2026-11-29T05:00:00Z") is None
     assert rw.dated_after(ADV, logged, ["e"], {"shown": "2026-11-29"}, moved=lambda e: "2026-11-01") is None
+
+
+def test_a_dated_revision_note_ranks_first_and_is_marked():
+    # 2026-12-14 fire: Unit 42's "Updated Dec. 13 ... to add ..." footer sat
+    # among the 37 added lines the slice left out
+    note = ("Updated Dec. 13, 2026 at 2:20 PT to add additional details on attacks observed "
+            "against our unpatched honeypot Exchange Server.")
+    added = [f"Cluster {i}: the attacker ran a miner and a web shell on the host." for i in range(12)] + [note]
+    assert rw.rank(added)[0] == note
+    assert rw.revision_note(note) and rw.marked(note)
+    for stamp in ("Updated 14 Dec 2026", "Last updated: December 13, 2026", "Aktualisiert am 13.12.2026"):
+        assert rw.DATED_NOTE.search(stamp) and not rw.revision_note(stamp), stamp
+    assert not rw.marked("Between Dec. 12 and 13, 2026, we observed four additional clusters")
+    doc = {"pages": 1, "unchanged": 0, "changed": [{
+        "url": ADV, "entries": ["2026-11-28/widget-server-rce"], "since": "2026-12-01T0400Z-intel",
+        "since_at": "2026-12-01T04:00:00Z", "added_count": 13, "removed_count": 0, "signal": True,
+        "added": rw.rank(added)[:rw.SHOWN_LINES]}]}
+    text = rw.render(doc)
+    assert "  ! Updated Dec. 13, 2026" in text and "names that revision and its date" in text
 
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

@@ -28,9 +28,20 @@ from the file, never assumed).
         distinct runs (run_summary's `promotion_due`) to `active`, each with
         a dated note (v4.64: fires read the list and left it, 20min-ch sat
         at six contributing runs). `publish_run.py close` runs it.
+  ledger <run-id> [--dry-run]    the fire's source bookkeeping from its research
+        agents' `source_ledger` rows (2026-12-14 retro R4: every fire wrote a
+        loop of its own, 51 to 177 records a fire). A row with items returned:
+        `last_successful_fetch` today, failure and quiet counters reset. A row
+        answered with none: `last_successful_fetch` today, failure counters
+        reset, `consecutive_quiet_periods` +1. A row whose source is in a
+        `fetch_failures` list and returned nothing: `consecutive_fetch_failures`
+        +1. A row not attempted, or attempted through a search engine only, is
+        left alone. Counters count from the fire's base commit, so a second
+        call changes nothing, and a counter the fire set by hand is kept.
   check                          verify both files are in canonical form
 
-Stdlib only. `last_updated` moves to today on every write.
+Stdlib only, except `ledger`, which reads the findings YAML. `last_updated` moves
+to today on every write.
 """
 
 from __future__ import annotations
@@ -324,6 +335,122 @@ def cmd_source_add(args) -> int:
     return 0
 
 
+# A ledger row read through a search engine only fetched nothing of the
+# source's own (the 2026-12-14 fire left prodaft alone for that reason).
+_SEARCH_ONLY = re.compile(r"^\s*(?:web ?search|news-search|google news)\b[^+]*$", re.I)
+
+
+def _ledger(run_id: str) -> tuple[dict, set]:
+    """Every findings file's source_ledger rows merged by id, and the ids its
+    fetch_failures name."""
+    import yaml  # the research agents' findings files are YAML (findings_close.py reads them the same way)
+    rows: dict[str, dict] = {}
+    failed: set[str] = set()
+    for path in sorted((ROOT / "work" / run_id).glob("findings.*.yaml")):
+        try:
+            doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise SystemExit(f"state_edit: {path.name} does not parse ({exc}), fix it with findings_close.py first")
+        for f in doc.get("fetch_failures") or []:
+            if isinstance(f, dict) and f.get("id"):
+                failed.add(str(f["id"]))
+        for r in doc.get("source_ledger") or []:
+            if not isinstance(r, dict) or not r.get("id"):
+                continue
+            agg = rows.setdefault(str(r["id"]), {"attempted": False, "returned": 0, "fetched": False})
+            if r.get("attempted") is True:
+                agg["attempted"] = True
+                if not _SEARCH_ONLY.search(str(r.get("transport") or "")):
+                    agg["fetched"] = True
+            try:
+                agg["returned"] += int(r.get("returned") or 0)
+            except (TypeError, ValueError):
+                pass
+    return rows, failed
+
+
+def _base_sources(run_id: str) -> dict:
+    """sources.json as the fire found it: its base commit, else HEAD."""
+    import subprocess
+    base = ROOT / "work" / run_id / "base.sha"
+    rev = base.read_text(encoding="utf-8").strip() if base.exists() else "HEAD"
+    out = subprocess.run(["git", "show", f"{rev}:sources/sources.json"], cwd=ROOT,
+                         capture_output=True, text=True)
+    if out.returncode:
+        return {}
+    return {s.get("id"): s for s in json.loads(out.stdout).get("sources") or []}
+
+
+def cmd_ledger(args) -> int:
+    run_id = args.run_id
+    if not re.match(r"^\d{4}-\d{2}-\d{2}T\d{4}Z", run_id):
+        print(f"state_edit: {run_id!r} is not a run id", file=sys.stderr)
+        return 2
+    if not (ROOT / "work" / run_id).is_dir():
+        print(f"state_edit: no work/{run_id}/", file=sys.stderr)
+        return 2
+    day = run_id[:10]
+    rows, failed = _ledger(run_id)
+    if not rows:
+        print(f"state_edit: no source_ledger rows under work/{run_id}/findings.*.yaml", file=sys.stderr)
+        return 2
+    data, style = load(SOURCES)
+    base = _base_sources(run_id)
+    by_id = {s.get("id"): s for s in data["sources"]}
+    groups: dict[str, list[str]] = {k: [] for k in ("used", "quiet", "failed", "left", "kept", "unknown")}
+
+    def count(rec: dict, old: dict, key: str) -> None:
+        start = int(old.get(key) or 0)
+        now = int(rec.get(key) or 0)
+        if now not in (start, start + 1):
+            groups["kept"].append(f"{rec['id']}.{key}={now}")
+            return
+        rec[key] = start + 1
+
+    changed = 0
+    for sid, row in rows.items():
+        rec = by_id.get(sid)
+        if rec is None:
+            groups["unknown"].append(sid)
+            continue
+        before = json.dumps(rec, sort_keys=True)
+        old = base.get(sid) or rec
+        if not row["attempted"]:
+            groups["left"].append(sid)
+            continue
+        if row["returned"] > 0:
+            groups["used"].append(sid)
+            rec["last_successful_fetch"] = day
+            for key in ("consecutive_fetch_failures", "consecutive_failures", "consecutive_quiet_periods"):
+                if key in rec or key != "consecutive_failures":
+                    rec[key] = 0
+        elif sid in failed:
+            groups["failed"].append(sid)
+            count(rec, old, "consecutive_fetch_failures")
+        elif not row["fetched"]:
+            groups["left"].append(sid)
+            continue
+        else:
+            groups["quiet"].append(sid)
+            rec["last_successful_fetch"] = day
+            for key in ("consecutive_fetch_failures", "consecutive_failures"):
+                if key in rec or key != "consecutive_failures":
+                    rec[key] = 0
+            count(rec, old, "consecutive_quiet_periods")
+        changed += json.dumps(rec, sort_keys=True) != before
+    if changed and not args.dry_run:
+        data["last_updated"] = _today()
+        dump(SOURCES, data, style)
+    print(f"ledger {run_id}: {len(groups['used'])} used, {len(groups['quiet'])} quiet, "
+          f"{len(groups['failed'])} failed, {len(groups['left'])} left alone (not attempted or search only), "
+          f"{changed} record(s) {'would change' if args.dry_run else 'changed'}")
+    for key, label in (("failed", "consecutive_fetch_failures +1"), ("left", "left alone"),
+                       ("kept", "hand-set counter kept"), ("unknown", "no sources.json record (skipped)")):
+        if groups[key]:
+            print(f"  {label}: {', '.join(groups[key])}")
+    return 0
+
+
 def cmd_check(_args) -> int:
     bad = 0
     for path in (CVES, SOURCES):
@@ -365,10 +492,14 @@ def main(argv=None) -> int:
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--record", action="store_true",
                    help="also append each promotion to the run record's sources_changed[]")
+    p = sub.add_parser("ledger")
+    p.add_argument("run_id")
+    p.add_argument("--dry-run", action="store_true")
     sub.add_parser("check")
     args = ap.parse_args(argv)
     return {"cve": cmd_cve, "cve-remove": cmd_cve_remove, "source": cmd_source,
-            "source-add": cmd_source_add, "promote": cmd_promote, "check": cmd_check}[args.cmd](args)
+            "source-add": cmd_source_add, "promote": cmd_promote, "ledger": cmd_ledger,
+            "check": cmd_check}[args.cmd](args)
 
 
 if __name__ == "__main__":

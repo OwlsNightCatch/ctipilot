@@ -137,6 +137,34 @@ REVNOTE = re.compile(
     r"\b(?:changed|added|removed|updated|corrected|moved)\b[^\n]{0,160}?"
     r"\b(?:not affected|affected|vulnerable|fixed releases?|fixed versions?|first fixed|"
     r"fixed (?:release|software) (?:information|dates?)|products?)\b", re.I)
+# A dated revision note that says what the revision added ("Updated Dec. 13,
+# 2026 at 2:20 PT to add additional details on attacks observed against our
+# unpatched honeypot"). The 2026-12-14 fire's S1 slice showed Unit 42's page
+# with +45 lines, eight of them shown in page order: the note sat at the foot,
+# among the 37 left out, and the composer dated the honeypot clusters by the
+# page's publication day until the verifier read the footer. Ranked first and
+# marked `!`, so the revision is named as the page prints it. A bare stamp
+# ("Updated 14 Dec 2026", "Last updated: December 13, 2026") is ranked first
+# but not marked: it says nothing about what changed.
+_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?"
+DATED_NOTE = re.compile(
+    r"\b(?:update[ds]?|revised|revision|last (?:updated|modified)|editor'?s note|aktualisiert|"
+    r"mise? à jour|aggiornat[oa])\b[^\n]{0,40}?"
+    r"(?:\b20\d\d-\d\d-\d\d\b|\b" + _MONTH + r"\s+\d{1,2}\b|\b\d{1,2}\.?\s+" + _MONTH
+    + r"|\b\d{1,2}\.\d{1,2}\.20\d\d\b)", re.I)
+_WORD = re.compile(r"[^\W\d_]{2,}")
+
+
+def revision_note(line: str) -> bool:
+    """A dated note that names what the revision changed: four or more words
+    follow its date (a stamp has none)."""
+    m = DATED_NOTE.search(line)
+    return bool(m) and len(_WORD.findall(line[m.end():])) >= 4
+
+
+def marked(line: str) -> bool:
+    """The `!` mark: a revision note to name, or a row moving products or fixes."""
+    return bool(REVNOTE.search(line)) or revision_note(line)
 
 
 def _now() -> datetime:
@@ -313,9 +341,12 @@ def diff(prior: dict, text: str) -> dict:
 
 
 def rank(added: list[str]) -> list[str]:
-    sig = [x for x in added if SIGNAL.search(x)]
-    rest = [x for x in added if not SIGNAL.search(x)]
-    return sig + rest
+    """Dated revision notes first, then signal lines, then the rest, each in
+    page order."""
+    notes = [x for x in added if DATED_NOTE.search(x)]
+    sig = [x for x in added if not DATED_NOTE.search(x) and SIGNAL.search(x)]
+    rest = [x for x in added if not DATED_NOTE.search(x) and not SIGNAL.search(x)]
+    return notes + sig + rest
 
 
 # ── store side ─────────────────────────────────────────────────
@@ -833,9 +864,10 @@ def render(doc: dict, victim: bool = False) -> str:
         "only when the change moves what a defender does (exploitation status or attribution, a fixed "
         "version or its date added or replaced, a product or version moved into or out of the affected "
         "list, severity, a workaround withdrawn), after checking the entry does not already carry it, and "
-        "name the revision as the page prints it. A line marked `!` is the publisher's own revision note "
-        "about affected products or fixes: it is never churn until you have checked every product and "
-        "version it names against the entry's wording. "
+        "name the revision as the page prints it. A line marked `!` is the publisher's own revision note, "
+        "a dated note saying what the revision added or a row moving products or fixes: a clause resting on "
+        "what it added names that revision and its date, and it is never churn until you have checked every "
+        "product and version it names against the entry's wording. "
         "Navigation, styling and re-dated boilerplate are dropped. Removed lines are counted, never "
         "stored (a snapshot keeps line hashes only, so no file holds the old text): compare the added "
         "lines with the entry's own wording, and `--grep` the cached page for the rest "
@@ -849,7 +881,7 @@ def render(doc: dict, victim: bool = False) -> str:
         out.append(f"entries {', '.join(c['entries'])} · +{c['added_count']}/−{c['removed_count']} lines "
                    f"since {c.get('since')} ({since})" + ("" if c.get("signal") else " · no signal words"))
         for line in c.get("added") or []:
-            out.append(f"  {'!' if REVNOTE.search(line) else '+'} {line}")
+            out.append(f"  {'!' if marked(line) else '+'} {line}")
         if c["added_count"] > len(c.get("added") or []):
             out.append(f"  + … {c['added_count'] - len(c['added'])} more added lines (read the cached page)")
         out.append("")

@@ -228,6 +228,55 @@ def test_a_close_promotion_lands_in_the_records_sources_changed_once():
     assert [c["id"] for c in got] == ["a-src", "c-src"], got
 
 
+def test_ledger_books_the_fires_source_rows_once():
+    # 2026-12-14 retro R4: every fire wrote its own loop over the ledgers
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        return
+    srcs = [{"id": i, "publisher": i, "category": ["vulns"], "status": "active", "tier": "standard",
+             "url": f"https://{i}.example/", "last_successful_fetch": "2026-12-10",
+             "consecutive_fetch_failures": 1, "consecutive_quiet_periods": q}
+            for i, q in (("a-src", 1), ("b-src", 2), ("c-src", 0), ("d-src", 4), ("e-src", 3))]
+    with Sandbox() as sb:
+        sb.src.write_text(json.dumps(dict(SOURCES, sources=srcs), indent=1) + "\n", encoding="utf-8")
+        root = Path(sb.tmp.name)
+        work = root / "work" / "2026-12-14T0355Z-intel"
+        work.mkdir(parents=True)
+        (work / "findings.S1.yaml").write_text(
+            "fetch_failures:\n  - { id: c-src, error_class: transport-403 }\n"
+            "source_ledger:\n"
+            "  - { id: a-src, attempted: true, transport: probe, returned: 0 }\n"
+            "  - { id: b-src, attempted: true, transport: probe+extract, returned: 1 }\n"
+            "  - { id: c-src, attempted: true, transport: extract, returned: 0 }\n"
+            "  - { id: d-src, attempted: true, transport: WebSearch, returned: 0 }\n"
+            "  - { id: e-src, attempted: false, note: no listing }\n"
+            "  - { id: revision-watch, attempted: true, returned: 0 }\n", encoding="utf-8")
+        saved = (se.ROOT, se._base_sources)
+        se.ROOT, se._base_sources = root, (lambda run_id: {s["id"]: dict(s) for s in srcs})
+        try:
+            assert se.main(["ledger", "2026-12-14T0355Z-intel"]) == 0
+            text = sb.src.read_text(encoding="utf-8")
+            assert text == json.dumps(json.loads(text), indent=1) + "\n", "not canonical"
+            got = {s["id"]: s for s in json.loads(text)["sources"]}
+            assert got["a-src"]["last_successful_fetch"] == "2026-12-14"
+            assert got["a-src"]["consecutive_quiet_periods"] == 2 and got["a-src"]["consecutive_fetch_failures"] == 0
+            assert got["b-src"]["consecutive_quiet_periods"] == 0 and got["b-src"]["last_successful_fetch"] == "2026-12-14"
+            assert got["c-src"]["consecutive_fetch_failures"] == 2 and got["c-src"]["last_successful_fetch"] == "2026-12-10"
+            assert got["d-src"] == srcs[3] and got["e-src"] == srcs[4], "search-only and unattempted rows move nothing"
+            # a second call counts from the base again: nothing moves twice
+            assert se.main(["ledger", "2026-12-14T0355Z-intel"]) == 0
+            assert sb.src.read_text(encoding="utf-8") == text
+            # a counter the fire set by hand is kept
+            data = json.loads(text)
+            data["sources"][0]["consecutive_quiet_periods"] = 0
+            sb.src.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+            assert se.main(["ledger", "2026-12-14T0355Z-intel"]) == 0
+            assert json.loads(sb.src.read_text(encoding="utf-8"))["sources"][0]["consecutive_quiet_periods"] == 0
+        finally:
+            se.ROOT, se._base_sources = saved
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0
