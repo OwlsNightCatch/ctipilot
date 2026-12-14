@@ -6405,8 +6405,12 @@ def grep_view(text: str, pattern: re.Pattern, context: int = 2, max_chars: int |
     hits = [i for i in range(body_from, len(lines)) if pattern.search(lines[i])]
     hit_set = set(hits)
     if not hits:
-        return "\n".join(head + [f"# grep /{pattern.pattern}/: no line of this body ({len(text)} chars) "
-                                 "matches. Try another pattern, or read the head without --grep"]) + "\n"
+        # A miss keeps only the head's title, URL and date lines: the whole
+        # metadata block printed for every page of a multi-URL `cached` read
+        # buried the one page that matched (2026-12-14 verifier retro).
+        brief = [ln for ln in head if re.match(r"(?:title|url|date|date_published|date_modified):", ln)]
+        return "\n".join(brief + [f"# grep /{pattern.pattern}/: no line of this body ({len(text)} chars) "
+                                  "matches. Try another pattern, or read the head without --grep"]) + "\n"
     spans: list[list[int]] = []
     for i in hits:
         a, b = max(body_from, i - context), min(len(lines) - 1, i + context)
@@ -6536,7 +6540,11 @@ def _grep_argv(argv: list[str]) -> list[str]:
         i += 1
     # Both are global flags, so they lead even when typed after the subcommand.
     if pats:
-        out = ["--grep", pats[0] if len(pats) == 1 else "|".join(f"(?:{x})" for x in pats)] + ctx + out
+        pat = pats[0] if len(pats) == 1 else "|".join(f"(?:{x})" for x in pats)
+        # A pattern that starts with a dash ("-rc1", "--force") is joined to
+        # its flag, or argparse reads it as an option and refuses the call
+        # (the 2026-12-14 verifier lost a call to it).
+        out = (["--grep=" + pat] if pat.startswith("-") else ["--grep", pat]) + ctx + out
     return out
 
 

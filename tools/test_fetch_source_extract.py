@@ -564,6 +564,7 @@ def test_grep_view_keeps_the_head_and_merges_windows():
     assert "line 5" not in out, out
     miss = fs.grep_view(text, _re.compile("exploited"), 2)
     assert "no line of this body" in miss and "title: Advisory" in miss, miss
+    assert not miss.startswith("---") and "date_published" in miss, "a miss prints the head's title and dates only"
     title_only = fs.grep_view(text, _re.compile("Advisory"), 2)
     assert "no line of this body" in title_only, "the metadata head is never a match"
 
@@ -722,6 +723,8 @@ def test_grep_takes_greps_own_flags_and_several_patterns():
         ["--grep", "fixed", "--context", "4", "--run", "R", "cached", "u"]
     assert fs._grep_argv(["--run", "R", "cached", "u", "--grep", "x", "--context", "1"]) == \
         ["--grep", "x", "--context", "1", "--run", "R", "cached", "u"]
+    # a pattern starting with a dash is joined to its flag (2026-12-14 verifier)
+    assert fs._grep_argv(["--run", "R", "--grep", "-rc1", "cached", "u"]) == ["--grep=-rc1", "--run", "R", "cached", "u"]
 
 
 def test_global_flags_after_the_subcommand_move_in_front():
