@@ -1,0 +1,27 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: unregistered
+    url_tried: https://nestle.com/ask-nestle/our-company/answers/cyber-security-incident
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, webfetch]
+    mitigation_applied: read the Keystone-SDA relay of the statement on swissinfo instead
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev (through kev_window_diff.py)
+    outcome: no KEV additions in the 26 h window, nothing to disposition
+  - id: debian-security-tracker
+    method: tools/fetch_source.py extract security-tracker.debian.org/tracker/DSA-<n>-1
+    outcome: S1 read DSA CVE ids and fixed versions where lists.debian.org serves a proof-of-work challenge
+sources_changed:
+  - id: trellix
+    change: "fetch_method webfetch to bridge: extract reads the blogs listing, WebFetch now answers 403"
+  - id: debian-security-tracker
+    change: "note: DSA pages sit behind a proof-of-work challenge, the tracker's DSA page is the working read"
+  - id: sans-isc
+    change: "note: extract of diary pages is blocked from this container, WebFetch reads them"
+  - id: horizon3-ai
+    change: "note: feed still 403, WebFetch of the listing dates posts and shows CVE ids"

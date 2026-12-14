@@ -1,0 +1,21 @@
+# State digest 2026-12-14T03:55:47Z
+
+- last intel run: 2026-12-13T0356Z-intel started 2026-12-13T03:56:00Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-13T0356Z-intel, window_hours 26, developing_window_hours 72
+- last run of any kind: 2026-12-13T1406Z-audit (audit, publish_status ok)
+- store: 1861 CVEs in cves_seen (174 seen in the last 14 days); sources 251 active, 112 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ico-uk ×2 (None)
+- last 24 h: 2 new entries {'incident': 1, 'vulnerability': 1}, 43 updated, critical 0, high 1, deep dives today 0
+- borderline drops of the last intel fire: 9 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - Australia AI-enabled attack wave and the Tasmanian government incident
+  - South Tyrol SIAG cyberattack (S4)
+  - UK Atomic Energy Authority cyberattack
+  - Dronetag breach (S3)
+  - US state-government portal outages (Maryland and others)
+  - Nestlé third claimant (Onslaught)
+  - French Health and Labour ministries hosting-platform attack (6 December)
+  - SolarWinds Web Help Desk, Unbound 1.26.3, Cisco Finesse CVE-2026-20362, MediaTek mt_wifi and the window's EUVD 9.0+ records
+  - Klinikum Chemnitz (communal hospital) and the Nightmare Eclipse claim
+- open backlog rows: 1
+  - 2026-12-07 (2026-12-03T0356Z-intel (S4#1, verified, re-queued by the 2026-12-07 platform review)): Swiss wastewater treatment plant (operator and canton withheld): office network compromised for months, found only after a cantonal police warning in mid-August 2026 that traced back through fedpol… — held until 2026-12-21

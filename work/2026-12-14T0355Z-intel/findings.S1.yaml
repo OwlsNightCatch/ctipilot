@@ -1,0 +1,186 @@
+domain: S1
+run_id: 2026-12-14T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-14T03:58:04Z
+ended_at: 2026-12-14T04:08:05Z
+duration_seconds: 601
+self_telemetry: { webfetch_calls: 1, websearch_calls: 1, bridge_fetches: 46 }
+items:
+  - title: "NemesIIS CVE-2026-142748: Unit 42's 13 December revision shows attackers locking rivals out by breaking the exploit path on unpatched hosts, so a failed probe does not prove a patch; a miner persists through an ASP.NET start-up hook"
+    sources:
+      - { url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/", publisher: "Palo Alto Networks Unit 42", date: "2026-12-13", role: "primary" }
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748", publisher: "Microsoft MSRC", date: "2026-12-09", role: "corroborating" }
+    discovery_trace: "first seen at: S1 revision watch (slice.S1.md, 'Revised advisories behind covered entries'), URL https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/ (+45/-8 lines since 2026-12-13T1406Z-audit) → primary (no pivot needed); entry state compared with entries/2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net.md, which carries the 12-12 ransomware update but none of the 12-13 additions; MSRC record via `msrc cve CVE-2026-142748` for the exploited flag and score"
+    summary: |
+      Unit 42 revised its NemesIIS threat brief (page modified 2026-12-13, headline still marked "Updated Dec 12") with four further clusters it recorded between 2026-12-12 and 12-13 on its own unpatched Exchange honeypot; all of it is Unit 42's honeypot telemetry, and it names no actor. Facts it reports: one automated intrusion finished in about 75 seconds with every stage running as SYSTEM and the loader never touched disk; it created a hidden local administrator, enabled RDP and a WinRM listener, injected a second stage into dllhost.exe with a potato-class privilege escalation, then used a self-deleting scheduled task to take ownership of the WinSxS folders the exploit depends on and rename a file there. From then on every exploit attempt, including the Sorry ransomware operator's return about 4.5 hours later, got HTTP 404 while the host stayed unpatched and compromised; the operator encrypted the server again on 12-13, about 45 minutes after the path reopened. Per run the ransomware makes an RSA-2048 key pair and a per-file AES-256 key, and Unit 42 found no weakness that allows decryption. A second cluster installed a Monero miner on 12-13 whose persistence is a DLL in Temporary ASP.NET Files registered in that folder's preStartInitList.web, loaded on every application-pool start with no service, scheduled task or Run key, and which returns an empty HTTP 200 to NemesIIS-pattern requests that lack the attacker's secret header; a fourth cluster's miner delivery failed. Unit 42 draws the inference that two of the attackers disabled the exploit path for everyone else without patching, so a server that stops responding to NemesIIS probes is not necessarily patched. It adds that the header carrying the payload URL changes every run (detections should not key on it), that check-only scanners which confirm execution by writing the machine name into the response were the first to succeed after each restore of the path, and that on 12-13 nineteen addresses in one /24 each sent one or two requests guessing a different .NET Framework build, which stays under per-address thresholds. Microsoft's record lists the flaw as exploited (CVSS 9.8, Exploitation More Likely) and the covered entry already carries the ransomware, mass-exploitation and machine-key rotation guidance. What this revision adds for a defender: do not read a 404 or a silent host as "patched" (confirm by patch level, on the host), hunt for the lock-out artefacts (unexpected local admin and RDP/WinRM enablement, a self-deleting scheduled task, ownership or rename changes under WinSxS) and for persistence in the ASP.NET temporary-file area, and note a locked-out host can still be compromised.
+    claims:
+      - { text: "Unit 42 observed four additional clusters exploiting CVE-2026-142748 on its unpatched honeypot Exchange server between 12-12 and 12-13", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "Between Dec. 12 and 13, 2026, we observed four additional clusters, as shown in Figure 2, exploiting CVE-2026-142748 on our unpatched honeypot Exchange server" }
+      - { text: "Unit 42 says two attackers disabled the exploit path for others without patching, so a server that stops responding to NemesIIS probes is not necessarily patched", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched." }
+      - { text: "one automated intrusion created a hidden local administrator and enabled RDP and a WinRM listener", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "Created the hidden local administrator nmsadm and enabled RDP and a WinRM listener." }
+      - { text: "the same intrusion used a self-deleting scheduled task to take ownership of the WinSxS folders the exploit depends on and rename a file there", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "Used a self-deleting scheduled task to take ownership of the WinSxS folders the exploit depends on and rename default.aspx to defauIt.aspx (capital I)." }
+      - { text: "every later exploit attempt returned HTTP 404, including the ransomware operator's return, while the server stayed unpatched and compromised", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "Every later exploit attempt returned HTTP 404, including the Sorry operator's return about 4.5 hours later, yet the server remained unpatched and compromised." }
+      - { text: "the Sorry operator encrypted the server again on 12-13, about 45 minutes after the exploit path reopened", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "On Dec. 13, the Sorry operator encrypted the server again, about 45 minutes after the exploit path reopened." }
+      - { text: "Unit 42 found no weakness in the ransomware's per-run RSA-2048 and per-file AES-256 scheme that allows decryption", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "Each run creates an RSA-2048 key pair, wrapped with the operator's public key, and each file gets its own AES-256 key. We found no weakness that allows decryption." }
+      - { text: "a cryptominer cluster persists through a DLL in Temporary ASP.NET Files listed in preStartInitList.web, loaded on every application pool start, with no service, scheduled task or Run key", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "A DLL in Temporary ASP.NET Files, listed in that folder's preStartInitList.web, loads on every application pool start. No service, scheduled task or Run key is involved." }
+      - { text: "that DLL returns an empty HTTP 200 to NemesIIS-pattern requests that lack the attacker's secret header", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "The DLL returns an empty HTTP 200 to NemesIIS-pattern requests that lack the attacker's secret header." }
+      - { text: "the header that carries the payload URL changes on every run, so detections should not rely on it", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "The name of the header carrying the payload URL changes every run (X-ATOUXL, X-BEEWOS, X-XPRKPD, X-JBWHIR). Detections should not rely on it." }
+      - { text: "check-only scanners that confirm execution by writing the machine name into the response were the first to succeed after each restore of the exploit path", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "These confirmed execution by writing the machine name into the response. They were the first to succeed after each restore: about one hour after the first, and under three hours after the second." }
+      - { text: "on 12-13 nineteen addresses in one /24 each sent one or two requests guessing a different .NET Framework build, staying under per-address thresholds", kind: claim, owner: "Palo Alto Networks Unit 42",
+          source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/",
+          passage: "On Dec. 13, 19 addresses in one /24 range block each sent one or two requests, each guessing a different .NET Framework build. This keeps the scan below per-address detection thresholds." }
+      - { text: "Microsoft's record lists CVE-2026-142748 as exploited and rates it Critical, CVSS 9.8", kind: fact, owner: "Microsoft MSRC",
+          source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748",
+          passage: "\"exploited\": \"Yes\"" }
+    evidence:
+      - { quote: "The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched.",
+          attribution: "Palo Alto Networks Unit 42", source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/" }
+      - { quote: "Every later exploit attempt returned HTTP 404, including the Sorry operator's return about 4.5 hours later, yet the server remained unpatched and compromised.",
+          attribution: "Palo Alto Networks Unit 42", source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/" }
+      - { quote: "A DLL in Temporary ASP.NET Files, listed in that folder's preStartInitList.web, loads on every application pool start. No service, scheduled task or Run key is involved.",
+          attribution: "Palo Alto Networks Unit 42", source_url: "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/" }
+    region_nexus: "global mass exploitation of a product class (IIS with classic ASP.NET on .NET Framework: Exchange OWA, SharePoint, RD Web Access, WSUS) that Swiss federal, cantonal and communal administrations run on premises; the source names no Swiss victim"
+    primary_sector_nexus: "direct (product class run by public administrations)"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    techniques: [T1190, T1136.001, T1620, T1127.001, T1486, T1496]
+    affected_products: ["Microsoft .NET Framework (classic ASP.NET on IIS)", "Microsoft Exchange Server (on-premises OWA)", "Microsoft IIS"]
+    entity_keys: ["product:microsoft-iis", "product:microsoft-net-framework", "malware:sorry-ransomware"]
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework (classic ASP.NET on IIS)", cvss: "9.8 (MSRC record, CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, temporal 9.1)", epss: "unknown", kev: "yes, added 2026-12-09, ransomware: known (cisa-kev, catalogue 2026.12.11)", exploited: "yes: MSRC record 'exploited: Yes'; Unit 42 honeypot clusters 12-12 to 12-13", affected: "unchanged from the covered entry (.NET Framework ASP.NET hosted by IIS)", fixed: "Microsoft December 2026 .NET Framework security updates of 2026-12-08, reboot required (covered entry and Unit 42)", type: "CWE-94 code injection", vector: "AV:N/AC:L/PR:N/UI:N", auth: "none", source: "MSRC record (msrc cve) and Unit 42" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    extended_notes: |
+      Single source for the new lines: Unit 42's own honeypot, one unpatched Exchange server, so the cluster counts are one vantage and not a prevalence estimate. The revision is dated by the page's modified stamp (2026-12-13); the live headline still reads "Updated Dec 12". The covered entry (last moved 2026-12-13T15:22Z) carries the 12-12 Sorry ransomware, w3wp.exe to MSBuild.exe and machine-key advice, and none of the lock-out behaviour, the preStartInitList.web persistence, the per-run header rotation or the "a silent host is not a patched host" inference. Benign lookalike: w3wp.exe starting the VB or C# compiler is normal ASP.NET compilation (the entry cites Huntress on the vbc.exe pattern), whereas w3wp.exe starting MSBuild.exe has no legitimate use per Unit 42; a new DLL in Temporary ASP.NET Files can also be a normal compile product, so the discriminator is a DLL named in preStartInitList.web that no application deployment explains. Telemetry anchors from the mechanism (account-creation and scheduled-task create/delete audit events on the server, ownership changes under WinSxS) are suggestions, not Unit 42 statements.
+  - title: "MediaTek mt_wifi AP driver: public PoC for a WPA2/WPA3 password bypass and pre-auth reboot, unpatched in the firmware the discloser checked (GL.iNet, ASUS, TP-Link, Xiaomi, Cudy routers)"
+    sources:
+      - { url: "https://subjective.work/blog/saenguine/en.html", publisher: "Mohammed al-Ramadany (subjective.work)", date: "2026-12-12", role: "primary" }
+      - { url: "https://seclists.org/oss-sec/2026/q4/1132", publisher: "oss-security (Mohammed al-Ramadany)", date: "2026-12-12", role: "primary" }
+      - { url: "https://seclists.org/oss-sec/2026/q4/1140", publisher: "oss-security (Mark Esler reply)", date: "2026-12-14", role: "corroborating" }
+      - { url: "https://borncity.com/news/mediatek-mt_wifi-acht-schwachstellen-umgehen-wpa2-und-wpa3-ohne-passwort/", publisher: "BornCity", date: "2026-12-13", role: "corroborating" }
+      - { url: "https://www.ispreview.co.uk/index.php/2026/12/mediatek-based-routers-from-asus-tp-link-and-more-exposed-to-password-bypass.html", publisher: "ISPreview UK", date: "2026-12-13", role: "corroborating" }
+      - { url: "https://forum.gl-inet.com/t/wifi-auth-bypass-and-other-vulnerabilities-in-the-mediatek-wifi-driver/73842", publisher: "GL.iNet community forum (discloser's post)", date: "2026-12-12", role: "corroborating" }
+    discovery_trace: "first seen at: oss-security probe, URL https://seclists.org/oss-sec/2026/q4/1140 (Re: reply of 2026-12-14T01:11Z) → pivot: original post, URL https://seclists.org/oss-sec/2026/q4/1132 → primary: discloser's write-up, URL https://subjective.work/blog/saenguine/en.html (PoC repository named there, git.sr.ht, not fetched); coverage read through news-search (country DE, de/en, 4 days) → BornCity and ISPreview"
+    summary: |
+      Reopens the 2026-12-13 borderline drop, whose condition was a public proof of concept: it now exists. On 2026-12-12 researcher Mohammed al-Ramadany published, without coordinating with MediaTek or the router makers, a write-up and PoC code (the write-up calls the code rough but complete, covering the most critical issues at low attack complexity) for MediaTek's proprietary in-kernel Wi-Fi access-point driver mt_wifi, which does authentication, the 4-way handshake, SAE and WPS itself instead of through hostapd. Facts as the discloser reports them, tested over the air on one router only (a GL.iNet Flint 2, GL-MT6000, firmware 4.11.4, mt_wifi 7.6.7.1, the latest stable release then): an association request carrying a WPS vendor element is accepted without RSN validation on any network with a visible SSID (WPS need not be enabled), and a second association then starts a handshake with an all-zero master key, guessable in 32 to 40 attempts, which gave a DHCP lease on both WPA3-only and WPA2-PSK networks; a stale SAE login can be replayed from a departed client's MAC address; WPA3 session keys of a captured login are recoverable passively from a weak 32-bit generator; two to three frames reboot the router (pre-auth NULL dereferences); a spoofed frame bypasses protected management frames to disconnect clients; and 47 further fuzzing findings, 17 of them memory-safety bugs, were not tested on hardware. He examined ASUS, Xiaomi, TP-Link and Cudy firmware only as files, and says none of the images he examined fixes the bypass, the key recovery, the DoS or the PMF bypass; Wi-Fi 7 models he checked delegate login to hostapd and should escape the worst bugs; routers on Qualcomm, Broadcom or Realtek chips and OpenWrt with mt76 are not affected per his analysis. BornCity reports no vendor statement and no new CVE ids for the main flaws, and that MediaTek's bulletin of 2026-12-07 does not mention them; the write-up reports no in-the-wild exploitation, and BornCity states none outside the research. On 2026-12-14 an oss-security participant wrote that he had forwarded the write-up to MediaTek and the named router makers and asked MediaTek to assign CVE ids, and warned that the PoC being public leaves anyone within radio range able to join affected networks until firmware ships. Related ids already public: CVE-2025-20674 (frame injection, MediaTek CNA record, SDK 7.6.7.2 and before), CVE-2023-32831 and CVE-2024-20137. Exposure test: the router model or its firmware must ship mt_wifi (GL.iNet, ASUS, Xiaomi, TP-Link and Cudy routers on MediaTek SoCs are named, the full model list is not published) and the attacker must be within Wi-Fi range. Mitigations the sources give: switch to OpenWrt with mt76 and hostapd (the discloser; an oss-security reply notes the closed chip firmware still loads), isolate the Wi-Fi network from sensitive segments, and treat the wireless LAN as untrusted until fixed firmware ships.
+    claims:
+      - { text: "mt_wifi is MediaTek's proprietary Wi-Fi driver shipped by GL.iNet, ASUS, Xiaomi, TP-Link, Cudy and others, and the discloser says anyone in range can join a WPA3 network without the password", kind: claim, owner: "Mohammed al-Ramadany",
+          source_url: "https://subjective.work/blog/saenguine/en.html",
+          passage: "The worst of them: anyone in range can join your WPA3 network without knowing the password." }
+      - { text: "the discloser skipped coordinated disclosure and published everything", kind: claim, owner: "Mohammed al-Ramadany",
+          source_url: "https://subjective.work/blog/saenguine/en.html",
+          passage: "disclosure process and publishing everything now." }
+      - { text: "the discloser's PoC code is described as rough but complete, covering the most critical issues at low attack complexity", kind: claim, owner: "Mohammed al-Ramadany",
+          source_url: "https://subjective.work/blog/saenguine/en.html",
+          passage: "rough, but complete. It covers the most critical issues and attack complexity is low." }
+      - { text: "testing was over the air against one GL.iNet Flint 2 (GL-MT6000) on firmware 4.11.4, the latest stable release at publication", kind: claim, owner: "Mohammed al-Ramadany",
+          source_url: "https://subjective.work/blog/saenguine/en.html",
+          passage: "run over the air against my own router, a GL.iNet Flint 2 (GL-MT6000) on firmware 4.11.4" }
+      - { text: "in the firmware images the discloser examined, none fixes the bypass, the SAE key recovery, the pre-auth DoS or the PMF bypass", kind: claim, owner: "Mohammed al-Ramadany",
+          source_url: "https://seclists.org/oss-sec/2026/q4/1132",
+          passage: "In the firmware images I examined, none fixes 1, 2, 4, 7 or 8." }
+      - { text: "the disclosure was made without prior coordination with the vendor", kind: fact, owner: "Mohammed al-Ramadany",
+          source_url: "https://seclists.org/oss-sec/2026/q4/1132",
+          passage: "This is published without prior coordination." }
+      - { text: "a participant forwarded the write-up to MediaTek and the named router makers and asked MediaTek to assign CVE ids to the issues without one", kind: claim, owner: "Mark Esler (oss-security)",
+          source_url: "https://seclists.org/oss-sec/2026/q4/1140",
+          passage: "I've sent your write-up to MediaTek and the router makers it names, and asked MediaTek to assign CVE IDs to the issues that don't have one." }
+      - { text: "the same participant warns that with the PoC public, anyone parked outside can get onto affected networks or DoS the router until fixed firmware ships", kind: claim, owner: "Mark Esler (oss-security)",
+          source_url: "https://seclists.org/oss-sec/2026/q4/1140",
+          passage: "Until fixed firmware ships, anyone parked outside can get onto those networks without the password or DoS the router." }
+      - { text: "BornCity reports no vendor statement and no new CVE ids for the main flaws", kind: claim, owner: "BornCity",
+          source_url: "https://borncity.com/news/mediatek-mt_wifi-acht-schwachstellen-umgehen-wpa2-und-wpa3-ohne-passwort/",
+          passage: "Ein Hersteller-Statement zu den Befunden liegt nicht vor; für die Hauptfehler gibt es keine neuen CVE-Kennungen." }
+      - { text: "BornCity reports no indication of exploitation outside the research", kind: claim, owner: "BornCity",
+          source_url: "https://borncity.com/news/mediatek-mt_wifi-acht-schwachstellen-umgehen-wpa2-und-wpa3-ohne-passwort/",
+          passage: "Hinweise auf eine aktive Ausnutzung außerhalb der Forschung gibt es laut Bericht nicht." }
+      - { text: "BornCity notes the test proves only the one router, not every router with the driver", kind: claim, owner: "BornCity",
+          source_url: "https://borncity.com/news/mediatek-mt_wifi-acht-schwachstellen-umgehen-wpa2-und-wpa3-ohne-passwort/",
+          passage: "Der Test belegt daher nicht, dass jeder Router mit dem Treiber verwundbar ist." }
+      - { text: "BornCity notes MediaTek's security bulletin of 2026-12-07 mentions neither the authentication bypass nor the key recovery", kind: claim, owner: "BornCity",
+          source_url: "https://borncity.com/news/mediatek-mt_wifi-acht-schwachstellen-umgehen-wpa2-und-wpa3-ohne-passwort/",
+          passage: "MediaTeks Sicherheitsbulletin vom 07.12.2026 erwähnt weder den Authentifizierungs-Bypass noch die Schlüsselwiederherstellung." }
+    evidence:
+      - { quote: "I've sent your write-up to MediaTek and the router makers it names, and asked MediaTek to assign CVE IDs to the issues that don't have one.",
+          attribution: "Mark Esler (oss-security, 2026-12-14)", source_url: "https://seclists.org/oss-sec/2026/q4/1140" }
+      - { quote: "rough, but complete. It covers the most critical issues and attack complexity is low.",
+          attribution: "Mohammed al-Ramadany (discloser)", source_url: "https://subjective.work/blog/saenguine/en.html" }
+    region_nexus: "global SOHO and travel-router class; Swiss public-sector relevance is indirect (remote-work and small-office routers, GL.iNet travel routers among them; the store already covers the GL.iNet GoodCloud compromise). No Swiss device or user is named"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2025-20674]
+    techniques: [T1040, T1499.004]
+    affected_products: ["MediaTek mt_wifi AP driver (SDK 7.6.x)", "GL.iNet GL-MT6000 firmware 4.11.4", "ASUS, Xiaomi, TP-Link and Cudy routers shipping mt_wifi (model list not published)"]
+    entity_keys: ["product:gl-inet-gl-mt6000", "product:gl-inet-gl-mt3000"]
+    new_entities:
+      - { key: "product:mediatek-mt-wifi-driver", type: product, name: "MediaTek mt_wifi AP driver", aliases: ["mt_wifi", "SAEnguine (the write-up's title)"],
+          summary: "MediaTek's proprietary in-kernel Wi-Fi access-point driver that runs authentication, the 4-way handshake, SAE and WPS itself and ships in the stock firmware of GL.iNet, ASUS, Xiaomi, TP-Link and Cudy routers (al-Ramadany write-up, 2026-12-12)." }
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2025-20674, product: "MediaTek wlan AP driver (mt_wifi), MT6890/MT6990/MT7915/MT7916/MT7981/MT7986/MT7990/MT7992/MT7993", cvss: "9.8 (CISA-ADP CVSS 3.1; the MediaTek CNA record prints none)", epss: "unknown", kev: "not in KEV (cisa-kev, catalogue 2026.12.11)", exploited: "no exploitation stated by any source read; CISA-ADP SSVC 'Exploitation none'", affected: "SDK release 7.6.7.2 and before", fixed: "MediaTek source 7.6.7.3 per the discloser; in none of the 7.6.x firmware images he examined", type: "missing permission check, packet injection (the write-up's WPA2 plaintext-frame case)", vector: "AV:N/AC:L/PR:N/UI:N (ADP)", auth: "none, within Wi-Fi range", source: "CVE record (CNA MediaTek, CISA-ADP) and the write-up; the discloser's main flaws have no CVE id yet" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "The 2026-12-13 drop's reopen condition (a public proof of concept) is now met, but the attack needs radio range, the tests cover one consumer router, no source reports exploitation or a vendor statement, and the constituency nexus is indirect. Reopen on exploitation reports, a MediaTek or router-vendor firmware fix or advisory, a CVE assignment, or confirmation that a product line a Swiss administration runs ships mt_wifi"
+    extended_notes: |
+      The discloser's claims about other brands rest on static reading of firmware files, not on over-the-air tests; BornCity and ISPreview relay his write-up and are not independent verification. The oss-security thread (Dec 11 to Dec 14) shows the community reading the disclosure as unpatched and uncoordinated; an oss-security reply adds that moving to OpenWrt with mt76 still loads MediaTek's closed chip firmware, where the write-up also found bugs. Hunt/detect: no vendor signature exists; wireless-controller or AP logs showing association from a station that never completed SAE or a PMKID exchange, association requests carrying a WPS vendor element on WPA3-only SSIDs, and repeated unexplained AP reboots are the observable hooks the mechanism suggests (not stated by the source).
+watchlist_sweep: { duty: products, products_checked: 0, suppliers_checked: 0, hits: 0, note: "product watchlist empty: the sweep is a no-op" }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: debian-security-tracker, reason: "lists.debian.org and www.debian.org DSA pages answer this container with a JavaScript proof-of-work challenge ('One moment, please'), so `extract` of the probe's DSA links returns the challenge page. Working recipe: `fetch_source.py --run <run-id> extract https://security-tracker.debian.org/tracker/DSA-<n>-1` lists the DSA's CVE ids and the fixed version, and `extract https://security-tracker.debian.org/tracker/source-package/<pkg>` lists every open CVE per release" }
+  - { source_id: ccb-belgium, reason: "2026-12-14: `fetch_source.py --run <run-id> url https://ccb.belgium.be/advisories` (no --direct) returned the listing HTML with /advisories/<slug> hrefs and 'Published: DD/MM/YYYY' lines (day first); `--grep 'Published: '` on the cached body finds the dates. extract still returns date lines only" }
+  - { source_id: horizon3-ai, reason: "feed 403 persists; WebFetch of https://horizon3.ai/attack-research/ returns every post's date and href but only a truncated excerpt (no body, no outbound links), enough to date posts and spot CVE ids" }
+fetch_failures: []
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-11" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-11" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, feed read, zero items" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-10" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-11" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-11" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "window carries 0 additions (kev-window.txt, catalogue 2026.12.11); cisa-kev lookups: CVE-2026-136858 (TeamCity, added 2026-12-10) and CVE-2026-145693 (Exchange OWA, added 2026-12-07) both listed before the window and covered; CVE-2025-20674, CVE-2023-32831 and CVE-2024-20137 not in KEV" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "slice window read + vendor and project pages named in the records", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "8 criticals dropped on product and mechanics, 0 exploited-listing updates: D-Link E15 and DIR-820LW (EOL consumer routers, VulDB and researcher repo refs), Tenda AC8 (consumer router), YurunHttp two TLS-verification flaws (PHP library), FusionPBX hangup_rx.lua command injection CVE-2026-151154 (niche PBX, no exploitation), NASA SBN-Client overflow, Question2Answer weak password recovery; none exploited, none a constituency edge class" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-11" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-09; the NCSC-UK .NET alert is already cited by the NemesIIS entry" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-11-05" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-10" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "probe + msrc triage 2026-Dec + msrc cve", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet; msrc triage 2026-Dec read for the multi-product duty: the Patch Tuesday release of 2026-12-08 sits outside the window and the 2026-12-10 fire already triaged its rows (two exploited covered, Exchange CVE-2026-118158 and CVE-2026-132575 and SharePoint CVE-2026-130196 and CVE-2026-136562 held as a borderline drop that reopens on exploitation, a KEV listing or a public PoC; none of the three conditions appeared in this window); msrc cve CVE-2026-142748 read for the NemesIIS item" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest item 2026-12-11" }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "JoomCRM 6.5.0 (third-party Joomla CRM extension, nine fixes, guests reach CSV and zip import, no CVE, no exploitation stated): regular-cycle drop" }
+  - { id: atlassian-security-advisories, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 18, returned: 0, note: "all 18 are Bitbucket Data Center dependency tickets (node-tar, jackson-core and databind) of 2026-12-13: regular patch cycle, no Jira, Confluence or exploitation ticket among them" }
+  - { id: oss-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 6, returned: 1, note: "MediaTek mt_wifi thread returned as a borderline item (public PoC met the 12-13 drop's reopen condition); Image::ExifTool CVE-2026-151084 (eval of Perl from image JSON when copying tags, fixed in 13.68, no exploitation) dropped as regular cycle; Mail-DKIM2, ClearPress and TimeDate Perl CPAN notices dropped on titles; Dropbear 2026.95 ECDSA timing fix (millions of signatures needed) dropped" }
+  - { id: debian-security-tracker, tier: standard, attempted: true, transport: "probe + security-tracker extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "DSA-6710-1 openvpn (CVE-2026-135412, CVE-2026-142094, CVE-2026-84471, CVE-2026-84732, CVE-2026-84790; CNA records: DoS and authenticated impersonation, SSVC exploitation none, published Sept to Oct) dropped as regular cycle; jcodings and gst-plugins DSAs off scope on titles; lists.debian.org challenge page, see coverage_gaps" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "url (no --direct) + grep of cached listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest warnings dated 11/12/2026 (SolarWinds Web Help Desk, Citrix NetScaler, Cloudflare 1.1.1.1 Belgium), 10/12 (PAN-OS, FortiManager): before the window, all covered or earlier drops" }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: "webfetch listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "WebFetch listing: ten of twelve posts read, dated 2026-12-09 and 12-11 (NemesIIS, 4HTTP2SHELL, WP Rocket, Jira, vCenter, Oracle EBS, Drupal installer, Java4Shell, Apache mod_http2); every CVE already in the store (checked with coverage_lookup)" }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post is the IIS out-of-band guidance for CVE-2026-105519 (covered entry 2026-12-11); nothing newer" }
+  - { id: revision-watch, tier: standard, attempted: true, transport: "slice lines + cached reads + fresh Ubuntu read", horizon_hours: 26, in_horizon_items: 8, returned: 1, note: "unit42.paloaltonetworks.com: update-of NemesIIS (four new clusters, lock-out, ASP.NET persistence); opensec.in: layout re-save, fix list unchanged and Ubuntu CVE page (fresh read) still shows 24.04 and 22.04 generic kernels 'work in progress', last updated 2026-12-10, as the entry states; onapsis.com: minor edit (SAP ASE jConnect gadget note), no change to exploitation or notes; watchtowr.com TeamCity: 'Last updated 2026-12-11' adds KEV listing the entry already carries; rapid7.com Zimbra part 2: fixed-release column matches the entry; github.com GHSA-4r4w open-webui: July revision, low severity; hol.org Ivanti ITSM and previdian.com: cosmetic or EPSS refresh; Red Hat hydra JSON and Xerox PDFs re-rendered, not opened (entries' status does not rest on them)" }
+retro:
+  friction: "Debian DSA pages (lists.debian.org and www.debian.org) now answer with a proof-of-work challenge, so the DSA probe items cannot be read through extract; security-tracker.debian.org worked. The revision watch cannot show what an unchanged-looking page changed (Onapsis, Rapid7 show only a modified stamp), so those cost a grep each with no yield."
+  cost: "The Unit 42 revision (about eight calls including the entry comparison) and the mt_wifi reopen (about eight calls) produced the two items; the msrc triage and Horizon3/Atlassian/EUVD triage produced drops only. Weekend window, KEV and EUVD exploited listing both empty."
+  suggestion: "Let the revision watch print the added lines for a page whose only change is a modified stamp as 'stamp only' so S1 can skip it, and have the probe mark an oss-security 'Re:' reply as a follow-up to a thread an earlier fire dropped (here the 12-14 reply on the mt_wifi thread was the only visible trace that the dropped story's reopen condition, a public PoC, had been met since 12-13)."
