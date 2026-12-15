@@ -4,11 +4,11 @@ kind: incident
 title: "HashiCorp CI compromise: bot accounts pushed secret-stealing workflows to 12 repositories, HCP Terraform suspended after unauthorized access"
 headline: "HashiCorp CI compromise: secret-stealing workflows in 12 repositories; HCP Terraform suspended after unauthorized access"
 summary: >
-  On 2026-12-05 two HashiCorp bot accounts pushed branches with secret-stealing GitHub Actions workflows to 12 hashicorp repositories; Aikido says run logs show credentials, apparently including release keys, left the CI of at least six repositories, while HashiCorp has found no evidence of a compromised signing key, an unauthorized release signing or a compromised release.
-  On 2026-12-09 HashiCorp suspended HCP Terraform after finding unauthorized access there; on 2026-12-11 it said a small subset of customers was impacted and notified directly, and the service was still suspended as of that update.
+  On 2026-12-05 two HashiCorp bot accounts pushed branches with secret-stealing GitHub Actions workflows to 12 hashicorp repositories; Aikido says credentials, apparently including release keys, left the CI of at least six repositories, while HashiCorp has found no evidence of a compromised signing key, unauthorized release signing or a compromised release.
+  On 2026-12-09 HashiCorp suspended HCP Terraform after finding unauthorized access there; a small subset of customers was impacted and notified directly, and on 2026-12-14 it expected the service back by 8 pm Eastern that day.
   HashiCorp advises pinning dependencies and pausing automated upgrades.
 discovered_at: "2026-12-10T04:51:22Z"
-updated_at: "2026-12-12T04:35:06Z"
+updated_at: "2026-12-15T04:37:10Z"
 event_date: "2026-12-05"
 run_id: 2026-12-10T0355Z-intel
 priority: notable
@@ -75,6 +75,14 @@ updates:
       customers was impacted by the unauthorized access and notified directly, with the service still
       suspended during security hardening; it does not say how many customers or what was reached.
     fields: [summary, evidence, body]
+  - at: "2026-12-15T04:37:10Z"
+    run_id: 2026-12-15T0355Z-intel
+    type: update
+    summary: >
+      HashiCorp's 2026-12-14 bulletin update says it expected HCP Terraform back in service by 8 pm
+      Eastern on 2026-12-14 and is adding a feature that requires customers to re-enable operations for
+      their tenant.
+    fields: [body, summary]
 migrated_from: null
 ---
 
@@ -84,7 +92,7 @@ HashiCorp's update of 2026-12-08 says its investigation found no evidence that t
 
 StepSecurity separately reports that on 2026-12-08 and 2026-12-09 three accounts with write access to Fivetran's Terraform provider pushed code that steals CI secrets, and found nothing that ties it to the HashiCorp attack ([StepSecurity, 2026-12-10](https://www.stepsecurity.io/blog/fivetran-ci-secret-theft-timeline)).
 
-**Exposure:** organizations on HCP Terraform: the service was still suspended as of 2026-12-11, HashiCorp says a small subset of customers was impacted and notified them directly ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)), and its bulletin gives no count; Aikido noted as of its 2026-12-10 update that HashiCorp had not said whether customer data such as secrets and state was accessed ([Aikido Security, 2026-12-09](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access)). HashiCorp reports that access and the CI compromise in one bulletin without saying whether they are connected ([Aikido Security, 2026-12-09](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access)). Organizations that build with HashiCorp tools or providers may be exposed if the assessment HashiCorp has not finished finds further credentials, releases or distribution processes affected ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)).
+**Exposure:** organizations on HCP Terraform: the service was suspended from 2026-12-09, HashiCorp's last bulletin update (2026-12-14) expected it back by 8 pm Eastern that day and, as of 2026-12-15, no later confirmation appears, with a feature that will require customers to re-enable operations for their tenant; HashiCorp says a small subset of customers was impacted and notified them directly ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)), and its bulletin gives no count; Aikido noted as of its 2026-12-10 update that HashiCorp had not said whether customer data such as secrets and state was accessed ([Aikido Security, 2026-12-09](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access)). HashiCorp reports that access and the CI compromise in one bulletin without saying whether they are connected ([Aikido Security, 2026-12-09](https://www.aikido.dev/blog/hcp-terraform-unauthorized-access)). Organizations that build with HashiCorp tools or providers may be exposed if the assessment HashiCorp has not finished finds further credentials, releases or distribution processes affected ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)).
 
 **Detection:** review activity logs for the indicators HashiCorp published, and in your own GitHub organizations watch for commits from machine accounts whose author email does not match the organization's, which StepSecurity found on every attacker commit from the Vault bot ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844); [StepSecurity, 2026-12-07](https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline)).
 
@@ -93,3 +101,7 @@ StepSecurity separately reports that on 2026-12-08 and 2026-12-09 three accounts
 ## Update — 2026-12-12T04:35:06Z
 
 HashiCorp added an update to its bulletin on 2026-12-11 (18:25 UTC) saying that a small subset of customers have been impacted by the unauthorized access in the HCP Terraform environment and that it has notified those customers directly ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)). HCP Terraform services continue to be suspended during security hardening in preparation for restoration, and the investigation is ongoing ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)). The update does not say how many customers were impacted, what data or credentials the access reached or how it happened ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)).
+
+## Update — 2026-12-15T04:37:10Z
+
+HashiCorp updated its bulletin on 2026-12-14 (19:31 UTC): it is preparing HCP Terraform service restoration and expects return to service by 8 pm Eastern / 5 pm Pacific on Monday 2026-12-14 ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)). Following the suspension, it is implementing a feature that will require customers to re-enable operations for their tenant, and lets them resume operations at their discretion and control ([HashiCorp, 2026-12-07](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)).

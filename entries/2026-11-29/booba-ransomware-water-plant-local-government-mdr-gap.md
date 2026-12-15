@@ -4,15 +4,11 @@ kind: threat
 title: "Booba ransomware: a new brand that hit a US water plant and then the local government behind it, from a segment its MDR provider could not see"
 headline: "Booba ransomware hit a water plant, then the local government behind it, from a segment outside MDR coverage"
 summary: >
-  ThreatDown reports that Booba ransomware, a brand that appeared this summer, hit a US East Coast water plant in November 2026 and
-  from there reached the network of the local government that oversees it; ThreatDown says the attack was staged and launched on the plant side, which its
-  MDR agent did not cover, and that the encryption came from a computer that never had the agent; it isolated 48 machines on the
-  government side and saved 45. No victim has confirmed an
-  entry route and no interruption of water supply is reported; Proven Data says the group has posted mostly healthcare providers,
-  county governments and schools since 2026-09-22.
-  A Thurgau primary school confirmed to Keystone-SDA, as reported on 2026-12-11, a cyberattack that ransomware.live attributes to Booba Project. RESE, the public water utility of Charente-Maritime, France, names Booba as the ransomware that stopped its whole information system from 2026-12-03 with data extracted, and says water production and treatment are unaffected, though ICI reports that the data link between its sites was cut.
+  ThreatDown reports that Booba ransomware hit a US East Coast water plant in November 2026 and from there reached the local government that oversees it, from a segment its MDR agent did not cover; the encryption came from a computer that never had the agent.
+  No victim has confirmed an entry route, and no water-supply interruption is reported.
+  Booba has also hit a Thurgau primary school (discovered 2026-11-21, ransom refused, data restored) and a French water utility (information system down from 2026-12-03, data extracted); Unit 42 says it does not appear to run a RaaS programme.
 discovered_at: "2026-11-29T04:34:00Z"
-updated_at: "2026-12-13T04:22:53Z"
+updated_at: "2026-12-15T04:37:10Z"
 event_date: "2026-11-25"
 run_id: 2026-11-29T0355Z-intel
 priority: notable
@@ -21,7 +17,7 @@ tags: [ransomware]
 regions: [us, switzerland, europe]
 sectors: [public-sector, water, education]
 entities: ["actor:booba", "incident:booba-water-plant-local-government-2026-11", "incident:primarschule-wilen-booba-2026-12", "incident:rese-eau17-booba-ransomware-2026-12"]
-techniques: [T1486, T1657]
+techniques: [T1486, T1657, T1078, T1133, T1021.001, T1047]
 affected_products: []
 cves: []
 sources:
@@ -53,6 +49,14 @@ sources:
     publisher: "Fuites Infos"
     date: "2026-12-12"
     role: corroborating
+  - url: "https://www.inside-it.ch/cyberkriminelle-greifen-primarschule-wilen-an-20261214"
+    publisher: "Inside IT (school presidency's statement)"
+    date: "2026-12-14"
+    role: corroborating
+  - url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+    publisher: "Palo Alto Networks Unit 42"
+    date: "2026-12-14"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "The local government’s side, home to its records and personal data, was under the watchful eye of ThreatDown MDR."
@@ -64,9 +68,11 @@ evidence:
   - quote: "No public investigation has reconstructed a Booba Project intrusion from first access to encryption."
     publisher: "Proven Data"
     source_url: "https://www.provendata.com/blog/booba-project-ransomware"
+  - quote: "This group does not appear to be using ransomware-as-a-service (RaaS) operations at this time."
+    publisher: "Palo Alto Networks Unit 42"
+    source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
 verification: single-source
-sourcing_note: >
-  The water-plant incident rests on ThreatDown alone: the victims are unnamed and ThreatDown had no forensic access to the plant's systems. The group's profile rests on Proven Data and The Record, which differ on when it first posted victims and on how firmly it is tied to Frag, which Proven Data rates a low-confidence hypothesis, the Swiss school case rests on the school's own confirmation relayed by Keystone-SDA and on ransomware.live's attribution, and the French utility case rests on RESE's own communiqué.
+sourcing_note: "The water-plant incident rests on ThreatDown alone: the victims are unnamed and ThreatDown had no forensic access to the plant's systems. The group's profile rests on Proven Data, The Record and Unit 42, of which the first two differ on when it first posted victims and on the Frag link that Proven Data rates a low-confidence hypothesis; the Swiss school case rests on the school's statement plus the group's own claim, and the French utility case on the victim's statement."
 confidence: medium
 references: []
 deep_dive: false
@@ -102,16 +108,25 @@ updates:
       The researcher report Proven Data relays describes fileless PowerShell execution on a host without
       EDR in at least one case, not in exactly one.
     fields: [body]
+  - at: "2026-12-15T04:37:10Z"
+    run_id: 2026-12-15T0355Z-intel
+    type: update
+    summary: >
+      The Primarschule Wilen's own account, as Inside IT quotes its presidency, dates discovery to
+      2026-11-21 and says data were encrypted, the ransom demand was refused and the data restored; Unit
+      42 tracks Booba as CL-CRI-1316, says it does not appear to run a ransomware-as-a-service programme
+      and lists stolen credentials, exposed RDP and compromised VPN access as typical entries.
+    fields: [body, evidence, sources, sourcing_note, summary, techniques]
 migrated_from: null
 ---
 
 ThreatDown, whose MDR service covered the local government's side, says Booba ransomware hit an East Coast US water treatment plant in November and from there reached the network of the local government that oversees it ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)). The network was split in two: the local government's side, which held its records and personal data, ran ThreatDown MDR, while the plant's side was managed by a separate provider without ThreatDown's agent, and that is where ThreatDown says the attack was staged and launched ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)). The first alerts showed nearly every file on one monitored machine renamed to a new extension while the encryption came from another computer on the same network that had never had the agent; ThreatDown isolated 40 workstations and eight servers in one step, three machines were already encrypted and 45 were saved ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)). ThreatDown had no forensic access to the plant's systems and says no indicator points to a nation-state actor ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)).
 
-Booba steals data before encrypting and publishes the names and data of organisations that do not engage, and from 2026-09-22 it posted mostly healthcare providers, county governments and schools, including a public university ([Proven Data, 2026-10-16](https://www.provendata.com/blog/booba-project-ransomware)). Merrimack County, New Hampshire, a listed victim, lost its dispatchers' access to criminal data ([The Record, 2026-10-05](https://therecord.media/ransomware-university-illinois-chicago)). SentinelOne's Brett Williams said the group appears to be a rebrand of the Frag ransomware ([The Record, 2026-10-05](https://therecord.media/ransomware-university-illinois-chicago)), which Proven Data treats as a low-confidence hypothesis; no public investigation has reconstructed how Booba gets in, and no victim confirms a route, though an unconfirmed researcher report that Proven Data relays names exposed RDP and phishing and, in at least one case, fileless execution through an interactive PowerShell session on a host with no EDR agent ([Proven Data, 2026-10-16](https://www.provendata.com/blog/booba-project-ransomware)).
+Booba steals data before encrypting and publishes the names and data of organisations that do not engage, and from 2026-09-22 it posted mostly healthcare providers, county governments and schools, including a public university ([Proven Data, 2026-10-16](https://www.provendata.com/blog/booba-project-ransomware)). Merrimack County, New Hampshire, a listed victim, lost its dispatchers' access to criminal data ([The Record, 2026-10-05](https://therecord.media/ransomware-university-illinois-chicago)). SentinelOne's Brett Williams said the group appears to be a rebrand of the Frag ransomware ([The Record, 2026-10-05](https://therecord.media/ransomware-university-illinois-chicago)), which Proven Data treats as a low-confidence hypothesis; no victim confirms a route, though an unconfirmed researcher report that Proven Data relays names exposed RDP and phishing and, in at least one case, fileless execution through an interactive PowerShell session on a host with no EDR agent ([Proven Data, 2026-10-16](https://www.provendata.com/blog/booba-project-ransomware)).
 
 **Exposure:** a municipal, cantonal or institutional network whose segments include another provider's estate, such as a utility, a school or a hospital run by a third party, where one provider's agent or monitoring does not cover every host; the ThreatDown case shows the lateral step crossing exactly that line ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)).
 
-**Detection:** endpoint ransomware alerts for mass file renames to a new extension on a monitored host whose writes arrive over the network from another machine; the machine to find is the remote writer, so compare the hosts that appear as network sources of file writes with the inventory of hosts that run the agent ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)). No victim has confirmed an entry route, so the earlier signal is unknown; the unconfirmed reports point to exposed RDP and phishing.
+**Detection:** endpoint ransomware alerts for mass file renames to a new extension on a monitored host whose writes arrive over the network from another machine; the machine to find is the remote writer, so compare the hosts that appear as network sources of file writes with the inventory of hosts that run the agent ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)). No victim has confirmed an entry route, so the earlier signal is unknown; the unconfirmed reports point to exposed RDP and phishing, and Unit 42 names credentials from infostealer logs and compromised VPN access as typical entries ([Palo Alto Networks Unit 42, 2026-12-14](https://unit42.paloaltonetworks.com/booba-project-extortion/)).
 
 **Defender takeaway:** list the hosts and segments that sit outside your detection coverage, networks shared with a utility or another provider first, and give them an agent or an isolation path before an intruder finds them. When an incident hits one side of a split network, keep the covered side disconnected until the other side is confirmed clean, as ThreatDown advised its customer ([ThreatDown, 2026-11-25](https://www.threatdown.com/blog/ransomware-water-plant-local-government/)). Proven Data's checklist for the group, built on those unconfirmed routes, is phishing-resistant MFA on all remote access and RDP taken off the internet or placed behind a VPN or gateway that requires such MFA ([Proven Data, 2026-10-16](https://www.provendata.com/blog/booba-project-ransomware)).
 
@@ -130,3 +145,9 @@ ICI reports that data from the sites no longer reached the water manager, and Ea
 ## Correction — 2026-12-13T15:08:27Z
 
 The researcher report Proven Data relays describes fileless execution through an interactive PowerShell session on a host with no EDR agent in at least one case, not in exactly one ([Proven Data, 2026-10-16](https://www.provendata.com/blog/booba-project-ransomware)).
+
+## Update — 2026-12-15T04:37:10Z
+
+Inside IT quotes Barbara Jaeger of the Primarschule Wilen's presidency: the school discovered the attack on 21 November, data were also encrypted, and devices and the IT infrastructure were unusable or restricted for some days, while teaching largely went on as usual ([Inside IT, 2026-12-14](https://www.inside-it.ch/cyberkriminelle-greifen-primarschule-wilen-an-20261214)). That discovery precedes the attack date ransomware.live gave, the Wednesday before Nau.ch's article of 2026-12-11 ([Nau.ch, 2026-12-11](https://www.nau.ch/news/schweiz/cyberkriminelle-greifen-ostschweizer-primarschule-an-67214550)). The school reported the incident to the police with its IT provider and filed a complaint against unknown persons, and says it did not give in to the ransom demand and could restore the data ([Inside IT, 2026-12-14](https://www.inside-it.ch/cyberkriminelle-greifen-primarschule-wilen-an-20261214)). Booba claims a 28 GB data package and threatens to publish it on the dark web; the school says it is still unclear whether data of teachers and pupils left ([Inside IT, 2026-12-14](https://www.inside-it.ch/cyberkriminelle-greifen-primarschule-wilen-an-20261214)). Inside IT counts 95 victims published by 14 December, three of them Swiss ([Inside IT, 2026-12-14](https://www.inside-it.ch/cyberkriminelle-greifen-primarschule-wilen-an-20261214)).
+
+Unit 42 tracks the group as cluster CL-CRI-1316 and says it does not appear to run a ransomware-as-a-service programme, and that researchers found no public affiliate recruitment posts, dark web forum presence or Telegram channels tied to the group ([Palo Alto Networks Unit 42, 2026-12-14](https://unit42.paloaltonetworks.com/booba-project-extortion/)). It describes initial access as typically compromised credentials from infostealer logs, exposed RDP or compromised VPN access, with RDP and Windows Management Instrumentation for lateral movement ([Palo Alto Networks Unit 42, 2026-12-14](https://unit42.paloaltonetworks.com/booba-project-extortion/)). In its ordering of victim countries the United States leads with roughly 70% of the geographically identified victims, then Canada and Switzerland, and it counts over a dozen municipal and county bodies among the victims ([Palo Alto Networks Unit 42, 2026-12-14](https://unit42.paloaltonetworks.com/booba-project-extortion/)).

@@ -64,6 +64,11 @@ entities:
     nexus: null
     summary: "Akira — ransomware operator targeting EU healthcare and SME via edge-device CVE chains and intermittent-encryption EDR evasion"
     first_seen: 2026-05-10
+    relations:
+      - to: "actor:m00nservice"
+        type: related-to
+        source: "2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania"
+        note: "Dutch police: m00nservice was a bulletproof hosting provider that Akira used"
   - key: "actor:bitter"
     type: actor
     name: "Bitter"
@@ -7185,7 +7190,7 @@ entities:
   - key: "product:anthropic-claude-code"
     type: product
     name: Anthropic Claude Code
-    aliases: []
+    aliases: [Claude Code]
     first_seen: 2026-08-08
   - key: "product:anthropic-claude-code-cli"
     type: product
@@ -7602,7 +7607,7 @@ entities:
   - key: "product:broadcom-data-center-security-manager"
     type: product
     name: Broadcom Data Center Security Manager
-    aliases: ["Symantec Data Center Security Manager", "DCS Manager"]
+    aliases: [DCS Manager, Symantec Data Center Security Manager]
     first_seen: 2026-11-18
   - key: "product:broadcom-data-loss-prevention"
     type: product
@@ -8232,6 +8237,11 @@ entities:
     name: Dell Secure Connect Gateway
     aliases: []
     first_seen: 2026-09-06
+  - key: "product:deutz-serdia"
+    type: product
+    name: DEUTZ SerDia
+    aliases: []
+    first_seen: 2026-12-15
   - key: "product:dhtmlx-diagram"
     type: product
     name: DHTMLX Diagram
@@ -8731,7 +8741,7 @@ entities:
   - key: "product:google-gemini-cli"
     type: product
     name: Google Gemini CLI
-    aliases: []
+    aliases: [Gemini CLI]
     first_seen: 2026-08-10
   - key: "product:google-gemini-enterprise-agent-platform"
     type: product
@@ -10305,6 +10315,11 @@ entities:
     name: Plone
     aliases: []
     first_seen: 2026-11-12
+  - key: "product:popup-maker-core"
+    type: product
+    name: Popup Maker Core
+    aliases: []
+    first_seen: 2026-12-15
   - key: "product:praisonai"
     type: product
     name: PraisonAI
@@ -14345,7 +14360,7 @@ entities:
   - key: "actor:booba"
     type: actor
     name: "Booba"
-    aliases: ["Booba Project", "Booba Team"]
+    aliases: ["Booba Project", "Booba Team", "CL-CRI-1316"]
     ambiguous_labels: ["Booba"]
     nexus: null
     summary: "Double-extortion ransomware brand that appeared in summer 2026, renames encrypted files to a Booba-specific extension and has posted mostly healthcare providers, county governments and schools since 2026-09-22 (Proven Data, 2026-10-16); ThreatDown identifies Booba as the ransomware that hit a US water plant and then the local government behind it in November 2026 (ThreatDown, 2026-11-25)."
@@ -14715,3 +14730,81 @@ entities:
         type: attributed-to
         source: "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap"
         note: "RESE's own communiqué names the ransomware as Booba"
+  - key: "incident:popup-maker-notification-feed-compromise-2026-12"
+    type: incident
+    name: "Popup Maker notification feed compromise (December 2026)"
+    aliases: ["Popup Maker Core supply chain compromise"]
+    nexus: null
+    summary: "Wordfence reports that a vendor-controlled admin-notice feed polled by Popup Maker Core 1.17.1 through 1.24.0 was compromised and served malicious JavaScript to logged-in WordPress administrators, which on the Core 1.20.5 site Blue Fox Marketing investigated installed a plugin that created hidden administrators; Core 1.25.0 removed the remote notice request, and updating alone does not clean an already compromised site (Wordfence, 2026-12-14)."
+    first_seen: 2026-12-15
+    relations:
+      - to: "incident:extendthemes-poisoned-notification-feeds-2026-12"
+        type: related-to
+        source: "2026-12-15/popup-maker-core-1-17-1-to-1-24-0-notification-feed-served"
+        note: "Wordfence says the Popup Maker case resembles the ExtendThemes feed compromise and gives no evidence of the same actor"
+  - key: "campaign:deutz-serdia-updater-supply-chain-2026-12"
+    type: campaign
+    name: "DEUTZ SerDia updater supply chain attack (December 2026)"
+    aliases: ["SerDia updater compromise"]
+    nexus: null
+    summary: "Microsoft Threat Intelligence reports that from 2026-12-02 19:00 UTC the updater of DEUTZ's SerDia engine-diagnostic software delivered credential-stealing malware to over a thousand devices across hundreds of enterprises, and found that the threat actor used an agentic offensive framework, potentially ARTEX-derived, to fully or partially automate the attack (Microsoft Threat Intelligence, 2026-12-14; Field Effect, 2026-12-04)."
+    first_seen: 2026-12-15
+    relations:
+      - to: "tool:artex"
+        type: related-to
+        source: "2026-12-15/deutz-serdia-updater-supply-chain-delivered-credential"
+        note: "Microsoft says the agentic offensive framework used is potentially ARTEX-derived, and that ARTEX use does not tie an operation to one actor"
+  - key: "tool:hostile-harbor"
+    type: tool
+    name: "Hostile Harbor"
+    aliases: []
+    nexus: null
+    summary: "Adversary-in-the-middle phishing kit that relays a real Microsoft 365 sign-in and its MFA prompt and then enrols a code-only authenticator on the account about 18 seconds after the first kit sign-in, using a residential proxy near each victim; Huntress assesses it is a variant of RedLogin (Huntress, 2026-12-14)."
+    first_seen: 2026-12-15
+    relations:
+      - to: "tool:redlogin"
+        type: variant-of
+        source: "2026-12-15/hostile-harbor-aitm-kit-enrols-own-authenticator-after-sign"
+        note: "Huntress assesses with moderate-to-high confidence that Hostile Harbor is a variant of RedLogin"
+      - to: "product:microsoft-365"
+        type: affects
+        source: "2026-12-15/hostile-harbor-aitm-kit-enrols-own-authenticator-after-sign"
+        note: "Huntress: the kit relays Microsoft 365 sign-in and MFA"
+  - key: "tool:redlogin"
+    type: tool
+    name: "RedLogin"
+    aliases: []
+    nexus: null
+    summary: "Phishing kit that Huntress names as the family of which Hostile Harbor is assessed to be a variant; the RedLogin report itself was not read (Huntress, 2026-12-14)."
+    first_seen: 2026-12-15
+  - key: "campaign:ai-hulud"
+    type: campaign
+    name: "AI Hulud"
+    aliases: ["AI-Hulud"]
+    nexus: null
+    summary: "Campaign that AIR Research Lab reports, in which an actor with stolen GitHub tokens planted agent configuration files for Claude Code, Gemini CLI, Cursor and VS Code plus a credential-stealing loader in repositories its victims already own, hitting 345 repositories in 44 minutes on 2026-12-07; GitGuardian finds 20 of 37 accounts with planting commits were already used in the wfx-loot campaign but cannot say whether the operator is the same (AIR, 2026-12-10; GitGuardian, 2026-12-14)."
+    first_seen: 2026-12-15
+    relations:
+      - to: "malware:wfx-phantom"
+        type: overlaps-with
+        source: "2026-12-15/ai-hulud-plants-ai-coding-agent-hook-files-in-repositories"
+        note: "GitGuardian: 20 of 37 accounts with planting commits were already used in the wfx-loot campaign; it cannot say whether the operator is the same"
+  - key: "incident:operation-dystopia-akira-takedown-2026-12"
+    type: incident
+    name: "Operation Dystopia, action against Akira (December 2026)"
+    aliases: ["Operation Dystopia"]
+    nexus: null
+    summary: "Coordinated action day on 2026-12-09 by authorities from 12 countries, coordinated by Eurojust and Europol, against the Akira ransomware group: one suspect arrested in Romania on a Swiss Office of the Attorney General warrant, more than 300 servers and domains seized or disrupted and more than 750 servers imaged; announced on 2026-12-14 (Eurojust, 2026-12-14; Swiss OAG and fedpol, 2026-12-14)."
+    first_seen: 2026-12-15
+    relations:
+      - to: "actor:akira"
+        type: related-to
+        source: "2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania"
+        note: "Eurojust and the Swiss OAG describe the action as targeted at Akira's infrastructure and operators"
+  - key: "actor:m00nservice"
+    type: actor
+    name: "m00nservice"
+    aliases: []
+    nexus: null
+    summary: "Bulletproof hosting provider that Akira used, which the Dutch police say they took down in Operation Dystopia, with searches at six data-centre locations in the Netherlands and 12 servers seized (Dutch police via DataBreaches.net, 2026-12-14)."
+    first_seen: 2026-12-15

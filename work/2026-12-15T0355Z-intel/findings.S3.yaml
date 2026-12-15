@@ -1,0 +1,802 @@
+domain: S3
+run_id: 2026-12-15T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-15T03:57:48Z
+ended_at: 2026-12-15T04:12:01Z
+duration_seconds: 853
+self_telemetry: { webfetch_calls: 1, websearch_calls: 2, bridge_fetches: 3 }
+items:
+  - title: "DEUTZ SerDia updater supply chain: a hijacked update channel delivered a credential stealer to over a thousand devices at hundreds of organisations; Microsoft assesses an agentic offensive framework, possibly ARTEX-derived, ran the collection loop"
+    sources:
+      - { url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/", publisher: "Microsoft Threat Intelligence", date: "2026-12-14", role: "primary" }
+      - { url: "https://fieldeffect.com/blog/credential-stealing-vbs-malware-deutz", publisher: "Field Effect", date: "2026-12-04", role: "primary" }
+    discovery_trace: "first seen at: msft-ti, URL https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/ (probe item) → primary: Microsoft Security Blog (same URL) → pivot: its link to Field Effect's first report, URL https://fieldeffect.com/blog/credential-stealing-vbs-malware-deutz (read in full)"
+    summary: |
+      Microsoft Threat Intelligence reports (2026-12-14) a software supply chain attack in early December 2026 in which the updater of SerDia, the engine-diagnostic software of the German engine maker DEUTZ AG, pulled malicious content from a lookalike update host and installed a credential stealer; beacons began on 2026-12-02 at 19:00 UTC, mass distribution on 2026-12-03 at 01:00 UTC, and Microsoft counts over a thousand devices across hundreds of enterprises. Field Effect first reported the stealer on 2026-12-04 from its MDR telemetry and had not yet established the delivery path. The scripts and a shortcut were placed in the all-users Startup folder and a Group Policy machine startup-script folder, so they run at sign-in through Windows Script Host, with hidden PowerShell and rundll32-loaded helpers recovering browser keys through DPAPI. They collect saved browser logins and cookies, Credential Manager and DPAPI material, registry hives, AWS, Git, Kubernetes, Docker and npm configuration, SSH keys, vault tokens, VPN and diagnostic-software configuration, and Field Effect adds Wi-Fi keys. Output is uploaded as chunked text and Base64 files by HTTPS POST to a collector on the lookalike host. Microsoft observed the collection script revised and re-delivered seven times in under two hours through the compromised updater and assesses, with lower confidence on the framework, that an agentic offensive framework, potentially ARTEX-derived, automated the operation, citing intent-style numbering and task-labelled file and folder names; it also says iterative scripts and naming alone do not prove agentic direction. Microsoft could not confirm which update script was altered, and says the vendor's own website shows no sign of compromise. Reinstalling or updating the diagnostic software does not remove the planted persistence, and removing the payload does not invalidate stolen credentials, so response is persistence removal from every launch location, proxy-log review for POSTs to the collector path, and rotation and session revocation from a clean device. Detection concept: process creation where explorer.exe launches wscript.exe from the all-users Startup folder, hidden PowerShell with execution-policy bypass followed by DPAPI activity, uploads from a diagnostic updater that exceed its downloads (Field Effect), and Defender for Endpoint's startup-folder and DPAPI alerts. Hardening: App Control or AppLocker to block script and binary execution from ProgramData and Startup, and no browser-stored passwords on shared or specialised workstations. No Swiss victim is named.
+    claims:
+      - text: "Microsoft investigated an early-December 2026 software supply chain attack that delivered credential-stealing malware to endpoints across hundreds of organisations"
+        kind: claim
+        owner: "Microsoft Threat Intelligence"
+        source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/"
+        passage: "In early December 2026, Microsoft Threat Intelligence investigated a software supply chain attack that delivered credential-stealing malware to endpoints across hundreds of organizations."
+      - text: "Microsoft counts over a thousand affected devices across hundreds of enterprises"
+        kind: claim
+        owner: "Microsoft Threat Intelligence"
+        source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/"
+        passage: "In total, the attack impacted over a thousand devices across hundreds of enterprises."
+      - text: "Microsoft assesses an agentic offensive framework, potentially ARTEX-derived, ran the operation, with lower confidence on the specific framework"
+        kind: assessment
+        owner: "Microsoft Threat Intelligence"
+        source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/"
+        passage: "we assess that this supply-chain attack was conducted using an AOF, potentially ARTEX-derived, though we have lower confidence in attributing the activity to a specific framework."
+      - text: "The collection script was revised and re-delivered seven times in under two hours"
+        kind: fact
+        owner: "Microsoft Threat Intelligence"
+        source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/"
+        passage: "Microsoft analysis shows the collection script being revised and redelivered seven times in under two hours."
+      - text: "Microsoft could not confirm which update script on the lookalike host was compromised"
+        kind: fact
+        owner: "Microsoft Threat Intelligence"
+        source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/"
+        passage: "Our research was unable to confirm if this specific update script was compromised"
+      - text: "Reinstalling or updating the diagnostic software does not remove the planted components"
+        kind: fact
+        owner: "Microsoft Threat Intelligence"
+        source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/"
+        passage: "Reinstalling or updating the diagnostic software does not remove these components."
+      - text: "Removing the payload does not invalidate stolen authentication material"
+        kind: fact
+        owner: "Microsoft Threat Intelligence"
+        source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/"
+        passage: "Removing the payload alone does not invalidate stolen authentication material."
+      - text: "Field Effect first detected the stealer on 2026-12-03 across multiple client environments"
+        kind: fact
+        owner: "Field Effect"
+        source_url: "https://fieldeffect.com/blog/credential-stealing-vbs-malware-deutz"
+        passage: "On December 3, 2026, Field Effect detected VBS malware on Windows endpoints across multiple client environments."
+      - text: "Field Effect: removing the malware leaves already-uploaded credentials valid, so rotation is what removes access"
+        kind: fact
+        owner: "Field Effect"
+        source_url: "https://fieldeffect.com/blog/credential-stealing-vbs-malware-deutz"
+        passage: "Removing the malware leaves any credentials already uploaded valid, so credential rotation is the step that removes access."
+    evidence:
+      - { quote: "In total, the attack impacted over a thousand devices across hundreds of enterprises.", attribution: "Microsoft Threat Intelligence", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/" }
+      - { quote: "Reinstalling or updating the diagnostic software does not remove these components.", attribution: "Microsoft Threat Intelligence", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/" }
+    region_nexus: "Vendor is German (DEUTZ AG); victims are 'hundreds of organizations' with no country list in either source. No Swiss victim named. Inference, not stated by the sources: SerDia is used by workshops servicing DEUTZ-engined machinery, so a Swiss municipal depot, fire-service or army workshop could be exposed"
+    primary_sector_nexus: "indirect"
+    sector: "manufacturing"
+    cves: []
+    techniques: [T1195.002, T1059.005, T1059.001, T1547.001, T1218.011, T1555.003, T1555.004, T1552.001, T1552.004, T1048.002]
+    affected_products: ["DEUTZ SerDia (DeutzUpdateTool updater)", "Windows endpoints running the updater"]
+    entity_keys: ["tool:artex"]
+    new_entities:
+      - { key: "campaign:deutz-serdia-updater-supply-chain-2026-12", type: campaign, name: "DEUTZ SerDia updater supply chain attack", aliases: [], summary: "Early December 2026 compromise of the update channel of DEUTZ's SerDia engine-diagnostic software that delivered a credential stealer to over a thousand devices at hundreds of organisations; first reported by Field Effect (2026-12-04), analysed by Microsoft (2026-12-14), which assesses an agentic offensive framework, potentially ARTEX-derived, was used." }
+    relation_suggestions:
+      - { subject: "campaign:deutz-serdia-updater-supply-chain-2026-12", object: "tool:artex", basis: "Microsoft assesses an agentic offensive framework, 'potentially ARTEX-derived', automated the operation, with lower confidence on the specific framework (Microsoft Threat Intelligence, 2026-12-14)" }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Two independent telemetry holders report the stealer (Field Effect from MDR endpoints, Microsoft from Defender). The ARTEX link is Microsoft's low-confidence assessment from naming and revision-pace patterns; Microsoft itself states ARTEX use does not tie an operation to one actor. The Microsoft post carries Defender detection names, advanced hunting queries and an ATT&CK table (T1195.002, T1059.005, T1059.001, T1547.001, T1218.011, T1555.003/.004, T1552.001/.004, T1082/T1016, T1005, T1048.002). Field Effect's post is dated 2026-12-04 and outside the window; the in-window delta is Microsoft's supply-chain and agentic analysis of 2026-12-14.
+
+  - title: "Hostile Harbor: an AiTM kit relays Microsoft 365 sign-in and MFA, then enrols its own authenticator about 18 seconds later; residential proxies in the victim's city defeat location-based Conditional Access"
+    sources:
+      - { url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit", publisher: "Huntress", date: "2026-12-14", role: "primary" }
+    discovery_trace: "first seen at: huntress, URL https://www.huntress.com/blog/hostile-harbor-phishing-kit (probe item) → primary (no pivot needed); related reporting named by the source: Push Security RedLogin and Microsoft's March 2026 OAuth redirection abuse post (not fetched)"
+    summary: |
+      Huntress's ITDR team ties the Hostile Harbor adversary-in-the-middle phishing kit to more than 2,890 successful logins across 286 identities at 265 partner organisations; it first captured the kit in September 2026 and sees its main server in detections from February 2026. Huntress infers from the inbox rules the kit leaves that most lures arrive from already-compromised business contacts (themes: handbook and policy updates, e-signature requests, invoices) and start on trusted sites such as SendGrid links, Google Apps Script, Smartsheet and OneDrive. A less common variant links to Microsoft's real authorize endpoint with a silent (prompt=none) request for a disposable multitenant "lure app" registered in an attacker tenant; the request fails, Microsoft redirects the browser to the app's redirect URI with the victim's address in the state value, and the phishing domain never appears in the mail. Huntress says this is neither a Microsoft vulnerability nor unique to the kit (Microsoft documented OAuth redirection abuse in March 2026) and counts 11 lure apps, each used up to about 14 days. The landing page hides from datacenter visitors and sandboxes, then buys a residential proxy near each visitor from a commercial proxy vendor, so the password sign-in looks local and residential; the MFA prompt is driven from the kit host, so the logs show a residential password sign-in followed by MFA from a datacenter address. Within about 18 seconds of the first kit sign-in, the kit opens My Sign-Ins and registers a code-only authenticator with no phone behind it; of 256 incidents analysed in detail, 206 followed the full path and about two-thirds had a new authenticator within two hours. Post-compromise it revisits the My Profile, My Sign-Ins and Account Controls apps and creates punctuation-named inbox rules that hide mail from one outside domain. Huntress assesses with moderate-to-high confidence that the kit is a variant or customisation of Push Security's RedLogin, tracked separately because of the PHP front end and residential proxies. Defender levers from the source: phishing-resistant authentication (FIDO2 keys, passkeys, Windows Hello for Business), a Conditional Access policy on the "Register security information" user action requiring a compliant device, trusted location or Temporary Access Pass, and compliant-device requirements. Detections: a new software-OATH authenticator within a minute or two of a My Sign-Ins sign-in from a datacenter address, one datacenter IP completing MFA into My Sign-Ins for several identities in a day, one unfamiliar application ID producing AADSTS7000229 failures across many users, and punctuation-named inbox rules. A password reset alone leaves the attacker's authenticator and unrevoked sessions in place.
+    claims:
+      - text: "Huntress ties the kit to over 2,890 successful logins across 286 identities at 265 partner organisations"
+        kind: claim
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "has tied to more than 2,890 successful logins across 286 identities in 265 of our partner organizations"
+      - text: "About 18 seconds after a successful sign-in the kit enrols an attacker-controlled authenticator"
+        kind: fact
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "Within about 18 seconds of a successful sign-in, the kit opens Microsoft's My Sign-Ins app and quietly enrolls an authenticator the attacker controls."
+      - text: "206 of 256 analysed incidents followed the full path, about two-thirds with a new authenticator within two hours"
+        kind: claim
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "Of a sample of 256 incidents we analyzed in detail, 206 followed this full path, and roughly two-thirds had a new authenticator on the account within two hours."
+      - text: "Huntress assesses the kit is a variant of Push Security's RedLogin"
+        kind: assessment
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "We assess with moderate-to-high confidence that Hostile Harbor is a new variant or customized version of RedLogin."
+      - text: "The OAuth redirect bounce is not a Microsoft vulnerability"
+        kind: claim
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "This technique is neither a Microsoft vulnerability nor unique to Hostile Harbor."
+      - text: "MFA is relayed so push, SMS and authenticator codes all pass through"
+        kind: fact
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "Push approvals, SMS codes and authenticator codes all pass straight through."
+      - text: "Phishing-resistant authentication cannot be relayed by the kit"
+        kind: claim
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "FIDO2 security keys, passkeys, and Windows Hello for Business bind the sign-in to the real Microsoft domain, so an AiTM relay can't complete them."
+      - text: "A password reset alone does not evict the attacker"
+        kind: claim
+        owner: "Huntress"
+        source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit"
+        passage: "Resetting the password is not enough."
+    evidence:
+      - { quote: "Within about 18 seconds of a successful sign-in, the kit opens Microsoft's My Sign-Ins app and quietly enrolls an authenticator the attacker controls.", attribution: "Huntress", source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit" }
+      - { quote: "Push approvals, SMS codes and authenticator codes all pass straight through.", attribution: "Huntress", source_url: "https://www.huntress.com/blog/hostile-harbor-phishing-kit" }
+    region_nexus: "Global, no country breakdown given; M365 tenants of any region. Relevant to Swiss administrations on Microsoft 365, where the store already carries device-code phishing in Romandie (campaign:m365-device-code-phishing-romandie-2026-11)"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1557, T1566.002, T1556.006, T1078.004, T1090.002, T1564.008]
+    affected_products: ["Microsoft 365 / Entra ID sign-in", "SMS, push and TOTP MFA methods"]
+    entity_keys: ["product:microsoft-365"]
+    new_entities:
+      - { key: "tool:hostile-harbor", type: tool, name: "Hostile Harbor", aliases: [], summary: "Huntress's name for an adversary-in-the-middle Microsoft 365 phishing kit that scripts account takeover, enrolling its own authenticator about 18 seconds after the first sign-in, and uses residential proxies; Huntress assesses it is a variant of RedLogin (Huntress, 2026-12-14)." }
+      - { key: "tool:redlogin", type: tool, name: "RedLogin", aliases: [], summary: "AiTM phishing kit reported by Push Security that Huntress assesses Hostile Harbor is a variant of (Huntress, 2026-12-14); the Push Security report was not fetched." }
+    relation_suggestions:
+      - { subject: "tool:hostile-harbor", object: "tool:redlogin", basis: "Huntress assesses with moderate-to-high confidence that Hostile Harbor is a new variant or customized version of RedLogin (Huntress, 2026-12-14)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Single source: the discovering lab with its own ITDR telemetry; counts cover Huntress partner organisations only, not global prevalence. The Push Security RedLogin report and Microsoft's 2026-03-02 OAuth redirection abuse post are named by Huntress and were not fetched. Attacker-chosen names (the placeholder authenticator name, the inbox rule names, lure app ids, domains, proxy gateway) are in the Huntress post and are deliberately omitted here.
+
+  - title: "AI Hulud: Shai-Hulud variant plants Claude Code, Gemini, Cursor and VS Code hook files in repositories with stolen GitHub tokens, so the AI agent runs a credential stealer when a developer opens the folder"
+    sources:
+      - { url: "https://www.air.security/blog-posts/ai-hulud", publisher: "AIR Security (AIR Research Lab)", date: "2026-12-10", role: "primary" }
+      - { url: "https://blog.gitguardian.com/ai-hulud-reused-github-accounts/", publisher: "GitGuardian", date: "2026-12-14", role: "corroborating" }
+      - { url: "https://www.darkreading.com/cyberattacks-data-breaches/shai-hulud-returns-targeting-ai-agents", publisher: "Dark Reading", date: "2026-12-14", role: "corroborating" }
+    discovery_trace: "first seen at: darkreading, URL https://www.darkreading.com/cyberattacks-data-breaches/shai-hulud-returns-targeting-ai-agents (probe item) and gitguardian, URL https://blog.gitguardian.com/ai-hulud-reused-github-accounts/ (probe item) → primary: AIR Security, URL https://www.air.security/blog-posts/ai-hulud"
+    summary: |
+      AIR Research Lab reports a live campaign, named AI Hulud, in which an actor with stolen GitHub tokens plants agent configuration files for Claude Code, Gemini CLI, Cursor and VS Code, plus a roughly 7 MB loader, in repositories its victims already own: a session-start hook, an always-on Cursor rule and a folder-open task each run the loader when the folder is opened in the agent or editor, so no exploit is needed. On the night of 7 December 345 repositories were hit in 44 minutes and about 385 now carry the files, across about 50 hijacked accounts (Dark Reading says more than 400). The planting commits copy the previous commit message and date, so the log looks unchanged and only GitHub's push time betrays them. The actor also creates a small GitHub Action under the victim's own account and adds it to every workflow the token can push to, which reads as an internal tool, runs on every push and asks for secrets by guessed names; one token wrote it into 14 repositories of four owners in two and a half minutes. AIR's static analysis says the stealer is its own build of the Shai-Hulud family: it checks for a Russian locale first, then takes GitHub tokens, cloud secrets (AWS, Azure, GCP, Vault, Kubernetes), npm and Docker registry logins, SSH keys, browser logins, wallets and Claude Code files, and the loader arms a home-folder wipe that earlier reports say fires when the token is revoked. GitGuardian's public GitHub data adds that 20 of the 37 accounts carrying planting commits between 3 and 7 December were already used in the wfx-loot campaign of 10 to 13 November (GitGuardian cannot tell whether the same token or operator is involved), that the commits share a message-copy, a skip-checks trailer and a five-file pattern, and that the sample holds a backdoor polling public GitHub commit search for signed commands plus a workflow that dumps Actions secrets. Hardening levers: treat agent configuration (.claude/settings.json, .gemini/settings.json, .cursor/rules, .vscode/tasks.json) as executable code and review changes to it, do not open an affected repository in an agent until cleaned, check the machine before revoking tokens, and rotate every personal access token, OAuth grant, SSH and deploy key and repository secret from a clean device. Hunt: repositories or workflows you did not create in your GitHub account, a public action repository with a pipeline-deploy description, commits whose push time disagrees with their stated date, and the four hook files appearing in repositories without a matching change request.
+    claims:
+      - text: "AIR counts 345 repositories hit in 44 minutes on 7 December and about 385 carrying the files"
+        kind: claim
+        owner: "AIR Security"
+        source_url: "https://www.air.security/blog-posts/ai-hulud"
+        passage: "On the night of 7 December alone the files landed in 345 repositories in 44 minutes, and about 385 now carry them."
+      - text: "Planting commits reuse the previous commit message and date"
+        kind: fact
+        owner: "AIR Security"
+        source_url: "https://www.air.security/blog-posts/ai-hulud"
+        passage: "Each one reuses the repository's previous commit message and date, so the log shows nothing new."
+      - text: "The loader arms a home-folder wipe that earlier reports say fires on token revocation"
+        kind: claim
+        owner: "AIR Security"
+        source_url: "https://www.air.security/blog-posts/ai-hulud"
+        passage: "The loader arms a wipe of the home folder, and earlier reports say it fires when the token is revoked."
+      - text: "Agent configuration in a repository decides what runs when a developer opens a project"
+        kind: claim
+        owner: "AIR Security"
+        source_url: "https://www.air.security/blog-posts/ai-hulud"
+        passage: "A few lines in .claude/settings.json or .cursor/rules decide what runs when a developer opens a project."
+      - text: "20 of 37 accounts with AI Hulud planting commits were already used in wfx-loot (10 to 13 November)"
+        kind: claim
+        owner: "GitGuardian"
+        source_url: "https://blog.gitguardian.com/ai-hulud-reused-github-accounts/"
+        passage: "Of the 37 accounts we identified, 20 (54%) were already used in the wfx-loot campaign from Nov. 10 to Nov. 13."
+      - text: "GitGuardian cannot say whether the same token or operator is behind both campaigns"
+        kind: fact
+        owner: "GitGuardian"
+        source_url: "https://blog.gitguardian.com/ai-hulud-reused-github-accounts/"
+        passage: "This is account overlap. We cannot tell whether the same token was used, or whether the two campaigns share an operator."
+      - text: "The analysed sample encrypts findings for the operator and contains a backdoor taking signed commands from public GitHub commits"
+        kind: claim
+        owner: "GitGuardian"
+        source_url: "https://blog.gitguardian.com/ai-hulud-reused-github-accounts/"
+        passage: "The sample encrypts its findings for the operator alone and contains a backdoor that takes signed commands from public GitHub commits."
+      - text: "Dark Reading relays more than 400 repositories across about 50 hijacked accounts"
+        kind: claim
+        owner: "Dark Reading (relaying AIR Security)"
+        source_url: "https://www.darkreading.com/cyberattacks-data-breaches/shai-hulud-returns-targeting-ai-agents"
+        passage: "To date, the campaign has affected more than 400 repositories across about 50 hijacked accounts."
+    evidence:
+      - { quote: "On the night of 7 December alone the files landed in 345 repositories in 44 minutes, and about 385 now carry them.", attribution: "AIR Security", source_url: "https://www.air.security/blog-posts/ai-hulud" }
+      - { quote: "The loader arms a wipe of the home folder, and earlier reports say it fires when the token is revoked.", attribution: "AIR Security", source_url: "https://www.air.security/blog-posts/ai-hulud" }
+    region_nexus: "Global GitHub campaign, no country breakdown. Relevant to any Swiss administration or supplier whose developers use Claude Code, Gemini CLI, Cursor or VS Code on repositories in GitHub accounts protected by long-lived tokens"
+    primary_sector_nexus: "indirect"
+    sector: "technology"
+    cves: []
+    techniques: [T1195.002, T1204.002, T1078, T1552.001, T1528]
+    affected_products: ["Claude Code", "Gemini CLI", "Cursor", "VS Code (folder-open tasks)", "GitHub accounts and Actions workflows"]
+    entity_keys: ["malware:wfx-phantom", "campaign:mini-shai-hulud"]
+    new_entities:
+      - { key: "campaign:ai-hulud", type: campaign, name: "AI Hulud", aliases: [], summary: "AIR Security's name (2026-12-10) for a Shai-Hulud-family variant that plants AI coding agent hook files in repositories with stolen GitHub tokens so the agent runs a credential-stealing loader on folder open; GitGuardian (2026-12-14) finds 54% account overlap with wfx-loot." }
+    relation_suggestions:
+      - { subject: "campaign:ai-hulud", object: "malware:wfx-phantom", basis: "GitGuardian finds 20 of the 37 accounts with AI Hulud planting commits were already used in wfx-loot but cannot tell whether the same token or operator is involved (GitGuardian, 2026-12-14)" }
+      - { subject: "campaign:ai-hulud", object: "campaign:mini-shai-hulud", basis: "AIR Security calls AI Hulud a new variant of the Shai-Hulud worm, 'its own build' of the family's public code (AIR Security, 2026-12-10)" }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Independence: AIR (discoverer, host and sample analysis) and GitGuardian (own GitHub-data analysis plus a payload sample) are two labs; Dark Reading relays AIR. AIR's page prints 2026-12-10 and an update on 2026-12-14; the in-window delta is GitGuardian's overlap and payload analysis and the press pickup. Unit 42 (via The Hacker News, dated 2026-12-08) separately reported a 531-domain indirect prompt-injection campaign against AI coding agents (a fake backup skill that pushes Git data to an attacker host); that is outside the window and is background only.
+
+  - title: "SoftSeal: a Microsoft 365 inbound-connector and Enhanced Filtering chain let phishers send mail that passed SPF, DMARC and ARC as 100-plus brands; out-of-band Defender for Office 365 fix on 2026-12-06"
+    sources:
+      - { url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands", publisher: "Guardio", date: "2026-12-14", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/microsoft-365-flaw-let-attackers-spoof.html", publisher: "The Hacker News", date: "2026-12-14", role: "corroborating" }
+      - { url: "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/inbound-connector-faq", publisher: "Microsoft Learn (Exchange Online inbound connector FAQ)", date: "undated", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews, URL https://thehackernews.com/2026/12/microsoft-365-flaw-let-attackers-spoof.html (probe item) → primary: Guardio Labs, URL https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands; Microsoft advisory ADV260002 (JS shell, not readable via extract or jina) → Microsoft Learn connector FAQ for the vendor's own wording"
+    summary: |
+      Guardio reports a phishing campaign, running since October 2026 and codenamed SoftSeal, that sent mail from the real addresses of more than 100 brands (GitHub, Cisco, Accenture, Hilton, American Airlines and UBS among them) with SPF, DMARC and ARC all passing, estimated at tens of millions of messages. The attacker opens a free Microsoft 365 tenant and links a rented server through an on-premises-type inbound connector, which Exchange treats as the organisation's own hybrid server and stamps as internal; a forged Received-style header carrying an IP copied from the impersonated brand's SPF record, combined with the Enhanced Filtering option that makes Exchange evaluate SPF against an earlier IP in the headers, yields an spf=pass verdict that Exchange Online Protection signs with its ARC seal and relays through Microsoft's shared outbound servers, so a recipient such as Gmail sees a Microsoft-authenticated message whose envelope sender is the brand's domain. Guardio says any domain whose SPF record includes the Microsoft 365 include is spoofable this way, roughly one in six of the world's top 10,000 domains. Guardio reported the flaw to MSRC on 2026-11-09, Microsoft confirmed it on 2026-12-05 and shipped an out-of-band Defender for Office 365 fix on 2026-12-06 (ADV260002, whose page did not render for this read); the campaign went silent on 6 December. The Hacker News quotes Microsoft that it also acted against the tenants used, deployed a worldwide containment rule in Defender for Office 365 so matching messages fail authentication, and has no evidence of unauthorised access to customer tenants, mailboxes or data; Microsoft's connector FAQ calls bulk relaying through such connectors a misuse of the feature. Detection hook from Guardio: message-header or mail-log hits where the injected IP differs from the connecting IP, the SFP value is 1501, FromEntityHeader is HybridOnPrem, the return path matches the From domain and the originator-organisation tenant is unrelated to that domain. For receiving organisations, mail from Microsoft infrastructure that claims a third party's domain but carries an unrelated onmicrosoft.com originator tenant is the lookalike to hunt in retained mail from October to 6 December; message authentication results alone were not a safe signal for those messages. Tenant owners should review inbound connectors of the on-premises type and any Enhanced Filtering skip-last-IP settings.
+    claims:
+      - text: "Guardio: campaign started in October 2026 and sent an estimated tens of millions of fully authenticated emails"
+        kind: claim
+        owner: "Guardio"
+        source_url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands"
+        passage: "The campaign, which started in October 2026, is estimated to have sent tens of millions of fully authenticated emails."
+      - text: "Guardio: any domain whose SPF record includes the Microsoft 365 include could be spoofed, roughly 1 in 6 of the top 10,000 domains"
+        kind: claim
+        owner: "Guardio"
+        source_url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands"
+        passage: "Any domain whose SPF record includes `spf.protection.outlook.com` could be spoofed this way, affecting roughly 1 in 6 of the world's top 10,000 domains."
+      - text: "Microsoft shipped an emergency out-of-band fix on 2026-12-06"
+        kind: claim
+        owner: "Guardio"
+        source_url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands"
+        passage: "Microsoft shipped an emergency out-of-band fix on December 6"
+      - text: "Guardio's detection signature for SoftSeal messages"
+        kind: fact
+        owner: "Guardio"
+        source_url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands"
+        passage: "an `H:` IP that differs from the connecting IP (`CIP:`), `SFP:1501`, `FromEntityHeader: HybridOnPrem`, a `Return-Path` matching the `From:` domain, and an `X-OriginatorOrg` tenant unrelated to that domain."
+      - text: "Enhanced Filtering skip-last-IP makes Exchange run SPF against an IP from the Received headers, which the attacker forges"
+        kind: claim
+        owner: "Guardio"
+        source_url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands"
+        passage: "Turning on `EFSkipLastIP` instructs Exchange to ignore the actual connecting IP and run SPF against an earlier IP pulled from the message's `Received:` headers."
+      - text: "Microsoft says it found no evidence of unauthorised access to customer tenants, mailboxes or data"
+        kind: claim
+        owner: "Microsoft (quoted by The Hacker News)"
+        source_url: "https://thehackernews.com/2026/12/microsoft-365-flaw-let-attackers-spoof.html"
+        passage: "There is no evidence of unauthorized access to customer tenants, mailboxes or data, it stressed."
+      - text: "Microsoft deployed a worldwide Defender for Office 365 containment rule so matching messages fail authentication"
+        kind: claim
+        owner: "Microsoft (quoted by The Hacker News)"
+        source_url: "https://thehackernews.com/2026/12/microsoft-365-flaw-let-attackers-spoof.html"
+        passage: "Microsoft has deployed a containment rule worldwide in Microsoft Defender for Office 365 that causes messages matching this pattern to fail authentication checks."
+      - text: "Microsoft's connector FAQ calls relaying bulk email to the internet through on-premises inbound connectors a misuse of the feature"
+        kind: fact
+        owner: "Microsoft Learn"
+        source_url: "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/inbound-connector-faq"
+        passage: "Inbound connectors from on-premises organizations aren't designed to relay bulk email to the internet, so this activity is considered a misuse of the feature."
+    evidence:
+      - { quote: "The campaign, which started in October 2026, is estimated to have sent tens of millions of fully authenticated emails.", attribution: "Guardio", source_url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands" }
+      - { quote: "There is no evidence of unauthorized access to customer tenants, mailboxes or data, it stressed.", attribution: "Microsoft, as quoted by The Hacker News", source_url: "https://thehackernews.com/2026/12/microsoft-365-flaw-let-attackers-spoof.html" }
+    region_nexus: "Global; UBS is one of the 101 impersonated brands (Guardio). Inference from Guardio's statement that any domain whose SPF includes the Microsoft 365 mechanism could be spoofed: Swiss administrations on Microsoft 365 both receive this class of mail and, if their SPF includes that mechanism, were in scope as spoofed senders. No Swiss victim or Swiss-specific lure is named"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1566.002, T1684.002, T1586, T1583.003]
+    affected_products: ["Microsoft Exchange Online Protection / Microsoft 365 inbound connectors with Enhanced Filtering", "Microsoft Defender for Office 365"]
+    entity_keys: ["product:microsoft-365"]
+    new_entities:
+      - { key: "campaign:softseal-microsoft-365-brand-spoofing-2026", type: campaign, name: "SoftSeal", aliases: [], summary: "Guardio's name for a phishing campaign (October to 6 December 2026) that abused Microsoft 365 inbound connectors and Enhanced Filtering to send ARC-sealed mail that passed SPF and DMARC as over 100 brands; Microsoft fixed it out of band on 2026-12-06 (ADV260002)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      The mechanism and the campaign are Guardio's; the vendor side (out-of-band fix, tenant takedowns, no customer-tenant compromise) comes only through The Hacker News's quotes of Microsoft, because the MSRC advisory page ADV260002 returned a JavaScript shell to extract and the reader. The Microsoft Learn FAQ is undated and does not mention SoftSeal. Treat the fix status as Microsoft-stated but unread at source. A reader who wants the vendor's exact customer guidance should open ADV260002 in a browser.
+
+  - title: "Vite CVE-2026-140097: first exploitation traced to mid-November, and a second implant now steals Claude Code, Codex and Antigravity logins, plants SSH keys and escapes through Docker"
+    sources:
+      - { url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity", publisher: "Lupovis", date: "2026-12-13", role: "primary" }
+      - { url: "https://www.securityweek.com/critical-vite-vulnerability-exploited-before-cve-publication/", publisher: "SecurityWeek", date: "2026-12-14", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/12/attackers-exploit-critical-vite-bug-to.html", publisher: "The Hacker News", date: "2026-12-14", role: "corroborating" }
+      - { url: "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7", publisher: "Vite project (GitHub advisory)", date: "2026-11-10", role: "fix reference" }
+    discovery_trace: "first seen at: hackernews, URL https://thehackernews.com/2026/12/attackers-exploit-critical-vite-bug-to.html (probe item) → primary: Lupovis, URL https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity; second view: SecurityWeek, URL https://www.securityweek.com/critical-vite-vulnerability-exploited-before-cve-publication/ (probe item, security word in title) → fix reference: Vite GHSA-p4f5-76q4-ffq7"
+    summary: |
+      The store's Vite entry (2026-12-12) says neither CISA nor ENISA names who exploits CVE-2026-140097 or against what. Lupovis, from honeypot dev-server sensors, now reports first exploitation from 15 November to 9 December by one backdoor family and, from 2026-12-12 at 15:41 UTC (under a day after the CISA KEV listing), a second toolkit that patches Node's http and https server emit methods so any POST to a path ending in a hidden remote-procedure suffix is inflated and run as JavaScript inside the dev server; results return in the same HTTP exchange, so the victim makes no outbound callback, and the process ignores interrupt signals. The implant goes first for AI-coding-tool credentials (the Claude Code login file and macOS Keychain item, OpenAI Codex tokens, Google tokens held by Antigravity and Gemini CLI, plus OpenCode, OpenClaw, Hermes and API-relay configs), then .env files and AWS, Kubernetes, Docker Compose, n8n, Supabase, Firebase and Cloudflare Workers configuration. For root it uses passwordless sudo, or, if the user can reach the Docker socket, starts a privileged container that mounts /etc and writes a NOPASSWD sudoers file, then adds the operator's key to the user's and root's authorized_keys and returns the victim's private SSH key. Lupovis counts three payload versions in under seven hours and 48 relay addresses on 39 networks in 20 countries. SecurityWeek reports VulnCheck saw exploitation targeting environment variables less than 24 hours after the CVE id was issued on 2026-11-30, a backdoor with SSH-key and Docker-based root escalation by 2 December, attacks from over 700 IP addresses with much of the activity aimed at AI and cloud credentials, and Unit 42 reports attacks via reverse proxies or exposed dev servers; other researchers told SecurityWeek their honeypots saw attempts about two weeks before the CVE was published but a week after Vite's advisory with proof-of-concept details. Dates differ between sources: SecurityWeek says patches shipped on 9 November and Lupovis and the GitHub record say the advisory was published on 10 November. Only dev servers reachable from the network (vite --host, server.host, a dev container or preview that publishes the port) are exposed. Post-patch compromise check for any such host: new NOPASSWD sudoers drop-ins, unexpected entries in user and root authorized_keys, privileged containers mounting /etc, a dev-server Node process that ignores SIGINT, and rotation of every AI-tool, cloud, Kubernetes and SSH credential on the machine.
+    cve_table:
+      - { cve: "CVE-2026-140097", product: "Vite dev server (npm vite, vite-plus)", cvss: "9.1 (CVSS 4.0, as reported by SecurityWeek and Lupovis; GHSA lists CVSS v4 vector AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H, severity Critical)", epss: null, kev: "CISA KEV, added 2026-12-11", exploited: "yes (Lupovis sensors from 2026-11-15; VulnCheck; Unit 42; CISA)", affected: "vite 4.0.0-6.4.5, 7.0.0-7.3.7, 8.0.0-8.1.6, 8.2.0-8.2.4, 8.3.0-8.3.6; vite-plus <= 1.5.0", fixed: "6.4.6, 7.3.8, 8.1.7, 8.2.5, 8.3.7; vite-plus 1.5.1", type: "code injection through virtual-module name (CWE-116)", vector: "network, HTTP request to a network-reachable dev server", auth: "none", source: "GitHub advisory GHSA-p4f5-76q4-ffq7; Lupovis; SecurityWeek" }
+    claims:
+      - text: "Lupovis saw a second, different implant start hitting its Vite dev-server sensors on 2026-12-12 at 15:41 UTC"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity"
+        passage: "On 12 December 2026 at 15:41 UTC, less than a day after CISA marked Vite's CVE-2026-140097 as actively exploited, a new toolkit started hitting our Vite dev server sensors."
+      - text: "Lupovis dates first exploitation on its sensors to 15 November to 9 December"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity"
+        passage: "First exploitation on our sensors, by the family that names itself"
+      - text: "The implant escalates through passwordless sudo or a privileged Docker container that writes a NOPASSWD sudoers file"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity"
+        passage: "If not, but the user can reach the Docker socket, it starts a privileged container from a local image, mounts `/etc` and writes itself a `NOPASSWD` sudoers file."
+      - text: "The implant adds the operator's key to authorized_keys and returns the victim's private SSH key"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity"
+        passage: "It then adds the operator's ed25519 key to `~/.ssh/authorized_keys` and `/root/.ssh/authorized_keys`, and sends back the victim's own private SSH key."
+      - text: "Only network-reachable dev servers are exposed"
+        kind: fact
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity"
+        passage: "Only dev servers reachable from the network are exposed, which means `vite --host`, `server.host` in the config, or a dev container or preview environment that publishes the port."
+      - text: "VulnCheck says exploitation targeting environment variables started within 24 hours of the CVE id being issued"
+        kind: claim
+        owner: "VulnCheck (via SecurityWeek)"
+        source_url: "https://www.securityweek.com/critical-vite-vulnerability-exploited-before-cve-publication/"
+        passage: "In-the-wild exploitation targeting environment variables, VulnCheck says, started less than 24 hours after the CVE identifier was issued."
+      - text: "The CVE id was published on 2026-11-30 and CISA listed it on 2026-12-11"
+        kind: fact
+        owner: "SecurityWeek"
+        source_url: "https://www.securityweek.com/critical-vite-vulnerability-exploited-before-cve-publication/"
+        passage: "A CVE identifier for the vulnerability was published on November 30, and the US cybersecurity agency CISA added CVE-2026-140097 to its Known Exploited Vulnerabilities (KEV) catalog on December 11"
+      - text: "VulnCheck counts attacks from over 700 IP addresses"
+        kind: claim
+        owner: "VulnCheck (via SecurityWeek)"
+        source_url: "https://www.securityweek.com/critical-vite-vulnerability-exploited-before-cve-publication/"
+        passage: "noting that the attacks originated from over 700 IP addresses."
+    evidence:
+      - { quote: "On 12 December 2026 at 15:41 UTC, less than a day after CISA marked Vite's CVE-2026-140097 as actively exploited, a new toolkit started hitting our Vite dev server sensors.", attribution: "Lupovis", source_url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity" }
+      - { quote: "In-the-wild exploitation targeting environment variables, VulnCheck says, started less than 24 hours after the CVE identifier was issued.", attribution: "SecurityWeek, citing VulnCheck", source_url: "https://www.securityweek.com/critical-vite-vulnerability-exploited-before-cve-publication/" }
+    region_nexus: "Global developer tooling; Swiss relevance is any administration, supplier or contractor developer machine or container that runs a Vite dev server bound beyond localhost"
+    primary_sector_nexus: "indirect"
+    sector: "technology"
+    cves: [CVE-2026-140097]
+    techniques: [T1190, T1059.007, T1552.001, T1528, T1548.003, T1611, T1098.004]
+    affected_products: ["Vite 4.0.0 to 8.3.6 dev server", "vite-plus <= 1.5.0"]
+    entity_keys: ["product:vite"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads"
+    extended_notes: |
+      Delta over the entry: who exploits (two implant families, one of them AI-coding-tool credential theft), since when (mid-November, before the CVE id and 26 days before KEV), the post-exploitation behaviour that a patched host must be checked for, and the VulnCheck and Unit 42 scale and vector statements. Lupovis is a honeypot vendor reporting its own sensor data; SecurityWeek relays VulnCheck's and Unit 42's statements without the primary posts. No exploitation of a Swiss or public-sector host is reported.
+
+  - title: "NemesIIS to Weaxor in 57 seconds: ThreatDown EDR records the fastest observed ransomware path yet on CVE-2026-142748"
+    sources:
+      - { url: "https://www.threatdown.com/blog/from-nemesiis-exploit-to-weaxor-ransomware-in-57-seconds/", publisher: "ThreatDown (Malwarebytes MDR)", date: "2026-12-14", role: "primary" }
+    discovery_trace: "first seen at: threatdown-blog, URL https://www.threatdown.com/blog/from-nemesiis-exploit-to-weaxor-ransomware-in-57-seconds/ (probe item) → primary (no pivot needed)"
+    summary: |
+      The store's NemesIIS entry carries Sophos's 22 hours from exploit to Weaxor encryption and Unit 42's ransomware on an Exchange server. ThreatDown now reports, from its own EDR, a case on 2026-12-10 where the first inbound exploit request to w3wp.exe and the first ransomware detection were 57 seconds apart, with 232 files encrypted at that point and 441 eleven seconds later. The process graph shows w3wp.exe spawning a notepad.exe that launched a masqueraded executable placed directly in System32; ThreatDown also notes in-memory loading and automated log wiping, and that exploitation makes the IIS worker invoke the Visual Basic compiler, which gives endpoint tools a signal even without a web shell. This is one observation, and the entry's vbc.exe and w3wp.exe lineage hunt already covers the entry point. What it changes for a responder is timing: detections that depend on a human reading a web-server alert or a periodic log review lose the race, so on an exposed unpatched IIS host the useful controls are the patch plus restart, blocking the vulnerable path before the request reaches the application, and automatic isolation tied to a w3wp.exe child launching notepad.exe or a binary named like a system process from System32. ThreatDown repeats that patching closes the flaw but not compiled payloads, persistence or already-stolen ASP.NET machine keys.
+    cve_table:
+      - { cve: "CVE-2026-142748", product: "Microsoft .NET Framework ASP.NET on IIS", cvss: "9.8", epss: null, kev: "CISA KEV, added 2026-12-09, ransomware use known", exploited: "yes, ransomware observed", affected: ".NET Framework 3.5 and 4.6.2 through 4.8.1 (per ThreatDown)", fixed: "patched 2026-12-08 (Microsoft; per-build numbers are in the existing entry)", type: "code injection in classic ASP.NET compilation path", vector: "network, one crafted HTTP request", auth: "none", source: "ThreatDown; CISA KEV via fetch_source cisa-kev" }
+    claims:
+      - text: "ThreatDown observed an unauthenticated web request to Weaxor ransomware execution in 57 seconds"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/from-nemesiis-exploit-to-weaxor-ransomware-in-57-seconds/"
+        passage: "ThreatDown researchers have observed threat actors using NemesIIS to move from an unauthenticated web request to Weaxor ransomware execution in 57 seconds."
+      - text: "The ransomware chain ran w3wp.exe to notepad.exe to a masqueraded executable in System32"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/from-nemesiis-exploit-to-weaxor-ransomware-in-57-seconds/"
+        passage: "w3wp.exe spawned a seemingly benign notepad.exe, which in turn launched a masqueraded executable placed directly inside System32"
+      - text: "Encrypted file count went from 232 to 441 in 11 seconds"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/from-nemesiis-exploit-to-weaxor-ransomware-in-57-seconds/"
+        passage: "Within just 11 seconds, encrypted file counts escalated from 232 files (8:38:57 AM) to 441 files (8:39:08 AM)."
+      - text: "Exploitation makes the IIS worker invoke the Visual Basic compiler, visible to endpoint tools even without a web shell"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/from-nemesiis-exploit-to-weaxor-ransomware-in-57-seconds/"
+        passage: "Because exploitation triggers the IIS worker process (w3wp.exe) to invoke the Visual Basic compiler (vbc.exe), defenders with deep endpoint visibility can spot the attack as it unfolds"
+    evidence:
+      - { quote: "ThreatDown researchers have observed threat actors using NemesIIS to move from an unauthenticated web request to Weaxor ransomware execution in 57 seconds.", attribution: "ThreatDown", source_url: "https://www.threatdown.com/blog/from-nemesiis-exploit-to-weaxor-ransomware-in-57-seconds/" }
+    region_nexus: "Global; NemesIIS is the store's critical IIS entry and Swiss cantonal services have been taken offline for it (entry cites Neuchatel)"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    techniques: [T1190, T1486, T1036.005]
+    affected_products: ["Microsoft .NET Framework 3.5, 4.6.2 to 4.8.1 with classic ASP.NET on IIS"]
+    entity_keys: ["malware:weaxor", "product:microsoft-iis", "product:microsoft-net-framework"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    borderline: true
+    borderline_reason: "single-vendor observation of one case that adds timing, not a new vector, to an entry that already covers Weaxor, the w3wp.exe lineage hunt and the machine-key rotation; include only if the entry has room for a one-line speed delta"
+    extended_notes: |
+      Other in-window NemesIIS reporting (SOCRadar and Infrawatch counts of US government servers, Hudson Rock workspaces, Acronis eight operations, Huntress 3,395 servers, Sophos .sorry chain, Unit 42) is already cited by the entry, so the claim on the 96-organisation story was released. CrowdStrike, Arctic Wolf, Seqrite and ThreatDown's second post of 2026-12-14 were read on titles: product pages or repeats of the entry's content.
+
+  - title: "JPCERT/CC: AI-assisted attack servers live two to three days, IP indicators lose value, Interactsh and wildcard DNS are the lasting tell, and attackers fund the models with exposed cloud keys"
+    sources:
+      - { url: "https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html", publisher: "JPCERT/CC Eyes", date: "2026-12-14", role: "primary" }
+      - { url: "https://blogs.jpcert.or.jp/en/2026/12/ai_resource_hijacking.html", publisher: "JPCERT/CC Eyes", date: "2026-12-10", role: "primary" }
+    discovery_trace: "first seen at: jpcert-eyes, URL https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html (probe item) → pivot: its linked companion post, URL https://blogs.jpcert.or.jp/en/2026/12/ai_resource_hijacking.html → primary: JPCERT/CC Eyes (both)"
+    summary: |
+      JPCERT/CC, tracking infrastructure used in the wave of AI-assisted intrusions (agentic offensive frameworks, AOFs, with ARTEX named as an enabler), reports that attacks start shortly after an AOF server comes up and the servers go inactive within two to three days, some repeatedly cycling on and off, and that from November attackers moved from attacking directly to routing through multiple VPNs and proxies once defenders blocked server addresses. JPCERT/CC therefore expects sharing IP indicators of AOF and proxy servers to give little to no practical benefit and says affected organisations' own reporting arrives after the servers are gone. The characteristics it names as durable are the presence of Interactsh, an out-of-band testing service, and widespread use of wildcard DNS services such as sslip.io on both AOF and proxy servers, plus opencode2api-style gateways used to switch between models. The attackers research each target and adapt vector and technique, including web applications, members-only sites and email services; it has seen web shells, Mimikatz and lateral movement, and N-day exploitation such as the Metabase SQL injection CVE-2026-72898 (already in the store as an exploited, KEV-listed flaw). JPCERT/CC states it has not seen AI used to exploit zero-days in the incidents it examined. Its companion post of 2026-12-10 says the models are paid for with other people's resources: exposed AWS IAM keys used to invoke Amazon Bedrock models and run up bills of several million yen, a compromised EC2 instance used as a stepping stone to attack third parties with Claude Code, and LLM configurations (DeepSeek, AWS, Anthropic, Alibaba Cloud and others) found on 330 investigated attack servers. Detection concepts that follow from the sources: DNS and egress logs for Interactsh-style out-of-band callbacks and sslip.io-style wildcard hostnames from web servers, CloudTrail or equivalent audit for model-invocation calls by IAM users that never used them and for sudden model-spend, and secret scanning for access keys. Hardening: remove standing cloud keys from code and servers, restrict model invocation permissions, and rely on behaviour rather than server IP lists.
+    cve_table:
+      - { cve: "CVE-2026-72898", product: "Metabase", cvss: null, epss: null, kev: "CISA KEV, added 2026-08-11, ransomware use known (fetch_source cisa-kev)", exploited: "yes, per JPCERT/CC alert as cited in its post", affected: "not stated in the JPCERT/CC post", fixed: "not stated in the JPCERT/CC post", type: "SQL injection", vector: "network", auth: "none as the store's entry records", source: "JPCERT/CC Eyes 2026-12-14; existing store entry 2026-08-09/metabase-unauth-sqli-zeroday-exploited-framework-tally" }
+    claims:
+      - text: "AOF and proxy servers share Interactsh and wildcard DNS such as sslip.io as characteristics"
+        kind: claim
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html"
+        passage: "Common characteristics observed across both AOF servers and proxy servers include the presence of Interactsh, a tool for out-of-band application security testing (OAST), and the widespread use of wildcard DNS services such as sslip.io."
+      - text: "Attack servers become inactive within two to three days of going live"
+        kind: claim
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html"
+        passage: "attacks are launched very shortly after the attack servers become fully operational, and the servers appear to become inactive within two to three days."
+      - text: "Since November attackers route through multiple VPNs and proxies when server IPs are blocked"
+        kind: claim
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html"
+        passage: "Since November, however, we have observed cases in which attackers switched to using multiple VPNs and proxies when defenders blocked the IP addresses of their servers."
+      - text: "JPCERT/CC expects IoC sharing for this infrastructure to have little practical benefit"
+        kind: assessment
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html"
+        passage: "sharing indicators of compromise (IoCs) associated with AOF servers, proxy servers, and other related infrastructure is now expected to have little to no practical benefit."
+      - text: "Attackers exploited the Metabase SQL injection CVE-2026-72898 per JPCERT/CC's alert"
+        kind: claim
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html"
+        passage: "attackers have also exploited relatively recently disclosed vulnerabilities, including a SQL injection vulnerability in Metabase (CVE-2026-72898)"
+      - text: "JPCERT/CC has not seen AI used to exploit zero-days in its investigated incidents"
+        kind: fact
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/ai_resource_hijacking.html"
+        passage: "To date, JPCERT/CC has not observed the use of AI to exploit zero-day vulnerabilities in the incidents we have investigated."
+      - text: "Attackers used exposed AWS IAM keys to invoke Amazon Bedrock models at the victim's cost"
+        kind: claim
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/ai_resource_hijacking.html"
+        passage: "attackers obtained exposed access key IDs and secret access keys associated with AWS IAM users and abused AI models available through Amazon Bedrock."
+      - text: "A compromised EC2 instance was used as a stepping stone to attack third parties with Claude Code"
+        kind: claim
+        owner: "JPCERT/CC"
+        source_url: "https://blogs.jpcert.or.jp/en/2026/12/ai_resource_hijacking.html"
+        passage: "attackers had compromised an Amazon EC2 instance and used it as a stepping stone for attacks against third-party systems using Claude Code."
+    region_nexus: "Japan-centred reporting, but JPCERT/CC says it found AOF infrastructure targeting organisations in Japan and abroad; the store already carries the October JPCERT/CC and NICT entry and many ARTEX entries"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-72898]
+    techniques: [T1583.003, T1090.003, T1071.004, T1496.004, T1078.004, T1190, T1505.003, T1003.001]
+    affected_products: ["AWS IAM access keys with Bedrock invoke permission", "internet-facing web applications and members-only sites", "Metabase"]
+    entity_keys: ["tool:artex", "product:metabase"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-26/jpcert-nict-app-to-backend-api-attacks-ai-scanning-japan"
+    extended_notes: |
+      JPCERT/CC is a national CERT acting as primary on its own tracking; no second lab is needed under the carve-out (same-tier authority, not on the explicit list). The 2026-12-10 companion post is outside the window and is cited as the source of the cloud-resource and LLM-configuration findings. Appendix counts of active AOF servers in the 2026-12-14 post (dashboard data as of 2026-12-08) were not read.
+
+  - title: "Unit 42 profiles Booba (CL-CRI-1316): about 100 claimed victims, Switzerland third among victim countries, no affiliate programme, credentials, RDP and VPN for entry"
+    sources:
+      - { url: "https://unit42.paloaltonetworks.com/booba-project-extortion/", publisher: "Palo Alto Networks Unit 42", date: "2026-12-14", role: "primary" }
+    discovery_trace: "first seen at: unit42, URL https://unit42.paloaltonetworks.com/booba-project-extortion/ (probe item) → primary (no pivot needed)"
+    summary: |
+      Unit 42 tracks the Booba Project, Booba Team or Booba extortion group as cluster CL-CRI-1316 and reports it as a double-extortion operation first seen on a leak site in late June 2026, with intrusions dating from at least 28 May 2026 by a listed victim's regulatory disclosure, rising from a handful of victims in the summer to nearly 100 claimed compromises by December. Unit 42 says the counts are leak-site tallies compiled by outside trackers, and that its case studies are synthesised from public regulatory filings and reporting rather than its own investigations. It lists victim countries in order of prevalence after the United States (about 70% of geographically identified victims) as Canada, Switzerland, France, Germany, Mexico, the UK, Russia, Spain and the Netherlands. About 30% of claimed targets are healthcare, over a dozen are municipal and county bodies and utilities, and school districts, a public university and law firms are also listed. Unit 42 says there is no sign of affiliate recruitment, so the group does not appear to run ransomware-as-a-service. It describes initial access and lateral movement as typically compromised credentials from infostealer logs, exposed RDP or compromised VPN access, with RDP and WMI for lateral movement, a Windows encryptor with a reported Linux variant and no public decryptor. The post adds that it is a profile built from public material and does not tie the group to a nation-state. For Swiss bodies the transferable points are the existing entry's water-plant and local-government segmentation lesson, the store's earlier Swiss primary-school case (Primarschule Wilen) among Booba's victims, and Unit 42's controls: clinical versus administrative segmentation, phishing-resistant MFA on VPN and vendor portals, no public RDP, exposed-credential monitoring, and tested offline immutable backups.
+    claims:
+      - text: "Unit 42 tracks the group as cluster CL-CRI-1316"
+        kind: fact
+        owner: "Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+        passage: "Unit 42 is tracking an emerging cybercriminal cluster designated CL-CRI-1316."
+      - text: "Switzerland is the third most prevalent victim country, after the US and Canada, among geographically identified victims"
+        kind: claim
+        owner: "Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+        passage: "with additional victims reported (in order of prevalence) in Canada, Switzerland, France, Germany, Mexico, the UK, Russian Federation, Spain and the Netherlands."
+      - text: "Unit 42 describes initial access as compromised credentials from infostealer logs, exposed RDP or compromised VPN access"
+        kind: assessment
+        owner: "Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+        passage: "Initial access and lateral movement typically rely on compromised credentials (obtained from infostealer logs), exposed Remote Desktop Protocol (RDP) instances or compromised VPN access."
+      - text: "No sign of ransomware-as-a-service operation"
+        kind: assessment
+        owner: "Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+        passage: "This group does not appear to be using ransomware-as-a-service (RaaS) operations at this time."
+      - text: "The victim counts are public leak-site tallies from external trackers"
+        kind: fact
+        owner: "Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+        passage: "These victim counts reflect public dark-web leak-site tallies aggregated by external researchers."
+      - text: "Over a dozen municipal and county bodies have been targeted"
+        kind: claim
+        owner: "Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+        passage: "Over a dozen municipal and county bodies have been targeted."
+      - text: "The group grew from a handful of victims in summer to nearly 100 claims by December"
+        kind: claim
+        owner: "Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/booba-project-extortion/"
+        passage: "surging from only a handful of victims in the summer to nearly 100 claimed compromises by December 2026."
+    region_nexus: "Switzerland is named third among victim countries by prevalence; the store already carries a Swiss primary school (Wilen) and a French water utility among Booba's victims"
+    primary_sector_nexus: "direct"
+    sector: "healthcare"
+    cves: []
+    techniques: [T1078, T1133, T1021.001, T1047, T1486]
+    affected_products: ["Windows and Linux hosts", "exposed RDP", "VPN and vendor portals"]
+    entity_keys: ["actor:booba"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap"
+    extended_notes: |
+      Unit 42's own caveat limits the weight: it compiles public leak-site and regulatory material and says its case studies are illustrative. The new facts for the entry are the CL-CRI-1316 designation (an alias for the registry record), the Switzerland-third victim geography, the no-RaaS assessment and the entry-vector list. Treat the geography as Unit 42's reading of leak-site data, not telemetry.
+
+  - title: "EU Council sanctions the IRGC cyber unit Shahid Kaveh and three officers over the French refrigeration-controller and hydroelectric attacks"
+    sources:
+      - { url: "https://therecord.media/iran-cyberattacks-france-eu", publisher: "The Record (Recorded Future News)", date: "2026-12-14", role: "primary" }
+      - { url: "https://cyberscoop.com/eu-cyber-sanctions-iran-irgc-french-supermarket-refrigeration-hacks/", publisher: "CyberScoop", date: "2026-12-08", role: "corroborating" }
+    discovery_trace: "first seen at: therecord, URL https://therecord.media/iran-cyberattacks-france-eu (probe item, sitemap slug 'iran cyberattacks france eu') → the Council of the EU press release linked by The Record returned HTTP 403 on extract, WebFetch and the reader, so it is not cited → corroboration for the plan and the French attribution: CyberScoop, URL https://cyberscoop.com/eu-cyber-sanctions-iran-irgc-french-supermarket-refrigeration-hacks/ (found by WebSearch 'Council lists four Iranian individuals and entity cyber-attacks France Shahid Kaveh sanctions')"
+    summary: |
+      The Record reports that on 2026-12-14 the Council of the EU sanctioned the IRGC cyber-offensive unit Shahid Kaveh and three officers (two commanders and the head of the IRGC Electronic and Cyber Center) with asset freezes and, for the individuals, travel bans, for the attacks that disrupted refrigeration controllers at about 700 French supermarkets, and quotes the Council that the group ran large-scale campaigns against industrial control systems for sabotage against France and other countries, including attacks on small hydroelectric installations with substantial stock losses, financial damage and at least 15 fires. It follows France's formal attribution (C4 report, foreign minister's confirmation at the G7 in November) to the IRGC as sponsor and Shahid Kaveh as executor, based per The Record on Farsi text artifacts, tooling and infrastructure used to scout other industrial equipment. CyberScoop's pre-announcement (2026-12-08) says the unit is more commonly known publicly as CyberAv3ngers and that the evidence cited by ANSSI's CERT-FR is infrastructure that links back to Iran and the IRGC and overlaps with other campaigns attributed to the IRGC. The store's Danfoss entry (and its Swiss-hit refrigeration and Copeland and Dixell xweb controllers) carries the October attacks and France's attribution but not this EU listing. The Council press release itself could not be read in this run, so the listing's exact legal basis and names rest on The Record's account of it. No technical content is new, and the defender-relevant point stays that the controllers are internet-exposed with weak authentication and the Danfoss AK-SM 800A flaws remain unpatched in the entry.
+    claims:
+      - text: "The EU sanctioned an IRGC military cyber unit and three of its officers over disrupted refrigeration at about 700 French supermarkets"
+        kind: claim
+        owner: "The Record (reporting the Council of the EU)"
+        source_url: "https://therecord.media/iran-cyberattacks-france-eu"
+        passage: "The European Union on Monday sanctioned a military cyber unit of Iran's Islamic Revolutionary Guard Corps and three of its officers"
+      - text: "The attacks included small hydroelectric installations, with at least 15 fires"
+        kind: claim
+        owner: "Council of the EU (quoted by The Record)"
+        source_url: "https://therecord.media/iran-cyberattacks-france-eu"
+        passage: "The attacks in France included disruption to refrigeration at supermarkets and attacks on small hydroelectric installations"
+      - text: "Listed persons face an asset freeze and the Council forbids making funds available to them"
+        kind: claim
+        owner: "Council of the EU (quoted by The Record)"
+        source_url: "https://therecord.media/iran-cyberattacks-france-eu"
+        passage: "Those listed today are subject to an asset freeze, and EU citizens and companies are forbidden from making funds, financial assets or economic resources available to them"
+      - text: "French investigators pointed to Farsi text artifacts, tooling and infrastructure used to scout other industrial equipment"
+        kind: claim
+        owner: "French authorities (reported by The Record)"
+        source_url: "https://therecord.media/iran-cyberattacks-france-eu"
+        passage: "Investigators pointed to Farsi text artifacts, tooling and infrastructure used to scout other industrial equipment."
+      - text: "CyberScoop says Shahid Kaveh is publicly better known as CyberAv3ngers"
+        kind: claim
+        owner: "CyberScoop"
+        source_url: "https://cyberscoop.com/eu-cyber-sanctions-iran-irgc-french-supermarket-refrigeration-hacks/"
+        passage: "publicly as the CyberAveng3rs"
+      - text: "France's agency named IRGC as sponsor and the Shahid Kaveh unit as executor"
+        kind: assessment
+        owner: "French cybersecurity agency (quoted by CyberScoop)"
+        source_url: "https://cyberscoop.com/eu-cyber-sanctions-iran-irgc-french-supermarket-refrigeration-hacks/"
+        passage: "cyber-offensive unit as the executor"
+    region_nexus: "France and EU member states; the store's Danfoss entry records compromised refrigeration controllers in Switzerland and at least six more countries. Switzerland's own position on this listing is not stated in the sources"
+    primary_sector_nexus: "indirect"
+    sector: "retail"
+    cves: []
+    techniques: []
+    affected_products: ["Danfoss AK-SM/AK-SC, Copeland xweb and Dixell xweb refrigeration controllers"]
+    entity_keys: ["actor:shahid-kaveh", "actor:cyberav3ngers"]
+    new_entities: []
+    relation_suggestions:
+      - { subject: "actor:shahid-kaveh", object: "actor:cyberav3ngers", basis: "CyberScoop says the Shahid Kaveh unit is more commonly known publicly as the CyberAveng3rs; The Record says Shahid Kaveh was previously linked to attacks on industrial controllers at U.S. water utilities (CyberScoop 2026-12-08, The Record 2026-12-14)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack"
+    borderline: true
+    borderline_reason: "sanctions development with no technical or exposure change; the Council primary was unreachable (HTTP 403 on every transport), so the listing rests on The Record's account. Reopen when the Council or Official Journal text is readable or if Switzerland announces it follows the listing"
+    extended_notes: |
+      The Record dates the attacks 'last month' where the store's entry dates them 11 to 12 October; the sentence is ambiguous in the source and was not repeated. CyberScoop's article of 2026-12-08 anticipates the vote and is a pre-announcement, not confirmation of adoption.
+
+  - title: "UK attributes the June 2026 energy-sector cyber-attack to FSB Centre 16 and sanctions the unit"
+    sources:
+      - { url: "https://www.gov.uk/government/news/uk-sanctions-russian-spies-behind-cyber-attack-on-britain", publisher: "UK Government (GOV.UK)", date: "2026-12-14", role: "primary" }
+      - { url: "https://therecord.media/uk-blames-fsb-for-energy-cyberattack", publisher: "The Record (Recorded Future News)", date: "2026-12-14", role: "corroborating" }
+    discovery_trace: "first seen at: securityaffairs, URL https://securityaffairs.com/205512/security/uk-accuses-russian-fsb-unit-of-targeting-energy-infrastructure.html (probe item) and therecord (probe item 'uk blames fsb for energy cyberattack') → primary: GOV.UK press release, URL https://www.gov.uk/government/news/uk-sanctions-russian-spies-behind-cyber-attack-on-britain"
+    summary: |
+      The UK government states (2026-12-14, with Poland) that FSB Centre 16 almost certainly carried out an offensive cyber-attack on a target in Britain's energy sector in June 2026, the first known such attack by the Russian state against the UK; the impact was limited and at no point threatened supply. It says the same unit was behind the December 2025 operation against Poland's energy grid, formally attributed by the UK and the EU in July 2026, that the attribution rests on a formal UK intelligence-community assessment made with Polish allies, and that Centre 16 is now sanctioned under the Cyber (Sanctions) Regulations 2020. The Record adds that the government has not identified the target or the intrusion's duration, that the sanctions designation's statement of reasons does not mention the energy attack, and that energy-department, NCSC and Ofgem officials briefed energy chief executives after the attack. The release has no technical content. The store's July entry on FSB Centre 16 (Static Tundra) carries the 19-agency advisory on router and network-device hijacking against energy operators and the Polish attribution, so the in-window change is the UK's first public attribution of a domestic incident and the sanctions. The UK names the unit, not a tracked cluster; which tracked cluster ran the June operation is not stated.
+    claims:
+      - text: "UK says FSB Centre 16 almost certainly carried out the June 2026 energy-sector attack"
+        kind: claim
+        owner: "UK Government"
+        source_url: "https://www.gov.uk/government/news/uk-sanctions-russian-spies-behind-cyber-attack-on-britain"
+        passage: "In June this year, FSB Centre 16 - part of Russia's domestic intelligence service -almost certainly carried out an offensive cyber-attack against a target in Britain's energy sector."
+      - text: "Impact was limited and supply was never threatened"
+        kind: claim
+        owner: "UK Government"
+        source_url: "https://www.gov.uk/government/news/uk-sanctions-russian-spies-behind-cyber-attack-on-britain"
+        passage: "The impact was limited, and at no point threatened Britain's energy supply, but the hostile intent was clear."
+      - text: "The UK has sanctioned FSB Centre 16"
+        kind: fact
+        owner: "UK Government"
+        source_url: "https://www.gov.uk/government/news/uk-sanctions-russian-spies-behind-cyber-attack-on-britain"
+        passage: "The UK has sanctioned FSB Centre 16 in response."
+      - text: "The attribution rests on a UK intelligence-community assessment made with Polish allies"
+        kind: assessment
+        owner: "UK Government"
+        source_url: "https://www.gov.uk/government/news/uk-sanctions-russian-spies-behind-cyber-attack-on-britain"
+        passage: "Today's attributions are based on formal assessment by the UK intelligence community following work with our Polish allies."
+      - text: "The government has not identified the target or the intrusion's duration"
+        kind: fact
+        owner: "The Record"
+        source_url: "https://therecord.media/uk-blames-fsb-for-energy-cyberattack"
+        passage: "The government has not identified the target or disclosed how long the intrusion lasted."
+    region_nexus: "UK and Poland energy sector; the store's July entry already ties Centre 16's router-hijacking advisory to energy operators across Europe. No Swiss victim is named"
+    primary_sector_nexus: "indirect"
+    sector: "energy"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: ["actor:static-tundra"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-07-13/fsb-centre-16-static-tundra-router-hijacking-advisory"
+    borderline: true
+    borderline_reason: "attribution and sanctions with no technical content and no Swiss nexus; both sources rest on one UK government assessment. Relevant to Swiss energy utilities only through the earlier advisory. Reopen on an NCSC-UK or CISA technical advisory for the June operation or a BACS echo"
+    extended_notes: |
+      Policy-watch item (sanctions and attribution against a publicly known threat-actor unit). The unit and the entry's Static Tundra cluster are linked in the entry through the July advisory, not by this release.
+
+  - title: "Spectral: Unit 42 notes an LLM-orchestrated agent that moved from a PowerShell proof of concept to an elevated .NET binary ordering the model to disable security tools"
+    sources:
+      - { url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-14-Evolution-of-LLM-driven-agent-named-Spectral.txt", publisher: "Palo Alto Networks Unit 42 (timely threat intel, GitHub)", date: "2026-12-14", role: "primary" }
+    discovery_trace: "first seen at: unit42-timely-threat-intel, URL https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/commit/9e30c8c3bba876e40eb39857c7a9f35d25abbaef (probe item) → primary: the notes file named in that commit, URL https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-14-Evolution-of-LLM-driven-agent-named-Spectral.txt"
+    summary: |
+      Unit 42's timely-intelligence notes (2026-12-14) describe two related Windows samples, a PowerShell proof of concept and a roughly 13 KB .NET binary masquerading as a system process, that hand runtime command generation to a hosted large language model in a loop capped at 20 turns, with the same model configuration and API-key handling in both and a hardcoded fallback key in the binary. The PowerShell sample runs in memory, feeds command output back to the model, and re-serves its own source through a local HTTP listener; the binary relaunches itself elevated, hides its console, has the model told to disable Defender, the firewall, AV/EDR and tamper protection and to add exclusions, hide files and persist, and runs the returned commands blind. Both persist through a registry Run key and the binary adds a logon scheduled task. Unit 42 notes both surfaced on VirusTotal on 2026-07-09 and says the pair shows a concept becoming weaponised; it observes that behaviour is non-deterministic and can change with the model or prompt without a binary change. The note's own detection guidance is to monitor anomalous scripts or fake system binaries making outbound LLM API calls. For a SOC that translates to: outbound HTTPS to hosted-LLM API endpoints from processes that are not the sanctioned AI clients (script hosts, svchost.exe running outside its normal path or parent, unsigned binaries in user-writable paths), an elevated unsigned binary launching hidden PowerShell with no profile, and Run-key or logon-task creation by such a process. This is a short social-post companion note on two samples, with no victim, actor, campaign or prevalence; no full Unit 42 report was available.
+    claims:
+      - text: "Both samples query the same hosted LLM chat-completions API and model"
+        kind: fact
+        owner: "Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-14-Evolution-of-LLM-driven-agent-named-Spectral.txt"
+        passage: "Both query Groq's Chat Completions API targeting llama-3.1-70b-versatile."
+      - text: "Both samples surfaced on VirusTotal on 2026-07-09"
+        kind: fact
+        owner: "Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-14-Evolution-of-LLM-driven-agent-named-Spectral.txt"
+        passage: "Remarkably, both surfaced on VirusTotal on 2026-07-09, capturing a live shift from concept to weaponization."
+      - text: "The weaponised sample's prompt orders the model to disable Defender, firewall, AV/EDR and tamper protection"
+        kind: fact
+        owner: "Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-14-Evolution-of-LLM-driven-agent-named-Spectral.txt"
+        passage: "The prompt orders the LLM to disable Defender, Firewall, AV/EDR, and tamper protection."
+      - text: "The binary persists via a Run key and a logon scheduled task"
+        kind: fact
+        owner: "Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-14-Evolution-of-LLM-driven-agent-named-Spectral.txt"
+        passage: "Post-loop, it creates a Spectral registry Run key and a Spectral logon scheduled task."
+      - text: "Unit 42's detection guidance is to monitor anomalous scripts or fake system binaries making outbound LLM API calls"
+        kind: assessment
+        owner: "Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-14-Evolution-of-LLM-driven-agent-named-Spectral.txt"
+        passage: "Defenders should monitor anomalous scripts or fake system binaries making outbound LLM API calls."
+    region_nexus: "none stated; two samples with no victim or geography"
+    primary_sector_nexus: "none"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1059.001, T1036.005, T1547.001, T1053.005, T1071.001]
+    affected_products: ["Windows endpoints"]
+    entity_keys: []
+    new_entities:
+      - { key: "malware:spectral-llm-agent", type: malware, name: "Spectral (LLM-orchestrated agent)", aliases: [], summary: "Unit 42's name (2026-12-14) for two related samples, a PowerShell proof of concept and an elevated .NET binary, that outsource command generation to a hosted LLM in a 20-turn loop and instruct it to disable security tools; both appeared on VirusTotal on 2026-07-09." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: LOW
+    novelty: new
+    borderline: true
+    borderline_reason: "two samples, no victim, no actor, no prevalence, and only a short notes file from Unit 42; the detection concept (non-AI-client processes calling hosted LLM APIs) is generic and may already live in the store's ARTEX and AI-agent entries. Reopen when Unit 42 publishes the full report or telemetry on spread"
+    extended_notes: |
+      Unit 42's timely-intel repository is a candidate source in the slice. Sample hashes, key material and persistence names are in the notes file and are omitted here.
+
+  - title: "ANNUAL REPORT - Sophos State of Ransomware in Healthcare 2026: compromised credentials the top root cause at 32%, exploited vulnerabilities down to 19%, median payment $1.5 million, 3.87 weeks average recovery"
+    sources:
+      - { url: "https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026", publisher: "Sophos", date: "2026-12-03", role: "primary" }
+      - { url: "https://www.helpnetsecurity.com/2026/12/14/sophos-healthcare-ransomware-attacks-report/", publisher: "Help Net Security", date: "2026-12-14", role: "corroborating" }
+    discovery_trace: "first seen at: helpnetsecurity, URL https://www.helpnetsecurity.com/2026/12/14/sophos-healthcare-ransomware-attacks-report/ (probe item) → primary: Sophos blog, URL https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026 (read directly with extract)"
+    summary: |
+      ANNUAL REPORT. Sophos's sixth annual State of Ransomware in Healthcare, a survey of 167 healthcare IT and cybersecurity leaders whose organisations were hit by ransomware in the previous 12 months (fielded January to March 2026), was published on 2026-12-03; Help Net Security's write-up appeared in the window on 2026-12-14. Sophos reports that compromised credentials were the top technical root cause for healthcare at 32% (23% across sectors), malicious email 26%, and exploited vulnerabilities fell to 19% after leading in 2024 (34%) and 2025 (33%); identity-based vectors started 77% of attacks and phishing only 15%. Average recovery took 3.87 weeks, the slowest of any sector and up from 2.28 weeks in 2025, the median ransom demand was $1.32 million and the median payment $1.5 million (Help Net), and 71% of victims cited a lack of people or skills. Per Help Net, user devices were the most common entry point where credentials, vulnerabilities or brute force were the cause, firewalls flagged most incidents before deployment, and attackers encrypted data in 45% of those. The figures are self-reported survey answers by organisations that were attacked, so they are indicative of vector mix rather than a measurement of incidence. Their use for a Swiss public-sector reader is as a priority signal for cantonal hospitals and their suppliers: identity controls ahead of patch cadence as the first lever, and recovery planning measured in weeks.
+    claims:
+      - text: "The sixth annual Sophos healthcare ransomware report draws on 167 leaders of organisations hit in the last 12 months"
+        kind: fact
+        owner: "Sophos"
+        source_url: "https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026"
+        passage: "is now available, with findings from 167 IT and cybersecurity leaders in healthcare organizations that were hit by ransomware in the last 12 months."
+      - text: "Compromised credentials were healthcare's top technical root cause at 32%"
+        kind: claim
+        owner: "Sophos"
+        source_url: "https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026"
+        passage: "Compromised credentials were the top technical root cause for healthcare at 32%"
+      - text: "Exploited vulnerabilities fell to 19% after leading in 2024 and 2025"
+        kind: claim
+        owner: "Sophos"
+        source_url: "https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026"
+        passage: "Exploited vulnerabilities fell to 19% after leading healthcare's root causes in 2024 (34%) and 2025 (33%)."
+      - text: "Average recovery took 3.87 weeks, the slowest of any sector"
+        kind: claim
+        owner: "Sophos"
+        source_url: "https://www.sophos.com/en-us/blog/the-state-of-ransomware-in-healthcare-2026"
+        passage: "Recovery took an average of 3.87 weeks, the slowest of any sector and up from 2.28 weeks in 2025."
+      - text: "Median ransom demand was $1.32 million and the median payment $1.5 million"
+        kind: claim
+        owner: "Help Net Security (reporting Sophos)"
+        source_url: "https://www.helpnetsecurity.com/2026/12/14/sophos-healthcare-ransomware-attacks-report/"
+        passage: "The median ransom demand was $1.32 million, and the median payment rose to $1.5 million."
+    region_nexus: "global survey; no Swiss breakdown stated"
+    primary_sector_nexus: "indirect"
+    sector: "healthcare"
+    cves: []
+    techniques: [T1078, T1566, T1190, T1486]
+    affected_products: []
+    entity_keys: ["report:sophos-active-adversary-2026"]
+    new_entities:
+      - { key: "report:sophos-state-of-ransomware-healthcare-2026", type: report, name: "Sophos State of Ransomware in Healthcare 2026", aliases: [], summary: "Sixth annual Sophos survey of 167 healthcare IT and security leaders hit by ransomware (fielded January to March 2026, published 2026-12-03); credentials 32% top root cause, exploited vulnerabilities 19%, median payment $1.5 million, average recovery 3.87 weeks." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "annual survey report whose primary is dated 2026-12-03 (outside the 26 h window; only the Help Net relay is in-window) and whose figures are self-reported; flagged ANNUAL REPORT per PD-9. Include only as a one-line research entry, otherwise drop"
+    extended_notes: |
+      The PD-9 flag is the reason it is returned at all. Sophos's blog and the full white paper are marketing-adjacent; the vector-mix shift away from exploited vulnerabilities is the only finding that changes a prioritisation argument.
+
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no watchlists configured" }
+candidate_sources:
+  - { id: lupovis-blog, publisher: "Lupovis (honeypot and deception vendor blog)", url: "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity", category: research, why: "primary, from its own sensor fleet, for the Vite CVE-2026-140097 exploitation and implant analysis; decodes every stage" }
+  - { id: air-security-blog, publisher: "AIR Security (AIR Research Lab)", url: "https://www.air.security/blog-posts/ai-hulud", category: research, why: "discoverer of AI Hulud, the AI-coding-agent hook campaign; GitGuardian independently confirmed it" }
+  - { id: guardio-labs, publisher: "Guardio Labs", url: "https://guard.io/labs/softseal---microsoft-365-flaw-let-attackers-forge-emails-from-major-brands", category: research, why: "discoverer of SoftSeal, the Microsoft 365 brand-spoofing flaw fixed out of band on 2026-12-06; email-security research with disclosed Microsoft case timeline" }
+coverage_gaps:
+  - { source_id: "consilium-europa-eu", reason: "Council of the EU press release of 2026-12-14 (Shahid Kaveh listing) returned HTTP 403 on extract, WebFetch and the reader (reader credit exhausted); the Record links it; no working recipe found" }
+  - { source_id: "msrc-update-guide", reason: "ADV260002 (SoftSeal fix) renders a JavaScript shell through extract and the reader; a `msrc cve ADV260002` recipe does not apply to an advisory id; a structured route would let the vendor statement be cited directly" }
+  - { source_id: "jina-reader", reason: "reader credentials returned HTTP 402 balance exhausted twice during this run" }
+  - { source_id: "malware-news", reason: "lead for S1: malware.news topic 'Progress security advisory (AV26-1265)' (CCCS, ShareFile, dated 2026-12-14) was not drilled; the CCCS page itself was not fetched, severity unknown" }
+fetch_failures: []
+source_ledger:
+  - { id: akamai-sirt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "AI usage control evaluation guide, marketing, dropped on title" }
+  - { id: checkpoint-research, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "weekly roundup read; leads were Greek tax portal (sources dated 2026-12-07 and 12-10, outside horizon, claim released), Apereo CAS (covered, CrowdStrike cited by entry), 531-site prompt injection (dated 12-08), Cisco ESA and NemesIIS (covered)" }
+  - { id: citizen-lab, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "testimony before the European Parliament, policy not technical, dropped on title" }
+  - { id: crowdstrike, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Falcon product post on CVE-2026-142748, covered by the NemesIIS entry, dropped" }
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "daily digests and research notes on FortiManager, TeamViewer, NemesIIS/ARTEX (all covered by entries, secondary rewrites), AISI best practices and payment-orchestration concentration (APEXX) off-scope; dropped on titles" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Akira takedown claimed_by: S4; Tracebit AI-agent distraction research read (deception angle, no technique the store lacks), NDAA/FISA and FCC op-ed off-scope; used CyberScoop's 2026-12-08 piece as corroboration for the EU sanctions item" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 1, note: "Shai-Hulud returns targeting AI agents used as relay in the AI Hulud item; NemesIIS US government hits covered; StormBamboo Tibetan phishing off-scope" }
+  - { id: elastic-seclabs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "AWS HealthOmics MCP code execution (CVE-2026-142134): vendor-specific research bug, no exploitation, patch-cycle, dropped on title" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 11, returned: 2, note: "kept: Vite exploit (Lupovis), M365 SoftSeal; dropped: Kryptos Logic/Predator (Amnesty attribution of 2021-2024 exploit supply, no Swiss nexus, claim released), Mitel revised hardening script (covered: entry carries MISA-2026-0015 rev 2.0 of 12-10, claim released), Zotero MCP and Mailbird tampering (consumer or niche), Etherscan (private NemesIIS victim), India SIM binding, CI/CD sponsored, recap, Akira takedown claimed_by: S4" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 13, returned: 1, note: "Sophos healthcare annual report relay (borderline item); NemesIIS escalation article covered by the entry; EU wallet bribery paper read (arXiv, no Swiss e-ID reference, claim released); Akira takedown claimed_by: S4; UKAEA covered by earlier borderline drop; Deloitte, EVE Online, funding items off-scope" }
+  - { id: huntress, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Hostile Harbor AiTM kit" }
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "Vite (covered via Lupovis item), Akira and Kazu takedowns (S4 owns Akira; Kazu released: 42-victim gang, no Swiss nexus, changes no defender action), UK FSB (read via GOV.UK), NemesIIS/ARTEX US government (covered), Monash IVF and UK exercise off-scope" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "cloud pentester external-layer article, awareness, dropped on title" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "30 items triaged on titles via plan_sweep: NemesIIS items covered; Maryland unemployment hack claimed_by: S2; Akira items claimed_by: S4; DGA of UpdateService (Advent of DGAs series, read, dropped); ShareFile Progress advisory AV26-1265 lead for S1; others breaches or product posts" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "gift card outage, Ledger flaw, weekly roundup; off-scope on titles" }
+  - { id: msft-ti, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "agentic offensive framework in the DEUTZ SerDia updater supply chain attack" }
+  - { id: netcraft, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "UDRP versus phishing takedown and 2027 predictions: forecast marketing, no annual-report data, dropped on titles" }
+  - { id: reliaquest, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "executive Q and A on AI and hacking cost, opinion, dropped" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Stormcast podcast and a phishing lure-in-HTML-div diary; dropped on titles (diary pages extract-blocked from this container, notes say WebFetch reads them)" }
+  - { id: schneier, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "speaking engagements and a 1915 cipher solved by AI, off-scope" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "UK FSB article read as a lead to GOV.UK (item returned under therecord and GOV.UK); NemesIIS 96 organisations covered by the entry (SOCRadar, Infrawatch, Hudson Rock, Acronis, Sophos, Huntress all cited); Akira claimed_by: S4; IIS government hits covered; RBNZ and Woolworths off-scope" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 10, returned: 1, note: "Vite exploited before CVE publication used as corroborating source in the Vite update item; Kazu arrest read and dropped; NemesIIS US government and Trump federal review are US-federal items covered by the NemesIIS entry; SSA state links claimed_by: S2 (Maryland story); RadNet, MedCom, Deloitte, airlines off-scope" }
+  - { id: seqrite-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "SORRY ransomware via NemesIIS: the entry already carries malware:sorry-ransomware via Sophos and Unit 42, read on title, dropped as covered" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "ShadowWraith (covered by the 2026-12-12 Secret Blizzard entry), MSSP list, weekly roundup; dropped on titles" }
+  - { id: sophos-xops, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "post-quantum guidance for Sophos Firewall, product guidance, dropped; the Sophos healthcare annual report was reached through Help Net and read at sophos.com directly (extract worked this fire)" }
+  - { id: sygnia, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "generic cyber resilience best-practices post, dropped" }
+  - { id: therecord, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 2, note: "kept: EU sanctions on Shahid Kaveh, UK FSB Centre 16; Akira takedown claimed_by: S4; Kazu arrest dropped; Moscow film school, SSA state links (claimed_by: S2), Poland airline: off-scope or claimed; the Greek tax portal story the Check Point report cites was read and dropped as dated 2026-12-07" }
+  - { id: unit42, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Booba Project profile (CL-CRI-1316), update-of the Booba entry" }
+  - { id: symantec-security-com, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Keep your agentic SDLC in check: expert perspective, no technique, dropped" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "ARTEX/NemesIIS government article covered by the NemesIIS and ARTEX entries; Predator/Kryptos Logic dropped (released); Akira claimed_by: S4; Tracebit research dropped; UKAEA covered by an earlier borderline drop; Travelodge, Gumtree and toaster column off-scope" }
+  - { id: cloudsek-triad, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "NAMESAKE: 3,852 claimable npm names, hygiene research without observed abuse, dropped on title" }
+  - { id: iverify-blog, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "CVE-2026-132546 ImageIO out-of-bounds read in MobileSMS outside BlastDoor, fixed in iOS 27.3: one crash in iVerify telemetry on 2026-09-08, no exploitation reported, regular patch cycle, dropped (reopen on exploitation in the wild)" }
+  - { id: blick-ch, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 17, returned: 0, note: "two security-word items: Ukrainian arrested with Swiss help (Akira takedown, claimed_by: S4) and Feldschloesschen cyberattack (claimed_by: S4); the other 15 are non-security general news" }
+  - { id: opensourcemalware, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Xiaoxin spider pool abusing GitHub repos for gambling SEO, no constituency exposure, dropped on title" }
+  - { id: jpcert-eyes, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "AOF infrastructure tracking report plus its 2026-12-10 companion on AI resource hijacking" }
+  - { id: datadog-security-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Kangal open-source macOS forensics tool announcement, no threat content, dropped" }
+  - { id: gitguardian, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "AI Hulud account overlap with wfx-loot (corroborating source in the AI Hulud item); AWS GetScopedCredentials is a product post, dropped" }
+  - { id: blackpoint-cyber, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "ChatPanel RAT delivered via a Discord lure disguised as adult content, consumer-oriented, no constituency exposure, dropped" }
+  - { id: arctic-wolf-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "agentic SOC response to NemesIIS, product marketing on a covered story, dropped" }
+  - { id: ohey-ca, tier: candidate, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Popup Maker backdoored WordPress sites (1,676): popup-maker-feed-compromise claimed_by: S1" }
+  - { id: aws-security-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "AWS sign-in duration up to 90 days for CLI, SDK and MCP: product feature, no threat, dropped" }
+  - { id: unit42-timely-threat-intel, tier: candidate, attempted: true, transport: "probe+url", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "Spectral LLM-orchestrated agent notes (borderline item); Async RAT activity update dropped as commodity; two upload commits carry no readable title" }
+  - { id: threatdown-blog, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "NemesIIS to Weaxor in 57 seconds (borderline update-of); 'Meeting NemesIIS on the front line' is a second ThreatDown post on the same story, dropped on title as covered" }
+  - { id: eaton-works, tier: candidate, attempted: true, transport: "rotation: extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-10 (agentic AI debt-collection platform); the border-systems disclosure is already an entry" }
+  - { id: f6-press-releases, tier: candidate, attempted: true, transport: "rotation: extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest releases 2026-12-08 to 12-14 are Russian fraud and a Russian financial-sector campaign, off-scope" }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: "rotation: extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest listed post 2026-11-25, nothing in window" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: candidate, attempted: true, transport: "rotation: bridge url", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "latest changes are GDCA compliance incidents (response time to problem reports, subordinate CA inconsistency), no constituency CA; dropped" }
+  - { id: nict-cynex-lettice, tier: candidate, attempted: true, transport: "rotation: url --direct library-results.json", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest dated item 2026-10-13, nothing in window" }
+  - { id: spycloud-labs, tier: candidate, attempted: true, transport: "rotation: extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest posts 2026-12-07 and 12-08 (Active Directory, post-AI cryptography), outside window" }
+  - { id: striga-research, tier: candidate, attempted: true, transport: "rotation: extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing carries no dates and no new item beyond the h2oodwink write-up the store already carries" }
+  - { id: trellix, tier: standard, attempted: true, transport: "rotation: extract listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-08 (Microsoft 365 outage phishing); extract read the listing, WebFetch was not needed" }
+retro:
+  friction: "Council of the EU press pages answer 403 on every transport and the reader credit was exhausted, so the one policy primary of the window (Shahid Kaveh listing) rests on a relay; MSRC advisory pages render as JS shells through extract. The spawn's planner marked several probe items covered where the entry already cited the vendors (NemesIIS 96 organisations), which cost two reads to confirm."
+  cost: "About 15 calls on NemesIIS-adjacent leads that ended covered or as a one-line speed delta (ThreatDown), against four fresh items (Hostile Harbor, AI Hulud, SoftSeal, DEUTZ supply chain) from titles the slice showed plainly; the Vite and Booba update-of items paid off because the entries' own text stated the gap."
+  suggestion: "Give the probe a 'cited by entry' check against the entry's references (not only the term match) so a story whose vendors are all already cited is shown as covered with the entry id; and add a structured recipe for consilium.europa.eu press releases (the Official Journal or data.consilium.europa.eu document list may read where the press page is walled)."

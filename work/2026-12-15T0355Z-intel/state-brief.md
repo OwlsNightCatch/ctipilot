@@ -1,0 +1,24 @@
+# State digest 2026-12-15T03:55:58Z
+
+- last intel run: 2026-12-14T0355Z-intel started 2026-12-14T03:55:47Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-14T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1861 CVEs in cves_seen (174 seen in the last 14 days); sources 251 active, 112 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ico-uk ×2 (None)
+- last 24 h: 0 new entries {}, 1 updated, critical 0, high 0, deep dives today 0
+- borderline drops of the last intel fire: 13 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - National Park Service and Puerto Rico IIS incidents (NemesIIS)
+  - BornCity reader's Exchange log case (NemesIIS)
+  - TDGate (Cyfar, Field Effect)
+  - MediaTek mt_wifi AP driver
+  - Use-After-Rebirth (CVE-2026-143204, CVE-2026-143466)
+  - Ven0m leak-site claims against Swiss suppliers
+  - Berlin Senatskanzlei mail-register notice
+  - Czech Interior Ministry recovery status
+  - Nestlé Keystone-SDA relay
+  - Nigeria's confirmation in the border-systems disclosure (Al Jazeera)
+  - Group-IB report on AI agents and banks
+  - the window's eight EUVD 9.0+ records
+  - South Tyrol SIAG, UKAEA, Klinikum Chemnitz, French Health and Labour ministries
+- open backlog rows: 1
+  - 2026-12-07 (2026-12-03T0356Z-intel (S4#1, verified, re-queued by the 2026-12-07 platform review)): Swiss wastewater treatment plant (operator and canton withheld): office network compromised for months, found only after a cantonal police warning in mid-August 2026 that traced back through fedpol… — held until 2026-12-21

@@ -1,0 +1,230 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 5,
+ "started_at": "2026-12-15T04:48:40Z",
+ "ended_at": "2026-12-15T04:54:54Z",
+ "duration_seconds": 374,
+ "verdict": "NEEDS_FIXES",
+ "truth": 10,
+ "editorial": 1,
+ "advisory": 23,
+ "claims_in_scope": 177,
+ "claims_checked": 177,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F14",
+   "summary": "The advisory's Solution table lists fixed builds for PAN-OS 12.2, 12.1, 11.2, 11.1 and 10.2 and Prisma Access, but its row \"All older unsupported PAN-OS versions | | Upgrade to a supported fixed version.\" gives no fixed build for those branches. The body says \"every supported branch\"; the headline drops \"supported\". Write \"every supported branch\" in the headline (https://security.paloaltonetworks.com/CVE-2026-0342).",
+   "entry": "2026-12-10/cve-2026-0342-palo-alto-networks-pan-os-saml-signature-flaw",
+   "remediation_applied": "PAN-OS headline now says \"a fixed build is listed for every supported branch\" (116 chars)."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) Neither source states a disagreement. GitGuardian's sentence is narrow (\"We saw no commit with this pattern after 02:25 UTC on Dec. 7, through Dec. 13\") and the same post reports two result repositories created on Dec. 13 and Dec. 14 by the sample's commit routine; AIR reports workflow additions through a victim's token on 8 and 10 December, a different observable. Present the two observations side by side without calling them a difference, in the body and in sourcing_note.",
+   "entry": "2026-12-15/ai-hulud-plants-ai-coding-agent-hook-files-in-repositories",
+   "remediation_applied": "AI Hulud body presents GitGuardian's and AIR's activity observations side by side without a \"differ\" claim; sourcing_note says only GitGuardian cannot say whether the wfx-loot operator is the same."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) AIR says only \"Each one reuses the repository's previous commit message and date, so the log shows nothing new. Only GitHub's push time gives them away.\" No cited page says a legitimate configuration change has a commit date that matches its push, and commits made offline or rebased routinely carry dates earlier than the push. The discriminator the sources support is a commit whose message and date duplicate the previous commit's, so drop the claim about legitimate commits and keep that.",
+   "entry": "2026-12-15/ai-hulud-plants-ai-coding-agent-hook-files-in-repositories",
+   "remediation_applied": "AI Hulud Triage drops the legitimate-commit-date clause and keeps the AIR discriminator (message and date copy the previous commit, later GitHub push time)."
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) One six-step action that restates the body's Detection and Defender takeaway lines nearly word for word (check the machine before revoking, revoke and rotate from a clean device). Its \"since 2026-12-03\" bound is GitGuardian's planting-commit window, while AIR dates operator activity from 26 August (domains registered, first test runs leaving \"Abra Teams Live\" repositories within days, a second account in September), so the bound can miss earlier planting. \"check the machine for the home-folder wipe handler\" names no artifact or machine set. Keep the bounded account check and drop the restated response steps, or state which machines and what to look for.",
+   "entry": "2026-12-15/ai-hulud-plants-ai-coding-agent-hook-files-in-repositories",
+   "remediation_applied": "AI Hulud actions[0] trimmed to the bounded account sweep, the keep-out-of-agents step and the wipe-handler check; the since-2026-12-03 bound and the rotation steps are gone."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) The 2026-12-15 section and the headline now say the fixed-version table lists a fixed build for every supported branch (the cached advisory's Solution table shows an \"Upgrade to ...\" build on each row), so a mitigation-only flag, which the entry carried while some branch hotfixes had an ETA, reads as superseded. Drop `mitigation-only` if it means a branch with no fixed build.",
+   "entry": "2026-12-10/cve-2026-0342-palo-alto-networks-pan-os-saml-signature-flaw",
+   "remediation_applied": "PAN-OS cves[].status drops mitigation-only: every supported branch has a fixed build and unsupported releases are told to upgrade (passage re-read in the advisory); the workaround stays in the body."
+  },
+  {
+   "code": "F11",
+   "summary": "Three wording points. (1) \"now\" is AIR's count as of its 2026-12-10 post and should read \"as of 2026-12-10\". (2) AIR's own post gives \"more than 400 repositories in about 50 accounts\" by 10 December beside the 385 that carry the files, so crediting the larger figure to Dark Reading reads as a disagreement between AIR and Dark Reading where there is none. (3) AIR's post never mentions wfx-loot (grep of the cached body finds none), so \"neither\" attributes an inability to AIR; only GitGuardian says it cannot tell.",
+   "entry": "2026-12-15/ai-hulud-plants-ai-coding-agent-hook-files-in-repositories",
+   "remediation_applied": "AI Hulud: AIR's own 385 and \"more than 400 repositories in about 50 accounts by 10 December\" both credited to AIR (passage re-read), Dark Reading relays the second figure; sourcing_note \"neither\" removed."
+  },
+  {
+   "code": "F11",
+   "summary": "Behaviors the cited pages describe with no id: the token monitor that runs a home-folder wipe when the token stops working (AIR: \"installs a token monitor with the handler ... which earlier reports say fires if the token is revoked\"; T1485) and encrypted collection sent to the operator's server and a public repository (AIR: \"It reports two ways\"; T1567.001 or T1041). Add them or accept the shorter set.",
+   "entry": "2026-12-15/ai-hulud-plants-ai-coding-agent-hook-files-in-repositories",
+   "remediation_applied": "T1485 added for the wipe handler (active per attack_data); exfiltration mapping not added."
+  },
+  {
+   "code": "F11",
+   "summary": "The entry is dated 2026-12-15 04:37 UTC, after the 8 pm Eastern expectation, and the 2026-12-14 19:31 UTC bulletin update is the latest state the page gives (no restoration notice). A status that can change reads \"as of <date>\": name the 2026-12-14 update as the last state and say the bulletin did not yet confirm the return.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp Exposure names the 2026-12-14 bulletin update as the last state and says no later confirmation appears."
+  },
+  {
+   "code": "F3",
+   "summary": "The cited page https://status.etherscan.io/incidents/q6ybsk24b2rw is not undated: its raw HTML prints 'Posted Dec 14, 2026 - 06:17 UTC' (data-datetime-unix 1797229072000 = 2026-12-14 06:17:52 UTC) under the incident update, which the trafilatura extract dropped. The sourcing_note should say the status page was posted 2026-12-14 06:17 UTC, and THN's 'disclosed on Monday' only agrees with it. The brief note that the page 'prints no date' rests on the extract alone.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS sourcing_note says the Etherscan status page was posted 2026-12-14 at 06:17 UTC (raw HTML data-datetime-unix 1797229072 = 06:17:52 UTC, re-read)."
+  },
+  {
+   "code": "F3",
+   "summary": "Neither cited page says laptops or workshops. Microsoft's post names 'diagnostic and other specialized-software workstations' and Field Effect names only 'Windows endpoints'. Replace with 'diagnostic and other specialized-software workstations' or drop the example.",
+   "entry": "2026-12-15/deutz-serdia-updater-supply-chain-delivered-credential",
+   "remediation_applied": "DEUTZ Exposure uses Microsoft's \"diagnostic and other specialized-software workstations\" (passage re-read)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Microsoft says the framework was used 'to fully or partially automate the attack', not that it ran the operation, and on the incrementing intent number it says 'this incrementing has not been directly confirmed by our own data as of the time of writing'. 'Ran the operation' drops 'partially' and 'incrementing identifiers' drops the caveat; consider 'was used to fully or partially automate' and 'an identifier (9911) that resembles an intent counter'.",
+   "entry": "2026-12-15/deutz-serdia-updater-supply-chain-delivered-credential",
+   "remediation_applied": "DEUTZ body says the actor used the framework to fully or partially automate the attack and that the later increment is not directly confirmed by Microsoft's own data (passage re-read)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same wording in the summary: Microsoft's page says the actor 'used an AOF, potentially ARTEX-derived, to fully or partially automate the attack'. 'Ran the operation' reads stronger than 'fully or partially automate'.",
+   "entry": "2026-12-15/deutz-serdia-updater-supply-chain-delivered-credential",
+   "remediation_applied": "Same wording in the DEUTZ summary, headline (117 chars) and the registry campaign summary and edge note."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Microsoft: 'The updater placed scripts, zz9911.exe, and zz9911.lnk in the all-users Startup folder ... At sign-in, Explorer launches the executable and opened the VBScript files with wscript.exe.' The sentence puts the Group Policy folder script under the same 'Explorer launches them' clause and omits the executable; the page does not say Explorer launches the Group Policy script. Split the Group Policy script into its own clause.",
+   "entry": "2026-12-15/deutz-serdia-updater-supply-chain-delivered-credential",
+   "remediation_applied": "DEUTZ Startup sentence split: scripts, executable and shortcut in the all-users Startup folder (Explorer launches the executable, wscript.exe opens the VBScript files), a further script in the Group Policy folder (passage re-read)."
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) Microsoft warns 'Do not delete legitimate Startup content solely because it shares a directory'; the action says to remove 'the scripts and shortcuts' from the folder without saying only the campaign's, so it cannot be run without re-reading the body. Add 'the campaign's' or cut the removal step and keep the inventory, proxy-log and rotation steps.",
+   "entry": "2026-12-15/deutz-serdia-updater-supply-chain-delivered-credential",
+   "remediation_applied": "DEUTZ actions[0] says \"the campaign's scripts, executable and shortcuts\"."
+  },
+  {
+   "code": "F11",
+   "summary": "Both inline citations of the Etherscan page carry no date label, while the page prints 'Posted Dec 14, 2026 - 06:17 UTC'. Once the sourcing_note is corrected, label them 'Etherscan, 2026-12-14' like every other citation.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS inline Etherscan cites relabelled \"Etherscan, 2026-12-14\"."
+  },
+  {
+   "code": "F11",
+   "summary": "The 2026-12-15 update re-read FG-IR-26-280 (raw sidebar: Updated Date Dec 14, 2026; Known Exploited: No), yet the summary and body keep the 2026-12-11 as-of date on a status that was re-confirmed; advance it to the re-read day or leave as is. Advisory only: the stated date is still true.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "Declined: The 2026-12-11 as-of date is still true; the 2026-12-15 update changed the CVE list and revision note, not the exploitation status."
+  },
+  {
+   "code": "F3",
+   "summary": "SecurityWeek's page links both primary posts: 'VulnCheck security researcher Patrick Garrity [says](https://www.linkedin.com/posts/patrickmgarrity_...)' and 'Palo Alto Networks’ Unit42 researchers [said](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-10-in-the-wild-exploitation-of-CVE-2026-140097.txt)'. The Unit 42 post is readable (raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-10-in-the-wild-exploitation-of-CVE-2026-140097.txt returned its full text). The sourcing_note misstates the provenance; say that the entry rests on SecurityWeek's relay, or read and cite the primary posts.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "Vite sourcing_note says only that SecurityWeek relays VulnCheck's and Unit 42's statements."
+  },
+  {
+   "code": "F8",
+   "summary": "The cited SecurityWeek page continues 'The attacks continued with restriction bypass and OS command execution, followed by reconnaissance and the delivery of a Rust-compiled loader meant to unpack and inject a Havoc Demon implant', and Unit 42's own post (raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-10-in-the-wild-exploitation-of-CVE-2026-140097.txt) describes the Windows chain: execSync via import.meta.glob, whoami/hostname, curl.exe and certutil.exe staging of a Rust loader, an in-memory Havoc Demon, dllhost.exe process hollowing and GodPotato privilege escalation. The update keeps only the file-read half, and the Detection, Defender takeaway and actions[0] cover only the Lupovis Linux/macOS artifacts, so a responder with Windows dev hosts or reverse-proxied dev servers gets no host check. Add the OS-command and loader stage (behaviour, not IOCs) to the section and a Windows-host check to Detection.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "Vite section and Detection line carry SecurityWeek's continuation (restriction bypass, OS command execution, reconnaissance, Rust-compiled loader meant to inject a Havoc Demon implant), passage re-read."
+  },
+  {
+   "code": "F3",
+   "summary": "SecurityWeek gives the within-24-hours timing and the AI/infrastructure credential targeting to VulnCheck only ('started less than 24 hours after the CVE identifier was issued'; 'Lots of the activity targets credentials for AI and infrastructure access'). For Unit 42 it says only 'attacks targeting reverse proxies or exposed Vite dev servers to read arbitrary files'. The record summary spreads VulnCheck's timing and credential targeting over Unit 42's report, and the section does not say it. Reword so the timing and credential targeting stay with VulnCheck and Unit 42 is described as file-read attacks.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "Vite record summary attributes timing and credential targeting to VulnCheck and the file-read attacks to Unit 42."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) 'honeypot' (also in the summary 'Lupovis, from honeypot sensors', the section 'Lupovis, a honeypot vendor' and the sourcing_note 'honeypot-sensor observations') appears on no cited page: the Lupovis post says only 'our Vite dev server sensors' and 'our own scanners' (0 hits for honeypot on the post and on lupovis.io), and SecurityWeek's 'their honeypots' refers to other researchers. Use 'sensors' or cite a page that calls them honeypots.",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "\"honeypot\" replaced with \"sensors\" in the Vite summary, body, section and sourcing_note, the run record's sources_changed row and the lupovis-blog source note."
+  },
+  {
+   "code": "F3",
+   "summary": "Eurojust says only 'the Akira group tries to gain access to computer networks by using stolen login credentials or exploiting vulnerabilities in the networks'; it names no VPN, remote-access service or internet-facing device. The two routes Eurojust names are stolen credentials and exploited vulnerabilities, so 'VPN and other remote-access services' and 'internet-facing devices' are the entry's own narrowing, put to Eurojust (the Defender takeaway's 'those two access routes' inherits it). Either drop the narrowing or cite a page that carries it (BleepingComputer's background says Akira is 'known for breaching enterprise VPN devices').",
+   "entry": "2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania",
+   "remediation_applied": "Dystopia Detection names only Eurojust's two routes (stolen login credentials, exploited vulnerabilities in the networks); the takeaway's \"those two access routes\" now matches."
+  },
+  {
+   "code": "F11",
+   "summary": "A damage estimate (losses above EUR 355 million) that changes no defender decision; cut it and keep the attack method and the victim notification route.",
+   "entry": "2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania",
+   "remediation_applied": "Dystopia drops the EUR 355 million losses figure and keeps the 12,000 victims (Eurojust passage re-read)."
+  },
+  {
+   "code": "F11",
+   "summary": "The section describes returning the victim's private SSH key and reading the macOS Keychain item, which Lupovis maps to T1552.004 (Private Keys) and T1555.001 (Keychain); neither id is in techniques[].",
+   "entry": "2026-12-12/cve-2026-140097-vite-dev-server-request-injection-reads",
+   "remediation_applied": "Vite techniques gain T1552.004 and T1555.001 (both active)."
+  },
+  {
+   "code": "F3",
+   "summary": "record summary (updates[] 2026-12-15T04:37:10Z) dates PK Softech's statement to 2026-12-14, but watson.ch (https://www.watson.ch/wirtschaft/schweiz/516764273-ransomware-attacke-gegen-pk-softech-publica-raeumt-versaeumnis-ein) says only 'erklärte auf Anfrage von watson erstmals, sie müsse davon ausgehen' and finanzen.ch 'teilte das Unternehmen auf Anfrage mit', with no date for the statement; 2026-12-14 is the articles' publication date. Fix: 'PK Softech told watson.ch (reported 2026-12-14)' or drop the date.",
+   "entry": "2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow",
+   "remediation_applied": "PK Softech record summary says \"told watson.ch (reported 2026-12-14)\"."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) summary restricts the outcome to 'the one reporting site', but the Wordfence page says Blue Fox Marketing 'reported that installed Core files on affected 1.20.5 and 1.21.5 sites matched WordPress.org checksums' (plural sites) and gives the hidden-administrator plugin only for the 1.20.5 site; drop 'the one' or say 'on the 1.20.5 site Blue Fox Marketing investigated'.",
+   "entry": "2026-12-15/popup-maker-core-1-17-1-to-1-24-0-notification-feed-served",
+   "remediation_applied": "Popup Maker summary and registry incident summary say \"on the Core 1.20.5 site Blue Fox Marketing investigated\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the Wordfence page lists only 'Persistence: cron event `xjox_hb` and options matching `xjox_[0-9a-f]{6}_cfg`' and does not say the cron event recurs; 'recurring' is the entry's inference. Say 'a scheduled (cron) event'.",
+   "entry": "2026-12-15/popup-maker-core-1-17-1-to-1-24-0-notification-feed-served",
+   "remediation_applied": "Popup Maker Detection says \"a scheduled (cron) event\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) 'since' after the ThreatDown water-plant sentence reads as later than that incident, yet ThreatDown (published 2026-11-25) dates the plant attack only 'in November' and Inside IT dates the school's discovery to 21 November, four days before ThreatDown's report; no cited page puts the school attack after the plant attack. Reword ('Booba also hit ...') or drop 'since'.",
+   "entry": "2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap",
+   "remediation_applied": "Booba summary says \"has also hit\"."
+  },
+  {
+   "code": "F4",
+   "summary": "The sentence is false against the entry's own cited sources and its own next sentence. BleepingComputer (cited in the first body paragraph) says 'the incident involved an unusually high volume of operations' (the body repeats it); forum24/ČTK (cited in the same Detection line) reports the attack came 'přes aplikaci odborového svazu' and was 'aktivován' from an account whose address dates from 2014. The update removed 'and an unusually high volume of operations' from the line but kept the flat 'no attacker behaviour', which the new section now disproves. Narrow it to say the sources give no technical account (tooling, on-host or log-level behaviour) and name the reported access route.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech Detection now says the sources give no technical account of attacker tooling or on-host behaviour."
+  },
+  {
+   "code": "F3",
+   "summary": "Record summary attributes the destruction to the minister. Deník.cz (ČTK) narrates it in its own voice: 'Kyberútok ochromil o víkendu například Portál občana a zlikvidoval vnitřní síť resortu'; only the weeks-long rebuild is the minister's ('Ministr večer zopakoval, že náprava a výstavba nové vnitřní sítě ministerstva mohou trvat týdny'). The section itself attributes it correctly to ČTK, so the summary does not state what the section states. Reword: ČTK reported the internal network was destroyed, and the minister said rebuilding it may take weeks.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech record summary: ČTK reported the internal network destroyed, the minister said rebuilding may take weeks."
+  },
+  {
+   "code": "F3",
+   "summary": "Deník.cz says 'nelze zatím potvrdit, zda útok přišel ze směru například Číny či Ruska' (for example China or Russia). The entry drops 'for example' and so presents China and Russia as the two candidate directions. Add 'for example' (or 'such as').",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech body says \"for example, China or Russia\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) forum24/ČTK says 'Adresa účtu, ze kterého byl útok aktivován, pochází z roku 2014 a naposled byla aktivní v srpnu 2025'; the feminine 'byla' agrees with 'adresa', so it is the address of the account that was last active, as the section's own wording has it ('the address of the account ... dates from 2014 and was last active in August 2025'). The Defender takeaway (and the Detection line's 'accounts dormant for months') turn this into an account last active in August 2025. Keep 'the address of the account' in the action sentence.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Czech Detection and takeaway say the address of the account, last active in August 2025."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cited Huntress page states no baseline for benign enrolments; it gives the signal as 'a new authenticator ... registered within a minute or two of a My Sign-Ins sign-in from a datacenter address'. The first clause is the entry's own inference cited to Huntress. The page also warns that 'Cloudflare WARP and several commercial VPN exits' carry 'thousands of legitimate users', so a datacenter-sourced MFA alone is not a clean discriminator (VPN/VDI users are the lookalike). Either drop the unsourced first clause or name the VPN/VDI lookalike.",
+   "entry": "2026-12-15/hostile-harbor-aitm-kit-enrols-own-authenticator-after-sign",
+   "remediation_applied": "Hostile Harbor Triage drops the unsourced benign-baseline clause and names shared VPN exits (Cloudflare WARP, commercial VPNs, \"thousands of legitimate users\", passage re-read) as the lookalike."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Huntress says 'the best defenses are phishing-resistant authentication and detections built on behavior, not IP reputation', and its Harden list also names restricting OAuth app consent and requiring compliant devices; the page never calls any control 'lasting' and does not single these two out. 'The lasting controls Huntress names are' reads as exclusive and as Huntress's own label. Say 'Huntress also lists' or quote its 'best defenses' wording.",
+   "entry": "2026-12-15/hostile-harbor-aitm-kit-enrols-own-authenticator-after-sign",
+   "remediation_applied": "Hostile Harbor says \"Huntress also lists\" the controls."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The new section says 'The sources do not say whether the application was exploited through a flaw or reached with valid credentials'; T1190 now rests only on Deník N's unconfirmed single-source flaw claim, which the sourcing note calls unconfirmed. Consider whether T1190 still belongs or the entry should state it rests on that unconfirmed report.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Declined: A non-empty mapping is required, an internet-facing application is the reported route and the body states that the flaw-or-credential question is open."
+  }
+ ],
+ "subagent_tokens": 730053,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 3,
+  "bridge_fetches": 24
+ }
+}

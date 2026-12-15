@@ -1,0 +1,4 @@
+- Booba: the Nau.ch article (2026-12-11, Keystone-SDA) says ransomware.live listed the school on the Thursday morning and gave the Wednesday as the attack day ("Die Schule sei am Mittwoch Ziel eines Hackerangriffs geworden"); the entry states "the Wednesday before Nau.ch's article of 2026-12-11".
+- DEUTZ: Microsoft's page says the updater "would periodically pull updates from a different domain" than the official deutz.com, and its IOC table says that domain "also hosts the legitimate update service". The hardening sentence was removed.
+- Hostile Harbor: T1098.005 is Huntress's own mapping for the authenticator enrolment.
+- verify_in_this_iteration: the DEUTZ actions[0] wording now scopes credential rotation to hosts that received the payloads.

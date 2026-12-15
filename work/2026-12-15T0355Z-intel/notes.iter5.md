@@ -1,0 +1,3 @@
+- LeMagIT: the page says the disclosure infrastructure "a commencé à montrer des signes d'instabilité avant la date du 9 décembre"; the entry states that.
+- Publica: the page block headed "Stand: 14.12.2026" is now its own sources[] record dated 2026-12-14.
+- verify_in_this_iteration: the Vite record summary's SecurityWeek clause keeps "targeting environment variables".

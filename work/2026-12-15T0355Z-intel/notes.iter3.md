@@ -1,0 +1,4 @@
+- Czech Novinky clause: the Novinky.cz page is Czech and its headline says Microsoft fixed the flaw two days before the attack ("dva dny před útokem"); the body says "Tuesday 8. prosince" for the announcement and fix. The entry states only the headline's "two days before the attack".
+- NemesIIS: "to the list of affected products" is Siemens's own V1.2 revision-note wording ("Added SENTRON Powermanager V8, V9, and V10 to the list of affected products").
+- Booba: the 2026-12-09 Wednesday date is the one the Nau.ch article of 2026-12-11 gives for ransomware.live's listing ("the Wednesday before" a Friday article).
+- verify_in_this_iteration: Dystopia's LeMagIT and BleepingComputer sentence now states both accounts of the leak site.

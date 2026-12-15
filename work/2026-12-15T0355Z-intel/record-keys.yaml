@@ -1,0 +1,53 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: unregistered
+    url_tried: https://www.consilium.europa.eu/en/press/press-releases/
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:url, bridge:extract, WebFetch, jina]
+    mitigation_applied: the Council statement on the Shahid Kaveh listing was read through Al Jazeera and France 24, and the item was dropped as no defender action
+    covered_anyway: false
+  - id: apa-ots
+    url_tried: https://www.ots.at/rss/
+    fetch_method: rss
+    status_code: 404
+    error_class: http-404
+    attempted_methods: [bridge:url]
+    mitigation_applied: none, no listing recipe reaches the 26 h lookback; the source stays a retirement candidate
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.arcinfo.ch/
+    fetch_method: bridge:extract
+    status_code: 200
+    error_class: paywall
+    attempted_methods: [bridge:url, bridge:extract]
+    mitigation_applied: only the lead paragraph read, the AI-attack framing was dropped as unconfirmed
+    covered_anyway: false
+  - id: databreaches-net
+    url_tried: https://databreaches.net/2026/12/14/international-operation-dystopia-hits-moonservice-ransomware-group-akiras-hosting-provider/
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:url, bridge:extract, jina]
+    mitigation_applied: the one article that mattered read once through a different cache path and cited as a machine translation of the Dutch police release
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: no KEV addition in the window; the Vite flaw listed on 2026-12-11 was already covered and got an update
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window --hours 26
+    outcome: the window's 9.0+ records closed the S1 slice; the FortiWeb record's revised affected range fed the FortiWeb update
+  - id: revision-watch
+    method: tools/revision_watch.py check
+    outcome: advisory revisions of FortiWeb, PAN-OS, HashiCorp and Siemens surfaced and shipped as four changelog records
+  - id: news-search
+    method: tools/fetch_source.py news-search
+    outcome: country-scoped press lines fed the S4 slice and surfaced the Etherscan and Czech follow-ups
+sources_changed:
+  - id: lupovis-blog
+    change: "candidate added (reliability B, bridge): honeypot vendor whose 2026-12-13 post first described the second Vite implant, no feed"
+  - id: bfv-verfassungsschutz-de
+    change: "note only: the daily sweep flagged the feed unreachable, an immediate re-probe answered, no demotion"

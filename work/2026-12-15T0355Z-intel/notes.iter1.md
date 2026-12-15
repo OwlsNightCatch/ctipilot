@@ -1,0 +1,5 @@
+- Etherscan's incident page (status.etherscan.io) prints no date; The Hacker News dates its report of it 2026-12-14, and the entry's inline cite of Etherscan carries no date for that reason.
+- The Inside IT article on the Primarschule Wilen is paywalled in `extract`; the school presidency's statement sits in the cached raw HTML of that URL (read it there, the passage starts "Die Primarschule Wilen im Kanton Thurgau hat am 21. November").
+- The Fortinet FG-IR-26-280 page's `extract` drops the sidebar; the CVSS 9.8 (CRITICAL) on the FortiWeb entry is cited to the NCSC-CH hub post instead, whose text carries "CVSS3.1: 9.8 (CRITICAL)".
+- The PAN-OS CVE record (security.paloaltonetworks.com/json/CVE-2026-0342) is a JSON feed whose timeline carries four ETA-removal stamps (2026-12-10T17:30, 2026-12-11T17:30, 2026-12-11T23:45, 2026-12-14T04:45); the entry's new section quotes them.
+- Europol's own release for Operation Dystopia returned nothing on `extract`; the Dystopia entry's sourcing note says so.
