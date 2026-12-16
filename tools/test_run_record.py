@@ -510,6 +510,31 @@ def test_the_kev_facts_line_names_unreflected_ransomware_flags():
         assert rr._kev_window_ended(RUN).get("to", "").endswith("Z"), rr._kev_window_ended(RUN)
 
 
+def test_kev_rows_the_fire_closed_are_not_reported_open():
+    # 2026-12-16: both Phase 0 rows were covered by the fire (a new entry and
+    # an update record) and the facts line still read "2 not covered"
+    with Sandbox() as sb:
+        (sb.work / "kev-window.txt").write_text(
+            "CISA KEV additions since 2026-12-15: 3 (3 not covered by the store)\n\n"
+            "  COVERED-STALE 2026-12-15  CVE-2026-11    Broadcom VMware vCenter Server\n"
+            "  NOT COVERED   2026-12-15  CVE-2026-12    ONLYOFFICE Workspace\n"
+            "  NOT COVERED   2026-12-15  CVE-2026-13    Acme Widget Server\n", encoding="utf-8")
+        rp = rr.record_path(RUN)
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text("---\n---\n- borderline-drop: Acme Widget Server — no constituency install base.\n",
+                      encoding="utf-8")
+        store = {"CVE-2026-11": {"stale": []}, "CVE-2026-12": {"stale": []}}
+        assert rr.kev_left_open(RUN, store) == []
+        assert rr.kev_left_open(RUN, {"CVE-2026-11": {"stale": ["e"]}}) == ["CVE-2026-11", "CVE-2026-12"]
+        kev = rr._kev_window_ended(RUN, store)
+    base = {"new_entries": [], "updated_entry_ids": [], "records": {"total": 0, "internal": 0, "by_type": {}},
+            "entities_added": [], "cves_seen": {"added": [], "last_seen_bumped": 0}}
+    line = rr.facts_line(dict(base, kev_window=kev))
+    assert "3 not covered at the fire's start (2 unmentioned, 1 stale), 0 left open, window ending" in line, line
+    line = rr.facts_line(dict(base, kev_window=dict(kev, left_open=["CVE-2026-12"])))
+    assert "1 left open (CVE-2026-12)" in line, line
+
+
 def test_truth_counts_read_every_file_shape():
     import tempfile as _tf
     old = rr.WORK

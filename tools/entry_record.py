@@ -536,6 +536,19 @@ def _cite_words(text: str) -> int:
     return sum(len(m.group(1).split()) for m in _LINK_TEXT_RE.finditer(text))
 
 
+def bound_line(text: str) -> str:
+    """The main analysis against its bound in an entry's text, printed after
+    every write so a cut is made in the same call (2026-12-15 retro R4: three
+    trim rounds on two entries at the 550-word bound)."""
+    fm_text, body = cm.split_frontmatter(text)
+    fm = cm.parse_yaml_subset(fm_text)
+    main, _ = cm.split_update_sections(body)
+    limit = DEEP_DIVE_WORDS if fm.get("deep_dive") else MAIN_WORDS
+    words = _words(main)
+    return f"main analysis {words}/{limit} words, " + (
+        f"OVER by {words - limit}" if words > limit else f"headroom {limit - words}")
+
+
 def outline(root: Path, entry_id: str) -> str:
     """A map of the entry for an update: read only the paragraph you change
     (`Read` with offset and limit), write the delta against the headroom."""
@@ -1004,7 +1017,7 @@ def apply_batch(root: Path, run_id: str, text: str, check_only: bool = False,
                     "add": f"add {'an internal' if p['internal'] else 'an' if str(p['block']['type'])[:1] in 'aeiou' else 'a'} "
                            f"{p['block']['type']} record"}[p["mode"]]
             out.append(f"{p['id']}: {what}, {len(p['block']['edits'])} replacement(s)"
-                       + "".join(f"; {n}" for n in p["notes"]))
+                       + "".join(f"; {n}" for n in p["notes"]) + f"; {bound_line(p['text'])}")
         return out
     done: list[dict] = []
     try:
@@ -1016,7 +1029,7 @@ def apply_batch(root: Path, run_id: str, text: str, check_only: bool = False,
             if p["mode"] == "own":
                 cm.load_entry(p["path"], root=root)
                 out.append(f"{p['id']}: own entry, {len(b['edits'])} replacement(s), no record"
-                           + "".join(f"; {n}" for n in p["notes"]))
+                           + "".join(f"; {n}" for n in p["notes"]) + f"; {bound_line(p['text'])}")
                 continue
             if p["mode"] == "add":
                 provisional = b["fields"] or _fields_between(p["original"], p["text"], run_id) or ["body"]
@@ -1035,7 +1048,8 @@ def apply_batch(root: Path, run_id: str, text: str, check_only: bool = False,
             if note:
                 p["notes"].append(note)
             out.append(f"{p['id']}: {verb}, {len(b['edits'])} replacement(s), fields [{', '.join(fields)}]"
-                       + "".join(f"; {n}" for n in p["notes"]))
+                       + "".join(f"; {n}" for n in p["notes"])
+                       + f"; {bound_line(p['path'].read_text(encoding='utf-8'))}")
     except Exception as exc:
         for p in done:
             p["path"].write_text(p["original"], encoding="utf-8")
@@ -1136,12 +1150,14 @@ def main(argv: list[str] | None = None) -> int:
                        if args.section_file else None)
             at = add(root, args.entry, args.type, args.run_id, parse_fields(args.fields),
                      summary, section, args.internal, args.at)
-            print(f"{args.entry}: {args.type}{' (internal)' if args.internal else ''} at {at}")
+            print(f"{args.entry}: {args.type}{' (internal)' if args.internal else ''} at {at}; "
+                  f"{bound_line(entry_path(root, args.entry).read_text(encoding='utf-8'))}")
         elif args.cmd == "amend":
             at = amend(root, args.entry, args.run_id, read_summary(args),
                        parse_fields(args.fields) if args.fields else None,
                        parse_fields(args.add_fields) if args.add_fields else None)
-            print(f"{args.entry}: record at {at} amended")
+            print(f"{args.entry}: record at {at} amended; "
+                  f"{bound_line(entry_path(root, args.entry).read_text(encoding='utf-8'))}")
         else:
             print(",".join(changed_fields(root, args.entry, args.run_id, args.base)))
     except RecordError as exc:

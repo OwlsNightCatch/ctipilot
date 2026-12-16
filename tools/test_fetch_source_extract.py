@@ -1334,5 +1334,52 @@ def test_euvd_json_retries_the_rate_limit():
         fs.fetch, fs.cache_put = old_fetch, old_put
 
 
+def test_table_rows_the_extract_dropped_are_appended_once():
+    # 2026-12-16 retro R4: a Fortinet PSIRT sidebar (Severity, CVSSv3 Score,
+    # Known Exploited) and a Siemens remediation table's product names were
+    # missing from the cached extract, so verifiers read the raw html.
+    html = ("<html><body><script>var t='<tr><td>x</td><td>y</td></tr>';</script><table>"
+            "<tr><td>Severity</td><td> <i></i> High </td></tr>"
+            "<tr><td>Known Exploited</td><td>No</td></tr>"
+            "<tr><td>Known Exploited</td><td>No</td></tr>"
+            "<tr><td>CVSSv3 Score</td><td><a href='x'>8.1</a></td></tr>"
+            "<tr><td>Product</td><td>Fix</td><td>Notes</td></tr>"
+            "<tr><td>Kept</td><td>in the extract</td></tr>"
+            "<tr><td><table><tr><td>Desigo CC V8</td></tr></table> All versions</td>"
+            "<td>Currently no fix is available</td></tr>"
+            "</table></body></html>")
+    md = "---\ntitle: A\n---\n| Kept | [in the extract](https://x.example) |\n"
+    block = fs.dropped_table_rows(html, md)
+    rows = [ln for ln in block.splitlines() if ln.startswith("| ")]
+    assert rows == ["| Severity | High |", "| Known Exploited | No |", "| CVSSv3 Score | 8.1 |",
+                    "| Desigo CC V8 All versions | Currently no fix is available |"], rows
+    assert fs.dropped_table_rows(html, md + "Severity High Known Exploited No CVSSv3 Score 8.1 "
+                                 "Desigo CC V8 All versions Currently no fix is available") == ""
+    capped = fs.dropped_table_rows("<table>" + "".join(f"<tr><td>k{i}</td><td>v{i}</td></tr>" for i in range(45))
+                                   + "</table>", "")
+    assert capped.count("\n| ") == 40 and "5 more such row(s)" in capped, capped
+
+
+def test_a_teaser_extract_gets_the_article_text_the_page_embeds():
+    # 2026-12-15 retro R1/R5: Inside IT subscriber articles serve trafilatura a
+    # teaser while the whole text sits in __NEXT_DATA__ as Draft.js blocks.
+    import json as _json
+    blocks = [{"key": "a", "text": "Die Schule hat am 21. November einen Angriff entdeckt. " * 6, "type": "unstyled"},
+              {"key": "b", "text": "Nicht auf Lösegeldforderung eingegangen", "type": "header-two"},
+              {"key": "c", "text": "Zum Angriff hat sich die Bande bekannt. " * 8, "type": "unstyled"},
+              {"key": "d", "text": "", "type": "atomic"}]
+    data = {"props": {"pageProps": {"post": {"elements": [{"data": {"rawState": {"blocks": blocks}}}],
+                                             "tags": [{"text": "x", "type": "tag"}]}}}}
+    html = f'<html><script id="__NEXT_DATA__" type="application/json">{_json.dumps(data)}</script></html>'
+    teaser = "---\ntitle: T\n---\nDie Ransomware-Bande hat die Schule attackiert.\n\nInside IT Abo\n"
+    block = fs.embedded_article_block(html, teaser)
+    assert "embeds in its __NEXT_DATA__" in block and "## Nicht auf Lösegeldforderung eingegangen" in block, block
+    assert "Zum Angriff hat sich die Bande bekannt." in block and "\n\n\n" not in block.strip(), block
+    whole = teaser + " ".join(" ".join(b["text"].split()) for b in blocks)
+    assert fs.embedded_article_block(html, whole) == "", "an extract that carries the text gets no block"
+    assert fs.embedded_article_block("<html>no data</html>", teaser) == ""
+    assert fs.embedded_article_block('<script id="__NEXT_DATA__">{broken</script>', teaser) == ""
+
+
 if __name__ == "__main__":
     sys.exit(main())

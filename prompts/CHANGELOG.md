@@ -4,6 +4,26 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.144 — 2026-12-16 (registry text in the claim ledger, review of the 12-15 and 12-16 fires)
+
+### Why
+
+The 2026-12-16 fire's new actor summary carried a dropped modality and an unsupported clause until the fifth verifier pass: registry summaries and relation notes are reader-facing on the entity pages but sat in no claim ledger (retro R1). The 2026-12-15 fire's updated entries kept a `mitigation-only` status the update had superseded, because an update's unchanged `cves[]` rows were outside every scope (retro R2). Verifiers on both fires read raw html for text the extract had lost: an Inside IT subscriber article's body (only in the page's `__NEXT_DATA__`), a Fortinet PSIRT sidebar (Severity, CVSSv3 Score, Known Exploited) and a Siemens remediation table's product names (12-15 R1 and R5, 12-16 R4). Two summaries of the 12-16 fire stated "no source reports exploitation" without a date, which the verifier raised (12-16 R3). The 12-15 fire trimmed two entries three times against the 550-word bound (R4). The review also found that Oracle's December 2026 feed item linked November's advisory, so the probe marked the source quiet and the `oracle triage` pointer never reached the slice.
+
+### What changed
+
+- `claim_ledger.py`: with the fire's base commit, the summary and each relation note of every registry record the fire added or changed are claims (surface `registry <key>` or `registry <key> <type> <to>`, kind `registry`), bound to the fire's entry the relation names as its source, else to the fire's entry that lists the record in `entities`. An update section that moves the exploitation, fix or mitigation state puts the entry's `cves[]` rows in scope even when its record does not name `cves`. `cti-run.md` Phase 5.7 and `cti-verification.md` name the new surface.
+- `fetch_source.py extract`: appends the article text a Next.js page embeds as rich-text blocks when the extract lacks at least 500 characters of it, and the two-cell table rows (label and value, product and remediation) the extract dropped, at most 40, both as marked blocks at the end of the body where `--grep` and the ledger's passage search find them.
+- `check_run.py` `status-as-of`: also WARNs on an undated exploitation or exploit-code state ("no source reports exploitation", "no public proof of concept", "not reported exploited", "CISA does not list").
+- `entry_record.py`: `apply` (with `--check` too), `add` and `amend` print the main analysis against its bound after the edit.
+- `plan_sweep.py`: an Oracle feed item whose link names another month's advisory follows its title, and the slice says so. `run_record.py`: the facts line reports how many of Phase 0's uncovered KEV rows the fire left open, not only the start count.
+
+### What stays
+
+The verifier loop's roles, the class sweep and the random sample are unchanged (the 12-16 retro's R2 proposal to drop unchanged surfaces after a quiet pass was measured and rejected). No registry record is in scope without a base commit or without an entry of the fire naming it. The extract's own text is untouched: the two blocks are additions after it.
+
+---
+
 ## 4.143 — 2026-12-14 (source bookkeeping in one call)
 
 ### Why

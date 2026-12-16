@@ -1477,9 +1477,131 @@ def extract_readable(html: str, url: str | None = None) -> str | None:
     if not md:
         return md
     try:
-        return label_dates(md, html)
+        md = label_dates(md, html)
     except Exception:  # noqa: BLE001 — labelling must never kill a fetch
+        pass
+    try:
+        md += embedded_article_block(html, md)
+    except Exception:  # noqa: BLE001 (the article block must never kill a fetch)
+        pass
+    try:
+        return md + dropped_table_rows(html, md)
+    except Exception:  # noqa: BLE001 (the row block must never kill a fetch)
         return md
+
+
+_NEXT_DATA_RE = re.compile(r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
+_BLOCK_PREFIX = {"unordered-list-item": "- ", "ordered-list-item": "1. ", "blockquote": "> "}
+EMBEDDED_MISSING_MIN = 500  # characters of article text the extract lacks before the block is added
+
+
+def embedded_article_block(html: str, markdown: str) -> str:
+    """The article text a Next.js page embeds in `__NEXT_DATA__` as rich-text
+    blocks ({key, text, type}, the Draft.js shape), appended when the extract
+    lacks at least EMBEDDED_MISSING_MIN characters of it: Inside IT's
+    subscriber articles serve a teaser to trafilatura while the whole text
+    sits in the page's JSON (2026-12-15 retro R1/R5: three verifier shards
+    across four iterations grepped the raw html for it). Empty otherwise."""
+    m = _NEXT_DATA_RE.search(html)
+    if not m:
+        return ""
+    try:
+        data = json.loads(m.group(1))
+    except ValueError:
+        return ""
+    best: list = []
+    stack = [data]
+    while stack:
+        o = stack.pop()
+        if isinstance(o, dict):
+            stack.extend(o.values())
+        elif isinstance(o, list):
+            if o and all(isinstance(x, dict) and isinstance(x.get("text"), str)
+                         and isinstance(x.get("type"), str) for x in o):
+                if sum(len(x["text"]) for x in o) > sum(len(x["text"]) for x in best):
+                    best = o
+            stack.extend(o)
+    flat = " ".join(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", markdown).split())
+    lines, missing = [], 0
+    for b in best:
+        text = " ".join(b["text"].split())
+        if not text:
+            continue
+        if text[:80] not in flat:
+            missing += len(text)
+        kind = b["type"]
+        lines.append(("## " if kind.startswith("header-") else _BLOCK_PREFIX.get(kind, "")) + text)
+    if missing < EMBEDDED_MISSING_MIN:
+        return ""
+    return ("\n\n<!-- the article text the page embeds in its __NEXT_DATA__ JSON (the extract above "
+            "stops at a teaser or a subscription block) -->\n" + "\n\n".join(lines) + "\n")
+
+
+TABLE_ROWS_MAX = 40
+
+
+def dropped_table_rows(html: str, markdown: str, limit: int = TABLE_ROWS_MAX) -> str:
+    """Two-cell table rows of the raw page (a label and its value, a product
+    and its remediation) whose text the extract lost, appended as a block at
+    the end of the body so a `--grep` and the claim ledger's passage search
+    find them. trafilatura drops sidebar and nested tables: a Fortinet PSIRT
+    page's Severity, CVSSv3 Score and Known Exploited cells, and the product
+    names of a Siemens ProductCERT remediation table (2026-12-16 retro R4:
+    verifiers read the raw html as a second step in four shards). Empty when
+    no row was lost."""
+    from html.parser import HTMLParser  # noqa: PLC0415
+
+    class _Rows(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.skip = 0
+            self.stack: list[list[list[str]]] = []
+            self.rows: list[list[str]] = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag in ("script", "style", "noscript", "template"):
+                self.skip += 1
+            elif tag == "tr":
+                self.stack.append([])
+            elif tag in ("td", "th") and self.stack:
+                self.stack[-1].append([])
+
+        def handle_endtag(self, tag):
+            if tag in ("script", "style", "noscript", "template"):
+                self.skip = max(0, self.skip - 1)
+            elif tag == "tr" and self.stack:
+                row = self.stack.pop()
+                self.rows.append([" ".join("".join(c).split()) for c in row])
+
+        def handle_data(self, data):
+            if not self.skip and self.stack and self.stack[-1]:
+                self.stack[-1][-1].append(data)
+                if len(self.stack) > 1 and self.stack[-2]:
+                    self.stack[-2][-1].append(data)
+
+    parser = _Rows()
+    parser.feed(html)
+    flat = " ".join(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", markdown).split())
+    out: list[str] = []
+    seen: set[tuple] = set()
+    more = 0
+    for row in parser.rows:
+        cells = [c for c in row if c]
+        if len(cells) != 2 or len(cells[0]) > 120 or len(cells[1]) > 200:
+            continue
+        key = tuple(cells)
+        if key in seen or (cells[0] in flat and cells[1] in flat):
+            continue
+        seen.add(key)
+        if len(out) >= limit:
+            more += 1
+            continue
+        out.append(f"| {cells[0]} | {cells[1]} |")
+    if not out:
+        return ""
+    tail = [f"<!-- {more} more such row(s) in the raw page -->"] if more else []
+    return ("\n\n<!-- table rows the extract dropped, as the page prints them (label | value) -->\n"
+            + "\n".join(out + tail) + "\n")
 
 
 _STDLIB_SKIP = {"script", "style", "noscript", "svg", "template", "nav", "header", "footer",

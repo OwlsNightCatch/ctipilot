@@ -961,6 +961,69 @@ def test_an_update_puts_the_rating_in_scope_and_a_correction_does_not():
         st.close()
 
 
+def test_an_update_moving_the_fix_state_puts_the_cves_rows_in_scope():
+    # 2026-12-15 retro R2: a cves[] row the record did not name stays in scope
+    # when the fire's update section moves the exploitation or fix state.
+    if not _git_or_skip("test_an_update_moving_the_fix_state_puts_the_cves_rows_in_scope"):
+        return
+    st = Store()
+    try:
+        st.path.write_text(st.path.read_text(encoding="utf-8").replace(
+            "updates:\n", "cves:\n  - id: CVE-2026-1111\n    status: mitigation-only\nupdates:\n", 1),
+            encoding="utf-8")
+        st.fire(earlier_edit=False)
+        assert "cves[CVE-2026-1111]" not in st.surfaces(None), "a correction leaves the rows out"
+        text = st.path.read_text(encoding="utf-8").replace(
+            "    type: correction\n    summary: >\n      The customer count", "    type: update\n    summary: >\n"
+            "      The customer count", 1).replace(f"## Correction — {OWN}", f"## Update — {OWN}")
+        st.path.write_text(text, encoding="utf-8")
+        got = st.surfaces(None)
+        assert "cves[CVE-2026-1111]" not in got, "a section that moves no fix or exploitation state leaves them out"
+        st.path.write_text(text.replace("not four hundred", "not four hundred, and the fix is out"),
+                           encoding="utf-8")
+        got = st.surfaces(None)
+        assert len(got.get("cves[CVE-2026-1111]") or []) == 1 and "mitigation-only" in got["cves[CVE-2026-1111]"][0], got
+    finally:
+        st.close()
+
+
+def test_a_new_registry_record_and_relation_note_are_claims_of_the_entry_naming_them():
+    # 2026-12-16 retro R1: registry summaries and relation notes are reader-facing
+    # (the entity pages) and sat in no ledger.
+    if not _git_or_skip("test_a_new_registry_record_and_relation_note_are_claims_of_the_entry_naming_them"):
+        return
+    st = Store()
+    try:
+        reg = st.dir / "entities" / "registry.yaml"
+        reg.parent.mkdir()
+        old = ('schema: 1\nentities:\n  - key: "actor:old"\n    type: actor\n    name: "Old"\n'
+               '    summary: "An actor the store already had."\n')
+        reg.write_text(old, encoding="utf-8")
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        for cmd in (["git", "add", "."], ["git", "commit", "-qm", "registry"]):
+            subprocess.run(cmd, cwd=st.dir, check=True, env=env, capture_output=True)
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=st.dir, check=True,
+                              capture_output=True, text=True).stdout.strip()
+        reg.write_text(old + '  - key: "actor:new"\n    type: actor\n    name: "New"\n'
+                       '    summary: "Extortion group that claims data of example organisations."\n'
+                       '    relations:\n      - to: "actor:old"\n        type: overlaps-with\n'
+                       '        source: "2026-05-10/example-flaw"\n        note: "The vendor sees shared tooling"\n',
+                       encoding="utf-8")
+        st.fire(earlier_edit=False)
+        got = {c["surface"]: c for c in cl.build(RUN, base, root=st.dir) if c["kind"] == "registry"}
+        assert list(got) == ["registry actor:new overlaps-with actor:old"], \
+            "the relation binds through its source, the summary needs an entry naming the record"
+        st.path.write_text(st.path.read_text(encoding="utf-8").replace(
+            "tags: [vulnerability]\n", 'entities: ["actor:new"]\ntags: [vulnerability]\n', 1), encoding="utf-8")
+        got = {c["surface"]: c for c in cl.build(RUN, base, root=st.dir) if c["kind"] == "registry"}
+        assert set(got) == {"registry actor:new", "registry actor:new overlaps-with actor:old"}, got
+        assert got["registry actor:new"]["entry"] == "2026-05-10/example-flaw"
+        assert not [c for c in cl.build(RUN, None, root=st.dir) if c["kind"] == "registry"], "no base, no registry claims"
+    finally:
+        st.close()
+
+
 def test_a_pages_row_carries_the_dates_the_page_states():
     # v4.122 (2026-12-13 retro R4): the revision label and the metadata dates sat
     # only in the cached body's head, so a date clause took a whole-page read.

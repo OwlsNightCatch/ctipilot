@@ -5248,7 +5248,15 @@ _OPEN_STATUS_RE = re.compile(
     r"(?:branch|branches|version|versions|build|builds|release|releases|platforms?) (?:are |is |remain |remains )?"
     r"(?:still )?pending|"
     r"not (?:yet )?(?:in|on|listed (?:in|on|by)) (?:CISA'?s? )?(?:KEV|Known Exploited)|"
-    r"(?:KEV|KEV catalogu?e|CISA'?s? catalogu?e) (?:does|did) not (?:yet )?(?:list|include|carry))\b",
+    r"(?:KEV|KEV catalogu?e|CISA'?s? catalogu?e) (?:does|did) not (?:yet )?(?:list|include|carry)|"
+    r"CISA (?:does|did) not (?:yet )?list|"
+    # 2026-12-16 retro R3: an exploitation or exploit-code state, which the
+    # verifier asked to date in two summaries of one fire
+    r"no (?:source|vendor|report|advisory|researcher)s? (?:yet )?(?:reports?|reported|confirms?|confirmed|"
+    r"mentions?|describes?) (?:any |active |in-the-wild )?(?:exploitation|exploit|attacks?)|"
+    r"no (?:public |known |published )?(?:proof[- ]of[- ]concept|PoC|exploit code|public exploit)s?|"
+    r"no (?:known|reported|confirmed|observed|public) (?:active |in-the-wild )?exploitation|"
+    r"not (?:yet )?(?:known|reported|observed|seen) (?:to be |to have been |as )?exploited)\b",
     re.IGNORECASE)
 _STATUS_DATE_RE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b|\b(?:January|February|March|April|May|June|July|August|September|"

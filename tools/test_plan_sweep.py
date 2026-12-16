@@ -1014,5 +1014,23 @@ def test_threat_watch_names_and_lines():
     assert "searched: GT13, ARTEX, Coruna" in text and "breach CIA and FBI" in text, text
     assert ps.threat_watch("r", now, 24, names=[], search=search) == {}
 
+def test_an_oracle_item_linking_another_months_advisory_follows_its_title():
+    # 2026-12-15: Oracle's feed linked the December CSPU to cspunov2026.html,
+    # which an entry cites, so the source read as quiet
+    it = {"title": "Oracle Critical Security Patch Update Advisory - December 2026",
+          "link": "https://www.oracle.com/security-alerts/cspunov2026.html", "published": "2026-12-15T13:00Z"}
+    ps.oracle_link(it)
+    assert it["link"] == "https://www.oracle.com/security-alerts/cspudec2026.html", it
+    assert it["feed_link"].endswith("cspunov2026.html")
+    q = {"title": "Oracle Critical Patch Update Advisory - January 2027",
+         "link": "https://www.oracle.com/security-alerts/cpujan2027.html"}
+    ps.oracle_link(q)
+    assert "feed_link" not in q, "a matching link is left alone"
+    now = ps.datetime(2026, 12, 16, 3, 55, tzinfo=ps.timezone.utc)
+    cited = {ps._norm_url("https://www.oracle.com/security-alerts/cspunov2026.html"): "2026-11-18/java4shell"}
+    res = ps.assess({"id": "oracle-cpu"}, 26, now, cited, {"items": [dict(it, link=it["feed_link"])]})
+    assert res["state"] == "new" and res["items"][0]["link"].endswith("cspudec2026.html"), res
+
+
 if __name__ == "__main__":
     sys.exit(main())

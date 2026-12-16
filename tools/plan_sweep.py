@@ -589,6 +589,8 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
     items = result.get("items") or []
     if not items:
         return {"state": "quiet", "note": "feed read, zero items"}
+    for it in items:
+        oracle_link(it)
     since = now - timedelta(hours=lookback_h)
     dated, newest = [], None
     for it in items:
@@ -658,7 +660,8 @@ def assess(s: dict, lookback_h: int, now: datetime, cited: dict, result: dict,
         else:
             published = ts.strftime("%Y-%m-%dT%H:%MZ")
         row = {"title": " ".join((it.get("title") or "").split())[:200],
-               "link": it.get("link"), "published": published}
+               "link": it.get("link"), "published": published,
+               **({"feed_link": it["feed_link"]} if it.get("feed_link") else {})}
         key = _norm_url(it.get("link") or "")
         hit = cited.get(key)
         cves = [str(c).upper() for c in it.get("cves") or []]
@@ -850,6 +853,25 @@ _ALL_SECURITY_CATEGORIES = {"vulns", "vendor-psirt", "research", "active-breakin
 
 
 ORACLE_ADVISORY_RE = re.compile(r"^https://www\.oracle\.com/security-alerts/c(?:s)?pu[a-z]{3}\d{4}\.html$")
+_ORACLE_TITLE_RE = re.compile(r"\b(January|February|March|April|May|June|July|August|September|October|"
+                              r"November|December)\s+(20\d\d)\b")
+
+
+def oracle_link(item: dict) -> None:
+    """Point an Oracle advisory item at the month its title names. On
+    2026-12-15 Oracle's security feed listed "Oracle Critical Security Patch
+    Update Advisory - December 2026" with the November advisory's link
+    (cspunov2026.html): an entry cites that page, so the item read as already
+    cited, the source as quiet, and the December advisory never reached the
+    slice with its `oracle triage` pointer (S1 found it through Tenable)."""
+    link, title = str(item.get("link") or ""), str(item.get("title") or "")
+    m = _ORACLE_TITLE_RE.search(title)
+    if not m or not ORACLE_ADVISORY_RE.match(link):
+        return
+    prefix = "cspu" if re.search(r"security patch update", title, re.I) else "cpu"
+    want = f"https://www.oracle.com/security-alerts/{prefix}{m.group(1)[:3].lower()}{m.group(2)}.html"
+    if want != link:
+        item["feed_link"], item["link"] = link, want
 
 
 def _release_tag(month: str) -> str:
@@ -1733,7 +1755,9 @@ def render_slice(domain: str, recs: list, window_hours: int) -> str:
                     if ORACLE_ADVISORY_RE.match(str(i.get("link") or "")):
                         # v4.117: an Oracle advisory carries 600 to 1,300 risk-matrix rows
                         out.append(f"    `python3 tools/fetch_source.py --run <run-id> oracle triage {i['link']}` "
-                                   "prints its counts and every row at the bar in one call")
+                                   "prints its counts and every row at the bar in one call"
+                                   + (f" (the feed linked {i['feed_link']}, another month's advisory: "
+                                      "the link follows the title)" if i.get("feed_link") else ""))
                 if len(items) > shown and str(pr.get("feed") or "").startswith("msrc"):
                     # v4.115: a Patch Tuesday lists about 1,100 rows, ranked with the
                     # bar first, and `msrc triage` prints the whole bar in one call

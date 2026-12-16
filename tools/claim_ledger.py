@@ -173,6 +173,8 @@ def _field_claims(e: dict, fields: set[str] | None) -> list[dict]:
     return out
 
 
+STATE_MOVE_RE = re.compile(r"\bexploit\w*|\bin the wild\b|\bKEV\b|\bpatch\w*|\bfix\w*|\bmitigat\w*|"
+                           r"\bworkaround\w*|\bhotfix\w*", re.I)
 RATING_FIELDS = ("priority", "classification", "org_triage", "verification", "techniques", "event_date")
 
 
@@ -339,14 +341,68 @@ def truth_coverage(work: Path, batch: str) -> tuple[int, str]:
     return (0 if not missing and not extra and not hygiene else 1), "\n".join(lines)
 
 
+def _registry_records(text: str) -> dict:
+    doc = cm.parse_yaml_subset(text)
+    return {ent["key"]: ent for ent in (doc.get("entities") or [])
+            if isinstance(ent, dict) and ent.get("key")} if isinstance(doc, dict) else {}
+
+
+def _flat(text) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def registry_claims(fire: dict[str, list], base: str | None, root: Path = ROOT) -> list[dict]:
+    """The summary and every relation note of a registry record the fire added
+    or changed since `base` (2026-12-16 retro R1: they are reader-facing text
+    on the entity pages and sat in no ledger, so an unsupported clause in a new
+    actor's summary surfaced only at iteration 5). Each claim is bound to the
+    fire's entry the relation names as its source, else to the fire's entry
+    that lists the record in `entities`. A record no entry of the fire names
+    stays out."""
+    path = root / "entities" / "registry.yaml"
+    if not base or not fire or not path.is_file():
+        return []
+    try:
+        now = _registry_records(path.read_text(encoding="utf-8"))
+        old = _registry_records(subprocess.run(
+            ["git", "show", f"{base}:entities/registry.yaml"], cwd=root, capture_output=True,
+            text=True, check=True).stdout)
+    except (subprocess.CalledProcessError, cm.YamlSubsetError, OSError):
+        return []
+    out: list[dict] = []
+
+    def add(eid: str, surface: str, text: str):
+        out.append({"claim_id": _cid(eid, surface, text), "entry": eid, "surface": surface,
+                    "kind": "registry", "text": text, "urls": []})
+
+    for key, rec in now.items():
+        was = old.get(key) or {}
+        owner = next((eid for eid, keys in fire.items() if key in keys), None)
+        summary = _flat(rec.get("summary"))
+        if owner and summary and summary != _flat(was.get("summary")):
+            add(owner, f"registry {key}", summary)
+        before = {(r.get("to"), r.get("type"), _flat(r.get("note")))
+                  for r in was.get("relations") or [] if isinstance(r, dict)}
+        for r in rec.get("relations") or []:
+            note = _flat(r.get("note")) if isinstance(r, dict) else ""
+            if not note or (r.get("to"), r.get("type"), note) in before:
+                continue
+            bound = str(r.get("source") or "") if str(r.get("source") or "") in fire else owner
+            if bound:
+                add(bound, f"registry {key} {r.get('type')} {r.get('to')}", note)
+    return out
+
+
 def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]:
     claims: list[dict] = []
+    fire: dict[str, list] = {}
     for e in cm.collect_entries(root / "entries", root):
         is_new = str(e.get("run_id") or "") == run_id
         recs = [r for r in (e.get("updates") or [])
                 if isinstance(r, dict) and str(r.get("run_id") or "") == run_id]
         if not is_new and not recs:
             continue
+        fire[e["id"]] = [str(k) for k in e.get("entities") or []]
         main, sections = cm.split_update_sections(e.get("body") or "")
         if is_new:
             claims += _field_claims(e, None)
@@ -364,6 +420,15 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
             # fire and drew F16 only from the fifth pass on, the first passes never
             # having been shown a rating the fire did not change.
             mine += _field_claims(e, {"priority"})
+        if "cves" not in fields and e.get("cves"):
+            # 2026-12-15 retro R2: an update section that moves the exploitation,
+            # fix or mitigation state leaves cves[] rows the record did not name
+            # (a `mitigation-only` status after every branch got a fix) in no
+            # scope, so its rows are claims of the fire.
+            upd = {str(r.get("at")) for r in recs if r.get("type") == "update" and not r.get("internal")}
+            if any(STATE_MOVE_RE.search(sec.get("body") or "") for sec in sections
+                   if str(sec.get("at")) in upd):
+                mine += _field_claims(e, {"cves"})
         if "body" in fields:
             mine += _prose_claims(e["id"], "body", main)
         old = _base_keys(e, base, root) if base else None
@@ -388,6 +453,7 @@ def build(run_id: str, base: str | None = None, root: Path = ROOT) -> list[dict]
                 claims.append({"claim_id": _cid(e["id"], f"record {r.get('at')}", t), "entry": e["id"],
                                "surface": f"record {r.get('at')}", "kind": "record-summary",
                                "text": t, "urls": []})
+    claims += registry_claims(fire, base, root)
     seen = set()
     unique = []
     for c in claims:

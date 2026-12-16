@@ -1205,6 +1205,11 @@ def test_status_as_of_reads_kev_state_pending_branches_and_unavailable_fixes():
         assert "ok:" not in joined, joined
         assert cr._OPEN_STATUS_RE.search("some branches pending")
         assert cr._OPEN_STATUS_RE.search("not yet listed in KEV")
+        # 2026-12-16 retro R3: exploitation and exploit-code states
+        for s in ("No source reports exploitation, and CISA does not list it.", "There is no public proof of concept.",
+                  "The flaw is not reported exploited."):
+            assert cr._OPEN_STATUS_RE.search(s), s
+        assert not cr._OPEN_STATUS_RE.search("Exploitation was reported by two vendors.")
     finally:
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 

@@ -556,6 +556,9 @@ Priority raised.
         assert orec.get("internal") is True and orec["fields"] == ["priority"] and o["priority"] == "high", orec
         assert o["updated_at"] == "2026-05-12T04:00:00Z", "an internal record never moves updated_at"
         assert "fields [body]" in out[0] and "fields [priority]" in out[1], out
+        assert all("main analysis " in ln and "/550 words, headroom " in ln for ln in plan + out), \
+            "every planned and written entry prints its words against the bound"
+        assert er.bound_line("---\nkind: threat\n---\n" + "word " * 560).endswith("OVER by 10")
     finally:
         s.close()
 

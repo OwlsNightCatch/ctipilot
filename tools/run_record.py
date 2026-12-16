@@ -291,17 +291,62 @@ def kev_window(run_id: str) -> dict:
     return out
 
 
-def _kev_window_ended(run_id: str) -> dict:
+_KEV_ROW_RE = re.compile(r"^\s*(COVERED-STALE|MENTION-ONLY|NOT COVERED)\s+\S+\s+(CVE-\d{4}-\d+)\s+(.*)$", re.M)
+
+
+def _kev_store() -> dict:
+    """{cve: carrying record} for every CVE an entry's cves[] carries, read the
+    way kev_window_diff reads it (a record is stale until it says exploited)."""
+    import kev_window_diff  # noqa: PLC0415 (loads every entry, only at close)
+    return kev_window_diff._store_cve_ids()[0]
+
+
+def kev_left_open(run_id: str, store=None) -> list[str]:
+    """The Phase 0 rows short of COVERED that the fire left open: no entry's
+    cves[] now carries the CVE as exploited, and no `borderline-drop` line of
+    the run record names the CVE or its product (2026-12-16: the fire covered
+    both of its rows, a new ONLYOFFICE entry and the vCenter update, and the
+    facts line still read "2 not covered")."""
+    try:
+        text = (WORK / run_id / "kev-window.txt").read_text(encoding="utf-8")
+    except OSError:
+        return []
+    rows = _KEV_ROW_RE.findall(text)
+    if not rows:
+        return []
+    store = _kev_store() if store is None else store
+    try:
+        record = record_path(run_id).read_text(encoding="utf-8")
+    except OSError:
+        record = ""
+    drops = [ln.lower() for ln in record.splitlines() if "borderline-drop" in ln]
+    left = []
+    for _state, cve, product in rows:
+        cov = store.get(cve)
+        if cov and not cov.get("stale"):
+            continue
+        name = re.sub(r"\s{2,}.*$", "", product).strip().lower()
+        if any(cve.lower() in d or (name and name in d) for d in drops):
+            continue
+        left.append(cve)
+    return sorted(set(left))
+
+
+def _kev_window_ended(run_id: str, store=None) -> dict:
     """The KEV window facts with the window's end, the fire's start (2026-12-13).
 
     Phase 0 counts the additions up to the fire's start (`--now "$STARTED"`).
     On 2026-12-10 three verifier passes re-ran the diff hours later, found
     more additions and called the facts line stale: CISA's later additions
-    belong to the next fire's window. The end on the line says so."""
+    belong to the next fire's window. The end on the line says so. Rows the
+    Phase 0 diff left short of COVERED are re-read against the store and the
+    run record at close, so the line says how many the fire left open."""
     out = kev_window(run_id)
     m = re.match(r"^(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})Z", run_id)
     if out and m:
         out["to"] = f"{m.group(1)}T{m.group(2)}:{m.group(3)}Z"
+    if out.get("not_covered"):
+        out["left_open"] = kev_left_open(run_id, store)
     return out
 
 
@@ -416,8 +461,12 @@ def facts_line(f: dict) -> str:
         # different decision from a NOT COVERED one.
         split = [f"{kev[k]} {label}" for k, label in (("not_covered_rows", "unmentioned"),
                  ("mention_only", "mention-only"), ("covered_stale", "stale")) if kev.get(k)]
+        left = kev.get("left_open")
         parts.append(f"KEV window {kev.get('additions', 0)} addition(s), {kev.get('not_covered', 0)} not covered"
+                     + (" at the fire's start" if left is not None else "")
                      + (f" ({', '.join(split)})" if split else "")
+                     + ("" if left is None else
+                        f", {len(left)} left open" + (f" ({', '.join(left)})" if left else ""))
                      + (f", {kev['ransomware']} ransomware flag(s) no covered entry mentions"
                         if kev.get("ransomware") else "")
                      + (f", window ending {kev['to']}" if kev.get("to") else ""))
