@@ -1,0 +1,31 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: ccb-belgium
+    url_tried: https://ccb.belgium.be/advisories
+    fetch_method: webfetch
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, bridge:url, webfetch]
+    mitigation_applied: none, a coverage gap for this fire
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: two additions in the window, ONLYOFFICE Workspace published as a new entry and the vCenter bypass as an update record
+  - id: trellix-support
+    method: NCSC-NL advisory CSAF and ENISA EUVD CNA records read instead of the vendor article
+    outcome: the vendor support article sits behind a sign-in wall; its hotfix build is not read
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window
+    outcome: the window's 9.0+ records fed the S1 slice, Trellix HX Console read from three EUVD records
+  - id: news-search
+    method: tools/fetch_source.py news-search
+    outcome: home-country press leads for S4, among them the six-canton eFJ2 outage
+sources_changed:
+  - id: hivepro-threat-advisories
+    change: "candidate added (reliability C, bridge): origin of the first-hand account of AI-assisted vCenter exploitation"
+  - id: calif-codex
+    change: "url moved to the research listing and fetch_method bridge: the Substack feed was stale while the listing carries Java4Shell and later posts"
+  - id: manageengine-metal
+    change: "max_staleness_days raised to 120: stale verdict investigated, the lab is quiet and has not moved"

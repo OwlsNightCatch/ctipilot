@@ -1,0 +1,34 @@
+# State digest 2026-12-16T03:55:59Z
+
+- last intel run: 2026-12-15T0355Z-intel started 2026-12-15T03:55:58Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-15T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1861 CVEs in cves_seen (173 seen in the last 14 days); sources 251 active, 113 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): databreaches-net ×2 (403), ico-uk ×2 (None)
+- last 24 h: 5 new entries {'incident': 2, 'threat': 3}, 8 updated, critical 0, high 1, deep dives today 0
+- borderline drops of the last intel fire: 23 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - hotd0g iOS sandbox escape (S1, S4)
+  - Kubernetes CVE-2026-126533 and CVE-2026-124275
+  - Linux netfilter CVE-2026-139281
+  - ShareFile Storage Zones Controller, six CVEs
+  - Trellix HX Console
+  - NetScaler proof-of-concept claim relayed by Censys
+  - Interpellation 26.4794
+  - EU sanctions on Shahid Kaveh
+  - SoftSeal
+  - ThreatDown's 57 seconds from NemesIIS to Weaxor
+  - JPCERT's AOF mid-term report
+  - UK FSB Centre 16 attribution
+  - Spectral samples
+  - Sophos healthcare survey
+  - Swica
+  - GitHub's post-mortem of the May incident
+  - Mailbird tampered installers
+  - DomiFa
+  - Nigeria Immigration Service
+  - Ven0m leak-site claims
+  - Berlin Senatskanzlei, South Tyrol SIAG, UKAEA, Klinikum Chemnitz (aggregator only), the French Health and Labour ministries, Abacus (mail server attacked, no v…
+  - policy items (Federal Council data-protection consultation, IDAG BeaD, Nidwalden DSG, Geneva digital sovereignty, E-CSC, France's NIS2 vote)
+  - Aikido "Sidequest"
+- open backlog rows: 1
+  - 2026-12-07 (2026-12-03T0356Z-intel (S4#1, verified, re-queued by the 2026-12-07 platform review)): Swiss wastewater treatment plant (operator and canton withheld): office network compromised for months, found only after a cantonal police warning in mid-August 2026 that traced back through fedpol… — held until 2026-12-21

@@ -1,0 +1,408 @@
+# run_id: 2026-12-16T0355Z-intel
+# claims: 296
+# by_kind: {"cited": 131, "derived": 27, "frontmatter": 96, "record-summary": 10, "uncited": 32}
+# base: 29bd48b087c2e1f368deedca9c6a7c31cc1e1817
+# iteration: 2
+# role: post-fix
+# in_scope: 290
+# why: {"changed": 76, "class-sweep": 91, "random-sample": 2, "remediated-entry": 121}
+# defect_classes: actions,attribution,count,cvss,date,exploitation,fix,modality,revision,scope,uncited,version
+# cached_pages: 107/107
+# shard: 7/8
+# in_shard: 35
+# entries: 2
+claims:
+  - claim_id: "1775559c55"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Run Cisco's revised compromise check on every FMC that has been network-reachable since 2026-03-04: in expert mode, `zgrep \"package_info.*license\" /var/log/messages*` — a hit naming /var/tmp/license.tmp means the chain reached the package-install step, and Cisco directs those cases to TAC rather than to self-remediation. Also check each FMC for local accounts no administrator created, unexpected crontab entries and recurring outbound beacons, which Sophos found on compromised FMCs."
+    tags: [date, scope, revision]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh :: …e been exploited on the Cisco Secure FMC device: **expert** admin@firepower:\\~$ sudo su Password: Last login: Thu Jul 23 19:40:57 UTC 2026 on pts/2 root@firepower:/home/admin# root@firepower:/home/admin#**zgrep \"package\\_info.\\*license\" /var/log/messages\\*** Jul 23 16:16:33 firepower sudo:**www : PWD=/ ; USER=root ; COMMAND=/usr/local/sf/bin/package\\_info.pl…"
+      - "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2 :: …termine if this vulnerability may have been exploited, use the **zgrep \"package\\_info.\\*license\" messages\\*** CLI command in **expert** mode. If the log message in the output includes **/var/tmp/license.tmp**, as shown in the following example, this vulnerability may have been exploited on the Cisco Secure FMC device: \\> **expert** admin@firepower:\\~$ sudo s…"
+  - claim_id: "86896e11ed"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-07-31\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1078.001\", \"T1068\", \"T1505.003\", \"T1572\", \"T1486\", \"T1685\", \"T1071.004\", \"T1136.001\", \"T1053.003\", \"T1087.002\", \"T1105\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2 :: …:\" - \"2026-09-16: Last Updated: › 2026 September 16 16:03 GMT › Version 2.6:\" - \"2026-08-05: Final › 2026-AUG-05 › 2.3\" - \"2026-07-31: Final › 2026-JUL-31 › 2.1\" # Cisco Security Advisory # Cisco Secure Firewall Management Center Software Authentication Bypass Vulnerability [Base 10.0](https://sec.cloudapps.cisco.com/security/center/cvssCalculator.x?version=…"
+  - claim_id: "c367086247"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "VulnCheck built a working exploit and published the chain on 2026-03-26: a startup process leaves a partial `csm_processes` session in the `sfsnort.sessions` database, and if nobody authenticates after boot that session persists and can be upgraded using a hardcoded machine-user credential, yielding the `sf_action_id` request token; an arbitrary file write through the `validateLicense` bulk AJAX endpoint on `sajaxintf.cgi` drops a Cisco-format Makeself script to `/var/tmp/license.tmp`, and calling `pjb.cgi` with `SF::UI::DataObjectLibrary::upgradeReadinessCall` makes the appliance process that file as an upgrade package, executing it as root ("
+    urls: ["https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"]
+    tags: [date, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079 :: …79#spoiler-the-end-result) CVE-2026-20079 arises when a startup process on the FMC system creates a partial `csm_processes` session in the `sfsnort.sessions` database. If no users authenticate after the system boots, the session persists and can be upgraded into permissions usable by an attacker, who could then call a significant set of CGI scripts. VulnChec…"
+  - claim_id: "fbe418fd8f"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "CISA's KEV addition on 2026-09-09 (see the update below) confirmed active exploitation of this CVE ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [date, exploitation]
+    why: changed
+    fetch: cache
+  - claim_id: "9a8f6c129e"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "The separate static low-privilege credential flaw CVE-2026-20316 on the same web interface is also KEV-listed ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …s:\\/\\/www.cisa.gov\\/news-events\\/directives\\/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https:\\/\\/nvd.nist.gov\\/vuln\\/detail\\/CVE-2026-20316\", \"cwes\": [ \"CWE-259\" ] }, { \"cveID\": \"CVE-2025-68686\", \"vendorProject\": \"Fortinet\", \"product\": \"FortiOS\", \"vulnerabilityName\": \"Fortinet FortiOS Exposure of Sensitive Information to an…"
+  - claim_id: "58411b0cd3"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "), and Cisco says it can be used with other Cisco Secure FMC Software vulnerabilities to elevate privileges ("
+    urls: ["https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh"]
+    why: changed
+    fetch: fresh
+    passages:
+      - "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh :: …g (SIR) of High rather than Medium as the score indicates. The reason is that this vulnerability can be used with other Cisco Secure FMC Software vulnerabilities to elevate privileges. Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability. This advisory is available at the following link…"
+  - claim_id: "a31dc8fb47"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** upgrade every Secure FMC to the September 2026 hardening release, because there is no workaround, and run Cisco's `license.tmp` compromise check on every FMC that has been reachable since Cisco's disclosure; an FMC with local accounts nobody created, unexpected cron entries or recurring outbound beacons matches what Sophos found on compromised FMCs, where the attackers also reached critical domain infrastructure by a path Sophos could not establish ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [scope, modality, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …was used to initiate the Chisel download and execution. The attackers then conducted internal discovery by probing internal Active Directory accounts then moved laterally into critical domain infrastructure via multiple administrative accounts the threat actors had likely compromised. Network telemetry did not indicate if Cyclops Blink or Chisel enabled the…"
+  - claim_id: "49239eca7e"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos's Counter Threat Unit published further details on 2026-12-15 about compromised Secure FMC appliances and assesses with high confidence that the implant is a Cyclops Blink variant compiled for x86-64 Linux, with added intelligence-gathering capability ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [date, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …p (also known as Sandworm and Seashell Blizzard). CTU™ researchers assess with [high confidence](https://www.sophos.com/en-us/about/counter-threat-unit/confidence-assessment) that the implants are a Cyclops Blink variant that is compiled for x86-64 Linux systems and enhanced with additional intelligence-gathering capabilities. ## Campaign and malware details…"
+  - claim_id: "5c81347f2b"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos says other threat actors, whom it could not tie directly to the Cyclops Blink activity, fetched an open-source tunnelling tool with wget onto one FMC, and that attackers then probed internal Active Directory accounts and moved laterally into critical domain infrastructure through several administrative accounts they had likely compromised ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [modality]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …was used to initiate the Chisel download and execution. The attackers then conducted internal discovery by probing internal Active Directory accounts then moved laterally into critical domain infrastructure via multiple administrative accounts the threat actors had likely compromised. Network telemetry did not indicate if Cyclops Blink or Chisel enabled the…"
+  - claim_id: "1abf46d1ce"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "On a second FMC, reconnaissance from the implant's command-and-control address began in mid-May and the implant was installed and beaconing by early June ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [date, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …actor probed the Cisco FMC from the observed Cyclops Blink C2 address in reconnaissance activity that started mid-May. In early June, the implant was installed and began beaconing to its C2 server. Multiple crontab-based backdoor and persistence mechanisms were identified on the compromised Cisco FMC appliances exploited in this campaign. However, CTU resear…"
+  - claim_id: "01c9374c19"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos could not tie them to the implant and saw no cryptomining on these hosts ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "e71012f5a9"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Talos attributed the Cyclops Blink variant and a netcat reverse shell to the single cluster UAT-11823 ("
+    urls: ["https://blog.talosintelligence.com/fmc-ongoing-exploitation/"]
+    tags: [attribution]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://blog.talosintelligence.com/fmc-ongoing-exploitation/ :: …R)-based command executor, and credential exfiltration. The second intrusion cluster, which we attribute to UAT-11823, consisted of the exploitation of CVE-2026-20079 and CVE-2026-20316, leading to the deployment of a Netcat-based reverse shell and proxy tooling, ultimately leading to the deployment of a variant of the [Cyclops Blink](https://www.cisa.gov/ne…"
+  - claim_id: "5cecfdf6cc"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos writes that the evidence its researchers observed does not support that connection and associates the two artifacts with separate clusters, and describes a mix of Russian Cyclops Blink malware and ecrime-linked backdoors on multiple FMC devices in April and May 2026, weeks after disclosure ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [count, modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …se shell connected to 91\\[.\\]214\\[.\\]78\\[.\\]118 — to a cluster named UAT-11823. However, the evidence observed by CTU researchers does not support this connection, and they associate these artifacts with two separate clusters. A mix of Russian Cyclops Blink malware and ecrime-linked backdoors appeared on multiple compromised Cisco FMC devices in April and Ma…"
+  - claim_id: "44d7385943"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "On one FMC the actors read the local account and password-hash files, created a local account, switched to it, made a downloaded file executable and began beaconing to the same remote address."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …nto the account using the ‘su’ command, listed the contents of /tmp, and then changed the permissions of a file downloaded from 89\\[.\\]34\\[.\\]96\\[.\\]56 so that it was executable. Network telemetry showed hourly connections from the FMC device to that IP address on ports 43856 and 49172. Sophos researchers analyzed the file (timezone\\_check) and identified it…"
+      - "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2 :: …/usr/local/sf/bin/package\\_info.pl /var/tmp/license.tmp** --lsm If exploitation is suspected, immediately contact the Cisco Technical Assistance Center (TAC) for assistance with recovery options. The hot fix files listed in this advisory are for preventing future exploitation only and may not address existing compromise. Follow all Cisco TAC guidance if indi…"
+  - claim_id: "ed5d9c6f51"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "Sophos saw no telemetry showing whether the implant or the tunnel enabled that movement."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …rnal Active Directory accounts then moved laterally into critical domain infrastructure via multiple administrative accounts the threat actors had likely compromised. Network telemetry did not indicate if Cyclops Blink or Chisel enabled the post-compromise activity, so it is possible the threat actors used alternative backdoor access channels. However, the u…"
+  - claim_id: "974d85129f"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "The compromised appliances also carried three cron-based persistence mechanisms: a launcher that decrypts and starts an open-source Global Socket binary, a script that changes the local firewall and starts a SOCKS5 tunnel, and a netcat named-pipe reverse shell."
+    tags: [count]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: …tart-gost.sh) that modifies the local firewall and starts a SOCKS5 tunnel by using a copy of the open-source [GO Simple Tunnel](https://gost.run/en/) (gost) tunneling tool (see Figure 2). *Figure 2: Contents of the start-gost.sh shell script executed via cron* A third crontab entry establishes and maintains a netcat named pipe reverse shell with the external…"
+      - "https://blog.talosintelligence.com/fmc-ongoing-exploitation/ :: …sing HTTP GET requests. ### Tunneling into the compromised organization Once extensive reconnaissance was completed, the threat actor attempted to establish persistent network access into the victim organization using a Python SOCKS5 proxy (socks5.py) and a reverse-SSH tunnel from the FMC back to the attacker’s own remote host. The following ports were forwa…"
+  - claim_id: "bf70c39987"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "A cron entry on an FMC that no administrator wrote is worth checking against these three."
+    tags: [count]
+    why: changed
+    fetch: cache
+  - claim_id: "ff82aaef29"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "record 2026-12-16T04:47:39Z"
+    kind: record-summary
+    text: "Sophos's Counter Threat Unit published details on 2026-12-15 of FMC compromises that carried an x86-64 Cyclops Blink variant, an open-source tunnelling tool, Active Directory probing and cron-based persistence, and disputes Talos's grouping of the variant and a netcat reverse shell under one cluster."
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink :: date_published: \"2026-12-15\" # JSON-LD datePublished In a 2026 campaign, threat actors compromised internet-facing Cisco Firewall Management Center (FMC) devices and deployed open-source tunneling software and a sophisticated implant to the devices. Counter Threat Unit™ (CTU) analysis of the implant samples [revealed](https://www.sophos.com/en-us/blog/-eye-s…"
+      - "https://blog.talosintelligence.com/fmc-ongoing-exploitation/ :: …onsisted of the exploitation of CVE-2026-20079 and CVE-2026-20316, leading to the deployment of a Netcat-based reverse shell and proxy tooling, ultimately leading to the deployment of a variant of the [Cyclops Blink](https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-054a) malware, previously attributed to the Russian APT [Sandworm by the United…"
+  - claim_id: "9acee4dad5"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-151937, DrayTek Vigor2962, Vigor3910 and Vigor3912: a crafted WAN-side DNS response lets an attacker run code, public exploit, fixed in 4.4.6.4"
+    tags: [version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. Affected by this vulnerability is an unknown functionality of the component DrayOS DNS Response Handler. The manipulation results in stack-based buffer overflow. The attack may be launched remotely. The exploit has been released to the public and may be used for attacks. Upg…"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …10/Firmware/v4.4.6.4/) / [Vigor3912](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.4/)) - **Preconditions**: Very low - **Defense Difficulty**: High (firmware upgrade only) - **Impact**: Arbitrary Code Execution A stack-based buffer overflow exists in the DrayOS DNS response handler for CNAME records. A crafted DNS response sent to the device's WAN int…"
+  - claim_id: "fb37629ff7"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "headline"
+    kind: frontmatter
+    text: "DrayTek Vigor2962, 3910, 3912: WAN-side DNS response overflow with public PoC, fixed in 4.4.6.4"
+    tags: [version, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …n unknown functionality of the component DrayOS DNS Response Handler. The manipulation results in stack-based buffer overflow. The attack may be launched remotely. The exploit has been released to the public and may be used for attacks. Upgrading to version 4.4.6.4 addresses this issue. Upgrading the affected component is recommended. Common Weakness Enumera…"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …– 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.3/)) - **Fixed Firmware Version (URL)**: 4.4.6.4 ([Vigor2962](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/) / [Vigor3910](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.4/) / [Vigor3912](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.4/)) - **Preconditions**: Very…"
+  - claim_id: "9ecc49bff6"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The technical account is the proof-of-concept repository that NCSC Ireland's references list, which names no reporter and carries no CVE id, and NCSC Ireland's advisory relays the VulDB record, so it is not independent technical confirmation; the fixed version 4.4.6.4 comes from the same two sources, DrayTek's own advisory page returned no listing and was not read, and the repository page marks no publication date."
+    tags: [version, count, exploitation, fix]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …//vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4.4.6.4.zip  https://nvd.nist.gov/vuln/detail/CVE-2026-151937  https://www.cve.org/CVERecord?id=CVE-2026-151937 NC…"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …– 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.3/)) - **Fixed Firmware Version (URL)**: 4.4.6.4 ([Vigor2962](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/) / [Vigor3910](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.4/) / [Vigor3912](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.4/)) - **Preconditions**: Very…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: CVE ×7: «…v.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR 1 https://www.first.org/cvss/2 https://cwe.mitre.org/CVE-2026-151937 Published: 15th December 2026 CVSS Score 1:10 Products Affected Product Versi…» | «….  https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/dray…» | «…https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/draytek_…» | «….tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4.4.6.4.zip  https://nvd.nist.gov/vuln/detail/CVE-2026-151937  https://www.cve.org/CVERecord?id=CVE-2026-151937 NCSC Advisory Cr iti cal V…» (+3 more: grep the page for them)"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: NCSC ×6: «TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR 1 https://www.first.org/cvss/2 https://cwe.mitre.o…» | «TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR 1 https://www.first.org/cvss/2 https://cwe.mitre.org/CVE-2026-…» | «…y Corruption TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR Recommendations The NCSC strongly recommends insta…» | «…TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR Recommendations The NCSC strongly recommends installing update…» (+2 more: grep the page for them)"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: Ireland ×2: «TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR 1 https://www…» | «…ck-based Buffer Overflow, CWE-119: Memory Corruption TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR Recommendatio…»"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: VulDB ×4: «…review the latest release notes and install the relevant updates from DrayTek.  https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-1519…» | «…and install the relevant updates from DrayTek.  https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/11…» | «…om DrayTek.  https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftw…» | «…645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overf…»"
+  - claim_id: "b886303615"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "summary"
+    kind: frontmatter
+    text: "A stack-based buffer overflow in the DrayOS DNS response handler (CVE-2026-151937) lets an unauthenticated attacker run code on DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S through a crafted DNS response, UDP from source port 53, sent to the WAN interface. The repository that NCSC Ireland's references list ships a working proof of concept, and NCSC Ireland says the exploit is public and advises installing DrayOS 4.4.6.4 at the highest priority. No source reports exploitation, and CISA does not list it."
+    tags: [version, scope, exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. Affected by this vulnerability is an unknown functionality of the component DrayOS DNS Response Handler. The manipulation results in stack-based buffer overflow. The attack may be launched remotely. The exploit has been released to the public and may be used for attacks. Upg…"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …10/Firmware/v4.4.6.4/) / [Vigor3912](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.4/)) - **Preconditions**: Very low - **Defense Difficulty**: High (firmware upgrade only) - **Impact**: Arbitrary Code Execution A stack-based buffer overflow exists in the DrayOS DNS response handler for CNAME records. A crafted DNS response sent to the device's WAN int…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: DrayOS ×2: «…p to 4.4.6.3. Affected by this vulnerability is an unknown functionality of the component DrayOS DNS Response Handler. The manipulation results in stack-based buffer overflow. The attack…» | «…-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/Vigor296…»"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: DNS ×2: «…4.6.3. Affected by this vulnerability is an unknown functionality of the component DrayOS DNS Response Handler. The manipulation results in stack-based buffer overflow. The attack may…» | «…51937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4…»"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: CVE-2026-151937 ×4: «…v.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR 1 https://www.first.org/cvss/2 https://cwe.mitre.org/CVE-2026-151937 Published: 15th December 2026 CVSS Score 1:10 Products Affected Product Version Vigor2962…» | «…https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/draytek_drayos_dns_c…» | «….tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4.4.6.4.zip  https://nvd.nist.gov/vuln/detail/CVE-2026-151937  https://www.cve.org/CVERecord?id=CVE-2026-151937 NCSC Advisory Cr iti cal Vu lner ab il…» | «…zip  https://nvd.nist.gov/vuln/detail/CVE-2026-151937  https://www.cve.org/CVERecord?id=CVE-2026-151937 NCSC Advisory Cr iti cal Vu lner ab ilit y in D r ay Tek CVE-2026-15193715th December 202…»"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: DrayTek ×4: «…versions Vigor3912S View affected versions Impact A security flaw has been discovered in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. Affected by thi…» | «…rganisations should review the latest release notes and install the relevant updates from DrayTek.  https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/…» | «…/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/V…» | «…15  https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4.4.6.4.zip  https://nvd.nist.gov/vuln/det…»"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: DrayOS ×18: «…only) - **Impact**: Arbitrary Code Execution A stack-based buffer overflow exists in the DrayOS DNS response handler for CNAME records. A crafted DNS response sent to the device's WAN i…» | «…orrupts the stack and allows an unauthenticated attacker to execute arbitrary code in the DrayOS guest. - Affected component: DrayOS DNS response processing (CNAME RDATA name decoder), r…» | «…thenticated attacker to execute arbitrary code in the DrayOS guest. - Affected component: DrayOS DNS response processing (CNAME RDATA name decoder), reachable from the WAN interface. - C…» | «…mpact: unauthenticated stack memory corruption leading to arbitrary code execution in the DrayOS guest. - UDP reachability to **any** destination port with source port 53. DrayOS is not…» (+14 more: grep the page for them) · the raw page has 22: grep `other` too"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: DNS ×16: «…- **Impact**: Arbitrary Code Execution A stack-based buffer overflow exists in the DrayOS DNS response handler for CNAME records. A crafted DNS response sent to the device's WAN inter…» | «…ed buffer overflow exists in the DrayOS DNS response handler for CNAME records. A crafted DNS response sent to the device's WAN interface corrupts the stack and allows an unauthentica…» | «…ated attacker to execute arbitrary code in the DrayOS guest. - Affected component: DrayOS DNS response processing (CNAME RDATA name decoder), reachable from the WAN interface. - Confi…» | «…(protocol endpoints / application tasks) | +----> non-fragmented UDP, source port 53 | v DNS_RESPONSE_GATE (0x40967028) | v DNS_HANDLER (0x408D046C) | v RR_PARSER (0x408CA7E0) | v NA…» (+12 more: grep the page for them) · the raw page has 19: grep `other` too"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: DrayTek ×11: «- **Affected Models**: DrayTek Vigor2962 / Vigor2962P / Vigor3910 / Vigor3912 / Vigor3912S - **Affected Firmware Version…» | «…Firmware Versions (URL)**: Vigor2962 / Vigor2962P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek…» | «…draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.3/)); Vigor3912 / Vigor3912S 4.3.5.1 – 4.4.6.3 ([v4.4.6.…» | «…910/Firmware/v4.4.6.3/)); Vigor3912 / Vigor3912S 4.3.5.1 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.3/)) - **Fixed Firmware Version (URL)**: 4.4.6.4 ([Vigor…» (+7 more: grep the page for them)"
+  - claim_id: "271e9d20b0"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "cves[CVE-2026-151937]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-151937\", \"cvss\": null, \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"Vigor2962 and Vigor2962P 3.9.3 to 4.4.6.3, Vigor3910 up to 4.4.6.3, Vigor3912 and Vigor3912S 4.3.5.1 to 4.4.6.3\", \"fixed\": \"4.4.6.4\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …+353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR 1 https://www.first.org/cvss/2 https://cwe.mitre.org/CVE-2026-151937 Published: 15th December 2026 CVSS Score 1:10 Products Affected Product Version Vigor2962 View affected versions Vigor2962P View affected versions Vigor3910 View affected versions Vigor3912 View affected versions Vigor3912S…"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: ….5.1 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.3/)) - **Fixed Firmware Version (URL)**: 4.4.6.4 ([Vigor2962](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/) / [Vigor3910](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.4/) / [Vigor3912](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.4/)) - **Preconditions**: V…"
+  - claim_id: "50c4084b12"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 3, \"reliability\": \"B\"}, \"event_date\": \"2026-12-15\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1136.001\"], \"verification\": \"single-source\"}"
+    tags: [date]
+    why: class-sweep
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …stalling updates for vulnerable systems with the highest priority, after thorough testing. Affected organisations should review the latest release notes and install the relevant updates from DrayTek.  https://vuldb.com/vuln/457645  https://vuldb.com/vuln/457645/cti  https://vuldb.com/cve/CVE-2026-151937  https://vuldb.com/submit/1124615  https://github.…"
+  - claim_id: "5204b67d96"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-151937 is a stack-based buffer overflow in the DrayOS DNS Response Handler that NCSC Ireland says may be attacked remotely ("
+    urls: ["https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf"]
+    tags: [modality]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …n unknown functionality of the component DrayOS DNS Response Handler. The manipulation results in stack-based buffer overflow. The attack may be launched remotely. The exploit has been released to the public and may be used for attacks. Upgrading to version 4.4.6.4 addresses this issue. Upgrading the affected component is recommended. Common Weakness Enumera…"
+  - claim_id: "9a88725c78"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "); the proof-of-concept repository in NCSC Ireland's references places it in the handler for CNAME records on DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+    tags: [exploitation]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …s (URL)**: Vigor2962 / Vigor2962P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.3/)); Vigor3912 / Vigor3912S 4.3.5.1 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.3/)) - **Fixed Firmware Version (URL)**: 4.4.…"
+  - claim_id: "273fc6e9b5"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "The repository says a crafted DNS response sent to the device's WAN interface corrupts the stack and allows an unauthenticated attacker to execute arbitrary code in the DrayOS guest; the trigger is UDP reachability to any destination port with source port 53 ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …verflow exists in the DrayOS DNS response handler for CNAME records. A crafted DNS response sent to the device's WAN interface corrupts the stack and allows an unauthenticated attacker to execute arbitrary code in the DrayOS guest. - Affected component: DrayOS DNS response processing (CNAME RDATA name decoder), reachable from the WAN interface. - Confirmed i…"
+  - claim_id: "c2435b54a0"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "It rates the preconditions \"Very low\" and the defence \"High (firmware upgrade only)\", and ships a working proof of concept whose demonstrated action adds an administrator account and which modifies persistent configuration ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+    tags: [scope, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …10/Firmware/v4.4.6.4/) / [Vigor3912](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.4/)) - **Preconditions**: Very low - **Defense Difficulty**: High (firmware upgrade only) - **Impact**: Arbitrary Code Execution A stack-based buffer overflow exists in the DrayOS DNS response handler for CNAME records. A crafted DNS response sent to the device's WAN int…"
+  - claim_id: "b9da11f219"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "The repository lists Vigor2962 and Vigor2962P 3.9.3 to 4.4.6.3, Vigor3910 up to 4.4.6.3 and Vigor3912 and Vigor3912S 4.3.5.1 to 4.4.6.3 as affected and 4.4.6.4 as fixed ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+    tags: [version, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …s (URL)**: Vigor2962 / Vigor2962P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.3/)); Vigor3912 / Vigor3912S 4.3.5.1 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3912/Firmware/v4.4.6.3/)) - **Fixed Firmware Version (URL)**: 4.4.…"
+  - claim_id: "7e6040c687"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "NCSC Ireland's advisory says the exploit has been released to the public and may be used for attacks, and strongly recommends installing updates with the highest priority after thorough testing ("
+    urls: ["https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf"]
+    tags: [modality, exploitation, fix]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …tion 2:CWE-121: Stack-based Buffer Overflow, CWE-119: Memory Corruption TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR Recommendations The NCSC strongly recommends installing updates for vulnerable systems with the highest priority, after thorough testing. Affected organisations should…"
+  - claim_id: "81f600033f"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** Vigor2962 and Vigor2962P on 3.9.3 to 4.4.6.3, Vigor3910 up to 4.4.6.3 and Vigor3912 and Vigor3912S on 4.3.5.1 to 4.4.6.3, with a WAN interface that an untrusted network can reach; whether Swiss public bodies run these models is not stated by any source."
+    tags: [version]
+    why: changed
+    fetch: cache
+    passages:
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: - **Affected Models**: DrayTek Vigor2962 / Vigor2962P / Vigor3910 / Vigor3912 / Vigor3912S - **Affected Firmware Versions (URL)**: Vigor2962 / Vigor2962P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.3/)); Vigor3912 / Vigor3912S 4.3.5.1…"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …versions Vigor3912 View affected versions Vigor3912S View affected versions Impact A security flaw has been discovered in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. Affected by this vulnerability is an unknown functionality of the component DrayOS DNS Response Handler. The manipulation results in stack-based buffer ove…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: Vigor2962 ×10: «- **Affected Models**: DrayTek Vigor2962 / Vigor2962P / Vigor3910 / Vigor3912 / Vigor3912S - **Affected Firmware Versions (URL)**:…» | «…/ Vigor2962P / Vigor3910 / Vigor3912 / Vigor3912S - **Affected Firmware Versions (URL)**: Vigor2962 / Vigor2962P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.…» | «…ons (URL)**: Vigor2962 / Vigor2962P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3910…» | «…aytek.com.tw/Vigor3912/Firmware/v4.4.6.3/)) - **Fixed Firmware Version (URL)**: 4.4.6.4 ([Vigor2962](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/) / [Vigor3910](https://fw.draytek…» (+6 more: grep the page for them) · the raw page has 11: grep `other` too"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: Vigor2962P ×2: «- **Affected Models**: DrayTek Vigor2962 / Vigor2962P / Vigor3910 / Vigor3912 / Vigor3912S - **Affected Firmware Versions (URL)**: Vigor2962 /…» | «…/ Vigor3910 / Vigor3912 / Vigor3912S - **Affected Firmware Versions (URL)**: Vigor2962 / Vigor2962P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vig…»"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: Vigor3910 ×7: «- **Affected Models**: DrayTek Vigor2962 / Vigor2962P / Vigor3910 / Vigor3912 / Vigor3912S - **Affected Firmware Versions (URL)**: Vigor2962 / Vigor2962P 3…» | «…62P 3.9.3 – 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.3/)); Vigor3912…» | «…Vigor2962/Firmware/v4.4.6.3/)); Vigor3910 ≤ 4.4.6.3 ([v4.4.6.3](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.3/)); Vigor3912 / Vigor3912S 4.3.5.1 – 4.4.6.3 ([v4.4.6.3](https://fw.dra…» | «…(URL)**: 4.4.6.4 ([Vigor2962](https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/) / [Vigor3910](https://fw.draytek.com.tw/Vigor3910/Firmware/v4.4.6.4/) / [Vigor3912](https://fw.draytek…» (+3 more: grep the page for them)"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: Vigor2962 ×4: «…26-151937 Published: 15th December 2026 CVSS Score 1:10 Products Affected Product Version Vigor2962 View affected versions Vigor2962P View affected versions Vigor3910 View affected versions…» | «…s Vigor3912S View affected versions Impact A security flaw has been discovered in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. Affected by this vulnerab…» | «…thub.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4.4.6.4.zip  https://nvd.nist.gov/vuln/detail/CVE-2026-1519…» | «…k_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4.4.6.4.zip  https://nvd.nist.gov/vuln/detail/CVE-2026-151937  https://www.cve.org/CVE…»"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: Vigor2962P ×2: «…r 2026 CVSS Score 1:10 Products Affected Product Version Vigor2962 View affected versions Vigor2962P View affected versions Vigor3910 View affected versions Vigor3912 View affected versions…» | «…S View affected versions Impact A security flaw has been discovered in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. Affected by this vulnerability is an…»"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: Vigor3910 ×2: «…fected Product Version Vigor2962 View affected versions Vigor2962P View affected versions Vigor3910 View affected versions Vigor3912 View affected versions Vigor3912S View affected versions…» | «…ted versions Impact A security flaw has been discovered in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. Affected by this vulnerability is an unknown fun…»"
+  - claim_id: "01c67ceb1a"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "Read the running DrayOS version on each device."
+    why: remediated-entry
+    fetch: cache
+  - claim_id: "d23931c4bd"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "**Detection:** unsolicited inbound UDP with source port 53 to the WAN address at the upstream firewall or flow telemetry, and unexpected administrator accounts or configuration changes on the device, since the demonstrated action creates an administrator account."
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …rocessing**, not an application-layer service. The IPv4 dispatcher selects it directly from the UDP source port of an inbound packet; no socket read, management service, application task, authentication or user interaction is involved. - The complete call chain executes on the stack of the `if_task_lan` receive loop. The return address consumed when the DNS…"
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …rading to version 4.4.6.4 addresses this issue. Upgrading the affected component is recommended. Common Weakness Enumeration 2:CWE-121: Stack-based Buffer Overflow, CWE-119: Memory Corruption TomJohnsonHouse,Beggar’sBush,Dublin4,Ireland,D04K7X4T +353(0)16782333 E info@ncsc.gov.ie ncsc.gov.ie TLP:CLEAR TLP:CLEAR Recommendations The NCSC strongly recommends in…"
+  - claim_id: "98f3b4a2bf"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** install DrayOS 4.4.6.4 on every listed model whose WAN side faces an untrusted network and check the device for administrator accounts and configuration changes that nobody made."
+    tags: [version, scope]
+    why: remediated-entry
+    fetch: cache
+    passages:
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: …com/yikesoftware/draytek_drayos_dns_cname_stack_overflow  https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/Vigor2962_v4.4.6.4.zip  https://nvd.nist.gov/vuln/detail/CVE-2026-151937  https://www.cve.org/CVERecord?id=CVE-2026-151937 NCSC Advisory Cr iti cal Vu lner ab ilit y in D r ay Tek CVE-2026-15193715th December 2026 STATUS: TLP:CLEAR Recipients ca…"
+      - "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow :: …rsists its configuration with `sys commit`; restore or reset the device after testing. The exploit turns the overflow into a controlled call chain on the DrayOS WAN task stack. 1. **Return control.** The fifth CNAME label overflows the decoder frame and overwrites the caller's saved `x29`/`LR` with a pointer to a fake frame and the vendor stack-pivot gadget…"
+  - claim_id: "c778d7decc"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "No source reports exploitation as of 2026-12-16, and CISA does not list the flaw."
+    tags: [date, scope, exploitation]
+    why: remediated-entry
+    fetch: cache
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf :: CISA ×0: not on the cached body"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079": {fetch: cache, body: work/2026-12-16T0355Z-intel/quote-bodies/8e792095670bc5ef.extract.txt, other: [work/2026-12-16T0355Z-intel/quote-bodies/8e792095670bc5ef.html.txt], dates: "printed 2026-03-26", claims: [c367086247]}
+  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json": {fetch: cache, body: work/2026-12-16T0355Z-intel/quote-bodies/33ec5703b8636869.extract.txt, other: [work/2026-12-16T0355Z-intel/quote-bodies/33ec5703b8636869.html.txt], claims: [fbe418fd8f, 9a8f6c129e]}
+  "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh": {fetch: fresh, body: work/2026-12-16T0355Z-intel/quote-bodies/e6bd109efa9d73e0.extract.txt, other: [work/2026-12-16T0355Z-intel/quote-bodies/e6bd109efa9d73e0.html.txt], claims: [58411b0cd3], also: [1775559c55]}
+  "https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink": {fetch: cache, body: work/2026-12-16T0355Z-intel/quote-bodies/d8c40106065da3f5.extract.txt, other: [work/2026-12-16T0355Z-intel/quote-bodies/d8c40106065da3f5.html.txt], dates: "published 2026-12-15", claims: [a31dc8fb47, 49239eca7e, 5c81347f2b, 1abf46d1ce, 01c9374c19, 5cecfdf6cc], also: [44d7385943, ed5d9c6f51, 974d85129f, ff82aaef29]}
+  "https://blog.talosintelligence.com/fmc-ongoing-exploitation/": {fetch: cache, body: work/2026-12-16T0355Z-intel/quote-bodies/df020bc56450618a.extract.txt, other: [work/2026-12-16T0355Z-intel/quote-bodies/df020bc56450618a.html.txt], dates: "published 2026-09-09, modified 2026-09-21", claims: [e71012f5a9]}
+  "https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf": {fetch: cache, body: work/2026-12-16T0355Z-intel/quote-bodies/53e883b1128c0f20.pdf.txt, claims: [5204b67d96, 7e6040c687], also: [9acee4dad5, fb37629ff7, 9ecc49bff6, b886303615, 271e9d20b0, 50c4084b12, 98f3b4a2bf]}
+  "https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow": {fetch: cache, body: work/2026-12-16T0355Z-intel/quote-bodies/3153006144e5c5b8.extract.txt, other: [work/2026-12-16T0355Z-intel/quote-bodies/3153006144e5c5b8.html.txt], claims: [9a88725c78, 273fc6e9b5, c2435b54a0, b9da11f219], also: [81f600033f, d23931c4bd]}
+  "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2": {fetch: fresh, body: work/2026-12-16T0355Z-intel/quote-bodies/16404f9df5f5dcff.extract.txt, other: [work/2026-12-16T0355Z-intel/quote-bodies/16404f9df5f5dcff.html.txt], also: [86896e11ed]}

@@ -1,0 +1,446 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 7,
+ "started_at": "2026-12-16T05:00:52Z",
+ "ended_at": "2026-12-16T05:10:41Z",
+ "duration_seconds": 589,
+ "verdict": "NEEDS_FIXES",
+ "truth": 34,
+ "editorial": 10,
+ "advisory": 26,
+ "claims_in_scope": 274,
+ "claims_checked": 274,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "Broadcom's advisory (https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626, sections for CVE-2026-123910 and -123911) says \"A malicious actor with network access to ESX may execute code on the host.\" The summary states it flat (\"give code execution\"), which the impact-statement rule makes F3 on every surface. Write \"that may let an attacker with network access execute code on the host\".",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "summary and action 3 now say 'may let an attacker with network access execute code on the host'"
+  },
+  {
+   "code": "F3",
+   "summary": "Same advisory wording: \"A malicious actor with network access to ESX may execute code on the host.\" The action states it flat. Use \"may let an attacker with network access execute code on the host\". Advisory note: the TCP 9080 and KB463535 specifics could not be re-read this pass (the KB is a client-rendered shell and a sign-in wall on every transport); they rest on the 2026-11-25 read recorded in work/2026-11-25T0356Z-intel/deepread.A.md rows 55-57.",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "same wording in actions[2]"
+  },
+  {
+   "code": "F3",
+   "summary": "The KEV record (https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json) says an unauthenticated attacker can \"perform unauthorized privileged directory operations, potentially allowing administrator account creation and access to sensitive vCenter SSO information.\" Administrator creation and SSO access are two of the details the paragraph lists. Narrow to what the listing lacks: \"CISA's listing names no victim, actor, technique or key theft and describes administrator creation only as a possible outcome\".",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "section sentence narrowed to what the KEV listing lacks (names no victim, actor, technique or key theft; administrator creation only as a possible outcome); re-read the KEV shortDescription"
+  },
+  {
+   "code": "F4",
+   "summary": "The Hive Pro page (read whole) says nothing about how it obtained the details: no mention of its own investigation, telemetry or a honeypot. It gives only \"Targeted country Japan\" and \"the Asia-Pacific region\", and names no organisation. Rewrite to \"the exploitation details rest on Hive Pro's advisory alone, which does not say how it obtained them and names no victim beyond the target country, Japan\".",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "sourcing_note rewritten: Hive Pro's advisory alone, says nothing on how it obtained the details, names only the target country Japan; re-read the Hive Pro page"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) ReversingLabs (https://www.reversinglabs.com/blog/threat-bulletin-additional-nemesiis-detection-signals) says every request has \"exactly this header set and nothing else\": Host, User-Agent: Mozilla/5.0, Connection: close, plus X-Cmd in one script mode, and that \"There are no Accept, Accept-Language, Accept-Encoding, or Cookie headers.\" \"No further headers\" is wider than that and would mislead a log rule. Say \"no Accept, Accept-Language, Accept-Encoding or Cookie headers\".",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "tail reworded to 'no Accept, Accept-Language, Accept-Encoding or Cookie headers'"
+  },
+  {
+   "code": "F9",
+   "summary": "The advisory matrix prints 8.4 for CVE-2026-123912 on ESX, but the co-cited Broadcom questions and answers (github vmsa-2026-0011 README) say \"9.3 for Workstation and Fusion, and 8.5 for ESX\". The pre-fire body named this disagreement (\"the questions and answers score CVE-2026-123912 at 8.5 for ESX where the response matrix prints 8.4\"); this fire's edit deleted the sentence, so the entry now resolves it silently. Restore one clause saying the two Broadcom documents differ and that the advisory's 8.4 is used.",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "body clause restored: 8.4 in the response matrix, the questions and answers say 8.5; both Broadcom documents cited; re-read both"
+  },
+  {
+   "code": "F2",
+   "summary": "(low confidence) The body, section and sources[] cite the whole KEV catalogue feed (1,828 records) for a one-record fact. CISA's per-day alert https://www.cisa.gov/news-events/alerts/2026/12/15/cisa-adds-two-known-exploited-vulnerabilities-catalog is a specific page; WebFetch read it this pass (title \"CISA Adds Two Known Exploited Vulnerabilities to Catalog\", Release Date December 15, 2026, lists \"CVE-2026-123903 Broadcom VMware vCenter Server Improper Authentication Vulnerability\"). The feed is an accepted store convention (16 entries) and the gate passes it, so this is advisory.",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "Declined: the KEV catalogue feed is the store's accepted citation for a KEV listing (16 entries, the gate passes it) and the structured recipe CLAUDE.md names; the listing is a one-record fact"
+  },
+  {
+   "code": "F4",
+   "summary": "Scalingo's bulletin (https://doc.scalingo.com/security/bulletins/ssb-2026-009-fr, 2026-12-15) is a confirmed breach, not an advisory: \"Nous avons confirmé un accès non autorisé à notre infrastructure de production osc-fr1\" and \"L'attaquant a copié des secrets présents dans les variables d'environnement\", with a customer's databases exported and about 1,500 people concerned. The FortiManager flaw CVE-2026-147577 is itself exploited in the wild per its entry. The note's reason is false for Scalingo and loosely worded for FortiManager; give the real reason (no constituency nexus, or whatever was decided).",
+   "entry": "runs/2026-12-16/2026-12-16T0355Z-intel.md",
+   "remediation_applied": "notes: the Scalingo and FortiManager reasons are now separate lines with their real reasons"
+  },
+  {
+   "code": "F10",
+   "summary": "A victim-confirmed compromise of a French PaaS production region with theft of environment-variable and source-code secrets (the bulletin names AI-service keys among the search criteria) and a customer-rotation instruction is in-window and not in the store (coverage_lookup entity \"Scalingo\": NO MATCH). It was dropped on a reason the bulletin contradicts. Reconsider as a routine or notable incident on the transferable lesson (rotate platform-held secrets after a PaaS compromise). Search: Scalingo SSB-2026-009 osc-fr1 accès non autorisé secrets.",
+   "entry": "runs/2026-12-16/2026-12-16T0355Z-intel.md",
+   "remediation_applied": "Declined: re-gated: Scalingo is a French platform provider with no Swiss customer, exposure or published access vector, and the rotation advice is generic; kept as a borderline-drop with the corrected reason in the notes"
+  },
+  {
+   "code": "F10",
+   "summary": "state/coverage_backlog.md row 2026-12-07 says \"No hold condition: the next fire publishes or strikes it, expiry 2026-12-21\" and the file header requires every later fire to publish the row or move it to Struck. This fire neither published nor struck a confirmed Swiss critical-infrastructure incident (communal wastewater plant, damage CHF 60,000 to 80,000) that the row itself says v4.79 keeps as a routine entry. Publish it as a routine entry or strike it with a reason. Search: Kläranlage Schweiz Cyberangriff 80'000 Franken Schaden (20min.ch story linked in the row).",
+   "entry": "runs/2026-12-16/2026-12-16T0355Z-intel.md",
+   "remediation_applied": "re-read the 20 Minuten article (operator-confirmed Swiss wastewater incident, no vector): published as a routine entry under the v4.79 incident floor, backlog row moved to Struck"
+  },
+  {
+   "code": "F11",
+   "summary": "Reads as if VMSA-2026-0011 holds two Directory Service bypasses; it holds one (CVE-2026-123903; -123905 to -123907 are vmdir denial-of-service flaws) and the \"second\" is relative to CVE-2026-123890 in VMSA-2026-0009 (README: \"CVE-2026-123903 is a new and distinct issue\"). Say \"the second after CVE-2026-123890\".",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "summary now says the second Directory Service bypass after CVE-2026-123890"
+  },
+  {
+   "code": "F11",
+   "summary": "Record summary (claim 8472688eb9) credits both vendors with both points; the section and pages give the 404 point to Censys only (the ReversingLabs page does not mention 404) and the request markers to ReversingLabs. Split the attribution.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "record summary splits the attribution: Censys the 404 point, ReversingLabs the request markers"
+  },
+  {
+   "code": "F11",
+   "summary": "The Hacker News prints only part of each list (\"among others\", \"and more\"), so a Swiss reader can take false comfort from the first half, and \"ESET did not say\" rests on a relay of ESET's X posts. Say the report prints only part of the lists and that The Hacker News's account gives no infection count (claim c619d8a8e7).",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "body now says the report prints only part of the country lists and its account gives no infection count"
+  },
+  {
+   "code": "F11",
+   "summary": "Hive Pro describes offline cracking of the stolen SRP verifiers (\"ran offline cracking with common wordlists\") and the entry's section repeats it, with no T1110.002 (Password Cracking, active in the ATT&CK data). Add it or leave the cracking out of the section.",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "T1110.002 added to techniques[] (Hive Pro lists it and the section describes the offline cracking)"
+  },
+  {
+   "code": "F14",
+   "summary": "The antecedent of 'Four of them' is the 27 CVEs (31 rows), but the sentence then lists seven CVEs at 9.8 (XML DB 1, OID 4, MFT 1, Forms 1) in four components; the Oracle matrices (https://www.oracle.com/security-alerts/cspudec2026.html) show exactly those seven rows with Remote Exploit without Auth = Yes, so 'Four' is wrong as a CVE count (write 'Seven of them sit in four ...' or 'Four components'). 'internet-facing' is a scope word no cited page uses: Oracle only says 'may be exploited over a network without requiring user credentials' and names protocols (HTTPS, LDAP, SOAP, HTTP), never internet exposure; use 'network-reachable'.",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "'Seven of them, at 9.8, sit in four network-reachable ...' (counted from the cached matrix: XML DB 1, OID 4, MFT 1, Forms 1)"
+  },
+  {
+   "code": "F5",
+   "summary": "The sentence carries no citation (its neighbours cite the Oracle matrices). It also leaves out the CVSS 9.0 rows on the same page: CVE-2026-127581 (OPERA 5, 9.0, Privs Required Low) and CVE-2026-127436 (BPM Composer, 9.0, Local, Remote Exploit without Auth = No); Tenable's 40 critical patches equal the 31 unauthenticated rows plus nine rows that are not remotely exploitable without authentication. Cite https://www.oracle.com/security-alerts/cspudec2026.html and say 'at 9.0 to 9.9' with the count (nine rows).",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "sentence cited to the Oracle matrices and widened to rows at 9.0 to 9.9 that are not remotely exploitable without authentication; no count asserted"
+  },
+  {
+   "code": "F8",
+   "summary": "The body names 12 of the 31 rows. The other 19 are never characterised even in one clause, though the matrices carry them: CVE-2026-98432 (Linux Kernel, TCP/IP, 9.8) in four Communications products incl. Session Border Controller, EAGLE Application Processor, Operations Monitor and Performance Intelligence Center; eight further Communications Unified Assurance rows (Kotlin, Apache HTTP Server, OpenSSL, Erlang/OTP, go-billy, Cyrus SASL, Helidon, gRPC, Netty at 9.1 to 9.8); Utilities Framework (jackson-databind 9.8, Bouncy Castle 9.1), BI Enterprise Edition (9.1), Management Cloud Engine, ASAP and Network Analytics Data Director (9.1). Exposure and Defender takeaway cover only the named families. Add one sentence naming the remaining families and that most are bundled third-party components.",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "one sentence names the other 19 rows from the cached matrix (4 Linux kernel rows, 9 more Unified Assurance rows, 2 Utilities Framework, BI EE, MCE, ASAP, NADD)"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The Oracle page prints no release date, and its own page metadata reads Updated Date 2026-12-10T19:24:51Z (meta tag and pageData.pageInfo.updatedDate), five days before the 2026-12-15 label. The date itself is probably right (Tenable: 'On December 15, Oracle released its Critical Security Patch Update'; the third Tuesday of December 2026 is the 15th), so this is a possible pre-staged page; re-read the page before acting.",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "Declined: the page prints no release date; its footer says patches are released on the third Tuesday of each month (15 December 2026) and Tenable states 'On December 15, Oracle released'; the 2026-12-10 metadata is a pre-staging update"
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) The action bundles two things the body already says: the hardening step (Defender takeaway: 'take administrative access off internet-facing interfaces') and the administrator-account review (Detection line and takeaway: 'audit for administrator accounts and configuration changes'). The v4.141 exception covers one bounded compromise check on an exploited flaw, and this entry treats exploitation as disputed and unconfirmed (Censys: 'no public reports of exploitation were found as of December 15, 2026'). If kept, split the compromise check from the hardening or drop the hardening half.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "the hardening half dropped; the action is the bounded compromise check"
+  },
+  {
+   "code": "F11",
+   "summary": "The section attributes this to Censys ('Censys writes that Fortinet lists the flaw as not known to be exploited'), and the Fortinet PSIRT page as fetched shows no exploitation field; the record summary states it flatly as Fortinet's own current listing. Attribute it ('Censys writes that Fortinet still lists ...') so the record says what the section says.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "record summary attributes the Fortinet listing to Censys"
+  },
+  {
+   "code": "F3",
+   "summary": "the bulletin (https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/) says 'Successful exploitation could result in arbitrary code execution with the privileges of the TeamViewer service or daemon'; the entry states it flat ('code runs with'), dropping the advisory's 'could result in'. Write 'code could run with the privileges ...' (impact statements keep the advisory's verb).",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "'code could run with the privileges' in the body"
+  },
+  {
+   "code": "F3",
+   "summary": "same dropped hedge in the 2026-12-16 section: the bulletin says 'Successful exploitation could result in arbitrary code execution with the privileges of the TeamViewer service or daemon'; the section says 'code runs with'. Keep 'could'.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "same in the 2026-12-16 section"
+  },
+  {
+   "code": "F4",
+   "summary": "'unattended' appears on neither cited page (0 mentions in the TeamViewer bulletin raw and extract, 0 in BleepingComputer); the bulletin only lists 'TeamViewer Host' in its fixed-versions table and recommends updating 'all affected installations, including those operating exclusively in LAN environments'. Drop 'unattended' or cite a page that describes Host that way.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "'unattended' dropped from actions[0]"
+  },
+  {
+   "code": "F4",
+   "summary": "the Defender takeaway attributes 'unattended Host' to the cited TeamViewer bulletin, which never uses 'unattended' (0 mentions); it says 'updating all affected installations, including those operating exclusively in LAN environments'. Drop 'unattended Host' from the takeaway (and from actions[0]).",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "'unattended Host' dropped from the takeaway"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) 'needs only' is not the bulletin's word: it says 'Successful exploitation requires an attacker to know the target device's TeamViewer ID and be able to initiate a connection to the affected client', so the headline drops the connection requirement the summary keeps. Also 'fixed in 15.84.7' drops 'on desktop' (iOS 15.84.2, Android 15.84.325 and legacy 15.64.12 / 14.7.48883 / 13.2.x builds differ), and 'no exploitation known' drops the vendor's bound 'At the time of publication, TeamViewer has no indication...'. Same 'needs only' wording in actions[0] and the record summary.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "headline, summary, action and record summary reworded to the bulletin's requirements (knows the ID and can initiate a connection); fixed build qualified 'on desktop'"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) no cited page says 'all supported platforms'; the bulletin lists a fixed build for each client it names (desktop, mobile, Assist AR, SDK, legacy 15.64 / 14.7 / 13.2) and says 'Update all TeamViewer Clients to the fixed version listed for your client and platform'. Say 'for every client the bulletin lists'.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "summary says the bulletin lists a fixed build for every client it names"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) in the fixed-versions table only the Full Client rows of v14.7 and v13.2 carry 'In-product update only'; the v15.64 Full Client row (Windows 7 & 8, 15.64.12) has an empty Info cell. 'the older versions' reads as covering 15.64 too; name 14.7 and 13.2.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "names 14.7 and 13.2 for the in-product-only Full Client"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the bulletin prints only 'Issue Date Dec 7, 2026' and 'Last Update Dec 15, 2026'; it does not show that the technical details and attack requirements were added in the 2026-12-15 revision rather than an earlier one (the section itself words it as 'last-update stamp reads 2026-12-15'). Word the record the same way ('last updated 2026-12-15, it now carries ...').",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "body, summary and record say 'last updated 2026-12-15'"
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) the update removed the per-client fixed builds from cves[].fixed and body (previously 15.84.325 Android Quick Support, 15.84.326 Host Android, 15.64.12 for Windows 7 and 8, 14.7.48883, 13.2.36233 / 13.2.154025 / 13.2.154024, etc.) and now defers to the table, although the bulletin's fixed-versions table (read fresh) carries all of them and iOS is now 15.84.2. Fixed versions to vendor precision are part of the depth standard for a patch-driven entry; restore them with the corrected iOS build.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "Declined: the fixed-versions table has more than four rows, so it stays on its page (v4.122); cves[].fixed names the desktop build and points to the table"
+  },
+  {
+   "code": "F14",
+   "summary": "FrenchBreaches (https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo) also reports BTEE's own claims about the data: 'Dans son communiqué, BTEE SA indique que les données des autres organisations ... appartiennent ... à d'autres clients de son développeur' and 'les données personnelles contenues dans l'application AWHM se limitent aux coordonnées professionnelles'; the entry body itself cites the former. Narrow to 'every claim about the extent of the stolen data'.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "'the extent of the stolen data'"
+  },
+  {
+   "code": "F4",
+   "summary": "the page says only 'Un registre de population comprenant les informations de 4 566 habitants'; 'commune' appears only in 'infrastructure commune' (shared infrastructure), and the owner of the register is not stated. Write 'a population register' as the body does.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "'a population register'"
+  },
+  {
+   "code": "F3",
+   "summary": "the page says 'Les pirates ont annoncé une possible publication des données les 18 et 19 décembre 2026, sans que le calendrier exact de divulgation puisse être établi'; the summary drops 'possible' (the body keeps it). Write 'announced a possible publication'.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "summary 'announced a possible publication'"
+  },
+  {
+   "code": "F3",
+   "summary": "same dropped hedge: the page says 'une possible publication ... les 18 et 19 décembre 2026, sans que le calendrier exact de divulgation puisse être établi'. Write 'Ven0m announced a possible publication on 18 and 19 December 2026, exact timing unconfirmed'.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "takeaway 'announced a possible publication ... exact timing unconfirmed'"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the page says 'gérer le risque animalier et analyser les collisions entre des aéronefs et des animaux'; 'bird' appears nowhere on it. Write 'collisions between aircraft and animals'. (The page also says 'spécialisée notamment dans la sécurité aéroportuaire', i.e. among other fields.)",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "'collisions between aircraft and animals'"
+  },
+  {
+   "code": "F4",
+   "summary": "the page never characterises the developer's size (0 mentions of small, PME or equivalent) and does not name the developer; it says only 'd'autres clients de son développeur hébergés sur la même infrastructure'. Drop 'small'.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "'small' dropped"
+  },
+  {
+   "code": "F3",
+   "summary": "The 2026-12-15 bulletin update states for repositories only 'Based on this review, there was no evidence that any published release was compromised' (a review of commits and merges affecting main and release branches); 'did not identify evidence of any tampering' is said of the official release channels alone. 'No tampering in the repositories' is stronger than the page and sits against the entry's own first paragraph (malicious branches pushed to 12 repositories). Reword the repository clause to the page's finding: no evidence in its review of commits and merges to main and release branches that any published release was compromised.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "repository clause reworded to the page's finding (no evidence in its review of commits and merges that a published release was compromised; no evidence of tampering in the official release channels); re-read the bulletin"
+  },
+  {
+   "code": "F14",
+   "summary": "The cited St. Gallen release (sg.ch) gives only its own arrangement: 'Fischerinnen und Fischer, welche ein Patent benötigen, können über die Seite www.sg.ch/efj-ausser-betrieb ein provisorisches Patent bestellen'. The only other canton read, Schwyz (watson.ch, 2026-12-15), asks licence holders to record catches manually by e-mail and mentions no provisional licence. 'The cantons run' generalises one canton's fallback to all six: name St. Gallen (and Schwyz's manual catch recording).",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "names St. Gallen's provisional licence arrangement only"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The bulletin dates only its update ('December 15, 2026 (05:33 UTC) ... We have fully restored service'), while the 2026-12-14 update expected return to service by 8pm Eastern on 2026-12-14; the day of the restoration itself is not stated. The summary's 'on 2026-12-15 it restored the service' and the Exposure line put the notice date on the act. Safer wording: 'said on 2026-12-15 that it had restored the service'.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "summary and Exposure say HashiCorp said on 2026-12-15 it had restored the service; the bulletin dates only its update"
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) Inside IT, the only source cited for the link, writes 'Ob ein Zusammenhang zwischen den Angriffen besteht, ist unklar' and that the six-canton system 'wird allerdings nicht durch Bedag alleine betrieben'. 'Widened' presents the eFJ2 outage as growth of the Bedag incident, which the same sentence then calls an unclear link between two attacks. Say that a second, possibly separate attack on a shared system has been reported.",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "takeaway says a second, possibly separate attack has been reported"
+  },
+  {
+   "code": "F9",
+   "summary": "Supersession (check 10g): the Defender takeaway and the summary ('The bulletin states no exploitation, proof of concept or workaround, and none of the four is in CISA's KEV catalogue') were not read against the new section, which reports Defused Cyber's detection of an agent exploiting CVE-2026-141110 with 'the public ... PoC' (X post of 2026-12-15, which I read directly). The takeaway's 'not an emergency' rests on the absence of a report that the entry now carries; the summary and takeaway should state the single-source, unconfirmed report and what the SVM-exposed reader does, or say why the takeaway holds despite it.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "summary and takeaway now state the single unconfirmed Defused Cyber report and what an SVM-exposed reader does"
+  },
+  {
+   "code": "F11",
+   "summary": "Record summary states more than the 2026-12-16 section: the section carries the restoration, audit retention and hardening (credential rotation) but not the completed signing, repository and release checks, which sit in the revised main-analysis paragraph. Trim the summary to the section (check 10d).",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "record summary trimmed to what the section states"
+  },
+  {
+   "code": "F3",
+   "summary": "NCSC-NL (https://advisories.ncsc.nl/advisory?id=NCSC-2026-0568) says only 'Trellix heeft meerdere kwetsbaarheden verholpen in HX Console versie 10.0.5' and 'Trellix heeft een hotfix uitgebracht om de kwetsbaarheden in HX Console 10.0.5 te verhelpen'; 'and earlier' comes from the EUVD CNA records (10.0.5 and all prior versions affected), and no cited page says the hotfix covers earlier versions. The summary attributes the splice to NCSC-NL. Reword: 'fixed three unauthenticated flaws in HX Console 10.0.5 with a hotfix; Trellix's CNA records list 10.0.5 and all prior versions as affected'.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "summary reworded: NCSC-NL says multiple flaws in 10.0.5 fixed by a hotfix; the CNA records list 10.0.5 and all prior versions"
+  },
+  {
+   "code": "F5",
+   "summary": "No cited page carries this (NCSC-2026-0568 and EUVD-2026-155649/-155651/-155652 contain no SSVC or CISA assessment); the same statement is repeated in summary and sourcing_note. It is true: I fetched https://raw.githubusercontent.com/cisagov/vulnrichment/develop/2026/13xxx/CVE-2026-13403.json (SSVC options Exploitation none, Automatable yes, Technical Impact total, timestamp 2026-12-15T15:17:51Z) and the same files under 2026/107xxx/ for CVE-2026-107105 and CVE-2026-107101 (Exploitation none). Cite them inline in the body sentence (and add as a corroborating source) rather than leave the fact uncited.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "the three CISA ADP records cited inline and added to sources[]; read from the cache"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) The entry itself carries the exploited-in-the-wild, pre-auth, network-reachable status on a security-management console (EDR HX Console, CVSS 4.0 10.0), first reported 2026-12-14/15, with no default vendor mitigation; under the exploited-unauthenticated-edge/management pattern that is critical, not high. I could not confirm from a cited page how widely deployed the console is, and the exploitation claim is single-source (NCSC-NL: 'Uit betrouwbare bronnen is bekend dat deze kwetsbaarheden misbruikt waren') against CISA SSVC 'none'. Either raise to critical, or, if the exploitation claim is judged too weak, drop the exploited status and actively-exploited tag so priority and status agree.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "Declined: exploitation is single-source (NCSC-NL, unnamed sources) against CISA's SSVC none, with no KEV listing and no constituency deployment shown, so exploited status at priority high holds"
+  },
+  {
+   "code": "F11",
+   "summary": "coverage_lookup.py entity 'Trellix HX Console' resolves to registry key product:trellix-hx-console (and a prior-run DROPPED record on it), yet the entry's entities list is empty, so later updates and dedup by entity will not find it. Add the key.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "product:trellix-hx-console added to entities"
+  },
+  {
+   "code": "F11",
+   "summary": "Narrates how the entry handles the conflict between NCSC-NL and CISA's assessment (composition rationale); end the sentence after the two facts.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "sentence ends after the two facts"
+  },
+  {
+   "code": "F11",
+   "summary": "The update adds Schneider EcoSUI WebHMI to affected_products, and coverage_lookup.py resolves it to registry key product:schneider-electric-ecosui-webhmi, but entities was not extended (earlier updates of this entry added keys such as product:sap-commerce-cloud). Low impact; add the key with a declared field if kept.",
+   "entry": "2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo",
+   "remediation_applied": "product:schneider-electric-ecosui-webhmi added to entities"
+  },
+  {
+   "code": "F4",
+   "summary": "Superseded by this fire's own section (check 10g). The HPE bulletin (https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05193.txt, Revision 2, 2026-Dec-15) now lists COP 2.5.8.13 and 3.0.4.5, NetEdit 2.20.0, AirWave 8.3.0.8, a ClearPass 6.14.1 Hotfix Patch, Intune-Scep 1.8.0 and Orchestrator builds as fixed, and only ALE 5.2.1 carries (ETA: TBD). The cves fixed text still says HPE has no date for its other products and a ClearPass fix is expected 2026-12-01. The record's fields name only body. Update cves[].fixed to the bulletin's resolution list and declare cves in the record's fields.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "cves[].fixed HPE clause updated to the revision 2 resolution list"
+  },
+  {
+   "code": "F3",
+   "summary": "Sophos (https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink) says the attackers 'conducted internal discovery by probing internal Active Directory accounts' and that 'Network telemetry did not indicate if Cyclops Blink or Chisel enabled the post-compromise activity'. It never says the AD queries were sourced from the FMC address. Also, a configured FMC realm queries AD as normal operation (see the F13 finding), so this check needs a discriminator or should be cut to the local-account and crontab artifacts Sophos did find on the appliances.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "AD-query check dropped from actions[1]"
+  },
+  {
+   "code": "F3",
+   "summary": "Sophos says: 'Network telemetry did not indicate if Cyclops Blink or Chisel enabled the post-compromise activity, so it is possible the threat actors used alternative backdoor access channels.' The page does not show movement from the appliances into AD, and the entry's own new section says 'Sophos saw no telemetry showing whether the implant or the tunnel enabled that movement'. Reword to what Sophos found (a local account, cron persistence and beaconing on the FMCs, and domain compromise on the same estate with the path unknown).",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "takeaway and section reworded to what Sophos found; the movement into Active Directory is no longer tied to the appliances"
+  },
+  {
+   "code": "F13",
+   "summary": "No cited page states this. Sophos lists specific crontab entries and AD probing by the attackers but gives no baseline. Cisco's own documentation (https://docs.manage.security.cisco.com/t_synchronize-users-and-groups_2.html) says 'the Firewall Management Center queries the realms and directories you configured for groups and users in those groups', so an FMC that queries AD is normal wherever a realm is configured and is not an indicator on its own. Drop the AD clause or give the discriminator (a query source or account no configured realm explains); soften the cron clause to the specific entries Sophos describes.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "the AD clause dropped, the cron clause softened to the three mechanisms Sophos describes"
+  },
+  {
+   "code": "F13",
+   "summary": "The preceding sentence's actors (account creation, beaconing to the download address) are carried over as 'they'. Sophos says: 'Evidence indicated that other threat actors obtained access to the compromised FMC devices. However, a direct link to the Cyclops Blink activity was difficult to establish ... threat actors used Wget to download a copy of the open-source Chisel tunneling tool ... to one FMC device.' The page does not place the Chisel download on the same FMC or estate as the account-creation activity, nor tie the actors together. Write 'other threat actors, whom Sophos could not tie to the Cyclops Blink activity' and drop 'on the same estate' unless the page ties them.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "'other threat actors, whom it could not tie directly to the Cyclops Blink activity'; 'same estate' dropped"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited Cisco advisory (cisco-sa-fmc-static-cred-BET3Cjh) carries the 'used with other Cisco Secure FMC Software vulnerabilities to elevate privileges' clause but says nothing about CISA's KEV listing (it says 'In July 2026, the Cisco PSIRT became aware of active exploitation'). The KEV fact is true (cisa-kev: CVE-2026-20316 added 2026-07-29) but needs its own inline citation to the KEV catalogue or the earlier entry.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "KEV listing cited to the catalogue feed"
+  },
+  {
+   "code": "F3",
+   "summary": "The page prints 'First Published: 2026 July 29 16:00 GMT' (Last Updated 2026 September 16); 2026-08-03 is only the date of revision 1.2 in its revision table. A page revised in place keeps its publication date as the label (2026-07-29). The same 2026-08-03 label sits on the sources[] record.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "Cisco static-cred label and sources[] date set to 2026-07-29 (First Published)"
+  },
+  {
+   "code": "F5",
+   "summary": "The fact is true (cisa-kev: CVE-2026-20079 added 2026-09-09) but the sentence carries no inline citation, and the 2026-09-10 section it points to has none either. Cite the KEV catalogue (https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json, already in sources[]) inline.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "KEV addition cited inline"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The advisory prints 'Issue Date: 2026-11-18' and 'Initial Publication Date 18 November 2026' (Updated on 2026-12-15), one day before the 2026-11-19 label. The label recurs on the sources[] record. One day may be an earlier-revision convention, so the main agent should re-read the page header before changing it.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "Broadcom 39639 labels and sources[] date set to 2026-11-18 (Initial Publication Date on the page)"
+  },
+  {
+   "code": "F11",
+   "summary": "This fire deleted the sentence 'Fixed builds are AirWave 8.3.0.8 and above, ... ClearPass 6.14.1-HF3 (expected 2026-12-01); Central On-Premises 2.5.8 build 13, NetEdit 2.19.1, ... have no date yet' from the dated 2026-11-26 section, yet the new section points to that update for 6.14.1-HF3. The 2026-11-26 section no longer carries HF3 (only its record summary says a ClearPass fix was expected 2026-12-01). Either restore the sentence in the dated section, which records what that update said, or drop the parenthetical.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "parenthetical about 6.14.1-HF3 dropped from the new section"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited SA-2026-036 page has no combination statement (a grep of its cached body for 'combin|unauthenticated|SA-2026-035' finds nothing) and says only 'Exploiting this vulnerability requires a valid backend user account with access to the form editor or to the form content element.' The sentence that unauthenticated attackers could also delete files in combination with 036 is on SA-2026-035: 'In combination with the vulnerability described in TYPO3-CORE-SA-2026-036, unauthenticated attackers could also delete files and folders in the file storage.' Cite 035 for the first half and 036 for the 'alone, 036 needs a backend user' half.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "SA-035 cited for the combination, SA-036 for the backend-user condition"
+  },
+  {
+   "code": "F3",
+   "summary": "The Exposure clause ends on the SA-2026-035 citation, but that page never mentions StaticFileCache; the PHP-file-generator condition is on TYPO3-EXT-SA-2026-054: 'Only installations with the PHP file generator (`enableGeneratorPhp`) enabled are affected.' Add the 054 citation to the StaticFileCache half of the clause.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "StaticFileCache half of the Exposure clause cited to EXT-SA-2026-054"
+  },
+  {
+   "code": "F3",
+   "summary": "The summary drops the bound the advisory puts on the StaticFileCache flaw. TYPO3-EXT-SA-2026-054 says 'Only installations with the PHP file generator (`enableGeneratorPhp`) enabled are affected' and that the pre-auth path needs `sendCacheControlHeaderRedirectAfterCacheTimeout` (default since 15.2.0). The summary states the flat 'lets an unauthenticated attacker inject PHP' with no condition, so a reader takes every StaticFileCache site below 15.2.4 for exposed. Add 'on installations with the PHP file generator enabled'.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "summary and body carry the PHP-file-generator bound"
+  },
+  {
+   "code": "F4",
+   "summary": "The sourcing note says 'The other core advisories of the same release (SA-2026-037 to 044) were not read', but SA-2026-040 is in that range and is cited and read in this entry (sources[] and the Development-context paragraph). The release's core advisories run 035 to 044 (all dated 2026-12-15). Say 037 to 039 and 041 to 044.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "sourcing note says 037 to 039 and 041 to 044"
+  },
+  {
+   "code": "F4",
+   "summary": "No cited page names database, SMTP or encryption-key values. SA-2026-035 says only 'server parameters (including environment variables) and the site configuration'; SA-2026-036, -040 and EXT-054 add nothing to it (grep for database, SMTP, encrypt and credential on all four finds no match). The parenthetical is the entry's inference stated as what the leak contains. Drop it, or say 'secrets held in environment variables or site settings'.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "'(database, SMTP and encryption-key values)' dropped; 'secrets held in them' cited to SA-035"
+  },
+  {
+   "code": "F13",
+   "summary": "No cited page says yikesoftware discovered the flaw, and the repository page carries no CVE id. The repo page (cached body and rendered page) has no credit, author or disclosure statement (grep for discover, credit, reported, disclos finds nothing); NCSC Ireland's PDF only lists the repo URL among its VulDB references, and its text 'A security flaw has been discovered in DrayTek …' is VulDB boilerplate that names no discoverer. The entry calls it 'the discoverer's repository' (body, twice), 'discoverer's PoC repository' (sources publisher). Use 'the PoC repository' or 'the repository NCSC Ireland's references link' unless a cited page names the reporter, and say the CVE link to the repo comes from NCSC Ireland's reference list.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "'discoverer' label replaced by 'the repository NCSC Ireland's references list' in the summary, body and publisher"
+  },
+  {
+   "code": "F13",
+   "summary": "Same unsupported 'discoverer' label as the first body clause: the repository page states no author or reporter (see the finding on claim 56773fac3b); the facts that follow are on the page, the label is not.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "same in the body"
+  },
+  {
+   "code": "F13",
+   "summary": "The summary repeats the unsupported label: no cited page names yikesoftware as discoverer (see the finding on claim 56773fac3b). Write 'The PoC repository'.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "same in the summary"
+  },
+  {
+   "code": "F13",
+   "summary": "The sourcing note repeats the unsupported label: no cited page names yikesoftware as discoverer (see the finding on claim 56773fac3b). The rest of the note (NCSC Ireland relays the VulDB record, the repo marks no date) holds: the CVE record's CNA is VulDB and the PDF carries VulDB's wording.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "sourcing note says the repository names no reporter and carries no CVE id"
+  },
+  {
+   "code": "F8",
+   "summary": "A post-update step the 054 advisory states is missing from the Defender takeaway and the Detection line: 'Cache files generated before the update are not changed by the update and may still contain injected code. After updating, remove all generated static files, for example by flushing the StaticFileCache in the backend module or by deleting the directory typo3temp/assets/tx_staticfilecache/.' The takeaway stops at 'update the core and the extension'. Add the flush and name the directory in Detection (the 'PHP files … that no normal page build produced' phrase is loose: per the advisory the injected code sits inside cache files the extension writes from the crafted URI).",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "takeaway adds the flush of the generated static files and Detection names the cache directory, both cited to EXT-SA-2026-054"
+  },
+  {
+   "code": "F8",
+   "summary": "The fix claim (title, headline, cves[].fixed) rests on the repository and a VulDB relay only, and the entry never read DrayTek's own artifact although NCSC Ireland links the firmware directory. DrayTek's 4.4.6.4 release note for Vigor2962 (https://fw.draytek.com.tw/Vigor2962/Firmware/v4.4.6.4/DrayTek_Vigor2962_V4.4.6.4_release-note.pdf, read this pass) is typed 'Release Type: Critical – Upgrade immediately to address urgent security issues or major system risks' but lists no DNS, CNAME or DrayOS resolver fix (its security items name SQLite, the Web UI login page, TR-069 STUN CVE-2024-51138 and config restore); the directory listings of Vigor2962, 3910 and 3912 4.4.6.4 show the files modified 2026-11-24, six days before the PoC repository went public (2026-11-30). Either say the vendor note does not name the flaw and the fixed version rests on the researcher and VulDB, or state the 2026-11-24 availability; the entry says neither.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "sourcing note states the fixed version comes from the repository and the VulDB relay and that DrayTek's own page was not read; the vendor release note carries no date, so it is not cited"
+  },
+  {
+   "code": "F11",
+   "summary": "The Exposure line says all five models are exposed 'running DrayOS 4.4.6.3 or lower', but the repository it relies on bounds Vigor2962 and Vigor2962P at 3.9.3 and Vigor3912 and Vigor3912S at 4.3.5.1, as the entry's own cves[].affected states. Use the per-model ranges.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "Exposure line gives the per-model ranges"
+  },
+  {
+   "code": "F11",
+   "summary": "entities lists only product:typo3-cms; the registry also holds product:typo3-staticfilecache (coverage_lookup entity 'staticfilecache'), and the entry covers CVE-2026-149917 on that extension and names it in affected_products.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "product:typo3-staticfilecache added to entities"
+  }
+ ],
+ "subagent_tokens": 1149357,
+ "telemetry": {
+  "webfetch_calls": 4,
+  "websearch_calls": 6,
+  "bridge_fetches": 62
+ }
+}

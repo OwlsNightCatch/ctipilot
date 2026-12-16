@@ -1,0 +1,1915 @@
+# run_id: 2026-12-16T0355Z-intel
+# claims: 305
+# by_kind: {"cited": 135, "derived": 28, "frontmatter": 100, "record-summary": 10, "uncited": 32}
+# base: 29bd48b087c2e1f368deedca9c6a7c31cc1e1817
+claims:
+  - claim_id: "971ced5310"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "summary"
+    kind: frontmatter
+    text: "CVE-2026-20079 is a CVSS 10.0 authentication bypass in the web interface of Cisco Secure Firewall Management Center that lets an unauthenticated remote attacker execute script files and obtain root on the firewall management plane. Cisco disclosed it on 2026-03-04 with no patch and no workaround, added per-train hot fixes and a compromise check on 2026-07-31, and has since replaced the hot fixes with its September hardening releases. VulnCheck published a working exploit chain in March, and the same interface carries the KEV-listed flaw CVE-2026-20316. CISA added this CVE to KEV on 2026-09-09, confirming active exploitation."
+    tags: [date, cvss, scope, exploitation, fix]
+  - claim_id: "06cc27cba6"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Run Cisco's revised compromise check on every FMC that has been network-reachable since 2026-03-04: in expert mode, `zgrep \"package_info.*license\" /var/log/messages*` — a hit naming /var/tmp/license.tmp may indicate the chain was exploited, and Cisco directs those cases to TAC rather than to self-remediation."
+    tags: [date, scope, modality, exploitation, revision]
+  - claim_id: "86896e11ed"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-07-31\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1078.001\", \"T1068\", \"T1505.003\", \"T1572\", \"T1486\", \"T1685\", \"T1071.004\", \"T1136.001\", \"T1053.003\", \"T1087.002\", \"T1105\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+  - claim_id: "d4efc145f3"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "What makes this worth acting on now rather than in March is the timeline: the advisory went out on 2026-03-04 with no fix and no workaround, and the per-train hot fixes plus the first compromise-check guidance only arrived with advisory version 2.0 on 2026-07-31, and Cisco has revised that check several times since, v2.1 and v2.2 the same day and v2.3 and v2.4 on 2026-08-05 ("
+    urls: ["https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2"]
+    tags: [date, version, scope, revision, fix]
+  - claim_id: "c367086247"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "VulnCheck built a working exploit and published the chain on 2026-03-26: a startup process leaves a partial `csm_processes` session in the `sfsnort.sessions` database, and if nobody authenticates after boot that session persists and can be upgraded using a hardcoded machine-user credential, yielding the `sf_action_id` request token; an arbitrary file write through the `validateLicense` bulk AJAX endpoint on `sajaxintf.cgi` drops a Cisco-format Makeself script to `/var/tmp/license.tmp`, and calling `pjb.cgi` with `SF::UI::DataObjectLibrary::upgradeReadinessCall` makes the appliance process that file as an upgrade package, executing it as root ("
+    urls: ["https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"]
+    tags: [date, exploitation, fix]
+  - claim_id: "fbe418fd8f"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "CISA's KEV addition on 2026-09-09 (see the update below) confirmed active exploitation of this CVE ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [date, exploitation]
+  - claim_id: "9a8f6c129e"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "The separate static low-privilege credential flaw CVE-2026-20316 on the same web interface is also KEV-listed ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [exploitation]
+  - claim_id: "58411b0cd3"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "), and Cisco says it can be used with other Cisco Secure FMC Software vulnerabilities to elevate privileges ("
+    urls: ["https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh"]
+  - claim_id: "cc2a7be963"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** upgrade every Secure FMC to the September 2026 hardening release, because there is no workaround, and run Cisco's `license.tmp` compromise check on every FMC that has been reachable since Cisco's disclosure; an FMC with local accounts nobody created, unexpected cron entries or recurring outbound beacons matches what Sophos found on compromised FMCs, where the attackers also reached critical domain infrastructure through administrative accounts Sophos believes were compromised, with no telemetry showing whether the implant or the tunnel enabled it ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [scope, modality, fix]
+  - claim_id: "49239eca7e"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos's Counter Threat Unit published further details on 2026-12-15 about compromised Secure FMC appliances and assesses with high confidence that the implant is a Cyclops Blink variant compiled for x86-64 Linux, with added intelligence-gathering capability ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [date, modality]
+  - claim_id: "d70ad4e9c0"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos says other threat actors, whose direct link to the Cyclops Blink activity was difficult to establish from the available logs, fetched an open-source tunnelling tool with wget onto one FMC, and that attackers then probed internal Active Directory accounts and moved laterally into critical domain infrastructure through several administrative accounts they had likely compromised ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [modality]
+  - claim_id: "1abf46d1ce"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "On a second FMC, reconnaissance from the implant's command-and-control address began in mid-May and the implant was installed and beaconing by early June ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [date, modality]
+  - claim_id: "01c9374c19"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos could not tie them to the implant and saw no cryptomining on these hosts ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [modality]
+  - claim_id: "e71012f5a9"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Talos attributed the Cyclops Blink variant and a netcat reverse shell to the single cluster UAT-11823 ("
+    urls: ["https://blog.talosintelligence.com/fmc-ongoing-exploitation/"]
+    tags: [attribution]
+  - claim_id: "5cecfdf6cc"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: cited
+    text: "Sophos writes that the evidence its researchers observed does not support that connection and associates the two artifacts with separate clusters, and describes a mix of Russian Cyclops Blink malware and ecrime-linked backdoors on multiple FMC devices in April and May 2026, weeks after disclosure ("
+    urls: ["https://www.sophos.com/en-us/blog/additional-details-on-cisco-fmc-attacks-delivering-cyclops-blink"]
+    tags: [count, modality]
+  - claim_id: "be69d35e7c"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "On one FMC the actors read the local account and password-hash files, created a local account, switched to it, made a downloaded file executable and began beaconing to the address it was downloaded from."
+  - claim_id: "ed5d9c6f51"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "Sophos saw no telemetry showing whether the implant or the tunnel enabled that movement."
+  - claim_id: "974d85129f"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "The compromised appliances also carried three cron-based persistence mechanisms: a launcher that decrypts and starts an open-source Global Socket binary, a script that changes the local firewall and starts a SOCKS5 tunnel, and a netcat named-pipe reverse shell."
+    tags: [count]
+  - claim_id: "bf70c39987"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "section 2026-12-16T04:47:39Z"
+    kind: uncited
+    text: "A cron entry on an FMC that no administrator wrote is worth checking against these three."
+    tags: [count]
+  - claim_id: "ff82aaef29"
+    entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    surface: "record 2026-12-16T04:47:39Z"
+    kind: record-summary
+    text: "Sophos's Counter Threat Unit published details on 2026-12-15 of FMC compromises that carried an x86-64 Cyclops Blink variant, an open-source tunnelling tool, Active Directory probing and cron-based persistence, and disputes Talos's grouping of the variant and a netcat reverse shell under one cluster."
+    tags: [date]
+  - claim_id: "dedb545f1e"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA lists CVE-2026-111497 as exploited. Siemens has fixes for TIA Administrator (V3.3.1), the User Management Component (V2.15.4.1), WinCC OA V3.21 (V3.21.7), Common Configurator on an Edge device (V2.7.2), Desigo CC (the latest .NET updates) and Gridscale X (V5.4 and V36.8.0), and none for SIMATIC WinCC V7/V8, WinCC Unified, PCS neo, SINEC INS, SITOP Manager or the 28 software entries of SSA-678870, among them Teamcenter and the Opcenter family. Mitel has fixed OpenScape SBC and plans most other updates; Cisco, Apple, Schneider Electric and Oracle have released or planned fixes."
+    tags: [version, scope, exploitation, fix]
+  - claim_id: "c0e1e814c2"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "cves[CVE-2026-111497]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-111497\", \"cvss\": \"9.8 (CVSS 3.1, Siemens)\", \"status\": [\"exploited\", \"cisa-kev\", \"poc-public\", \"patch-available\", \"no-patch\"], \"affected\": \"Siemens Desigo CC V8 and V9, SENTRON Powermanager V8 and V9, all versions, SICAM PAS CC from V6.02 and SICAM SCC from V7.01 (no fix planned), Integrated PA Suite Tester, all versions; Siemens SIMATIC WinCC V7/V8, WinCC Unified (PC Runtime, for Industrial Edge, SIQENCE), WinCC Runtime Professional, WinCC Companion, WinCC OA V3.20 below V3.20.17.1 and V3.21 below V3.21.7, User Management Component below V2.15.4.1, TIA Administrator below V3.3.1, SIMATIC PCS neo, SINEC INS, SITOP Manager, SCALANCE LPE9403, LPE9413, LPE9423 and LPE9433, INTRALOG WMS Kronos, SINEMA Remote Connect Client and Edge Client, BRAUMAT and SISTAR V8.2 Update 1 to below Update 5, COMOS Walkinside, Project Server Web Administration Tool and the SIMATIC Profiling Tool, and Teamcenter V2412 to V2606, the Opcenter family, Process Preparation X, HyperLynx, PADS and Xpedition products, Innexis Architecture Native Acceleration 2026, Insights Hub, PAVE360 Automotive 2026 and Simcenter Executable Digital Twin and Studio, all versions unless a bound is given (Siemens lists Polarion and seven other software products as not affected); Siemens Gridscale X DSA V5.3 up to but excluding V5.4 and Gridscale X PSS®E below V36.8.0; Industrial Edge Management Applications, Common Configurator (Edge device below V2.7.2, management instance all versions) and the configurator applications below their fixed versions; Mitel MiVoice Business 10.6.0.7 and earlier, MiVoice Business Solution Virtual Instance up to the build Mitel lists, OpenScape SBC V11R3.4.4 and earlier, OpenScape SESAP V2 R1.1.9 and earlier, OpenScape Contact Center V12R0 to V12R0FR7, OpenScape Xpert V9 R0.2.0 and earlier, OpenScape Endpoint Management V1 R2.5.1 and earlier, OpenScape Alarm Response V1.10 and earlier, MiCollab Advanced Messaging 23.4 and earlier, Mitel Performance Analytics 3.6.3.313 and earlier, Mitel Interaction Recording 8.0 and earlier; Cisco Duo Network Gateway and RoomOS, which Cisco's combined advisory lists in a table with no per-CVE column, below the builds it lists; Apple iOS and iPadOS, macOS, watchOS, visionOS and HomeView Software releases before the versions below; Cisco Nexus 3000 and 9000 Series Switches in standalone NX-OS with Guest Shell, in the same table with no per-CVE column; Apple tvOS before 27.2.1 on Apple TV 4K 2nd generation and later; SAP Commerce Cloud JavaScript Storefront (COM_CLOUD 2211-JDK21), per SAP note 3854530; Schneider Electric EcoSUI WebHMI, Modicon Device Manager, EcoStruxure Machine Expert and the other products in ICSA-26-349-03, among them the Pro-face GP6000 Advanced, GP-Pro EX, GPW6000 and STW6000; Oracle JD Edwards EnterpriseOne Tools (One-Click Provisioning) 9.2.0.0 to 9.2.26.6 and Communications Performance Intelligence Center 10.4.0.4.1 to 10.4.0.4.4 and 10.5.0.3.0\", \"fixed\": \"Desigo CC, SENTRON Powermanager and Integrated PA Suite Tester: latest .NET security updates via Windows Update; SICAM PAS CC and SICAM SCC: no fix planned (Brotli disabled at the application or proxy layer where not required); WinCC OA V3.20.17.1 and V3.21.7, TIA Administrator V3.3.1, User Management Component V2.15.4.1, BRAUMAT and SISTAR V8.2 Update 5, INTRALOG WMS Kronos (latest V2 release), SCALANCE LPE9403 and LPE9423 (libbrotli1 1.1.0-2+deb13u1), SINEMA Remote Connect Client (.NET Desktop Runtime V8.0.33), no fix planned for the SIMATIC Profiling Tool and no fix available for the other SSA-242944 and SSA-678870 products (SSA-242944 products: Brotli disabled at the application or proxy layer, and on PCS neo an IIS request-filtering rule; SSA-678870: knowledge-base mitigations for Teamcenter and Opcenter, a firewall block of Brotli for HyperLynx, PADS and Xpedition, none listed for Innexis, Insights Hub, PAVE360 and Simcenter); Gridscale X DSA V5.4, Gridscale X PSS®E V36.8.0; Industrial Edge: Data Flow Monitoring V3.0.18, Flow Creator Configurator V1.15.1 and four further configurators, Common Configurator on Edge V2.7.2 and on a management instance no fix; Mitel: OpenScape SBC V11R3.4.5, a MiCollab Advanced Messaging patch (KB000129143) and DAKS-IoT V2.00 for OpenScape Alarm Response released, updates planned for SESAP (V2 R1.1.10), Contact Center (V12R0FR8), Performance Analytics (3.6.4), Interaction Recording (8.1) and the rest; Cisco: fixes listed in its combined advisory for Duo Network Gateway 3.4.2 and RoomOS on-premises 11.41.2.3 and 26.7.4.3, not tied to one CVE; Apple (2026-11-09): iOS and iPadOS 27.2.1 and 26.7.3, macOS Golden Gate 27.2.1, macOS Tahoe 26.7.3, macOS Sequoia 15.8.3, watchOS 27.2.1, visionOS 27.2.1, HomeView Software 27.2 (2026-11-12); Cisco Nexus 3000 and 9000 Series in standalone NX-OS (Guest Shell): Guestshell 4.9 or NX-OS 10.3.11, 10.5.7 and 10.7.1 (December 2026), 10.6.5 (January 2027) or 10.4.9 (February 2027), not tied to one CVE; Apple tvOS 27.2.1 (2026-11-13); SAP Commerce Cloud JavaScript Storefront (COM_CLOUD 2211-JDK21): SAP note 3854530; Schneider Electric (advisory of 2026-12-08, republished by CISA on 2026-12-15): EcoSUI WebHMI 5.1.0.0 through customer support, Microsoft .NET updates for the Windows-based Pro-face units, remediation planned for the other listed products; Oracle: patches in the December 2026 Critical Security Patch Update for JD Edwards EnterpriseOne Tools and Communications Performance Intelligence Center\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [date, version, cvss, count, scope, exploitation, attribution, fix]
+  - claim_id: "ba2b7fed4f"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** a Siemens WinCC, UMC, TIA Administrator, PCS neo, SINEC INS, SITOP Manager, Teamcenter, Opcenter, Desigo CC, SENTRON Powermanager, SICAM or Gridscale X system the advisories list, an Industrial Edge Management instance with Management Applications installed or a Common Configurator, a Mitel product at the versions Mitel lists, a Cisco product below the fixed release the advisory lists, such as Duo Network Gateway, Secure Workload, a RoomOS device or a Nexus 3000 or 9000 switch running Guest Shell, an SAP Commerce Cloud COM_CLOUD 2211-JDK21 JavaScript Storefront without SAP note 3854530, a Schneider Electric or Oracle product the December advisories list, or an iPhone, iPad, Mac, Apple Watch, Vision Pro or Apple TV below its November release."
+    tags: [fix]
+  - claim_id: "98fe4bf78b"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "section 2026-12-16T04:47:07Z"
+    kind: cited
+    text: "Remediation for the other listed products is planned for future versions, among them Modicon Device Manager, Easy Modicon M310, EcoStruxure Automation Expert and its Platform, EcoStruxure Machine Expert, Cybersecurity Application Platform, Plant iT, PowerLogic Engineering Suite and the Pro-face GP6000 Advanced, GP-Pro EX, GPW6000 and STW6000, with the advisory's mitigations (network segmentation and restricted access to the HMI web server) in the meantime ("
+    urls: ["https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-349-03.json"]
+  - claim_id: "5d6c8d3e4d"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "section 2026-12-16T04:47:07Z"
+    kind: cited
+    text: "Oracle's December Critical Security Patch Update lists CVE-2026-111497 as remotely exploitable without authentication, CVSS 9.8, in JD Edwards EnterpriseOne Tools (One-Click Provisioning, 9.2.0.0 to 9.2.26.6) and in Communications Performance Intelligence Center 10.4.0.4.1 to 10.4.0.4.4 and 10.5.0.3.0 ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [version, cvss, exploitation, fix]
+  - claim_id: "063720d09e"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "section 2026-12-16T04:47:07Z"
+    kind: uncited
+    text: "CISA republished Schneider Electric's advisory ICSA-26-349-03 on 2026-12-15 for the Brotli flaw, which Schneider says affects third-party components such as Node.js and Microsoft .NET in its products."
+    tags: [date]
+  - claim_id: "8c233ab136"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "section 2026-12-16T04:47:07Z"
+    kind: uncited
+    text: "Only EcoSUI WebHMI has a vendor fix, version 5.1.0.0, available through customer support, and the Windows-based Pro-face units take the Microsoft .NET update."
+    tags: [version, scope, fix]
+  - claim_id: "a7368bab2d"
+    entry: 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+    surface: "record 2026-12-16T04:47:07Z"
+    kind: record-summary
+    text: "CISA republished Schneider Electric's advisory for the Brotli flaw on 2026-12-15: of the products it lists, only EcoSUI WebHMI has a vendor fix, the Windows-based Pro-face units rely on Microsoft .NET updates and the rest have remediation planned for future versions. Oracle's December update lists the flaw in JD Edwards EnterpriseOne Tools and Communications Performance Intelligence Center."
+    tags: [date, scope, fix]
+  - claim_id: "b2f6360051"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "cves[CVE-2026-114938]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-114938\", \"cvss\": \"8.1\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"OpenJDK 17.0.6 and later, 21, 25 and 27 up to 17.0.21.0.3, 21.0.13.0.3, 25.0.5.0.3 and 27.0.1.0.3 on x86-64 with AVX-512 VBMI; Oracle Java SE 8u511b33-perf\", \"fixed\": \"Oracle builds 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 and 8u513-perf; Cisco plans Secure Workload 4.1 for February 2027 and Secure Network Analytics patches in 7.6.1, 7.6.0 and 7.5.3 with the date to be determined, and lists further affected products in its advisory; Atlassian Data Center fixed releases Jira and Jira Service Management 10.3.28 and 11.3.14, Confluence 9.2.30 and 10.2.22, Bitbucket 9.4.28, 10.2.10 and 10.5.3, Bamboo 10.2.27, 12.1.14 and 13.0.2; Elasticsearch and Logstash 8.19.26, 9.4.10 and 9.5.7, Elastic Cloud Enterprise 3.8.7 and 4.2.2; Tanzu Foundation Core 3.1.19, 3.1.20 and 3.3.11, with no fixed 11.0 release; Splunk lists AppDynamics On-Premises Virtual Appliance and Events Service 26.7.2 and Controller and Enterprise Console 26.7.4 as fixed, with Splunk UBA and Observability Cloud in progress; Mitel Performance Analytics 3.6.0 to 3.6.4 affected with an update planned in 3.6.5; Siemens fixes Industrial Edge Management Pro in V1.15.21 and V2.3.3 and Virtual in V3.0.3 and has no fix yet for Siveillance Control, Siveillance Control Pro or Desigo CC Advanced Reporting V8 and V9; HPE lists fixed Central On-Premises 2.5.8.13 and 3.0.4.5, NetEdit 2.20.0, AirWave 8.3.0.8, SD-WAN Orchestrator 9.7.2.41110 and 9.7.1.42066, a ClearPass 6.14.1 hotfix patch and Intune-SCEP extension 1.8.0, and has no date for Analytics and Location Engine 5.2.1\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+  - claim_id: "5a3b1c6f3c"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "section 2026-12-16T04:46:24Z"
+    kind: cited
+    text: "The bulletin says 6.12.x and 6.11.x ClearPass releases are not affected ("
+    urls: ["https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05193.txt"]
+  - claim_id: "577853f63b"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "section 2026-12-16T04:46:24Z"
+    kind: cited
+    text: "Broadcom's advisory 39639, updated on 2026-12-15, adds fixed 11.0.2 releases of the Tanzu Greenplum Operator and the Greenplum Ingestion Operator for VMware Tanzu Platform; a fixed Foundation Core 11.0 release is still not available ("
+    urls: ["https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39639"]
+    tags: [date, version, fix]
+  - claim_id: "6913adb5ea"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "section 2026-12-16T04:46:24Z"
+    kind: uncited
+    text: "HPE Networking's bulletin HPESBNW05193 reached Revision 2 on 2026-12-15 and still carries the status Investigating."
+    tags: [date, revision]
+  - claim_id: "1063b63d07"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "section 2026-12-16T04:46:24Z"
+    kind: uncited
+    text: "Its resolution section now gives Central On-Premises 2.5.8.13 and 3.0.4.5, NetEdit 2.20.0, AirWave 8.3.0.8 and SD-WAN Orchestrator 9.7.2.41110 and 9.7.1.42066 as fixed, a ClearPass 6.14.1 hotfix patch and Intune-SCEP extension 1.8.0, and Analytics and Location Engine 5.2.1 with an ETA still to be determined."
+    tags: [version, fix]
+  - claim_id: "bac14c9c5d"
+    entry: 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+    surface: "record 2026-12-16T04:46:24Z"
+    kind: record-summary
+    text: "HPE Networking's bulletin HPESBNW05193 reached Revision 2 on 2026-12-15 with fixed builds for Central On-Premises, NetEdit, AirWave, ClearPass and SD-WAN Orchestrator and no date yet for Analytics and Location Engine, while its status still reads Investigating. Broadcom's advisory 39639 added fixed 11.0.2 releases of the Tanzu Greenplum Operator and Greenplum Ingestion Operator."
+    tags: [date, version, revision, fix]
+  - claim_id: "f57aacac56"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "title"
+    kind: frontmatter
+    text: "VMSA-2026-0011, VMware vCenter CVE-2026-123903 Directory Service authentication bypass (CVSS 9.8), listed by CISA as exploited, and two ESX flaws (9.8)"
+    tags: [cvss, count, exploitation]
+  - claim_id: "fdcac5402a"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "headline"
+    kind: frontmatter
+    text: "vCenter CVE-2026-123903 auth bypass is on CISA KEV and exploited; ESX I/O filter flaws may allow code execution"
+    tags: [modality, exploitation]
+  - claim_id: "485736a973"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Broadcom is the vendor; CISA lists the flaw as exploited, and the exploitation details rest on Hive Pro's advisory alone, which does not say how it obtained them and names no victim beyond the target country, Japan. Where Broadcom's release notes and response matrices disagree on which CVEs a build resolves, the advisory's response matrices are the vendor's stated source of truth."
+    tags: [exploitation, fix]
+  - claim_id: "e2fd0a8fce"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA added vCenter CVE-2026-123903, the second Directory Service authentication bypass after CVE-2026-123890 (CVSS 3.1 9.8, no workaround), to its Known Exploited Vulnerabilities catalogue on 2026-12-15. Hive Pro reported on 2026-12-10 that an unattributed, AI-assisted actor used a public proof of concept against an unpatched internet-facing vCenter in Japan, created an administrator and extracted the SAML signing key and the Kerberos master key. vCenter 9.1.2, 9.0.2.0300 and 8.0 U3m fix it; the advisory also fixes ESX I/O filter flaws CVE-2026-123910 and CVE-2026-123911 (9.8 each) that may let an attacker with network access execute code on the host."
+    tags: [date, version, cvss, modality, exploitation, fix]
+  - claim_id: "6db36e7b51"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Patch vCenter CVE-2026-123903 and check SSO for a planted administrator today: CISA lists the vCenter Directory Service authentication bypass CVE-2026-123903 as exploited, and Hive Pro reports an intruder who used it to create an SSO administrator and extract the SAML signing key. Update vCenter to 9.1.2, 9.0.2.0300 or 8.0 U3m (a 9.x vCenter on the earlier advisory's build is still affected) and take vCenter's directory, management and web ports off untrusted networks. Review the SSO administrator groups for accounts nobody approved, and rotate the STS signing certificate and key if vCenter was reachable before the update."
+    tags: [version, exploitation, fix]
+  - claim_id: "bcdeb193ed"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Update every vCenter to 9.1.2, 9.0.2.0300 or 8.0 U3m now, including 9.x vCenters already on 9.1.1.0200 or 9.0.2.0200, and block vCenter's LDAP, directory RPC, appliance management, SSH and web ports from untrusted networks, because CISA lists CVE-2026-123903 as exploited and Broadcom lists no workaround."
+    tags: [version, scope, exploitation]
+  - claim_id: "e003938767"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every vCenter that was reachable from an untrusted network before the update, review the SSO Administrators, SystemConfiguration.Administrators, LicenseService.Administrators and BashShellAdministrators groups for accounts nobody approved, rotate the STS signing certificate and key, and reset vCenter and ESX credentials, because Hive Pro reports an intruder who created an administrator, extracted the SAML signing key and harvested password verifiers, and patching removes none of it."
+    tags: [scope, fix]
+  - claim_id: "cfe564c022"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Update every ESX host to ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133 or ESXi80U3m-25926933 and, on ESX 8.x hosts that must wait, restrict TCP 9080 on the host firewall to the vCenter Server address as KB463535 describes, because CVE-2026-123910 and CVE-2026-123911 may let an attacker with network access execute code on the host and the restriction resolves only a small portion of the advisory's issues."
+    tags: [version, scope, modality]
+  - claim_id: "a5cf0dc14a"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "cves[CVE-2026-123903]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-123903\", \"cvss\": \"9.8\", \"status\": [\"exploited\", \"cisa-kev\", \"poc-public\", \"patch-available\"], \"affected\": \"vCenter 9.1.x before 9.1.2, 9.0.x before 9.0.2.0300, 8.0 before 8.0 U3m, 7.0, VCF 5.x before 5.2.5\", \"fixed\": \"9.1.2, 9.0.2.0300, 8.0 U3m, VCF 5.2.5 (KB88287); 7.0 has no public fix\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+  - claim_id: "c0ee6b1068"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-11-24\", \"priority\": \"critical\", \"techniques\": [\"T1190\", \"T1611\", \"T1136\", \"T1552.004\", \"T1110.002\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+  - claim_id: "1207078fce"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-123903 is an authentication bypass in vCenter's VMware Directory Service, CVSS 3.1 9.8, reachable with network access to vCenter and no credentials, with no workaround; Broadcom calls it distinct from CVE-2026-123890 in the same component ("
+    urls: ["https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md", "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626"]
+    tags: [cvss]
+  - claim_id: "11b29fb8c5"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-123910 (heap out-of-bounds write) and CVE-2026-123911 (use-after-free) are flaws in the ESX I/O filter service, each 9.8 with network access to the host, and CVE-2026-123912 is an out-of-bounds write in the XHCI USB controller that may let an administrator inside a virtual machine execute code as the VMX process, CVSS 9.3 in Workstation and Fusion and 8.4 in ESX, where the questions and answers say 8.5 ("
+    urls: ["https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626", "https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md"]
+    tags: [cvss, modality]
+  - claim_id: "1878dfed5b"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "Broadcom says 8.0 U3m from the earlier advisory needs no further vCenter update but 9.1.x does, and for 9.0.x tells customers to compare their version with the advisory's fixed version ("
+    urls: ["https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md"]
+    tags: [fix]
+  - claim_id: "ffdd86c7db"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "); VMSA-2026-0009 lists 9.1.1.0200 and 9.0.2.0200 for CVE-2026-123890, both earlier than these fixes ("
+    urls: ["https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495"]
+    tags: [version, fix]
+  - claim_id: "b168229fda"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "For ESX 8.x only, KB463535 restricts TCP 9080, where the I/O filter service listens, to the vCenter address; Broadcom says limiting access to the service resolves only a small portion of the issues in the advisory and may affect cluster operation ("
+    urls: ["https://knowledge.broadcom.com/external/article/463535/manual-interim-workaround-for-cve2026123.html", "https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md"]
+    tags: [scope, modality]
+  - claim_id: "59230e3e6e"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "CISA added CVE-2026-123903 to its Known Exploited Vulnerabilities catalogue on 2026-12-15 ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [date, exploitation]
+  - claim_id: "e8f3220207"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "), and Hive Pro reported on 2026-12-10 that an unattributed, AI-assisted actor used a public proof of concept against an unpatched internet-facing vCenter appliance in Japan five days after Broadcom's disclosure ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+    tags: [date, count, exploitation]
+  - claim_id: "f4ae218d43"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "Hive Pro's pattern to hunt in directory and LDAP logs: a failed SASL SRP bind for a privileged identity followed by directory writes, group changes or large subtree searches, and reads of the directory's signing-key, Kerberos-key and SRP-secret attributes; a planted administrator logs in with its own password, so its access outlives the patch ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+    tags: [attribution, fix]
+  - claim_id: "702d32a666"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: cited
+    text: "On any vCenter that was reachable before patching, assume the SAML signing key may be stolen, rotate it and review the SSO administrator groups, because patching removes neither a planted account nor a stolen key ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+    tags: [modality, fix]
+  - claim_id: "315bb8091e"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: derived
+    text: "Flows to TCP 9080 on ESX hosts from any address other than the vCenter Server are outside the pattern KB463535 describes."
+  - claim_id: "29fb62e1b9"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** treat it as an emergency: move vCenter and ESX to the builds above, re-patch any 9.x vCenter that stopped at the earlier advisory's build, and keep management and directory ports off untrusted networks."
+    tags: [fix]
+  - claim_id: "fdf7f7f7e2"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "CISA added CVE-2026-123903 to its Known Exploited Vulnerabilities catalogue on 2026-12-15 ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [date, exploitation]
+  - claim_id: "0a016a70e1"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "Hive Pro's advisory of 2026-12-10 reports that an unattributed, AI-assisted actor used a public proof of concept against an unpatched internet-facing vCenter appliance in Japan five days after Broadcom's disclosure ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+    tags: [date, count, exploitation]
+  - claim_id: "32d2d9bdb2"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "By Hive Pro's account the exploit claims the SSO administrator identity in a SASL SRP bind and sends a deliberately invalid proof of 20 zero bytes; the server rejects the bind but never clears the claimed identity, so every later LDAP request on that TCP session runs with full administrator rights ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+    tags: [scope, modality, exploitation]
+  - claim_id: "c2bd184909"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "On that session the actor created a directory user named to look like a service account, added it to the Administrators group and logged in with its own password, dumped more than 1,500 SSO directory entries within 69 seconds, extracted the STS SAML signing private key and the Kerberos master key, and harvested the SRP password verifiers of 28 accounts ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+  - claim_id: "f953220485"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "Hive Pro says offline cracking recovered no passwords, that a Golden SAML plan was drafted but no forgery was seen, and that attempts to turn directory control into access through the vSphere Client, REST API, appliance management interface and SSH failed ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+  - claim_id: "1284184fea"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "It advises rotating the STS signing certificate and key where vCenter was exposed before the fix, resetting vCenter and ESX credentials, and notes that patching does not remove planted accounts ("
+    urls: ["https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903"]
+    tags: [fix]
+  - claim_id: "20c7127cad"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "As read on 2026-12-16, Broadcom's release notes agree with the advisory for vCenter 9.0.2.0300, which lists CVE-2026-123903 among the flaws it resolves ("
+    urls: ["https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-0/release-notes/patch-releases-9-0-0-x/vsphere/vcenter/vcenter-9-0-2-0300-release-notes.html"]
+    tags: [date, version, fix]
+  - claim_id: "6857c6290f"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: "The 9.1.2 notes list four other vCenter flaws and not this bypass ("
+    urls: ["https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/release-notes/vmware-cloud-foundation-9-1-2-0-release-notes/vcenter-9-1-2-0-release-notes.html"]
+    tags: [version, count]
+  - claim_id: "6e2e1ce2c5"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: cited
+    text: ") and the 8.0 U3m notes only CVE-2026-123890 ("
+    urls: ["https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/release-notes/vcenter-server-update-and-patch-release-notes/vsphere-vcenter-server-80u3m-release-notes.html"]
+    tags: [scope]
+  - claim_id: "81adb222cb"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "section 2026-12-16T04:42:42Z"
+    kind: uncited
+    text: "CISA's listing names no victim, actor, technique or key theft and describes administrator creation only as a possible outcome."
+    tags: [scope]
+  - claim_id: "0d94e0b0e0"
+    entry: 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+    surface: "record 2026-12-16T04:42:42Z"
+    kind: record-summary
+    text: "CISA added the vCenter Directory Service authentication bypass CVE-2026-123903 to its Known Exploited Vulnerabilities catalogue on 2026-12-15, and Hive Pro reports an unattributed, AI-assisted actor used it with a public proof of concept against an unpatched internet-facing vCenter in Japan, creating an administrator and extracting the SAML signing key. Hive Pro advises rotating the STS signing key and notes that patching does not remove planted accounts. As read on 2026-12-16, Broadcom's release notes for vCenter 9.0.2.0300 list the flaw among those resolved, while the 9.1.2 and 8.0 U3m notes do not."
+    tags: [date, version, exploitation, fix]
+  - claim_id: "6d7bd05bf2"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 1, \"reliability\": \"A\"}, \"event_date\": \"2026-12-08\", \"priority\": \"critical\", \"techniques\": [\"T1190\", \"T1059.001\", \"T1059.003\", \"T1552.001\", \"T1552.004\", \"T1552.005\", \"T1505.003\", \"T1068\", \"T1496.001\", \"T1053.005\", \"T1047\", \"T1486\", \"T1620\", \"T1127.001\", \"T1685\", \"T1574.001\", \"T1136.001\", \"T1222.001\", \"T1595.001\", \"T1105\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+  - claim_id: "666d804ee5"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: cited
+    text: "The Hacker News prints only part of ESET's country lists, so Switzerland's absence from them does not show it is excluded, and its account gives no infection count ("
+    urls: ["https://thehackernews.com/2026/12/self-spreading-worm-exploits-critical.html"]
+    tags: [scope]
+  - claim_id: "9de610fe34"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: cited
+    text: "Censys's lab tests found that a 404 on the exploit path does not mean a server is patched, because the path embeds a build-specific folder name; the System.Web.dll file version is the reliable patch check, and Windows Server 2012 R2 with .NET Framework 4.5.1, which Microsoft neither lists nor patches, was exploitable ("
+    urls: ["https://censys.com/blog/nemesiis-cve-2026-142748-technical-analysis/"]
+    tags: [version, exploitation, fix]
+  - claim_id: "f63eade593"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: cited
+    text: "It found no link between that proof of concept and the Cobalt Strike activity it also analysed ("
+    urls: ["https://www.reversinglabs.com/blog/threat-bulletin-additional-nemesiis-detection-signals"]
+    tags: [exploitation]
+  - claim_id: "9b5613ac0d"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: cited
+    text: "It reset the affected passwords and has seen no unauthorised logins with the leaked data ("
+    urls: ["https://www.trendmicro.com/ja_jp/about/announce/announces-20261215-01.html"]
+  - claim_id: "ff806d8d9e"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: uncited
+    text: "ESET Research describes a worm its authors named NemesIIS Autohunt that discovers, exploits and reports internet-facing IIS and ASP.NET servers on its own."
+    tags: [exploitation]
+  - claim_id: "a40eb3b7e2"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: uncited
+    text: "It picks a country at random, weighted toward a preferred list of 34 that includes the United States, the United Kingdom, France, Germany and the Netherlands, downloads that country's address list, picks a random /16 block and scans it on ports 80 and 443 with 512 concurrent threads, fingerprints IIS hosts and exploits them."
+    tags: [exploitation]
+  - claim_id: "ef87a746a8"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: uncited
+    text: "Its payload is a downloader for next-stage malware; ESET saw a Monero miner in some cases and says it is not necessarily the only payload."
+    tags: [scope]
+  - claim_id: "d264e25da1"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: uncited
+    text: "ReversingLabs analysed a Chinese-language proof-of-concept repository first seen in ReversingLabs's file repository on 2026-12-09 and lists request markers for IIS and proxy logs: a minimal User-Agent that no real browser sends and no Accept, Accept-Language, Accept-Encoding or Cookie headers, typographic quotation marks and a Unicode line separator in the request path, triple-dot path segments and WinSxS aspnet_webadmin paths."
+    tags: [date, exploitation]
+  - claim_id: "10af24996a"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: uncited
+    text: "Trend Micro's customer notice of 2026-12-15 says that attacks exploiting NemesIIS led one of its IIS servers to leak partner-portal data (names, company names, e-mail addresses, user names and portal passwords) although it had identified more than 50,000 potentially affected assets, started defensive measures at once and contained earlier attempts."
+    tags: [date, exploitation]
+  - claim_id: "0e2326092f"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "record 2026-12-16T04:48:28Z"
+    kind: record-summary
+    text: "ESET describes a self-spreading worm that scans random /16 blocks of a chosen country on ports 80 and 443 and exploits the flaw on IIS servers; Censys adds that a 404 does not show a server is patched and ReversingLabs gives request markers for IIS logs; Trend Micro confirms a partner-portal data leak from one server compromised through the flaw."
+    tags: [exploitation, fix]
+  - claim_id: "a9d950b6d9"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "headline"
+    kind: frontmatter
+    text: "TeamViewer CVE-2026-125690: knowing a TeamViewer ID and connecting could run code; fixed in 15.84.7 on desktop"
+    tags: [version, modality, fix]
+  - claim_id: "8e2610cc02"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "TeamViewer's bulletin is the only source for the flaw; BleepingComputer relays its statements of 2026-12-07, including that there is no public proof of concept. CISA's catalogue did not list the flaw as of 2026-12-15."
+    tags: [date, scope, exploitation]
+  - claim_id: "6fc8100fb3"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "summary"
+    kind: frontmatter
+    text: "TeamViewer bulletin TV-2026-1017 (issued 2026-12-07, last updated 2026-12-15) reports a critical vulnerability chain (CVE-2026-125690, CVSS 3.1 10.0) in its clients that could let an unauthenticated remote attacker execute code with the privileges of the TeamViewer service. An attacker must know the target's TeamViewer ID and be able to initiate a connection, with no authentication or approval required; LAN-only installations may also be affected. The bulletin lists fixed builds per client and platform, including 15.84.7 on desktop, and TeamViewer had no indication of exploitation at publication."
+    tags: [date, version, cvss, scope, modality, exploitation, fix]
+  - claim_id: "ad7b4e49ce"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Inventory every TeamViewer installation, LAN-only installs included, and update each to the fixed build for its client and platform (15.84.7 on Windows, Linux and macOS desktops) now; stop the TeamViewer application and service on any endpoint whose update must wait, because an attacker who knows the device's TeamViewer ID and can start a connection needs no authentication or approval."
+    tags: [version, scope, fix]
+  - claim_id: "22972253b6"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "cves[CVE-2026-125690]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-125690\", \"cvss\": \"10.0\", \"status\": [\"patch-available\"], \"affected\": \"TeamViewer clients (Full Client, Host, Quick Support, Portable, Windows ARM Client, mobile clients, Assist AR and the Android SDK) not running the fixed builds; the bulletin states no affected range\", \"fixed\": \"15.84.7 on the Windows, Linux and macOS desktop clients, Portable and the Windows ARM client; the other clients per the bulletin's fixed-versions table\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "2b6d44f045"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-07\", \"priority\": \"high\", \"techniques\": [\"T1190\"], \"verification\": \"single-source\"}"
+    tags: [date]
+  - claim_id: "42c5b35d15"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "TeamViewer's bulletin TV-2026-1017, last updated on 2026-12-15, reports a critical vulnerability chain in its clients, reported through its bug bounty program, that could let an unauthenticated remote attacker execute arbitrary code on an affected device, and scores it CVSS 3.1 10.0 ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [date, cvss, modality]
+  - claim_id: "bcffb03ead"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "Its technical background names insufficient authentication validation that could let an attacker bypass certain security checks and out-of-bounds memory access that could be exploited for code execution, which combined could compromise a device without user interaction ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [modality, exploitation]
+  - claim_id: "f5739feddf"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "An attacker needs to know the target's TeamViewer ID and be able to initiate a connection to the affected client; neither prior authentication nor user interaction or approval of a remote-control session is required, and code could run with the privileges of the TeamViewer service or daemon ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [modality]
+  - claim_id: "7c034de10d"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "Devices that cannot receive connection requests from an attacker are not exposed to this scenario, and LAN-only installations may also be affected by an attacker inside the network ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [scope, modality]
+  - claim_id: "070ffd4538"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "TeamViewer says it had no indication of exploitation in the wild at publication ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [exploitation]
+  - claim_id: "0fb7bf081c"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "), and BleepingComputer relays that, to the vendor's knowledge, the chain was not publicly known before the bulletin ("
+    urls: ["https://www.bleepingcomputer.com/news/security/teamviewer-urges-customers-to-patch-max-severity-rce-chain/"]
+  - claim_id: "4815e097cd"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "Its fixed-versions table gives 15.84.7 for the Windows, Linux and macOS desktop clients (Full Client, Host, Quick Support), Portable and the Windows ARM client, and separate builds for the mobile, Assist AR and Android SDK clients and for versions 15.64, 14.7 and 13.2, where the Full Client of 14.7 and 13.2 updates only in-product ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [version, scope, fix]
+  - claim_id: "6dc2a3f95d"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "TeamViewer DEX, Frontline and Engage are not affected ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+  - claim_id: "21a5f03297"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "As a precaution TeamViewer applied temporary server-side measures that restrict new connections to affected devices while certain previously established connection relationships keep working; they do not replace the update, and updating removes them ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+  - claim_id: "dd4b13203d"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "Customers using Conditional Access have an additional layer, because exploitation is then limited to connections the defined rules permit, provided the rules and devices are properly configured ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [exploitation]
+  - claim_id: "9bd37832f6"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** update every TeamViewer client to its fixed build, which TeamViewer urges immediately, LAN-only installations included, and stop the TeamViewer applications and services on any endpoint that cannot be updated yet, as TeamViewer advises; enable automatic updates so later fixes arrive without a campaign ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [scope, fix]
+  - claim_id: "b5656f5278"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** every TeamViewer client without its fixed build whose device can receive a connection request from an attacker, LAN-only installations included; TeamViewer lists a fixed build per client and platform and states no affected range."
+    tags: [scope, fix]
+  - claim_id: "f51ef0e1f3"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "section 2026-12-16T04:44:27Z"
+    kind: cited
+    text: "An attacker must know the target device's TeamViewer ID and be able to initiate a connection to the affected client; neither prior authentication nor user interaction or approval of a remote-control session is required, and code could run with the privileges of the TeamViewer service or daemon ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [modality]
+  - claim_id: "d9a221bddd"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "section 2026-12-16T04:44:27Z"
+    kind: cited
+    text: "Installations restricted to local network connections may also be affected by an attacker inside the network, and TeamViewer recommends updating those too ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [modality]
+  - claim_id: "18c8d7b422"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "section 2026-12-16T04:44:27Z"
+    kind: cited
+    text: "Customers using Conditional Access get an additional layer, because exploitation is then limited to connections the defined rules permit, provided the rules and devices are properly configured ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [exploitation]
+  - claim_id: "07ca629753"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "section 2026-12-16T04:44:27Z"
+    kind: cited
+    text: "The earlier text said TeamViewer was withholding technical details; the bulletin now carries them and states it has no indication of exploitation in the wild at publication ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [exploitation]
+  - claim_id: "0524418eb9"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "section 2026-12-16T04:44:27Z"
+    kind: cited
+    text: "The bulletin's fixed-versions table lists 15.84.2 for the iOS builds of Quick Support and Assist AR, replacing the two build numbers given earlier ("
+    urls: ["https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"]
+    tags: [version, count, fix]
+  - claim_id: "bb8ce16f1d"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "section 2026-12-16T04:44:27Z"
+    kind: uncited
+    text: "TeamViewer's bulletin, whose last-update stamp reads 2026-12-15, now publishes its technical background and attack requirements."
+    tags: [date]
+  - claim_id: "e2fe1f3850"
+    entry: 2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution
+    surface: "record 2026-12-16T04:44:27Z"
+    kind: record-summary
+    text: "TeamViewer's bulletin TV-2026-1017, last updated 2026-12-15, now publishes the attack requirements: an attacker must know the target's TeamViewer ID and be able to initiate a connection, with no authentication or approval required, and LAN-only installations may also be affected. The fixed-versions table now lists 15.84.2 for the iOS builds of Quick Support and Assist AR."
+    tags: [date, version, scope, modality, revision, fix]
+  - claim_id: "962b1ce155"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "headline"
+    kind: frontmatter
+    text: "HashiCorp CI compromise: secret-stealing workflows in 12 repositories; HCP Terraform restored after unauthorized access"
+    tags: [count]
+  - claim_id: "097860b822"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "summary"
+    kind: frontmatter
+    text: "On 2026-12-05 two HashiCorp bot accounts pushed branches with secret-stealing GitHub Actions workflows to 12 hashicorp repositories; Aikido says credentials, apparently including release keys, left the CI of at least six repositories, while HashiCorp has found no evidence of a compromised signing key, unauthorized release signing or a compromised release. On 2026-12-09 HashiCorp suspended HCP Terraform after finding unauthorized access there; a small subset of customers was impacted and notified directly, and on 2026-12-15 it said it had restored the service, with auto-apply switched off on every workspace. HashiCorp advises pinning dependencies and pausing automated upgrades."
+    tags: [date, count, scope, fix]
+  - claim_id: "67be2c2547"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "On every HCP Terraform Standard or Premium organization, export the audit trail through the Audit trails API back to 2026-11-26 before HashiCorp's extended retention ends on 2026-12-28, and re-enable auto-apply only after reviewing the workspaces it was switched off on."
+    tags: [date, scope]
+  - claim_id: "d2b537cdc8"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "body"
+    kind: cited
+    text: "HashiCorp's updates of 2026-12-08 and 2026-12-15 say its investigation found no evidence that the Signore signing key was compromised or exfiltrated, no unauthorized successful release signing from 2026-12-04 to 2026-12-12, no evidence in its review of commits and merges to main and release branches that any published release was compromised, and no evidence of tampering in the official release channels ("
+    urls: ["https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"]
+    tags: [date, scope, fix]
+  - claim_id: "ccc9bb2633"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** organizations on HCP Terraform: the service was suspended from 2026-12-09 and, by HashiCorp's update of 2026-12-15, is restored with auto-apply switched off on all runs and workspaces, which customers re-enable at their discretion; HashiCorp says a small subset of customers was impacted and notified them directly ("
+    urls: ["https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"]
+    tags: [date, scope]
+  - claim_id: "2382e18aff"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "body"
+    kind: cited
+    text: "HashiCorp's release checks cover only what it maintains: third-party, community and partner providers are outside them ("
+    urls: ["https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"]
+    tags: [scope, fix]
+  - claim_id: "2fefc1203b"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** pin Terraform and its providers with dependency lock files, use the Terraform Registry as the source and pause automated upgrades of HashiCorp software, as the bulletin advised on 2026-12-08 and, as of 2026-12-15, has not withdrawn; HCP Terraform users should look for a direct notice from HashiCorp, list the credentials held in variable sets and state so they can be rotated if access is confirmed, and export the audit trail before 2026-12-28 ("
+    urls: ["https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844", "https://www.aikido.dev/blog/hcp-terraform-unauthorized-access"]
+    tags: [date, fix]
+  - claim_id: "99249f2045"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "section 2026-12-16T04:49:51Z"
+    kind: cited
+    text: "HashiCorp's update of 2026-12-15 (05:33 UTC) says HCP Terraform is fully restored and customers can resume operations, and that it turned off auto-apply on all runs and workspaces so that customers resume at their discretion; they have to log in and re-enable auto approve themselves ("
+    urls: ["https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"]
+    tags: [date, scope]
+  - claim_id: "2beb984f5f"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "section 2026-12-16T04:49:51Z"
+    kind: cited
+    text: "For Standard and Premium tier customers it extended audit-log retention to include data back to and including 2026-11-26; the extension expires on 2026-12-28, when the normal 14-day retention returns, and the logs are readable through the Audit trails API ("
+    urls: ["https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"]
+    tags: [date]
+  - claim_id: "a6b5c7abe9"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "section 2026-12-16T04:49:51Z"
+    kind: cited
+    text: "The bulletin still does not say how the HCP Terraform environment was reached or how many customers were impacted ("
+    urls: ["https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"]
+  - claim_id: "9cf76aa3ad"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "section 2026-12-16T04:49:51Z"
+    kind: uncited
+    text: "Inside HCP Terraform it rotated all cloud access, internal service-to-service, source-control and internal cryptography credentials and keys, changed network segmentation and service trust policies, rebuilt the hosting and deployment infrastructure and removed all bots from the HashiCorp GitHub organization."
+    tags: [scope]
+  - claim_id: "8a13155c00"
+    entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+    surface: "record 2026-12-16T04:49:51Z"
+    kind: record-summary
+    text: "HashiCorp's bulletin update of 2026-12-15 says HCP Terraform is fully restored with auto-apply switched off on every workspace, extends audit-log retention for Standard and Premium customers back to 2026-11-26 until 2026-12-28, and says it rotated the credentials and keys inside HCP Terraform."
+    tags: [date, scope]
+  - claim_id: "0c0c5cae77"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Fortinet owns the record, the fix and the exploitation field; NCSC-CH and ENISA's record restate its advisory, so the assessor is one, and NCSC-CH attributes an exploited status to Fortinet that contradicts Fortinet's own field, so it is treated as disputed. The proof-of-concept report, the account-persistence advice and the report of a scanning and exploitation tool are Censys's own."
+    tags: [exploitation, attribution, fix]
+  - claim_id: "e21271b05e"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "summary"
+    kind: frontmatter
+    text: "Fortinet's advisory FG-IR-26-280 (2026-12-09) describes CVE-2026-142383 (CVSS 9.8), a path-confusion flaw in the FortiWeb GUI on 8.0.2 to 8.0.5, 7.6.5 to 7.6.9, 7.4.10 to 7.4.13 and 7.2.12 that may allow a remote unauthenticated attacker to run requests as an administrator; fixed builds exist and no workaround is listed. Censys reports public proof-of-concept code on GitHub since 2026-12-10, including a scanning and exploitation tool. Fortinet lists the flaw as not known to be exploited as of 2026-12-15 (Censys), while NCSC-CH's advisory of 2026-12-10 says it is exploited according to Fortinet."
+    tags: [date, version, cvss, modality, exploitation, fix]
+  - claim_id: "a1e8e87788"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "actions[1]"
+    kind: frontmatter
+    text: "Review administrator accounts and recent configuration changes on any FortiWeb whose GUI was reachable while it ran an affected build, because public proof-of-concept code creates an administrator without credentials and an account created before patching survives the upgrade."
+    tags: [exploitation, fix]
+  - claim_id: "a931ad8627"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "cves[CVE-2026-142383]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-142383\", \"cvss\": \"9.8\", \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"FortiWeb 8.0.2 through 8.0.5, 7.6.5 through 7.6.9, 7.4.10 through 7.4.13 and 7.2.12\", \"fixed\": \"FortiWeb 8.0.6, 7.6.10, 7.4.14 and 7.2.13 or above\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+  - claim_id: "620bbdb530"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-09\", \"priority\": \"high\", \"techniques\": [\"T1190\", \"T1136\"], \"verification\": \"single-source\"}"
+    tags: [date]
+  - claim_id: "b097f15906"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "body"
+    kind: cited
+    text: "The telemetry classes are management-interface request logs and the appliance's administrator-account and configuration-change audit; Censys says the public proof of concept reads system status and creates an administrator account through the management API without credentials, so management-API requests that reach those functions without a preceding login, and administrator-account creation, are the telemetry to read; an account created before patching survives the upgrade ("
+    urls: ["https://censys.com/advisory/cve-2026-142383/"]
+    tags: [exploitation, fix]
+  - claim_id: "dee8ec24d1"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "body"
+    kind: cited
+    text: "Treat any appliance whose GUI was reachable while it ran an affected build as one to audit for administrator accounts and configuration changes nobody made, because public proof-of-concept code creates an administrator without credentials ("
+    urls: ["https://censys.com/advisory/cve-2026-142383/"]
+    tags: [exploitation]
+  - claim_id: "9efc5ae80b"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "section 2026-12-16T04:43:29Z"
+    kind: cited
+    text: "Censys's advisory of 2026-12-15 reports that public proof-of-concept code has been on GitHub since 2026-12-10, including a tool for scanning and exploitation at scale, and says the code demonstrates reading system status and creating a new administrator account through the FortiWeb management API without credentials ("
+    urls: ["https://censys.com/advisory/cve-2026-142383/"]
+    tags: [date, exploitation]
+  - claim_id: "082c0cf551"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "section 2026-12-16T04:43:29Z"
+    kind: cited
+    text: "Censys writes that Fortinet lists the flaw as not known to be exploited and that no public reports of exploitation were found as of 2026-12-15 ("
+    urls: ["https://censys.com/advisory/cve-2026-142383/"]
+    tags: [date, scope, exploitation]
+  - claim_id: "1b6b61bf0e"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "section 2026-12-16T04:43:29Z"
+    kind: cited
+    text: "Censys says an administrator account created before patching survives the upgrade, and advises reviewing the administrator accounts and recent configuration changes of any appliance whose management GUI was reachable while it ran an affected build ("
+    urls: ["https://censys.com/advisory/cve-2026-142383/"]
+    tags: [fix]
+  - claim_id: "371b44d64d"
+    entry: 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+    surface: "record 2026-12-16T04:43:29Z"
+    kind: record-summary
+    text: "Censys reports public proof-of-concept code for FortiWeb CVE-2026-142383 on GitHub since 2026-12-10, including a tool for scanning and exploitation at scale, and says an administrator account created before patching survives the upgrade; Censys writes that Fortinet still lists the flaw as not known to be exploited, so the dispute with NCSC-CH stays open."
+    tags: [date, exploitation, fix]
+  - claim_id: "cfce2616a9"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The vendor bulletins own every score, precondition and fixed build; the national CERTs restate them. The only report of exploitation is Defused Cyber's X post, relayed by The Hacker News, which no vendor or national CERT source confirms."
+    tags: [scope, exploitation, fix]
+  - claim_id: "7f9912f7fd"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "summary"
+    kind: frontmatter
+    text: "Cloud Software Group's critical bulletin CTX697390 of 2026-12-10 lists twelve NetScaler flaws, four of them critical (CVSS 4.0 9.3 to 9.4): an SVM authentication bypass and three memory-overflow families with potential remote code execution in Gateway and AAA, load-balancing and content-switching, and feature datapaths. The bulletin states no exploitation, proof of concept or workaround, and none of the four is in CISA's KEV catalogue as of its 2026-12-15 release; a single unconfirmed report of 2026-12-15 says Defused Cyber detected an AI agent exploiting the SVM bypass; fixed builds are 14.1-73.64 and 13.1-64.43."
+    tags: [date, cvss, count, scope, exploitation, fix]
+  - claim_id: "dc102c72e4"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "body"
+    kind: cited
+    text: "None of the four critical CVEs was in CISA's KEV catalogue as of its 2026-12-15 release ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [date, count, scope, exploitation, fix]
+  - claim_id: "1ff66c0fb7"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "body"
+    kind: cited
+    text: "), and the only report of exploitation, of the SVM bypass, is one unconfirmed post ("
+    urls: ["https://thehackernews.com/2026/12/suspected-ai-agent-exploits-critical.html"]
+    tags: [scope, exploitation]
+  - claim_id: "78da6c4c64"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "section 2026-12-16T04:48:55Z"
+    kind: cited
+    text: "Defused Cyber says a single AI pentest agent running across three addresses used the public proof of concept for the flaw and then spent six hours on reconnaissance, configuration theft, egress tests, bind shells and tampering ("
+    urls: ["https://thehackernews.com/2026/12/suspected-ai-agent-exploits-critical.html"]
+    tags: [count, exploitation]
+  - claim_id: "e04481db77"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "section 2026-12-16T04:48:55Z"
+    kind: uncited
+    text: "The Hacker News relays an X post by Defused Cyber saying it detected an AI or agentic threat actor exploiting CVE-2026-141110, the SVM authentication bypass, from rotating addresses."
+    tags: [exploitation]
+  - claim_id: "ff6a0cdbf2"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "section 2026-12-16T04:48:55Z"
+    kind: uncited
+    text: "No other source corroborates the activity, the bulletin still names no exploitation, and the post does not say how many appliances were involved or whether any belonged to a victim."
+    tags: [exploitation]
+  - claim_id: "1d17158526"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "section 2026-12-16T04:48:55Z"
+    kind: uncited
+    text: "An SVM whose management interface has been reachable from untrusted networks since the 2026-12-10 patch is the exposed class, and it is the one to check for configuration reads and unexpected listeners."
+    tags: [date, fix]
+  - claim_id: "aa096b4dd6"
+    entry: 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+    surface: "record 2026-12-16T04:48:55Z"
+    kind: record-summary
+    text: "Defused Cyber says it detected an AI pentest agent exploiting the NetScaler SVM authentication bypass CVE-2026-141110 from rotating addresses; the report is a single X post relayed by The Hacker News, and neither Citrix nor a national CERT reports exploitation."
+    tags: [exploitation]
+  - claim_id: "0cad57877b"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "title"
+    kind: frontmatter
+    text: "Bedag Informatik, the Canton of Bern's IT provider, reports an AI-supported cyberattack; six cantons take the shared eFJ2 system offline"
+    tags: [count]
+  - claim_id: "f54bdef26b"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "headline"
+    kind: frontmatter
+    text: "Bedag reports an AI-supported cyberattack; six cantons take the shared eFJ2 fishing and hunting system offline"
+    tags: [count]
+  - claim_id: "8b57c28eed"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Bedag's incident page and the St. Gallen cantonal press release are the primary statements; Inside IT and Keystone-SDA relay those of Solothurn and Schwyz. No party has published a vector, actor or data category."
+    tags: [fix]
+  - claim_id: "c9049f9634"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "summary"
+    kind: frontmatter
+    text: "Bedag Informatik, the Canton of Bern's IT provider, announced an AI-supported cyberattack on 2026-12-11 and took specialist applications off the network. On 2026-12-15 Bern, Solothurn, Schwyz, St. Gallen, Thurgau and Zürich said they had taken their shared eFJ2 fishing and hunting system offline on 2026-12-11 after a cyberattack; Inside IT reports the link between the two is unclear. No vector or actor is published, whether data left is open, and Solothurn says it repelled the attack and has received no ransom demand."
+    tags: [date, count]
+  - claim_id: "6147150092"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"B\"}, \"event_date\": \"2026-12-11\", \"priority\": \"routine\", \"verification\": \"multi-source\"}"
+    tags: [date]
+  - claim_id: "2f35c3e7f0"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "body"
+    kind: cited
+    text: "Bedag Informatik, the Canton of Bern's IT provider, announced an AI-supported cyberattack on 2026-12-11 and disconnected specialist applications, among them fishing and hunting administration, hydrometry and the GINA prison-service programme ("
+    urls: ["https://www.inside-it.ch/cyberangriff-auf-bedag-20261211", "https://www.watson.ch/schweiz/digital/870934986-bedag-it-firma-des-kantons-bern-wird-opfer-eines-cyberangriffs"]
+    tags: [date]
+  - claim_id: "6e9f399ad7"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "body"
+    kind: cited
+    text: "); Bedag told Keystone-SDA that no ransom demand had been received ("
+    urls: ["https://www.watson.ch/schweiz/digital/870934986-bedag-it-firma-des-kantons-bern-wird-opfer-eines-cyberangriffs"]
+  - claim_id: "4ec395075d"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "body"
+    kind: cited
+    text: "Gallen, Thurgau and Zürich said they had taken their shared eFJ2 fishing and hunting administration system offline on 2026-12-11 after a cyberattack; whether data left is open, and Inside IT reports that the link to the Bedag attack is unclear ("
+    urls: ["https://www.sg.ch/news/sgch_allgemein/2026/12/digitale-dienste-fuer-fischerei-und-jagd-voruebergehend-nicht-ve0.html", "https://www.inside-it.ch/kantone-nehmen-nach-cyberangriff-fischerei-und-jagdverwaltung-vom-netz-20261215"]
+    tags: [date]
+  - claim_id: "f9ad17f2a6"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** Cantonal and communal bodies that run applications hosted or supplied by Bedag, and the six cantons that share eFJ2; Keystone-SDA reported on 2026-12-11 that the attack was aimed solely at the Bern cantonal administration and that other clients were not affected ("
+    urls: ["https://www.watson.ch/schweiz/digital/870934986-bedag-it-firma-des-kantons-bern-wird-opfer-eines-cyberangriffs"]
+    tags: [date, count, scope]
+  - claim_id: "38a8cae3d3"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "body"
+    kind: uncited
+    text: "On 2026-12-15 Bern, Solothurn, Schwyz, St."
+    tags: [date]
+  - claim_id: "e4b6c072d5"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "body"
+    kind: uncited
+    text: "Gallen, Thurgau and Zürich said they had taken their shared eFJ2 fishing and hunting administration system offline on 2026-12-11 after a cyberattack; whether data left is open, and Inside IT reports that the link to the Bedag attack is unclear ([Kanton St."
+    tags: [date]
+  - claim_id: "92caa78b64"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** A body that uses Bedag services, eFJ2 or another application shared across cantons should ask its provider in writing whether its tenant, data and any shared service accounts or interconnects were in scope, because a second, possibly separate attack on a six-canton shared system has been reported and Inside IT calls the link between the two attacks unclear."
+    tags: [count, modality]
+  - claim_id: "30600eb6c5"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: cited
+    text: "Gallen lets licence seekers order a provisional fishing licence while the system is offline ("
+    urls: ["https://www.sg.ch/news/sgch_allgemein/2026/12/digitale-dienste-fuer-fischerei-und-jagd-voruebergehend-nicht-ve0.html"]
+  - claim_id: "f56c047b48"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: cited
+    text: "Solothurn's State Chancellery told Keystone-SDA that it repelled the attack, cannot say who is behind it and has received no ransom demand, and Schwyz reports no indication of a data outflow at present ("
+    urls: ["https://www.inside-it.ch/kantone-nehmen-nach-cyberangriff-fischerei-und-jagdverwaltung-vom-netz-20261215", "https://www.watson.ch/digital/datenschutz/255357845-cyberangriff-legt-system-fuer-fischerei-und-jagd-in-schwyz-lahm"]
+  - claim_id: "909b5e8b7f"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: cited
+    text: "Bedag's incident page names the fishing and hunting administration application as the one system still offline ("
+    urls: ["https://www.bedag.ch/de/aktuelles/meldungen/2026/cybervorfall-bei-der-bedag.php"]
+  - claim_id: "b77be9e3c3"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "The cantons of Bern, Solothurn, Schwyz, St."
+  - claim_id: "5ee133c2cb"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "Gallen, Thurgau and Zürich said on 2026-12-15 that after a cyberattack they took the shared eFJ2 system for electronic fishing and hunting administration out of service on 2026-12-11 as a precaution."
+    tags: [date]
+  - claim_id: "b1fdf512eb"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "The web shop, the eFJ2 mobile app and the applications for licence issuing points and the game book are affected; whether data left and when the digital services return are open, and St."
+  - claim_id: "a017eb5a73"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "Gallen lets licence seekers order a provisional fishing licence while the system is offline ([Kanton St."
+  - claim_id: "8361e50bd3"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "Gallen, 2026-12-15](https://www.sg.ch/news/sgch_allgemein/2026/12/digitale-dienste-fuer-fischerei-und-jagd-voruebergehend-nicht-ve0.html))."
+    tags: [date]
+  - claim_id: "1d819ef396"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "Inside IT reports that Ti&m developed eFJ2, that the cantonal IT offices operate it (Abraxas for St."
+  - claim_id: "b0e467ed50"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "Gallen and Zürich), that eOperations Schweiz manages the product, and that whether this attack is connected to the one on Bedag is unclear."
+  - claim_id: "c466b491f5"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "section 2026-12-16T04:50:41Z"
+    kind: uncited
+    text: "No party has published a vector, an actor or the data categories involved."
+  - claim_id: "def798a777"
+    entry: 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+    surface: "record 2026-12-16T04:50:41Z"
+    kind: record-summary
+    text: "The cantons of Bern, Solothurn, Schwyz, St. Gallen, Thurgau and Zürich disclosed on 2026-12-15 that they took the shared eFJ2 fishing and hunting administration system offline on 2026-12-11 after a cyberattack; Inside IT reports that the link to the Bedag attack is unclear, and no vector or actor is published."
+    tags: [date]
+  - claim_id: "3e6900a95a"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "title"
+    kind: frontmatter
+    text: "BACS week 50: two CEO-fraud attempts against finance staff through Microsoft Teams chat invitations in a senior manager's name"
+    tags: [count]
+  - claim_id: "a10f967596"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "headline"
+    kind: frontmatter
+    text: "BACS: two CEO-fraud attempts through Teams chat invitations, in Swiss German, probably AI-written"
+    tags: [count, modality]
+  - claim_id: "8e9b9b60f2"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "BACS is the receiving authority and the only source; its page names no victim, sending tenant or date range, and gives no count beyond the two reports."
+    tags: [count, scope]
+  - claim_id: "6be038d67a"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "summary"
+    kind: frontmatter
+    text: "BACS reports two fraud attempts in which criminals contacted finance-department staff through Microsoft Teams, inviting them to a chat that showed a senior manager's name and asking for a larger payment to an account the supposed manager named. The e-mail address beside the name did not match and Teams warned of an external contact; both employees became suspicious and did not pay. BACS says the Swiss-German messages were very probably written with AI."
+    tags: [count, modality]
+  - claim_id: "228e3d41b3"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-15\", \"priority\": \"notable\", \"techniques\": [\"T1566.003\", \"T1684.001\"], \"verification\": \"single-source-national-cert\"}"
+    tags: [date]
+  - claim_id: "e76e5ae566"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: cited
+    text: "BACS received two reports in which criminals used Microsoft Teams to contact finance-department staff: each target got a chat invitation showing the name of a senior manager, and the e-mail address in brackets beside the name did not match that person ("
+    urls: ["https://www.bacs.admin.ch/de/26w50-de"]
+    tags: [count]
+  - claim_id: "bfa8e11408"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: cited
+    text: "Teams also displayed a warning that the contact came from outside the organisation ("
+    urls: ["https://www.bacs.admin.ch/de/26w50-de"]
+  - claim_id: "55c8f180e4"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: cited
+    text: "The impersonator claimed to be in another call, which kept the exchange to written messages, and in both cases the supposed executives wrote in Swiss German; BACS judges the short messages very probably AI-generated ("
+    urls: ["https://www.bacs.admin.ch/de/26w50-de"]
+    tags: [modality]
+  - claim_id: "73de5dea41"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: cited
+    text: "The goal was a larger payment on the executive's behalf to an account the supposed boss named ("
+    urls: ["https://www.bacs.admin.ch/de/26w50-de"]
+  - claim_id: "8143b72c80"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: cited
+    text: "Both employees became suspicious and did not pay; one insisted on internal channels only and pointed out that a second person must first approve the transaction ("
+    urls: ["https://www.bacs.admin.ch/de/26w50-de"]
+    tags: [scope]
+  - claim_id: "60d149c54b"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: cited
+    text: "**Detection:** Teams chat creation and first-contact events from external tenants whose display name equals an internal executive, and the tells BACS names: a mismatched e-mail address beside the name and Teams' external-organisation warning ("
+    urls: ["https://www.bacs.admin.ch/de/26w50-de"]
+  - claim_id: "7574cb140b"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** hold any payment request that arrives through a first-contact Teams chat in a manager's name until the manager confirms it over another channel such as a phone call, and keep payment release under a documented four-eyes rule, which BACS recommends ("
+    urls: ["https://www.bacs.admin.ch/de/26w50-de"]
+    tags: [count, fix]
+  - claim_id: "ffb25c3283"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: uncited
+    text: "BACS says names, roles and relationships are often readable on company websites and says the cases show criminals no longer rely on e-mail alone for such attacks."
+  - claim_id: "e3caf2fd62"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** finance and other payment-releasing staff who can receive chat invitations from outside their organisation on Microsoft Teams."
+  - claim_id: "af5e9f8a05"
+    entry: 2026-12-16/bacs-week-50-two-ceo-fraud-attempts-through-microsoft-teams
+    surface: "body"
+    kind: derived
+    text: "**Triage:** an internal manager's chat shows that person's own address and no external-organisation warning; both reported cases showed a mismatched address and the warning."
+  - claim_id: "51a6129618"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "title"
+    kind: frontmatter
+    text: "BTEE SA confirms an intrusion at its developer's infrastructure on Infomaniak servers; Ven0m claims data of about 30 organisations"
+    tags: [count, modality]
+  - claim_id: "c358c65050"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "headline"
+    kind: frontmatter
+    text: "BTEE SA confirms intrusion at its developer's hosting; Ven0m claims about 30 organisations' data"
+    tags: [count, modality]
+  - claim_id: "a0999c21b2"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "BTEE SA's statement is read through FrenchBreaches' report of it, and every claim about the extent of the stolen data comes from Ven0m through the same aggregator; no second outlet was found."
+    tags: [scope, modality]
+  - claim_id: "ed8edac114"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "summary"
+    kind: frontmatter
+    text: "The Swiss airport-safety company BTEE SA confirmed on 2026-12-14 an intrusion that hit its external developer's infrastructure, hosted on Infomaniak servers, and affected its AWHM application; it says its own systems were not compromised. The group Ven0m claims data of about 30 organisations from the same dedicated server, among them Swiss public employees and a population register, and announced a possible publication on 18 and 19 December. The claims are unverified and no access vector is disclosed."
+    tags: [date, count, modality]
+  - claim_id: "7462397d7a"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 3, \"reliability\": \"C\"}, \"event_date\": \"2026-12-14\", \"priority\": \"notable\", \"techniques\": [\"T1657\"], \"verification\": \"single-source-victim\"}"
+    tags: [date]
+  - claim_id: "077602e8db"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "body"
+    kind: cited
+    text: "BTEE SA, a Swiss company specialised in airport safety, confirmed in a press release of 2026-12-14 an intrusion that affected its AWHM application, which airports use to manage wildlife hazard and analyse collisions between aircraft and animals; it says the attack hit the application's external developer's infrastructure, hosted on Infomaniak servers, and that its own systems were not compromised ("
+    urls: ["https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo"]
+    tags: [date, fix]
+  - claim_id: "28e0a8c49c"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "body"
+    kind: cited
+    text: "The group Ven0m claims data on 62 airports and says a dedicated server holds data of about thirty organisations; BTEE says the other organisations' data belongs to other clients of the same developer on that infrastructure ("
+    urls: ["https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo"]
+    tags: [modality]
+  - claim_id: "8e9efa0908"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "body"
+    kind: cited
+    text: "Claimed items include data of 10,053 Swiss public employees, among them 594 police staff, a population register of 4,566 residents and information on 13 Swiss Air Force members; none is verified, FrenchBreaches could not confirm the extent of the claimed access, and no party discloses how the intruder got in ("
+    urls: ["https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo"]
+    tags: [scope, modality]
+  - claim_id: "df3046c68c"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "body"
+    kind: cited
+    text: "Ven0m demands CHF 2,500 from the airports concerned and announced a possible publication for 18 and 19 December 2026 ("
+    urls: ["https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo"]
+    tags: [date]
+  - claim_id: "6507ffd394"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "body"
+    kind: cited
+    text: "FrenchBreaches says nothing currently shows that Infomaniak's own systems were compromised ("
+    urls: ["https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo"]
+  - claim_id: "cc7d09ee8a"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** Swiss bodies whose applications a developer builds or hosts on shared dedicated servers; BTEE says other clients of the same developer sit on the affected infrastructure, and the developer is not named."
+  - claim_id: "4ebaee6066"
+    entry: 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** ask each application vendor whether it shares hosting with the affected developer, and rotate credentials held in such applications if it does; Ven0m announced a possible publication on 18 and 19 December 2026, with the exact timing unconfirmed."
+    tags: [date]
+  - claim_id: "00527d61a9"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-142119, ONLYOFFICE Workspace on Mono: unauthenticated command execution through missing ViewState integrity validation (CVSS 9.8)"
+    tags: [cvss]
+  - claim_id: "2470837ead"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "headline"
+    kind: frontmatter
+    text: "CISA lists ONLYOFFICE Workspace CVE-2026-142119 as exploited; fixed in 12.9.0"
+    tags: [version, exploitation, fix]
+  - claim_id: "be1195d8ef"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Exploitation rests on CISA's catalogue listing; ENISA's exploited stamp carries the same date and may mirror that listing. Neither names an actor, victim or chain, and ONLYOFFICE's 12.9.0 post names no CVE."
+    tags: [version, modality, exploitation]
+  - claim_id: "0eff3bfbe5"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "summary"
+    kind: frontmatter
+    text: "CISA added CVE-2026-142119 to its Known Exploited Vulnerabilities catalogue on 2026-12-15, and ENISA's EUVD record, as of its 2026-12-16 update, marks it exploited since the same day. ONLYOFFICE Workspace 1.0 through 12.8.0 running on Mono does not validate ViewState integrity on an authentication page, so an unauthenticated remote attacker may run commands as the ONLYOFFICE service account (CVSS 3.1 9.8); 12.9.0 fixes it. No source names an actor, victim or exploitation chain."
+    tags: [date, version, cvss, scope, modality, exploitation, fix]
+  - claim_id: "90594c4911"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Upgrade every internet-reachable Mono-hosted ONLYOFFICE Workspace (1.0 through 12.8.0) to 12.9.0 now, then check the portal for administrator accounts and tokens created before the upgrade."
+    tags: [version, scope, fix]
+  - claim_id: "33a5f8215e"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "cves[CVE-2026-142119]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-142119\", \"cvss\": \"9.8\", \"status\": [\"exploited\", \"cisa-kev\", \"patch-available\"], \"affected\": \"1.0 through 12.8.0 (Mono deployments)\", \"fixed\": \"12.9.0\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+  - claim_id: "18f8c4e557"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-15\", \"priority\": \"notable\", \"techniques\": [\"T1190\"], \"verification\": \"multi-source\"}"
+    tags: [date]
+  - claim_id: "4987535e5b"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: cited
+    text: "CISA added CVE-2026-142119 to its Known Exploited Vulnerabilities catalogue on 2026-12-15 ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [date, exploitation]
+  - claim_id: "d659cf523c"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: cited
+    text: "), and ENISA's EUVD record, as of its 2026-12-16 update, lists the flaw as exploited since the same day ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146593"]
+    tags: [date, exploitation]
+  - claim_id: "ff3ab8335d"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: cited
+    text: "The CNA record, published by Airbus, scores it CVSS 3.1 9.8 (network, no privileges, no user interaction) and says ONLYOFFICE Workspace 12.8 and earlier running on Mono does not validate the integrity of ViewState data on an authentication page, so an unauthenticated remote attacker can execute arbitrary commands with the privileges of the ONLYOFFICE service account ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146593"]
+    tags: [cvss]
+  - claim_id: "dfa1ba5151"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: cited
+    text: "As of that update, the record lists 1.0 through 12.8.0 as affected and 12.9.0 as the fix ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146593"]
+    tags: [version, fix]
+  - claim_id: "e5eb083d37"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: cited
+    text: "ONLYOFFICE's 12.9.0 release post of 2026-11-18 names no CVE; it says 12.9.0 turns on ViewState MAC validation for portals running on Mono, replaces the shared default token-signing key with a per-installation key, and requires Node.js 24.22.1 or later ("
+    urls: ["https://www.onlyoffice.com/blog/2026/11/onlyoffice-workspace-12-9"]
+    tags: [date, version, fix]
+  - claim_id: "8b52ee5b03"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** self-hosted ONLYOFFICE Workspace portals running on Mono, 1.0 through 12.8.0, whose authentication page an attacker can reach ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146593"]
+    tags: [version]
+  - claim_id: "5705002cca"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** upgrade to 12.9.0 before anything else on the portal; the release replaces the shared default signing key, so users sign in again ("
+    urls: ["https://www.onlyoffice.com/blog/2026/11/onlyoffice-workspace-12-9"]
+    tags: [version, fix]
+  - claim_id: "1775cc9c5b"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: uncited
+    text: "Neither source says who exploits the flaw, against which targets or by what chain."
+    tags: [exploitation]
+  - claim_id: "f6d83373e0"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: derived
+    text: "No source names a Swiss deployment."
+    tags: [scope]
+  - claim_id: "4d372c1789"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: derived
+    text: "**Detection:** process creation with the portal's web worker as parent (shell, downloader or interpreter children), and web access logs for requests to the authentication page carrying unusually large or malformed ViewState values."
+  - claim_id: "9901ce8f27"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: derived
+    text: "Commands run with the service account's privileges, so an upgrade does not prove a host clean: check for administrator accounts, tokens and files written under the portal tree that predate it, and treat credentials the service account can read (database, directory, mail) as exposed."
+    tags: [fix]
+  - claim_id: "485134005f"
+    entry: 2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated
+    surface: "body"
+    kind: derived
+    text: "Hosts that were reachable before the upgrade warrant the compromise check above."
+    tags: [fix]
+  - claim_id: "9acee4dad5"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "title"
+    kind: frontmatter
+    text: "CVE-2026-151937, DrayTek Vigor2962, Vigor3910 and Vigor3912: a crafted WAN-side DNS response lets an attacker run code, public exploit, fixed in 4.4.6.4"
+    tags: [version, exploitation, fix]
+  - claim_id: "fb37629ff7"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "headline"
+    kind: frontmatter
+    text: "DrayTek Vigor2962, 3910, 3912: WAN-side DNS response overflow with public PoC, fixed in 4.4.6.4"
+    tags: [version, exploitation, fix]
+  - claim_id: "1b083fd759"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The technical account is the proof-of-concept repository that NCSC Ireland's references list, and NCSC Ireland's advisory relays the VulDB record, so the two are not independent; the fixed version 4.4.6.4 comes from the same two sources, no DrayTek advisory is cited, and the 2026-11-30 label is the repository's initial release commit date. NCSC Ireland's CVSS field reads \"1:10\", so no score is given."
+    tags: [date, version, cvss, count, exploitation, fix]
+  - claim_id: "58bf8f4710"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "summary"
+    kind: frontmatter
+    text: "A stack-based buffer overflow in the DrayOS DNS response handler (CVE-2026-151937) lets an unauthenticated attacker run code on DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S through a crafted DNS response, UDP from source port 53, sent to the WAN interface. The repository that NCSC Ireland's references list ships a proof of concept whose reference target is Vigor2962 4.4.6.3, and NCSC Ireland says the exploit is public and advises installing DrayOS 4.4.6.4 at the highest priority. No source reports exploitation, and CISA does not list it."
+    tags: [version, scope, exploitation]
+  - claim_id: "271e9d20b0"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "cves[CVE-2026-151937]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-151937\", \"cvss\": null, \"status\": [\"poc-public\", \"patch-available\"], \"affected\": \"Vigor2962 and Vigor2962P 3.9.3 to 4.4.6.3, Vigor3910 up to 4.4.6.3, Vigor3912 and Vigor3912S 4.3.5.1 to 4.4.6.3\", \"fixed\": \"4.4.6.4\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+  - claim_id: "50c4084b12"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 3, \"reliability\": \"B\"}, \"event_date\": \"2026-12-15\", \"priority\": \"notable\", \"techniques\": [\"T1190\", \"T1136.001\"], \"verification\": \"single-source\"}"
+    tags: [date]
+  - claim_id: "5204b67d96"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-151937 is a stack-based buffer overflow in the DrayOS DNS Response Handler that NCSC Ireland says may be attacked remotely ("
+    urls: ["https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf"]
+    tags: [modality]
+  - claim_id: "9a88725c78"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "); the proof-of-concept repository in NCSC Ireland's references places it in the handler for CNAME records on DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+    tags: [exploitation]
+  - claim_id: "273fc6e9b5"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "The repository says a crafted DNS response sent to the device's WAN interface corrupts the stack and allows an unauthenticated attacker to execute arbitrary code in the DrayOS guest; the trigger is UDP reachability to any destination port with source port 53 ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+  - claim_id: "d363cbdec1"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "It rates the preconditions \"Very low\" and the defence difficulty \"High (firmware upgrade only)\", and ships a proof of concept that uses the Vigor2962 4.4.6.3 firmware as its reference target, whose demonstrated action adds an administrator account and which modifies persistent configuration ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+    tags: [version, scope, exploitation, fix]
+  - claim_id: "b9da11f219"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "The repository lists Vigor2962 and Vigor2962P 3.9.3 to 4.4.6.3, Vigor3910 up to 4.4.6.3 and Vigor3912 and Vigor3912S 4.3.5.1 to 4.4.6.3 as affected and 4.4.6.4 as fixed ("
+    urls: ["https://github.com/yikesoftware/draytek_drayos_dns_cname_stack_overflow"]
+    tags: [version, fix]
+  - claim_id: "7e6040c687"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: cited
+    text: "NCSC Ireland's advisory says the exploit has been released to the public and may be used for attacks, and strongly recommends installing updates with the highest priority after thorough testing ("
+    urls: ["https://www.ncsc.gov.ie/pdfs/2612150283_CVE-2026-151937.pdf"]
+    tags: [modality, exploitation, fix]
+  - claim_id: "81f600033f"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** Vigor2962 and Vigor2962P on 3.9.3 to 4.4.6.3, Vigor3910 up to 4.4.6.3 and Vigor3912 and Vigor3912S on 4.3.5.1 to 4.4.6.3, with a WAN interface that an untrusted network can reach; whether Swiss public bodies run these models is not stated by any source."
+    tags: [version]
+  - claim_id: "01c67ceb1a"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "Read the running DrayOS version on each device."
+  - claim_id: "d23931c4bd"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "**Detection:** unsolicited inbound UDP with source port 53 to the WAN address at the upstream firewall or flow telemetry, and unexpected administrator accounts or configuration changes on the device, since the demonstrated action creates an administrator account."
+  - claim_id: "98f3b4a2bf"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** install DrayOS 4.4.6.4 on every listed model whose WAN side faces an untrusted network and check the device for administrator accounts and configuration changes that nobody made."
+    tags: [version, scope]
+  - claim_id: "c778d7decc"
+    entry: 2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912
+    surface: "body"
+    kind: derived
+    text: "No source reports exploitation as of 2026-12-16, and CISA does not list the flaw."
+    tags: [date, scope, exploitation]
+  - claim_id: "c0539156a8"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "title"
+    kind: frontmatter
+    text: "Oracle December 2026 Critical Security Patch Update: 27 CVEs at CVSS 9.0 or above are remotely exploitable without authentication"
+    tags: [cvss, count, exploitation, fix]
+  - claim_id: "ffa60e7664"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "headline"
+    kind: frontmatter
+    text: "Oracle CSPU: 27 CVEs at CVSS 9.0+ need no login, in XML DB, OID, MFT, Forms, Siebel; Brotli flaw on KEV"
+    tags: [cvss, count, exploitation]
+  - claim_id: "3bb9b94a97"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "Oracle is the disclosing vendor and its risk matrices carry every row; the counts of 31 rows and 27 CVEs are tallied from the matrices' own columns (CVSS 3.1 score, remote exploit without authentication, privileges required), and Oracle's page has no per-CVE exploitation statement beyond a generic note on attacks against already-patched flaws. The only exploitation claimed here is CISA's listing of the Brotli flaw CVE-2026-111497."
+    tags: [cvss, count, scope, modality, exploitation, fix]
+  - claim_id: "41b97d48d0"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "summary"
+    kind: frontmatter
+    text: "Oracle's Critical Security Patch Update of 2026-12-15 carries 305 patches. Counted from its risk matrices, 31 rows covering 27 CVEs score CVSS 3.1 9.0 or above and are remotely exploitable without authentication, among them Database XML DB, Internet Directory, Managed File Transfer and Forms at 9.8 and Communications Unified Assurance at 10.0. Oracle flags no row as exploited; two rows are the Brotli flaw CVE-2026-111497, which CISA lists as exploited."
+    tags: [date, cvss, count, exploitation, fix]
+  - claim_id: "d1b90319cc"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-127507]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127507\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Database Server 19.3 to 19.32, 21.3 to 21.24, 23.4.0 to 23.26.3, XML Database component, reachable over HTTPS\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "9002810e21"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-127448]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127448\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Internet Directory 12.2.1.4.0, 14.1.2.1.0, OID LDAP Server component, reachable over LDAP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "fc33399a1a"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-127451]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127451\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Internet Directory 12.2.1.4.0, 14.1.2.1.0, OID LDAP Server component, reachable over LDAP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "85a5afd005"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-127454]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127454\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Internet Directory 12.2.1.4.0, 14.1.2.1.0, OID LDAP Server component, reachable over LDAP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "9d421d0fa1"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-127463]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127463\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Internet Directory 12.2.1.4.0, 14.1.2.1.0, OID LDAP Server component, reachable over LDAP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "35da5b3be8"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-127438]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127438\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Managed File Transfer 12.2.1.4.0, 14.1.2.0.0, MFT Runtime Server component, reachable over SOAP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "2bb28a33d0"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-127468]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-127468\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Forms 12.2.1.19.0, 14.1.2.0.0, Forms Services component, reachable over HTTP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "42175c47fe"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-65905]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-65905\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Siebel CRM 17.0 to 26.10, Application Interface (Apache Tomcat) component, reachable over HTTP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [cvss, fix]
+  - claim_id: "0eab2f73fb"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-47890]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-47890\", \"cvss\": \"9.8\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Siebel CRM 17.0 to 26.10, Siebel Approval Manager (Spring Framework) component, reachable over HTTP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [cvss, fix]
+  - claim_id: "f62db4fc9c"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-78662]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-78662\", \"cvss\": \"10.0\", \"status\": [\"patch-available\"], \"affected\": \"Oracle Communications Unified Assurance 6.1.1, 7.0.0, Core (Golang Crypto) component, reachable over SSH\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "fbec9e34ca"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "cves[CVE-2026-111497]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-111497\", \"cvss\": \"9.8\", \"status\": [\"exploited\", \"cisa-kev\", \"patch-available\"], \"affected\": \"JD Edwards EnterpriseOne Tools 9.2.0.0 to 9.2.26.6 (One-Click Provisioning) and Communications Performance Intelligence Center 10.4.0.4.1 to 10.4.0.4.4, 10.5.0.3.0 (Security), both reachable over HTTP\", \"fixed\": \"December 2026 Critical Security Patch Update\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, exploitation, fix]
+  - claim_id: "972068ed56"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-15\", \"priority\": \"notable\", \"techniques\": [\"T1190\"], \"verification\": \"single-source\"}"
+    tags: [date]
+  - claim_id: "074a69769b"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "Oracle's Critical Security Patch Update of 2026-12-15 carries 305 new patches ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [date, fix]
+  - claim_id: "1b277c9daf"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "); Tenable counts 281 unique CVEs in them ("
+    urls: ["https://www.tenable.com/blog/oracle-december-2026-critical-security-patch-update-addresses-281-cves"]
+  - claim_id: "031556d074"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "Its risk matrices mark 31 rows, covering 27 CVEs, as remotely exploitable without authentication at CVSS 3.1 9.0 or above ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [cvss, count, exploitation]
+  - claim_id: "727833c22f"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "Seven of them, at 9.8, sit in four network-reachable Oracle middleware and database components: Database XML DB over HTTPS (CVE-2026-127507; 19.3 to 19.32, 21.3 to 21.24, 23.4.0 to 23.26.3), the Internet Directory LDAP server (CVE-2026-127448, CVE-2026-127451, CVE-2026-127454, CVE-2026-127463), the Managed File Transfer runtime server over SOAP (CVE-2026-127438) and Forms Services over HTTP (CVE-2026-127468) ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [version, count]
+  - claim_id: "0979a24278"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "Siebel CRM 17.0 to 26.10 has two more over HTTP (CVE-2026-65905 in the Application Interface, CVE-2026-47890 in Siebel Approval Manager), and Communications Unified Assurance 6.1.1 and 7.0.0 has one at 10.0 with changed scope in its bundled Golang crypto component over SSH (CVE-2026-78662) ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [version, count]
+  - claim_id: "1b7ca9c2d7"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "The Brotli flaw CVE-2026-111497 is fixed in JD Edwards EnterpriseOne Tools and Communications Performance Intelligence Center rows at 9.8 ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [fix]
+  - claim_id: "08f63041cb"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "); CISA has listed it as exploited since 2026-10-27 ("
+    urls: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"]
+    tags: [date, exploitation]
+  - claim_id: "9469f4d850"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "The other 19 rows sit at 9.1 to 9.8 and are mostly third-party components bundled in Oracle products: a Linux kernel TCP/IP flaw (CVE-2026-98432) in Session Border Controller, EAGLE Application Processor, Operations Monitor and Performance Intelligence Center, nine more Communications Unified Assurance rows, and rows in Utilities Framework, Business Intelligence Enterprise Edition, Management Cloud Engine, ASAP and Network Analytics Data Director, where the ASAP and Network Analytics Data Director rows are labelled only Security and the Business Intelligence Enterprise Edition row BI Platform Security ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [count, scope]
+  - claim_id: "8f5a05d3fa"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "Oracle's page carries only its standing note that it periodically receives reports of attempts to exploit vulnerabilities it has already patched, and flags no December row as exploited ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [scope, exploitation, fix]
+  - claim_id: "d627053d6d"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "Further rows at 9.0 to 9.9 are not remotely exploitable without authentication ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+    tags: [exploitation]
+  - claim_id: "f632a055c3"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: cited
+    text: "The Oracle Database XML DB row credits Xint working with Trend Micro's Zero Day Initiative ("
+    urls: ["https://www.oracle.com/security-alerts/cspudec2026.html"]
+  - claim_id: "ed209ba15d"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** Database XML DB listeners, Internet Directory LDAP, Managed File Transfer SOAP, Forms Services and Siebel HTTP endpoints, and Unified Assurance SSH, on the listed versions, that an untrusted network can reach; the Brotli rows matter wherever JD Edwards Tools or Performance Intelligence Center is deployed."
+  - claim_id: "f6f398a922"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: derived
+    text: "**Detection:** LDAP, SOAP and HTTPS access logs on Internet Directory, Managed File Transfer and the Database XML DB HTTP listener for unauthenticated requests from outside the administration network."
+  - claim_id: "7243886de8"
+    entry: 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** patch JD Edwards Tools and Performance Intelligence Center first because CISA lists their Brotli flaw as exploited, then the pre-authentication rows on internet-reachable Database, Internet Directory, Managed File Transfer, Forms and Siebel instances, and take those listeners off untrusted networks until patched; Oracle names no per-flaw workaround."
+    tags: [exploitation, fix]
+  - claim_id: "42496434f1"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "title"
+    kind: frontmatter
+    text: "Trellix HX Console 10.0.5 and earlier: three unauthenticated flaws, among them SSRF command execution (CVE-2026-13403, CVSS 4.0 10.0)"
+    tags: [version, cvss, count]
+  - claim_id: "73fee7d2a3"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "headline"
+    kind: frontmatter
+    text: "Trellix HX Console: three unauthenticated flaws, NCSC-NL says exploited; hotfix for 10.0.5"
+    tags: [version, count, exploitation]
+  - claim_id: "780bdd4d95"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "The exploitation claim is NCSC-NL's alone, from unnamed reliable sources, and the CISA-ADP SSVC assessment on the CVE records reads exploitation none as of 2026-12-15; Trellix's own support article is behind a sign-in."
+    tags: [date, scope, modality, exploitation]
+  - claim_id: "14336e901b"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "summary"
+    kind: frontmatter
+    text: "NCSC-NL's advisory of 2026-12-15 says Trellix fixed multiple flaws in HX Console 10.0.5 with a hotfix and that, according to reliable sources, they were exploited; Trellix's CNA records list 10.0.5 and all prior versions as affected and describe three unauthenticated flaws: an SSRF that executes commands (CVSS 4.0 10.0), an authorization bypass that uploads files to the security content update directory (9.2) and a host-header authentication bypass (9.2). CISA's SSVC assessment on the records reads exploitation none as of 2026-12-15."
+    tags: [date, version, cvss, count, scope, exploitation, fix]
+  - claim_id: "14bc7dd4a6"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "actions[0]"
+    kind: frontmatter
+    text: "Apply Trellix's hotfix for HX Console 10.0.5 now and confirm the console's management interface is reachable only from a separate management network; review the console's security content update directory for files that no vendor update wrote."
+    tags: [version, scope]
+  - claim_id: "1b33a5d34d"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "cves[CVE-2026-13403]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-13403\", \"cvss\": \"10.0\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"10.0.5 and all prior versions\", \"fixed\": \"hotfix for 10.0.5 (no build number in the cited advisory)\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+  - claim_id: "7a4fb0b9e7"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "cves[CVE-2026-107105]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-107105\", \"cvss\": \"9.2\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"10.0.5 and all prior versions\", \"fixed\": \"hotfix for 10.0.5 (no build number in the cited advisory)\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+  - claim_id: "00be568988"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "cves[CVE-2026-107101]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-107101\", \"cvss\": \"9.2\", \"status\": [\"exploited\", \"patch-available\"], \"affected\": \"10.0.5 and all prior versions\", \"fixed\": \"hotfix for 10.0.5 (no build number in the cited advisory)\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, scope, exploitation, fix]
+  - claim_id: "a74f83f325"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 3, \"reliability\": \"A\"}, \"event_date\": \"2026-12-14\", \"priority\": \"high\", \"techniques\": [\"T1190\"], \"verification\": \"single-source-national-cert\"}"
+    tags: [date]
+  - claim_id: "8434f6e32b"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: cited
+    text: "NCSC-NL's advisory NCSC-2026-0568 of 2026-12-15 reports that Trellix fixed multiple flaws in HX Console 10.0.5 and released a hotfix for that version; it says the flaws can be exploited without authentication and that, according to reliable sources, they were exploited (translated from Dutch) ("
+    urls: ["https://advisories.ncsc.nl/advisory?id=NCSC-2026-0568"]
+    tags: [date, version, exploitation, fix]
+  - claim_id: "ba5c8bc559"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-13403 is an unauthenticated server-side request forgery in an exposed PDF generation endpoint that executes arbitrary commands through a crafted query parameter (CVSS 4.0 10.0) ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155649"]
+    tags: [cvss]
+  - claim_id: "6fe6a27071"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-107105 lets an unauthenticated remote attacker bypass authorization controls and upload arbitrary files to the security content update directory (9.2) ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155651"]
+  - claim_id: "2bca4b253f"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: cited
+    text: "CVE-2026-107101 is an authentication bypass through host header injection that exposes protected information (9.2) ("
+    urls: ["https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155652"]
+  - claim_id: "b1a5963a00"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: cited
+    text: "NCSC-NL names no actor, victim, date or technique; the exploitation statement is single-source, and CISA's ADP assessment on the CVE records reads exploitation none as of 2026-12-15 ("
+    urls: ["https://raw.githubusercontent.com/cisagov/vulnrichment/develop/2026/13xxx/CVE-2026-13403.json", "https://raw.githubusercontent.com/cisagov/vulnrichment/develop/2026/107xxx/CVE-2026-107105.json", "https://raw.githubusercontent.com/cisagov/vulnrichment/develop/2026/107xxx/CVE-2026-107101.json"]
+    tags: [date, scope, exploitation]
+  - claim_id: "6817d88436"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: cited
+    text: "NCSC-NL says internet reachability depends on network architecture and firewall rules, and that isolating the management interface and its endpoints on a separate management network limits external exposure ("
+    urls: ["https://advisories.ncsc.nl/advisory?id=NCSC-2026-0568"]
+  - claim_id: "1792947d20"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** apply the hotfix and shut the console off from networks that untrusted hosts reach before the next change window; the advisory gives no fixed build number, so confirm the hotfix against Trellix's support article 000015975 ("
+    urls: ["https://advisories.ncsc.nl/advisory?id=NCSC-2026-0568"]
+    tags: [fix]
+  - claim_id: "c8fa7a374b"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: uncited
+    text: "Trellix, as CNA, lists 10.0.5 and all prior versions as affected."
+    tags: [version, scope]
+  - claim_id: "6765800606"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** Trellix HX Console 10.0.5 and all prior versions."
+    tags: [version, scope]
+  - claim_id: "8f5953ab3e"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: derived
+    text: "**Detection:** web access logs on the console for requests to the PDF generation endpoint with unusual query parameters and for Host header values that do not match the console's own names; file creation in the security content update directory outside the vendor's update process; child processes or outbound connections from the console's web service."
+  - claim_id: "988c0c0158"
+    entry: 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical
+    surface: "body"
+    kind: derived
+    text: "A hotfix does not remove files already written, so review that directory after patching."
+    tags: [fix]
+  - claim_id: "f334879289"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "title"
+    kind: frontmatter
+    text: "TYPO3 December 2026 release: unauthenticated Form Framework disclosure (CVE-2026-138254) and StaticFileCache PHP injection (CVE-2026-149917)"
+    tags: [fix]
+  - claim_id: "9deef71591"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "headline"
+    kind: frontmatter
+    text: "TYPO3 fixes unauthenticated Form Framework disclosure and StaticFileCache PHP injection"
+    tags: [fix]
+  - claim_id: "62023bde88"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "TYPO3's security team is the disclosing vendor and the only source; its advisories give severity and a suggested vector but no CVSS score, and none reports exploitation."
+    tags: [cvss, scope, exploitation]
+  - claim_id: "7d6f20b3f1"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "summary"
+    kind: frontmatter
+    text: "TYPO3's security team published core advisories on 2026-12-15 (fixed in 10.4.64 ELTS, 11.5.58 ELTS, 12.4.53 ELTS, 13.4.42 LTS and 14.3.14 LTS), led by CVE-2026-138254, rated Critical, which lets an unauthenticated visitor read server parameters, environment variables and the site configuration through Form Framework placeholders. The StaticFileCache extension flaw CVE-2026-149917 (Critical) lets an unauthenticated attacker inject PHP on installations with the PHP file generator and the sendCacheControlHeaderRedirectAfterCacheTimeout setting enabled (the default since 15.2.0); it is fixed in 15.2.4 and 16.3.2. No source reports exploitation or a public proof of concept."
+    tags: [date, version, scope, exploitation, fix]
+  - claim_id: "85fd60c296"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "cves[CVE-2026-138254]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-138254\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"10.0.0 to 10.4.63, 11.0.0 to 11.5.57, 12.0.0 to 12.4.52, 13.0.0 to 13.4.41, 14.0.0 to 14.3.13\", \"fixed\": \"10.4.64 ELTS, 11.5.58 ELTS, 12.4.53 ELTS, 13.4.42 LTS, 14.3.14 LTS\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "187a360243"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "cves[CVE-2026-149821]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-149821\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"10.0.0 to 10.4.63, 11.0.0 to 11.5.57, 12.0.0 to 12.4.52, 13.0.0 to 13.4.41, 14.0.0 to 14.3.13\", \"fixed\": \"10.4.64 ELTS, 11.5.58 ELTS, 12.4.53 ELTS, 13.4.42 LTS, 14.3.14 LTS\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "5b441c7eda"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "cves[CVE-2026-149849]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-149849\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"10.0.0 to 10.4.63, 11.0.0 to 11.5.57, 12.0.0 to 12.4.52, 13.0.0 to 13.4.41, 14.0.0 to 14.3.13\", \"fixed\": \"10.4.64 ELTS, 11.5.58 ELTS, 12.4.53 ELTS, 13.4.42 LTS, 14.3.14 LTS\", \"auth\": \"admin-required\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "e0d3283e8d"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "cves[CVE-2026-149917]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-149917\", \"cvss\": null, \"status\": [\"patch-available\"], \"affected\": \"StaticFileCache 13.0.0 to 15.2.3 and 16.0.0 to 16.3.1, with the PHP file generator in use\", \"fixed\": \"15.2.4, 16.3.2\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [version, cvss, fix]
+  - claim_id: "68db74bd73"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 2, \"reliability\": \"A\"}, \"event_date\": \"2026-12-15\", \"priority\": \"notable\", \"techniques\": [\"T1190\"], \"verification\": \"single-source\"}"
+    tags: [date]
+  - claim_id: "b31610c058"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "TYPO3-CORE-SA-2026-035 (CVE-2026-138254, rated Critical) says Form Framework finisher options resolved placeholders a second time against the form runtime, which disclosed server parameters, including environment variables, and the site configuration; exploiting it does not require authentication ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-035"]
+    tags: [exploitation]
+  - claim_id: "e92c7033e0"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "It affects 10.0.0 to 10.4.63, 11.0.0 to 11.5.57, 12.0.0 to 12.4.52, 13.0.0 to 13.4.41 and 14.0.0 to 14.3.13 and is fixed in 10.4.64 ELTS, 11.5.58 ELTS, 12.4.53 ELTS, 13.4.42 LTS and 14.3.14 LTS ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-035"]
+    tags: [version, fix]
+  - claim_id: "2afdfd3866"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "TYPO3-CORE-SA-2026-036 (CVE-2026-149821, High) needs a valid backend user account with access to the form editor or the form content element ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-036"]
+  - claim_id: "9c15bf41bc"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "); TYPO3-CORE-SA-2026-035 adds that, combined with 036, unauthenticated attackers could also delete files and folders in the file storage ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-035"]
+    tags: [modality]
+  - claim_id: "874ab40e27"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "TYPO3-CORE-SA-2026-040 (CVE-2026-149849, High) says a client could switch any request to the Development context unless TYPO3_CONTEXT is set explicitly on the server; in that context all backend administrators are treated as system maintainers and sudo-mode verification is skipped, and the escalation needs a valid backend administrator account ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-040"]
+    tags: [scope, modality]
+  - claim_id: "33f73f5a6b"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "The StaticFileCache extension advisory TYPO3-EXT-SA-2026-054 (CVE-2026-149917, Critical) says unauthenticated attackers can inject PHP code into a cache file through a crafted request URI if sendCacheControlHeaderRedirectAfterCacheTimeout is enabled, the default since 15.2.0, and only on installations with the PHP file generator enabled ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-ext-sa-2026-054"]
+    tags: [version, scope]
+  - claim_id: "3c74f783b8"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "It affects 13.0.0 to 15.2.3 and 16.0.0 to 16.3.1 and is fixed in 15.2.4 and 16.3.2 ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-ext-sa-2026-054"]
+    tags: [version, fix]
+  - claim_id: "91b21d6141"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "**Exposure:** TYPO3 sites on the listed core versions that use the Form Framework with finisher options that reference form fields (a confirmation message or an email subject, for example), and sites running StaticFileCache with its PHP file generator (`enableGeneratorPhp`) enabled ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-035", "https://news.typo3.com/security/advisory/typo3-ext-sa-2026-054"]
+  - claim_id: "5387489b86"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "**Detection:** web logs for form submissions whose field values contain template-placeholder syntax such as `{request.serverParams}` ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-035"]
+  - claim_id: "3267377dd9"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "), requests that carry a `TYPO3-Context` HTTP header ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-040"]
+  - claim_id: "2876323046"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "), and requests with PHP-like content in the URI on StaticFileCache sites; cache files in typo3temp/assets/tx_staticfilecache/ whose request-URI-derived content holds PHP code, which the update does not clean up ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-ext-sa-2026-054"]
+  - claim_id: "ddc8b6d88e"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "**Defender takeaway:** update the core and the extension, then remove all generated static files by flushing the StaticFileCache, because cache files written before the update may still contain injected code ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-ext-sa-2026-054"]
+    tags: [scope, modality]
+  - claim_id: "add132ee12"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "); on an exposed Form Framework site, rotate the secrets held in environment variables and the site configuration after updating, because the flaw lets an unauthenticated visitor read them ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-035"]
+  - claim_id: "513f200622"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: cited
+    text: "), and set TYPO3_CONTEXT explicitly in the server environment, which TYPO3 advises ("
+    urls: ["https://news.typo3.com/security/advisory/typo3-core-sa-2026-040"]
+  - claim_id: "8ff215e215"
+    entry: 2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure
+    surface: "body"
+    kind: derived
+    text: "No source reports exploitation or a public proof of concept as of 2026-12-16."
+    tags: [date, scope, exploitation]
+  - claim_id: "22ffd81800"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "title"
+    kind: frontmatter
+    text: "A Swiss wastewater treatment plant reports office-network attacks that began months before a police warning, with estimated damage of CHF 60,000 to 80,000"
+  - claim_id: "31a15fc963"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "headline"
+    kind: frontmatter
+    text: "Attacks on a Swiss wastewater plant's office network began months before a police warning from a seizure in Germany"
+  - claim_id: "3b3449ef95"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "One 20 Minuten article of 2026-12-03 carries the operator's account. The plant, its canton and its operator type are not stated, and the cantonal police, fedpol and the national cybersecurity office gave no further information, so no second source was found."
+    tags: [date]
+  - claim_id: "e85c17471c"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "summary"
+    kind: frontmatter
+    text: "An unnamed Swiss wastewater treatment plant said in a 20 Minuten article of 2026-12-03 that attacks on its office network began months before the cantonal police warned it in mid-August 2026, after a file on a computer seized in Germany led Interpol to inform fedpol. The plant replaced its whole office IT, the control system and backups stayed intact, the operator says no data was stolen and no ransom demanded, it estimates the damage, staff effort included, at CHF 60,000 to 80,000, and the entry route is unknown."
+    tags: [date]
+  - claim_id: "6a7f6e5bd4"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "rating"
+    kind: frontmatter
+    text: "{\"classification\": {\"credibility\": 3, \"reliability\": \"B\"}, \"event_date\": \"2026-12-03\", \"priority\": \"routine\", \"verification\": \"single-source-victim\"}"
+    tags: [date]
+  - claim_id: "4f2cfd449c"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "body"
+    kind: cited
+    text: "An unnamed Swiss wastewater treatment plant said in a 20 Minuten article that attacks on its office network began months before the cantonal police warned it in mid-August 2026, after a file on a computer seized in Germany led Interpol to inform fedpol; it replaced its whole office IT while the control system and backups stayed intact, estimates the damage, staff effort included, at CHF 60,000 to 80,000, and says no data was stolen and no ransom demanded ("
+    urls: ["https://www.20min.ch/story/80-000-franken-schaden-man-ist-hilflos-hacker-greifen-schweizer-klaeranlage-an-103677542"]
+    tags: [date]
+  - claim_id: "73672e4dee"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "body"
+    kind: cited
+    text: "How the attackers got in is unclear: the operator's current understanding is that it was not through a browser and is checking its interfaces to communes, suppliers and other operators ("
+    urls: ["https://www.20min.ch/story/80-000-franken-schaden-man-ist-hilflos-hacker-greifen-schweizer-klaeranlage-an-103677542"]
+  - claim_id: "9b09abedac"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "body"
+    kind: derived
+    text: "**Exposure:** wastewater and other communal operators whose office network connects to commune, supplier or maintenance interfaces; the plant and its canton are not named and the entry route is unknown, so no product or version is known."
+  - claim_id: "eec59620fb"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "body"
+    kind: derived
+    text: "**Detection:** the compromise surfaced through a police warning months after the first attacks began, so review authentication and session logs on the interfaces that give communes, suppliers and other operators access to plant data, and firewall egress from the office network, back to the months before any notice; no source names an attacker mechanism."
+    tags: [scope]
+  - claim_id: "fdb93839f6"
+    entry: 2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** check what access partner and maintenance interfaces give, and confirm office IT, control system and backups can be recovered separately, since here the office IT was replaced while the control system and backups stayed intact; treat a police warning about your network as the start of an incident, not its confirmation."

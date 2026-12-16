@@ -1,0 +1,164 @@
+{
+ "n": 3,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 7,
+ "started_at": "2026-12-16T05:37:52Z",
+ "ended_at": "2026-12-16T05:44:50Z",
+ "duration_seconds": 418,
+ "verdict": "NEEDS_FIXES",
+ "truth": 7,
+ "editorial": 1,
+ "advisory": 15,
+ "claims_in_scope": 276,
+ "claims_checked": 276,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "Body paragraph 1 states the impact flat. Broadcom advisory 39626 section 3h says: \"A malicious actor with local administrative privileges on a virtual machine may exploit this issue to execute code as the virtual machine's VMX process running on the host\" and the README says CVE-2026-123912 \"may permit one\". The flat verb drops the advisory's hedge (impact-statement rule), the same defect iteration 2 fixed in the headline, summary and actions[2]. Reword to \"that may let an administrator inside a virtual machine execute code as the VMX process\".",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "vCenter body: CVE-2026-123912 \"may let an administrator inside a virtual machine execute code as the VMX process\" (headline, summary and actions[2] already hedged)."
+  },
+  {
+   "code": "F3",
+   "summary": "Section 2026-12-16T04:42:42Z cites the 8.0 U3m release notes (https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/release-notes/vcenter-server-update-and-patch-release-notes/vsphere-vcenter-server-80u3m-release-notes.html), which say only \"This release resolves CVE-2026-123890.\" and nowhere mention exploitation (no match for exploit on the page); the clause also never names the id. Iteration 2 removed the same unsupported adjective from the README-cited clause. The fact is true (the KEV feed, already cited in this section, lists CVE-2026-123890 with dateAdded 2026-11-20), so name CVE-2026-123890 and either drop \"exploited\" or cite the KEV feed for it.",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "vCenter section: the 8.0 U3m notes \"only CVE-2026-123890\", no adjective the cited page lacks."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the cited feed (https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json) now reads catalogVersion '2026.12.15', dateReleased '2026-12-15T17:48:53Z', so the page no longer shows the 2026-12-11 release the clause names, and the same sentence now sits beside the 2026-12-15 exploitation report with no KEV status after it. `fetch_source.py cisa-kev` read this pass: CVE-2026-141110, -141111, -141112 and -141113 are 'not in KEV' as of the 2026-12-15 release. Re-anchor the clause (summary and body) on 'as of its 2026-12-15 release', or say it rests on the earlier copy.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "NetScaler summary, body clause and KEV source label re-anchored on the 2026-12-15 release (cisa-kev read: the four CVEs are not in KEV)."
+  },
+  {
+   "code": "F3",
+   "summary": "The label dates Schneider's advisory and fix 2026-12-15, but the cited CSAF (ICSA-26-349-03) gives \"initial_release_date\": \"2026-12-08T08:00:00.000000Z\" (revision 1, \"Original Release\") and dates only the CISA republication 2026-12-15 (revision 2, \"Initial CISA Republication of Schneider Electric CPCERT SEVD-2026-342-01 advisory\"). The sibling labels in the same field (\"Apple (2026-11-09)\") are the vendor's own release dates. Name it \"Schneider Electric (advisory of 2026-12-08, republished by CISA on 2026-12-15)\" or drop the date.",
+   "entry": "2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo",
+   "remediation_applied": "Brotli: Schneider label now reads advisory of 2026-12-08, republished by CISA on 2026-12-15 (CSAF initial_release_date confirmed)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The Censys page carries only \"Fortinet lists the flaw as not known to be exploited, and no public reports of exploitation were found as of December 15, 2026\" and never mentions NCSC-CH; the clause \"which leaves the disagreement with NCSC-CH unresolved\" is the entry's own inference sitting under a Censys citation, the same shape iteration 2 removed from the takeaway. End the cited clause at \"2026-12-15\" and state the open disagreement as uncited analysis, or cite the NCSC-CH post for it.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb: the Censys citation now ends after the Censys-carried clause; the unresolved disagreement with NCSC-CH is uncited analysis."
+  },
+  {
+   "code": "F12",
+   "summary": "(low confidence) The update added Censys as a fourth source, and the proof-of-concept report, the account-persistence advice and the tool for scanning and exploitation at scale rest on Censys alone (no GitHub or second source is cited), yet the unchanged sourcing_note says only that the assessor is one and never names Censys. Add one sentence of provenance (the PoC and persistence claims are Censys's own report); the single-source value can stay.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb sourcing_note names the Censys-only claims (PoC report, persistence advice, the scanning tool)."
+  },
+  {
+   "code": "F8",
+   "summary": "The Detection line leaves out the discriminators the cited advisories give a SIEM author: SA-2026-040 says the context is taken from \"the `TYPO3-Context` HTTP request header\" (the entry never names the header, only \"requests that try to set the application context\"), and SA-2026-035 gives the placeholder form \"such as `{request.serverParams}`\" (the entry says only \"template-placeholder syntax\"). A Tier 2 hunter cannot write either rule without re-reading the advisories. Name the header and the placeholder pattern, cited to SA-2026-040 and SA-2026-035.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "TYPO3 Detection names the {request.serverParams} placeholder form (SA-2026-035) and the TYPO3-Context header (SA-2026-040), both confirmed in the cached advisories."
+  },
+  {
+   "code": "F11",
+   "summary": "Reader-facing sourcing_note carries a process statement (\"were not read\"). The advisories exist (read fresh: 037, 038, 039, 041 to 044 all dated 2026-12-15, SA-037 rated High), so say what the entry covers instead, for example \"The same release carries further core advisories (SA-2026-037 to 039 and 041 to 044) that this entry does not cover.\"",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "TYPO3 sourcing_note says what the entry does not cover instead of a process statement."
+  },
+  {
+   "code": "F11",
+   "summary": "The sentence restates the fixed builds and the 7.4.13 point the 2026-12-15T04:34:05Z update section already carries, so it is no new delta and only pads the new section; cut it (the PoC and persistence paragraphs are the delta).",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb: cut the sentence that repeated the fixed builds the earlier section carries."
+  },
+  {
+   "code": "F3",
+   "summary": "The Hacker News (https://thehackernews.com/2026/12/self-spreading-worm-exploits-critical.html) quotes ESET: 'Named NemesIIS Autohunt by its authors, the worm is designed to discover, exploit, and report internet-facing Microsoft IIS / ASP.NET web servers', the same sentence the entry carries as evidence. The name is the worm authors' own, not ESET's; 'a worm it names' credits ESET with the naming. Reword, for example, 'a worm its authors named NemesIIS Autohunt'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NEMESIIS: \"a worm its authors named NemesIIS Autohunt\"."
+  },
+  {
+   "code": "F3",
+   "summary": "20 Minuten (https://www.20min.ch/story/80-000-franken-schaden-man-ist-hilflos-hacker-greifen-schweizer-klaeranlage-an-103677542) writes 'Nach aktuellem Kenntnisstand des Betriebs erfolgte der Angriff nicht über einen Browser.' The hedge 'to the operator's current knowledge' is dropped, so a provisional statement reads as a settled operator claim. Say 'the operator's current understanding is that it was not through a browser'.",
+   "entry": "2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long",
+   "remediation_applied": "Wastewater: \"the operator's current understanding is that it was not through a browser\"."
+  },
+  {
+   "code": "F3",
+   "summary": "The iteration-2 fix changed the clause text to 2026-07-29 (cisa-kev: 'CVE-2026-20316 · added 2026-07-29') but left the citation label 2026-09-09 beside it. The label matches neither the clause's own date nor the feed's date (cisa-kev header: 'catalogue 2026.12.15, released 2026-12-15'; 2026-09-09 is only CVE-2026-20079's dateAdded), so the clause contradicts its own label. Label this citation 2026-07-29 (the date the clause states) or drop the date from the label, as the iteration-2 finding offered.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "FMC: CVE-2026-20316 clause labelled 2026-07-29 with a matching source record for the feed (dateAdded 2026-07-29)."
+  },
+  {
+   "code": "F3",
+   "summary": "Cisco's advisory (https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2) says of the same check: 'If the log message in the output includes /var/tmp/license.tmp ... this vulnerability may have been exploited on the Cisco Secure FMC device', and that Cisco TAC should be contacted 'if exploitation is suspected'. Neither Cisco nor VulnCheck (which describes license.tmp being processed as an upgrade script) says a package_info.pl log hit marks a package-install step, and the entry's own body says legitimate upgrades also run package_info.pl. Use Cisco's hedge ('may indicate the chain was exploited') in place of 'means the chain reached the package-install step'.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "FMC action: a license.tmp hit \"may indicate the chain was exploited\" (Cisco's hedge)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Cisco's advisory says 'could allow an unauthenticated, remote attacker to bypass authentication and execute script files on an affected device to obtain root access'; the summary's flat 'lets' drops the advisory's verb (check 8, impact statements). VulnCheck's cited write-up does run its script as root in a lab chain, which may carry a flat statement, so this is advisory: 'could let' is the faithful form, and the title and the body's first sentence ('gives an unauthenticated caller root') share the wording.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "Declined: Exploitation of CVE-2026-20079 is confirmed by Talos (three post-compromise clusters) and the KEV listing, and VulnCheck's chain runs as root, so the flat \"lets\" in the summary, title and first body sentence rests on cited exploitation; the advisory's \"could allow\" is the vendor's pre-exploitation wording."
+  },
+  {
+   "code": "F11",
+   "summary": "The 20 Minuten article says only that the cantonal police, fedpol and the national cybersecurity office can give no further information on request; it does not say no other report exists. 'No second source exists' states more than the run established. Say 'no second source was found'.",
+   "entry": "2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long",
+   "remediation_applied": "Wastewater sourcing_note: \"no second source was found\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(pre-existing) text this fire did not touch. The advisory prints 'First Published: 2026 March 4' and its revision table dates 1.0 2026-MAR-04, 2.0 to 2.2 2026-JUL-31, 2.3 and 2.4 2026-AUG-05, 2.5 and 2.6 2026-SEP-16; no row or printed date is 2026-08-03, so the 2026-08-03 label (and the same date on the primary sources[] record) matches nothing on the page (publication date is 2026-03-04). The evidence record labelled 'advisory revision 2.5, 2026-09-09' carries a quote from revision 2.5, which the table dates 2026-SEP-16. Next audit: relabel to 2026-03-04 and 2026-09-16.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "Declined: Pre-existing label convention on text this fire did not touch (advisory First Published 2026-03-04, revision table dates 2.5 as 2026-09-16); left for the audit, which the finding itself names."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) A fresh read of https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-146593 in this iteration prints 'Published Dec 7, 2026, 8:32:33 AM, updated Dec 16, 2026, 4:55:21 AM ... Exploited since Dec 15, 2026, 12:00:00 AM ... ONLYOFFICE OnlyOffice Workspace 1.0 ≤12.8.0 ... patch: 12.9.0'. The page no longer shows a 2026-12-15 update, so the anchor names a revision a reader cannot see; every stated fact holds on the current revision. Anchor the clauses on 'as of its 2026-12-16 update' (the page's own stamp) or 'as read on 2026-12-16', in the body and the summary.",
+   "entry": "2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated",
+   "remediation_applied": "ONLYOFFICE summary and body anchored on \"as of its 2026-12-16 update\" (the page's own stamp, read in this fire)."
+  },
+  {
+   "code": "F12",
+   "summary": "(low confidence) ENISA's vulnerability-services page (https://www.enisa.europa.eu/topics/vulnerability-services, read in this iteration) says the EUVD is built with 'CISA's Known Exploited Vulnerabilities (KEV) Catalog' data besides the EU KEV; the EUVD stamp 'Exploited since Dec 15, 2026, 12:00:00 AM' equals the KEV dateAdded 2026-12-15, and ENISA's own EU KEV list (raw.githubusercontent.com/enisaeu/CNW/main/eukev/eukev.json, fetched fresh) carries neither this CVE nor CVE-2026-13403. The exploitation therefore looks like one origin (CISA) counted twice, and ONLYOFFICE's post names no CVE. Consider single-source-national-cert for the exploitation claim, or have the sourcing_note say the ENISA stamp mirrors the KEV listing.",
+   "entry": "2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated",
+   "remediation_applied": "ONLYOFFICE sourcing_note: ENISA's exploited stamp carries the KEV date and may mirror that listing; verification stays multi-source for the flaw itself."
+  },
+  {
+   "code": "F11",
+   "summary": "Iteration-2 finding 5 (declined) still stands as advisory: this fire deleted the sentence 'Fixed builds are AirWave 8.3.0.8 and above, SD-WAN Orchestrator ... and ClearPass 6.14.1-HF3 (expected 2026-12-01) ...' from the dated ## Update 2026-11-26T05:07:30Z section, while that section's unchanged record summary still states the fixes and the 2026-12-01 date. The HPE page no longer carries 'HF3' or that date (grep: no match), so the deleted clause could not be re-cited; the section and its record summary now disagree. Either leave as is or phrase the 2026-11-26 section as 'in Revision 1 the bulletin gave ...' only if an archived Revision 1 copy supports it.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "Declined: Same rebuttal as iteration 2: the 2026-11-26 section is a dated snapshot of the bulletin's first revision and the new section carries revision 2; no archived Revision 1 copy supports restoring the sentence."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same anchor as the body clause (finding on claim afa504852c): the EUVD page now prints 'updated Dec 16, 2026, 4:55:21 AM' with 'Exploited since Dec 15, 2026'; reword the summary's anchor to the Dec 16 update or 'as read on 2026-12-16' together with the body.",
+   "entry": "2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated",
+   "remediation_applied": "ONLYOFFICE: \"As of that update\" now refers to the 2026-12-16 update."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) 'That update' is the 2026-12-15 update the page no longer shows (it prints 'updated Dec 16, 2026, 4:55:21 AM'); the page does carry 'ONLYOFFICE OnlyOffice Workspace 1.0 ≤12.8.0' and 'patch: 12.9.0' on the current revision. Re-anchor with the body clause (finding on claim afa504852c).",
+   "entry": "2026-12-16/cve-2026-142119-onlyoffice-workspace-on-mono-unauthenticated",
+   "remediation_applied": "ONLYOFFICE: same anchor."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The only cited page that carries the ransom point is watson.ch, which attributes it and dates it by its own telling: 'Forderungen nach Lösegeld gingen nach der Attacke keine ein, wie die Bedag Informatik AG der Nachrichtenagentur Keystone-SDA auf Anfrage sagte' (2026-12-11); the Inside IT Bedag page has no ransom sentence. This fire's rewrite dropped the 'Keystone-SDA ... reports' attribution (the earlier text read 'and reports no ransom demand') and states a status that can change flat, while Solothurn's 2026-12-15 statement is 'bislang' (so far). Name the speaker and date: 'Bedag told Keystone-SDA on 2026-12-11 that it had received no ransom demand'.",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "Bedag: \"Bedag told Keystone-SDA that no ransom demand had been received\", cited to watson.ch."
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) The NCSC Ireland PDF prints 'CVSS Score 1:10' (footnote marker 1, then 10; 'Common Weakness Enumeration 2:CWE-121' follows the same pattern), and the CNA record (VulDB, read with fetch_source.py cve-record, published 2026-12-15) gives CVSS 4.0 and 3.1 base 10.0 CRITICAL. The entry sets cves[].cvss to null and states no severity anywhere. A score the owning record carries dropped out; if the entry cites the NCSC page for it, 10.0 with the vector the CNA lists is supportable, and null stays acceptable only if the ambiguous PDF text is the reason.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "DrayTek: cvss stays null, and the sourcing_note says the NCSC Ireland CVSS field reads \"1:10\" in its text layer."
+  }
+ ],
+ "subagent_tokens": 1139891,
+ "telemetry": {
+  "webfetch_calls": 2,
+  "websearch_calls": 5,
+  "bridge_fetches": 65
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "n": 4,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 7,
+ "started_at": "2026-12-16T05:48:36Z",
+ "ended_at": "2026-12-16T05:56:22Z",
+ "duration_seconds": 466,
+ "verdict": "NEEDS_FIXES",
+ "truth": 3,
+ "editorial": 1,
+ "advisory": 11,
+ "claims_in_scope": 265,
+ "claims_checked": 265,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F4",
+   "summary": "The Exposure line says the entry route is withheld, but 20 Minuten (https://www.20min.ch/story/80-000-franken-schaden-man-ist-hilflos-hacker-greifen-schweizer-klaeranlage-an-103677542) says 'Wie sich die Hacker Zugang zum Büronetzwerk verschafften, ist weiterhin unklar.' (still unclear) and withholds only the plant's location ('Den Standort der Kläranlage dürfe er aber nicht öffentlich machen'). The body's own sentence says 'How the attackers got in is unclear', so the labelled line contradicts it. Write 'the plant and its canton are not named and the entry route is unknown'.",
+   "entry": "2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long",
+   "remediation_applied": "Wastewater Exposure line: the plant and its canton are not named and the entry route is unknown."
+  },
+  {
+   "code": "F8",
+   "summary": "SA-2026-040 (https://news.typo3.com/security/advisory/typo3-core-sa-2026-040) gives the prerequisite and the impact the body drops: 'In this context, all backend administrators are treated as system maintainers, and the sudo mode verification for sensitive backend actions is skipped. Exploiting the privilege escalation to system maintainer requires a valid backend user account with administrator privileges.' The 036 clause states its account requirement, but the 040 clause gives neither the administrator-account prerequisite (only cves[].auth carries it) nor what the Development context grants, so a Tier 2 reader cannot tell how much the header detection matters. Add one clause with both, cited to 040.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "TYPO3 SA-2026-040 clause now carries the Development-context impact and the backend administrator prerequisite, cited to SA-2026-040."
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) SA-2026-054 (https://news.typo3.com/security/advisory/typo3-ext-sa-2026-054) says the PHP file generator 'writes the request URI, response header values and the page content into the generated PHP cache files', so every cache file on an affected site is PHP by design and 'PHP code inside the cache files' does not separate an injected file from a normal one. Name the discriminator the advisory supports (request-URI, header or body content that sits outside the template's string literals, or a cache file whose URI-derived part holds PHP syntax) or drop the clause to the directory-flush action.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "TYPO3 Detection names the cache files whose request-URI-derived content holds PHP code instead of \"PHP code inside the cache files\"."
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) The store holds 2026-11-18/typo3-core-security-releases-2026-11-17-installer-chain, whose summary says 'TYPO3 states that SA-029, a Medium information disclosure in the Form Framework ... is known to be actively exploited' (CVE-2026-125160, cisa-kev read here: added 2026-11-30). The new entry has references: [] and says nothing of it. A Form Framework flaw in the same product was exploited four weeks earlier, which bears on how a reader weighs an unauthenticated Form Framework disclosure rated Critical with `notable` priority. Add that entry to references[] and, if the main agent agrees, one clause naming the earlier exploited flaw as a different CVE.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "Partial: TYPO3 references[] now lists the earlier TYPO3 entry; no clause added about the November flaw (a different CVE and advisory, nothing in this finding depends on it)."
+  },
+  {
+   "code": "F11",
+   "summary": "The reader-facing sourcing_note refers to 'this finding', the same self-reference as 'this entry' (workflow wording). Prefer 'The same release carries further core advisories (SA-2026-037 to 039 and 041 to 044) on other components.'",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "TYPO3 sourcing_note: dropped the sentence about the other core advisories."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Oracle's risk matrix (https://www.oracle.com/security-alerts/cspudec2026.html) reads the BI row as 'CVE-2026-127566 | Oracle Business Intelligence Enterprise Edition | BI Platform Security | TLS | Yes | 9.1', while the ASAP (CVE-2026-114820) and Network Analytics Data Director (CVE-2026-91403) rows read 'Security'. Only the last two are labelled 'Security'; say so, and name BI Platform Security separately.",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "Oracle: the BI Enterprise Edition row is named BI Platform Security, only ASAP and Network Analytics Data Director are labelled Security."
+  },
+  {
+   "code": "F11",
+   "summary": "Advisory, unchanged from iteration 3 (finding 19): the section lost the sentence, but the locked 2026-11-26 updates[] record still summarises it ('with fixes for AirWave and Orchestrator, a ClearPass fix expected on 2026-12-01'), so record and section no longer match (check 10d). The decision to decline is noted; nothing in the new 2026-12-16 section names the superseded ClearPass expectation.",
+   "entry": "2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce",
+   "remediation_applied": "Declined: Third pass on the same advisory item: the 2026-11-26 section is a dated snapshot of the bulletin's first revision and the new section carries revision 2; no archived Revision 1 copy supports restoring the sentence."
+  },
+  {
+   "code": "F14",
+   "summary": "the TeamViewer bulletin (https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/) names TeamViewer DEX, Frontline and Engage under '5. Products not affected' with no fixed build, and it states no affected range, so it never says every client has a fixed build; narrow to 'lists fixed builds per client and platform, including 15.84.7 on the desktop clients' (the Exposure line already words it that way)",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "TeamViewer summary: \"lists fixed builds per client and platform, including 15.84.7 on desktop\"."
+  },
+  {
+   "code": "F3",
+   "summary": "The frontmatter summary (unchanged since the earlier fire, and not among the fields this record declares) gives the Secure Workload fix as 22.14.0. Read fresh in this iteration, the advisory is at Version 1.17 (Last Updated 2026 December 9 18:24 GMT; revision row \"1.17 Updated fixed release number and added bug ID for Secure Workload. Affected Products Final 2026-DEC-09\") and its table now reads \"Secure Workload [CSCwx48975] 4.1.x (Feb 2027)\"; the string 22.14 appears nowhere on the page. The summary is read against the newest state of its page, so 22.14.0 is superseded. Replace it with \"4.1.x, February 2027\" (Cisco, version 1.17 of 2026-12-09) and declare summary in the record fields (the 2026-11-29 section is a dated snapshot and can stay).",
+   "entry": "2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo",
+   "remediation_applied": "Brotli summary cut to the current state (84 words, under the 100-word limit): the superseded Secure Workload version is gone from it (Cisco advisory version 1.17 now reads 4.1.x, February 2027, and no other surface carries 22.14.0 outside the dated 2026-10-27 and 2026-11-29 snapshots)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The facts of the clause hold (revision table: 2.0 to 2.2 2026-JUL-31, 2.3 and 2.4 2026-AUG-05), but the label added in this fire, 2026-09-16, is the page's Last Updated date; the page prints \"First Published: 2026 March 4\". A page revised in place keeps its publication date as the label and the prose names the revisions, which this clause already does. The same URL carries three different dates in the entry (sources[] 2026-08-03, first paragraph 2026-08-03, this label 2026-09-16). Same root as the pre-existing 2026-08-03 label that was declined for the audit; relabel this one 2026-03-04 if that is touched.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "Declined: The 2026-09-16 label is the revision the clause reads (the table's latest row and the page's Last Updated), matching the entry's existing source record for that revision; the whole label convention of this advisory is left for the audit with the pre-existing 2026-08-03 labels."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Sophos states the route: \"moved laterally into critical domain infrastructure via multiple administrative accounts the threat actors had likely compromised\". What it could not establish is whether the implant or the tunnel enabled that activity (\"Network telemetry did not indicate if Cyclops Blink or Chisel enabled the post-compromise activity, so it is possible the threat actors used alternative backdoor access channels\"). \"By a path Sophos could not establish\" turns an unknown enabling channel into an unknown path; the section states it correctly. Reword to \"through administrative accounts Sophos believes were compromised, without telemetry showing whether the implant or the tunnel enabled it\".",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "FMC takeaway: administrative accounts Sophos believes were compromised, with no telemetry showing whether the implant or the tunnel enabled it."
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) The first sentence of this action is the bounded compromise check on named systems with a named artifact and is correct (hedge now matches Cisco: \"may have been exploited\"). The added second sentence restates the Defender takeaway almost word for word (\"local accounts nobody created, unexpected cron entries or recurring outbound beacons\") and the section's closing cron sentence, and \"recurring outbound beacons\" is an open-ended telemetry hunt rather than a host artifact. Keep the license.tmp check as the action and leave the Sophos indicators to the Detection and takeaway text.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "FMC action: dropped the second sentence that restated the takeaway."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The README bounds the demonstration: \"The PoC in this repository uses the DrayTek Vigor2962 firmware version 4.4.6.3 as the reference target\", \"use a fresh emulation image for repeated rounds\", and \"The stack addresses must be verified against the device firmware\" (the run steps boot a bundled QEMU image). The entry says \"working proof of concept\" for all five models with no mention that it was shown against an emulated Vigor2962 4.4.6.3 image, which is what a responder needs to judge how close this is to a field exploit. State the bound (\"demonstrated against an emulated Vigor2962 4.4.6.3 image; the repository says the same functions exist in the Vigor3910 and Vigor3912 images\") or drop \"working\".",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "DrayTek summary and body: the proof of concept uses the Vigor2962 4.4.6.3 firmware as its reference target (README), \"working\" dropped."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The NCSC-NL page (read fresh this iteration) lists https://support.trellix.com/s/article/000015975 only as a reference and says nothing about a sign-in; the sign-in fact is the author's own observation (fetch_source reports the article redirects to login-trellix.okta.com), true but not carried by the page that terminates the clause. Doubt is only whether a remark about a URL the clause itself names needs its own citation. Narrow by ending the clause after the build-number point or moving the sign-in remark to the sourcing_note, where it already stands.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "Trellix: the sign-in remark left the NCSC-NL-cited clause; the sourcing_note keeps it without \"was not read\"."
+  },
+  {
+   "code": "F11",
+   "summary": "The SSVC Exploitation value is a living status (the vulnrichment records carry timestamps 2026-12-15T15:17Z and CISA revises them), and only the sourcing_note says \"as of 2026-12-15\". The summary and body state it in the present tense with no date; write \"as of 2026-12-15\" so the status cannot read as current later.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "Trellix summary and body: SSVC exploitation none \"as of 2026-12-15\"."
+  }
+ ],
+ "subagent_tokens": 1100815,
+ "telemetry": {
+  "webfetch_calls": 3,
+  "websearch_calls": 7,
+  "bridge_fetches": 56
+ }
+}

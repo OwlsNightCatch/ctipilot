@@ -1,0 +1,110 @@
+{
+ "n": 5,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 7,
+ "started_at": "2026-12-16T05:59:08Z",
+ "ended_at": "2026-12-16T06:05:05Z",
+ "duration_seconds": 357,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 0,
+ "advisory": 13,
+ "claims_in_scope": 273,
+ "claims_checked": 273,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The cited FrenchBreaches page (https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo) says 'Les pirates ont annoncé une possible publication des données les 18 et 19 décembre 2026, sans que le calendrier exact de divulgation puisse être établi'. The entry (summary, body, Defender takeaway) keeps 'possible' since the iteration 3 fix, but the registry summary, which site/build.py renders as the subtitle of the Ven0m entity page, drops it (the relation note also). Write 'announced a possible publication for 18 and 19 December 2026'.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "Ven0m registry summary and the incident relation note now say \"possible publication\", as the FrenchBreaches page does."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) the one page the registry summary cites (https://frenchbreaches.com/alertes/btee-sa-cyberattaque-fuite-donnees-mxp0d4hyaosgpmvc7xo, read whole, cached extract and raw HTML) never mentions a leak site; it says 'le groupe cybercriminel Ven0m a revendiqué la compromission de données' and ties the CHF 2,500 demand to 'la publication annoncée'. The related FrenchBreaches blog post it links sits behind a challenge page, so a leak-site statement there could not be checked. Re-read before acting; if no source states it, write 'Extortion group that claims data of Swiss organisations in December 2026'.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "Dropped \"whose leak site listed claims\" from the Ven0m registry summary; the cited page does not mention a leak site."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The sourcing_note says the plant's 'operator type' is 'not stated', and 20 Minuten (https://www.20min.ch/story/80-000-franken-schaden-man-ist-hilflos-hacker-greifen-schweizer-klaeranlage-an-103677542) only calls the source 'der Geschäftsführer der betroffenen Schweizer Kläranlage' and names communes as partners, never the plant's owner. The public-sector sector tag and 'communal operators' in the Exposure line therefore assert an operator type the entry itself says is unknown. Optional: write 'wastewater and other operators' in the Exposure line, or keep the tag and accept the inference.",
+   "entry": "2026-12-16/a-swiss-wastewater-treatment-plant-reports-a-months-long",
+   "remediation_applied": "Wastewater Exposure line reads \"wastewater and other operators\"; the operator type stays unstated."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) No cited page starts the exposure at the patch date: CTX697390 lists every SVM build before 14.1-73.64 and 13.1-64.43 as affected, and The Hacker News says only 'restrict access to the SVM management interface, and ensure it's not exposed to untrusted networks', with no date for when exploitation or the public PoC began. The 'since the 2026-12-10 patch' bound is the entry's inference stated as the exposed class and would leave out an SVM that was reachable earlier and closed after the patch; say 'an SVM on a build before 14.1-73.64 or 13.1-64.43 whose management interface is reachable from untrusted networks'.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "NetScaler SVM exposed class now bound to builds before 14.1-73.64 or 13.1-64.43 with the bulletin cited, no patch-date start."
+  },
+  {
+   "code": "F11",
+   "summary": "Advisory: the summary states the exploitation status with no 'as of' date (the body carries 'as of 2026-12-16'), and the CVE-2026-138254 clause drops the condition SA-2026-035 puts on the read ('a form field that a finisher option references'), which the Exposure line keeps. Add 'as of 2026-12-16' and, if room, 'where a finisher option references a form field'.",
+   "entry": "2026-12-16/typo3-december-2026-releases-unauthenticated-disclosure",
+   "remediation_applied": "Partial: TYPO3 summary anchored \"as of 2026-12-16\"; the finisher-option condition stays in the Exposure line (summary word bound)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The summary states the advice as current and unconditional. The bulletin gives it in its 2026-12-07 and 2026-12-08 updates, 'Temporarily avoid automated upgrades of Terraform, providers, and other HashiCorp software while our investigation and security validation continue', and the 2026-12-15 update (which reports the signing-key, repository and release reviews complete) does not repeat it. The body's takeaway is already worded 'as the bulletin advised on 2026-12-08 and, as of 2026-12-15, has not withdrawn'; the summary should carry the same bound, for example 'HashiCorp advised on 2026-12-08 pinning dependencies and pausing automated upgrades while its investigation continues, and has not withdrawn that'.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp summary carries the dated advice (2026-12-08) and \"has not withdrawn that\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The country-list half holds (the page's lists end 'among others' and 'and more'; Switzerland appears nowhere). The grammatical subject of 'its account' is The Hacker News, whose article does print infection counts: 'Huntress has seen at least 3,395 servers in about 3,066 organizations ... impacted by the flaw' and SOCRadar's 'plant in-memory loaders on 532 internet-facing IIS servers in 56 countries', though none of these is the worm's. Scope the absence: 'ESET's account as relayed there gives no count of servers the worm infected'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "Nemesis absence scoped to ESET's account as relayed by The Hacker News."
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) The entry reports an unauthenticated network flaw on a security-management console that NCSC-NL says was exploited ('Uit betrouwbare bronnen is bekend dat deze kwetsbaarheden misbruikt waren') and that has no default vendor mitigation, which is the critical pattern of the priority bar; the entry rates it high. The single-source exploitation (CISA SSVC reads none) and the architecture-dependent exposure may justify high, so the main agent should re-read the bar and either keep high with that reason in the sourcing note or raise it.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "Declined: Trellix stays high: exploitation is single-source (NCSC-NL, no named victim), CISA SSVC reads none, exposure depends on the console architecture; the sourcing note already carries that basis."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The clause ends on the three vulnrichment records, which carry only the SSVC 'Exploitation: none' value (timestamps 2026-12-15T15:17Z) and never mention NCSC-NL; the first half (what the NCSC-NL advisory names or omits) is true on the NCSC-NL page read in full but is not on the cited pages. Add the NCSC-NL advisory URL to the clause, or split the two facts.",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "Trellix clause cites the NCSC-NL advisory for what it names and omits."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The CSAF gives per-product mitigations: segmentation for the engineering-software products, 'Restrict HMI web-server access to trusted OT/management networks' only for GP6000 Advanced and GPW6000, and for GP-Pro EX and STW6000 only 'Restrict browser clients to connect only to a predefined set of trusted servers ... Do not expose HMI devices to internet'; CAP and PLES list exposure restriction and monitoring. The lumped pair, bound to the whole enumerated set, over-generalises; name the mitigations per group or say 'product-specific mitigations such as network segmentation and restricting HMI web-server access'.",
+   "entry": "2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo",
+   "remediation_applied": "Brotli mitigations worded as product-specific, such as segmentation and restricting HMI web-server access."
+  },
+  {
+   "code": "F11",
+   "summary": "The Defender takeaway allows waiting for 'the next change window' while actions[0] says 'Apply Trellix's hotfix ... now' on a flaw the entry itself reports as exploited and unauthenticated; align the urgency (drop 'before the next change window').",
+   "entry": "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical",
+   "remediation_applied": "Trellix takeaway urgency aligned with actions[0]: \"now\", no change window."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Repeats iteration 4 finding 10, which the main agent declined with a stated rationale. Every fact of the clause holds (revision table: 2.0, 2.1 and 2.2 on 2026-JUL-31, 2.3 and 2.4 on 2026-AUG-05). Only the label differs: the page prints \"First Published: 2026 March 4\" and \"Last Updated: 2026 September 16\"; its date meta reads 9/16/2026, so the label equals the page's machine date but not its printed publication date. Under check 3 the label would be 2026-03-04 with the revision named in prose, which the clause already does. Advisory only, no fix needed if the convention stays as decided.",
+   "entry": "2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix",
+   "remediation_applied": "Declined: FMC revision-table label matches the existing source record (declined in iteration 4); left for the audit."
+  },
+  {
+   "code": "F11",
+   "summary": "The 2026-12-16 section also states a Conditional Access mitigation ('Customers using Conditional Access get an additional layer, because exploitation is then limited to connections the defined rules permit', cited to the bulletin, whose Attack requirements row carries it) and the newly published technical background, neither of which the record summary names; the summary should state what the section states (check 10d), so add the Conditional Access layer in a short clause.",
+   "entry": "2026-12-10/cve-2026-125690-teamviewer-clients-network-code-execution",
+   "remediation_applied": "TeamViewer summary names the Conditional Access layer."
+  },
+  {
+   "code": "F11",
+   "summary": "A status that can change reads 'as of <date>' (check 8); the body line carries it ('as of 2026-12-16', and the KEV lookup of this pass reads catalogue 2026.12.15, CVE-2026-151937 not in KEV), the summary sentence does not; anchor it 'as of 2026-12-16'.",
+   "entry": "2026-12-16/cve-2026-151937-draytek-vigor2962-vigor3910-and-vigor3912",
+   "remediation_applied": "DrayTek summary anchored \"as of 2026-12-16\"."
+  }
+ ],
+ "subagent_tokens": 1159087,
+ "telemetry": {
+  "webfetch_calls": 3,
+  "websearch_calls": 4,
+  "bridge_fetches": 65
+ }
+}
