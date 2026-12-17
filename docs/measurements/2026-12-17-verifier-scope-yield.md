@@ -28,4 +28,15 @@ Six of the nine counted confirmation findings carried no `claim_id`: they sat on
 
 No scope cut. Dropping twice-verified claims from the post-fix sweep would have saved roughly a third of each post-fix pass and lost about 43 real findings over the period. The cost levers taken instead act on what each pass reads, not on which claims it answers for: the mention trim (about 55% less mention text in the scope files), challenge-shell and PDF fixes in `fetch_source.py` so passes stop detouring through raw html, and the tail rows above. A mechanical modality lint was tried against the same data (a flat claim whose passage says "could/may allow") and caught 1 of 67 modality findings, so it was not built.
 
-Revisit when a fire's per-pass yield on twice-verified claims falls below about 0.5% over a week of fires.
+## Yield by number of earlier verifications
+
+The post-fix sweep's yield decays with the number of earlier `ok` rows, but stays above zero:
+
+| Scope reason | 1 | 2 | 3 | 4 or more |
+|---|---|---|---|---|
+| class-sweep | 2.67% (898) | 2.09% (815) | 1.09% (642) | 0.51% (781) |
+| remediated-entry | 2.12% (1271) | 1.35% (669) | 0.26% (391) | 1.81% (276) |
+
+Claims three or more passes had verified made up about 116 claim reads a fire over the 18 fires with a post-fix pass, roughly $2 to $3 of verifier cost a fire at the measured cost per pass. They held 17 counted findings, about one a fire, all real: five hedges stated flat, three `actions[]` lines restating the body, an uncited KEV statement, a dropped prerequisite, a date the page does not give. Excluding them would trade about one real defect a fire for $2 to $3, which does not meet the same-quality bar, so they stay in scope.
+
+Revisit when the yield on claims verified three or more times falls below about 0.3% over a week of fires.
