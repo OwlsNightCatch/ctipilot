@@ -805,6 +805,14 @@ def test_a_fragmented_pdf_decode_reads_as_running_lines():
     assert alnum(flowed) == alnum(text), "only whitespace, hyphenation and dot leaders change"
     table = "\n".join(f"Product {i} | fixed in version 4.{i}.1 and later on every supported platform" for i in range(50))
     assert fs._pdf_flow(table) == (table, False), "a decode with whole lines stays as it is"
+    # 2026-12-17 retro R3: a decode with an empty line after every run (BACS's
+    # report) flows into sentences too, not one run per line
+    spaced = "\n\n".join(["Es hat ", "am 24. November", " ", "gewarnt", ".", " ", "Spezifische HTTP", "-",
+                           "User", "-", "Agents", ": Im Webumfeld", " ", "verwenden AOF", " ", "oft", "."] * 4)
+    flowed, done = fs._pdf_flow(spaced)
+    assert done and len(flowed.splitlines()) <= 8, flowed
+    assert "Spezifische HTTP-User-Agents: Im Webumfeld verwenden AOF oft." in flowed, flowed
+    assert alnum(flowed) == alnum(spaced)
 
 
 def test_a_rail_taken_for_the_story_is_replaced_by_the_paragraph_run_and_a_real_story_is_kept():
@@ -1352,9 +1360,20 @@ def test_table_rows_the_extract_dropped_are_appended_once():
     block = fs.dropped_table_rows(html, md)
     rows = [ln for ln in block.splitlines() if ln.startswith("| ")]
     assert rows == ["| Severity | High |", "| Known Exploited | No |", "| CVSSv3 Score | 8.1 |",
+                    "| Product | Fix | Notes |",
                     "| Desigo CC V8 All versions | Currently no fix is available |"], rows
-    assert fs.dropped_table_rows(html, md + "Severity High Known Exploited No CVSSv3 Score 8.1 "
+    # 2026-12-17: a four-column Affected Products table (Barracuda) is kept whole,
+    # a row of seven cells or a long cell is not a data row
+    wide = ("<table><tr><td>ESG</td><td>9.1.x and earlier</td><td>Yes</td><td>Upgrade to 9.4.0.033.</td></tr>"
+            "<tr>" + "<td>c</td>" * 7 + "</tr><tr><td>k</td><td>" + "x" * 201 + "</td></tr></table>")
+    assert fs.dropped_table_rows(wide, "").splitlines()[-1] == "| ESG | 9.1.x and earlier | Yes | Upgrade to 9.4.0.033. |"
+    assert fs.dropped_table_rows(wide, "").count("\n| ") == 1
+    assert fs.dropped_table_rows(html, md + "Severity High Known Exploited No CVSSv3 Score 8.1 Product Fix Notes "
                                  "Desigo CC V8 All versions Currently no fix is available") == ""
+    assert fs._looks_blocked('<html><head><title>Client Challenge</title></head><body><noscript>Please enable '
+                             'JavaScript to proceed.</noscript></body></html>'), "a bot-defence interstitial"
+    assert not fs._looks_blocked("<html><body><noscript>Please enable JavaScript to continue.</noscript>"
+                                 + "<p>Real advisory text about the flaw and its fix.</p>" * 60 + "</body></html>")
     capped = fs.dropped_table_rows("<table>" + "".join(f"<tr><td>k{i}</td><td>v{i}</td></tr>" for i in range(45))
                                    + "</table>", "")
     assert capped.count("\n| ") == 40 and "5 more such row(s)" in capped, capped

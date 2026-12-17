@@ -2195,6 +2195,22 @@ def _run_read_urls(run_id: str | None, content_root: Path, min_chars: int = 300)
     return {u for u in out if u} | {u.rstrip("/") for u in out if u}
 
 
+def _committed_source_dates(entry: dict, content_root: Path) -> dict[str, str] | None:
+    """`sources[]` URL to date of the entry as committed at HEAD (None as for
+    `_committed_source_urls`)."""
+    rel = f"entries/{entry['id']}.md"
+    try:
+        proc = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True,
+                              text=True, cwd=content_root, timeout=15)
+        if proc.returncode != 0:
+            return None
+        fm = cm.parse_yaml_subset(cm.split_frontmatter(proc.stdout)[0])
+    except Exception:
+        return None
+    return {str(sr.get("url")): str(sr.get("date") or "") for sr in (fm.get("sources") or [])
+            if isinstance(sr, dict)}
+
+
 def _committed_source_urls(entry: dict, content_root: Path) -> set[str] | None:
     """Source URLs of the entry as committed at HEAD (None when HEAD has no
     such file or git is unavailable — the caller then treats every source as
@@ -3486,7 +3502,7 @@ def check_source_dates(run_entries: list[dict], run_id: str, *, skip: bool,
     for e in run_entries:
         if e.get("migrated_from"):
             continue
-        old = _committed_source_urls(e, content_root) if e["id"] in updated_ids else None
+        old = _committed_source_dates(e, content_root) if e["id"] in updated_ids else None
         counts: dict[str, int] = {}
         for sr in e.get("sources") or []:
             if isinstance(sr, dict):
@@ -3497,8 +3513,12 @@ def check_source_dates(run_entries: list[dict], run_id: str, *, skip: bool,
             url, cited = str(sr.get("url") or ""), str(sr.get("date") or "")
             if not url.startswith("https://") or not cited or urlsplit(url).path.lower().endswith(".pdf"):
                 continue
-            if (old is not None and url in old) or counts.get(url, 0) > 1:
-                continue  # an entry citing one living page per revision dates each revision
+            if (old is not None and old.get(url) == cited) or counts.get(url, 0) > 1:
+                # an unchanged older source was checked when it was published, and
+                # an entry citing one living page per revision dates each revision.
+                # A date the update moved is checked (2026-12-17 retro R5: CCCS and
+                # MSRC sources re-dated to the page's revision stamp)
+                continue
             todo.append((e["id"], url, cited))
     if not todo:
         ok("source-date", "no source of this run carries a date to check")

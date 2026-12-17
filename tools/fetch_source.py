@@ -879,7 +879,19 @@ def _looks_blocked(text: str) -> bool:
         "enable javascript to run this app",
         "requires javascript to be enabled",
     )
-    return any(m in head for m in cf_markers)
+    if any(m in head for m in cf_markers):
+        return True
+    # A bot-defence interstitial ("Client Challenge", Drupal.org on 2026-12-17)
+    # and a client-rendered shell with only a <noscript> line (Acronis's
+    # advisory database) were cached as the page: their markers count only on a
+    # body with almost no visible text, so a real page carrying a noscript
+    # banner near its top still reads.
+    shell_markers = ("<title>client challenge</title>", "please enable javascript to continue",
+                     "please enable javascript to proceed")
+    if any(m in head for m in shell_markers):
+        visible = re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", text[:20000], flags=re.S | re.I)
+        return sum(ch.isalnum() for ch in visible) < 1500
+    return False
 
 
 def _substantive(extracted: str | None, min_alnum: int = 300) -> bool:
@@ -1541,14 +1553,15 @@ TABLE_ROWS_MAX = 40
 
 
 def dropped_table_rows(html: str, markdown: str, limit: int = TABLE_ROWS_MAX) -> str:
-    """Two-cell table rows of the raw page (a label and its value, a product
-    and its remediation) whose text the extract lost, appended as a block at
+    """Table rows of the raw page (a label and its value, a product with its
+    versions and patch) whose text the extract lost, appended as a block at
     the end of the body so a `--grep` and the claim ledger's passage search
     find them. trafilatura drops sidebar and nested tables: a Fortinet PSIRT
     page's Severity, CVSSv3 Score and Known Exploited cells, and the product
     names of a Siemens ProductCERT remediation table (2026-12-16 retro R4:
-    verifiers read the raw html as a second step in four shards). Empty when
-    no row was lost."""
+    verifiers read the raw html as a second step in four shards), and a
+    Barracuda advisory's four-column Affected Products table (2026-12-17).
+    Rows of two to six short cells count. Empty when no row was lost."""
     from html.parser import HTMLParser  # noqa: PLC0415
 
     class _Rows(HTMLParser):
@@ -1587,20 +1600,20 @@ def dropped_table_rows(html: str, markdown: str, limit: int = TABLE_ROWS_MAX) ->
     more = 0
     for row in parser.rows:
         cells = [c for c in row if c]
-        if len(cells) != 2 or len(cells[0]) > 120 or len(cells[1]) > 200:
+        if not 2 <= len(cells) <= 6 or len(cells[0]) > 120 or any(len(c) > 200 for c in cells):
             continue
         key = tuple(cells)
-        if key in seen or (cells[0] in flat and cells[1] in flat):
+        if key in seen or all(c in flat for c in cells):
             continue
         seen.add(key)
         if len(out) >= limit:
             more += 1
             continue
-        out.append(f"| {cells[0]} | {cells[1]} |")
+        out.append("| " + " | ".join(cells) + " |")
     if not out:
         return ""
     tail = [f"<!-- {more} more such row(s) in the raw page -->"] if more else []
-    return ("\n\n<!-- table rows the extract dropped, as the page prints them (label | value) -->\n"
+    return ("\n\n<!-- table rows the extract dropped, as the page prints them (cells split by |) -->\n"
             + "\n".join(out + tail) + "\n")
 
 
@@ -6333,6 +6346,13 @@ def _pdf_flow(text: str) -> tuple[str, bool]:
                 blocks.append([])
         else:
             blocks[-1].append(ln)
+    blocks = [b for b in blocks if b]
+    if len(blocks) >= 40 and sorted(len(b) for b in blocks)[len(blocks) // 2] <= 1:
+        # every run its own block (an empty line after each run): the empty
+        # lines are run breaks, not paragraphs, so the runs flow together and
+        # split at sentence ends (BACS's 2026-12-16 report: 1,124 lines of
+        # one to eight characters that a grep returned as fragments)
+        blocks = [[ln for b in blocks for ln in b]]
     out: list[str] = []
     for parts in blocks:
         para = re.sub(r"\.{4,}(?:\s*\.{4,})*", " … ", _pdf_join(parts))

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -701,6 +702,42 @@ def test_source_date_flags_update_stamps_and_spares_printed_dates():
     assert cr.date_stamp_kind(2026, 11, 27, german) == "revision-only"
     changelog = "version 3.20.2 (2026-11-19) fixed an unauthenticated file write"
     assert cr.date_stamp_kind(2026, 11, 19, changelog) == "other"
+
+
+def test_a_source_date_an_update_moved_is_checked():
+    # 2026-12-17 retro R5: an update re-dated an existing CCCS source to the page's
+    # revision stamp, and the check skipped every source the entry already had
+    import hashlib
+    import subprocess as sp
+    tmp = Path(tempfile.mkdtemp())
+    old_work, old_cache = cr.WORK_DIR, cr._CACHE_ONLY
+    try:
+        url = "https://cyber.example/advisory-1"
+        ent = tmp / "entries" / "2026-11-17" / "e.md"
+        ent.parent.mkdir(parents=True)
+        ent.write_text(f'---\ntitle: "E"\nsources:\n  - url: "{url}"\n    date: "2026-11-10"\n---\nBody.\n')
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        for cmd in (["git", "init", "-q"], ["git", "add", "."], ["git", "commit", "-qm", "b"]):
+            sp.run(cmd, cwd=tmp, check=True, env=env, capture_output=True)
+        assert cr._committed_source_dates({"id": "2026-11-17/e"}, tmp) == {url: "2026-11-10"}
+        cache = tmp / "work" / "R1" / "quote-bodies"
+        cache.mkdir(parents=True)
+        key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+        (cache / f"{key}.html.txt").write_text(
+            f"<!-- {url} -->\n<html><head><meta name='dcterms.issued' content='2026-11-10'>"
+            "<meta name='dcterms.modified' content='2026-12-16'></head><body><p>Date: November 10, 2026</p>"
+            "<p>Updated: December 16, 2026</p></body></html>")
+        cr.WORK_DIR, cr._CACHE_ONLY = tmp / "work", True
+        for cited, warned in (("2026-11-10", False), ("2026-12-16", True)):
+            e = {"id": "2026-11-17/e", "sources": [{"url": url, "date": cited}]}
+            cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+            cr.check_source_dates([e], "R1", skip=False, updated_entries=[e], content_root=tmp)
+            assert bool([w for w in cr.WARNS if "source-date" in w]) == warned, (cited, cr.WARNS, cr.PASSES)
+    finally:
+        cr.WORK_DIR, cr._CACHE_ONLY = old_work, old_cache
+        cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def test_source_urls_trusts_pages_the_fire_read():

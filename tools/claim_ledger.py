@@ -117,9 +117,15 @@ def _prose_claims(entry_id: str, surface: str, text: str) -> list[dict]:
     for para in re.split(r"\n\s*\n", text):
         derived = bool(_LABEL_RE.match(para.strip()))
         for sent in _SENT_RE.split(para):
-            if _LINK_RE.search(sent):
-                continue
-            t = _plain(sent)
+            links = list(_LINK_RE.finditer(sent))
+            if links:
+                # 2026-12-17 retro R1: the clause after a sentence's last
+                # citation ("...([CISA](...)); Onapsis calls the notes the only
+                # complete fix.") is claimed by no citation and was in no row.
+                sent = sent[links[-1].end():].lstrip(" )]")
+                if not re.search(r"[A-Za-z]{3}", sent):
+                    continue
+            t = _plain(sent).strip(" ;,:")
             if len(t) < 25 or t.startswith("#"):
                 continue
             claims.append({"claim_id": _cid(entry_id, surface, t), "entry": entry_id,
@@ -785,6 +791,8 @@ _MONTH_NAMES = {"January", "February", "March", "April", "May", "June", "July", 
                 "October", "November", "December"}
 MENTION_TERMS = 4      # names or words a claim's mention list covers
 MENTION_SHOWN = 4      # mentions shown per term, the rest counted
+MENTION_BUSY_SHOWN = 2  # shown for a term the page names more often than MENTION_SHOWN
+MENTION_LINES = 6      # mention lines a claim keeps, the rarest terms first
 MENTION_SIDE = 90      # characters either side of a mention
 
 
@@ -845,19 +853,28 @@ def mentions(claim_text: str, url: str, copies: list[str]) -> list[str]:
         rx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(term)
                         + (r"\d*(?![A-Za-z0-9])" if term[:1].isupper() else r"[a-z]{0,3}(?![A-Za-z0-9])"), re.I)
         hits = list(rx.finditer(copies[0]))
+        # a term the page names everywhere (the vendor on its own advisory) is
+        # plainly there: two windows and the count say so (2026-12-17 retro R2:
+        # mention lines were 43% of a 95K scope file)
+        cap = MENTION_SHOWN if len(hits) <= MENTION_SHOWN else MENTION_BUSY_SHOWN
         shown = []
-        for h in hits[:MENTION_SHOWN]:
+        for h in hits[:cap]:
             a, b = max(0, h.start() - MENTION_SIDE), min(len(copies[0]), h.end() + MENTION_SIDE)
             shown.append(("…" if a else "") + copies[0][a:b].strip() + ("…" if b < len(copies[0]) else ""))
         line = f"{url} :: {term} ×{len(hits)}" + (": «" + "» | «".join(shown) + "»" if shown else
                                                   ": not on the cached body")
-        if len(hits) > MENTION_SHOWN:
-            line += f" (+{len(hits) - MENTION_SHOWN} more: grep the page for them)"
+        if len(hits) > cap:
+            line += f" (+{len(hits) - cap} more: grep the page for them)"
         more = max((len(rx.findall(c)) for c in copies[1:]), default=0)
         if more > len(hits):
             line += f" · the raw page has {more}: grep `other` too"
         out.append(line)
     return out
+
+
+def _mention_hits(line: str) -> int:
+    m = re.search(r" ×(\d+)", line)
+    return int(m.group(1)) if m else 0
 
 
 _CVE_SURFACE_RE = re.compile(r"^cves\[(CVE-\d{4}-\d{4,7})\]$", re.IGNORECASE)
@@ -1315,7 +1332,9 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
                 got = mentions(c["text"], pool[0], list(_cache_texts(pool[0], run_id, root)))
             if got:
                 c["absence"] = True
-                c["mentions"] = got[:3 * MENTION_TERMS]
+                # the rarest terms carry the absence: a line with few hits (or
+                # none) before one naming a term the page repeats
+                c["mentions"] = sorted(got, key=_mention_hits)[:MENTION_LINES]
     # every living page the scope reaches, not only those `living` happened to
     # test: `any` stops at a claim's first fresh page, and a page reached only
     # through an uncited claim's passage is never tested (v4.86)

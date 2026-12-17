@@ -622,6 +622,13 @@ def test_an_absence_claim_lists_every_mention_of_its_names():
     page = "We uncovered a campaign against retailers. A retail chain was hit."
     got = cl.mentions("It does not say the retail victims belong to it.", "u", [page])
     assert any(" :: retail ×2" in x for x in got), got
+    # 2026-12-17 retro R2: a term the page repeats shows two windows, and a
+    # claim keeps its six rarest lines
+    busy = " ".join(f"Fortinet item {i} ships here." for i in range(9))
+    line = cl.mentions("The advisory does not name Fortinet as the finder.", "u", [busy])[0]
+    assert " :: Fortinet ×9" in line and line.count("«") == 2 and "(+7 more" in line, line
+    lines = [f"u{i} :: T ×{n}: «x»" for i, n in enumerate((9, 0, 3, 12, 1, 5, 7, 2))]
+    assert [cl._mention_hits(x) for x in sorted(lines, key=cl._mention_hits)[:cl.MENTION_LINES]] == [0, 1, 2, 3, 5, 7]
 
 
 def test_uncited_claims_fall_back_to_the_entry_sources():
@@ -1022,6 +1029,19 @@ def test_a_new_registry_record_and_relation_note_are_claims_of_the_entry_naming_
         assert not [c for c in cl.build(RUN, None, root=st.dir) if c["kind"] == "registry"], "no base, no registry claims"
     finally:
         st.close()
+
+
+def test_the_clause_after_a_sentences_last_citation_is_a_row():
+    # 2026-12-17 retro R1: "... ([CISA](...)) and set the ACL; Onapsis calls the
+    # notes the only complete fix." left its tail in no row until iteration 7.
+    txt = ("**Defender takeaway:** Patch now ([CISA, 2026-12-16](https://cisa.example/a)) and set the ACL to 1 "
+           "on every Gateway; Onapsis calls the two notes the only complete fix.\n\n"
+           "The vendor fixed it ([Vendor, 2026-12-01](https://v.example/b)). An uncited sentence about the line.")
+    rows = {(c["kind"], c["text"]) for c in cl._prose_claims("e", "body", txt)}
+    assert ("derived", "and set the ACL to 1 on every Gateway; Onapsis calls the two notes the only complete fix.") \
+        in rows, rows
+    assert ("uncited", "An uncited sentence about the line.") in rows, rows
+    assert not [t for k, t in rows if k != "cited" and t.startswith(")")], "a bare citation end is no row"
 
 
 def test_a_pages_row_carries_the_dates_the_page_states():
