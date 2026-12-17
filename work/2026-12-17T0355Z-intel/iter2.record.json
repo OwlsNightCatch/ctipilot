@@ -1,0 +1,230 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 8,
+ "started_at": "2026-12-17T05:19:50Z",
+ "ended_at": "2026-12-17T05:26:35Z",
+ "duration_seconds": 405,
+ "verdict": "NEEDS_FIXES",
+ "truth": 11,
+ "editorial": 2,
+ "advisory": 21,
+ "claims_in_scope": 295,
+ "claims_checked": 295,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "(low confidence) 'releases before the first fixed releases' is the entry's own boundary wording, not Cisco's: the cited Cisco advisory says only that the flaw 'affects Cisco devices if they are running a vulnerable release' and is 'fixed in the first fixed releases that are listed in the security hardening advisory'. Censys (cited) lists as vulnerable 'releases before 9.16.4.103 ..., 9.20.4.49 ... plus hot fix builds 9.18.4.135, 9.20.4.235 ...', so hot-fix builds numerically above a first-fixed number are also affected and a numeric 'before' reading misleads. Say 'a vulnerable release (Cisco's Fixed Software section; Censys lists the affected builds)' or quote Cisco's wording.",
+   "entry": "2026-12-17/cisco-asa-and-ftd-cve-2026-131524-vpn-web-server-heap",
+   "remediation_applied": "Cisco cves[].affected now says a vulnerable release, with the first fixed releases and Censys affected builds named"
+  },
+  {
+   "code": "F4",
+   "summary": "True for Barracuda (advisory 2026-12-16) but not for FortiWeb: the FortiWeb entry's own text dates Fortinet's advisory FG-IR-26-280 to 2026-12-09 and NCSC-CH's advisory to 2026-12-10, and the entry was created by run 2026-12-11T0355Z-intel (discovered_at 2026-12-11), so the flaw was first reported before this window; only CISA's KEV listing (2026-12-16) is new in it. Reword the FortiWeb half to say its exploitation was first reported by CISA's listing in the window although the flaw was disclosed on 2026-12-09 (the FortiWeb shard owns whether critical then still clears the bar).",
+   "entry": "runs/2026-12-17/2026-12-17T0355Z-intel",
+   "remediation_applied": "Run-record note: Barracuda critical on the v4.95 bar; FortiWeb critical because CISA listing of 2026-12-16 is the first exploitation report, flaw disclosed 2026-12-09"
+  },
+  {
+   "code": "F14",
+   "summary": "https://onapsis.com/blog/icm2shell-cve-2026-76964-cve-2026-89126-sap-netweaver-web-dispatcher-threat-advisory/ lists fixed patch levels only for 7.53, 7.54, 7.77, 7.93, 9.16, 9.18 and 9.20 (plus the HANA XS rows), and says 'Kernel releases that are no longer under maintenance (7.40, 7.41, 7.42, 7.45, 7.49, 7.73, 7.81, 7.85 and 7.89) are also affected and may not receive a fix. They must be upgraded to a supported downward-compatible kernel'. After 'kernel 7.40 or higher', 'each kernel release' says every affected release has a listed fixed level, and the previous wording's out-of-maintenance caveat was dropped by this fire's iteration-1 edit. Write 'for the maintained kernel releases (7.53 to 9.20)' and restore that kernels out of maintenance may get no fix and must move to a supported kernel.",
+   "entry": "2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows",
+   "remediation_applied": "SAP body: Onapsis fixed levels for kernels 7.53 to 9.20, out-of-maintenance kernels may get no fix and must move to a supported one"
+  },
+  {
+   "code": "F3",
+   "summary": "On the ICM2SHELL page 'Note that for 7.93 a higher patch level does not always mean a fixed one: PL 419, for example, is still affected. Only the updated PL 401 Stack Kernel, PL 402 (once released) and PL 420 or higher include the fix', so 'at least the fixed patch levels' is wrong for 7.93. The page also lists no fixed level for kernels 7.40 to 7.49, 7.73, 7.81, 7.85 and 7.89, which 'may not receive a fix' and 'must be upgraded to a supported downward-compatible kernel', yet the action scopes 'kernel 7.40 or higher' to those levels. Reword to 'to a fixed patch level Onapsis lists (for 7.93 the updated PL 401 stack kernel or PL 420 and higher), and move kernels out of maintenance to a supported kernel'.",
+   "entry": "2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows",
+   "remediation_applied": "SAP actions[1]: a fixed patch level, 7.93 updated PL 401 stack kernel or PL 420 and higher, out-of-maintenance kernels to a supported kernel"
+  },
+  {
+   "code": "F3",
+   "summary": "This registry summary (entities/registry.yaml, key incident:transports-publics-lausannois-cyberattack-2026-12) still carries the wording the entry body dropped after iteration 1. No cited page says anything was taken offline: Le Matin says 'Ces perturbations résultent de mesures de protection prises à la suite de la cyberattaque', 20 Minutes says 'Ce sont toutefois ces mesures de protection qui perturbent encore plusieurs services ce mercredi', Radio LFM says 'Cette situation est due à des mesures de protection'. The cited Le Matin page also names neither the app, customer service nor the 'contenue' statement; those are on 20 Minutes ('Le site internet, l'application TL, le service client ainsi que l'information en temps réel restent notamment affectés'; 'La menace est désormais contenue'). Reword to 'the website, app and customer service were still affected by protective measures tl took, and tl says the threat is contained (20 Minutes, 2026-12-16)'.",
+   "entry": "2026-12-17/lausanne-public-transport-operator-tl-confirms-a-cyberattack",
+   "remediation_applied": "Registry summary for the tl incident: still affected by protective measures tl took, tl says contained, cited to 20 Minutes"
+  },
+  {
+   "code": "F16",
+   "summary": "(low confidence) Carried over from iteration 1 (declined there on the ground that an ERP application server is not edge, mail, identity or management infrastructure). CVE-2026-120017 is in KEV (added 2026-12-16, per the cisa-kev call), is an unauthenticated network-reachable SAML logon bypass that lets the attacker act as any user including privileged accounts, and watchTowr (https://watchtowr.com/intelligence/sap-netweaver-as-abap-and-platform-cve-2026-120017-faq/) says the server 'often handles employee, partner, and supplier logons through single sign-on' and 'Reports note that many such systems are internet-facing'. The authentication layer is the flaw, which reads as identity-facing infrastructure under the check 13 pattern, and exploitation was first reported in the window, so critical may be the right grade; exposure in this constituency is not evidenced, hence advisory only.",
+   "entry": "2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows",
+   "remediation_applied": "Declined: SAP NetWeaver AS ABAP is an ERP application server, outside the v4.95 edge, mail, identity-provider and management class; unsure means high. Priority stays high"
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) watchTowr's own order is 'Preserve audit logs and other system records from affected systems before making changes', then check, then 'Apply SAP Security Note 3849308'. The action leads with 'Apply ... now' and puts the log preservation after it, so a reader following the text order patches before preserving logs. Reorder to preserve the audit logs, apply the note, then check the listed accounts and changes.",
+   "entry": "2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows",
+   "remediation_applied": "SAP actions[0] reordered to preserve audit logs, apply the note, then check, as watchTowr orders it"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The 2026-12-17 section says what CISA, CCCS and watchTowr state but never mentions an earlier statement that no source reports exploitation, so the record summary states more than its section (check 10d). Cut the clause, or put the supersession in the section as a neutral current fact.",
+   "entry": "2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows",
+   "remediation_applied": "SAP record summary cut to what the section states"
+  },
+  {
+   "code": "F14",
+   "summary": "The 2026-12-17 section names no affected build in its own text, and 'every FortiWeb' reaches builds the advisory does not list. Fortinet's table (https://fortiguard.fortinet.com/psirt/FG-IR-26-280) lists only 8.0.2-8.0.5, 7.6.5-7.6.9, 7.4.10-7.4.13 and 7.2.12, and Censys (https://censys.com/advisory/cve-2026-142383/) says 'The 7.0 branch is not listed as affected' and limits its review advice to a GUI 'reachable while the appliance ran an affected build'. Narrow to 'every FortiWeb on an affected build whose GUI is reachable', as the Defender takeaway line and actions[1] already do.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb section: every FortiWeb on an affected build whose GUI is reachable"
+  },
+  {
+   "code": "F3",
+   "summary": "the page's words are 'If the patch has not been automatically applied, customers should manually apply it as soon as possible.' The entry attributes a flat 'must' to Barracuda for the manual application (the page uses 'must' only for the 9.1.x or earlier firmware upgrade). Write 'should be applied manually as soon as possible where it has not'.",
+   "entry": "2026-12-17/cve-2026-151754-barracuda-email-security-gateway",
+   "remediation_applied": "Barracuda body: should be applied manually as soon as possible"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the page says 'If customers have turned off automatic patching, Barracuda recommends setting appliances to automatically receive patches' and, for every customer, 'confirm that patch BNSF-40690 has been applied'; it never says a customer with automatic patching off 'has to' confirm by hand. Use the page's recommend/should wording.",
+   "entry": "2026-12-17/cve-2026-151754-barracuda-email-security-gateway",
+   "remediation_applied": "Barracuda Exposure: Barracuda recommends automatic patching and asks every customer to confirm BNSF-40690"
+  },
+  {
+   "code": "F3",
+   "summary": "the cited Mandiant page says 'crafted mail metadata to be accepted and recorded in a mail log handled by this endpoint' and 'a mail log-related web endpoint'; the word 'inbound' appears nowhere on the page (grep of both the cached body and the raw copy). Write 'mail log records' (or cite the source that says inbound).",
+   "entry": "2026-12-17/cve-2026-151754-barracuda-email-security-gateway",
+   "remediation_applied": "Barracuda Detection: mail log records"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the vendor's own Affected Products table (in the raw copy eef4f661f0664475.html.txt, dropped from the extract) lists 9.4.x, 9.3.x, 9.2.x and 9.1.x and earlier as affected, patch BNSF-40690 for 9.4.x, 9.3.x and 9.2.x, and 'No patch will be released. Upgrade to firmware version 9.4.0.033' for 9.1.x and earlier. 'before 9.4.0.033' is Mandiant's boundary ('builds prior to 9.4.0.033'), not the vendor's, and excludes 9.4.0.033 and later 9.4.x builds that Barracuda still lists as affected. Carry the vendor's affected list or name both boundaries.",
+   "entry": "2026-12-17/cve-2026-151754-barracuda-email-security-gateway",
+   "remediation_applied": "Barracuda cves[]: affected per Barracuda table 9.4.x, 9.3.x, 9.2.x, 9.1.x and earlier; fixed per branch"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the page says 'it does not remove files or configuration changes an attacker may already have made on an appliance'; the 'may' is dropped, so the clause asserts such changes exist. Same shape in the summary, immediate_action, actions[1] and Defender takeaway ('what an attacker already left'), where the generic reading is harmless; the body clause is the declarative one.",
+   "entry": "2026-12-17/cve-2026-151754-barracuda-email-security-gateway",
+   "remediation_applied": "Barracuda: \"may already have left/made\" on summary, immediate_action, actions[1], Detection and takeaway"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) the section also states the free Zeek analyser's out-of-order-block alert (eight or more missing blocks) and the command ID 0xFFFF request the public exploits send; the record summary names neither. Advisory only: add the analyser alert to the summary if the record should state what the section states.",
+   "entry": "2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol",
+   "remediation_applied": "CODESYS record summary adds the Zeek analyser alert"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited StepSecurity page (https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline, 'TL;DR for defenders') carries consumer-side facts that the Exposure, Detection and actions lines drop and that make the key swap executable: 'If you install Redis from packages.redis.io, watch for a signing-key change. The key is `5431 8FA4 052D 1E61 A6B6 F7BB 5F43 49D6 BF53 AA0C`' (the old key a host trusts; it is Redis's own package-signing key, not an attacker indicator), 'No APT `InRelease` file there is newer than 8 December ... (checked 16 December)', 'Until Redis says whether the key was exposed, pin package versions and checksums in automated builds, or install from your own mirror', and 'APT users pin the current one in `/usr/share/keyrings/redis-archive-keyring.gpg`, and RPM users import it with `rpm --import`'. The Redis page names no instructions ('We will provide an update with instructions to update current APT keys'), so 'configure the replacement from Redis's instructions' leaves a Tier 2 responder unable to tell which key to remove or where it sits. Add how to tell the old key (fingerprint, keyring path or rpm import), that Redis has not said whether the key was exposed, and StepSecurity's interim pinning or mirror advice, each cited to StepSecurity.",
+   "entry": "2026-12-17/redis-development-systems-compromised-secret-dumping-github",
+   "remediation_applied": "Partial: Redis actions[0] and takeaway: keyring path, rpm --import, StepSecurity pin or mirror advice while Redis has not said whether the key was exposed; the old key fingerprint is referred to StepSecurity, not copied"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Censys's row reads 'No exploitation in the wild has been reported as of December 16, 2026.' (absence of reports), and the co-cited Tenable page says 'Xint says it does not know whether the flaw has been used in real-world attacks.' 'Censys reports no exploitation' reads as Censys asserting there is none. Same wording sits in the record summary, the summary and the sourcing_note ('Censys reports no exploitation of that flaw as of 2026-12-16'). Suggest 'Censys notes no reported exploitation as of 2026-12-16' on each surface.",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "Oracle: Censys notes no reported exploitation, on summary, record summary, sourcing_note and section"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The DOJ release states the 1,830 count as its own ('The Akira ransomware group is believed to be responsible for at least 1,830 confirmed attacks in the United States'); only the USD 400 million is the FBI's ('As of December 2026, the FBI estimated that U.S. victims had paid roughly $400 million'). The trailing 'per the FBI' reads as covering both figures, whereas the section sentence attributes only the ransom estimate to the FBI. Move 'per the FBI' beside the 400 million figure.",
+   "entry": "2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania",
+   "remediation_applied": "Dystopia record summary: DOJ count and FBI estimate attributed separately"
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) sourcing_note, changed this fire from 'could not be read' to 'is not available'. The release exists: the cited DOJ page links it (https://www.europol.europa.eu/media-press/newsroom/news/ransomware-group-akira-targeted-in-global-operation) and the cached copy carries its title and description; only its body is a script shell that extract and jina could not read (531 chars). 'Not available' tells readers Europol published nothing. Suggest 'Europol's own release could not be read' or 'was not read'.",
+   "entry": "2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania",
+   "remediation_applied": "Dystopia sourcing_note: Europol release could not be read"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The entry now cites the vendor advisory plus Xint (the discoverer, https://www.oracle24shell.com/), Censys, Tenable and CISA's KEV record for the Brotli flaw. Check 6 asks the value to match who looked independently; the XML DB flaw is covered by Oracle and the independent discoverer, the Brotli flaw by Oracle and CISA, so 'single-source' now understates the sourcing. Consider multi-source with the sourcing_note kept, or keep single-source only if the 27-CVE count (Oracle's matrices alone) is the scope the value describes.",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "Declined: Oracle stays single-source: the 27-CVE count and every matrix row rest on Oracle alone; the added pages cover one flaw each"
+  },
+  {
+   "code": "F14",
+   "summary": "The cited BACS page (https://www.bacs.admin.ch/de/26-ki-agenten-2-de) says only 'In diesen Analysen hat das BACS ebenfalls Hinweise zu über 1’000 Cybervorfällen gefunden, welche von KI-Agenten durchgeführt wurden und bei welchen teilweise auch Daten entwendet wurden'; the word 'weltweit' does not occur on the page (the PDF's only 'weltweit' is in an unrelated challenges sentence and the PDF carries no 1,000 figure). 'worldwide' is a scope word the page does not use for this count; drop it or write 'indications of more than 1,000 incidents, among them 17 affected Swiss companies'.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS section: \"worldwide\" dropped"
+  },
+  {
+   "code": "F4",
+   "summary": "Read against the 2026-12-17 section (check 10g): the BACS report the new section cites (20261216_Bericht_Cyberbedrohung-KI-DE.pdf, section 6) publishes a list of HTTP User-Agent strings ('Web-Anfragen von unbekannten externen IP-Adressen mit solchen HTTP-User-Agents sollten einen Alarm auslösen: Mozilla/5.0 (compatible; ARTexBot/1.0 ...)'), i.e. detection indicators, so 'without publishing any' is no longer true as a present-tense statement. Date it to 2026-11-24 or drop the clause and let the section carry the report's behavioral and User-Agent detection guidance (do not copy the strings, IOC rule).",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS Detection: indicators shared with operators, and the report lists HTTP User-Agent strings that should raise an alert (strings not copied)"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The grammar ties the outbound-blocking advice to the unpatched-system condition. In the report the geoblocking advice follows 'Wenn das Einspielen von sicherheitsrelevanten Patches nicht sofort möglich ist', but the egress advice is a separate, unconditional guideline: 'Default-Deny-Egress-Richtlinien: Ausgehende Netzwerkverbindungen sollten standardmässig blockiert werden.' Split the clause so egress blocking is not presented as the interim measure for unpatched systems.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS section: geoblocking tied to the unpatchable case, egress blocking stated as separate advice"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) 'disagree' is stronger than either page. The report says 'bislang keine Hinweise auf die Motivation oder den Typ der involvierten Bedrohungsakteure' (and assumes 'eine Vielzahl von Bedrohungsakteuren'); the SRF interview answers 'Wer steckt hinter den Angriffen?' with 'Das sind Banden, wie die ... Hackergruppe Akira', in an answer about attacks on public infrastructure generally. The section itself says 'while'; the record summary and the sourcing_note could say 'differ' or 'the director named gangs such as Akira where the report names no actor'.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "BACS record summary: differ"
+  },
+  {
+   "code": "F8",
+   "summary": "Both cited pages give all five stable fixes (THN table and the agus.red timeline: 6.1.195, 6.6.165, 6.12.122, 6.18.68, 7.3.9; mainline 7.4-rc6 on Dec 6), but the entry names only two branches in cves[].fixed and none in the body. A defender on 6.6, 6.18 or 7.3 cannot read their fixed version from the entry. List all five (and the mainline release) in cves[].fixed or the body sentence on the stable releases.",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "Dirty Wrap cves[].fixed lists all five stable kernels and the mainline fix"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) agus.red credits 'Discovered by: Kyle Zeng, Eddy Tsalolikhin, and Juan Agustin Niccolini' and says Zeng sent the first public patch on 2026-10-30; The Hacker News says the other two 'independently' reported the bug. 'The discoverer' and 'Niccolini disclosed' read as sole discovery. 'The researcher who wrote the exploit, Juan Agustin Niccolini,' is exact; the publisher label '(discoverer)' could read 'discoverer and exploit author'.",
+   "entry": "2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives",
+   "remediation_applied": "Dirty Wrap: one of the discoverers, one of the discoverers on the source label, exploit author on the sourcing_note"
+  },
+  {
+   "code": "F7",
+   "summary": "(low confidence) The incident has no vector, no actor and no behavior beyond its impact (its own Detection line says so) and is `routine`, for which check 13 sets at most two sentences plus the relevance ground, about 120 words. The main analysis runs about 280 words (Exposure alone is two long sentences on police and Keystone-SDA), and this fire lengthened the Defender takeaway by about 40 words. Consider trimming the Exposure line and the takeaway to the decision.",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "Bedag takeaway cut to the decision"
+  },
+  {
+   "code": "F3",
+   "summary": "Body paragraph 1 keeps a flat verb the iteration-1 fix removed from title, headline and summary. SecurityWeek quotes F5: 'This vulnerability may allow a highly privileged attacker ... to escalate their privileges or bypass Appliance mode restrictions. In appliance mode deployments, a successful exploit can allow the attacker to cross a security boundary.' The Exposure line has the same flat claim: 'Appliance mode deployments lose the boundary that mode is meant to enforce'. Write 'may let' and 'can allow ... cross' / 'could lose' on both.",
+   "entry": "2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a",
+   "remediation_applied": "F5 body and Exposure: may let, can allow, could cross"
+  },
+  {
+   "code": "F3",
+   "summary": "The CSA sentence is 'Defused has not published the evidence behind the AI attribution, and no independent party has confirmed it', where 'it' is the AI attribution, which is what the 2026-12-17 section and the evidence quote say. The record summary widens it to exploitation (CSA's separate sentence is 'The account of exploitation comes from a single source'). It also credits the KEV point to 'Field Effect and the Cloud Security Alliance' although the Field Effect page has no KEV, CISA or SSVC text (only the CSA says it). Fix: 'the CSA adds that, as of 2026-12-15, the flaw was not in CISA's KEV catalogue and that no independent party has confirmed the AI attribution'.",
+   "entry": "2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical",
+   "remediation_applied": "NetScaler record summary: the CSA states the KEV point and that no independent party confirmed the AI attribution"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cited EUVD record lists 'F5 BIG-IP 16.1.0 <*' and a generic note 'Software versions which have reached End of Technical Support (EoTS) are not evaluated'; it never says 16.1 is past EoTS. F5's K000160932 and K000160916 are client-rendered shells (not readable with extract or WebFetch), so the primary could not settle it. The same wording sits in cves[].affected, the body and the 2026-10-21 correction. If no readable page names 16.1 as past EoTS, say 'F5's record lists 16.1.0 with no fixed version and states that versions past end of technical support are not evaluated'.",
+   "entry": "2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a",
+   "remediation_applied": "F5: 16.1 stated as listed with no fixed version and ENISA note that versions past end of technical support are not evaluated, on summary, cves, actions, takeaway and correction section"
+  },
+  {
+   "code": "F11",
+   "summary": "The previous summary dated this changeable status ('as of 2026-12-04, plugin 1.9.4 has no fixed build yet'); the rewrite drops the date. The 2026-12-15 notice says 'a fixed build is being prepared', so write 'as of 2026-12-15, 1.9.4 has no fixed build'.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "Acronis summary: as of 2026-12-15 1.9.4 has no fixed build"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Lupovis lists 'Writes to vmwSRPSecret and LDAP Password Modify extended operations from hosts that are not vCenter nodes' as one of its 'New indicators from 16 December', and its hunting section says only 'ordinary clients do not bind with SRP'; the words 'worth an alert on their own' appear on the page only for calls on TCP 2012 (vmdirdbcp, vmdirsuperlog, CreateUser). Write 'lists ... among its new indicators' instead of 'deserve an alert'.",
+   "entry": "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce",
+   "remediation_applied": "VMware: writes and Password Modify operations are among Lupovis new indicators"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) NCSC-NL's NCSC-2026-0276 prints its own '## Kans medium ## Schade high' rating and an '## Interpretaties' paragraph, and CERT-FR prints a '## Risques' list, so 'neither with independent assessment' overstates. Drop the clause or say they add only a generic risk rating to the vendor's content.",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "Veeam sourcing_note: independent-assessment clause dropped"
+  },
+  {
+   "code": "F11",
+   "summary": "Record summary states more than its section: the 2026-12-17 section carries only the CISA KEV addition and the CCCS context, and 'upgrading the console is now the first task' is stated only in the body's Defender takeaway and actions. End the summary at 'reported on 2026-12-02' (the actions, body and priority changes are declared in fields).",
+   "entry": "2026-08-06/veeam-service-provider-console-veeam-one-ten-cves",
+   "remediation_applied": "Veeam record summary ends at the CCCS report"
+  }
+ ],
+ "subagent_tokens": 1302908,
+ "telemetry": {
+  "webfetch_calls": 3,
+  "websearch_calls": 0,
+  "bridge_fetches": 92
+ }
+}

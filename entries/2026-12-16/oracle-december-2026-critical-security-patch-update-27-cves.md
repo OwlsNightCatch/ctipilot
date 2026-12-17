@@ -2,16 +2,16 @@
 schema: 1
 kind: vulnerability
 title: "Oracle December 2026 Critical Security Patch Update: 27 CVEs at CVSS 9.0 or above are remotely exploitable without authentication"
-headline: "Oracle CSPU: 27 CVEs at CVSS 9.0+ need no login, in XML DB, OID, MFT, Forms, Siebel; Brotli flaw on KEV"
+headline: "Oracle CSPU: 27 CVEs at CVSS 9.0+ need no login; XML DB flaw has a public write-up and reported exploit; Brotli on KEV"
 summary: >
-  Oracle's Critical Security Patch Update of 2026-12-15 carries 305 patches. Counted from its risk matrices, 31 rows covering 27 CVEs score CVSS 3.1 9.0 or above and are remotely exploitable without authentication, among them Database XML DB, Internet Directory, Managed File Transfer and Forms at 9.8 and Communications Unified Assurance at 10.0. Oracle flags no row as exploited; two rows are the Brotli flaw CVE-2026-111497, which CISA lists as exploited.
+  Oracle's Critical Security Patch Update of 2026-12-15 carries 305 patches. Counted from its risk matrices, 31 rows covering 27 CVEs score CVSS 3.1 9.0 or above and are remotely exploitable without authentication, among them Database XML DB, Internet Directory, Managed File Transfer and Forms at 9.8 and Communications Unified Assurance at 10.0. Oracle flags no row as exploited; two rows are the Brotli flaw CVE-2026-111497, which CISA lists as exploited. Xint published the Database XML DB flaw CVE-2026-127507 as Oracle24Shell on 2026-12-16, and Censys notes a third-party exploit on GitHub and no reported exploitation as of that date.
 discovered_at: "2026-12-16T04:36:30Z"
-updated_at: null
+updated_at: "2026-12-17T04:37:47Z"
 event_date: "2026-12-15"
 run_id: 2026-12-16T0355Z-intel
-priority: notable
+priority: high
 immediate_action: null
-tags: [vulnerabilities, pre-auth, rce, patch-available, actively-exploited, cisa-kev]
+tags: [vulnerabilities, pre-auth, rce, patch-available, poc-public, actively-exploited, cisa-kev]
 regions: [global]
 sectors: [technology]
 entities: ["product:oracle-database-server", "product:oracle-internet-directory", "product:oracle-managed-file-transfer", "product:oracle-forms", "product:oracle-siebel-crm", "product:oracle-communications-unified-assurance", "product:oracle-jd-edwards-enterpriseone-tools", "product:oracle-communications-performance-intelligence-center"]
@@ -24,7 +24,7 @@ cves:
     type: null
     vector: zero-click
     auth: pre-auth
-    status: [patch-available]
+    status: [poc-public, patch-available]
     affected: "Oracle Database Server 19.3 to 19.32, 21.3 to 21.24, 23.4.0 to 23.26.3, XML Database component, reachable over HTTPS"
     fixed: "December 2026 Critical Security Patch Update"
   - id: CVE-2026-127448
@@ -130,6 +130,18 @@ sources:
     publisher: "CISA Known Exploited Vulnerabilities catalogue"
     date: "2026-10-27"
     role: corroborating
+  - url: "https://www.oracle24shell.com/"
+    publisher: "Xint research team (Oracle24Shell)"
+    date: "2026-12-16"
+    role: corroborating
+  - url: "https://censys.com/advisory/cve-2026-127507/"
+    publisher: "Censys"
+    date: "2026-12-16"
+    role: corroborating
+  - url: "https://www.tenable.com/blog/oracle24shell-cve-2026-127507-frequently-asked-questions-about-remote-code-execution"
+    publisher: "Tenable"
+    date: "2026-12-16"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "This Critical Security Patch Update contains 305 new security patches across the product families listed below."
@@ -141,9 +153,11 @@ evidence:
   - quote: "Google Brotli Unchecked Return Value Vulnerability"
     publisher: "CISA Known Exploited Vulnerabilities catalogue"
     source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  - quote: "No exploitation in the wild has been reported as of December 16, 2026."
+    publisher: "Censys"
+    source_url: "https://censys.com/advisory/cve-2026-127507/"
 verification: single-source
-sourcing_note: >
-  Oracle is the disclosing vendor and its risk matrices carry every row; the counts of 31 rows and 27 CVEs are tallied from the matrices' own columns (CVSS 3.1 score, remote exploit without authentication, privileges required), and Oracle's page has no per-CVE exploitation statement beyond a generic note on attacks against already-patched flaws. The only exploitation claimed here is CISA's listing of the Brotli flaw CVE-2026-111497.
+sourcing_note: "Oracle is the disclosing vendor and its risk matrices carry every row, from which the counts of 31 rows and 27 CVEs are tallied, and its page states no exploitation beyond a generic note; the only exploitation claimed is CISA's listing of the Brotli flaw CVE-2026-111497. The Database XML DB mechanism comes from its discoverer Xint, whom Censys relays, and Censys notes no reported exploitation of that flaw as of 2026-12-16."
 confidence: high
 references: ["2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo", "2026-10-24/cve-2026-111497-node2shell-brotli-decoder-rce-nodejs-pypi", "2026-10-26/cve-2026-111497-microsoft-net-oob-update-brotli-sockets-fix", "2026-11-18/oracle-november-2026-cspu-56-unauthenticated-critical-rows"]
 deep_dive: false
@@ -153,8 +167,17 @@ classification:
   reliability: A
   credibility: 2
 watchlist_hit: false
-actions: []
-updates: []
+actions:
+  - "Apply the December 2026 Critical Security Patch Update to every Oracle Database on 19.3 to 19.32, 21.3 to 21.24 or 23.4.0 to 23.26.3 (19.33 and 23.26.4 are fixed for CVE-2026-127507 only and still need the update, as does 21.x), and until then restrict TCP/1521 to trusted clients and block the unused HTTP presentation path, because the write-up for CVE-2026-127507 is public and a third-party exploit has been reported."
+updates:
+  - at: "2026-12-17T04:37:47Z"
+    run_id: 2026-12-17T0355Z-intel
+    type: update
+    summary: >
+      Xint, the discoverer of the Database XML DB flaw CVE-2026-127507, published its write-up as
+      Oracle24Shell on 2026-12-16; Censys notes a third-party exploit on GitHub and no reported
+      exploitation as of that date.
+    fields: [actions, body, cves, evidence, headline, priority, sources, sourcing_note, summary, tags]
 migrated_from: null
 ---
 
@@ -164,6 +187,12 @@ Oracle's page carries only its standing note that it periodically receives repor
 
 **Exposure:** Database XML DB listeners, Internet Directory LDAP, Managed File Transfer SOAP, Forms Services and Siebel HTTP endpoints, and Unified Assurance SSH, on the listed versions, that an untrusted network can reach; the Brotli rows matter wherever JD Edwards Tools or Performance Intelligence Center is deployed.
 
-**Detection:** LDAP, SOAP and HTTPS access logs on Internet Directory, Managed File Transfer and the Database XML DB HTTP listener for unauthenticated requests from outside the administration network.
+**Detection:** LDAP, SOAP and HTTPS access logs on Internet Directory, Managed File Transfer and the Database XML DB HTTP listener for unauthenticated requests from outside the administration network; for Database XML DB also compare Oracle Net listener connections with host process records for unexpected commands run by the `oracle` account, since database login records cannot rule out compromise by a flaw that runs before authentication ([Censys, 2026-12-16](https://censys.com/advisory/cve-2026-127507/)).
 
-**Defender takeaway:** patch JD Edwards Tools and Performance Intelligence Center first because CISA lists their Brotli flaw as exploited, then the pre-authentication rows on internet-reachable Database, Internet Directory, Managed File Transfer, Forms and Siebel instances, and take those listeners off untrusted networks until patched; Oracle names no per-flaw workaround.
+**Defender takeaway:** patch JD Edwards Tools and Performance Intelligence Center first because CISA lists their Brotli flaw as exploited, then the pre-authentication rows on internet-reachable Database, Internet Directory, Managed File Transfer, Forms and Siebel instances, and take those listeners off untrusted networks until patched; Oracle names no per-flaw workaround, and Xint advises restricting TCP/1521 to trusted clients and blocking the unused `(PRESENTATION=HTTP)` XDB path where patching waits ([Censys, 2026-12-16](https://censys.com/advisory/cve-2026-127507/)).
+
+## Update — 2026-12-17T04:37:47Z
+
+Xint, whose researcher found the Database XML DB flaw CVE-2026-127507 and reported it through the Zero Day Initiative, published the mechanism under the name Oracle24Shell, and Censys relays it as an out-of-bounds write in how XDB parses a malformed HTTP `Authorization` header, reached through the Oracle Net listener on TCP/1521 using an HTTP presentation and the database's XDB service ([Censys, 2026-12-16](https://censys.com/advisory/cve-2026-127507/)). Xint says an unauthenticated remote user who sends the header triggers the write, and on 23.26.3 can run commands as the `oracle` operating-system account without any database account or password ([Xint, 2026-12-16](https://www.oracle24shell.com/)). The attacker must know the database name, and Xint notes that the default for Oracle Database Free is `FREEXDB` ([Censys, 2026-12-16](https://censys.com/advisory/cve-2026-127507/)).
+
+Xint lists 19.33 or later and 23.26.4 or later as fixed and the December 2026 update for 21.x ([Xint, 2026-12-16](https://www.oracle24shell.com/)); Censys adds that 19.33 and 23.26.4 remain affected by CVE-2026-127506 in the same advisory, so the full patch update applies ([Censys, 2026-12-16](https://censys.com/advisory/cve-2026-127507/)). Censys notes no reported exploitation in the wild as of 2026-12-16 and a third-party exploit posted to GitHub the same day, built for Oracle Database Free 23.26.3 on Linux x86-64 and needing rework for other builds; Tenable says it has not verified that repository ([Censys, 2026-12-16](https://censys.com/advisory/cve-2026-127507/); [Tenable, 2026-12-16](https://www.tenable.com/blog/oracle24shell-cve-2026-127507-frequently-asked-questions-about-remote-code-execution)).

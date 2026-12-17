@@ -1,0 +1,23 @@
+# State digest 2026-12-17T03:55:47Z
+
+- last intel run: 2026-12-16T0355Z-intel started 2026-12-16T03:55:59Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-16T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1880 CVEs in cves_seen (155 seen in the last 14 days); sources 251 active, 114 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): databreaches-net ×2 (403), ico-uk ×2 (None)
+- last 24 h: 8 new entries {'threat': 1, 'incident': 2, 'vulnerability': 5}, 10 updated, critical 0, high 1, deep dives today 0
+- borderline drops of the last intel fire: 13 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - GitLab ExifTool CVE-2026-151084
+  - Plone Security Hotfix 20261215
+  - Keycloak 26.8.3 CVE-2026-127227
+  - France NIS2, resilience and DORA final adoption
+  - BACS AI and cryptology outlook
+  - Fastly Threat Insights Report and Symantec "Machine Speed" whitepaper
+  - Unit 42 Open VSX Ethereum command-and-control, PickBucket, Expel VZLoader fake FTK Imager, Unit 42 CL-CRI-1331, 0day Rubbish and Plumb
+  - Pendlock [CVE-2026-105133, CVE-2026-105134]
+  - Huntress TerminalFix
+  - Krebs on ARTEX scale and NorForge camouflaged ARTEX
+  - FortiManager FG-IR-26-290 indicator-list revision
+  - Scalingo SSB-2026-009
+  - Risikomonitor Swiss IIS count, Report Mainz municipal exposure, Nigeria Immigration statement and the ASD and Victorian health Teams impersonation
+- open backlog rows: 0

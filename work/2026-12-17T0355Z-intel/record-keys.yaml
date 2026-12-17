@@ -1,0 +1,35 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: anssi-cyber-gouv-actualites
+    url_tried: https://www.cyber.gouv.fr/actualites
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:url, bridge:extract, webfetch]
+    mitigation_applied: nothing read; the Imperva challenge blocked every transport and the jina reader had no credit
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://security-advisory.acronis.com/updates/UPD-2612-a721-d5bc
+    fetch_method: bridge:extract
+    status_code: 200
+    error_class: js-shell
+    attempted_methods: [bridge:extract, webfetch]
+    mitigation_applied: the advisory text was read through Help Net Security, which quotes it
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: 22 additions in the window; SAP, FortiWeb, F5, Veeam and HTTP.sys listings went onto their entries as changelog records, the rest were dropped or noted
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window --hours 26
+    outcome: 9.0+ records fed the S1 slice and the Cisco ASA and FTD, Barracuda and Drupal entries
+  - id: news-search
+    method: tools/fetch_source.py news-search with --resolve
+    outcome: located the Axpo and tl lead stories and their publisher article URLs
+  - id: pdf
+    method: tools/fetch_source.py pdf
+    outcome: read the BACS report PDF behind the BACS press release
+sources_changed:
+  - id: field-effect
+    change: "candidate added (reliability B, rss): primary for the NetScaler SVM PoC and decoy analysis"

@@ -1,0 +1,656 @@
+domain: S1
+run_id: 2026-12-17T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-17T03:58:19Z
+ended_at: 2026-12-17T04:23:58Z
+duration_seconds: 1539
+self_telemetry: { webfetch_calls: 2, websearch_calls: 4, bridge_fetches: unknown }
+items:
+  - title: "Cisco ASA and FTD VPN web server heap overflow CVE-2026-131524 (CVSS 10.0): unauthenticated root RCE exploited since November 2026, in KEV, plus four companion SSL VPN flaws"
+    sources:
+      - { url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV", publisher: "Cisco PSIRT", date: "2026-12-16", role: "primary" }
+      - { url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x", publisher: "Cisco PSIRT (companion SSL VPN advisory)", date: "2026-12-16", role: "primary" }
+      - { url: "https://security-hub.ncsc.admin.ch/#/posts/13385", publisher: "NCSC-CH Security Hub", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://advisories.ncsc.nl/advisory?id=NCSC-2026-0585", publisher: "NCSC-NL", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://cyber.gc.ca/en/alerts-advisories/cisco-security-advisory-av26-1273", publisher: "Canadian Centre for Cyber Security", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://www.rapid7.com/blog/post/etr-cve-2026-131524-critical-rce-vulnerability-in-cisco-asa-and-ftd", publisher: "Rapid7", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://censys.com/advisory/cve-2026-131524/", publisher: "Censys", date: "2026-12-17", role: "corroborating" }
+      - { url: "https://watchtowr.com/intelligence/cisco-secure-firewall-adaptive-security-appliance-asa-software-and-threat-defense-ftd-cve-2026-131524-faq/", publisher: "watchTowr", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/12/cisco-discloses-actively-exploited-cvss.html", publisher: "The Hacker News", date: "2026-12-17", role: "corroborating" }
+      - { url: "https://nsm.no/fagomrader/digital-sikkerhet/digital-hendelseshandtering/varsler-fra-nsm/kritisk-sarbarhet-i-cisco-vpn-for-asa-og-ftd", publisher: "NSM Norway", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev (cisa-kev --since 2026-12-16 / kev-window.txt) and CISA alert URL https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog → primary: Cisco PSIRT advisory, URL https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV (also seen at cisco-psirt, ncsc-ch-security-hub post 13385, advisories-ncsc-nl NCSC-2026-0585, rapid7-etr, nsm-no) → companion advisory cisco-sa-asaftd-authbypass-h79qD82x from the Cisco advance-notice page https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-j8koP0jH"
+    summary: |
+      On 2026-12-16 Cisco published CVE-2026-131524 (CVSS 3.1 10.0), a heap-based buffer overflow from improper handling of an internal buffer in the VPN web server of Cisco Secure Firewall ASA and Secure Firewall Threat Defense (FTD) software. An unauthenticated remote attacker sends crafted HTTP requests and gets code execution as root or a denial of service (NCSC-CH, NCSC-NL, Censys relay Cisco's description). A device is exposed only when SSL VPN is enabled on an interface (webvpn enable <interface>) or IKEv2 remote access with client services is enabled; Secure Firewall Management Center is not affected and Cisco lists no workaround. Cisco states its PSIRT became aware of active exploitation in November 2026; CISA put the CVE in KEV on 2026-12-16 and, per The Hacker News, flagged it for forensic triage. The advisory names no actor, victim count, start date or post-exploitation goal (The Hacker News). This is at least the third exploited ASA/FTD VPN flaw this year, but the earlier two (August, October) only crashed or reloaded devices (The Hacker News), so this is the first of the series with code execution.
+      The fix already shipped in the first fixed builds of Cisco's September 2026 hardening release: ASA 9.16.4.103, 9.18.4.94, 9.20.4.49, 9.22.3.26, 9.23.1.47, 9.24.1.26 and FTD 7.0.10, 7.2.12, 7.4.8, 7.6.6, 7.7.13, 10.0.2, 10.1.0 (CCCS summary of Cisco's list). Those builds do not carry the fixes for four companion SSL VPN flaws disclosed the same day (CVE-2026-131525 authentication bypass via a stale authentication handle, CVSS 7.4; CVE-2026-131527 login hijack 6.8; CVE-2026-131526 login cancellation DoS 5.3; CVE-2026-131529 session hijack through a string comparison flaw 5.3). Those four affect SSL VPN tunnel groups that use interactive authentication (LDAP, RADIUS, LOCAL) and are not exploitable if every tunnel group including DefaultWEBVPNGroup uses certificate authentication with SCEP disabled; Cisco says it is not aware of malicious use of them. The "most complete" fix levels per the companion advisory are ASA 9.20.4.54, 9.22.3.50, 9.24.10.3 (9.18 and earlier and 9.23 migrate) and FTD hot fixes 7.4.12-HZ-3 and 7.6.10-ES-1 (7.4.13 and 7.6.11 due January 2027; 7.2 and earlier migrate). Rapid7 additionally reports from the CSAF that ASA 9.19 and FTD 7.3 are vulnerable with no fixed release listed.
+      Exposure check: the running configuration shows webvpn enabled on an interface or crypto ikev2 enable ... client-services; Cisco Software Checker maps release to advisories. Censys assesses that upgrading closes the flaw but does not evict an attacker already on the device, so any device that ran a vulnerable release with those features enabled should be investigated as potentially compromised. Defender-derived hunt concept (not from the sources): before the upgrade, preserve configuration, logs and crash or core artefacts, then review VPN web-server access and device syslog for malformed requests to the SSL VPN or IKEv2 client-services listeners, unexplained process restarts or reboots, and unexpected configuration, account or tunnel-group changes (T1190).
+    claims:
+      - { text: "Cisco rates CVE-2026-131524 CVSS 3.1 10.0 (network, no privileges, no interaction, scope changed)", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV", passage: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H" }
+      - { text: "Cisco states its PSIRT became aware of active exploitation in November 2026", kind: claim, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV", passage: "In November 2026, the Cisco Product Security Incident Response Team (PSIRT) became aware of active exploitation of this vulnerability." }
+      - { text: "Cisco lists no workaround", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV", passage: "There are no workarounds that address this vulnerability." }
+      - { text: "Secure FMC software is not affected", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV", passage: "Cisco has confirmed that this vulnerability does not affect Cisco Secure FMC Software." }
+      - { text: "Vulnerable configurations: IKEv2 remote access with client services, or SSL VPN", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV", passage: "crypto ikev2 enable <interface name> client-services port <port_numbers>" }
+      - { text: "The flaw is fixed in the first fixed releases of the September 2026 hardening advisory", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV", passage: "The vulnerability that is described in this advisory is fixed in the first fixed releases that are listed in the security hardening advisory" }
+      - { text: "Companion SSL VPN flaws are not exploitable when all tunnel groups use certificate authentication with SCEP disabled", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x", passage: "do not affect Cisco Secure Firewall ASA Software or Secure FTD Software if all tunnel groups, including DefaultWEBVPNGroup, are configured for authentication using digital certificates with Simple Certificate Enrollment Protocol (SCEP) enrollment disabled" }
+      - { text: "Cisco is not aware of malicious use of the four companion flaws", kind: claim, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x", passage: "The Cisco PSIRT is not aware of any public announcements or malicious use of the vulnerabilities that are described in this advisory." }
+      - { text: "Companion advisory fixed ASA releases", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x", passage: "9.20 9.20.4.54 9.22 9.22.3.50 9.23 Migrate to a fixed release. 9.24 9.24.10.3" }
+      - { text: "Companion advisory FTD hot fix for 7.4", kind: fact, owner: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-authbypass-h79qD82x", passage: "7.4 Hot fix: 7.4.12-HZ-3" }
+      - { text: "CCCS lists the ASA first-fixed builds of the September releases", kind: fact, owner: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/cisco-security-advisory-av26-1273", passage: "Versions prior to 9.16.4.103, 9.18.4.94, 9.20.4.49, 9.22.3.26, 9.23.1.47 and 9.24.1.26" }
+      - { text: "CCCS lists the FTD first-fixed builds of the September releases", kind: fact, owner: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/cisco-security-advisory-av26-1273", passage: "Versions prior to 7.0.10, 7.2.12, 7.4.8, 7.6.6, 7.7.13, 10.0.2 and 10.1.0" }
+      - { text: "CISA added CVE-2026-131524 to KEV on 2026-12-16", kind: fact, owner: "CISA (relayed by CCCS)", source_url: "https://cyber.gc.ca/en/alerts-advisories/cisco-security-advisory-av26-1273", passage: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-131524 to their Known Exploited Vulnerabilities (KEV) Catalog." }
+      - { text: "NCSC-CH states the flaw is actively exploited", kind: claim, owner: "NCSC-CH", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13385", passage: "An actively exploited critical vulnerability has been disclosed in the VPN web server of Cisco Secure Firewall Adaptive Security Appliance (ASA) Software" }
+      - { text: "Cisco's advisory names no actor, victim count, start date or attacker goal", kind: assessment, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/cisco-discloses-actively-exploited-cvss.html", passage: "It does not say who is attacking, how many organizations were hit, when the attacks began, or what the attacks achieved." }
+      - { text: "At least the third ASA/FTD VPN flaw reported exploited in 2026", kind: assessment, owner: "The Hacker News", source_url: "https://thehackernews.com/2026/12/cisco-discloses-actively-exploited-cvss.html", passage: "at least the third VPN flaw in ASA and FTD software reported as exploited this year" }
+      - { text: "Upgrading does not evict an attacker already on the device", kind: assessment, owner: "Censys", source_url: "https://censys.com/advisory/cve-2026-131524/", passage: "Upgrading closes the flaw but does not remove an attacker who is already on the device" }
+    evidence:
+      - { quote: "In November 2026, the Cisco Product Security Incident Response Team (PSIRT) became aware of active exploitation of this vulnerability.", attribution: "Cisco PSIRT", source_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV" }
+      - { quote: "An actively exploited critical vulnerability has been disclosed in the VPN web server of Cisco Secure Firewall Adaptive Security Appliance (ASA) Software", attribution: "NCSC-CH", source_url: "https://security-hub.ncsc.admin.ch/#/posts/13385" }
+      - { quote: "Upgrading closes the flaw but does not remove an attacker who is already on the device", attribution: "Censys", source_url: "https://censys.com/advisory/cve-2026-131524/" }
+    region_nexus: "global; NCSC-CH issued an advisory (Security Hub post 13385, 'Actively Exploited') on 2026-12-16; remote-access VPN on ASA/FTD is a common public-administration perimeter component (analyst observation, not from a source)"
+    primary_sector_nexus: "direct: perimeter VPN of federal, cantonal and communal administrations and suppliers"
+    sector: "public-sector"
+    cves: [CVE-2026-131524, CVE-2026-131525, CVE-2026-131526, CVE-2026-131527, CVE-2026-131529]
+    techniques: [T1190]
+    affected_products: ["Cisco Secure Firewall ASA Software", "Cisco Secure Firewall Threat Defense (FTD) Software"]
+    entity_keys: ["product:cisco-secure-firewall-adaptive-security-appliance-asa", "product:cisco-secure-firewall-threat-defense-ftd"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    cve_table:
+      - { cve: CVE-2026-131524, product: "Cisco Secure Firewall ASA / FTD VPN web server", cvss: "10.0 (CVSS 3.1, Cisco)", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes, per Cisco PSIRT (November 2026)", affected: "ASA and FTD releases before the September 2026 first-fixed builds with webvpn or IKEv2 client-services enabled", fixed: "ASA 9.16.4.103, 9.18.4.94, 9.20.4.49, 9.22.3.26, 9.23.1.47, 9.24.1.26; FTD 7.0.10, 7.2.12, 7.4.8, 7.6.6, 7.7.13, 10.0.2, 10.1.0 (CCCS list)", type: "heap-based buffer overflow", vector: "AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", auth: "none", source: "Cisco PSIRT cisco-sa-asaftd-vpn-rce-r4rHZ4QV" }
+      - { cve: CVE-2026-131525, product: "Cisco ASA / FTD SSL VPN", cvss: "7.4", epss: "unknown", kev: "no", exploited: "Cisco not aware of malicious use", affected: "SSL VPN with a tunnel group requiring interactive authentication", fixed: "ASA 9.20.4.54, 9.22.3.50, 9.24.10.3; FTD hot fix 7.4.12-HZ-3, 7.6.10-ES-1 (7.4.13 and 7.6.11 January 2027); 9.18 and earlier, 9.23, 7.2 and earlier migrate", type: "authentication bypass via stale authentication handle", vector: "see advisory", auth: "none", source: "Cisco PSIRT cisco-sa-asaftd-authbypass-h79qD82x" }
+      - { cve: CVE-2026-131527, product: "Cisco ASA / FTD SSL VPN", cvss: "6.8", epss: "unknown", kev: "no", exploited: "Cisco not aware of malicious use", affected: "as above", fixed: "as above", type: "login hijack", vector: "see advisory", auth: "none", source: "Cisco PSIRT cisco-sa-asaftd-authbypass-h79qD82x" }
+      - { cve: CVE-2026-131526, product: "Cisco ASA / FTD SSL VPN", cvss: "5.3", epss: "unknown", kev: "no", exploited: "Cisco not aware of malicious use", affected: "as above", fixed: "as above", type: "login cancellation (denial of service)", vector: "see advisory", auth: "none", source: "Cisco PSIRT cisco-sa-asaftd-authbypass-h79qD82x" }
+      - { cve: CVE-2026-131529, product: "Cisco ASA / FTD SSL VPN", cvss: "5.3", epss: "unknown", kev: "no", exploited: "Cisco not aware of malicious use", affected: "as above", fixed: "as above", type: "session hijack through insufficient username string comparison", vector: "see advisory", auth: "none", source: "Cisco PSIRT cisco-sa-asaftd-authbypass-h79qD82x" }
+    extended_notes: |
+      EUVD lists EUVD-2026-158613 for CVE-2026-131524 as exploited since 2026-12-16. CCCS (AV26-1273 Update 1) and CISA's alert both carry the KEV listing. The September 2026 hardening advisory (cisco-sa-hardening-asaftdfmc-uvpPROhN) is the fix reference for CVE-2026-131524; fleets already on September builds are fixed for this CVE but still need the companion SSL VPN fixes. Censys and watchTowr describe hot-fix builds 9.18.4.135, 9.20.4.235, 9.22.3.191, 9.23.1.195, 9.23.1.211, 9.24.1.155 and 9.24.1.221 as vulnerable (relayed, not verified against Cisco's table).
+
+  - title: "Oracle24Shell (CVE-2026-127507): Xint publishes the pre-login Oracle XML DB out-of-bounds write behind the December CSPU's critical row, third-party exploit already on GitHub"
+    sources:
+      - { url: "https://www.oracle24shell.com/", publisher: "Xint research team (discoverer)", date: "2026-12-16", role: "primary" }
+      - { url: "https://www.tenable.com/blog/oracle24shell-cve-2026-127507-frequently-asked-questions-about-remote-code-execution", publisher: "Tenable", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://censys.com/advisory/cve-2026-127507/", publisher: "Censys", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1739/", publisher: "CERT-FR", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: anssi-fr (CERT-FR) 'Vulnérabilité dans Oracle Database Server (Oracle24Shell)' and tenable-research FAQ → primary: Xint write-up, URL https://www.oracle24shell.com/ → Oracle CSPU URL https://www.oracle.com/security-alerts/cspudec2026.html (cited by the covering entry)"
+    summary: |
+      The covering entry carries CVE-2026-127507 (Oracle CVSS 9.8, Database Server, XML DB) only as a patched row of the December Critical Security Patch Update. In the window the discoverer, the Xint research team (Taisic Yun), published the technical write-up and a demo under the name Oracle24Shell. Xint states an out-of-bounds write in Oracle XML DB (XDB) authentication, present from 9.2.0.1 (2002) to 23.26.3 (2026): an unauthenticated remote user sending a malformed Authorization header triggers it, and on 23.26.3 this yields command execution as the oracle operating-system account with no database account. XDB parses the header before credentials are checked, so the path is reachable through the Oracle Net listener (TCP/1521, HTTP presentation, service named after the database; the attacker must know the database name, default FREEXDB on Database Free) rather than a web port (Xint via Censys).
+      Affected per Xint: 19.3 to 19.32, 21.3 to 21.24, 23.4.0 to 23.26.3; fixed in 19.33 or later, 23.26.4 or later, and for 21.x by the December 2026 CSPU (My Oracle Support Doc ID CPU465). Censys adds that 19.33 and 23.26.4 remain affected by CVE-2026-127506 in the same advisory, so the full patch update is needed. Where patching waits, Xint advises restricting TCP/1521 to trusted clients and disabling or blocking the unused (PRESENTATION=HTTP) XDB path.
+      Exploitation status: Xint does not know of use in the wild and the CVE is not in KEV (Tenable, 2026-12-16); Censys reports no exploitation as of 2026-12-16 but states a third-party exploit was posted to GitHub the same day, built for Database Free 23.26.3 on Linux x86-64 and needing rework for other builds (Tenable has not verified it). Because the listener is a database-tier service that estates seldom put behind web controls, hunting is on Oracle Net listener logs and network flow for HTTP-presentation requests to XDB services from non-application hosts and on oracle-account child processes of the database server (T1190). Xint notes database login records cannot rule out compromise, since the request precedes login.
+    claims:
+      - { text: "Xint describes an out-of-bounds write in Oracle XML DB authentication from 9.2.0.1 to 23.26.3", kind: claim, owner: "Xint research team", source_url: "https://www.oracle24shell.com/", passage: "An out-of-bounds write in Oracle XML DB (XDB) authentication, present from 9.2.0.1 (2002) to 23.26.3 (2026)." }
+      - { text: "Affected releases", kind: fact, owner: "Xint research team", source_url: "https://www.oracle24shell.com/", passage: "19.3-19.32, 21.3-21.24, 23.4.0-23.26.3" }
+      - { text: "Fixed releases", kind: fact, owner: "Xint research team", source_url: "https://www.oracle24shell.com/", passage: "19.33 or later, 23.26.4 or later; for 21.x, the December 2026 CSPU (My Oracle Support Doc ID CPU465)" }
+      - { text: "CVSS 9.8", kind: fact, owner: "Xint research team (Oracle score)", source_url: "https://www.oracle24shell.com/", passage: "CVSS score 9.8" }
+      - { text: "Malformed Authorization header gives command execution as the oracle OS account without credentials", kind: claim, owner: "Xint research team", source_url: "https://www.oracle24shell.com/", passage: "An unauthenticated remote user who sends a malformed Authorization header triggers an out-of-bounds write, and on 23.26.3 this can be used to run commands as the oracle operating-system account without any database account or password." }
+      - { text: "Reached through the Oracle Net listener; the attacker must know the database name", kind: claim, owner: "Censys (relaying Xint)", source_url: "https://censys.com/advisory/cve-2026-127507/", passage: "The attacker must know the database name, and Xint notes that the default for Oracle Database Free is" }
+      - { text: "Mitigation where patching waits", kind: claim, owner: "Xint (via Censys)", source_url: "https://censys.com/advisory/cve-2026-127507/", passage: "restrict TCP/1521 to trusted clients and disable or block the unused" }
+      - { text: "No exploitation in the wild reported as of 2026-12-16; third-party exploit on GitHub the same day for Free 23.26.3 Linux x86-64", kind: claim, owner: "Censys", source_url: "https://censys.com/advisory/cve-2026-127507/", passage: "a third-party exploit was posted to GitHub the same day; it is built for Oracle Database Free 23.26.3 on Linux x86-64 and needs rework for other builds." }
+      - { text: "No exploitation reported as of 2026-12-16", kind: claim, owner: "Censys", source_url: "https://censys.com/advisory/cve-2026-127507/", passage: "No exploitation in the wild has been reported as of December 16, 2026." }
+      - { text: "19.33 and 23.26.4 remain affected by CVE-2026-127506", kind: claim, owner: "Censys", source_url: "https://censys.com/advisory/cve-2026-127507/", passage: "19.33 and 23.26.4 remain affected by CVE-2026-127506 in the same advisory, so apply the full patch update." }
+      - { text: "Not in KEV; Tenable has not verified the third-party GitHub exploit", kind: claim, owner: "Tenable", source_url: "https://www.tenable.com/blog/oracle24shell-cve-2026-127507-frequently-asked-questions-about-remote-code-execution", passage: "A third-party GitHub repository that claims to provide exploit code appeared after Oracle released its patch. Tenable has not verified it." }
+    evidence:
+      - { quote: "No exploitation in the wild has been reported as of December 16, 2026.", attribution: "Censys", source_url: "https://censys.com/advisory/cve-2026-127507/" }
+    region_nexus: "global; Oracle Database is common in cantonal and federal line-of-business systems (analyst observation); CERT-FR published an advisory"
+    primary_sector_nexus: "indirect: database tier behind public-administration applications"
+    sector: "public-sector"
+    cves: [CVE-2026-127507, CVE-2026-127506]
+    techniques: [T1190]
+    affected_products: ["Oracle Database Server 19.3-19.32, 21.3-21.24, 23.4.0-23.26.3 (XML DB)"]
+    entity_keys: ["product:oracle-database-server"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves"
+    cve_table:
+      - { cve: CVE-2026-127507, product: "Oracle Database Server (XML DB)", cvss: "9.8 (Oracle, CVSS 3.1)", epss: "unknown", kev: "no", exploited: "no exploitation reported as of 2026-12-16; third-party exploit on GitHub", affected: "19.3-19.32, 21.3-21.24, 23.4.0-23.26.3", fixed: "19.33 or later, 23.26.4 or later, 21.x via the December 2026 CSPU (CPU465)", type: "out-of-bounds write (single NUL byte) in Authorization header parsing", vector: "network via Oracle Net listener", auth: "none", source: "Xint https://www.oracle24shell.com/ ; Oracle CSPU Dec 2026" }
+    extended_notes: |
+      Defender angle: listeners exposed beyond application tiers are the exposure test (Censys counts roughly 38,800 internet-visible Oracle Net listeners, about 5,800 reporting 19c or 21c). A named, public, patched pre-auth RCE with a working third-party exploit for one build is the profile of a short exploitation timeline; the covering entry should be raised in priority rather than left as a routine CSPU row. Oracle's own advisory and the MOS patch notes are login-walled or client-rendered, so the discoverer's page carries the version matrix.
+
+  - title: "Barracuda Email Security Gateway CVE-2026-151754: unauthenticated command injection via a mail-log web endpoint, exploited on a limited number of appliances, separate from November's two flaws"
+    sources:
+      - { url: "https://trust.barracuda.com/security/cve-2026-151754", publisher: "Barracuda Networks", date: "2026-12-16", role: "primary" }
+      - { url: "https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md", publisher: "Mandiant (discoverer)", date: "2026-12-16", role: "primary" }
+    discovery_trace: "first seen at: euvd-exploited-vendor-watch (EUVD-2026-158841, 'Barracuda Networks Email Security Gateway (ESG) · CVE-2026-151754 · max 9.2') → primary: Barracuda trust-center advisory, URL https://trust.barracuda.com/security/cve-2026-151754 → discoverer: Mandiant Vulnerability-Disclosures MNDT-2026-0059, URL https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md"
+    summary: |
+      Barracuda's advisory of 2026-12-16 discloses CVE-2026-151754, an unauthenticated OS command injection in the ESG web interface: a component handles data from the appliance's own log files without proper safeguards, so an attacker who can reach the web interface places crafted content into the logs and then triggers the endpoint (Barracuda). Mandiant, the discoverer, describes a mail log-related web endpoint of builds before 9.4.0.033, with crafted mail metadata recorded in a consumed log, command execution with the privileges of the web service, a CVSS 4.0 score of 9.2, and a timeline of confirmation on 2026-12-11 and a patch on 2026-12-16.
+      Barracuda states it has identified exploitation activity affecting a limited number of ESG appliances and that, in the activity it investigated, attackers obtained root access, installed persistent malicious files and removed log entries. Barracuda released patch BNSF-40690 and firmware 9.4.0.033; customers on 9.1.x or earlier must upgrade to 9.4.0.033. It says applying the patch prevents further exploitation but does not remove files or configuration changes an attacker may already have made. The flaw is separate from CVE-2026-116606 and CVE-2026-111560 of 2026-11-02 (covered in the store), and the patches for those do not remediate it. Exploitation needs network access to the ESG web interface, so Barracuda recommends restricting it to trusted networks.
+      Defender view: the mechanism implies web access logs for the admin interface and mail-log endpoints, then child processes of the web service, are the hook, and log removal means appliance-side logs alone are not enough (T1190, T1070); keep mail-gateway logs and flow records off-box. Not in KEV at read time and no victim, actor or date is given.
+    claims:
+      - { text: "Barracuda describes an unauthenticated flaw in a web interface component that mishandles data from the appliance's own logs", kind: fact, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "A component of the ESG web interface does not enforce authentication and handles data from the appliance's own log files without the proper safeguards." }
+      - { text: "Barracuda observed root access, persistent malicious files and removed log entries", kind: claim, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "obtain root access to the device, install persistent malicious files, and remove log entries" }
+      - { text: "Exploitation identified on a limited number of ESG appliances", kind: claim, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "We have identified exploitation activity affecting a limited number of ESG appliances." }
+      - { text: "Patch BNSF-40690 released", kind: fact, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "released a security patch, BNSF-40690, for affected ESG firmware versions" }
+      - { text: "Separate from the 2026-11-02 flaws; earlier patches do not remediate it", kind: fact, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "The patches released for those vulnerabilities do not remediate this issue." }
+      - { text: "Firmware 9.4.0.033 required for 9.1.x or earlier", kind: fact, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "Customers running firmware 9.1.x or earlier must upgrade to firmware version 9.4.0.033 to receive this fix." }
+      - { text: "Patching does not remove attacker changes", kind: fact, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "Applying the patch prevents further exploitation of this vulnerability, but it does not remove files or configuration changes an attacker may already have made on an appliance." }
+      - { text: "Exploitation requires network access to the web interface", kind: fact, owner: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754", passage: "Exploitation requires network access to the ESG web interface." }
+      - { text: "Mandiant: builds prior to 9.4.0.033, crafted mail metadata in a log, web service privileges", kind: fact, owner: "Mandiant", source_url: "https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md", passage: "builds prior to 9.4.0.033 allows an unauthenticated remote attacker to execute arbitrary operating system commands" }
+      - { text: "Mandiant timeline: confirmed 2026-12-11, patched 2026-12-16 in 9.4.0.033", kind: fact, owner: "Mandiant", source_url: "https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md", passage: "2026-12-16: Issue patched by Barracuda Networks in version 9.4.0.033" }
+    evidence:
+      - { quote: "We have identified exploitation activity affecting a limited number of ESG appliances.", attribution: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754" }
+      - { quote: "Applying the patch prevents further exploitation of this vulnerability, but it does not remove files or configuration changes an attacker may already have made on an appliance.", attribution: "Barracuda Networks", source_url: "https://trust.barracuda.com/security/cve-2026-151754" }
+    region_nexus: "global; Barracuda ESG is a mail-security gateway used by public bodies (analyst observation); the prior November ESG pair is already in the store"
+    primary_sector_nexus: "indirect: mail perimeter of public administrations that run ESG appliances"
+    sector: "public-sector"
+    cves: [CVE-2026-151754]
+    techniques: [T1190, T1070]
+    affected_products: ["Barracuda Email Security Gateway (ESG) firmware before 9.4.0.033"]
+    entity_keys: ["product:barracuda-email-security-gateway"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    cve_table:
+      - { cve: CVE-2026-151754, product: "Barracuda Email Security Gateway", cvss: "9.2 (CVSS 4.0, Mandiant disclosure)", epss: "unknown", kev: "no (as of 2026-12-17 read)", exploited: "yes, per Barracuda (limited number of appliances)", affected: "firmware before 9.4.0.033", fixed: "9.4.0.033 (patch BNSF-40690)", type: "OS command injection", vector: "AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H", auth: "none", source: "Barracuda trust.barracuda.com/security/cve-2026-151754 ; Mandiant MNDT-2026-0059" }
+    extended_notes: |
+      EUVD lists EUVD-2026-158841 for this CVE (published 2026-12-16T19:30). The earlier ESG entry (2026-11-04/cve-2026-116606-barracuda-esg-auth-bypass-root-rce) covers the November pair that CISA listed; this is a different flaw, so a new entry or a linked update is appropriate.
+
+  - title: "Drupal core SA-CORE-2026-020 (CVE-2026-154269): JSON:API access-check failure discloses restricted data, Drupal says it is exploited in the wild; found by Anthropic's OSS Scanner"
+    sources:
+      - { url: "https://www.drupal.org/sa-core-2026-020", publisher: "Drupal Security Team", date: "2026-12-16", role: "primary" }
+      - { url: "https://www.drupal.org/security/all/rss.xml", publisher: "Drupal Security Team (security advisories feed)", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: drupal-security (probe item 'Drupal core - Critical - Information disclosure - SA-CORE-2026-020', link https://www.drupal.org/sa-core-2026-020) → primary: Drupal Security Team advisory read via the reader because drupal.org answers extract with a client challenge, URL https://www.drupal.org/sa-core-2026-020"
+    summary: |
+      Drupal published SA-CORE-2026-020 on 2026-12-16 (18:32 UTC), rated Critical, for the core JSON:API module: the module does not sufficiently check access to restricted data and values, so restricted content can be disclosed. The advisory states "This issue is being exploited in the wild"; this is a first-party statement from the Drupal Security Team on its own product and no independent report, actor or victim was found, and it is not in KEV. Sites without the JSON:API module are not vulnerable, and sites that cannot update immediately may uninstall JSON:API. Affected: before 10.6.24, 11.0.0 to before 11.4.15, 11.5.0 before 11.5.1, 12.0.0 before 12.0.1; fixed in 12.0.1, 11.5.1, 11.4.15 and 10.6.24 (Drupal 10 is end of life but patched because of the severity; 11.3 and below are EOL and unpatched).
+      Drupal credits Anthropic's OSS Scanner (vulnerabilities ANT-2026-A0G3R7C7, ANT-2026-5W3IZJDE, ANT-2026-6Q59KHDW). Drupal Steward blocks some but not all known attack vectors, so patching is still required. Sites that use another web-services module such as GraphQL must also take those modules' updates; the same hour Drupal published contrib advisories for JSON:API Resources (Critical, SA-CONTRIB-2026-0417), GraphQL, GraphQL Core Schema, Key auth, REST Log and JSON:API Search API. Hunt concept: web access logs for anonymous or low-privilege requests to the /jsonapi/ route family returning restricted entity types or fields, and rotate any secrets that were stored in entities readable through JSON:API (T1190). The earlier exploited Drupal core flaw (CVE-2026-132165, November) is in the store, so this is the second exploited core issue in about a month.
+    claims:
+      - { text: "Drupal states the issue is exploited in the wild", kind: claim, owner: "Drupal Security Team", source_url: "https://www.drupal.org/sa-core-2026-020", passage: "This issue is being exploited in the wild." }
+      - { text: "JSON:API does not sufficiently check access to restricted data and values; sites without the module are not vulnerable; uninstalling is the interim workaround", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/sa-core-2026-020", passage: "The module doesn’t sufficiently check access to restricted data and values. Sites without the JSON:API module installed are not vulnerable. Sites that cannot update immediately may choose to uninstall the JSON:API module until they are able to update." }
+      - { text: "Affected version ranges", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/sa-core-2026-020", passage: "<10.6.24 || >=11.0.0 <11.4.15 || >=11.5.0 <11.5.1 || >=12.0.0 <12.0.1" }
+      - { text: "Discovered by Anthropic's OSS Scanner", kind: claim, owner: "Drupal Security Team", source_url: "https://www.drupal.org/sa-core-2026-020", passage: "Discovered by Anthropic's OSS Scanner, as vulnerabilities ANT-2026-A0G3R7C7, ANT-2026-5W3IZJDE, and ANT-2026-6Q59KHDW." }
+      - { text: "Drupal Steward blocks some but not all vectors", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/sa-core-2026-020", passage: "Drupal Steward blocks **some but not all** known attack vectors for this vulnerability." }
+      - { text: "Contrib JSON:API Resources advisory rated Critical the same day", kind: fact, owner: "Drupal Security Team", source_url: "https://www.drupal.org/security/all/rss.xml", passage: "JSON:API Resources - Critical - Information disclosure - SA-CONTRIB-2026-0417" }
+    evidence:
+      - { quote: "This issue is being exploited in the wild.", attribution: "Drupal Security Team", source_url: "https://www.drupal.org/sa-core-2026-020" }
+    region_nexus: "global; Drupal is widely used for Swiss federal, cantonal and communal websites and portals (analyst observation)"
+    primary_sector_nexus: "direct: public-sector web platforms"
+    sector: "public-sector"
+    cves: [CVE-2026-154269]
+    techniques: [T1190]
+    affected_products: ["Drupal core JSON:API module (Drupal 10.x before 10.6.24, 11.x before 11.4.15 / 11.5.1, 12.0.0)"]
+    entity_keys: ["product:drupal-core"]
+    new_entities:
+      - { key: "tool:anthropic-oss-scanner", type: tool, name: "Anthropic OSS Scanner", aliases: [], summary: "Vulnerability-discovery tooling credited by the Drupal Security Team (2026-12-16) with finding SA-CORE-2026-020 as ANT-2026-A0G3R7C7, ANT-2026-5W3IZJDE and ANT-2026-6Q59KHDW." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    cve_table:
+      - { cve: CVE-2026-154269, product: "Drupal core JSON:API", cvss: "unknown (Drupal risk score 17/25 Critical)", epss: "unknown", kev: "no", exploited: "yes, per Drupal Security Team", affected: "<10.6.24 || >=11.0.0 <11.4.15 || >=11.5.0 <11.5.1 || >=12.0.0 <12.0.1", fixed: "12.0.1, 11.5.1, 11.4.15, 10.6.24", type: "access-check failure, information disclosure", vector: "network", auth: "none stated", source: "Drupal SA-CORE-2026-020" }
+    extended_notes: |
+      Single-source: Drupal on its own product. Reader fallback was needed because drupal.org returns a client challenge to extract (Drupal's security RSS feed at https://www.drupal.org/security/all/rss.xml lists the advisories without bodies). The advisory's CVE id is listed on the page; exploitation details, actor and affected-site counts are absent. Second-source check pending: watch for CISA KEV, CCCS or NCSC-NL.
+
+  - title: "PHP security team pre-announces a CRITICAL-severity security release for 2026-12-17 14:00-14:30 UTC (all supported branches, likely the last 8.2 release)"
+    sources:
+      - { url: "https://www.php.net/index.php#2026-12-16-1", publisher: "PHP security team (php.net)", date: "2026-12-16", role: "primary" }
+      - { url: "https://mysites.guru/blog/php-17-december-2026-security-releases-joomla-wordpress/", publisher: "mySites.guru", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: php-net-news (probe item 'Upcoming Critical PHP Security Release', link https://www.php.net/index.php#2026-12-16-1) → primary: php.net announcement (same URL) → analysis: mysites-guru, URL https://mysites.guru/blog/php-17-december-2026-security-releases-joomla-wordpress/"
+    summary: |
+      php.net announced on 2026-12-16 that security releases are scheduled for Thursday 2026-12-17 between 14:00 and 14:30 UTC. The announcement says they are part of PHP's regular four-week cycle, will address security vulnerabilities affecting all supported PHP versions, that the highest severity is CRITICAL, and that issues rated CRITICAL require either non-default configuration or uncommon setups. No CVE ids, fixed version numbers or technical details are published yet; they will be released with the builds. mySites.guru lists the current builds as 8.2.36, 8.3.37, 8.4.28, 8.5.13 and 8.6.0 and assesses that the supported branches are 8.2 to 8.6 (its claim; verify on php.net/supported-versions).
+      Why it matters before the release: the previous PHP release cycle (8.5.13, November) and the PHP2Shell disclosures were weaponised quickly in this store's earlier entries, and this is the first advance warning of a CRITICAL rating; fleets can prepare the change window (container images, distribution packages, shared-hosting stacks and CMS hosts on PHP). This is a forward-looking watch item: the release lands during or after this run, so S1 returns no CVE, no exploitation claim and no fixed versions; the follow-up is to read php.net's release notes and the distribution trackers after 14:30 UTC (T1190 is the expected class only if the issues turn out to be remotely reachable in default setups, which the announcement does not say).
+    claims:
+      - { text: "PHP security releases scheduled for 2026-12-17 14:00 to 14:30 UTC", kind: fact, owner: "PHP security team", source_url: "https://www.php.net/index.php#2026-12-16-1", passage: "scheduled for Thursday, 17 December 2026, between 14:00 and" }
+      - { text: "Highest severity is CRITICAL; critical issues need non-default configuration or uncommon setups", kind: claim, owner: "PHP security team", source_url: "https://www.php.net/index.php#2026-12-16-1", passage: "The issues rated CRITICAL require either non-default configuration or uncommon setups." }
+      - { text: "No CVE ids, fixed versions or technical details yet", kind: fact, owner: "mySites.guru", source_url: "https://mysites.guru/blog/php-17-december-2026-security-releases-joomla-wordpress/", passage: "No CVE ids, fixed version numbers or technical details are out yet." }
+      - { text: "Current builds 8.2.36, 8.3.37, 8.4.28, 8.5.13, 8.6.0", kind: claim, owner: "mySites.guru", source_url: "https://mysites.guru/blog/php-17-december-2026-security-releases-joomla-wordpress/", passage: "8.2.36, 8.3.37, 8.4.28, 8.5.13 or 8.6.0" }
+    evidence: []
+    region_nexus: "global; PHP underpins CMS and web applications across public-sector sites"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: ["PHP 8.2 to 8.6 (supported branches, per the announcement 'all supported PHP versions')"]
+    entity_keys: ["product:php"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "pre-announcement only: no CVE, version or exploitation detail; the announcement itself says critical issues need non-default or uncommon setups. Reopen when the release notes publish (after 14:30 UTC) or on a public PoC"
+    extended_notes: |
+      A recheck after 2026-12-17T14:30Z should read the php.net release announcements, the PHP security advisories on GitHub and the distribution trackers. Prior store entries: 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws (and the PHP2Shell series).
+
+  - title: "SAP NetWeaver AS ABAP CVE-2026-120017 (CVSS 10.0, SAML signature bypass): CISA lists it as exploited on 2026-12-16"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "primary" }
+      - { url: "https://cyber.gc.ca/en/alerts-advisories/sap-security-advisory-november-2026-monthly-rollup-av26-1137", publisher: "Canadian Centre for Cyber Security", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://watchtowr.com/intelligence/sap-netweaver-as-abap-and-platform-cve-2026-120017-faq/", publisher: "watchTowr", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev / kev-window.txt (CVE-2026-120017 added 2026-12-16) → primary: CISA alert URL https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog → corroboration: cccs-alerts AV26-1137 Update 1 and watchtowr-intelligence FAQ"
+    summary: |
+      Delta on the covering entry (which carries the four SAP November CVSS 10.0 rows, a working exploit and no observed attacks): CISA added CVE-2026-120017, SAP NetWeaver AS ABAP and ABAP Platform Improper Verification of Cryptographic Signature, to KEV on 2026-12-16, and CCCS's SAP rollup AV26-1137 carries the listing as Update 1. ENISA's EUVD lists the record (EUVD-2026-120700) as exploited since 2026-12-16. watchTowr's FAQ states, relaying reports, that the attacker needs no credentials, only network access to a SAML logon endpoint and the name of an existing user, and can act as any user including privileged accounts; SAP's own note title calls the issue Missing Authentication. Neither CISA nor CCCS names an actor, victim or exploitation date; SAP's note is login-walled.
+      Defender action moves from "patch in the cycle" to "patch now and hunt": confirm the SAP security note for CVE-2026-120017 is applied on every ABAP system with SAML 2.0 service-provider logon enabled, restrict the SAML logon endpoint to the identity provider path where possible, and review authentication logs (security audit log, ICM and web dispatcher access logs for the SAML ACS path) for logons as privileged users without a matching IdP assertion (T1190, T1078).
+    claims:
+      - { text: "CISA lists the SAP flaw in the KEV additions of 2026-12-16", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "SAP NetWeaver AS ABAP and ABAP Platform Improper Verification of Cryptographic Signature Vulnerability" }
+      - { text: "CISA adds the entries based on evidence of active exploitation", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "based on evidence of active exploitation" }
+      - { text: "CCCS records the KEV listing as Update 1 on 2026-12-16", kind: fact, owner: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/sap-security-advisory-november-2026-monthly-rollup-av26-1137", passage: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-120017 to their Known Exploited Vulnerabilities (KEV) Catalog." }
+      - { text: "watchTowr: attacker needs only network access to a SAML logon endpoint and the name of an existing user", kind: claim, owner: "watchTowr (relaying reports)", source_url: "https://watchtowr.com/intelligence/sap-netweaver-as-abap-and-platform-cve-2026-120017-faq/", passage: "Reports describe the attacker as needing no credentials, only network access to a SAML logon endpoint and the name of an existing user." }
+      - { text: "watchTowr: an unauthenticated attacker can skip authentication and act as any user", kind: claim, owner: "watchTowr", source_url: "https://watchtowr.com/intelligence/sap-netweaver-as-abap-and-platform-cve-2026-120017-faq/", passage: "An unauthenticated attacker can send specially made data, skip authentication, and act as any user, including privileged accounts." }
+      - { text: "watchTowr cites CISA for exploitation in the wild", kind: claim, owner: "watchTowr", source_url: "https://watchtowr.com/intelligence/sap-netweaver-as-abap-and-platform-cve-2026-120017-faq/", passage: "CVE-2026-120017 is being exploited in the wild, as reported by CISA" }
+    evidence:
+      - { quote: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-120017 to their Known Exploited Vulnerabilities (KEV) Catalog.", attribution: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/sap-security-advisory-november-2026-monthly-rollup-av26-1137" }
+    region_nexus: "global; SAP NetWeaver ABAP is widely used in public-sector ERP and finance (analyst observation)"
+    primary_sector_nexus: "direct: ERP and finance back-ends of public bodies running SAP"
+    sector: "public-sector"
+    cves: [CVE-2026-120017]
+    techniques: [T1190, T1078]
+    affected_products: ["SAP NetWeaver AS ABAP and ABAP Platform (SAML 2.0 service provider logon)"]
+    entity_keys: ["product:sap-netweaver-as-abap"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows"
+    cve_table:
+      - { cve: CVE-2026-120017, product: "SAP NetWeaver AS ABAP and ABAP Platform", cvss: "10.0 (CVSS 3.1, per watchTowr and the EUVD record)", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes, per CISA KEV", affected: "SAP NetWeaver AS ABAP with SAML 2.0 logon; versions per SAP note 3849308 (login-walled, not read)", fixed: "SAP security note 3849308 (not readable)", type: "improper verification of cryptographic signature (SAML assertion)", vector: "network", auth: "none (existing username needed)", source: "CISA KEV alert; CCCS AV26-1137; watchTowr FAQ" }
+    extended_notes: |
+      The covering entry's last sentence (no attacks seen) is superseded by the KEV listing. SAP note 3849308 sits behind login, so version ranges were not read here.
+
+  - title: "FortiWeb CVE-2026-142383 now in CISA KEV (2026-12-16): the covering entry's 'not yet in KEV' and 'exploitation disputed' statuses are superseded, Fortinet's PSIRT still says 'Known Exploited: No'"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "primary" }
+      - { url: "https://cyber.gc.ca/en/alerts-advisories/fortinet-security-advisory-av26-1256", publisher: "Canadian Centre for Cyber Security", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-280", publisher: "Fortinet PSIRT", date: "2026-12-14", role: "corroborating" }
+      - { url: "https://watchtowr.com/intelligence/fortinet-fortiweb-cve-2026-142383-faq/", publisher: "watchTowr", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev / kev-window.txt (CVE-2026-142383 added 2026-12-16) → primary: CISA alert URL https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog → Fortinet PSIRT FG-IR-26-280 read fresh this run (fortinet-psirt record, probe quiet) → CCCS AV26-1256 Update 2 and watchtowr-intelligence FAQ"
+    summary: |
+      Delta on the covering entry (which says Fortinet reports exploitation, the flaw is not yet in KEV and exploitation is disputed): CISA added CVE-2026-142383, Fortinet FortiWeb Path Traversal, to KEV on 2026-12-16, and CCCS AV26-1256 carries it as Update 2. watchTowr's FAQ cites the KEV listing as its exploitation basis. Fortinet's own PSIRT page FG-IR-26-280 (revised 2026-12-14, read fresh this run) still shows Known Exploited as No, so the vendor and CISA disagree on the wire; CISA has not published the evidence. The flaw is a path-confusion bypass in the FortiWeb GUI that lets a remote unauthenticated attacker run requests as an administrator; affected 8.0.2 to 8.0.5, 7.6.5 to 7.6.9, 7.4.10 to 7.4.13 and 7.2.12, fixed in 8.0.6, 7.6.10, 7.4.14 and 7.2.13 (Fortinet).
+      Action: treat FortiWeb management reachability as exploited exposure: upgrade to the fixed builds, keep the GUI off untrusted networks, and review administrator sessions, new admin accounts, configuration changes and API tokens since at least 2026-12-09 (T1190). An earlier fire had dropped this item with the reopen condition 'a PSIRT or KEV statement'; the KEV listing satisfies it.
+    claims:
+      - { text: "CISA lists FortiWeb Path Traversal in the 2026-12-16 KEV additions", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Fortinet FortiWeb Path Traversal Vulnerability" }
+      - { text: "CCCS records the KEV listing as Update 2", kind: fact, owner: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/fortinet-security-advisory-av26-1256", passage: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-142383 to their Known Exploited Vulnerabilities (KEV) Catalog." }
+      - { text: "Fortinet's PSIRT page still lists Known Exploited as No", kind: claim, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-280", passage: "Known Exploited | No" }
+      - { text: "Fixed FortiWeb 8.0 train", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-280", passage: "FortiWeb 8.0 | 8.0.2 through 8.0.5 | Upgrade to 8.0.6 or above" }
+      - { text: "Fixed FortiWeb 7.6 train", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-280", passage: "FortiWeb 7.6 | 7.6.5 through 7.6.9 | Upgrade to 7.6.10 or above" }
+      - { text: "Fixed FortiWeb 7.4 train", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-280", passage: "FortiWeb 7.4 | 7.4.10 through 7.4.13 | Upgrade to 7.4.14 or above" }
+      - { text: "Fixed FortiWeb 7.2 train", kind: fact, owner: "Fortinet PSIRT", source_url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-280", passage: "FortiWeb 7.2 | 7.2.12 | Upgrade to 7.2.13 or above" }
+      - { text: "watchTowr states exploitation as reported by CISA", kind: claim, owner: "watchTowr", source_url: "https://watchtowr.com/intelligence/fortinet-fortiweb-cve-2026-142383-faq/", passage: "CVE-2026-142383 is being exploited in the wild, as reported by CISA" }
+    evidence:
+      - { quote: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-142383 to their Known Exploited Vulnerabilities (KEV) Catalog.", attribution: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/fortinet-security-advisory-av26-1256" }
+    region_nexus: "global; FortiWeb WAFs front public-sector web applications (analyst observation); NCSC-CH already contributed to the covering entry"
+    primary_sector_nexus: "direct: web application firewalls in front of citizen portals"
+    sector: "public-sector"
+    cves: [CVE-2026-142383]
+    techniques: [T1190]
+    affected_products: ["Fortinet FortiWeb 8.0.2-8.0.5, 7.6.5-7.6.9, 7.4.10-7.4.13, 7.2.12"]
+    entity_keys: ["product:fortinet-fortiweb"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path"
+    cve_table:
+      - { cve: CVE-2026-142383, product: "Fortinet FortiWeb", cvss: "9.8 (CVSS 3.1)", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes per CISA KEV; Fortinet PSIRT says No (as read 2026-12-17)", affected: "8.0.2-8.0.5, 7.6.5-7.6.9, 7.4.10-7.4.13, 7.2.12", fixed: "8.0.6, 7.6.10, 7.4.14, 7.2.13", type: "path traversal / path confusion, unauthenticated administrator bypass", vector: "network", auth: "none", source: "Fortinet FG-IR-26-280; CISA KEV alert" }
+    extended_notes: |
+      The vendor-versus-CISA disagreement is itself intelligence: Fortinet's page was last updated 2026-12-14, two days before the KEV addition, so a later PSIRT revision is likely. Censys reported a public PoC on GitHub since 2026-12-10 (carried in the covering entry).
+
+  - title: "Windows HTTP.sys CVE-2026-145705 (IIS2Bleed): Microsoft revises to 'reliable evidence of exploitation' and CISA adds it to KEV on 2026-12-16"
+    sources:
+      - { url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705", publisher: "Microsoft Security Response Center", date: "2026-12-16", role: "primary" }
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://previdian.com/CVE-2026-145705", publisher: "Previdian", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: msrc-update-guide (probe item 'CVE-2026-145705 Windows HTTP.sys Information Disclosure Vulnerability (CVSS 7.5) (revised: As of 12/16/2026, Microsoft has reliable evidence of exploitation…)') and cisa-kev / kev-window.txt → primary: MSRC record, URL https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705"
+    summary: |
+      Delta on the covering NemesIIS entry (which carries CVE-2026-145705 as patched with a public scanner PoC): Microsoft revised the record to version 1.1 on 2026-12-16 with 'As of 12/16/2026, Microsoft has reliable evidence of exploitation of this vulnerability', and CISA added it to KEV the same day. The flaw is a Windows HTTP.sys out-of-bounds read; per Microsoft's FAQ a successful attacker could view heap memory from a privileged process running on the server. Previdian assesses, from its sensor evidence, a public proof of concept and public reports, that exploitation attempts were first observed on 2026-12-10, six days before the KEV listing, and recommends hunting for attempts against internet-facing systems; its page text and its KEV badge disagree on KEV status, so the sensor claim is Previdian's alone.
+      For IIS hosts the practical action is to treat HTTP.sys memory disclosure as a precursor to the NemesIIS chain (CVE-2026-142748): apply the December Windows update on every IIS server, then rotate ASP.NET machine keys and other secrets that could sit in process heap, as the NemesIIS entry advises (T1190). Hunt with HTTP.sys and IIS request logs for anomalous requests followed by authenticated or deserialization-style activity.
+    claims:
+      - { text: "Microsoft revised the record on 2026-12-16 to state it has reliable evidence of exploitation", kind: claim, owner: "Microsoft", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705", passage: "As of 12/16/2026, Microsoft has reliable evidence of exploitation of this vulnerability." }
+      - { text: "Impact: view heap memory from a privileged process running on the server", kind: fact, owner: "Microsoft", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705", passage: "An attacker who successfully exploited this vulnerability could view heap memory from a privileged process running on the server." }
+      - { text: "CISA lists the Windows out-of-bounds read in the 2026-12-16 KEV additions", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Microsoft Windows Out-of-bounds Read Vulnerability" }
+      - { text: "Previdian reports one sensor attempt first observed on 2026-12-10", kind: claim, owner: "Previdian", source_url: "https://previdian.com/CVE-2026-145705", passage: "first observed on 2026-12-10" }
+    evidence:
+      - { quote: "As of 12/16/2026, Microsoft has reliable evidence of exploitation of this vulnerability.", attribution: "Microsoft Security Response Center", source_url: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705" }
+    region_nexus: "global; IIS is widespread on public-sector Windows servers; NCSC-CH post 13353 already covers the IIS series"
+    primary_sector_nexus: "direct: Windows IIS web servers"
+    sector: "public-sector"
+    cves: [CVE-2026-145705]
+    techniques: [T1190]
+    affected_products: ["Microsoft Windows HTTP.sys (Windows Server with IIS)"]
+    entity_keys: ["product:microsoft-iis"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    cve_table:
+      - { cve: CVE-2026-145705, product: "Windows HTTP.sys", cvss: "7.5", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes, per Microsoft revision 1.1 (2026-12-16)", affected: "Windows versions per MSRC (read the MSRC record)", fixed: "December 2026 Windows security updates", type: "out-of-bounds read, information disclosure", vector: "network", auth: "none", source: "MSRC record; CISA KEV alert" }
+    extended_notes: |
+      The MSRC API body still shows exploited No in its top field while the revisions list shows 1.1 with the exploitation statement; cite the revision line. Previdian's page says the vulnerability is not in KEV in its own prose while its badge says it is, which marks that page as an auto-updated record.
+
+  - title: "F5 BIG-IP CVE-2026-41225 (iControl REST, Manager-role authenticated RCE) added to CISA KEV on 2026-12-16"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "primary" }
+      - { url: "https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461", publisher: "Canadian Centre for Cyber Security", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev / kev-window.txt (CVE-2026-41225 added 2026-12-16) → primary: CISA alert URL https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog → corroboration: cccs-alerts AV26-461 Update 1; F5 K000160916 is client-rendered and unreadable on extract, WebFetch and the reader"
+    summary: |
+      Delta on a May 2026 entry (last active 2026-05-17) that carries CVE-2026-41225 as patch-available: CISA added it to KEV on 2026-12-16 as F5 BIG-IP Incorrect Use of Privileged APIs, and CCCS AV26-461 records the listing as Update 1. The flaw is an authenticated remote code execution through iControl REST reachable with the Manager role (CNA CVSS 3.1 7.2 per the CVE record, other sources score 9.1 with scope changed; affected 21.0.0 before 21.0.0.2, 17.5.0 before 17.5.1.6, 17.1.0 before 17.1.3.2, 16.1.x per the CVE record only because F5's K000160916 could not be read). CISA gives no actor, victim or technique detail.
+      Practical consequence: BIG-IP management planes reachable from untrusted networks, or Manager-role accounts shared with automation, make this an exploitable path; apply the fixed builds, restrict iControl REST and the management interface to a management network, review Manager-role accounts and iControl REST audit logs (/var/log/restjavad, audit and auth logs) for unexpected command execution (T1190, T1078).
+    claims:
+      - { text: "CISA lists the F5 BIG-IP flaw in the 2026-12-16 KEV additions", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "F5 BIG-IP Incorrect Use of Privileged APIs Vulnerability" }
+      - { text: "CCCS records the KEV listing as Update 1", kind: fact, owner: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461", passage: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-41225 to their Known Exploited Vulnerabilities (KEV) Database." }
+    evidence:
+      - { quote: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-41225 to their Known Exploited Vulnerabilities (KEV) Database.", attribution: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461" }
+    region_nexus: "global; BIG-IP is a common load-balancer and WAF platform in public-sector data centres (analyst observation)"
+    primary_sector_nexus: "indirect: application delivery controllers"
+    sector: "public-sector"
+    cves: [CVE-2026-41225]
+    techniques: [T1190, T1078]
+    affected_products: ["F5 BIG-IP iControl REST (21.0.0, 17.5.0, 17.1.0, 16.1.0 trains per the CVE record)"]
+    entity_keys: ["product:f5-big-ip"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a"
+    cve_table:
+      - { cve: CVE-2026-41225, product: "F5 BIG-IP iControl REST", cvss: "7.2 (CVSS 3.1 CNA record; 9.1 and 8.6 CVSS 4.0 appear in other sources)", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes, per CISA KEV", affected: "21.0.0 before 21.0.0.2; 17.5.0 before 17.5.1.6; 17.1.0 before 17.1.3.2; 16.1.0 (fixed build per F5 not read)", fixed: "21.0.0.2, 17.5.1.6, 17.1.3.2 (CVE record; F5 advisory unreadable)", type: "authenticated remote command execution (Manager role)", vector: "network, requires Manager-role credentials", auth: "required (Manager role)", source: "CISA KEV alert; CCCS AV26-461 (F5 K000160916 unreadable)" }
+    extended_notes: |
+      F5 K000160916 (client-rendered) could not be read through extract or WebFetch; version ranges come from the CVE Program record only (a lookup, not cited). Treat the version table as reduced confidence until F5's page is read.
+
+  - title: "Veeam Service Provider Console CVE-2026-58072 and CVE-2026-58073: CISA KEV listing (2026-12-16) confirms the exploitation CCCS had reported from open-source reporting"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "primary" }
+      - { url: "https://www.veeam.com/kb4893", publisher: "Veeam", date: "2026-08-05", role: "primary" }
+    discovery_trace: "first seen at: cisa-kev / kev-window.txt (CVE-2026-58072 and CVE-2026-58073 added 2026-12-16) → primary: CISA alert URL https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog → vendor: Veeam KB4893, URL https://www.veeam.com/kb4893"
+    summary: |
+      Delta on the August entry, which carries exploitation only as a single-authority CCCS claim of unnamed open-source reporting: CISA added both Veeam Service Provider Console flaws to KEV on 2026-12-16 (CVE-2026-58072 Path Traversal, CVE-2026-58073 Authentication Bypass Using an Alternate Path or Channel), and ENISA's EUVD lists both as exploited since 2026-11-23. Veeam's KB4893 describes CVE-2026-58073 (CVSS 4.0 9.5) as an unauthenticated attacker impersonating a managed agent to obtain that agent's credentials and CVE-2026-58072 (9.0) as an arbitrary file write on the management server that can lead to remote code execution; Veeam lists 9.2.1.33875 and all earlier version 9 builds as affected and 9.3.0.35057 as the fixed release.
+      This moves the entry from 'claimed' to 'confirmed by a second authority': MSP and hosting-provider consoles that manage customer backup agents should be on 9.3.0.35057, exposed consoles should be treated as potentially compromised if unpatched since late November, and agent credentials held by the console rotated (T1190). The existing entry's detection notes (certificate validation failures followed by channel replacement and certificate issuance for the same agent) remain the hunt.
+    claims:
+      - { text: "CISA lists Veeam SPC Path Traversal in the 2026-12-16 KEV additions", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Veeam Service Provider Console Path Traversal Vulnerability" }
+      - { text: "CISA lists Veeam SPC Authentication Bypass Using an Alternate Path or Channel", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Veeam Service Provider Console Authentication Bypass Using an Alternate Path or Channel Vulnerability" }
+      - { text: "Veeam: CVE-2026-58073 lets an unauthenticated attacker impersonate a managed agent and obtain its credentials", kind: fact, owner: "Veeam", source_url: "https://www.veeam.com/kb4893", passage: "A vulnerability in Veeam Service Provider Console allowing an unauthenticated attacker to impersonate a managed agent and obtain that agent's credentials." }
+      - { text: "Veeam: CVE-2026-58072 arbitrary file write on the management server leading to RCE", kind: fact, owner: "Veeam", source_url: "https://www.veeam.com/kb4893", passage: "A vulnerability in Veeam Service Provider Console allowing arbitrary file write on the management server, which can lead to remote code execution." }
+      - { text: "Fixed release 9.3.0.35057", kind: fact, owner: "Veeam", source_url: "https://www.veeam.com/kb4893", passage: "Veeam Service Provider Console 9.3.0.35057" }
+    evidence:
+      - { quote: "Veeam Service Provider Console Authentication Bypass Using an Alternate Path or Channel Vulnerability", attribution: "CISA KEV additions alert", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog" }
+    region_nexus: "global; Veeam is a common backup platform at public bodies and service providers (analyst observation)"
+    primary_sector_nexus: "indirect: managed backup consoles of service providers"
+    sector: "public-sector"
+    cves: [CVE-2026-58072, CVE-2026-58073]
+    techniques: [T1190]
+    affected_products: ["Veeam Service Provider Console 9.2.1.33875 and earlier version 9 builds"]
+    entity_keys: ["product:veeam-service-provider-console"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-08-06/veeam-service-provider-console-veeam-one-ten-cves"
+    cve_table:
+      - { cve: CVE-2026-58073, product: "Veeam Service Provider Console", cvss: "9.5 (CVSS 4.0, Veeam)", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes, per CISA KEV; EUVD exploited since 2026-11-23", affected: "9.2.1.33875 and all earlier version 9 builds", fixed: "9.3.0.35057", type: "authentication bypass via alternate path (agent impersonation)", vector: "AV:N/AC:H/AT:N/PR:N/UI:N", auth: "none", source: "Veeam KB4893; CISA KEV alert" }
+      - { cve: CVE-2026-58072, product: "Veeam Service Provider Console", cvss: "9.0 (CVSS 4.0, Veeam)", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes, per CISA KEV; EUVD exploited since 2026-11-23", affected: "9.2.1.33875 and all earlier version 9 builds", fixed: "9.3.0.35057", type: "path traversal, arbitrary file write leading to RCE", vector: "AV:N/AC:L/AT:P/PR:L/UI:N", auth: "low privilege", source: "Veeam KB4893; CISA KEV alert" }
+    extended_notes: |
+      The covering entry's caveat (a single national authority's claim) is resolved by the KEV listing; EUVD's 2026-11-23 start date is ENISA's field and has no public evidence behind it in the sources read.
+
+  - title: "Claris FileMaker Server CVE-2026-86934 (Web Publishing Engine authorization bypass, 9.1) added to CISA KEV on 2026-12-16, EUVD: exploited since 2026-11-23"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431", publisher: "ENISA EUVD", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev / kev-window.txt (CVE-2026-86934 added 2026-12-16) → primary: CISA alert URL https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog → record: EUVD-2026-85431; Claris's own advisory page is client-rendered and was not readable on extract or the reader"
+    summary: |
+      CISA added CVE-2026-86934, Claris FileMaker Server Authorization Bypass Through User-Controlled Key, to KEV on 2026-12-16. The EUVD record (assigner Apple, published 2026-09-23, updated 2026-12-16) describes an authorization bypass in the FileMaker Server Web Publishing Engine: requests carrying an extended-privilege header bypass the disabled Custom Web Publishing with XML setting and reach the XML Web Publishing interface; it lists Claris FileMaker Server before 26.0.3 as affected (fixed in 26.0.3), a CVSS 3.1 base score of 9.1 (network, no privileges, confidentiality and integrity high), an EPSS of 0.32 and 'exploited since Nov 23, 2026'. No actor, victim or attack detail is public in the sources read, and the Claris advisory could not be fetched.
+      The relevant exposure is FileMaker Server's web-publishing component reachable from the internet with Custom Web Publishing with XML nominally disabled; an attacker with the header reads or alters data through the XML interface (T1190). Action: upgrade to 26.0.3, restrict the web-publishing ports to required clients, and review web server access logs for XML web-publishing requests (the fmi/xml path family) on installations that had it disabled. Reduced confidence: the primary Claris advisory was unreadable; the vector and fixed version come from EUVD, whose exploited-since date is ENISA's field.
+    claims:
+      - { text: "CISA lists Claris FileMaker Server Authorization Bypass Through User-Controlled Key", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Claris FileMaker Server Authorization Bypass Through User-Controlled Key Vulnerability" }
+      - { text: "EUVD: exploited since 2026-11-23", kind: claim, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431", passage: "Exploited since Nov 23, 2026, 12:00:00 AM." }
+      - { text: "EUVD: affected FileMaker Server before 26.0.3", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431", passage: "Affected products: Claris FileMaker Server <26.0.3." }
+      - { text: "EUVD: extended-privilege header bypasses the disabled XML web-publishing setting; fixed in 26.0.3", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431", passage: "An authorization bypass vulnerability in the FileMaker Server Web Publishing Engine allowed requests containing an extended privilege header to bypass the disabled Custom Web Publishing with XML setting and access the XML Web Publishing interface. This vulnerability is addressed in FileMaker Server version 26.0.3." }
+      - { text: "EUVD CVSS 3.1 9.1", kind: fact, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431", passage: "CVSS 3.1 base score 9.1" }
+    evidence:
+      - { quote: "Exploited since Nov 23, 2026, 12:00:00 AM.", attribution: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431" }
+    region_nexus: "global; FileMaker backs small departmental databases in public bodies (analyst observation)"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-86934]
+    techniques: [T1190]
+    affected_products: ["Claris FileMaker Server before 26.0.3 (Web Publishing Engine)"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:claris-filemaker-server", type: product, name: "Claris FileMaker Server", aliases: ["FileMaker Server"], summary: "Claris (Apple) database server whose Web Publishing Engine CVE-2026-86934 was added to CISA KEV on 2026-12-16 (CISA alert)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "KEV-only exploitation fact with no actor, victim or technique detail; vendor advisory unreadable; reopen when Claris's advisory or a second report names the attack path"
+    cve_table:
+      - { cve: CVE-2026-86934, product: "Claris FileMaker Server Web Publishing Engine", cvss: "9.1 (CVSS 3.1, EUVD)", epss: "0.32", kev: "yes (added 2026-12-16)", exploited: "yes, per CISA KEV; EUVD exploited since 2026-11-23", affected: "before 26.0.3", fixed: "26.0.3", type: "authorization bypass through user-controlled key (extended-privilege header)", vector: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N", auth: "none", source: "ENISA EUVD-2026-85431; CISA KEV alert" }
+    extended_notes: |
+      Claris's advisory (support.claris.com answerview 000049217) is client-rendered; no recipe read it. The EUVD record's assigner field reads apple.
+
+  - title: "VMware ESX I/O filter flaw CVE-2026-123910 (CVSS 9.8, pre-auth network RCE on the host): CCCS says open-source reporting indicates exploitation, no second source found"
+    sources:
+      - { url: "https://cyber.gc.ca/en/alerts-advisories/vmware-security-advisory-av26-1203", publisher: "Canadian Centre for Cyber Security", date: "2026-12-16", role: "primary" }
+      - { url: "https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md", publisher: "Broadcom (VMSA-2026-0011 mirror)", date: "2026-11-24", role: "corroborating" }
+    discovery_trace: "first seen at: cccs-alerts (probe item 'VMware security advisory (AV26-1203) – Update 2', link https://cyber.gc.ca/en/alerts-advisories/vmware-security-advisory-av26-1203) → no underlying open-source report found (WebSearch 'CVE-2026-123910 ESX I/O filter exploited in the wild', news-search for exploitation, EUVD and cisa-kev checks: none)"
+    summary: |
+      The covering VMSA-2026-0011 entry carries CVE-2026-123910 (ESX I/O filter service heap out-of-bounds write, CVSS 9.8) as patch-available only. CCCS revised its VMware advisory AV26-1203 on 2026-12-16 (Update 2) to say 'Open-source reporting indicates that CVE-2026-123910 is being exploited in the wild'. This is a CCCS claim that cites no source; neither the Broadcom advisory text read in this run nor CISA's KEV catalogue (which lists the sibling vCenter CVE-2026-123903 since 2026-12-15 but not CVE-2026-123910) states exploitation, and a web and news search found no report. Broadcom's advisory text says the two most severe ESX issues (CVE-2026-123910 and CVE-2026-123911) need no access to a virtual machine and an attacker with network access to ESX may exploit them to execute code on the host.
+      Why return it despite the thin evidence: a network-reachable pre-auth RCE on the hypervisor is the highest-impact class for the constituency, the vCenter sibling in the same advisory is in KEV with a live AI-assisted intrusion report, and a defender can act on the mitigation without waiting. Treat as unconfirmed and act as if confirmed: patch ESX to the fixed builds, and where ESX 8.x hosts must wait, restrict the host's I/O filter listener (TCP 9080, per the existing entry's KB reference) to the vCenter address; review ESX host firewall logs and network flow for connections to that port from sources other than vCenter (T1190).
+    claims:
+      - { text: "CCCS Update 2 says open-source reporting indicates CVE-2026-123910 is exploited in the wild", kind: claim, owner: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/vmware-security-advisory-av26-1203", passage: "Open-source reporting indicates that CVE-2026-123910 is being exploited in the wild." }
+      - { text: "CCCS Update 1: CISA added the vCenter CVE-2026-123903 to KEV on 2026-12-15", kind: fact, owner: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/vmware-security-advisory-av26-1203", passage: "On December 15, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-123903 to their Known Exploited Vulnerabilities (KEV) Catalog." }
+      - { text: "Broadcom: the two most severe ESX issues need no VM access; network access to ESX can lead to host code execution", kind: fact, owner: "Broadcom", source_url: "https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md", passage: "The two most severe ESX issues, CVE-2026-123910 and CVE-2026-123911, do not require access to a virtual machine. An attacker with network access to ESX may exploit them to execute code on the host." }
+      - { text: "Broadcom: CVE-2026-123910 is a heap out-of-bounds write in the I/O filter service", kind: fact, owner: "Broadcom", source_url: "https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md", passage: "CVE-2026-123910 (heap out-of-bounds write in the I/O filter service)" }
+    evidence:
+      - { quote: "Open-source reporting indicates that CVE-2026-123910 is being exploited in the wild.", attribution: "Canadian Centre for Cyber Security", source_url: "https://cyber.gc.ca/en/alerts-advisories/vmware-security-advisory-av26-1203" }
+    region_nexus: "global; vCenter and ESXi are core virtualisation in Swiss federal and cantonal data centres (analyst observation); the covering entry is critical"
+    primary_sector_nexus: "direct: hypervisor layer of public-sector data centres"
+    sector: "public-sector"
+    cves: [CVE-2026-123910]
+    techniques: [T1190]
+    affected_products: ["VMware ESX/ESXi before ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133, ESXi80U3m-25926933 (per the existing entry)"]
+    entity_keys: ["product:vmware-esxi"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: LOW
+    novelty: "update-of:2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce"
+    borderline: true
+    borderline_reason: "exploitation rests on one unsourced CCCS line; CISA KEV, Broadcom and CISA-ADP (exploitation none as of 2026-12-01) do not carry it. Reopen on a KEV listing, a Broadcom exploitation statement or the open-source report CCCS refers to"
+    cve_table:
+      - { cve: CVE-2026-123910, product: "VMware ESX I/O filter service", cvss: "9.8 (CVSS 3.1, Broadcom)", epss: "unknown", kev: "no (as of 2026-12-16 catalogue)", exploited: "unconfirmed: CCCS claim only", affected: "ESX before the 2026-11-24 VMSA-2026-0011 builds", fixed: "ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133, ESXi80U3m-25926933", type: "heap out-of-bounds write", vector: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", auth: "none", source: "CCCS AV26-1203 Update 2; Broadcom VMSA-2026-0011" }
+    extended_notes: |
+      A related in-window source, the Lupovis vCenter post on CVE-2026-123903 exploitation, is claimed by S3 and reported under coverage_gaps. It does not mention CVE-2026-123910.
+
+  - title: "Trellix HX Console CVE-2026-107105 (unauthenticated authorization bypass with arbitrary file upload): ENISA's EUVD now lists it as exploited since 2026-12-16"
+    sources:
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155651", publisher: "ENISA EUVD", date: "2026-12-16", role: "primary" }
+    discovery_trace: "first seen at: revision-watch (EUVD-2026-155651 changed since the 2026-12-16 fire: 'Exploited since Dec 16, 2026') → primary: EUVD record, URL https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155651"
+    summary: |
+      The covering entry for the three unauthenticated Trellix HX Console flaws says the exploitation claim rests on NCSC-NL alone (unnamed reliable sources) while CISA-ADP assessed exploitation none. The EUVD record for CVE-2026-107105 (CVSS 4.0 9.2, EPSS 0.54, affecting HX Console 10.0.5 and all prior versions) now reads 'Exploited since Dec 16, 2026'. The other two Trellix records (CVE-2026-13403, CVE-2026-107101) carry no exploited flag and none of the three is in KEV. EUVD gives the flaw as an authorization bypass across the application that lets an unauthenticated remote attacker upload arbitrary files to the security content update directory without restriction. ENISA adds no source or victim, so this is a second authority flag, not independent evidence.
+    claims:
+      - { text: "EUVD lists CVE-2026-107105 as exploited since 2026-12-16", kind: claim, owner: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155651", passage: "Exploited since Dec 16, 2026, 12:00:00 AM." }
+      - { text: "EUVD description: authorization bypass enabling unrestricted file upload to the security content update directory", kind: fact, owner: "ENISA EUVD (Trellix CNA record)", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155651", passage: "This bypass enables uploading arbitrary files to the security content update directory with no restrictions." }
+    evidence:
+      - { quote: "Exploited since Dec 16, 2026, 12:00:00 AM.", attribution: "ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-155651" }
+    region_nexus: "global; Trellix HX is an EDR management console; the covering entry carries the NCSC-NL advisory"
+    primary_sector_nexus: "indirect: security tooling management plane"
+    sector: "public-sector"
+    cves: [CVE-2026-107105]
+    techniques: [T1190]
+    affected_products: ["Trellix HX Console 10.0.5 and all prior versions"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical"
+    borderline: true
+    borderline_reason: "a status flag on an entry that already carries NCSC-NL's exploitation claim; adds corroboration, no new defender action. Reopen on a KEV listing or a Trellix statement"
+    cve_table:
+      - { cve: CVE-2026-107105, product: "Trellix HX Console", cvss: "9.2 (CVSS 4.0, Trellix CNA via EUVD)", epss: "0.54", kev: "no", exploited: "EUVD lists exploited since 2026-12-16", affected: "10.0.5 and all prior versions", fixed: "hotfix for 10.0.5 per the covering entry (Trellix article behind sign-in)", type: "authorization bypass with arbitrary file upload", vector: "AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:N/SC:N/SI:H/SA:N", auth: "none", source: "ENISA EUVD-2026-155651" }
+
+  - title: "CISA adds fourteen older flaws to KEV on 2026-12-16 (Zyxel firewalls, Apache Tomcat and httpd, Liferay, Grafana, Next.js, Argo CD, ADOdb, Adobe Experience Manager, Apple, Chromium): no in-window exploitation report found"
+    sources:
+      - { url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", publisher: "CISA", date: "2026-12-16", role: "primary" }
+      - { url: "https://www.zyxel.com/support/Zyxel-security-advisory-for-authentication-bypass-vulnerability-of-firewalls.shtml", publisher: "Zyxel", date: "2022-05-12", role: "corroborating" }
+      - { url: "https://grafana.com/security/security-advisories/cve-2025-4123/", publisher: "Grafana Labs", date: "2025-05-21", role: "corroborating" }
+      - { url: "https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw", publisher: "Vercel Next.js", date: "2025-03-21", role: "corroborating" }
+      - { url: "https://github.com/argoproj/argo-cd/security/advisories/GHSA-87p9-x75h-p4j2", publisher: "Argo Project", date: "2024-06-10", role: "corroborating" }
+      - { url: "https://helpx.adobe.com/security/products/experience-manager/apsb25-90.html", publisher: "Adobe", date: "2025-09-09", role: "corroborating" }
+    discovery_trace: "first seen at: cisa-kev / kev-window.txt (14 older CVEs added 2026-12-16) → primary: CISA alert URL https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog → vendor advisories fetched per CVE (Zyxel, Grafana, Next.js GHSA, Argo CD GHSA, Adobe APSB25-90); CVE records read as lookups; news-search and WebSearch for in-window exploitation reports returned nothing"
+    summary: |
+      Alongside the entries above, CISA added fourteen old flaws to KEV on 2026-12-16: CVE-2022-0342 (Zyxel firewalls, improper authentication), CVE-2022-26771 and CVE-2022-32793 (Apple multiple products, out-of-bounds write), CVE-2023-45648 (Apache Tomcat improper input validation), CVE-2024-3157 (Google Chromium out-of-bounds write), CVE-2024-25608 (Liferay Portal and DXP open redirect), CVE-2024-37152 (Argo CD improper authentication), CVE-2024-38474 (Apache HTTP Server improper encoding or escaping of output), CVE-2025-4123 (Grafana XSS and open redirect), CVE-2025-4388 and CVE-2025-4576 (Liferay XSS), CVE-2025-29927 (Next.js improper authorization), CVE-2025-46337 (ADOdb SQL injection) and CVE-2025-54249 (Adobe Experience Manager SSRF). CISA says the additions are based on evidence of active exploitation and cites its new BOD 26-04 on risk-based update prioritisation. No in-window report says who exploits these, how or against whom; the vendor pages date from 2022 to 2025 and the one Adobe page states Adobe was 'not aware of any exploits in the wild' at publication.
+      Per-flaw disposition for the constituency: the Zyxel flaw (CVE-2022-0342) is a CGI authentication bypass with administrative access on USG/ZyWALL ZLD 4.20 to 4.70 (fixed 4.71), USG FLEX 4.50 to 5.20 and ATP 4.32 to 5.20 (5.21 Patch 1), VPN 4.30 to 5.20 (5.21) and NSG 1.20 to 1.33 Patch 4: fleets still carrying 2022 firmware or end-of-support appliances are the exposure. Grafana's CVE-2025-4123 is an XSS from client-side path traversal plus an open redirect, fixed in 10.4.18+security-01, 11.2.9+security-01, 11.3.6+security-01, 11.4.4+security-01, 11.5.4+security-01, 11.6.1+security-01 and 12.0.0+security-01. Next.js CVE-2025-29927 (middleware authorization bypass) is fixed in 12.3.5, 13.5.9, 14.2.25 and 15.2.3, and Argo CD CVE-2024-37152 in 2.11.3, 2.10.12 and 2.9.17. Apache httpd CVE-2024-38474 (mod_rewrite encoding) and Tomcat CVE-2023-45648 (trailer header handling, request smuggling) are long fixed. Liferay's three flaws are an open redirect and reflected XSS in older Portal and DXP lines. Priority for a Swiss defender: inventory-check for unpatched appliances and portals in these families (a KEV listing after years implies someone found them still exposed), not a new vulnerability class.
+    claims:
+      - { text: "CISA adds 22 entries based on evidence of active exploitation", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "based on evidence of active exploitation" }
+      - { text: "Zyxel multiple firewalls improper authentication", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Zyxel Multiple Firewalls Improper Authentication Vulnerability" }
+      - { text: "Apache Tomcat improper input validation", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Apache Tomcat Improper Input Validation Vulnerability" }
+      - { text: "Apache HTTP Server improper encoding or escaping of output", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Apache HTTP Server Improper Encoding or Escaping of Output Vulnerability" }
+      - { text: "Grafana cross-site scripting and open redirect", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Grafana Cross-Site Scripting and Open Redirect Vulnerability" }
+      - { text: "Liferay Portal and DXP cross-site scripting", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Liferay Portal and DXP Cross-Site Scripting Vulnerability" }
+      - { text: "Vercel Next.js improper authorization", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Vercel Next.js Improper Authorization Vulnerability" }
+      - { text: "ADOdb SQL injection", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "ADOdb SQL Injection Vulnerability" }
+      - { text: "Adobe Experience Manager SSRF", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog", passage: "Adobe Experience Manager Server-Side Request Forgery Vulnerability" }
+      - { text: "Zyxel USG/ZyWALL affected and fixed firmware", kind: fact, owner: "Zyxel", source_url: "https://www.zyxel.com/support/Zyxel-security-advisory-for-authentication-bypass-vulnerability-of-firewalls.shtml", passage: "USG/ZyWALL | ZLD V4.20 through ZLD V4.70 | ZLD V4.71" }
+      - { text: "Zyxel USG FLEX affected and fixed firmware", kind: fact, owner: "Zyxel", source_url: "https://www.zyxel.com/support/Zyxel-security-advisory-for-authentication-bypass-vulnerability-of-firewalls.shtml", passage: "USG FLEX | ZLD V4.50 through ZLD V5.20 | ZLD V5.21 Patch 1" }
+      - { text: "Grafana fixed versions for CVE-2025-4123", kind: fact, owner: "Grafana Labs", source_url: "https://grafana.com/security/security-advisories/cve-2025-4123/", passage: "This vulnerability is fixed in v10.4.18+security-01, v11.2.9+security-01, v11.3.6+security-01, v11.4.4+security-01, v11.5.4+security-01, v11.6.1+security-01, and v12.0.0+security-01" }
+      - { text: "Next.js patched releases", kind: fact, owner: "Vercel Next.js", source_url: "https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw", passage: "affected =>15.0 <15.2.3 · patched 15.2.3" }
+      - { text: "Argo CD patched releases", kind: fact, owner: "Argo Project", source_url: "https://github.com/argoproj/argo-cd/security/advisories/GHSA-87p9-x75h-p4j2", passage: "patched 2.11.3, 2.10.12, 2.9.17" }
+      - { text: "Adobe not aware of exploits at the 2025 publication of APSB25-90", kind: claim, owner: "Adobe", source_url: "https://helpx.adobe.com/security/products/experience-manager/apsb25-90.html", passage: "Adobe is not aware of any exploits in the wild for any of the issues addressed in these updates." }
+    evidence: []
+    region_nexus: "global; Zyxel firewalls, Liferay portals, Tomcat/httpd, Grafana and AEM are common in Swiss cantonal and communal estates (analyst observation)"
+    primary_sector_nexus: "indirect: legacy and unpatched components"
+    sector: "public-sector"
+    cves: [CVE-2022-0342, CVE-2022-26771, CVE-2022-32793, CVE-2023-45648, CVE-2024-3157, CVE-2024-25608, CVE-2024-37152, CVE-2024-38474, CVE-2025-4123, CVE-2025-4388, CVE-2025-4576, CVE-2025-29927, CVE-2025-46337, CVE-2025-54249]
+    techniques: [T1190]
+    affected_products: ["Zyxel USG/ZyWALL/USG FLEX/ATP/VPN/NSG firewalls", "Apache Tomcat", "Apache HTTP Server", "Liferay Portal and DXP", "Grafana", "Vercel Next.js", "Argo CD", "ADOdb", "Adobe Experience Manager", "Apple iOS and macOS (2022 builds)", "Google Chromium"]
+    entity_keys: ["product:zyxel-firewalls", "product:apache-tomcat"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "KEV listings of 2022 to 2025 flaws with no in-window exploitation report, actor or campaign; the value is an inventory prompt (the Next.js row is also mentioned by an earlier entry for the PCPJack worm). Reopen when a report names who exploits one of them against European public bodies"
+    cve_table:
+      - { cve: CVE-2022-0342, product: "Zyxel USG/ZyWALL/USG FLEX/ATP/VPN/NSG", cvss: "9.8", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "USG/ZyWALL ZLD 4.20-4.70; USG FLEX 4.50-5.20; ATP 4.32-5.20; VPN 4.30-5.20; NSG 1.20-1.33 Patch 4", fixed: "ZLD 4.71; 5.21 Patch 1 (USG FLEX, ATP); 5.21 (VPN); NSG hotfix 1.33p4_WK11 / 1.33 Patch 5", type: "authentication bypass (CGI program access control)", vector: "network", auth: "none", source: "Zyxel advisory; CISA KEV alert" }
+      - { cve: CVE-2022-26771, product: "Apple multiple products (iOS/macOS)", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "2022 iOS and macOS builds (vendor page not read)", fixed: "2022 updates (vendor page not read)", type: "out-of-bounds write", vector: "unknown", auth: "unknown", source: "CISA KEV alert" }
+      - { cve: CVE-2022-32793, product: "Apple multiple products (iOS/macOS)", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "2022 iOS and macOS builds (vendor page not read)", fixed: "2022 updates (vendor page not read)", type: "out-of-bounds write", vector: "unknown", auth: "unknown", source: "CISA KEV alert" }
+      - { cve: CVE-2023-45648, product: "Apache Tomcat", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "Tomcat 8.5/9/10/11 lines before the fixes (Tomcat page not read)", fixed: "11.0.0-M12, 10.1.14, 9.0.82, 8.5.94 (CVE record, not cited)", type: "improper input validation of trailer headers (request smuggling)", vector: "network", auth: "none", source: "CISA KEV alert" }
+      - { cve: CVE-2024-3157, product: "Google Chromium", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "Chromium before 123.0.6312.122 (CVE record, not cited)", fixed: "123.0.6312.122", type: "out-of-bounds write", vector: "network", auth: "none", source: "CISA KEV alert" }
+      - { cve: CVE-2024-25608, product: "Liferay Portal and DXP", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "Liferay Portal 7.4.0 through 7.4.3.18; 7.3.0 through 7.3.7; 7.2.0 and 7.2.1 (Liferay page)", fixed: "per Liferay advisory", type: "open redirect", vector: "network", auth: "none", source: "CISA KEV alert; Liferay known-vulnerabilities page" }
+      - { cve: CVE-2024-37152, product: "Argo CD", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "argo-cd/server 2.9.3+ before the patched releases", fixed: "2.11.3, 2.10.12, 2.9.17", type: "improper authentication (unauthenticated settings endpoint)", vector: "network", auth: "none", source: "Argo CD GHSA-87p9-x75h-p4j2" }
+      - { cve: CVE-2024-38474, product: "Apache HTTP Server", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "2.4.59 and earlier (CVE record, not cited)", fixed: "2.4.60 (CVE record, not cited)", type: "improper encoding or escaping of output (mod_rewrite)", vector: "network", auth: "none", source: "CISA KEV alert" }
+      - { cve: CVE-2025-4123, product: "Grafana", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "Grafana 10.4, 11.x and 12.0 before the security-01 releases", fixed: "10.4.18+security-01, 11.2.9+security-01, 11.3.6+security-01, 11.4.4+security-01, 11.5.4+security-01, 11.6.1+security-01, 12.0.0+security-01", type: "XSS via client path traversal and open redirect", vector: "network, user interaction", auth: "none", source: "Grafana advisory" }
+      - { cve: CVE-2025-4388, product: "Liferay Portal and DXP", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "see Liferay advisory (not read)", fixed: "see Liferay advisory (not read)", type: "cross-site scripting", vector: "network", auth: "none", source: "CISA KEV alert" }
+      - { cve: CVE-2025-4576, product: "Liferay Portal and DXP", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "see Liferay advisory (not read)", fixed: "see Liferay advisory (not read)", type: "cross-site scripting", vector: "network", auth: "none", source: "CISA KEV alert" }
+      - { cve: CVE-2025-29927, product: "Vercel Next.js", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "11.1.4-12.3.4, 13.0.0-13.5.8, 14.0-14.2.24, 15.0-15.2.2", fixed: "12.3.5, 13.5.9, 14.2.25, 15.2.3", type: "improper authorization (middleware bypass)", vector: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N", auth: "none", source: "Next.js GHSA-f82v-jwr5-mffw" }
+      - { cve: CVE-2025-46337, product: "ADOdb", cvss: "unknown (GHSA severity Critical)", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV", affected: "ADOdb before 5.22.9 (GHSA)", fixed: "5.22.9 (GHSA)", type: "SQL injection (pg_insert_id)", vector: "network", auth: "none", source: "CISA KEV alert; ADOdb GHSA-8x27-jwjr-8545" }
+      - { cve: CVE-2025-54249, product: "Adobe Experience Manager", cvss: "unknown", epss: "unknown", kev: "yes (2026-12-16)", exploited: "yes, per CISA KEV (Adobe said not aware at publication)", affected: "AEM 6.5.23 and earlier / 6.5 LTS SP1 (APSB25-90)", fixed: "hotfix GRANITE-61551 (APSB25-90)", type: "server-side request forgery", vector: "network", auth: "see advisory", source: "Adobe APSB25-90; CISA KEV alert" }
+    extended_notes: |
+      The CISA alert also announces BOD 26-04 'Prioritizing Security Updates Based on Risk' (context for the policy domain, S2). Not covered by the store before this fire: Zyxel CVE-2022-0342, Apple CVE-2022-26771/-32793, Tomcat CVE-2023-45648, httpd CVE-2024-38474, Chromium CVE-2024-3157, Liferay (3), Grafana CVE-2025-4123, Argo CD, ADOdb and AEM; Next.js CVE-2025-29927 was mentioned by an earlier entry (PCPJack worm, May 2026). No news or web hit for in-window exploitation of any of them.
+
+  - title: "Check Point Security Management Server CVE-2026-146477: certificate-enrollment exposure lets an anonymous attacker steal valid certificates and impersonate users through Remote Access VPN or Mobile Access (BSI 'hoch', no exploitation)"
+    sources:
+      - { url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5338", publisher: "BSI CERT-Bund", date: "2026-12-15", role: "primary" }
+      - { url: "https://support.checkpoint.com/results/sk/sk1000494", publisher: "Check Point", date: "2026-12-15", role: "primary" }
+    discovery_trace: "first seen at: bsi-de (WID-SEC-2026-5338 'Check Point Management Server: Schwachstelle ermöglicht Umgehen von Sicherheitsvorkehrungen', hoch) → primary: Check Point sk1000494 (page body is client-rendered, only the HTML title and description were readable), URL https://support.checkpoint.com/results/sk/sk1000494"
+    summary: |
+      BSI rates WID-SEC-2026-5338 (2026-12-15) hoch: a remote, anonymous attacker can bypass security measures, gain user rights and disclose information on Check Point Management Server R81.20 to R82.20. Check Point's article sk1000494 (CVE-2026-146477) is titled 'Certificate enrollment exposure enables an attacker to steal valid certificates and impersonate legitimate users through Remote Access VPN or Mobile Access'; its body is client-rendered and could not be read, so mechanism and fix steps are unverified here. The CVE record (a lookup, not cited) lists the CNA score as CVSS 3.1 8.7 (network, high complexity, scope changed, confidentiality and integrity high), affected Quantum Security Management R82.10 with Jumbo Hotfix Take 52 or below, R82.20 Take 14 or below, R82 Take 132 or below and R81.20 Take 174 or below, and CISA-ADP SSVC 'exploitation none' as of 2026-12-15.
+      Relevance: Check Point management servers hold the policy and certificate authority for Remote Access VPN in many public-sector estates, and a stolen valid certificate gives a durable VPN identity that patching does not revoke. Action: read sk1000494 for the Jumbo Hotfix takes, update, and after patching review internal CA certificate issuance and enrolment logs for certificates issued to unknown requesters since the exposure window, revoking suspect certificates (T1078).
+    claims:
+      - { text: "BSI: remote anonymous attacker can bypass security measures, gain user rights and disclose information on Check Point Management Server", kind: claim, owner: "BSI CERT-Bund", source_url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5338", passage: "Ein entfernter, anonymer Angreifer kann eine Schwachstelle in Check Point Management Server ausnutzen, um Sicherheitsvorkehrungen zu umgehen, Benutzerrechte zu erlangen, und Informationen offenzulegen." }
+      - { text: "BSI severity hoch, published 2026-12-15", kind: fact, owner: "BSI CERT-Bund", source_url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5338", passage: "published 2026-12-15 · current release 2026-12-15 · version 1 · severity hoch" }
+      - { text: "Check Point article title names certificate theft and impersonation through Remote Access VPN or Mobile Access", kind: fact, owner: "Check Point", source_url: "https://support.checkpoint.com/results/sk/sk1000494", passage: "Certificate enrollment exposure enables an attacker to steal valid certificates and impersonate legitimate users through Remote Access VPN or Mobile Access" }
+    evidence: []
+    region_nexus: "global; Check Point is widely deployed in Swiss public administration (analyst observation); BSI advisory published"
+    primary_sector_nexus: "indirect: VPN and policy management plane"
+    sector: "public-sector"
+    cves: [CVE-2026-146477]
+    techniques: [T1078]
+    affected_products: ["Check Point Quantum Security Management / Multi-Domain R81.20, R82, R82.10, R82.20 (Jumbo Hotfix takes per the CVE record)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-NATIONAL-CERT
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "high-severity management-plane flaw on a product the constituency runs, but no exploitation, PoC or readable vendor body; reopen on exploitation, a public PoC or a readable sk1000494"
+    cve_table:
+      - { cve: CVE-2026-146477, product: "Check Point Quantum Security Management", cvss: "8.7 (CVSS 3.1, CNA record)", epss: "unknown", kev: "no", exploited: "no exploitation reported; CISA-ADP SSVC exploitation none (2026-12-15)", affected: "R82.10 Jumbo Hotfix Take 52 or below; R82.20 Take 14 or below; R82 Take 132 or below; R81.20 Take 174 or below", fixed: "later Jumbo Hotfix takes per sk1000494 (not readable)", type: "certificate enrollment exposure (certificate theft and impersonation)", vector: "AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:N", auth: "none", source: "BSI WID-SEC-2026-5338; Check Point sk1000494 (title only)" }
+watchlist_sweep: { duty: products, products_checked: 0, suppliers_checked: 0, hits: 0, note: "the organization profile configures no product watchlist: the product sweep is a no-op and general coverage rules applied unchanged" }
+candidate_sources:
+  - { id: oracle24shell-xint, publisher: "oracle24shell.com (Xint research team)", url: "https://www.oracle24shell.com/", category: research, why: "primary write-up for the named Oracle Database pre-auth RCE CVE-2026-127507; its page carries the version matrix that Oracle's login-walled notes withhold" }
+  - { id: previdian, publisher: "Previdian vulnerability intelligence", url: "https://previdian.com/CVE-2026-145705", category: discovery, why: "per-CVE pages with honeypot sensor first-seen dates for exploited flaws; a lead source (self-updating, KEV badge and prose can disagree)" }
+coverage_gaps:
+  - { source_id: lupovis-blog, reason: "Lupovis 'VMware vCenter CVE-2026-123903: exploitation attempts on our sensors 18 days before CISA KEV' (https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev, 2026-12-16): first exploit packet 2026-11-27, 23 binds from 13 sources by 2026-12-10, and on 2026-12-16 four sources got past the bind and three added service-style accounts to SSO Administrators with a never-expiring password; claimed_by S3 (CVE-2026-123903), the covering entry 2026-11-25/vmsa-2026-0011 rests on Hive Pro alone, so this is a second independent source for it" }
+  - { source_id: drupal-security, reason: "drupal.org returns a client challenge on extract; working recipe: jina https://www.drupal.org/sa-core-2026-020 (reader), or the RSS feed https://www.drupal.org/security/all/rss.xml for titles only" }
+  - { source_id: claris-advisory, reason: "support.claris.com answerview pages are client-rendered (jina returned a loading shell); CVE-2026-86934 advisory text unreadable" }
+  - { source_id: f5-support, reason: "F5 K000160916 (CVE-2026-41225) is client-rendered; extract, WebFetch and the reader all returned no body" }
+  - { source_id: checkpoint-support, reason: "support.checkpoint.com sk articles render client-side; sk1000494 yields only the HTML title and description" }
+  - { source_id: ccb-belgium, reason: "listing read through url returned only a page shell; no in-window item could be identified; recipe missing" }
+  - { source_id: horizon3-ai, reason: "feed answers HTTP 403 on direct; the WebFetch listing read showed newest 2026-12-14 and only already-covered CVEs" }
+  - { source_id: revision-watch, reason: "https://watchtowr.com/intelligence/php-cv... (watchTowr PHP FAQ cited by entry 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws) is Gone (404); the entry's citation needs repointing. https://security-advisory.acronis.com/advisories/SEC-12645 is a script shell" }
+fetch_failures: []
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 17, returned: 1, note: "NCSC-2026-0585 Cisco ASA/FTD corroborates item 1; Oracle 0570-0583 covered by the CSPU entry; Apple 0569/0584 none exploited per ZDI: drop" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "Oracle24Shell avis (CERTFR-2026-AVI-1739) corroborates item 2; Redis dev-environment compromise is claimed_by S3" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "probe+bsi-csaf extract", horizon_hours: 26, in_horizon_items: 50, returned: 1, note: "Check Point WID-SEC-2026-5338 borderline item; Oracle batch covered; Apache Wicket, Argo CD, Keycloak, Next.js, Checkmk CVE-2026-97861 (authenticated), Tomcat, Froxlor, MLflow, xwiki, IBM WebSphere, Devolutions: regular patch cycle, no exploitation" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet (newest 2026-12-10); no read per the planner's contract" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "kosa CSIRT-tool research post: off-scope on title" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 8, note: "CISA 22-row KEV alert is the primary for the KEV dispositions: Cisco item, SAP, FortiWeb, Windows, F5, Veeam, Claris items and the 14-row older-flaw roll-up" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev", horizon_hours: 26, in_horizon_items: 22, returned: 9, note: "22 additions, every row dispositioned: 8 rows as items (Cisco 131524, SAP 120017, FortiWeb 142383, Windows 145705, F5 41225, Veeam 58072 and 58073, Claris 86934) and 14 older rows in one borderline roll-up item; none dropped" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "bridge:enisa-euvd window", horizon_hours: 28, in_horizon_items: 62, returned: 4, note: "62 critical records: exploited-listing rows SAP, Veeam x2, FortiWeb, Claris, Microsoft used in items; Barracuda EUVD-2026-158841 used; Trellix EUVD-2026-155651 exploited flag returned as borderline update; MONAI CVE-2026-133968 exploited row already covered 2026-11-22; rest (Joomla/WordPress plugins, Tenda, Kong Mesh, Eclipse Grizzly, Wikimedia, ABB, Siemens SSA-376555, M-Files, Gravity Forms CVE-2026-121566 unauth upload with no exploitation) regular cycle: drop" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "bridge:ncsc-csh", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "post 13385 Cisco ASA and FTD (Actively Exploited) is the Swiss authority corroboration for item 1; no other post in window" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "post-quantum migration post: off-scope" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet (newest 2026-11-05); watchTowr's intelligence FAQs were read via watchtowr-intelligence" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 0, returned: 1, note: "probe: quiet (newest 2026-12-14); FG-IR-26-280 re-read fresh for the FortiWeb KEV delta (Known Exploited still No)" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "bridge:msrc cve", horizon_hours: 26, in_horizon_items: 6, returned: 1, note: "CVE-2026-145705 revision 1.1 exploited returned; Aspire CVE-2026-118740 (9.1, Exploitation Less Likely, exploited No), Dynamics 365 CVE-2026-134143, SharePoint CVE-2026-130147, Excel, Overlay Filter: revisions with no exploitation: drop" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet (newest 2026-12-15)" }
+  - { id: aikido-security, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Redis CI/CD compromise: claimed_by S3" }
+  - { id: apple-security, tier: standard, attempted: true, transport: "probe+news-search", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "December release (347 CVEs; macOS OpenSSH CVE-2026-132473 9.8, CUPS CVE-2026-145393 9.8): ZDI review states none confirmed exploited: drop; hotd0g iOS sandbox escape (public exploit, still unpatched, no CVE) stays a borderline drop per the 2026-12-15 reason, claim released" }
+  - { id: chrome-releases, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "Chrome 159.0.8154.107 (CVE-2026-153096 to -100) and 160 beta/early-stable posts carry no in-the-wild flag: drop" }
+  - { id: cisco-psirt, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "Dec 16 bundle contains only the two ASA/FTD advisories (advance notice read); Java4Shell page covered by its entry" }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 5, returned: 1, note: "PHP 17 December post is corroboration for the PHP item; Joomla extension items (Quantum Manager, DOCman, Vik Booking) regular cycle: drop" }
+  - { id: pwn-ai, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 10, returned: 0, note: "sitemap lastmod listing: every page already listed, triaged or covered (xss2shell entry exists); no new in-window post identified on slugs" }
+  - { id: rapid7-research, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "Cisco ETR is corroboration for item 1; Metasploit/garak post off-scope" }
+  - { id: snyk-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "corporate post: off-scope" }
+  - { id: socket-dev-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "hiring announcement: off-scope" }
+  - { id: tenable-research, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "Oracle24Shell FAQ used; FedRAMP post off-scope" }
+  - { id: vulncheck, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "ICTBroadcast CVE-2026-73689 (niche dialler product, no exploitation) and a PHP2Shell package-intelligence walkthrough (covered series): drop" }
+  - { id: zdi, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Apple December review: none confirmed exploited: drop" }
+  - { id: wordfence, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "probe post is a testing-guide piece; Gravity Forms CVE-2026-121566 (unauth upload to RCE, fixed 3.2.3, no PoC or exploitation) dropped as regular patch cycle" }
+  - { id: tp-link-omada-psirt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "consumer Archer AX21/AX23 CVE: drop" }
+  - { id: siemens-productcert, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "SSA-750527, SSA-376555 (SICAM FSI Manager hard-coded credentials, before V1.5.0), SSA-282898: ICS advisories with no exploitation, regular cycle: drop" }
+  - { id: watchguard-psirt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "WatchGuard Agent five CVEs: regular cycle, no exploitation: drop" }
+  - { id: citrix-netscaler-security-bulletins, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "post-quantum how-to: off-scope; December NetScaler critical set already covered (NCSC-CH 13354)" }
+  - { id: cccs-alerts, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 10, returned: 6, note: "AV26-1273 (Cisco), 1137 (SAP), 1256 (FortiWeb), 461 (F5) and 1203 Update 2 (VMware CVE-2026-123910 claim) used; Nokia, SolarWinds CVE-2026-127241, JetBrains (covered), Google Chrome, Oracle: drop" }
+  - { id: sonicwall-psirt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "SNWLID-2026-0023 Email Security (7.5, unauthenticated, not exploited): regular cycle drop" }
+  - { id: drupal-security, tier: standard, attempted: true, transport: "probe+jina", horizon_hours: 26, in_horizon_items: 7, returned: 1, note: "SA-CORE-2026-020 returned; contrib SA-CONTRIB-2026-0416 to 0421 mentioned in the item" }
+  - { id: php-net-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Upcoming Critical PHP Security Release returned as borderline forward-looking item" }
+  - { id: jfrog-security-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "PyPI pickle evasion: supply-chain research, no constituency nexus: drop" }
+  - { id: veeam-kb-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "B&R 13.1.2 KB4948 (CVE-2026-108142 critical) covered by the 2026-10-29 entry; VRO 13.1.2, ONE 13.1 Patch 1, Kasten, KB4966 covered or non-critical; SPC KB4893 used under the CISA KEV update" }
+  - { id: safedep, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "ARTEX and Redis CI attack: claimed_by S3" }
+  - { id: aws-security-bulletins, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "AWS CLI Windows alias injection, OpenSearch DLS bypass, Kiro CLI: regular cycle, no exploitation: drop" }
+  - { id: oss-security, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 15, returned: 0, note: "CVE-2026-145930 Dirty Wrap: claimed_by S3; Perl, Grails, Pekko, OpenStack, kubernetes client, glib items: regular cycle, no exploitation: drop" }
+  - { id: picus-security-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "CTEM and red-teaming marketing plus a NemesIIS explainer of a covered story: drop" }
+  - { id: censys-advisories, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 2, note: "advisories for CVE-2026-131524 and CVE-2026-127507 used; CVE-2026-140097 (Vite) covered" }
+  - { id: redhat-product-security-cve, tier: standard, attempted: true, transport: "bridge:redhat-cve", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "kernel NVMe/TCP CVE-2026-146213 and 389-ds-base CVE-2026-137554 (EUVD 9.8): no exploitation signal, not read in depth: drop" }
+  - { id: github-blog-git, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Copilot evals post: off-scope" }
+  - { id: cis-msisac-advisories, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Cisco, Chrome and Oracle multi-vulnerability advisories restate covered items" }
+  - { id: broadcom-vmware-security-advisories, tier: standard, attempted: true, transport: "probe+bridge:broadcom", horizon_hours: 26, in_horizon_items: 23, returned: 1, note: "23 Tanzu product-release advisories with zero CVEs: drop; VMSA-2026-0011 re-read via the CCCS Update 2 claim (item on CVE-2026-123910)" }
+  - { id: ubuntu-usn, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 10, returned: 0, note: "kdcproxy, Keystone Middleware, GNU Chess, shadow and similar package notices: no constituency or exploitation signal: drop" }
+  - { id: nsm-no, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "NSM Norway Cisco ASA/FTD warning (active exploitation since November 2026) corroborates item 1" }
+  - { id: watchtowr-intelligence, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 6, returned: 3, note: "FAQs for Cisco ASA/FTD, FortiWeb CVE-2026-142383 and SAP CVE-2026-120017 used; three exposure-management explainers are marketing: drop" }
+  - { id: debian-security-tracker, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "DSA-6716-1 linux (CVEs not examined), DSA-6717-1 puppetserver, DSA-6718-1 ark: no exploitation signal: drop" }
+  - { id: anthropic-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "sitemap lastmod entries for economic-index and capability reports: off-scope; the lab shows up only as the credited discoverer in the Drupal advisory" }
+  - { id: rapid7-etr, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "CVE-2026-131524 ETR used in item 1" }
+  - { id: jetbrains-teamcity-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "CI/CD tools listicle: marketing: drop" }
+  - { id: euvd-exploited-vendor-watch, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Barracuda ESG CVE-2026-151754 (max 9.2) returned as item" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "url (listing)", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "listing read returned only a page shell; no in-window item identified: coverage gap" }
+  - { id: calif-codex, tier: standard, attempted: true, transport: "listing extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: feed stale (newest 2026-10-16); listing read shows newest 2026-11-26, nothing in window" }
+  - { id: hivepro-threat-advisories, tier: standard, attempted: true, transport: "listing extract", horizon_hours: 29, in_horizon_items: 0, returned: 0, note: "listing newest 2026-12-14; the vCenter AI-driven actor advisory is already carried by the VMSA-2026-0011 entry" }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: "webfetch (feed 403)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "feed unreadable direct (HTTP 403); WebFetch of the listing shows newest 2026-12-14 and only covered CVEs (WP Rocket, OpenSSH, Drupal CVE-2026-132165, vCenter): nothing new" }
+  - { id: lupovis-blog, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "vCenter CVE-2026-123903 sensor report read before the claim: claimed_by S3, content summarised under coverage_gaps" }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: "listing extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post is the IIS out-of-band guidance (covered)" }
+  - { id: revision-watch, attempted: true, in_horizon_items: 75, returned: 3, note: "FG-IR-26-280 and EUVD-2026-152097: FortiWeb KEV delta (item); EUVD-2026-155651: Trellix exploited flag (item); previdian CVE-2026-145705 and the MSRC page: Windows delta (item); watchTowr/PAN/Siemens/Danfoss/Splunk/Ubuntu/Debian rows, Atlassian, Xerox, CODESYS, TYPO3, TeamViewer, Zimbra trackers, SOCRadar NemesIIS posts (second server, 52 hosts), fastjson2 table, CERT-FR ALE-012 closure, CERT-FR ALE-018 timeline, Broadcom Tanzu CVSS line, NCSC.ie removal: formatting or covered additions, entries already carry the facts: drop; Gone: watchTowr PHP FAQ (404) for entry php-8-5-13; Unreadable: Acronis SEC-12645" }
+retro:
+  friction: "jina key pool returned 402 for part of the run (drupal.org, Zyxel, Wordfence and SonicWall still read); drupal.org answers extract with a challenge page; Claris, F5 and Check Point support articles are client-rendered with no working recipe; S3 held the Lupovis vCenter story before I knew (I had already read it)"
+  cost: "about a quarter of the calls went to confirming the fourteen older KEV rows against vendor pages, with no in-window exploitation report for any of them (roll-up returned as borderline); the CCCS CVE-2026-123910 claim cost six calls and ended single-source"
+  suggestion: "add a probe field to the KEV window listing that says whether any in-window report (news-search or vendor text) mentions each old CVE, and mark Drupal/F5/Claris/Check Point support hosts as needing a reader recipe in sources.json (evidence: this run's four unreadable vendor pages)"

@@ -4,9 +4,9 @@ kind: vulnerability
 title: "NetScaler bulletin CTX697390: four critical flaws, three with potential RCE through Gateway, AAA, load-balancing and datapath traffic (CVSS 4.0 up to 9.4)"
 headline: "NetScaler CTX697390 fixes twelve flaws; update ADC and Gateway to 14.1-73.64 or 13.1-64.43"
 summary: >
-  Cloud Software Group's critical bulletin CTX697390 of 2026-12-10 lists twelve NetScaler flaws, four of them critical (CVSS 4.0 9.3 to 9.4): an SVM authentication bypass and three memory-overflow families with potential remote code execution in Gateway and AAA, load-balancing and content-switching, and feature datapaths. The bulletin states no exploitation, proof of concept or workaround, and none of the four is in CISA's KEV catalogue as of its 2026-12-15 release; a single unconfirmed report of 2026-12-15 says Defused Cyber detected an AI agent exploiting the SVM bypass; fixed builds are 14.1-73.64 and 13.1-64.43.
+  Cloud Software Group's critical bulletin CTX697390 of 2026-12-10 lists twelve NetScaler flaws, four of them critical (CVSS 4.0 9.3 to 9.4): an SVM authentication bypass and three memory-overflow families with potential remote code execution in Gateway and AAA, load-balancing and content-switching, and feature datapaths. The bulletin states no exploitation, proof of concept or workaround, and none of the four is in CISA's KEV catalogue as of 2026-12-15; Defused Cyber reported an AI agent exploiting the SVM bypass on one of its own decoys, which no vendor or independent source confirms; fixed builds are 14.1-73.64 and 13.1-64.43.
 discovered_at: "2026-12-12T04:24:30Z"
-updated_at: "2026-12-16T04:48:55Z"
+updated_at: "2026-12-17T04:44:39Z"
 event_date: "2026-12-10"
 run_id: 2026-12-12T0356Z-intel
 priority: high
@@ -97,13 +97,27 @@ sources:
     publisher: "The Hacker News (reporting Defused Cyber)"
     date: "2026-12-15"
     role: corroborating
+  - url: "https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability"
+    publisher: "Field Effect"
+    date: "2026-12-15"
+    role: corroborating
+  - url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/"
+    publisher: "Cloud Security Alliance (AI Safety Initiative)"
+    date: "2026-12-16"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "A single AI pentest agent, rotating across three IPs ran the public CVE-2026-141110 PoC, then spent six hours on recon, config theft, egress tests, bind shells, and tampering"
     publisher: "The Hacker News (reporting Defused Cyber)"
     source_url: "https://thehackernews.com/2026/12/suspected-ai-agent-exploits-critical.html"
+  - quote: "The activity targeted one of the firm's NetScaler decoys."
+    publisher: "Field Effect"
+    source_url: "https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability"
+  - quote: "Defused has not published the evidence behind the AI attribution, and no independent party has confirmed it"
+    publisher: "Cloud Security Alliance (AI Safety Initiative)"
+    source_url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/"
 verification: single-source
-sourcing_note: "The vendor bulletins own every score, precondition and fixed build; the national CERTs restate them. The only report of exploitation is Defused Cyber's X post, relayed by The Hacker News, which no vendor or national CERT source confirms."
+sourcing_note: "The vendor bulletins own every score, precondition and fixed build; the national CERTs restate them. The only report of exploitation is Defused Cyber's X post, relayed by The Hacker News, which no vendor or national CERT source confirms; Field Effect and the Cloud Security Alliance restate it without independent evidence, and Field Effect says the target was a Defused decoy."
 confidence: high
 references: ["2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart"]
 deep_dive: false
@@ -124,6 +138,15 @@ updates:
       bypass CVE-2026-141110 from rotating addresses; the report is a single X post relayed by The Hacker
       News, and neither Citrix nor a national CERT reports exploitation.
     fields: [body, evidence, sources, sourcing_note, summary]
+  - at: "2026-12-17T04:44:39Z"
+    run_id: 2026-12-17T0355Z-intel
+    type: update
+    summary: >
+      Field Effect and the Cloud Security Alliance restate Defused Cyber's report but say the target was
+      one of Defused's own decoys and that a public PoC of 2026-12-13 is linked to CVE-2026-141110 only
+      with moderate confidence by its author; the Cloud Security Alliance adds that, as of 2026-12-15, the
+      flaw was not in CISA's KEV catalogue and that no independent party has confirmed the AI attribution.
+    fields: [body, evidence, sources, sourcing_note, summary]
 migrated_from: null
 ---
 
@@ -137,4 +160,8 @@ Cloud Software Group's bulletin CTX697390, rated "Critical" and first published 
 
 ## Update — 2026-12-16T04:48:55Z
 
-The Hacker News relays an X post by Defused Cyber saying it detected an AI or agentic threat actor exploiting CVE-2026-141110, the SVM authentication bypass, from rotating addresses. Defused Cyber says a single AI pentest agent running across three addresses used the public proof of concept for the flaw and then spent six hours on reconnaissance, configuration theft, egress tests, bind shells and tampering ([The Hacker News, 2026-12-15](https://thehackernews.com/2026/12/suspected-ai-agent-exploits-critical.html)). No other source corroborates the activity, the bulletin still names no exploitation, and the post does not say how many appliances were involved or whether any belonged to a victim. An SVM on a build before 14.1-73.64 or 13.1-64.43 whose management interface is reachable from untrusted networks is the exposed class ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)), and it is the one to check for configuration reads and unexpected listeners.
+The Hacker News relays an X post by Defused Cyber saying it detected an AI or agentic threat actor exploiting CVE-2026-141110, the SVM authentication bypass, from rotating addresses. Defused Cyber says a single AI pentest agent running across three addresses used the public proof of concept for the flaw and then spent six hours on reconnaissance, configuration theft, egress tests, bind shells and tampering ([The Hacker News, 2026-12-15](https://thehackernews.com/2026/12/suspected-ai-agent-exploits-critical.html)). No other source corroborates the activity and the bulletin still names no exploitation. An SVM on a build before 14.1-73.64 or 13.1-64.43 whose management interface is reachable from untrusted networks is the exposed class ([Cloud Software Group, 2026-12-10](https://support.citrix.com/external/article/CTX697390)), and it is the one to check for configuration reads and unexpected listeners.
+
+## Update — 2026-12-17T04:44:39Z
+
+Field Effect, restating Defused Cyber's report of 2026-12-15, says the activity targeted one of Defused Cyber's NetScaler decoys, and that a public proof-of-concept repository appeared on GitHub on 2026-12-13, roughly 54 hours before the report ([Field Effect, 2026-12-15](https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability)). The PoC's author links it to CVE-2026-141110 with moderate confidence and Citrix has not confirmed the link. According to the author, it targets an internal command service on TCP port 9771 that runs as root and trusts requests carrying a localhost Host header, and Field Effect says the request Defused captured differed from the PoC in format and parameter names, suggesting the attacker adapted the exploit ([Field Effect, 2026-12-15](https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability)). The Cloud Security Alliance's research note adds that, as of 2026-12-15, the flaw was not in CISA's KEV catalogue and CISA's SSVC enrichment recorded exploitation as none, that Defused has not published the evidence behind the AI attribution and that no independent party has confirmed it; the decoy context limits what can be concluded about real-world victims ([Cloud Security Alliance, 2026-12-16](https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/)). Patching ADC and Gateway instances does not fix the SVM, so the SVM build on each SDX appliance needs its own check, and Field Effect advises confirming that the SVM management address and TCP port 9771 are unreachable from the internet, user subnets and VPN address pools ([Field Effect, 2026-12-15](https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability)).

@@ -1,0 +1,151 @@
+# review entries/2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a.md against 2e6553b57105a0f4a10dc939fc1e11dc6e61ec95 for 2026-12-17T0355Z-intel: current state and every change whole; collapsed: sources 4/6, evidence 3/4, updates 1/2, sections 1/2 (Read the file at those lines for any of them)
+    1  ---
+    2  schema: 1
+    3  kind: vulnerability
+    4  title: "CVE-2026-41225: F5 BIG-IP iControl REST may let an authenticated Manager-role account run arbitrary commands and bypass Appliance mode (May 2026 quarterly)"
+    5  headline: "F5 BIG-IP: iControl REST flaw may let a Manager-role account run commands and escape Appliance mode (CVE-2026-41225)"
+    6  summary: "F5's quarterly security notification of 2026-05-13 fixes CVE-2026-41225 in BIG-IP iControl REST, where an authenticated attacker with at least the Manager role and network access to the management port or self IP addresses can create configuration objects that run arbitrary commands, which F5 says may let it escalate privileges or bypass Appliance mode. F5 scores it CVSS 4.0 8.6 and calls it a control-plane issue only; fixed versions are 21.0.0.2, 17.5.1.6 and 17.1.3.2, the 16.1 branch is past end of technical support, and CISA added the flaw to its Known Exploited Vulnerabilities catalogue on 2026-12-16."
+    7  discovered_at: "2026-05-17T05:00:02Z"
+    8  updated_at: "2026-12-17T04:35:42Z"
+    9  event_date: 2026-05-13
+   10  run_id: 2026-05-17-4381863a
+   11  priority: high
+   12  immediate_action: null
+   13  tags:
+   14    - vulnerabilities
+   15    - rce
+   16    - priv-esc
+   17    - patch-available
+   18    - actively-exploited
+   19    - cisa-kev
+   20  regions:
+   21    - global
+   22  sectors:
+   23    - technology
+   24  entities: []
+   25  techniques: [T1078, T1059, T1068]
+   26  affected_products: ["F5 BIG-IP"]
+   27  cves:
+   28    - id: CVE-2026-41225
+   29      cvss: "8.6 (CVSS 4.0, F5 via ENISA EUVD); 9.1 (CVSS 3.1, NCSC-NL)"
+   30      epss: null
+   31      type: rce
+   32      vector: zero-click
+   33      auth: admin-required
+   34      status:
+   35        - exploited
+   36        - cisa-kev
+   37        - patch-available
+   38      affected: "BIG-IP 21.0.0 before version 21.0.0.2, 17.5.0 before version 17.5.1.6 and 17.1.0 before version 17.1.3.2; the 16.1 branch from 16.1.0, past end of technical support and not evaluated by F5"
+   39      fixed: "version 21.0.0.2, version 17.5.1.6, version 17.1.3.2; no fix listed for the 16.1 branch"
+   40  sources:
+        … 4 sources record(s) unchanged since 2e6553b57105a0f4a10dc939fc1e11dc6e61ec95, lines 41-56
+   57    - url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog"
+   58      publisher: "CISA"
+   59      date: "2026-12-16"
+   60      role: corroborating
+   61    - url: "https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461"
+   62      publisher: "Canadian Centre for Cyber Security"
+   63      date: "2026-12-16"
+   64      role: corroborating
+   65  closed_sources: []
+   66  evidence:
+        … 3 evidence record(s) unchanged since 2e6553b57105a0f4a10dc939fc1e11dc6e61ec95, lines 67-75
+   76    - quote: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-41225 to their Known Exploited Vulnerabilities (KEV) Database."
+   77      publisher: "Canadian Centre for Cyber Security"
+   78      source_url: "https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461"
+   79  verification: single-source
+   80  sourcing_note: >
+   81    F5 is the vendor and numbering authority; the description, versions and CVSS 4.0
+   82    score come from F5's record in ENISA's EUVD and the quoted impact statement from SecurityWeek, while NCSC-NL restates the advisory with a CVSS 3.1 score. The exploitation status rests on CISA's catalogue listing of 2026-12-16, which CCCS repeats and which names no actor or victim; SecurityWeek's statement that no flaw of the notification appeared exploited dates from 2026-05-14.
+   83  confidence: high
+   84  references: []
+   85  deep_dive: false
+   86  deep_dive_category: null
+   87  org_triage: null
+   88  classification:
+   89    reliability: A
+   90    credibility: 2
+   91  watchlist_hit: false
+   92  actions:
+   93    - "Upgrade BIG-IP 21.0.0 before 21.0.0.2, 17.5.0 before 17.5.1.6 and 17.1.0 before 17.1.3.2 to a fixed version now, because CISA lists CVE-2026-41225 as exploited, and move BIG-IP on the 16.1 branch to a supported release."
+   94    - "On every BIG-IP whose iControl REST was reachable beyond the management network, review the control-plane audit log from 2026-11-23, the date ENISA's EUVD gives for the start of exploitation, for configuration objects created through iControl REST by Manager-role accounts."
+   95  migrated_from: briefs/2026-05-17.md
+   96  updates:
+   97  … 2026-10-21T20:23:39Z correction: CVE-2026-41225 affects BIG-IP, not BIG-IQ, and is fixed in versions 21.0.0.2, 17.5.1.6 and 17.1.3.2, with the 16.1 branch past end of technical support; F5 published the quarterly notification on 2026-05-13. The flaw needs an authenticated Manager-role account with network access to iControl REST and has no data-plane exposure; no source describes a credential-theft chain or a European public-sector deployment base, and the list of secondary CVE ids by flaw class did not match NCSC-NL's advisory. F5 scores it CVSS 4.0 8.6, and NCSC-NL's 9.1 is a CVSS 3.1 score with a changed scope.
+  109    - at: "2026-12-17T04:35:42Z"
+  110      run_id: 2026-12-17T0355Z-intel
+  111      type: update
+  112      summary: >
+  113        CISA added CVE-2026-41225 to its Known Exploited Vulnerabilities catalogue on 2026-12-16, so the
+  114        earlier statement that none of the quarterly notification's flaws were exploited no longer holds for
+  115        this one; ENISA's EUVD lists it as exploited since 2026-11-23.
+  116      fields: [actions, body, cves, evidence, headline, priority, sources, sourcing_note, summary, tags, title]
+  117  ---
+  118  
+  119  F5 announced on 2026-05-13 the fixes in its quarterly security notification ([F5 K000160932](https://my.f5.com/manage/s/article/K000160932); [SecurityWeek, 2026-05-14](https://www.securityweek.com/f5-patches-over-50-vulnerabilities/)), among them CVE-2026-41225 in BIG-IP iControl REST: an authenticated attacker with at least the Manager role can create configuration objects that allow running arbitrary commands ([ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986)). F5 says the flaw lets a highly privileged attacker with network access to the iControl REST endpoint through the BIG-IP management port or self IP addresses escalate privileges or bypass Appliance mode restrictions, crossing a security boundary in Appliance mode deployments, and that there is no data-plane exposure ([SecurityWeek, 2026-05-14](https://www.securityweek.com/f5-patches-over-50-vulnerabilities/)). F5 scores it CVSS 4.0 8.6 ([ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986); [SecurityWeek, 2026-05-14](https://www.securityweek.com/f5-patches-over-50-vulnerabilities/)), and NCSC-NL lists a CVSS 3.1 score of 9.1 with a changed scope ([NCSC-NL NCSC-2026-0162, 2026-05-15](https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0162.json)). Affected are BIG-IP 21.0.0 before version 21.0.0.2, 17.5.0 before version 17.5.1.6 and 17.1.0 before version 17.1.3.2, with the 16.1 branch listed as affected and, being past end of technical support, not evaluated ([ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986)). SecurityWeek counts over 19 high-severity and 32 medium-severity fixes across BIG-IP, BIG-IQ and NGINX in the same notification, none of them exploited in the wild as of 2026-05-14 ([SecurityWeek, 2026-05-14](https://www.securityweek.com/f5-patches-over-50-vulnerabilities/)), and NCSC-NL's advisory lists 43 CVEs for BIG-IP and BIG-IQ ([NCSC-NL NCSC-2026-0162, 2026-05-15](https://advisories.ncsc.nl/csaf/v2/2026/ncsc-2026-0162.json)).
+  120  
+  121  **Exposure:** BIG-IP systems on the affected branches whose iControl REST endpoint is reachable through the management port or a self IP address by an account holding the Manager role or higher ([ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986); [SecurityWeek, 2026-05-14](https://www.securityweek.com/f5-patches-over-50-vulnerabilities/)); Appliance mode deployments lose the boundary that mode is meant to enforce ([SecurityWeek, 2026-05-14](https://www.securityweek.com/f5-patches-over-50-vulnerabilities/)).
+  122  
+  123  **Detection:** in the BIG-IP control-plane audit log, configuration objects created through iControl REST by Manager-role accounts, especially from source addresses outside the management network or outside change windows, since creating such objects is how the flaw runs commands ([ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986)).
+  124  
+  125  **Defender takeaway:** upgrade BIG-IP to version 21.0.0.2, 17.5.1.6 or 17.1.3.2 now, because CISA lists the flaw as exploited ([CISA, 2026-12-16](https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog)), and first where Appliance mode is the security boundary a successful exploit could cross or where iControl REST is reachable beyond the management network ([SecurityWeek, 2026-05-14](https://www.securityweek.com/f5-patches-over-50-vulnerabilities/); [ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986)); the 16.1 branch has no fix listed and needs a supported release ([ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986)).
+  126  
+  127  ## Correction — 2026-10-21T20:23:39Z   … unchanged since 2e6553b57105a0f4a10dc939fc1e11dc6e61ec95, 154 words, lines 127-130
+  131  ## Update — 2026-12-17T04:35:42Z
+  132  
+  133  CISA added CVE-2026-41225, listed as F5 BIG-IP Incorrect Use of Privileged APIs, to its Known Exploited Vulnerabilities catalogue on 2026-12-16, on evidence of active exploitation ([CISA, 2026-12-16](https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog)), and the Canadian Centre for Cyber Security records the listing in its F5 advisory ([CCCS, 2026-12-16](https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461)). The alert gives no actor, victim or technique, so the prerequisite stays the Manager-role account described above. ENISA's EUVD record, updated 2026-12-16, lists the flaw as exploited since 2026-11-23, the only source reviewed to say so ([ENISA EUVD-2026-29986](https://euvd.enisa.europa.eu/enisa/eu_vulnerability_database/EUVD-2026-29986)). SecurityWeek's report of 2026-05-14 that none of the quarterly notification's flaws appeared exploited is superseded for this one.
+
+## This fire's changes, word by word (git diff -U0 --word-diff=plain 2e6553b57105a0f4a10dc939fc1e11dc6e61ec95: removed [-...-], added {+...+}, @@ gives the line numbers; unchanged words trimmed to 10 on each side of a change, an addition over 40 words shortened to its ends: the view above holds the current text whole)
+
+@@ -4,3 +4,3 @@ kind: vulnerability
+title: "CVE-2026-41225: F5 BIG-IP iControl REST [-lets-]{+may let+} an authenticated Manager-role account run arbitrary commands and bypass Appliance …
+headline: "F5 BIG-IP: iControl REST flaw [-lets-]{+may let+} a Manager-role account run commands and escape Appliance mode (CVE-2026-41225)"
+… IP addresses can create configuration objects that run arbitrary commands, [-escalating-]{+which F5 says may let it escalate+} privileges or [-bypassing-]{+bypass+} Appliance mode. F5 scores it CVSS 4.0 8.6 and calls … the 16.1 branch is past end of technical support, and [-no exploitation was reported as of 2026-05-14."-]{+CISA added the flaw to its Known Exploited Vulnerabilities catalogue on 2026-12-16."+}
+@@ -7,0 +8 @@ discovered_at: "2026-05-17T05:00:02Z"
+{+updated_at: "2026-12-17T04:35:42Z"+}
+@@ -10 +11 @@ run_id: 2026-05-17-4381863a
+priority: [-routine-]{+high+}
+@@ -16,0 +18,2 @@ tags:
+  {+- actively-exploited+}
+{+  - cisa-kev+}
+@@ -31,0 +35,2 @@ cves:
+      {+- exploited+}
+{+      - cisa-kev+}
+@@ -51,0 +57,8 @@ sources:
+  {+- url: "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog"+}
+{+    publisher: "CISA"+}
+{+    date: "2026-12-16"+}
+{+    role: corroborating+}
+{+  - url: "https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461"+}
+{+    publisher: "Canadian Centre for Cyber Security"+}
+{+    date: "2026-12-16"+}
+{+    role: corroborating+}
+@@ -62,0 +76,3 @@ evidence:
+  {+- quote: "On December 16, 2026, Cybersecurity and Infrastructure Security Agency (CISA) added CVE-2026-41225 to their Known Exploited Vulnerabilities (KEV) Database."+}
+{+    publisher: "Canadian Centre for Cyber Security"+}
+{+    source_url: "https://cyber.gc.ca/en/alerts-advisories/f5-security-advisory-av26-461"+}
+@@ -66 +82 @@ sourcing_note: >
+… while NCSC-NL restates the advisory with a CVSS 3.1 score. {+The exploitation status rests on CISA's catalogue listing of 2026-12-16, which CCCS repeats and which names no actor or victim; SecurityWeek's statement that no flaw of the notification appeared exploited dates from 2026-05-14.+}
+@@ -68 +83,0 @@ confidence: high
+[-update_of: null-]
+@@ -77 +92,3 @@ watchlist_hit: false
+actions:
+  [-[]-]{+- "Upgrade BIG-IP 21.0.0 before 21.0.0.2, 17.5.0 before 17.5.1.6 and 17.1.0 before 17.1.3.2 to a fixed version now, because CISA lists CVE-2026-41225 as exploited, and move BIG-IP on the 16.1 branch to a supported release."+}
+{+  - "On every BIG-IP whose iControl REST was reachable beyond the management network, review the control-plane audit log from 2026-11-23, the date ENISA's EUVD gives for the start of exploitation, for configuration objects created through iControl REST by Manager-role accounts."+}
+@@ -91,0 +109,8 @@ updates:
+  {+- at: "2026-12-17T04:35:42Z"+}
+{+    run_id: 2026-12-17T0355Z-intel+}
+{+    type: update+}
+{+    summary: >+}
+{+      CISA added CVE-2026-41225 to its Known Exploited Vulnerabilities catalogue on 2026-12-16, so the+}
+{+      earlier statement that none of the quarterly notification's flaws were exploited no longer holds for+}
+{+      this one; ENISA's EUVD lists it as exploited since 2026-11-23.+}
+{+    fields: [actions, body, cves, evidence, headline, priority, sources, sourcing_note, summary, tags, title]+}
+@@ -100 +125 @@ F5 announced on 2026-05-13 the fixes in its quarterly security notification ([F5
+**Defender takeaway:** upgrade BIG-IP to version 21.0.0.2, 17.5.1.6 or 17.1.3.2 [-in-]{+now, because CISA lists+} the [-regular cycle, earlier-]{+flaw as exploited ([CISA, 2026-12-16](https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog)), and first+} where Appliance mode is the [-control that keeps administrators out of the shell-]{+security boundary a successful exploit could cross+} or where iControl REST is reachable beyond the management network …
+@@ -104,0 +130,4 @@ CVE-2026-41225 is listed for BIG-IP only, in 21.0.0 before version 21.0.0.2, 17.
+
+{+## Update — 2026-12-17T04:35:42Z+}
+
+{+CISA added CVE-2026-41225, listed as F5 BIG-IP Incorrect Use of Privileged APIs, … (99 words, whole in the current state above) … of the quarterly notification's flaws appeared exploited is superseded for this one.+}

@@ -1,0 +1,4 @@
+- BACS sourcing_note: the 2026-12-16 BACS page (https://www.bacs.admin.ch/de/26-ki-agenten-2-de) counts mandatory cyberattack reports and reports indications of over 1,000 agent-run incidents and 17 notified Swiss companies; the note now says it gives no count of confirmed AI-agent cases besides those indications.
+- SAP: the takeaway ties "only complete fix" to notes 3778530 and 3778556 and ICM2SHELL; the sourcing_note no longer says Onapsis reported the flaws (the body names the Web Dispatcher, ICM and Gateway flaws it reported).
+- CODESYS: "the advisory's only mitigation" matches the single Mitigation entry of VDE-2026-169. Bedag: "its own statement".
+- Declined with reasons: Drupal stays high; the tl entry keeps its one required theme tag.

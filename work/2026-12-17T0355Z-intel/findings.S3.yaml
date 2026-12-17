@@ -1,0 +1,1750 @@
+domain: S3
+run_id: 2026-12-17T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-17T03:58:19Z
+ended_at: 2026-12-17T04:22:44Z
+duration_seconds: 1465
+self_telemetry:
+  webfetch_calls: 5
+  websearch_calls: 8
+  bridge_fetches: unknown (read through fetch_source.py extract, feed, url, cve-record, cisa-kev, msrc recipes)
+items:
+- title: 'Redis development systems compromised: secret-dumping GitHub Actions workflows pushed from two engineer accounts, package-signing keys replaced'
+  sources:
+  - url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    publisher: Redis (security incident statement)
+    date: '2026-12-16'
+    role: primary
+  - url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+    publisher: StepSecurity
+    date: '2026-12-16'
+    role: corroborating
+  - url: https://www.aikido.dev/blog/redis-github-accounts-compromised
+    publisher: Aikido Security
+    date: '2026-12-16'
+    role: corroborating
+  - url: https://thehackernews.com/2026/12/two-redis-engineers-github-accounts.html
+    publisher: The Hacker News
+    date: '2026-12-16'
+    role: corroborating
+  - url: https://www.theregister.com/security/2026/12/17/redis-recovering-after-attackers-creamed-creds-boosted-backups/5317186
+    publisher: The Register
+    date: '2026-12-17'
+    role: corroborating
+  - url: https://thehackernews.com/2026/12/hackers-breach-julia-programming.html
+    publisher: The Hacker News (Julia CI compromise, related)
+    date: '2026-12-16'
+    role: related
+  - url: https://www.infosecurity-magazine.com/news/bex-log-redactor-cloud-secrets-leak/
+    publisher: Infosecurity Magazine (Bex log redactor, related)
+    date: '2026-12-16'
+    role: related
+  discovery_trace: 'first seen at: stepsecurity-blog, URL https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline (probe item) and hackernews, URL https://thehackernews.com/2026/12/two-redis-engineers-github-accounts.html
+    and csa-labs probe (Redis CI Compromise research note) -> primary: Redis incident statement, URL https://redis.io/blog/security-incident-redis-development-systems-122026/ -> independent analyses: StepSecurity
+    (public GitHub records and package servers), Aikido (URL above)'
+  summary: 'Redis states that on 2026-12-14 an attacker used compromised GitHub tokens to add malicious workflows to public and internal Redis repositories, after first reaching a service that manages software
+    test results on 12-13 and using a compromised access key to read stored credentials. StepSecurity reconstructs the push from public records: two engineers'' accounts, 27 commits to nine public repositories
+    within 15 minutes (one probe, then 26 adding a workflow that dumps the job''s secrets to public logs or to files on a throwaway branch), with branches and workflow runs deleted afterwards. Redis says
+    the workflows ran in internal repositories and exposed a limited number of credentials, that the attacker retrieved 8.4 MB of backup data from 26 entry-level databases, that GitHub Actions was disabled
+    across 208 repositories, and that it replaced the open-source signing key and re-signed the APT and RPM repositories at packages.redis.io. Redis reports no confirmed tampering of packages or container
+    images so far, with its release review still running, and it does not say how the tokens were obtained. StepSecurity adds that both payloads pushed to redis/memtier_benchmark added a job in a ''Build''
+    environment that has no branch rule and no reviewers and whose 8 December release log shows it handling the private key behind the APT indexes, the exposure that explains the key rotation. Aikido assesses
+    that the workflows likely ran and the secrets were likely obtained. Defender actions: expect a changed signing key for APT/RPM installs from packages.redis.io and confirm it through Redis''s own channel
+    before trusting it, pin Redis images by digest, keep package signature verification on; for any GitHub Actions estate, an environment protects a secret only if it limits branches or requires a reviewer
+    the attacker does not control, deleted runs surface only per workflow (gaps in run numbers), and secrets set outside environments are readable by any workflow a pushed branch can trigger.'
+  claims:
+  - text: On 2026-12-14 an attacker used compromised GitHub tokens to add malicious workflows to public and internal Redis repositories
+    kind: fact
+    owner: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    passage: On December 14, an attacker used compromised GitHub tokens to add malicious workflows to public and internal Redis repositories.
+  - text: The workflows ran in internal repositories and exposed a limited number of credentials
+    kind: fact
+    owner: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    passage: The workflows ran in internal repositories and exposed a limited number of credentials.
+  - text: Attacker retrieved 8.4 MB of backup data from 26 entry-level Redis databases
+    kind: fact
+    owner: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    passage: the attacker retrieved 8.4 MB of backup data from a small set of 26 entry level Redis databases
+  - text: 'Precursor: on 12-13 the attacker accessed a test-results management service and used a compromised access key to read stored credentials'
+    kind: fact
+    owner: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    passage: On December 13, the attacker gained access to a service we use to manage software test results. Later that day, the attacker used a compromised access key to read stored credentials.
+  - text: No confirmed tampering of packages or container images so far; release review continues
+    kind: claim
+    owner: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    passage: To date, we have no confirmed tampering of Redis packages or container images in the distribution logs and Docker Hub activity we reviewed.
+  - text: Redis replaced the open-source signing key and created separate APT and RPM signing keys
+    kind: fact
+    owner: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    passage: we replaced the previous Open Source Redis signing key and created separate signing keys for APT and RPM
+  - text: GitHub Actions disabled across 208 repositories
+    kind: fact
+    owner: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+    passage: By December 15, we had confirmed that GitHub Actions was disabled across 208 repositories in our incident inventory.
+  - text: '27 commits to nine repositories from one account: a probe and then 26 adding a secret-dumping workflow'
+    kind: claim
+    owner: StepSecurity
+    source_url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+    passage: One account pushed 27 commits to nine repositories, a probe and then 26 that add a secret-dumping workflow
+  - text: Payloads targeted a Build environment without branch rule or reviewers that handled the APT signing key in a 8 December release
+    kind: claim
+    owner: StepSecurity
+    source_url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+    passage: It had no branch rule and no reviewers, and memtier's 8 December release log shows a job in it importing the private key that signs packages.redis.io's APT indexes
+  - text: Workflow runs were created and then deleted (run-number gap)
+    kind: claim
+    owner: StepSecurity
+    source_url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+    passage: 'Run numbers count up, so runs #1 to #4 existed and were deleted.'
+  - text: 'Hardening: an environment protects a secret only with branch limits or an independent reviewer'
+    kind: assessment
+    owner: StepSecurity
+    source_url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+    passage: An environment protects a secret only if it limits which branches can use it, or needs a reviewer the attacker doesn't control.
+  - text: 'Hunt: list runs per workflow, not per repository'
+    kind: assessment
+    owner: StepSecurity
+    source_url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+    passage: List runs per workflow, not per repository.
+  - text: A similar workflow was used against another project the next day, a shared template and not proof of one operator
+    kind: assessment
+    owner: StepSecurity
+    source_url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+    passage: That's a shared template, not proof of a shared operator.
+  - text: Aikido assesses the workflows likely ran and the actor obtained the secrets
+    kind: assessment
+    owner: Aikido Security
+    source_url: https://www.aikido.dev/blog/redis-github-accounts-compromised
+    passage: We assess that the workflows likely ran and that the threat actor obtained the secrets, based on four factors.
+  - text: The Julia project's CI secrets were compromised for the second time this year
+    kind: claim
+    owner: The Hacker News (Julia maintainers' disclosure)
+    source_url: https://thehackernews.com/2026/12/hackers-breach-julia-programming.html
+    passage: It is the second compromise of the project's CI secrets this year
+  evidence:
+  - quote: On December 14, an attacker used compromised GitHub tokens to add malicious workflows to public and internal Redis repositories.
+    attribution: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+  - quote: The workflows ran in internal repositories and exposed a limited number of credentials.
+    attribution: Redis
+    source_url: https://redis.io/blog/security-incident-redis-development-systems-122026/
+  - quote: An environment protects a secret only if it limits which branches can use it, or needs a reviewer the attacker doesn't control.
+    attribution: StepSecurity
+    source_url: https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline
+  region_nexus: global open-source supply chain; no Swiss victim reported. Any Swiss public-sector estate installing Redis from packages.redis.io or running Redis 8 / Redis Stack images is in scope of the
+    signing-key change
+  primary_sector_nexus: indirect (software supply chain of a widely deployed data-store; CI hardening lessons apply to cantonal and federal development teams using GitHub Actions)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1677
+  - T1550.001
+  affected_products:
+  - Redis Open Source APT/RPM packages (packages.redis.io)
+  - RediSearch, RedisJSON, RedisTimeSeries (Redis 8 and Redis Stack modules)
+  - redis/memtier_benchmark
+  - GitHub Actions
+  entity_keys: []
+  new_entities:
+  - key: incident:redis-development-systems-compromise-2026-12
+    type: incident
+    name: Redis development systems compromise (December 2026)
+    aliases:
+    - Redis CI compromise
+    summary: On 2026-12-14 an attacker used compromised GitHub tokens to push secret-dumping GitHub Actions workflows to public and internal Redis repositories; Redis replaced its package-signing keys and
+      reports no confirmed package tampering (Redis, 2026-12-16).
+  relation_suggestions: []
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: new
+  extended_notes: 'Same technique class as the HashiCorp CI compromise already in the store (entries/2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed.md): bot or engineer accounts pushing
+    secret-dumping workflows to many repositories. No source read states a link between the two incidents. StepSecurity notes the 15 December Bex payloads share job and step names with the Redis ones (a
+    shared template). The Julia and Bex pieces are cited as related pattern reporting only. Detection concept: GitHub audit-log events for workflow-file pushes to non-default branches followed by branch
+    deletion within seconds, runs deleted via API, workflows registered whose file is not on the default branch, and unexpected use of environments that hold signing material. The initial token compromise
+    method is undisclosed: treat it as unknown.'
+- title: 'NemesIIS (CVE-2026-142748): Microsoft details the self-spreading Autohunt worm; Gambit claims a US Justice Department emergency-notification system was breached through the flaw'
+  sources:
+  - url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    publisher: Microsoft Security blog (published 2026-12-11, revised 2026-12-15)
+    date: '2026-12-11'
+    role: primary
+  - url: https://therecord.media/nemesiis-autohunt
+    publisher: The Record
+    date: '2026-12-16'
+    role: corroborating
+  - url: https://www.helpnetsecurity.com/2026/12/16/nemesiis-trend-micro-breach-autohunt-worm/
+    publisher: Help Net Security
+    date: '2026-12-16'
+    role: corroborating
+  - url: https://securityaffairs.com/205755/hacking/ai-powered-attack-reportedly-breached-us-justice-department-exploiting-nemesiis-flaw.html
+    publisher: Security Affairs (relaying Forbes / Gambit Security)
+    date: '2026-12-16'
+    role: corroborating
+  - url: https://www.engadget.com/2348824/justice-department-targeted-ai-powered-cyberattack/
+    publisher: Engadget (citing the DOJ statement to Politico)
+    date: '2026-12-17'
+    role: corroborating
+  - url: https://startupfortune.com/justice-department-confirms-cyberattack-on-legacy-alert-system-amid-ai-hacking-wave/
+    publisher: Startup Fortune
+    date: '2026-12-17'
+    role: corroborating
+  discovery_trace: 'first seen at: securityaffairs, URL https://securityaffairs.com/205755/hacking/ai-powered-attack-reportedly-breached-us-justice-department-exploiting-nemesiis-flaw.html and therecord,
+    URL https://therecord.media/nemesiis-autohunt and helpnetsecurity probe -> primary: Microsoft Security blog, URL https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    (December 15 update). DOJ breach: Forbes (original report, 403 from this container, not read) -> Engadget / Startup Fortune quoting the DOJ statement to Politico'
+  summary: 'Two developments since the 2026-12-10 entry. First, Microsoft''s 15 December update to its NemesIIS post describes a self-propagating worm that identifies itself as NemesIIS Autohunt: after
+    exploiting CVE-2026-142748 on an internet-facing IIS server running ASP.NET on .NET Framework, the IIS worker process (w3wp.exe) downloads a loader that creates a recurring scheduled task running as
+    SYSTEM, tries to add its paths to Microsoft Defender Antivirus exclusions and launches the worm component. The worm fetches country-specific IP ranges from a legitimate public list, scans many hosts
+    in parallel for IIS and ASP.NET markers in response headers and page content, and propagates with PowerShell and a certutil download fallback. Microsoft''s hunting guidance is unexpected SYSTEM scheduled
+    tasks, unapproved antivirus exclusions and outbound scanning from web servers, and it warns that patching does not remove existing malware or persistence (isolate, replace machine keys, patch, reboot).
+    Neither Microsoft nor ESET says how many servers the worm infected or attributes it (The Record). Second, Israeli firm Gambit Security, via Forbes, says attackers used the flaw against a Justice Department
+    emergency-notification system (reported to run in AWS GovCloud), copied database files on 10 December (likely staff phone numbers and text messages) and used ARTEX; this is Gambit''s claim and the DOJ
+    has not confirmed data theft. The DOJ told Politico that a ''legacy system that was being decommissioned'' was affected and has been taken offline. For Swiss defenders running IIS with .NET Framework:
+    the worm behaviour gives three cheap host and network hunts (scheduled-task creation as SYSTEM from w3wp.exe lineage, new Defender exclusions, outbound scan fan-out from DMZ web servers), and the DOJ
+    case is a reminder that decommissioning-stage legacy systems stay reachable and exploitable.'
+  claims:
+  - text: Autohunt loader creates a recurring SYSTEM scheduled task and tries to add Defender exclusions
+    kind: fact
+    owner: Microsoft
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: The loader installs itself, creates a recurring scheduled task running as SYSTEM, and downloads and launches the worm component. It also attempts to add its installation paths and processes
+      to Microsoft Defender Antivirus exclusions.
+  - text: Worm scans multiple hosts in parallel for IIS and ASP.NET identifiers before exploiting
+    kind: fact
+    owner: Microsoft
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: It scans multiple hosts in parallel, looking for IIS and ASP.NET identifiers in HTTP response headers and page content before attempting exploitation.
+  - text: Propagation uses PowerShell with a certutil download fallback
+    kind: fact
+    owner: Microsoft
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: using PowerShell with a certutil download fallback
+  - text: 'Microsoft hunting guidance: unexpected SYSTEM scheduled tasks, unapproved AV exclusions, outbound scanning from web servers'
+    kind: fact
+    owner: Microsoft
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: unexpected SYSTEM scheduled tasks, unapproved antivirus exclusions, and outbound scanning from web servers
+  - text: Patching does not remove existing malware or persistence
+    kind: fact
+    owner: Microsoft
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    passage: Patching does not remove existing malware or persistence.
+  - text: Neither Microsoft nor ESET said how many servers were infected or attributed the worm to a known group
+    kind: claim
+    owner: The Record
+    source_url: https://therecord.media/nemesiis-autohunt
+    passage: Neither Microsoft nor ESET identified those programs, said how many servers the worm had infected or attributed it to a known hacking group.
+  - text: DOJ says a legacy system being decommissioned was breached
+    kind: fact
+    owner: US Department of Justice (statement to Politico, via Engadget)
+    source_url: https://www.engadget.com/2348824/justice-department-targeted-ai-powered-cyberattack/
+    passage: legacy system that was being decommissioned
+  - text: Gambit Security claims the attackers copied files from the system's databases on 10 December, likely phone numbers and text communications; DOJ has not confirmed
+    kind: claim
+    owner: Gambit Security (via Startup Fortune)
+    source_url: https://startupfortune.com/justice-department-confirms-cyberattack-on-legacy-alert-system-amid-ai-hacking-wave/
+    passage: Israeli firm Gambit Security, which tracked the campaign, told reporters the attackers copied files from the system's databases on December 10
+  - text: The affected service runs on AWS GovCloud; DOJ has not confirmed any data theft
+    kind: claim
+    owner: Security Affairs (relaying Forbes)
+    source_url: https://securityaffairs.com/205755/hacking/ai-powered-attack-reportedly-breached-us-justice-department-exploiting-nemesiis-flaw.html
+    passage: The affected service runs on Amazon Web Services’ government cloud infrastructure.
+  evidence:
+  - quote: Patching does not remove existing malware or persistence.
+    attribution: Microsoft
+    source_url: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+  - quote: legacy system that was being decommissioned
+    attribution: US Department of Justice via Engadget
+    source_url: https://www.engadget.com/2348824/justice-department-targeted-ai-powered-cyberattack/
+  region_nexus: global; US federal victim claimed. Swiss public-sector IIS / .NET Framework estates are in scope of the worm
+  primary_sector_nexus: direct for administrations running internet-facing IIS with ASP.NET on .NET Framework; a government victim is claimed (US DOJ)
+  sector: public-sector
+  cves:
+  - CVE-2026-142748
+  techniques:
+  - T1190
+  - T1053.005
+  - T1685
+  - T1105
+  - T1046
+  affected_products:
+  - Microsoft .NET Framework (ASP.NET on IIS)
+  entity_keys:
+  - tool:artex
+  new_entities:
+  - key: malware:nemesiis-autohunt
+    type: malware
+    name: NemesIIS Autohunt
+    aliases:
+    - Autohunt
+    summary: Self-propagating worm that exploits CVE-2026-142748 on internet-facing IIS servers running ASP.NET on .NET Framework and scans for further targets (Microsoft, 2026-12-15 update).
+  relation_suggestions:
+  - subject: malware:nemesiis-autohunt
+    object: tool:artex
+    basis: Gambit Security claims ARTEX was used in the Justice Department intrusion exploiting the same flaw; Microsoft does not tie the Autohunt worm to ARTEX (Forbes via Security Affairs, 2026-12-16)
+  verification: MULTI-SOURCE
+  confidence: HIGH
+  novelty: update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+  extended_notes: 'Delta only: the entry already carries the ESET worm report, Trend Micro, Sophos, Unit 42 and machine-key advice. Not in the entry: Microsoft''s 15 December Autohunt detail and the DOJ
+    / Gambit report. Forbes (original DOJ report) returned HTTP 403 and was not read; the DOJ items rest on Security Affairs, Engadget and Startup Fortune, so treat Gambit''s data-theft statements as one
+    vendor''s claim.'
+  cve_table:
+  - cve: CVE-2026-142748
+    product: Microsoft .NET Framework (ASP.NET on IIS)
+    cvss: 9.8 (CVSS 3.1, Microsoft CNA)
+    epss: unknown
+    kev: 'yes (added 2026-12-09, ransomware use: known)'
+    exploited: 'yes (MSRC: Exploited: Yes)'
+    affected: internet-facing IIS servers running ASP.NET on .NET Framework (per Microsoft)
+    fixed: December 2026 .NET Framework security updates of 2026-12-08 plus full server reboot (per-OS KBs in MSRC record)
+    type: RCE (code injection, CWE-94)
+    vector: network
+    auth: none
+    source: MSRC update guide; Microsoft Security blog
+- title: 'Dirty Wrap (CVE-2026-145930): Linux kTLS page-cache write gives any local user root in under a second on every kernel since 4.20, including container escape on some hosts'
+  sources:
+  - url: https://agus.red/DirtyWrap
+    publisher: Juan Agustin Niccolini (agus.red write-up)
+    date: '2026-12-16'
+    role: primary
+  - url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    publisher: The Hacker News
+    date: '2026-12-17'
+    role: corroborating
+  discovery_trace: 'first seen at: hackernews, URL https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html -> primary: discoverer''s write-up, URL https://agus.red/DirtyWrap; CVE record
+    checked with the cve-record recipe (Linux CNA, published 2026-12-16, fixed stable versions listed); kernel.org commit pages sit behind a proof-of-work wall and were not read'
+  summary: 'Discoverer Juan Agustin Niccolini discloses a flaw in the Linux kernel''s kTLS software path (the tls_sw_sendmsg_locked copy-cursor handling): splicing a file into a kTLS socket lets the record
+    write land in the file''s page-cache page, so an unprivileged local user can overwrite the in-memory contents of a file it can only read. The public exploit rewrites the first bytes of the setuid su
+    binary in the page cache and runs it for root, using only unprivileged socket, pipe and splice calls. The researcher reports it is deterministic on kernels with splice_to_socket() and wins a race within
+    a second on older ones, and that nothing touches disk, so a reboot or drop_caches restores the file while on-disk integrity checks see nothing. Every kernel since 4.20 (2018) is affected, including
+    RHEL 8.10''s backported 4.18; the researcher''s own tests gave root on Ubuntu 24.04 and 22.04, Debian 13 and 12, RHEL 10.3, 9.9 and 8.10, SLES 16.1 and 15 SP7, openSUSE Leap 16.1, Amazon Linux 2023
+    and Fedora 45 and 43, while RHEL 7.9 and SLES 12 SP5 are not affected. SELinux enforcing and Ubuntu''s AppArmor restriction do not stop it. Docker''s default seccomp profile allows the needed calls
+    and a default container escaped to host root on Ubuntu 22.04 and 24.04, but only where the host already loaded the tls module. Fixed stable kernels (released 2026-12-14): 6.1.195, 6.6.165, 6.12.122,
+    6.18.68 and 7.3.9, mainline fix in 7.4-rc6; distribution packages lag (The Hacker News: Debian trixie fixed, bookworm still vulnerable, Red Hat rates it Important with a preliminary 7.8, Ubuntu had
+    no page at publication). The CVE is not in CISA KEV (catalogue 2026.12.16) and The Hacker News says no attacks have been reported. It is the latest of several page-cache-write kernel flaws after Copy
+    Fail and the Dirty Frag chain, and the mitigations for those do not cover it. Interim mitigation per the researcher: stop the tls module loading with an install-to-/bin/false entry and unload it (a
+    blacklist is not enough because the bonding module pulls it in, and it disables kernel TLS for programs that use it). Hunting concept (inferred from the mechanism, not from the source): unprivileged
+    processes enabling kTLS on a socket or loading the tls module, splice calls into such sockets, and su executions from unexpected parents followed by root shells; shared build runners, jump hosts and
+    container or Kubernetes nodes are the exposure where untrusted users can run code.'
+  claims:
+  - text: An unprivileged user becomes root in less than a second, with perfect reliability (researcher's own testing)
+    kind: claim
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: An unprivileged user becomes root in less than a second, with perfect reliability.
+  - text: Exploit is memory-only; a reboot or drop_caches restores su
+    kind: claim
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: 'Memory only: nothing touches disk, and a reboot or `drop_caches` restores `su`; until then any user can run `su` to get root.'
+  - text: SELinux enforcing does not stop it
+    kind: claim
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: SELinux in enforcing mode doesn't stop it.
+  - text: Every kernel since v4.20 is affected
+    kind: fact
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: Every Linux kernel since v4.20 (2018), when
+  - text: RHEL 8.10's backported 4.18 kernel carries the vulnerable code and the exploit works on it
+    kind: claim
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: RHEL 8.10, for example, ships a 4.18 kernel that has the vulnerable code backported, and the exploit works on it.
+  - text: RHEL 7.9 is not affected
+    kind: claim
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: RHEL 7.9 | 3.10.0-1160.119.1.el7 | — | not affected
+  - text: Docker default seccomp profile allows the required calls
+    kind: claim
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: The exploit needs only unprivileged socket, pipe and `splice` calls, all allowed by Docker's default seccomp profile.
+  - text: Container escape to host root on Ubuntu 22.04 and 24.04 where the host loads tls itself
+    kind: claim
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: I used it to escape a default Docker container, with no mounts and no added capabilities, to root on the host, on Ubuntu 22.04 and 24.04.
+  - text: The fix is available on all supported stable branches
+    kind: fact
+    owner: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+    passage: The fix is available on all supported stable branches.
+  - text: First fixed stable kernel 6.1.195
+    kind: fact
+    owner: The Hacker News (from the CVE record)
+    source_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    passage: 6.1.y | `6.1.195` | Dec 14, 2026
+  - text: First fixed stable kernel 6.12.122
+    kind: fact
+    owner: The Hacker News (from the CVE record)
+    source_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    passage: 6.12.y | `6.12.122` | Dec 14, 2026
+  - text: No attacks using it reported in public sources as of publication
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    passage: No attacks using it have been reported in public sources as of publication.
+  - text: Red Hat rates it Important (preliminary 7.8) and had no fixed packages; Ubuntu had no CVE page at publication
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    passage: Red Hat rates the flaw Important and gave it a preliminary severity score of 7.8.
+  - text: Mitigations for the earlier page-cache flaws do not stop this one
+    kind: claim
+    owner: The Hacker News
+    source_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    passage: Because this one sits in the kernel's TLS code, the mitigations for those earlier flaws do not stop it, and its own mitigation does not stop them.
+  - text: A module blacklist is not enough because the bonding module pulls tls in
+    kind: claim
+    owner: The Hacker News (researcher's advice)
+    source_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    passage: Blocking the module with a blacklist is not enough, because the bonding module pulls it in
+  evidence:
+  - quote: An unprivileged user becomes root in less than a second, with perfect reliability.
+    attribution: Juan Agustin Niccolini
+    source_url: https://agus.red/DirtyWrap
+  - quote: No attacks using it have been reported in public sources as of publication.
+    attribution: The Hacker News
+    source_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+  region_nexus: global; any Linux estate of the Swiss public sector (servers, build runners, jump hosts, container and Kubernetes nodes) where untrusted users or a web-shell foothold can run code
+  primary_sector_nexus: indirect (local privilege escalation, a post-foothold amplifier on Linux hosts)
+  sector: public-sector
+  cves:
+  - CVE-2026-145930
+  techniques:
+  - T1068
+  - T1611
+  affected_products:
+  - Linux kernel 4.20 through the fixed stable releases (kTLS)
+  - RHEL 8.10 / 9.9 / 10.3
+  - Ubuntu 22.04 / 24.04
+  - Debian 12 / 13
+  - SLES 15 SP7 / 16.1
+  - Amazon Linux 2023
+  - Fedora 43 / 45
+  entity_keys:
+  - trend:dirty-frag-linux-kernel-page-cache-lpe
+  new_entities:
+  - key: trend:dirty-wrap-linux-ktls-cve-2026-145930
+    type: trend
+    name: Dirty Wrap (Linux kTLS page-cache write)
+    aliases:
+    - Dirty Wrap
+    summary: Name given by discoverer Juan Agustin Niccolini to CVE-2026-145930, a Linux kTLS flaw that lets an unprivileged user overwrite a read-only file's page cache and become root (2026-12-16).
+  relation_suggestions:
+  - subject: trend:dirty-wrap-linux-ktls-cve-2026-145930
+    object: trend:dirty-frag-linux-kernel-page-cache-lpe
+    basis: The Hacker News calls Dirty Wrap the latest of several page-cache-write flaws after Copy Fail and the Dirty Frag chain (2026-12-17); the source says earlier mitigations do not cover it
+  verification: SINGLE-SOURCE-OTHER
+  confidence: HIGH
+  novelty: new
+  extended_notes: 'Single-source on the exploit claims: the discoverer''s own write-up (the researcher also wrote the fix and published to oss-security); The Hacker News is a relay. The Linux CNA record
+    (checked with the cve-record recipe) independently lists the affected range and the five fixed stable versions, but kernel.org pages could not be read. Distro advisories were not yet published for most
+    vendors at read time, so patch availability varies by distribution: check the vendor tracker, not only the upstream version. cve_table cvss: the CNA record carries no score; Red Hat''s preliminary 7.8
+    is the only one seen.'
+  cve_table:
+  - cve: CVE-2026-145930
+    product: Linux kernel (kTLS, tls_sw_sendmsg_locked)
+    cvss: none from the Linux CNA; Red Hat preliminary 7.8 (via The Hacker News)
+    epss: unknown
+    kev: no (catalogue 2026.12.16)
+    exploited: no reports (The Hacker News); public exploit published by the discoverer
+    affected: kernels from 4.20 (commit d829e9c4112b) up to the fixed versions; RHEL 8.10 4.18 backport affected; RHEL 7.9 and SLES 12 SP5 not affected
+    fixed: 6.1.195, 6.6.165, 6.12.122, 6.18.68, 7.3.9 (stable, 2026-12-14); mainline 7.4-rc6; distribution kernels vary
+    type: local privilege escalation (page-cache write)
+    vector: local
+    auth: unprivileged local account
+    source: Linux CNA record via cve-record recipe; discoverer write-up
+- title: 'Operation Dystopia: US Justice Department adds Akira scale, laundering seizure and court-document lineage to the Conti and Karakurt brands'
+  sources:
+  - url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    publisher: US Department of Justice
+    date: '2026-12-14'
+    role: primary
+  - url: https://www.esecurityplanet.com/ransomware/news-akira-ransomware-fbi-warning/
+    publisher: eSecurity Planet
+    date: '2026-12-15'
+    role: corroborating
+  discovery_trace: 'first seen at: Active-threat press watch (Akira lines, EIN News and Security Boulevard) and eSecurity Planet, URL https://www.esecurityplanet.com/ransomware/news-akira-ransomware-fbi-warning/
+    -> primary: US Department of Justice press release, URL https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks'
+  summary: 'The 2026-12-15 entry carries the Europol and Eurojust account of Operation Dystopia (action day 2026-12-09, arrest in Romania on a Swiss warrant, 300 servers and domains) but not the US Justice
+    Department release of 2026-12-14. The DOJ says Akira is believed responsible for at least 1,830 confirmed attacks in the United States against school districts, hospitals, financial institutions and
+    critical infrastructure, that the FBI estimates US victims paid roughly $400 million, that more than 1,650 notices went to potential victims worldwide and more than 1,000 by the FBI, which in the FBI''s
+    words let dozens avoid encryption, and that over $3 million in cryptocurrency allegedly laundered from ransom payments was seized. Citing unsealed court documents, the DOJ states Akira emerged around
+    April 2023, that ransom notes previously carried the brands Conti, Karakurt, Royal, TommyLeaks and SchoolBoys, and that documents in the Karakurt negotiator Deniss Zolotarjovs case describe a Russia-based
+    group led by former Conti ransomware leaders whose members included former Russian law enforcement officers; this is the DOJ''s account from court filings, not an independent attribution. Defender lesson
+    (eSecurity Planet''s reading of the FBI notification campaign): a notification from the FBI or another national authority that an intrusion is in progress should be treated as a probable live intrusion
+    and answered with containment before encryption. For Swiss entities the Swiss Attorney General''s role in the arrest and the Akira link to the PK Softech supplier case already in the store make the
+    lineage statement relevant context for threat modelling.'
+  claims:
+  - text: Akira believed responsible for at least 1,830 confirmed US attacks
+    kind: claim
+    owner: US Department of Justice
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    passage: The Akira ransomware group is believed to be responsible for at least 1,830 confirmed attacks in the United States, targeting school districts, hospitals, financial institutions, and critical
+      infrastructure.
+  - text: FBI estimates US victims paid roughly $400 million in ransom demands
+    kind: claim
+    owner: US Department of Justice (FBI estimate)
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    passage: As of December 2026, the FBI estimated that U.S. victims had paid roughly $400 million in ransom demands.
+  - text: More than 1,650 notices to potential victims; over $3 million in cryptocurrency seized
+    kind: fact
+    owner: US Department of Justice
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    passage: distributing more than 1,650 notices to potential victims
+  - text: FBI warned more than 1,000 potential victims, allowing dozens to avoid encryption
+    kind: claim
+    owner: FBI (Brett Leatherman, via DOJ)
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    passage: warned more than 1,000 potential victims, allowing dozens to avoid encryption
+  - text: 'Unsealed court documents: Akira emerged around April 2023 and earlier ransom-note brands include Conti, Karakurt, Royal, TommyLeaks and SchoolBoys'
+    kind: claim
+    owner: US Department of Justice (court documents)
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    passage: According to unsealed court documents, Akira ransomware emerged around April 2023, but brands previously used to identify the organization in ransom notes to their victims include Conti, Karakurt,
+      Royal, TommyLeaks, and SchoolBoys Ransomware.
+  - text: Court documents describe a Russia-based group led by former Conti ransomware leaders
+    kind: claim
+    owner: US Department of Justice (court documents)
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    passage: describe a Russia-based group led by former Conti ransomware leaders
+  - text: Members included former Russian law enforcement officers
+    kind: claim
+    owner: US Department of Justice (court documents)
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+    passage: Its members included former Russian law enforcement officers.
+  - text: A notification campaign begun in November 2025 reached more than 1,650 potential victims worldwide
+    kind: fact
+    owner: eSecurity Planet
+    source_url: https://www.esecurityplanet.com/ransomware/news-akira-ransomware-fbi-warning/
+    passage: A notification campaign that began in November 2025 reached more than 1,650 potential victims worldwide.
+  - text: Early warnings give security teams a chance to contain intrusions before encryption
+    kind: assessment
+    owner: eSecurity Planet
+    source_url: https://www.esecurityplanet.com/ransomware/news-akira-ransomware-fbi-warning/
+    passage: Early warnings can give security teams an opportunity to contain intrusions before attackers encrypt critical systems.
+  evidence:
+  - quote: Its members included former Russian law enforcement officers.
+    attribution: US Department of Justice (court documents)
+    source_url: https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks
+  region_nexus: global; Swiss Attorney General's Office took part in the arrest; Akira is linked in the store to the PK Softech supplier incident of Swiss pension funds
+  primary_sector_nexus: direct (Akira targets public bodies, schools, hospitals and suppliers; Swiss federal prosecutor involvement)
+  sector: public-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys:
+  - actor:akira
+  - incident:operation-dystopia-akira-takedown-2026-12
+  new_entities:
+  - key: actor:conti
+    type: actor
+    name: Conti
+    aliases:
+    - Conti ransomware
+    summary: Russia-based ransomware group whose former leaders, per DOJ citing unsealed court documents, lead the group that operates Akira under several earlier brands (US Department of Justice, 2026-12-14).
+  relation_suggestions:
+  - subject: actor:akira
+    object: actor:conti
+    basis: DOJ, citing unsealed court documents, says earlier Akira ransom notes carried the Conti brand among others and that documents describe a group led by former Conti ransomware leaders (US Department
+      of Justice, 2026-12-14)
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: HIGH
+  novelty: update-of:2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania
+  extended_notes: Delta only. The DOJ release is dated 2026-12-14 (inside the 72-hour developing window); eSecurity Planet's 2026-12-15 (revised 12-16) piece is the in-window relay. Earlier brand names
+    are the DOJ's statement from court filings; the Europol and Eurojust releases in the entry make no such lineage claim. The DOJ links a Tether seizure warrant filed in the District of Idaho (not read).
+- title: 'NetScaler SVM CVE-2026-141110: public PoC appeared two days before the reported exploitation; Field Effect details the root command service it abuses'
+  sources:
+  - url: https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability
+    publisher: Field Effect
+    date: '2026-12-15'
+    role: primary
+  - url: https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/
+    publisher: Cloud Security Alliance Lab Space (research note)
+    date: '2026-12-16'
+    role: corroborating
+  discovery_trace: 'first seen at: csa-labs probe, URL https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/ -> pivot: Field Effect analysis, URL
+    https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability -> vendor record: CTX697390 via cve-record recipe (CNA NetScaler, CVSS 4.0 9.4)'
+  summary: 'The 2026-12-12 NetScaler entry carries Defused Cyber''s report of an AI pentest agent exploiting the SVM authentication bypass but no PoC provenance. Field Effect reports that a public proof-of-concept
+    repository appeared on GitHub on 2026-12-13 and that Defused reported exploitation roughly 54 hours later; the PoC author links it to CVE-2026-141110 with moderate confidence and Citrix has not confirmed
+    the link. According to the PoC author, the exploit targets an internal command service on TCP 9771 that runs with root privileges and trusts requests carrying a localhost Host header; the request Defused
+    captured differed from the published PoC in format and parameter names, which Field Effect reads as the actor adapting the exploit. Affected: NetScaler SVM before 14.1-73.64 and before 13.1-64.43 (CVSS
+    4.0 9.4, adjacent attack vector, management IP reachable; fixes shipped 2026-12-10). SVM is the management VM on SDX appliances and is updated separately from the ADC and Gateway instances it hosts,
+    so upgrading those instances does not fix it. The Cloud Security Alliance note adds that as of 15 December the CVE was not in CISA KEV and CISA''s SSVC still recorded exploitation as none, and that
+    Defused has not published its evidence and no independent party has confirmed the activity. Defender actions: confirm every SDX SVM is on the fixed build, verify the SVM management IP is not reachable
+    from untrusted segments, and treat any SVM that was reachable after 12-13 as potentially compromised (review management-plane access logs for requests to the SVM interface from unexpected sources, outbound
+    connections from the SVM, and unexpected listeners).'
+  claims:
+  - text: A public PoC repository appeared on GitHub on 13 December and Defused reported exploitation roughly 54 hours later; the PoC author links it to CVE-2026-141110 with moderate confidence, Citrix
+      has not confirmed the link
+    kind: claim
+    owner: Field Effect
+    source_url: https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability
+    passage: A public PoC repository appeared on GitHub on December 13, and Defused Cyber reported exploitation roughly 54 hours later. The PoC author linked the exploit to CVE-2026-141110 with moderate
+      confidence; Citrix has not confirmed the link.
+  - text: 'PoC target: an internal command service on TCP 9771 running as root that trusts a localhost Host header'
+    kind: claim
+    owner: Field Effect (per the PoC author)
+    source_url: https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability
+    passage: According to the PoC author, the exploit targets an internal command service listening on TCP port 9771 that runs with root privileges and trusts requests carrying a localhost Host header.
+  - text: Request captured by Defused differed from the published PoC, suggesting adaptation
+    kind: assessment
+    owner: Field Effect
+    source_url: https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability
+    passage: suggesting the threat actor adapted the exploit rather than running it unchanged.
+  - text: 'Affected: NetScaler SVM earlier than 14.1-73.64 and 13.1-64.43; fixes released 2026-12-10'
+    kind: fact
+    owner: Field Effect (restating the Citrix bulletin)
+    source_url: https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability
+    passage: NetScaler SVM versions earlier than 14.1-73.64 and 13.1-64.43 are affected. Citrix released security updates on December 10, 2026.
+  - text: Exploitation requires access to the SVM management interface
+    kind: fact
+    owner: Field Effect
+    source_url: https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability
+    passage: Exploitation requires access to the SVM management interface.
+  - text: Defused has not published the evidence behind the AI attribution and no independent party has confirmed it
+    kind: claim
+    owner: Cloud Security Alliance
+    source_url: https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/
+    passage: Defused has not published the evidence behind the AI attribution, and no independent party has confirmed it
+  - text: As of 15 December the CVE was not in CISA KEV and SSVC recorded exploitation as none
+    kind: claim
+    owner: Cloud Security Alliance
+    source_url: https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/
+    passage: As of December 15, the CVE was not in CISA’s Known Exploited Vulnerabilities (KEV) catalog, and CISA’s SSVC enrichment still recorded exploitation as “none”
+  - text: Patching ADC or Gateway instances does not fix the SVM
+    kind: claim
+    owner: Cloud Security Alliance
+    source_url: https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/
+    passage: patching ADC or Gateway instances does not fix the SVM.
+  evidence:
+  - quote: A public PoC repository appeared on GitHub on December 13, and Defused Cyber reported exploitation roughly 54 hours later.
+    attribution: Field Effect
+    source_url: https://fieldeffect.com/blog/ai-driven-exploit-of-citrix-netscaler-vulnerability
+  - quote: Defused has not published the evidence behind the AI attribution, and no independent party has confirmed it
+    attribution: Cloud Security Alliance
+    source_url: https://labs.cloudsecurityalliance.org/research/csa-research-note-netscaler-svm-cve-2026-141110-agentic-expl/
+  region_nexus: global; NetScaler SDX is deployed in administrations and ISPs
+  primary_sector_nexus: direct for Swiss administrations running NetScaler SDX (management plane exposure)
+  sector: public-sector
+  cves:
+  - CVE-2026-141110
+  techniques:
+  - T1190
+  affected_products:
+  - Citrix NetScaler SVM (SDX management service)
+  entity_keys:
+  - product:citrix-netscaler-svm
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+  extended_notes: 'Single-source for the exploitation and the PoC link: both Field Effect and the CSA note rest on Defused Cyber''s single post and a PoC author''s moderate-confidence mapping; CSA is a
+    research note by a non-primary party and adds no new telemetry. KEV (catalogue 2026.12.16) does not list the CVE at read time, and the CISA SSVC enrichment per the CVE record reads exploitation none
+    as of 2026-12-10.'
+  cve_table:
+  - cve: CVE-2026-141110
+    product: Citrix NetScaler SVM
+    cvss: 9.4 (CVSS 4.0, NetScaler CNA)
+    epss: unknown
+    kev: no (catalogue 2026.12.16)
+    exploited: claimed by Defused Cyber, unconfirmed (Field Effect, CSA)
+    affected: NetScaler SVM before 14.1-73.64 and before 13.1-64.43
+    fixed: 14.1-73.64 and 13.1-64.43 (bulletin CTX697390, 2026-12-10)
+    type: authentication bypass (CWE-287)
+    vector: adjacent network (AV:A)
+    auth: none
+    source: NetScaler CNA record via cve-record recipe; Field Effect
+- title: 'CODESYS PLC2Shell (CVE-2026-127148): Limes Security publishes a network and host detection guide with a free Zeek analyser'
+  sources:
+  - url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    publisher: Limes Security GmbH (plc2shell.com, independent of CODESYS GmbH)
+    date: '2026-12-16'
+    role: primary
+  discovery_trace: 'first seen at: plc2shell-limes probe, URL https://plc2shell.com/en/plc2shell-vulnerability/detect/ (page revised 2026-12-16) -> primary (no pivot needed); CVE record via cve-record recipe
+    (CNA CERT@VDE)'
+  summary: 'The 2026-12-01 entry covers the unauthenticated out-of-bounds write in CODESYS Control''s channel manager but gives defenders no network or host detection. Limes Security''s detect page (revised
+    2026-12-16) fills that gap. Default ports to watch: 11740 to 11743/tcp (the block driver, the online protocol between IDE and runtime), 1740 to 1743/udp (mostly the name service that answers discovery
+    broadcasts), 1217/tcp (the gateway, which tunnels the protocol to runtimes behind it) and 1105/tcp for Schneider Electric M2xx framing. The exploitation signal is data blocks sent far out of order before
+    any login, which normal clients never do and which works even on encrypted sessions because the channel layer sits outside the encryption; public exploits also send a service request with command ID
+    0xFFFF. Signs after a break-in per the page: the controller connecting out (for example to the Internet), unexpected runtime restarts or crashes, new users, changed programs or an untriggered stop,
+    and CODESYS connections from hosts that are not engineering stations. The page offers an open-source Zeek package and Wireshark dissector (cod3-zeek) with alerts for the out-of-order trigger (8 or more
+    earlier blocks missing), state-changing services without a login, users added without a login, program or PLC state changes, password guessing and logins from hosts outside a configured engineering-station
+    list; encrypted sessions still show who talks to which device and the trigger, but not logins. For the host side it tells defenders to look for SoftPLC runtimes on engineering workstations, industrial
+    PCs and edge devices that no PLC inventory lists: the runtime service and gateway on Windows (fixed from 3.5.22.50) and the codesyscontrol and codesysedge packages on Linux (package version fixed from
+    4.24.0.0). Limes states the project is independent and that an alert is a lead, not proof.'
+  claims:
+  - text: 'Exploit trigger: data blocks sent far out of order before any login, a strong signal because normal clients never do this'
+    kind: claim
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: CVE-2026-127148 sits in the channel layer. The exploit sends data blocks far out of order, before any login. Normal clients never do this, so it is a strong signal.
+  - text: The signal works even on encrypted sessions
+    kind: claim
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: It works even on encrypted sessions, because the channel layer sits outside the encryption.
+  - text: Public exploits also send a service request with command ID 0xFFFF
+    kind: claim
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: The public exploits also send a service request with command ID 0xFFFF.
+  - text: Default ports of the CODESYS block driver
+    kind: fact
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: 'Block driver: the online protocol between IDE and runtime.'
+  - text: cod3-zeek alert Out_Of_Order_Block fires when 8 or more earlier blocks of a channel are missing
+    kind: fact
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: A data block arrived while 8 or more earlier blocks of its channel were missing. This is how CVE-2026-127148 is triggered, before any login.
+  - text: Post-break-in signs include the controller connecting out and connections from non-engineering hosts
+    kind: claim
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: CODESYS connections from hosts that are not engineering stations.
+  - text: Windows SoftPLC runtime file version is fixed from 3.5.22.50
+    kind: fact
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: The file version of `CODESYSControlService.exe` is the runtime version; fixed from 3.5.22.50.
+  - text: Linux package version fixed from 4.24.0.0
+    kind: fact
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: The package version (4.x) is what the advisories name; fixed from 4.24.0.0.
+  - text: Independent project; an alert is a lead, not proof
+    kind: fact
+    owner: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+    passage: Independent project, not affiliated with CODESYS GmbH. An alert is a lead, not proof.
+  evidence:
+  - quote: CVE-2026-127148 sits in the channel layer. The exploit sends data blocks far out of order, before any login. Normal clients never do this, so it is a strong signal.
+    attribution: Limes Security
+    source_url: https://plc2shell.com/en/plc2shell-vulnerability/detect/
+  region_nexus: global; Swiss OT estates (building automation, water, rail, cantonal infrastructure) run CODESYS-based runtimes and OEM-embedded versions
+  primary_sector_nexus: indirect (OT detection guidance for public infrastructure operators)
+  sector: public-sector
+  cves:
+  - CVE-2026-127148
+  techniques:
+  - T1190
+  affected_products:
+  - CODESYS Control runtime (RTE, Win, Linux, OEM-embedded)
+  - CODESYS Gateway
+  entity_keys:
+  - product:codesys-control-win-sl
+  - product:codesys-control-rte-sl
+  - product:codesys-control-for-linux-sl
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+  extended_notes: 'Single-source: the Limes Security page is an independent project (also the author of the cod3-zeek tooling it recommends), not the vendor or the CVE''s CNA (CERT@VDE). The CISA ADP SSVC
+    read on the CVE record (as of 2026-11-30) says exploitation none and automatable yes; CVE-2026-127148 is not in CISA KEV (catalogue 2026.12.16). Detection concept: a network sensor on the OT segment
+    (Zeek or Wireshark dissector) alerting on out-of-order channel blocks and on state-changing services without login, plus an egress rule for controllers.'
+  cve_table:
+  - cve: CVE-2026-127148
+    product: CODESYS Control runtime (CmpChannelMgr and CmpChannelMgrEmbedded)
+    cvss: 9.8 (CVSS 3.1) and 9.3 (CVSS 4.0), CNA CERT@VDE
+    epss: unknown
+    kev: no (catalogue 2026.12.16)
+    exploited: no exploitation reported in sources read; public exploits exist (Limes Security)
+    affected: CODESYS Control RTE (SL), Win (SL), Runtime Toolkit and others before 3.5.22.50 (CNA record)
+    fixed: 3.5.22.50 (Windows runtime file version); 4.24.0.0 (Linux package) per Limes Security
+    type: out-of-bounds write, unauthenticated RCE
+    vector: network
+    auth: none
+    source: CVE record via cve-record recipe; Limes Security
+- title: 'Pendlock: Bitdefender analyses a Rust implant that only unlocks for operator-approved victims, found in UK and Italian intrusions launched from a backup server'
+  sources:
+  - url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    publisher: Bitdefender Labs
+    date: '2026-12-15'
+    role: primary
+  - url: https://thehackernews.com/2026/12/new-pendlock-rust-backdoor-runs-only-on.html
+    publisher: The Hacker News
+    date: '2026-12-16'
+    role: corroborating
+  discovery_trace: 'first seen at: hackernews probe, URL https://thehackernews.com/2026/12/new-pendlock-rust-backdoor-runs-only-on.html -> primary: Bitdefender Labs, URL https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research.
+    Reopens a 2026-12-16 fire''s drop (''no nexus'')'
+  summary: 'Bitdefender Labs analyses Pendlock, a two-part Rust implant (stager plus implant) found in two intrusions, one in the United Kingdom (October 2026) and one in Italy (about a month earlier),
+    that opens only for victims the operator approves. The stager fingerprints the host (computer name, AD domain, hosting process) and waits while the server holds it ''pending''; only on approval does
+    it receive the implant, re-encrypted with a fresh key for each download and locked to the computer name the stager reported, so a sandbox never gets the implant, file hashes never match across victims
+    and a copied sample exits immediately. The loader is additionally keyed to the victim''s Active Directory domain. Bitdefender''s endpoint product blocked the UK loader on every attempt (three loader
+    builds in nine days), so the implant never ran there; the Italian deployment is known only from memory dumps and samples submitted by a third party, in which the implants ran inside the Windows Remote
+    Management plugin host process. The initial vector is unknown: in the UK the launching commands came from another internal system running AhsayCBS, a backup product, and Bitdefender suspects, without
+    confirming, exploitation of a known AhsayCBS flaw (the store already tracks exploited AhsayCBS CVE-2026-105133 and CVE-2026-105134). Pendlock is the Rust successor of OpsAgent, which Kaspersky attributes
+    to the extortion group AuditTeam; Bitdefender has not verified that attribution, saw no ransomware, judges a financially motivated intrusion much more likely than a red-team engagement and attributes
+    to no country. Defender takeaways from Bitdefender: hash sharing and sandbox detonation are poor controls against this delivery; detect sacrificial-process behaviour (a freshly created system process
+    such as msiexec.exe or wsmprovhost.exe hosting injected code, then outbound connections), alert on short-lived services (Event ID 7045) that run a batch file from a world-writable folder under C:\Users\Public,
+    restrict server egress and treat unexplained GitHub or CloudFront traffic from servers as a signal, retain packet capture and process memory, and patch and monitor backup infrastructure like domain
+    controllers.'
+  claims:
+  - text: Pendlock is a two-part Rust implant that opens only for a victim the operator has approved
+    kind: claim
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: Pendlock, which we found in two intrusions, is a two-part Rust implant that opens only for a victim the operator has approved.
+  - text: Stager waits in pending until the operator approves; implant arrives re-encrypted and locked to the reported computer name
+    kind: claim
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: That implant arrives re-encrypted with a fresh key and locked to the computer name the stager reported, so a copy taken anywhere else exits immediately.
+  - text: 'Two known victims: one in the United Kingdom and one in Italy'
+    kind: claim
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: 'We know of two victims: one organization in the United Kingdom and one in Italy.'
+  - text: Initial vector unknown; commands came from an internal AhsayCBS system and an exploited flaw is suspected but unconfirmed
+    kind: claim
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: We do not know how the attacker first got in. The remote commands came from an internal AhsayCBS system, and we suspect a vulnerability in it was exploited, but we could not confirm that.
+  - text: Kaspersky attributes OpsAgent to AuditTeam; Bitdefender has not verified that
+    kind: claim
+    owner: Bitdefender Labs (relaying Kaspersky)
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: Kaspersky attributes OpsAgent to a ransomware and extortion group it calls AuditTeam
+  - text: Bitdefender judges financially motivated intrusion much more likely than an engagement and attributes to no country
+    kind: assessment
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: we judge a financially motivated intrusion much more likely than an engagement, and we do not attribute it to any country.
+  - text: Both deployments host injected code in a freshly created system process (msiexec.exe in the UK, wsmprovhost.exe in Italy)
+    kind: claim
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: 'Both deployments were built to host the injected code in a freshly created system process: msiexec.exe in the UK and wsmprovhost.exe in Italy.'
+  - text: The getsystem design creates a service that runs a batch file from C:\Users\Public and deletes the service within seconds
+    kind: claim
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: The getsystem design in both Pendlock and OpsAgent creates a service, runs a .bat from C:\Users\Public (or its Documents subfolder) and deletes the service within seconds.
+  - text: UK loader was blocked on every attempt by endpoint protection
+    kind: claim
+    owner: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+    passage: Endpoint protection detected and blocked the loader on every attempt, so the implant never ran there
+  - text: Pendlock detected in two intrusions at a UK and an Italian organization
+    kind: claim
+    owner: The Hacker News (reporting Bitdefender)
+    source_url: https://thehackernews.com/2026/12/new-pendlock-rust-backdoor-runs-only-on.html
+    passage: The backdoor, according to Bitdefender, has been detected in two intrusions at a U.K. and an Italian organization.
+  evidence:
+  - quote: We do not know how the attacker first got in. The remote commands came from an internal AhsayCBS system, and we suspect a vulnerability in it was exploited, but we could not confirm that.
+    attribution: Bitdefender Labs
+    source_url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+  region_nexus: UK and Italy victims (neighbouring country); no Swiss victim reported; Windows AD estates with internet-reachable backup servers are the exposure
+  primary_sector_nexus: indirect (victim sectors undisclosed; transferable hunts for domain-joined Windows servers and backup infrastructure)
+  sector: public-sector
+  cves:
+  - CVE-2026-105133
+  - CVE-2026-105134
+  techniques:
+  - T1574.001
+  - T1055
+  - T1480.001
+  - T1543.003
+  - T1569.002
+  - T1102.001
+  - T1090.004
+  affected_products:
+  - Windows domain-joined servers
+  - Ahsay AhsayCBS (suspected, unconfirmed entry point)
+  entity_keys:
+  - product:ahsay-ahsaycbs
+  new_entities:
+  - key: malware:pendlock
+    type: malware
+    name: Pendlock
+    aliases: []
+    summary: Rust stager and implant that releases the implant only to operator-approved hosts, with per-download re-encryption and a lock to the victim computer name; found by Bitdefender in UK and Italian
+      intrusions (Bitdefender, 2026-12-15).
+  - key: malware:opsagent
+    type: malware
+    name: OpsAgent
+    aliases: []
+    summary: C++ Windows remote access trojan that Pendlock rewrites in Rust; Kaspersky reports it in ransomware attacks and ties it to AuditTeam (as relayed by Bitdefender, 2026-12-15).
+  - key: actor:auditteam
+    type: actor
+    name: AuditTeam
+    aliases: []
+    summary: Ransomware and extortion group that, per Kaspersky as relayed by Bitdefender, demands an 'Audit and Consulting fee' in exchange for a vulnerability report; Bitdefender has not verified the
+      attribution.
+  relation_suggestions:
+  - subject: malware:pendlock
+    object: malware:opsagent
+    basis: Bitdefender states Pendlock is the Rust successor of OpsAgent and the two share a GitHub dead-drop page and a C2 address (Bitdefender Labs, 2026-12-15)
+  - subject: malware:opsagent
+    object: actor:auditteam
+    basis: Kaspersky attributes OpsAgent to AuditTeam; Bitdefender relays but has not verified the attribution (Bitdefender Labs, 2026-12-15)
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: no Swiss victim and an unconfirmed entry vector; the value is the hash- and sandbox-resistant delivery design plus behaviour-level hunts for domain-joined Windows servers and backup
+    infrastructure. Reopens the 2026-12-16 'no nexus' drop on the Bitdefender primary naming an Italian victim and the AhsayCBS link. Upgrade on a Swiss or DACH victim or a confirmed AhsayCBS vector
+  extended_notes: Single vendor primary (Bitdefender Labs); the Italian deployment rests on third-party-submitted memory dumps. The Kaspersky AuditTeam and OpsAgent report of November 2026 was dropped by
+    an earlier fire as outside the constituency; this analysis adds the approval-gate design and two European victims. Indicators (C2 addresses, dead-drop page, hashes) are in Bitdefender's IOC repository
+    and deliberately not reproduced.
+- title: 'Acronis Backup plugin for cPanel & WHM: two more flaws (SEC-12765, SEC-12778) exploited in the wild; hotfix 1.9.3.1036'
+  sources:
+  - url: https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/
+    publisher: Help Net Security (quoting the Acronis advisory)
+    date: '2026-12-16'
+    role: primary
+  discovery_trace: 'first seen at: helpnetsecurity probe, URL https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/ -> vendor advisory: Acronis update page UPD-2612-a721-d5bc
+    (single-page app, body not readable from this container; read only through Help Net''s quotation) -> coverage gap logged'
+  summary: 'Help Net Security, quoting Acronis''s advisory, reports that exploitation of SEC-12765 and SEC-12778 has been detected in the wild in limited, targeted attacks against Acronis Backup plugin
+    for cPanel & WHM deployments, the second exploited batch after the CVE-2026-87887 entry of 2026-12-04. The advisory identifies the two bugs only by Acronis internal IDs and gives no CVE numbers, CVSS
+    scores or technical details; hotfix build 1.9.3.1036 (HF5), released on 15 December, addresses six vulnerabilities (one high, five medium) and the advisory does not say which one is exploited. Customers
+    on 1.9.3 are told to update to 1.9.3.1036; for 1.9.4 a fixed build is still being prepared and Acronis advises downgrading to 1.9.3 meanwhile. Post-update check from the advisory: look for unexpected
+    changes to protection plans and for unknown pre- or post-commands in Backup Options, and if compromise is suspected replace the API client credentials by deleting the local API client and registering
+    a new hosting-panel API client. Reduced confidence: the Acronis advisory page could not be read, so every statement rests on Help Net''s quotation of it.'
+  claims:
+  - text: Acronis detected exploitation of SEC-12765 and SEC-12778 in limited, targeted attacks against the cPanel & WHM plugin
+    kind: claim
+    owner: Acronis (via Help Net Security)
+    source_url: https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/
+    passage: Exploitation of SEC-12765 and SEC-12778 has been detected in the wild in limited, targeted attacks against Acronis Backup plugin for cPanel & WHM deployments,
+  - text: The advisory gives no CVE numbers, CVSS scores or technical details
+    kind: fact
+    owner: Help Net Security
+    source_url: https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/
+    passage: The advisory identifies the two bugs only by Acronis’ internal IDs and gives no CVE numbers, CVSS scores or technical details.
+  - text: Hotfix build 1.9.3.1036 (HF5) addresses six vulnerabilities, one high and five medium
+    kind: fact
+    owner: Acronis (via Help Net Security)
+    source_url: https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/
+    passage: Acronis says hotfix build 1.9.3.1036 (HF5), released on Tuesday, addresses six vulnerabilities, one rated high and five medium severity.
+  - text: '1.9.4 customers: a fixed build is being prepared; downgrade to 1.9.3 meanwhile'
+    kind: fact
+    owner: Acronis (via Help Net Security)
+    source_url: https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/
+    passage: For customers on version 1.9.4, Acronis says “a fixed build is being prepared,” and until it ships, it tells them to downgrade to 1.9.3
+  - text: After updating, check protection plans and pre/post-commands; replace API client credentials if compromised
+    kind: fact
+    owner: Acronis (via Help Net Security)
+    source_url: https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/
+    passage: After updating, admins should look for unexpected changes to protection plans and for unknown pre- or post-commands in Backup Options.
+  evidence:
+  - quote: Exploitation of SEC-12765 and SEC-12778 has been detected in the wild in limited, targeted attacks against Acronis Backup plugin for cPanel & WHM deployments,
+    attribution: Acronis (via Help Net Security)
+    source_url: https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/
+  region_nexus: global; relevant only where Swiss bodies or their hosters run cPanel & WHM with the Acronis Backup plugin
+  primary_sector_nexus: indirect (hosting and web-presence providers)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1190
+  affected_products:
+  - Acronis Backup plugin for cPanel & WHM (1.9.3 before 1.9.3.1036, and 1.9.4)
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve
+  extended_notes: 'Advisory page https://security-advisory.acronis.com/updates/UPD-2612-a721-d5bc is a single-page app (extract returned only a shell, WebFetch returned only the site title); the Acronis
+    Atom feed carries the title and a 2026-12-15T16:00Z stamp but no body. No KEV listing checked for these IDs because none carries a CVE. Included with reduced confidence: only a trade-press relay of
+    the advisory was readable.'
+- title: 'Coruna and DarkSword iOS exploit kits: Zimperium sees multi-chain delivery hosts and GhostWave stages aimed at iOS 26'
+  sources:
+  - url: https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs
+    publisher: Zimperium zLabs
+    date: '2026-12-16'
+    role: primary
+  discovery_trace: 'first seen at: zimperium-zlabs, URL https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs (probe item) -> primary (no
+    pivot needed)'
+  summary: 'Zimperium''s zLabs reports, from daily scanning through 2026-12-14, that operators of the Coruna and DarkSword iOS exploit kits have consolidated: 23 confirmed serving hosts now co-host several
+    exploit families and fingerprint Mobile Safari visitors to serve the matching chain, whereas in October iOS 15 to 17 visitors went to Coruna and iOS 18.4 to 18.7.2 visitors to DarkSword. Seven mid-December
+    hosts co-hosted Coruna, DarkSword and a new GhostWave C10 stage that, on eight delivery nodes between 11 and 14 December, delivered sandbox and kernel escalation stage candidates targeting iOS 26; a
+    further GHOSTBLADE JavaScript and WebAssembly datamining implant stage follows an iOS 18 remote code execution. Two shared Coruna loader hosts were loaded across 416 distinct websites between 10 and
+    29 November through third-party script injection, with MDM and WebClip provisioning as an alternative path. Zimperium says the chains run in memory and purge Safari history and crash logs, which makes
+    retrospective web-traffic review and static domain blocklists weak controls, and recommends keeping devices off the exploited iOS builds, enabling Lockdown Mode for high-risk users, regular restarts
+    to clear memory-resident implants, and watching for abnormal crash patterns and unexpected restarts. These are a mobile-security vendor''s own telemetry findings, and the iOS 26 stage is described as
+    ''candidates'', so it is not evidence of a working iOS 26 chain.'
+  claims:
+  - text: 23 confirmed serving hosts now co-host multiple exploit families
+    kind: claim
+    owner: Zimperium zLabs
+    source_url: https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs
+    passage: 23 confirmed serving hosts now co-host multiple exploit families simultaneously
+  - text: GhostWave C10 seen on eight delivery nodes between 11 and 14 December delivering stage candidates targeting iOS 26
+    kind: claim
+    owner: Zimperium zLabs
+    source_url: https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs
+    passage: Observed across eight multi-chain delivery nodes between December 11 and December 14, delivering sandbox and kernel escalation stage candidates targeting iOS 26.
+  - text: 'GHOSTBLADE: JavaScript and WebAssembly datamine implant stage deployed after initial iOS 18 RCE'
+    kind: claim
+    owner: Zimperium zLabs
+    source_url: https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs
+    passage: A JavaScript and WebAssembly datamine implant stage (G\_Datamine\_GHOSTBLADE\_1) deployed following initial iOS 18 remote code execution.
+  - text: Two Coruna loader hosts loaded across 416 entry websites between 10 and 29 November
+    kind: claim
+    owner: Zimperium zLabs
+    source_url: https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs
+    passage: loaded across **416 distinct entry websites**
+  - text: Chains run in memory and purge Safari history and crash logs
+    kind: claim
+    owner: Zimperium zLabs
+    source_url: https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs
+    passage: execute in memory and actively purge Safari history and crash logs post-compromise
+  - text: 'Advice: Lockdown Mode for high-risk users and regular restarts to clear memory-resident implants'
+    kind: assessment
+    owner: Zimperium zLabs
+    source_url: https://zimperium.com/blog/ghostwaves-and-ghostblade-how-coruna-and-darksword-evolved-into-multi-chain-ios-delivery-hubs
+    passage: For high-risk users, MTD also verifies that key iOS protections like Lockdown Mode are enabled and prompts regular restarts to clear memory-resident implants.
+  evidence: []
+  region_nexus: global; mobile devices of staff in Swiss administrations that browse the open web
+  primary_sector_nexus: indirect (mobile-device exposure of public-sector staff; exploit kits sold or reused across actors)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1189
+  - T1068
+  affected_products:
+  - Apple iOS 15 to 17 (Coruna)
+  - Apple iOS 18.4 to 18.7.2 (DarkSword)
+  - Apple iOS 26 (stage candidates only)
+  entity_keys:
+  - tool:coruna
+  - tool:darksword
+  new_entities:
+  - key: tool:ghostwave
+    type: tool
+    name: GhostWave
+    aliases:
+    - GhostWaves
+    - GhostWave B9
+    - GhostWave C10
+    summary: DarkSword-derived iOS exploit branch (B9 for iOS 18.4 to 18.7.2, C10 with iOS 26 stage candidates) described by Zimperium zLabs, 2026-12-16.
+  relation_suggestions:
+  - subject: tool:ghostwave
+    object: tool:darksword
+    basis: Zimperium describes GhostWave as a DarkSword fork / DarkSword-derived branch (Zimperium zLabs, 2026-12-16)
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-10-28/deadtag-expired-tag-domains-coruna-darksword-iphone-kits
+  borderline: true
+  borderline_reason: single vendor's own telemetry; iOS 26 content is 'stage candidates' and no Apple fix or CVE is named. Reopen on a second lab, an Apple advisory or a confirmed iOS 26 chain
+  extended_notes: Zimperium's 253 new indicators are in its GitHub IOC repository and deliberately not reproduced. The entry already covers the October Coruna and DarkSword chains from Report URI and iVerify;
+    it does not carry the multi-chain hosts or the iOS 26 stage.
+- title: 'QuoIntelligence: what agentic offensive frameworks (ARTEX and peers) do after initial access, and which containment steps still work'
+  sources:
+  - url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+    publisher: QuoIntelligence
+    date: '2026-12-16'
+    role: primary
+  discovery_trace: 'first seen at: WebSearch ("agentic offensive frameworks post-exploitation") around the SOCRadar Oktos and Hunt.io probe items -> primary: QuoIntelligence, URL https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/'
+  summary: QuoIntelligence synthesises incident reporting from October and November (FBI, Microsoft, CrowdStrike, Barracuda, Wiz and others, cited in its footnotes) on what agentic offensive frameworks
+    (AOFs) do inside a network, and states its own probability-banded assessments. It assesses that in reported intrusions AOFs cut the time from initial access to privileged access from days to hours,
+    most clearly in cloud and identity environments where every action is an API call; that standard endpoint protection blocked several reported lateral-movement attempts inside on-premises Active Directory,
+    making that phase the likeliest weak spot for AOFs; and that in state-sponsored intrusions the AOFs handled wide reconnaissance, credential collection and cloud-tenant persistence while host persistence
+    stayed with the actors' own implants and manual tradecraft. It reports that every observed adaptation to a defender's response reused a known method and rates genuinely new techniques in the near term
+    as very unlikely (15 to 30 per cent). Its defensive conclusion is that containment that acts on identities and sessions within minutes, not on individual network indicators, keeps effective options.
+    Cited cases include a 44-hour Barracuda-described intrusion across about ten cloud accounts that started with an unretired third-party AI-vendor key, and a Microsoft-reported case where an exposed GitHub
+    secret led to a central secret store in about five minutes. This is a secondary synthesis with its own assessments, not new telemetry.
+  claims:
+  - text: 'Assessment: AOFs shortened time from initial access to privileged access from days to hours, mostly in cloud and identity'
+    kind: assessment
+    owner: QuoIntelligence
+    source_url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+    passage: In reported intrusions, AOFs shortened the time from initial access to privileged access from days to hours, most clearly in cloud and identity environments.
+  - text: Standard endpoint protection blocked several reported lateral-movement attempts inside on-premises Active Directory
+    kind: claim
+    owner: QuoIntelligence (summarising reporters)
+    source_url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+    passage: Standard endpoint protection blocked several reported attempts at lateral movement inside on-premises Active Directory environments.
+  - text: Host persistence stayed with the actors' own implants and manual tradecraft
+    kind: claim
+    owner: QuoIntelligence (summarising reporters)
+    source_url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+    passage: Persistence on hosts stayed with the actors’ own implants and manual tradecraft.
+  - text: Every reported adaptation reused a known method; new techniques in the near term very unlikely (15 to 30 per cent)
+    kind: assessment
+    owner: QuoIntelligence
+    source_url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+    passage: Every reported adaptation reused a known method, and AOFs are very unlikely (15%-30%) to produce genuinely new techniques in the near term.
+  - text: Defenders retain effective options if containment acts on identities and sessions within minutes
+    kind: assessment
+    owner: QuoIntelligence
+    source_url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+    passage: Defenders very likely (70%-85%) retain effective options, provided containment acts on identities and sessions within minutes rather than on individual network indicators.
+  - text: 'Barracuda: about 44 hours across ten cloud accounts and five platforms from an unretired third-party AI-vendor key'
+    kind: claim
+    owner: Barracuda (as cited by QuoIntelligence)
+    source_url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+    passage: Over approximately 44 hours, the attacker moved across about ten cloud accounts and five platforms, including source code systems and Kubernetes.
+  evidence: []
+  region_nexus: global; European provider's synthesis, no Swiss victim
+  primary_sector_nexus: indirect (cloud and identity containment practice for administrations)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1078.004
+  - T1098.001
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: secondary synthesis of other labs' incident reporting with the author's own probability bands; no new telemetry and no Swiss nexus, but a clear containment doctrine for ARTEX-class
+    intrusions. Reopen (upgrade) if the Swiss NCSC or a primary lab states the same time-to-privilege numbers
+  extended_notes: SOCRadar's Oktos analysis (Chinese post-exploitation AOF against Indonesian payment gateways) and Hunt.io's AOF hunting post were read and dropped as vendor-platform or no-nexus content;
+    QuoIntelligence cites NVISO's ZQAgent report of 2026-11-23, which was not fetched. The cited cases are other parties' reporting; the item's own contribution is the synthesis.
+- title: 'ESET RandReaper: Rust UEFI wiper used against an Israeli firm by the suspected Iran-aligned Rusty Boots cluster'
+  sources:
+  - url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    publisher: ESET Research
+    date: '2026-12-16'
+    role: primary
+  - url: https://thehackernews.com/2026/12/new-randreaper-uefi-wiper-targets.html
+    publisher: The Hacker News
+    date: '2026-12-16'
+    role: corroborating
+  discovery_trace: 'first seen at: eset sitemap probe, URL https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/ (relayed by CyberScoop, Dark Reading, The Record and The Hacker
+    News probe items) -> primary: ESET Research (no pivot needed)'
+  summary: 'ESET Research describes RandReaper, a Rust UEFI wiper and installer used in March 2026 against an Israeli construction and device-manufacturing company that supplies the country''s security
+    ecosystem; ESET calls the actor Rusty Boots, could not tie it to a known APT group and assesses it as suspected Iran-aligned from targeting and wiper traits, noting ideological Hebrew messages. The
+    installer calls GetFirmwareType: on legacy BIOS it zeroes PhysicalDrive0 and rewrites the MBR; on UEFI it tries to overwrite the two default boot loaders on the EFI System Partition but, because of
+    mishandled handles, failed to find the ESP, after which ESET says the operators most likely copied the UEFI component to the hosts manually. The UEFI wiper overwrites every block device (fixed and removable)
+    with random data from the RDRAND instruction. The initial vector is unknown and the wiper is unsigned, so UEFI Secure Boot should deny its execution; ESET saw no sign of a Secure Boot bypass. ESET''s
+    advice: keep Secure Boot enabled, apply firmware updates promptly, retire unsupported hardware, and monitor the boot chain and the EFI System Partition for unexpected changes.'
+  claims:
+  - text: Rust-based UEFI data-wiping malware deployed across multiple machines in an Israeli company
+    kind: claim
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    passage: 'The wiper was deployed across multiple machines within the company’s network and its goal was clear: render systems inoperable.'
+  - text: ESET could not attribute to a known APT group; resembles Iran-aligned groups that deploy wipers
+    kind: assessment
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    passage: While we could not attribute this activity to any known APT group, its targeting and the malware’s technical characteristics resemble those we typically observe from Iran-aligned groups that
+      deploy destructive tooling, like wipers.
+  - text: Installer calls GetFirmwareType to choose between BIOS and UEFI wiping
+    kind: fact
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    passage: To detect the firmware type, it invokes the GetFirmwareType Windows API function.
+  - text: Installer failed to discover the EFI System Partition because of mishandled handles
+    kind: claim
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    passage: the installer fails to discover the EFI System Partition and skips the UEFI wiper deployment.
+  - text: Initial vector unknown; the unsigned wiper would be denied by Secure Boot; no bypass seen
+    kind: claim
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    passage: We haven’t observed in our telemetry any signs of potential exploitation that would allow attackers to bypass the UEFI Secure Boot feature on the compromised systems.
+  - text: Wiper overwrites all fixed and removable block devices with data from RDRAND
+    kind: fact
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    passage: The UEFI component overwrites all fixed and removable block devices with pseudorandom data generated using RDRAND.
+  - text: 'ESET advice: Secure Boot on, firmware updates, retire unsupported hardware, monitor boot chain and ESP'
+    kind: assessment
+    owner: ESET Research
+    source_url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+    passage: Organizations should make sure that UEFI Secure Boot is enabled wherever possible, apply firmware updates promptly, and retire hardware that no longer receives vendor support and security patches.
+  evidence: []
+  region_nexus: Israel; no Swiss victim; value is the pre-OS destructive technique class against domain-joined Windows fleets
+  primary_sector_nexus: indirect (destructive pre-OS malware class relevant to public bodies that hold Iran-adjacent geopolitical risk)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1542.003
+  - T1561.001
+  affected_products:
+  - Windows endpoints with UEFI firmware and Secure Boot disabled or bypassable
+  entity_keys: []
+  new_entities:
+  - key: actor:rusty-boots
+    type: actor
+    name: Rusty Boots
+    aliases: []
+    summary: ESET's name for a suspected Iran-aligned cluster that used the RandReaper UEFI wiper against an Israeli company in 2026; not attributed to any known APT group (ESET Research, 2026-12-16).
+  - key: malware:randreaper
+    type: malware
+    name: RandReaper
+    aliases: []
+    summary: Rust UEFI data-wiping malware with a BIOS/UEFI-aware installer, overwriting all block devices with RDRAND output (ESET Research, 2026-12-16).
+  relation_suggestions:
+  - subject: actor:rusty-boots
+    object: malware:randreaper
+    basis: ESET attributes the RandReaper activity to the group it named Rusty Boots (ESET Research, 2026-12-16)
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: no constituency nexus (Israeli target, Iran-geopolitics); the value is the UEFI wiper technique class and the Secure Boot and ESP monitoring lever. Reopen on a European or Swiss victim
+    or a Secure Boot bypass
+  extended_notes: The Hacker News, CyberScoop, Dark Reading and The Record relay the ESET write-up; ESET's own Q4 2025 to Q1 2026 APT activity report briefly covered the cluster under the same name. Indicators
+    (hashes, file names) are in ESET's IOC section and are not reproduced.
+watchlist_sweep:
+  duty: none
+  note: no watchlist duty for S3
+candidate_sources:
+- id: quointelligence
+  publisher: QuoIntelligence (European threat-intelligence provider)
+  url: https://quointelligence.eu
+  category: research
+  why: primary for the agentic-offensive-framework containment synthesis of 2026-12-16 (item 10); European provider, English, probability-banded assessments
+- id: field-effect
+  publisher: Field Effect (security research blog)
+  url: https://fieldeffect.com
+  category: research
+  why: primary for the NetScaler SVM PoC and exploitation analysis (item 5), with PoC provenance details the news relays lacked
+coverage_gaps:
+- source_id: unregistered
+  reason: 'security-advisory.acronis.com is a single-page app: extract returns a shell and WebFetch only the site title, so advisory bodies (UPD-2612-a721-d5bc) are unreadable. Working route: the Acronis
+    Atom feed (https://security-advisory.acronis.com/feed) gives titles and stamps only, so a trade-press quotation (Help Net) is the only body'
+- source_id: unregistered
+  reason: forbes.com returns 403 from the container and the reader fallback is also blocked; the Gambit/DOJ NemesIIS report was read through Security Affairs, Engadget and Startup Fortune
+- source_id: unregistered
+  reason: git.kernel.org stable commit pages sit behind a proof-of-work wall, so the Dirty Wrap fix commits could not be read; the cve-record recipe lists them
+- source_id: nethemba
+  reason: feed and site time out (connection reset) and the reader pool is exhausted (HTTP 402); no working transport this fire
+- source_id: kaspersky-securelist
+  reason: direct feed reset the connection; the feed read only through the reader fallback, and per-post extract is unstable
+- source_id: sans-isc
+  reason: extract of isc.sans.edu diary pages returns an access-restricted page from this container (same as the 2026-12-14 note); WebFetch is the working route
+fetch_failures:
+- id: nethemba
+  url_tried: https://nethemba.com/feed/
+  fetch_method: feed
+  status_code: 0
+  error_class: transport-timeout
+  error_message: Connection reset by peer / proxy ws_closed_mid_exchange; reader pool balance exhausted (HTTP 402)
+  attempted_methods:
+  - feed
+  - extract
+  - jina
+  mitigation_applied: none - coverage gap
+  covered_anyway: false
+source_ledger:
+- id: akamai-sirt
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: '1 item on title: Akamai Cloud Observability GA, product announcement'
+- id: csa-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 8
+  returned: 1
+  note: 'NetScaler SVM note read and cited as corroboration in the NetScaler item; Redis note folded into the Redis item via the primaries; SAP CVE-2026-120017 claimed_by: S1; two daily briefings, an SOC
+    2 draft and a security-debt essay are general'
+- id: cyberscoop
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 5
+  returned: 0
+  note: RandReaper is a relay of ESET (item 11); ARTEX Com-linked extortion = Unit 42 CL-CRI-1331, dropped by an earlier fire, no new fact seen; Google Titanium, state AI lawsuits, M&A opinion are off-scope
+- id: darkreading
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 4
+  returned: 0
+  note: RandReaper relay (item 11); Operation Fake Badge targets Israelis, no nexus; insurance-sector and NIST privacy pieces general
+- id: elastic-seclabs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: Auditbeat telemetry engineering post, not threat research
+- id: eset
+  tier: standard
+  attempted: true
+  transport: sitemap probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 1
+  note: RandReaper UEFI wiper (item 11, borderline)
+- id: fortinet-fortiguard-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: the one item is a lastmod move on an already-listed page (malicious customer complaints delivering an RMM tool and a RAT), not a new post; title only, not opened
+- id: group-ib
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'Operation Fake Badge: GitHub-hosted lures against Israelis, no nexus'
+- id: hackernews
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 12
+  returned: 4
+  note: 'cited in the Redis (item 1), Dirty Wrap (item 3, probe lead), Pendlock (item 7, probe lead) and RandReaper (item 11) items; Julia CI compromise folded into the Redis item; Cisco ASA/FTD, SAP NetWeaver,
+    Oracle24Shell claimed_by: S1; GitLab ExifTool CVE-2026-151084 (affects Image::ExifTool 13.20 before 13.68, GitLab patch release, no exploitation reported) dropped as regular patch cycle (reopen on exploitation
+    or a public GitLab PoC); Keenadu German authority action no Swiss nexus; CISA vCenter and OnlyOffice flaws covered by existing entries; ''Rebuild the planet'' opinion'
+- id: helpnetsecurity
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 17
+  returned: 2
+  note: 'returned Acronis (item 8) and NemesIIS worm (item 2 source); FortiWeb CVE-2026-142383 and SAP CVE-2026-120017 claimed_by: S1 and covered; Allstate and CTA attribution report, vendor launches and
+    interviews off-scope'
+- id: hunt-io
+  tier: standard
+  attempted: true
+  transport: sitemap probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'hunting-ai-offensive-frameworks read: vendor platform queries and infrastructure selectors, no new technique; dropped'
+- id: huntress
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'Lorem Ipsum Loader: covered by the 2026-08-31 TerminalFix entry; claim released'
+- id: infosec-magazine
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 6
+  returned: 1
+  note: 'Bex log redactor folded into the Redis item as related reporting; Trend Micro NemesIIS covered; Oracle 2002 bug is Oracle24Shell (claimed_by: S1); UK retailers, printer survey and crypto-loss stats
+    off-scope'
+- id: malware-news
+  tier: standard
+  attempted: true
+  transport: probe+feed pages 0-1
+  horizon_hours: 26
+  in_horizon_items: 30
+  returned: 0
+  note: 'feed page 1 read for the 01:55Z to 15:06Z gap of 12-16: NemesIIS and Oracle24Shell relays (covered or S1), N0n ransomware explainer (finance targets via weak SSL VPN credentials, no nexus), CvMega
+    DGA (hardcoded list), CUJO seized-domain proxy network, Italian fake Polizia Postale/Europol summons phishing, MediaTek Wi-Fi flaw: all below the bar or off-scope'
+- id: malwarebytes
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: 'Hotd0g: no Apple fix or CVE, the earlier fire''s drop reason still holds; Chrome 236-fix update is a regular patch cycle'
+- id: ox-security
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: Vite CVE-2026-140097 covered by the 2026-12-12 entry
+- id: proofpoint
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: TA393 credential phishing against Gulf targets, no nexus
+- id: recordedfuture-insikt
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: 'HashWhisker: open-directory sample with offline C2 and no victim, dropped; NemesIIS post covered'
+- id: reliaquest
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: post-quantum explainer and product launch
+- id: risky-biz-news
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: 'EU and UK sanctions bulletin: dropped by earlier fires, nothing new; podcast edition not opened'
+- id: sans-isc
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 3
+  returned: 0
+  note: two Stormcast podcasts and a 25-year retrospective by the retiring handler; titles only, diary extract is access-restricted from this container
+- id: schneier
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: essay 'Hacking the Law', no operational content
+- id: securityaffairs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 5
+  returned: 1
+  note: 'DOJ NemesIIS breach report cited in item 2; Keenadu no nexus; SAP claimed_by: S1; insurer wave no nexus; KEV OnlyOffice and vCenter covered'
+- id: securityweek
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 9
+  returned: 0
+  note: 'FortiWeb, SAP, Oracle CSPU claimed_by: S1 or covered; OnlyOffice and vCenter AI-assisted exploitation covered by existing entries; Trend Micro NemesIIS covered; US insurers and US state unemployment-system
+    pieces no nexus; Cyera funding'
+- id: sentinellabs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: LABScon replay talk, no new finding
+- id: seqrite-labs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: generic GenAI risk explainer
+- id: socradar
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 3
+  returned: 0
+  note: 'Oktos agentic C2 read: Chinese post-exploitation AOF against Indonesian payment gateways, no nexus, folded only as a lead into item 10; Oracle24Shell claimed_by: S1; NSPM-19 US federal guide; the
+    active-threat-watch Booba Project ransomware profile is covered by its entry and the profile page was not read'
+- id: sophos-xops
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: incident-response capacity commentary, no technical content
+- id: talos
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: interview post, not research
+- id: team-cymru
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: NSPM-19 US federal guidance, no nexus
+- id: therecord
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 10
+  returned: 1
+  note: NemesIIS Autohunt cited in item 2; CISA ransomware-via-NemesIIS and Trend Micro covered; Czech cyberattack covered by the Czech Interior Ministry entry; NHS Scotland ransomware and Omaha county
+    offices are incident reporting (S4 domain, no Swiss nexus); RandReaper relay; AI policy and Australia pieces off-scope
+- id: unit42
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: '''The Future of OAuth Threats'' is a trends opinion piece, no new technique'
+- id: zimperium-zlabs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 1
+  note: GhostWaves and GHOSTBLADE (item 9, borderline)
+- id: air-security
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'Finders Keepers: a security firm registered 784 empty placeholder npm names, none carried harmful code; technique-class lesson only, dropped, claim released'
+- id: theregister-security-feed
+  tier: standard
+  attempted: true
+  transport: probe+url
+  horizon_hours: 26
+  in_horizon_items: 7
+  returned: 1
+  note: Redis recovery piece cited in item 1; Fortinet authentication bypass is the FortiWeb claim of S1; UK retail breaches, Downing Street claim, Airbus alarms, op-ed and RIPE Atlas are off-scope
+- id: previdian
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 3
+  returned: 0
+  note: 'pages for CVE-2026-131524 (Cisco ASA/FTD) and CVE-2026-142383 (FortiWeb) claimed_by: S1; CVE-2026-141110 page covered by item 5 context'
+- id: stepsecurity-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 1
+  note: Redis CI compromise timeline, cited in item 1
+- id: report-uri-blog
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: Magecart on a US retailer (Lowe's), no nexus
+- id: blick-ch
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 22
+  returned: 0
+  note: 'the single security item is the Dolder Grand hotel guest-data theft, claimed_by: S4; 21 general-news items'
+- id: specterops
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: BloodHound ten-year retrospective interview
+- id: opensourcemalware
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: '''Don''t Let Attacker PRs Run Your GitHub Workflows'': 138 malicious pull requests across 70 repositories were stopped by GitHub''s fork-approval gate, no payload found; hardening lesson only,
+    not tied to the Redis case, dropped'
+- id: nau-ch
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: '''Microsoft-Lücke - KI macht Cyberangriffe schneller'' is a Swiss-press recap of NemesIIS with no new Swiss fact (the 2026-12-10 entry covers it); Android 18 feature piece'
+- id: semperis-research
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: Semperis and Tenable integration announcement
+- id: gitguardian
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: 'Shellpanel (CI abused as an internet scanner after GitHub account hijacks): no nexus, claim released; vibe-coding governance is marketing'
+- id: apiiro-research
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'coding agents planting backdoors at scale: research framing without a deployed-victim finding, no nexus'
+- id: arctic-wolf-labs
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: '''2026 Wrapped'' MSP lessons, a recap'
+- id: aws-security-blog
+  tier: standard
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 0
+  note: generic incident-response guidance and PQC migration posts
+- id: unit42-timely-threat-intel
+  tier: candidate
+  attempted: true
+  transport: probe
+  horizon_hours: 26
+  in_horizon_items: 8
+  returned: 0
+  note: eight commits to IOC text files (RRM packages disguised as PDF reader, wallet-fix phishing, AutoHotkey polling backdoor); IOC-only, no analysis
+- id: reversinglabs-blog
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: 'NVIDIA OpenShell file-download trust gap: product-security opinion, no exploitation'
+- id: threatdown-blog
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: Rawmind criminal AI service, no victim or vector
+- id: plc2shell-limes
+  tier: candidate
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 26
+  in_horizon_items: 2
+  returned: 1
+  note: detect page (item 6); the German copy is the same content
+- id: trellix
+  tier: standard
+  attempted: true
+  transport: extract listing
+  horizon_hours: 49
+  in_horizon_items: 0
+  returned: 0
+  note: newest post on the listing is 2026-12-08, outside the lookback
+- id: eaton-works
+  tier: candidate
+  attempted: true
+  transport: extract listing
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-12-10, nothing in the window
+- id: f6-press-releases
+  tier: candidate
+  attempted: true
+  transport: extract listing
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: Russian consumer-fraud press releases only, no in-window threat research
+- id: kaspersky-securelist
+  tier: standard
+  attempted: true
+  transport: feed via reader fallback
+  horizon_hours: 26
+  in_horizon_items: 1
+  returned: 0
+  note: the 12-16 item is the pickle-attack explainer (AI model files and PyInstaller), educational, no nexus; the 12-15 ValleyRAT piece is older than the window; per-post reads of this host are unstable
+- id: kela-cyber
+  tier: standard
+  attempted: true
+  transport: extract listing
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: newest listed post 2026-11-25
+- id: mozilla-ca-compliance-bugzilla
+  tier: candidate
+  attempted: true
+  transport: api rows
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: CA incident rows (SHECA and others), no constituency relevance
+- id: nethemba
+  tier: candidate
+  attempted: true
+  transport: feed+extract
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: 'attempted three times: feed and site connection reset, reader pool exhausted (HTTP 402/401); unreachable this fire, listed in fetch_failures, no content read'
+- id: nict-cynex-lettice
+  tier: candidate
+  attempted: true
+  transport: url --direct JSON
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: library-results JSON read, newest item 2026-10-13
+- id: spycloud-labs
+  tier: candidate
+  attempted: true
+  transport: extract listing
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: undated listing, no post identifiable as new in the window
+- id: striga-research
+  tier: candidate
+  attempted: true
+  transport: extract listing
+  horizon_hours: 26
+  in_horizon_items: 0
+  returned: 0
+  note: undated listing, no new post identified
+retro:
+  friction: The jina reader pool was exhausted (HTTP 402), so every walled host (Kaspersky, Nethemba, Forbes) had no fallback; the Acronis advisory is a single-page app with no readable body; I guessed
+    two URLs (a SOCRadar Booba profile and a Bitsight ARTEX post) that returned 404 and wasted two calls; the context compacted once mid-sweep.
+  cost: The NemesIIS/DOJ, Redis and AOF stories took the most reads (about a third of the calls) and paid off in three items; the Pendlock reopen came late, from reading the THN relay behind a probe title
+    my first pass had skipped.
+  suggestion: 'Add the cve-record and cisa-kev lookups to the S3 slice header for items with a CVE (S3 needs the same CNA score and KEV check S1 has), and give the slice a structured recipe for Acronis
+    advisories (feed titles only today). Evidence: two S3 items needed both lookups, and the Acronis SPA blocked a primary read.'

@@ -1,0 +1,41 @@
+# Brief verify.iter2.s4: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-17T0355Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-17T0355Z-intel/scope.iter2.s4.yaml. Write verification.iter2.s4.claims.yaml, verification.iter2.s4.findings.yaml and verification.iter2.s4.notes.yaml under work/2026-12-17T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-17T0355Z-intel iter2.s4` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-17/cve-2026-151754-barracuda-email-security-gateway.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-17T0355Z-intel --diff --out work/2026-12-17T0355Z-intel/verify.iter2.s4.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol.md (update, fields body, headline, sources, summary)
+- Run record: runs/2026-12-17/2026-12-17T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-17T0355Z-intel --pre-verify at 2026-12-17T05:18:42Z):
+  - PASS quote-literal: 26 evidence quote(s) found verbatim on their cited page
+  - PASS citation-cve: 11 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 96 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 83 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 22 source date(s) match the publication date their page marks; 16 page(s) mark none; 3 not in the cache
+  - summary: 75 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-17T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-17T0355Z-intel/verification.iter1*.findings.yaml and work/2026-12-17T0355Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 39. F8 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: Mandiant's page states the mechanism-specific surface: "attacker-controlled text must reach a consumed mail log" and exploitation by "causing crafted mail metadata to be recorded in a log processed by the endpoint". The Detection line name… | applied: Barracuda: dropped "only", Mandiant disclosure wording, 2 November advisory coverage, inbound-mail log Detection cited to Mandiant
+- 40. F4 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: (low confidence) The cited Mandiant page (MNDT-2026-0059) carries no discovery credit: its timeline says "2026-12-11: Issue confirmed by Barracuda Networks" and "2026-12-16: Mandiant advisory published". The repository README (not cited) s… | applied: Barracuda: dropped "only", Mandiant disclosure wording, 2 November advisory coverage, inbound-mail log Detection cited to Mandiant
+- 41. F4 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: (low confidence) Same point as the body clause: neither cited page names the discoverer. Use "Mandiant, which published its own disclosure," and keep the true remainder (the Mandiant page reports no exploitation, 9.2 is its CVSS 4.0 rating… | applied: Barracuda: dropped "only", Mandiant disclosure wording, 2 November advisory coverage, inbound-mail log Detection cited to Mandiant
+- 42. F3 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: (low confidence) The page says the two CVEs "were addressed in our advisory published on November 2, 2026"; it dates the advisory, not the fix. Write "covered by Barracuda's advisory of 2 November 2026". | applied: Barracuda: dropped "only", Mandiant disclosure wording, 2 November advisory coverage, inbound-mail log Detection cited to Mandiant
+- 43. F14 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: (low confidence) Barracuda writes "Patch BNSF-40690 has been deployed automatically to ESG appliances that have automatic patching enabled"; it never says "only". The body clause is worded correctly ("deployed automatically to appliances t… | applied: Barracuda: dropped "only", Mandiant disclosure wording, 2 November advisory coverage, inbound-mail log Detection cited to Mandiant
+- 44. F14 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: (low confidence) Same added "only" as the headline; the page says the patch "has been deployed automatically to ESG appliances that have automatic patching enabled". Reword as the body does. | applied: Barracuda: dropped "only", Mandiant disclosure wording, 2 November advisory coverage, inbound-mail log Detection cited to Mandiant
+- 45. F14 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: (low confidence) Attributes "only" to Barracuda, which writes "has been deployed automatically to ESG appliances that have automatic patching enabled" and "recommends setting appliances to automatically receive patches". Drop "only" or cit… | applied: Barracuda: dropped "only", Mandiant disclosure wording, 2 November advisory coverage, inbound-mail log Detection cited to Mandiant
+- 46. F16 2026-12-17/cve-2026-151754-barracuda-email-security-gateway: (low confidence) The entry is a pre-auth command injection on a mail gateway, exploited in the wild per the vendor and first reported 2026-12-16, which is the `critical` pattern; `high` needs a vendor mitigation in place by default on supp… | applied: Barracuda raised to critical with immediate_action: exploited unauthenticated mail-edge flaw first reported in the window, no source says automatic patching is the default
+- 64. F3 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol: (low confidence) On the Detect page the sentence 'Independent project, not affiliated with CODESYS GmbH. An alert is a lead, not proof.' closes the cod3-zeek (Zeek and Wireshark analyser) section, so it describes the analyser project, not… | applied: CODESYS: honeypot exploit attempt of 2026-12-16 in headline, summary, Defender takeaway and section; record retyped to update and updated_at moved
+- 65. F10 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol: In-window status change on this finding that the 2026-12-17 improvement leaves out although it read Limes's pages the same day: Limes now lists exploitation attempts observed (honeypot, 2026-12-16). The entry still carries 'no in-the-wild… | applied: CODESYS: honeypot exploit attempt of 2026-12-16 in headline, summary, Defender takeaway and section; record retyped to update and updated_at moved
+
+## Notes from the main agent
+
+- Acronis update notice (UPD-2612-a721-d5bc): its page body carries no date line; the extract copy is a script shell and the jina copy (`6c6677ef580dacf2.jina.txt`) holds the text. The label date 2026-12-15 is the publication date in Acronis's advisory-database feed. Read the jina copy for the quotes and the Fixed build line.
+- Limes changelog (plc2shell.com/.../changelog/): the page's own `article:modified_time` is 2026-12-16, so every inline label and the sources[] row for it now read 2026-12-16 (they read 2026-12-09 before this round).
+- verify_in_this_iteration: Cisco Fixed Releases table (ASA 9.20.4.54, 9.22.3.50, 9.24.10.3; FTD hot fixes) against the SSL VPN advisory's Fixed Releases section, and that "heap-based" is attributed to CISA only. Barracuda and FortiWeb are now `critical` with an `immediate_action`: check the exploitation, first-report and no-default-mitigation facts behind the v4.95 bar. The CODESYS record is retyped `update` and `updated_at` moved to the record's `at`.

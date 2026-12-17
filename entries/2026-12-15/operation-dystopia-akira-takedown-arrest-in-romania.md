@@ -44,6 +44,10 @@ sources:
     publisher: "Bitdefender"
     date: "2026-12-14"
     role: corroborating
+  - url: "https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks"
+    publisher: "US Department of Justice"
+    date: "2026-12-14"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "More than 200 Swiss companies have already fallen victim to this group."
@@ -52,8 +56,11 @@ evidence:
   - quote: "the Akira group tries to gain access to computer networks by using stolen login credentials or exploiting vulnerabilities in the networks"
     publisher: "Eurojust"
     source_url: "https://www.eurojust.europa.eu/news/targeted-action-against-akira-global-ransomware-threat"
+  - quote: "Akira ransomware emerged around April 2023, but brands previously used to identify the organization in ransom notes to their victims include Conti, Karakurt, Royal, TommyLeaks, and SchoolBoys Ransomware."
+    publisher: "US Department of Justice"
+    source_url: "https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks"
 verification: multi-source
-sourcing_note: "The Swiss Office of the Attorney General and Eurojust own the announcement; the Dutch police account reaches it through a machine translation on DataBreaches.net, and the Romanian suspect's age, nationality and role come from BleepingComputer relaying Europol and Romanian prosecutors. Europol's own release could not be read."
+sourcing_note: "The Swiss Office of the Attorney General and Eurojust own the announcement and the US Department of Justice owns the US figures and the court-document history; the Dutch police account reaches it through a machine translation on DataBreaches.net, and the suspect's age, nationality and role come from BleepingComputer relaying Europol and Romanian prosecutors. Europol's own release could not be read."
 confidence: high
 references: ["2026-08-17/akira-safe-mode-boot-edr-blinding-sonicwall-vpn", "2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow"]
 deep_dive: false
@@ -64,7 +71,16 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions: []
-updates: []
+updates:
+  - at: "2026-12-17T04:44:39Z"
+    run_id: 2026-12-17T0355Z-intel
+    type: improvement
+    summary: >
+      The US Justice Department's release of 2026-12-14 adds the US figures for the same action (at least
+      1,830 confirmed US attacks, and about USD 400 million paid by US victims according to the FBI) and
+      says unsealed court documents trace Akira, which emerged around April 2023, to earlier ransom-note
+      brands including Conti and Karakurt.
+    fields: [evidence, sources, sourcing_note, body]
 migrated_from: null
 ---
 
@@ -77,3 +93,7 @@ Eurojust describes Akira as trying to gain access with stolen login credentials 
 **Detection:** authentication logs for valid accounts used from unfamiliar addresses and the patch state of network-facing systems cover the two access routes Eurojust names, stolen login credentials and exploited vulnerabilities ([Eurojust, 2026-12-14](https://www.eurojust.europa.eu/news/targeted-action-against-akira-global-ransomware-threat)).
 
 **Defender takeaway:** if a national authority notifies your organisation as an Akira victim, start the compromise assessment on those two access routes at once; the action disrupts part of the group's infrastructure and does not end it, since Bitdefender notes Akira can set up new servers ([Eurojust, 2026-12-14](https://www.eurojust.europa.eu/news/targeted-action-against-akira-global-ransomware-threat); [Bitdefender, 2026-12-14](https://www.bitdefender.com/en-us/blog/businessinsights/bitdefender-supports-europol-takedown-of-akira-ransomware-infrastructure)).
+
+## Improvement — 2026-12-17T04:44:39Z
+
+The US Department of Justice's release of 2026-12-14, the US side of the same action, says Akira is believed responsible for at least 1,830 confirmed attacks in the United States, that the FBI estimated in December 2026 that US victims had paid roughly USD 400 million in ransom, and that the FBI warned more than 1,000 potential victims, allowing dozens to avoid encryption ([US Department of Justice, 2026-12-14](https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks)). It adds that, according to unsealed court documents, Akira emerged around April 2023 and earlier ransom notes used the brands Conti, Karakurt, Royal, TommyLeaks and SchoolBoys. Documents in the case against a Karakurt negotiator describe a Russia-based group led by former Conti ransomware leaders, whose members included former Russian law enforcement officers ([US Department of Justice, 2026-12-14](https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks)). The release names no Swiss victim or further arrest.

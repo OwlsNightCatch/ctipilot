@@ -1,0 +1,5 @@
+- The Drupal SA-CORE-2026-020 page extract is partial (1,062 characters); the full advisory text is in the fire's cached reader copy `work/2026-12-17T0355Z-intel/quote-bodies/057c44a00f415a16.jina.txt`. The advisory states no attacker precondition and no CVSS score.
+- The Bedag incident page carries no metadata date (`date_guess` is inferred); its visible text dates the newest status 16.12.2026 and the earlier ones 11, 12 and 13 December (`dates_in_text`).
+- The tl entry's start date comes from Radio LFM ("la soirée du mardi 15 décembre"); 20 Minutes says "depuis mardi soir".
+- Acronis's update page UPD-2612-a721-d5bc is a script shell nobody could read; the two newly exploited bugs, the hotfix build and the credential advice rest on Help Net Security's quotation of it, and the record says so.
+- Account and path names that the Lupovis page lists as attacker-chosen are left out of the VMware record on purpose (no IOCs).
