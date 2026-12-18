@@ -1,0 +1,77 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: ag-ch-medienmitteilungen
+    url_tried: "https://www.ag.ch/de/medien/medienmitteilungen"
+    fetch_method: "bridge:extract"
+    status_code: 473
+    error_class: transport-4xx
+    attempted_methods:
+      - "bridge:url"
+      - "bridge:extract"
+      - webfetch
+    mitigation_applied: "nothing read; the Canton Aargau press releases stayed unread this fire"
+    covered_anyway: false
+  - id: intrinsec
+    url_tried: "https://www.intrinsec.com/feed/"
+    fetch_method: "bridge:url"
+    status_code: 503
+    error_class: transport-5xx
+    attempted_methods:
+      - "bridge:url"
+      - "bridge:extract"
+    mitigation_applied: "nothing read; the site redirects to its maintenance host, retry next fire"
+    covered_anyway: false
+  - id: unregistered
+    url_tried: "https://supo.fi/en/-/state-intelligence-gathering-in-messaging-applications-has-increased"
+    fetch_method: webfetch
+    status_code: 403
+    error_class: transport-403
+    attempted_methods:
+      - "bridge:extract"
+      - webfetch
+    mitigation_applied: "read CyberScoop's account of the statement and held the item as a single-source relay"
+    covered_anyway: false
+  - id: unregistered
+    url_tried: "https://www.thurgauerzeitung.ch/"
+    fetch_method: "bridge:extract"
+    status_code: 403
+    error_class: transport-403
+    attempted_methods:
+      - "bridge:extract"
+      - webfetch
+      - jina
+    mitigation_applied: "headlines only; the Thurgau and Abacus pieces were dropped as unreadable"
+    covered_anyway: false
+  - id: unregistered
+    url_tried: "https://support.pingidentity.com/s/article/SECADV"
+    fetch_method: "bridge:extract"
+    status_code: 200
+    error_class: login-wall
+    attempted_methods:
+      - "bridge:extract"
+      - webfetch
+    mitigation_applied: "the GHSA and EUVD records were the citation chain; the fixed PingAM builds are not stated in the entry"
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: five KEV additions in the window, one new entry (PingAM), one reopened as a new entry (FileMaker), two internal KEV tags on covered entries (Barracuda, Drupal)
+  - id: sonicwall-psirt
+    method: tools/fetch_source.py url --direct on the PSIRT vulndetail JSON
+    outcome: the fixed-release table the advisory page omits, used for the SonicWall SMA 1000 entry
+sources_changed:
+  - id: field-effect
+    change: "rss_url moved to https://fieldeffect.com/blog/rss.xml; the declared /blog/feed path returns 404"
+  - id: lava-security
+    change: "candidate added (reliability B, bridge): first-hand honeypot account of FortiWeb CVE-2026-142383 exploitation"
+  - id: ccb-belgium
+    change: "note: the working recipe is the advisories URL without --direct"
+  - id: sonicwall-psirt
+    change: "note: the JSON API behind the advisory page carries the fixed-release table"
+  - id: europol-newsroom
+    change: "note: item pages need the jina reader, which is out of credit"
+  - id: cyberattaque-org
+    change: "note: WebFetch reads the feed, in-container transports reset"
+  - id: news-admin-ch
+    change: "note: the listing renders titles only; the release id is in the raw HTML, then extract reads the release"

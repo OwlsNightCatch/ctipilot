@@ -1,0 +1,784 @@
+domain: S3
+run_id: 2026-12-18T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-18T03:58:15Z
+ended_at: 2026-12-18T04:16:09Z
+duration_seconds: 1074
+self_telemetry: { webfetch_calls: 2, websearch_calls: 3, bridge_fetches: 6 }
+items:
+  - title: "NemesIIS (CVE-2026-142748): Luxembourg's government network and 81 US government servers confirmed hit; ESET counts 26 million attempts and scanning from four days before disclosure"
+    sources:
+      - { url: "https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html", publisher: "Luxembourg government, Cyber Risk Evaluation Cell (CERC) press release", date: "2026-12-15", role: "primary" }
+      - { url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis", publisher: "Infrawatch", date: "2026-12-11", role: "primary" }
+      - { url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/", publisher: "ESET Research", date: "2026-12-16", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/hackers-breach-us-justice-department.html", publisher: "The Hacker News", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews, URL https://thehackernews.com/2026/12/hackers-breach-us-justice-department.html (probe item 2026-12-17) → pivot: the article's links to the Luxembourg crisis-unit statement https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html and to Infrawatch https://infrawatch.com/blog/artex-us-government-servers-nemesiis → primary: both documents read in full; ESET read separately from eset (sitemap probe) URL https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+    summary: |
+      Developments on the NemesIIS entry. The Luxembourg Cyber Risk Evaluation Cell states that on the evening of 9 December 2026 an attacker exploited NemesIIS on an internet-facing server of a government department (the General Inspectorate of Social Security), used it to reach other administration servers and then a technical server on the government's IT network; GOVCERT, CTIE and IGSS isolated the systems and reinstalled the servers, and the analysis continues (statement of 15 December, after CERC meetings on 10 and 15 December). Infrawatch reports, from the operator's own staging records that were left in a publicly readable directory, that a Chinese-speaking ARTEX operator planted working web shells on 81 US government servers within about 13 hours on 9 and 10 December (45 of the 65 affected entities were municipal bodies running land-records, document-archive, employee self-service and mapping portals, with full system control on 31 servers); Infrawatch calls the AI-driven orchestration highly likely and the counts are the operator's own records. The US Justice Department told reporters that an intrusion hit a legacy alert system that was being decommissioned and has been taken offline; Gambit Security, which found it from operator logs on an ARTEX server, did not name the flaw and THN notes the exact flaw used has not been publicly identified, so the link to NemesIIS rests on the department's reference to a Microsoft vulnerability and the timing. ESET (published 16 December, revised 17 December) blocked more than 26 million exploitation attempts from 9 to 15 December, saw scanning for vulnerable IIS servers that began four days before Microsoft's disclosure through an operational relay box network shared by several China-aligned actors (scanning, not shown to be exploitation), names Evasive Panda, RubySerpent and a ShadowPad-related cluster among the actors attempting the flaw, and reports that its Dutch MDR SOC saw one web shell in the six weeks before disclosure and 91 web shells on 48 servers in the 16 hours after. For a Swiss defender the new facts are a confirmed European government compromise that moved from the first IIS host into the state network, municipal-level victims with the same server class Swiss communes run, and the earlier scanning start: hunt on every internet-facing IIS host for web shells and for unexpected child processes of the IIS worker process from 8 December onward, rotate ASP.NET machine keys and application secrets, and treat servers and management hosts reachable from the first server as in scope. Technique mapping: T1190 (single unauthenticated request), T1505.003 (web shells left on 81 servers), T1496 (miners seen by ESET).
+    claims:
+      - text: "Luxembourg's CERC says a NemesIIS exploit compromised an internet-facing server of the General Inspectorate of Social Security"
+        kind: fact
+        owner: "Luxembourg government, CERC"
+        source_url: "https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html"
+        passage: 'a malicious actor exploited a critical vulnerability (NemesIIS) affecting one of the publisher’s software programmes to compromise a server managed by a government department (General Inspectorate of Social Security (IGSS)) accessible via the internet'
+      - text: "From that server the attacker reached other administration servers and a technical server on the government IT network"
+        kind: fact
+        owner: "Luxembourg government, CERC"
+        source_url: "https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html"
+        passage: 'From this server, the attacker managed to gain access to other servers belonging to the administration, and subsequently to a technical server located on the government’s IT network.'
+      - text: "The intrusion happened on the evening of 9 December 2026"
+        kind: fact
+        owner: "Luxembourg government, CERC"
+        source_url: "https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html"
+        passage: 'The intrusion, which occurred on the evening of 9 December 2026, was detected and immediately prompted the mobilisation of teams from GOVCERT, CTIE and IGSS.'
+      - text: "Containment was isolation, in-depth analysis and reinstalling the servers"
+        kind: fact
+        owner: "Luxembourg government, CERC"
+        source_url: "https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html"
+        passage: 'These measures included, in particular, isolating the affected systems, carrying out an in-depth analysis and reinstalling the servers concerned.'
+      - text: "Infrawatch counts working web shells on 81 US government servers in under 13 hours, 31 with full system control"
+        kind: claim
+        owner: "Infrawatch"
+        source_url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis"
+        passage: 'The actor established web-shell backdoors across 81 US government servers between 9 December and 10 December 2026, a window of under 13 hours. On 31 of those servers, it recorded full system-level control.'
+      - text: "Infrawatch attributes the activity to a Chinese-speaking ARTEX operator, which it rates highly likely AI-orchestrated"
+        kind: assessment
+        owner: "Infrawatch"
+        source_url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis"
+        passage: 'It is highly likely the threat actor used ARTEX to orchestrate the intrusions in parallel.'
+      - text: "The counts come from an open directory on the operator's staging server"
+        kind: fact
+        owner: "Infrawatch"
+        source_url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis"
+        passage: 'An open directory on the actor’s staging server exposed the web-shell register and associated access keys.'
+      - text: "45 of the victims were local government bodies in 24 states"
+        kind: claim
+        owner: "Infrawatch"
+        source_url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis"
+        passage: 'The 45 local bodies are spread across 24 states: 21 cities, 18 counties, four towns, a village and a public authority.'
+      - text: "The municipal servers run resident-facing systems such as land records and employee self-service"
+        kind: claim
+        owner: "Infrawatch"
+        source_url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis"
+        passage: 'Their servers run the systems residents deal with directly, among them land records, document archives, employee self-service and mapping portals.'
+      - text: "ESET blocked more than 26 million NemesIIS exploitation attempts in its telemetry"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+        passage: 'ESET blocked more than 26 million attempts to exploit NemesIIS, a critical vulnerability in Microsoft’s .NET Framework'
+      - text: "ESET says scanning for vulnerable IIS servers predates the disclosure and used an ORB network shared by several China-aligned actors"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+        passage: 'and involved an operational relay box (ORB) network shared by several China-aligned threat actors'
+      - text: "ESET names three China-aligned APT groups attempting NemesIIS"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+        passage: 'ESET researchers have also seen at least three China-aligned advanced persistent threat (APT) groups, including Evasive Panda, RubySerpent and a ShadowPad-related cluster, attempting to exploit NemesIIS against organizations in sensitive sectors around the world.'
+      - text: "ESET's Dutch MDR SOC saw 91 web shells on 48 servers in the 16 hours after disclosure"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+        passage: 'In the 16 hours that followed, ESET solutions detected and removed 91 web shells across 48 servers.'
+      - text: "Before disclosure the same SOC had seen one web shell in six weeks"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+        passage: 'the SOC had seen just one web shell across the systems they monitor as part of ESET’s managed detection and response (MDR) service'
+      - text: "ESET saw attackers stealing ASP.NET machine keys"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+        passage: 'We also saw attackers stealing ASP.NET machine keys.'
+      - text: "Evasive Panda sprayed targets in dozens of countries and followed up only on in-scope geographies"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/"
+        passage: 'Evasive Panda opted for mass exploitation first, compromising a broad range of targets in dozens of countries but followed up only on in-scope geographies'
+      - text: "The Justice Department says the hit system was a legacy system being decommissioned"
+        kind: claim
+        owner: "US Justice Department spokesperson, relayed by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/hackers-breach-us-justice-department.html"
+        passage: 'The incident that occurred impacted a legacy system that was being decommissioned'
+      - text: "The exact flaw used against the Justice Department system has not been publicly identified"
+        kind: fact
+        owner: "The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/hackers-breach-us-justice-department.html"
+        passage: 'The exact flaw used in the intrusion has not been publicly identified.'
+      - text: "Gambit Security found the intrusion from logs left on an ARTEX server"
+        kind: claim
+        owner: "Gambit Security, relayed by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/hackers-breach-us-justice-department.html"
+        passage: 'The intrusion was found by Eyal Sela, research lead at Gambit Security'
+    evidence:
+      - { quote: "From this server, the attacker managed to gain access to other servers belonging to the administration, and subsequently to a technical server located on the government’s IT network.", attribution: "Luxembourg government, CERC", source_url: "https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html" }
+      - { quote: "The actor established web-shell backdoors across 81 US government servers between 9 December and 10 December 2026, a window of under 13 hours.", attribution: "Infrawatch", source_url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis" }
+      - { quote: "ESET researchers have also seen at least three China-aligned advanced persistent threat (APT) groups, including Evasive Panda, RubySerpent and a ShadowPad-related cluster, attempting to exploit NemesIIS against organizations in sensitive sectors around the world.", attribution: "ESET", source_url: "https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/" }
+    region_nexus: "Europe (Luxembourg government network confirmed), neighbouring-state precedent for Swiss cantonal and communal IIS estates; ESET lists Germany, France and the Netherlands among top countries for attempts and web-shell detections, Switzerland not named"
+    primary_sector_nexus: "direct: government and municipal victims with the same server class (IIS with ASP.NET on .NET Framework) that Swiss administrations run"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework ASP.NET on IIS", cvss: "9.8", epss: "unknown", kev: "yes (added 2026-12-09, ransomware: known)", exploited: "yes: government intrusions in Luxembourg and the US per the statements above", affected: "IIS servers running ASP.NET on .NET Framework 3.5 or 4.x (ESET)", fixed: "December 8 2026 .NET Framework security update (ESET)", type: "unauthenticated code injection / remote code execution", vector: "network, one crafted HTTP request", auth: none, source: "ESET (CVSS and affected line as it prints them); CISA KEV catalogue read this run via cisa-kev" }
+    techniques: [T1190, T1505.003, T1496]
+    affected_products: ["Microsoft IIS with ASP.NET on .NET Framework", "Microsoft .NET Framework"]
+    entity_keys: ["tool:artex", "malware:nemesiis-autohunt", "product:microsoft-iis", "product:microsoft-net-framework"]
+    new_entities:
+      - { key: "actor:evasive-panda", type: actor, name: "Evasive Panda", aliases: [], summary: "China-aligned APT that ESET says sprayed NemesIIS exploitation across dozens of countries and followed up only in Taiwan and Vietnam (ESET, 2026-12-16)." }
+      - { key: "actor:rubyserpent", type: actor, name: "RubySerpent", aliases: [], summary: "China-aligned APT that ESET names among three groups attempting to exploit NemesIIS (ESET, 2026-12-16)." }
+    relation_suggestions:
+      - { subject: "tool:artex", object: "incident:cve-2026-142748-nemesiis-us-government-servers", basis: "Infrawatch says a Chinese-speaking ARTEX operator planted web shells on 81 US government servers using NemesIIS (Infrawatch, 2026-12-11)" }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    extended_notes: |
+      Dates: the Luxembourg release is dated 2026-12-15 and Infrawatch 2026-12-11, both inside the 72 h developing window of an actively moving story; the in-window sources are THN (2026-12-17) and ESET (published 2026-12-16, revised 2026-12-17). The Forbes, Politico and Reuters pieces THN cites were not read; the Justice Department statement is cited through THN. SOCRadar's statement that another group listed the same alert system as a target but breached no departmental system is THN's relay of Forbes and is not used as a claim. The Register and SecurityWeek carry the same Justice Department story (not drilled).
+
+  - title: "FortiWeb CVE-2026-142383: Lava honeypot sees exploitation from 15 December, backdoor administrator accounts and a two-hour pivot from stolen configuration into internal applications"
+    sources:
+      - { url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild", publisher: "Lava Security", date: "2026-12-16", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/hackers-exploit-critical-fortiweb-flaw.html", publisher: "The Hacker News", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews, URL https://thehackernews.com/2026/12/hackers-exploit-critical-fortiweb-flaw.html (probe item marked covered, publisher not cited, dated after the entry's last update) → primary: Lava Security, URL https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild (linked by THN)"
+    summary: |
+      Development on the FortiWeb entry, which already carries the KEV listing and the advice to review administrator accounts. Lava Security reports first-hand from a FortiWeb honeypot it put online on 15 December that CVE-2026-142383 is being exploited from eight sources between 15 and 16 December: a first request checks the device and a second creates a new administrator account that keeps working after patching. The exploit reaches the fwbcgi administrator-action program through a path-traversal URL with a base64 identity header that claims the built-in admin, so the device runs the request without a password. On 16 December one intruder logged in over SSH with a planted account, printed and then downloaded the full configuration (which holds every password and key the device stores), had the WAF open the company's internal sites to it, signed in to internal applications with passwords recovered from the configuration within about two hours, and then made more than 120 password guesses at an internal server's deployment console. The addition to the entry's advice is that a FortiWeb exposed on its GUI before patching means more than a rogue account: every credential, key and certificate stored in the configuration, and the accounts the WAF uses to reach back-end applications, should be treated as read, and back-end administrator consoles should be checked for failed-login bursts from the WAF's address. Detection hooks: web access logs on the GUI for requests that reach the CGI program through a traversal path carrying an identity header; the audit trail for administrator accounts created outside change windows and for SSH logins by accounts nobody provisioned; back-end authentication logs for logins from the WAF source address soon after a new FortiWeb admin appears. Lava names the CVE the second flaw of its kind in a year (a November 2025 FortiWeb login bypass). Lava's findings come from its own honeypot, and THN adds nothing independent beyond relaying them. Technique mapping: T1190, T1136 / T1098 (new local administrator accounts), T1078 (valid accounts with the planted account), T1552 (stored credentials in the configuration).
+    claims:
+      - text: "Lava first noticed exploitation on 15 December"
+        kind: claim
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: 'We first noticed exploitation on December 15.'
+      - text: "Eight sources exploited CVE-2026-142383 between 15 and 16 December"
+        kind: claim
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: 'CVE-2026-142383 is being exploited on the internet: eight sources between December 15 and 16.'
+      - text: "Attackers use the flaw to create backdoor administrator accounts"
+        kind: claim
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: 'Attackers use it to create backdoor administrator accounts on the FortiWeb.'
+      - text: "One intruder stole the configuration, recovered stored passwords and signed in to an internal application within two hours of logging in"
+        kind: claim
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: "A day later, an intruder logged in with a backdoor account planted through the vulnerability, and less than two hours later it had stolen the device's configuration, recovered the passwords stored in it, and signed in to an internal application behind the WAF."
+      - text: "Upgrading does not remove planted accounts"
+        kind: claim
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: 'Upgrading closes the vulnerability but does not remove accounts that were already planted.'
+      - text: "Lava's observations come from a honeypot put online on 15 December"
+        kind: fact
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: 'We observed everything below on a FortiWeb honeypot that we put online on December 15.'
+      - text: "The exploit reaches an internal CGI program and names the administrator to act as, so no password is asked"
+        kind: claim
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: 'The exploit reaches it directly with a specially written web address and tells it which administrator to act as, so the device carries out the request without asking for a password.'
+      - text: "The stored configuration lists the internal servers behind the WAF and the accounts the device uses to reach them"
+        kind: claim
+        owner: "Lava Security"
+        source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild"
+        passage: 'That configuration lists the internal servers behind the WAF and the accounts the device uses to talk to them.'
+      - text: "The intruder made more than 120 password guesses at an internal application server's admin console"
+        kind: claim
+        owner: "Lava Security, relayed by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/hackers-exploit-critical-fortiweb-flaw.html"
+        passage: "it made more than 120 password guesses at the server's admin console"
+    evidence:
+      - { quote: "CVE-2026-142383 is being exploited on the internet: eight sources between December 15 and 16.", attribution: "Lava Security", source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild" }
+      - { quote: "Upgrading closes the vulnerability but does not remove accounts that were already planted.", attribution: "Lava Security", source_url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild" }
+    region_nexus: "global edge appliance class; no Swiss victim named"
+    primary_sector_nexus: "indirect: WAFs in front of cantonal and communal web applications"
+    sector: "public-sector"
+    cves: [CVE-2026-142383]
+    cve_table:
+      - { cve: CVE-2026-142383, product: "Fortinet FortiWeb", cvss: "9.8", epss: "unknown", kev: "yes (added 2026-12-16)", exploited: "yes, Lava honeypot observation from 2026-12-15 (Lava Security)", affected: "8.0.2 to 8.0.5, 7.6.5 to 7.6.9, 7.4.10 to 7.4.13, 7.2.12 (Lava, tabulating Fortinet FG-IR-26-280)", fixed: "8.0.6, 7.6.10, 7.4.14, 7.2.13 (Lava, tabulating Fortinet FG-IR-26-280)", type: "path traversal, authentication bypass as administrator", vector: "network, management GUI", auth: none, source: "Lava Security restating Fortinet FG-IR-26-280; the store entry cites the Fortinet advisory" }
+    techniques: [T1190, T1136.003, T1098, T1078]
+    affected_products: ["Fortinet FortiWeb"]
+    entity_keys: ["product:fortinet-fortiweb"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path"
+    extended_notes: |
+      Exploitation as such is independently shown by the CISA KEV listing of 2026-12-16 (read this run through the cisa-kev recipe); the post-exploitation chain rests on Lava's honeypot alone, and THN relays it. Lava's account names are attacker-chosen and left out of the summary. A CSA Labs research note of 2026-12-17 on the same flaw is derivative of the vendor and discloser material and was not used.
+
+  - title: "GhostBroker: Android malware from a fake investment site uses the GhostLock and Dirty Frag kernel exploits in the wild; DarkSwordBroker reuses a DarkSword kernel exploit on iOS"
+    sources:
+      - { url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/", publisher: "ESET Research", date: "2026-12-17", role: "primary" }
+    discovery_trace: "first seen at: eset (sitemap probe, page new to the sitemap), URL https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/ → primary (no pivot needed); store lookups: CVE-2026-43499 and CVE-2026-43284 are covered by older entries"
+    summary: |
+      Exploitation-status delta for the GhostLock entry. ESET says that while investigating a fraudulent crypto-investment platform (a pig-butchering scheme in its assessment) it found Android malware, GhostBroker, bundling 133 exploit profiles for devices from Samsung, Google, vivo, OPPO, Xiaomi, OnePlus and others, which uses two Linux kernel local privilege escalations, CVE-2026-43499 (GhostLock) and CVE-2026-43284 (Dirty Frag), to obtain temporary root that has to be regained after each reboot. ESET believes it is the first publicly documented Android malware seen in the wild with a GhostLock exploit. Once rooted, the app enables its accessibility service, device administrator rights and screen capture without the user, mirrors the screen with scrcpy and lets operators tap and type through a modified open-source remote-control project. The same site serves DarkSwordBroker, an iOS app posing as a free VPN, which carries a kernel exploit associated with DarkSword and a keychain-decryption component documented in October 2026 and targets keychain data and the containers of more than 150 crypto-wallet apps. Both Android flaws are fixed at the 5 November 2026 Android security patch level, per ESET, which says it found GhostBroker on 2 November, the day the November bulletin was published. ESET assesses a financially motivated, possibly targeted campaign (invitation-only platform, Chinese-language elements), could not establish victim geography, and says the Android app was never on Google Play, so exposure is through sideloading. The iOS app has no installation instructions on the site. For an administration with Android fleets the practical points are the patch-level check (2026-11-05 or later) in mobile-device-management compliance rules and blocking installation from unknown sources; the behaviour to look for on a managed device is an app that gains accessibility, device-admin and screen-capture rights without user prompts. Technique mapping: T1068 for the kernel privilege escalation on the device (the mobile ATT&CK id ESET lists is not in the active enterprise dataset).
+    claims:
+      - text: "ESET discovered the two new mobile families while investigating the fraudulent AuroraEx platform"
+        kind: fact
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'While investigating AuroraEx, a fraudulent online investment platform, ESET researchers discovered two previously undocumented mobile malware families, which we’ve named GhostBroker (for Android) and DarkSwordBroker (for iOS).'
+      - text: "GhostBroker uses GhostLock and Dirty Frag to obtain temporary root"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'The malware exploits two local privilege escalation vulnerabilities – CVE-2026-43499 (GhostLock) and CVE-2026-43284 (Dirty Frag) – to obtain temporary root access, which needs to be regained following a device reboot.'
+      - text: "ESET believes this is the first documented Android malware in the wild with a GhostLock exploit"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'To the best of our knowledge, GhostBroker is the first publicly documented Android malware observed in the wild to incorporate an exploit targeting GhostLock.'
+      - text: "GhostBroker bundles 133 exploit profiles for many device models"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'GhostBroker comes bundled with 133 exploit profiles targeting various device models, firmware builds, and kernel versions, including those of recent flagship smartphones.'
+      - text: "The Android app was never on Google Play and is distributed from the platform's own website"
+        kind: fact
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'The Android app, detected by ESET as Android/GhostBroker, has never been available on Google Play.'
+      - text: "Both flaws are fixed at the 5 November 2026 patch level"
+        kind: fact
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'Both vulnerabilities exploited by GhostBroker are addressed by the November 5'
+      - text: "DarkSwordBroker carries a DarkSword-associated kernel exploit and targets keychain and 150+ crypto-wallet containers"
+        kind: claim
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'It incorporates a kernel exploit associated with DarkSword and a modified keychain-decryption component from P7 DarkSword, and targets keychain data and the data containers of more than 150 cryptocurrency wallet apps.'
+      - text: "ESET could not establish the geography or number of victims and assesses the campaign as possibly targeted"
+        kind: assessment
+        owner: "ESET"
+        source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/"
+        passage: 'we believe that the campaign may be relatively targeted, with potential victims approached individually through social engineering'
+    evidence:
+      - { quote: "To the best of our knowledge, GhostBroker is the first publicly documented Android malware observed in the wild to incorporate an exploit targeting GhostLock.", attribution: "ESET", source_url: "https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/" }
+    region_nexus: "global; victim geography not established by ESET"
+    primary_sector_nexus: "indirect: Android and iOS devices in administrations, reached by sideloading"
+    sector: "public-sector"
+    cves: [CVE-2026-43499, CVE-2026-43284]
+    cve_table:
+      - { cve: CVE-2026-43499, product: "Linux kernel (GhostLock, rtmutex use-after-free), Android kernels", cvss: "unknown", epss: "unknown", kev: "no (checked this run)", exploited: "yes, in Android malware per ESET", affected: "ESET lists about 75 kernel builds on 5.10 to 6.12 GKI-style Android kernels in GhostBroker's profiles", fixed: "Android security patch level 2026-11-05 (ESET)", type: "local privilege escalation, use-after-free", vector: "local, from an installed app", auth: "an app already running on the device", source: "ESET" }
+      - { cve: CVE-2026-43284, product: "Linux kernel (Dirty Frag, xfrm/ESP), Android kernels", cvss: "unknown", epss: "unknown", kev: "no (checked this run)", exploited: "yes, in Android malware per ESET (also known exploited elsewhere per the existing Dirty Frag entry)", affected: "Android devices below the 2026-11-05 patch level", fixed: "Android security patch level 2026-11-05 (ESET)", type: "local privilege escalation", vector: "local, from an installed app", auth: "an app already running on the device", source: "ESET" }
+    techniques: [T1068]
+    affected_products: ["Android devices below security patch level 2026-11-05", "iOS devices (DarkSwordBroker, device versions per ESET's compatibility section)"]
+    entity_keys: ["trend:dirty-frag-linux-kernel-page-cache-lpe", "product:linux-kernel"]
+    new_entities:
+      - { key: "malware:ghostbroker", type: malware, name: "GhostBroker", aliases: [], summary: "Android malware distributed from a fraudulent crypto-investment site that roots devices with 133 exploit profiles using GhostLock and Dirty Frag, then abuses accessibility, device-admin and screen capture (ESET, 2026-12-17)." }
+      - { key: "malware:darkswordbroker", type: malware, name: "DarkSwordBroker", aliases: [], summary: "iOS malware posing as a free VPN app from the same site that reuses a DarkSword-associated kernel exploit and targets keychain data and 150+ crypto-wallet containers (ESET, 2026-12-17)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-07-08/ghostlock-cve-2026-43499-linux-kernel-rtmutex-uaf-lpe"
+    borderline: true
+    borderline_reason: "The delta is exploitation status of two already covered kernel flaws by sideloaded scam-site malware; exposure on managed fleets is limited to devices below the 2026-11-05 patch level. Single vendor (ESET) telemetry. Reopen on distribution through a store or a document lure, or on a government or Swiss victim."
+    extended_notes: |
+      Reopen check for the Zimperium Coruna and DarkSword drop: ESET's DarkSwordBroker is a second lab seeing DarkSword exploit code reused, but in a scam-distribution context with no Apple advisory and no confirmed iOS 26 chain, so the DeadTag entry's story is unchanged. iVerify's 2026-12-17 post (Coruna infections up 167 percent and DarkSword 17 percent between October and November among its scanned devices, Dutch and Belgian ad-tag delivery on 1 to 3 November) adds statistics on covered ground and no European public-sector victim, which its earlier drop named as the reopen condition.
+
+  - title: "WhiteArmor ransomware: CloudSEK reads the affiliate panel; per-victim Rust encryptors for Windows and Linux, BYOVD against Bitdefender, EDR freezing and a boot-breaking GRUB edit"
+    sources:
+      - { url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations", publisher: "CloudSEK TRIAD", date: "2026-12-17", role: "primary" }
+    discovery_trace: "first seen at: cloudsek-triad, URL https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations (probe item 2026-12-17) → primary (no pivot needed)"
+    summary: |
+      CloudSEK TRIAD reports it obtained affiliate-level access to the Tor panel of WhiteArmor, a ransomware and extortion operation that surfaced in October 2026 and lists more than two dozen victims across logistics, manufacturing, healthcare, technology, government and gambling in four continents (a Brazilian government body among them); Maersk and Foxconn publicly confirmed incidents, and the group advertises an insider-recruitment scheme seeking IAM, VPN, cloud and DevOps credentials. CloudSEK says the panel compiles a separate Rust encryptor per victim for Windows and Linux with full, partial and header-only modes (partial modes destroy the rest of each file, so the group's decryptor restores only fragments), overwrites originals before deletion, and runs the same recovery-inhibition and evasion behaviour in every build whatever the panel toggles. Detection-relevant behaviour per CloudSEK: execution only with a per-build trigger argument (silent exit in sandboxes), shadow-copy and backup-catalog deletion, System Restore and Recovery Environment disabling, event-log clearing and persistence on Windows; an optional kernel-driver loader that downloads a legacy Prevx scanner driver over plain HTTP (CVE-2025-60349, public since October 2025) to terminate Bitdefender processes, with operator-facing error text that tells affiliates to turn off the vulnerable-driver blocklist; on Linux a module that walks /proc for about a dozen security sensors, freezes them with SIGSTOP, re-freezes them from a watchdog, masks their service units and truncates their logs, and plants a boot-failing kernel parameter in the GRUB configuration that bites at the next boot-menu rebuild. Hardening levers named by the behaviour: keep the Windows vulnerable-driver blocklist and memory-integrity enforcement on, alert on driver loads from user-writable paths and on service creation for a legacy scanner driver, alert on SIGSTOP sent to security agents, on changes to GRUB defaults and on unit-masking of agent services, and keep offline backups that survive catalog and shadow-copy deletion. Initial access is described as stolen or weak credentials and poorly secured legacy systems from public reporting (CloudSEK does not observe it in the panel). Single source; CloudSEK's claim of panel access cannot be checked from outside. Technique mapping: T1486, T1485 (overwrite and fill free space), T1490, T1685 (security tool tampering and log clearing), T1068 (BYOVD), T1078 (insider-supplied credentials).
+    claims:
+      - text: "CloudSEK says the panel compiles a separate Rust encryptor per victim for Windows and Linux with three encryption modes"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'The panel compiles a separate Rust encryptor for each victim, for Windows and Linux, with full, partial and header-only encryption modes.'
+      - text: "Partial and header-only builds destroy the rest of each file"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'Partial and header-only builds encrypt small fragments of each file and destroy the rest.'
+      - text: "Every build ships recovery inhibition, tampering, log clearing and persistence whatever the panel settings"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'Every build ships the full behaviour set whatever the panel settings, including shadow copy and backup deletion, security tool tampering, event log clearing and persistence.'
+      - text: "The Windows payload uses a vulnerable Prevx driver to kill Bitdefender processes"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'The Windows payload loads a vulnerable Prevx driver (CVE-2025-60349) to terminate Bitdefender processes.'
+      - text: "The Linux payload freezes EDR agents and plants a boot-failing parameter in the GRUB configuration"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'The Linux payload freezes EDR and monitoring agents and plants init=/bin/false in the GRUB configuration, a boot failure that triggers the next time the boot menu is rebuilt.'
+      - text: "The EDR module freezes sensors with SIGSTOP and re-freezes them from a watchdog"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'It freezes them with SIGSTOP and runs a watchdog that freezes them again if they recover.'
+      - text: "Payloads run only with a per-build trigger value, keeping them inert in sandboxes"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'Payloads run only when launched with a per-build trigger value, which keeps them inert in automated sandboxes'
+      - text: "Error text tells affiliates to disable the Windows vulnerable-driver blocklist"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'A failed driver load advises the affiliate to disable VulnerableDriverBlocklistEnable or pick another driver'
+      - text: "Victim claims include a government body in Brazil, and Maersk and Foxconn confirmed incidents"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'logistics firms, manufacturers, a government body in Brazil, an online gambling operator in Curaçao.'
+      - text: "The group recruits insiders for IAM, VPN, cloud and DevOps credentials"
+        kind: claim
+        owner: "CloudSEK TRIAD"
+        source_url: "https://www.cloudsek.com/blog/whitearmor-ransomware-affiliate-panel-inside-extortion-operations"
+        passage: 'The group also runs an insider recruitment program, "Project Trojan", that seeks credentials for IAM, VPN, cloud and DevOps platforms'
+    evidence: []
+    region_nexus: "global; Europe among claimed regions, no Swiss victim named"
+    primary_sector_nexus: "indirect: government is among claimed victim sectors"
+    sector: "cross-sector"
+    cves: [CVE-2025-60349]
+    cve_table:
+      - { cve: CVE-2025-60349, product: "Prevx Scanner driver pxscan.sys 3.0.5.220", cvss: "unknown", epss: "unknown", kev: "not checked", exploited: "used by WhiteArmor builds with the EDR-blind option (CloudSEK)", affected: "Prevx Scanner driver 3.0.5.220", fixed: "no fix stated; blocklist-based mitigation", type: "vulnerable signed driver that terminates processes by IOCTL (BYOVD)", vector: "local, needs administrator to load the driver", auth: "administrator on the host", source: "CloudSEK TRIAD" }
+    techniques: [T1486, T1485, T1490, T1685, T1068, T1078]
+    affected_products: ["Windows and Linux hosts (ransomware payload)"]
+    entity_keys: []
+    new_entities:
+      - { key: "actor:whitearmor", type: actor, name: "WhiteArmor", aliases: [], summary: "Ransomware and data-extortion operation that surfaced in October 2026 and runs a Tor affiliate panel compiling per-victim Windows and Linux encryptors; CloudSEK obtained affiliate-level panel access (CloudSEK TRIAD, 2026-12-17)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Maersk and Foxconn confirmations are CloudSEK's statement of public confirmations; neither company statement was read. CloudSEK's report does not name a Swiss or EU public body.
+
+  - title: "Okta tracks O-UNC-103, a PRC-aligned cluster running ARTEX and other agentic frameworks against identity systems; Unit 42 ties ARTEX to the Com-affiliated Inception brand"
+    sources:
+      - { url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/", publisher: "Okta Threat Intelligence", date: "2026-12-17", role: "primary" }
+      - { url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-15-ARTEX-use-in-CL-CRI-1331-activity.txt", publisher: "Palo Alto Networks Unit 42 (timely threat intel repository)", date: "2026-12-15", role: "corroborating" }
+      - { url: "https://www.theregister.com/cyber-crime/2026/12/17/inception-joins-the-artex-hacking-party/5317534", publisher: "The Register", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: okta-threat-intelligence, URL https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/ (probe item 2026-12-17) → primary (no pivot needed); Inception: first seen at theregister-security-feed, URL https://www.theregister.com/cyber-crime/2026/12/17/inception-joins-the-artex-hacking-party/5317534 → primary: Unit 42 timely-threat-intel file linked from the article, URL https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-15-ARTEX-use-in-CL-CRI-1331-activity.txt"
+    summary: |
+      Okta Threat Intelligence reports an active cluster, O-UNC-103, using agentic offensive frameworks including ARTEX against many organisations concentrated in US semiconductor and media firms, with telecommunications carriers, US federal regulators, think-tanks, research institutions and UK media also among observed targets; Okta assesses it is likely aligned with PRC interests on targeting grounds, notes TTP and infrastructure similarity to CrowdStrike's VAPOR PANDA reporting and shared addresses with Wiz's report, but clusters on its own visibility and does not attribute to an entity. The identity-layer behaviour is what a defender can use: reconnaissance of identity providers and registration of fraudulent accounts through self-service sign-up to test authorisation, once about 36 hours before first access; probing of OAuth misconfigurations (open redirects from missing callback allow-lists, weak grant types, JWT signature validation); initial access through previously obtained secrets (service-account Active Directory passwords, long-lived management API tokens, interactive session tokens, machine-to-machine client secrets) rather than spraying, with no MFA required by policy in every password-based case; then creation of new users, resets of passwords and MFA factors on privileged accounts, reading OAuth client secrets for persistence, and assigning accounts to applications such as Office 365, cloud consoles, CI/CD, databases and VPN. Okta notes sessions begun with one credential set on one operating system completed on a different one within seconds, and failed access to unassigned applications as a detection opportunity. Okta says it does not know how the secrets were obtained. Separately, Unit 42 says it tracks the Com-affiliated extortion brand Inception (CL-CRI-1331) and has tied ARTEX use to it, which means a defender who finds ARTEX activity may be facing an extortion actor rather than a state one; The Register adds that Unit 42 made the link from stolen data posted on the leak site and shared with the victim, including user-agent strings matching ARTEX, and that initial access in that case is unknown. The Okta guidance is vendor-specific but the hardening levers generalise: no password-only access for service accounts, public-key machine authentication in place of long-lived tokens, IP-restricted API tokens, sender-constrained tokens, blocking disposable-domain registrations and alerts on access attempts to applications a user is not assigned to. Technique mapping: T1078 and T1528/T1550.001 (stolen secrets and tokens), T1136.003 (fraudulent and new accounts), T1098 (MFA factor and password resets), T1190 (web application misconfigurations).
+    claims:
+      - text: "Okta tracks O-UNC-103 using agentic frameworks including ARTEX against many organisations in US semiconductor and media industries"
+        kind: claim
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'Okta Threat Intelligence is tracking an active threat cluster we identify as O-UNC-103 that is using agentic offensive frameworks (AOFs), including ARTEX, to attack a large number of organizations concentrated in the US semiconductor and media industries.'
+      - text: "Okta assesses the cluster is likely aligned with PRC interests"
+        kind: assessment
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'We assess that this cluster is likely aligned with the interests of the People’s Republic of China (PRC).'
+      - text: "Okta clusters on its own visibility and does not attribute to an entity, noting overlap with VAPOR PANDA reporting"
+        kind: assessment
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'although we cluster O-UNC-103 activity based on our own visibility and cannot specifically attribute to any entity'
+      - text: "Okta does not know how the stolen secrets and tokens were obtained"
+        kind: fact
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'We do not know how these secrets and tokens were obtained.'
+      - text: "Where a password gave access, policy did not require MFA in every case"
+        kind: claim
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'In every intrusion event where an account password provided the agent with access, multifactor authentication was not required in policy.'
+      - text: "Reconnaissance and fraudulent account creation ran for 36 hours before first access in one intrusion"
+        kind: claim
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'In one notable intrusion, an attacker conducted reconnaissance and created fraudulent accounts over an extended period of 36 hours prior to first access.'
+      - text: "Agents read OAuth client secrets as a persistence method"
+        kind: claim
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'Agents routinely sought additional secrets, including reading OAuth client secrets for application integrations.'
+      - text: "Sessions started with one credential set on one operating system were completed on another within seconds"
+        kind: claim
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'We also observed sessions established by an agent with one set of credentials on one operating system were later completed on an entirely different operating system within a few seconds.'
+      - text: "Failed access to applications the user is not assigned to creates a detection opportunity"
+        kind: claim
+        owner: "Okta Threat Intelligence"
+        source_url: "https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/"
+        passage: 'In several intrusions, attempts to access some applications failed because the user was not assigned to the application, creating detection opportunities for defenders.'
+      - text: "Unit 42 tracks Inception (CL-CRI-1331) as a Com-affiliated extortion brand tied to ARTEX use"
+        kind: claim
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-15-ARTEX-use-in-CL-CRI-1331-activity.txt"
+        passage: 'We are tracking Inception (CL-CRI-1331), a Com-affiliated extortion brand.'
+      - text: "Unit 42 says defenders who see ARTEX could be dealing with a Com-affiliated extortion actor"
+        kind: assessment
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-15-ARTEX-use-in-CL-CRI-1331-activity.txt"
+        passage: 'introduces the possibility that defenders who see ARTEX in their environment could be dealing with a Com-affiliated extortion actor'
+    evidence: []
+    region_nexus: "US and UK targeting observed by Okta; no Swiss victim named"
+    primary_sector_nexus: "indirect: identity-provider and OAuth misconfiguration classes apply to cantonal and communal tenants; targets include US federal regulators"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1078, T1528, T1550.001, T1136.003, T1098, T1190]
+    affected_products: ["Okta Workforce and Auth0 tenants (guidance vendor-specific)", "any OAuth or OIDC identity provider with self-service registration"]
+    entity_keys: ["tool:artex", "actor:vapor-panda", "product:okta"]
+    new_entities:
+      - { key: "actor:o-unc-103", type: actor, name: "O-UNC-103", aliases: [], summary: "Okta Threat Intelligence cluster, assessed as likely PRC-aligned, running ARTEX and other agentic offensive frameworks against US semiconductor and media firms, carriers and federal regulators (Okta, 2026-12-17)." }
+      - { key: "actor:inception-cl-cri-1331", type: actor, name: "Inception (CL-CRI-1331)", aliases: ["CL-CRI-1331"], summary: "Com-affiliated data-theft and extortion brand that Unit 42 ties to ARTEX use (Unit 42, 2026-12-15); The Register reports some researchers theorise a ShinyHunters rebrand." }
+    relation_suggestions:
+      - { subject: "actor:o-unc-103", object: "actor:vapor-panda", basis: "Okta says some TTPs and infrastructure resemble CrowdStrike's VAPOR PANDA reporting but it clusters on its own visibility and does not attribute (Okta, 2026-12-17)" }
+      - { subject: "actor:inception-cl-cri-1331", object: "tool:artex", basis: "Unit 42 says ARTEX use is tied to CL-CRI-1331, the Inception extortion brand (Unit 42, 2026-12-15)" }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    extended_notes: |
+      Okta's post was last modified 2026-12-18; its IOC list is restricted to Okta customers. The Inception drop of 2026-12-16 (reopen on a Swiss victim or product match) is not reopened as its own item: The Register's interview adds the leak-site and user-agent basis and that the entry route is unknown, still without a Swiss nexus. ReliaQuest's threat report (relayed by Infosecurity Magazine on 2026-12-17: ARTEX-like frameworks linked to one in three critical incidents it investigated from September to November) would be a lab stating a figure first-hand, but its primary was not found in this run (reliaquest.com blog feed 404, search index lagging), so the QuoIntelligence reopen condition is not met on a read source. Intel 471's 2026-12-17 post announces six new Azure hunts tagged to ARTEX in its own product and carries no behaviour detail on the public page.
+
+  - title: "UserWay accessibility widget script tampered on 17 December to load card skimmers on ten checkout pages; same operator hit Lowe's earlier in the week"
+    sources:
+      - { url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/", publisher: "Report URI (Scott Helme)", date: "2026-12-17", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/hackers-abuse-jsdelivr-and-lowes-cdns.html", publisher: "The Hacker News", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: report-uri-blog, URL https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/ (probe item 2026-12-17) → primary (no pivot needed); the THN article on the related Lowe's and jsDelivr skimmers was read from hackernews as context, not as corroboration of the UserWay finding"
+    summary: |
+      Report URI says it found on 17 December that the small bootstrap script of the UserWay accessibility widget, served from UserWay's own CDN, had been modified to load an attacker-controlled second script; it activated a payment-card skimmer on ten named online businesses (nine at first, then ten, then up to sixteen targets in later builds) in three live windows between about 09:28 and 14:30 UTC, and restored the file to its clean state at 14:34 UTC, though stale CDN copies were served for about another 20 minutes and browsers could cache it for up to an hour. Report URI says the vendor's Subresource Integrity on the larger widget files kept working: the bootstrap file itself cannot be pinned by a hash because it changes with every release. The loader reports to an attacker control host from every page where it runs, including sites that are not targets, which let the operator discover sites using the widget; for targets the server opened an encrypted WebRTC data channel and delivered a skimmer written for that checkout, so tools that watch fetch, XHR and image requests would not see the card data. Report URI does not know how UserWay's file was changed, has attempted to contact UserWay, and says it does not know whether any customer data was stolen; it also reports that on 15 December five UserWay customers had their widget language setting changed to a path-traversal value that made the widget fetch a planted file, and that on 16 December the same operator, with the same loader, control domain and encryption key, injected a script into one retailer's settings file at another accessibility-overlay vendor. For a Swiss administration the exposure test is whether any public portal, especially one taking card payments, embeds a third-party accessibility, analytics or tag script that the vendor can change without the site owner's action; hardening levers are an enforced Content Security Policy that names script and connection hosts, the Connection Allowlist control for WebRTC where the browser supports it, script-change monitoring on payment pages (PCI DSS v4.0.1 6.4.3 and 11.6.1 are cited by Report URI), and browser-side reporting that flags a new script host. Technique mapping: T1195.002 (compromised vendor-served script), T1189 (code runs in visitors' browsers), T1056.003 (payment form capture). Single discloser; THN's related report concerns the Lowe's CDN file and a jsDelivr-hosted loader (Reflectiz and Guardio), not UserWay.
+    claims:
+      - text: "Report URI identified a malicious modification of the UserWay widget's main JavaScript file served from UserWay's CDN on 17 December 2026"
+        kind: claim
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: "On 17 December 2026, we identified a malicious modification to the main JavaScript file of the UserWay accessibility widget, served from UserWay's own CDN."
+      - text: "The attacker used it to deliver skimmers targeting ten online businesses"
+        kind: claim
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: "The attacker used this access to deliver bespoke payment card skimmers targeting ten online businesses"
+      - text: "Captured data was sent over WebRTC data channels, bypassing many conventional exfiltration checks"
+        kind: claim
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: 'captured information encrypted and transmitted over WebRTC data channels, bypassing many conventional methods of detecting browser-based data exfiltration.'
+      - text: "The bootstrap file cannot practically be pinned with Subresource Integrity"
+        kind: claim
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: "widget.js itself has no such protection: it changes with every release, making it impractical for sites that embed it to pin it to a static hash."
+      - text: "Report URI does not know how the file was changed or how far the attacker's access extended"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: 'We don''t yet know how the file was changed, whether through compromised credentials, a deployment pipeline or some other means'
+      - text: "The loader reaches the control host even from non-target sites"
+        kind: claim
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: 'So while it was live, visitors whose browsers executed the loader could connect to the attacker''s control host, whether or not their site was targeted.'
+      - text: "The file was restored to a clean copy at 14:34:21 UTC on 17 December"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: 'widget.js was restored to a clean copy at 14:34:21 UTC; it is byte-identical to the pre-attack file.'
+      - text: "On 15 December five UserWay customers had their widget language setting changed to a path-traversal value"
+        kind: claim
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: 'Earlier, on 15 December, we found five UserWay customers whose widget language setting had been changed to a path-traversal value.'
+      - text: "Report URI has tried to contact UserWay through multiple channels"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/"
+        passage: 'We have attempted to contact UserWay through multiple channels to notify them of our findings.'
+    evidence:
+      - { quote: "The attacker used this access to deliver bespoke payment card skimmers targeting ten online businesses, capable of capturing payment details and sensitive personal information directly from customers' browsers.", attribution: "Report URI", source_url: "https://blog.report-uri.com/magecart-supply-chain-attack-userway-accessibility-widget-compromised/" }
+    region_nexus: "global; targeted businesses named in the post are not Swiss; any site embedding the widget was potentially exposed"
+    primary_sector_nexus: "indirect: accessibility overlays are a common embed on public-sector portals that take card payments"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1195.002, T1189, T1056.003]
+    affected_products: ["UserWay accessibility widget bootstrap script (cdn-served)"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:userway-widget-compromise-2026-12", type: incident, name: "UserWay widget script compromise (December 2026)", aliases: [], summary: "Tampering with the UserWay accessibility widget's CDN-served bootstrap script on 2026-12-17 to load WebRTC-exfiltrating card skimmers on ten online businesses (Report URI, 2026-12-17)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Search for second coverage found only Cyber Kendra and a link-shortener repost of the Report URI post (repackaging). No UserWay statement had surfaced as of the read. Whether Swiss public portals embed the widget is unknown and was not checked; that is the question for the constituency. Report URI's post is a product-adjacent write-up (it lists its own monitoring products), and its indicators were left out here.
+
+  - title: "Barracuda ransomware (new family, no relation to the Barracuda appliance vendor): ThreatDown walks a ClickFix, steganographic loader, DLL side-loading and BYOVD intrusion with a 10-day dwell"
+    sources:
+      - { url: "https://www.threatdown.com/blog/inside-barracuda-ransomware/", publisher: "ThreatDown (Malwarebytes)", date: "2026-12-17", role: "primary" }
+    discovery_trace: "first seen at: threatdown-blog, URL https://www.threatdown.com/blog/inside-barracuda-ransomware/ (probe item 2026-12-17) → primary (no pivot needed)"
+    summary: |
+      ThreatDown describes Barracuda as a ransomware operation first seen in August 2026 that has claimed 25 victims, mainly in the United States, and follows one intrusion end to end. Initial access was a ClickFix lure whose pasted command used curl to fetch a script that registered a fake URL protocol handler to launch the next step silently; the next stage pulled a payload out of a PNG with a steganographic loader, dropped a fake backup-agent package built around a legitimate recovery-tool executable vulnerable to DLL side-loading, and persisted with a scheduled task that ran every 60 minutes as SYSTEM. Eight PowerShell scripts mapped Active Directory, a Python reverse tunnel gave a persistent foothold, and after a 10-day dwell the attackers moved laterally to a server that ThreatDown did not protect. Encryption used a standalone assembly-built encryptor and a second variant loaded by side-loading a tampered crypto library into a legitimate sync-service executable, with a third tool abusing a vulnerable kernel driver to kill security processes. The behavioural hooks are process-creation chains from the browser or Run dialog to curl and cmd, creation of a custom URL protocol registry key by a non-installer process, a newly dropped signed executable loading a DLL from its own directory, hourly SYSTEM scheduled tasks created outside change windows, bursts of directory-enumeration PowerShell, and driver loads from user-writable paths; the lateral move to an unprotected server is the lesson ThreatDown reports. Vendor write-up with its own product detections; no Swiss or European victim named. Technique mapping: T1204.004, T1027.003, T1574.001, T1053.005, T1087.002, T1572, T1068, T1486.
+    claims:
+      - text: "Barracuda ransomware was first observed in August 2026 and has claimed 25 victims mainly in the US"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/inside-barracuda-ransomware/"
+        passage: 'Barracuda is a relatively new ransomware operation, first observed in August 2026. It has claimed 25 victims, mainly in the United States'
+      - text: "Initial access was a ClickFix lure that ran a curl-based downloader"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/inside-barracuda-ransomware/"
+        passage: 'Initial access came from a ClickFix lure that ran a curl-based downloader'
+      - text: "A payload was hidden in a PNG and extracted by a steganographic loader"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/inside-barracuda-ransomware/"
+        passage: 'The next stage hid a payload in a PNG and pulled it out with a steganographic loader.'
+      - text: "Persistence was a scheduled task running every 60 minutes as SYSTEM"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/inside-barracuda-ransomware/"
+        passage: 'used a scheduled task running every 60 minutes as SYSTEM for persistence.'
+      - text: "After a 10-day dwell the attackers moved to a server not protected by ThreatDown"
+        kind: claim
+        owner: "ThreatDown"
+        source_url: "https://www.threatdown.com/blog/inside-barracuda-ransomware/"
+        passage: 'After a 10-day dwell time, they moved laterally to a server that was not protected by ThreatDown.'
+    evidence: []
+    region_nexus: "US-centred victims; no Swiss or European victim named"
+    primary_sector_nexus: "none stated"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1204.004, T1027.003, T1574.001, T1053.005, T1087.002, T1572, T1068, T1486]
+    affected_products: ["Windows endpoints and servers"]
+    entity_keys: []
+    new_entities:
+      - { key: "malware:barracuda-ransomware", type: malware, name: "Barracuda ransomware", aliases: [], summary: "Ransomware operation first seen in August 2026 that uses ClickFix initial access, DLL side-loading and a BYOVD driver; unrelated to the Barracuda Networks products (ThreatDown, 2026-12-17)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Detection value only: a generic ClickFix-to-BYOVD chain, vendor-run telemetry, US victims, and a name that collides with the Barracuda appliance flaw in the same fire. Reopen on a European public-sector victim or a new initial-access vector."
+
+  - title: "Finland's SUPO warns that Russian intelligence is hijacking Signal accounts of government staff with fake-support recovery-key requests and QR-code device linking"
+    sources:
+      - { url: "https://cyberscoop.com/finland-supo-warns-russian-intelligence-signal-account-hijacking/", publisher: "CyberScoop", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: cyberscoop, URL https://cyberscoop.com/finland-supo-warns-russian-intelligence-signal-account-hijacking/ (probe item 2026-12-17) → primary attempted: SUPO statement https://supo.fi/en/-/state-intelligence-gathering-in-messaging-applications-has-increased (extract and WebFetch both returned HTTP 403, so SUPO's words are read only as quoted by CyberScoop)"
+    summary: |
+      CyberScoop reports that Finland's Security and Intelligence Service (SUPO) warned on 17 December that Russian intelligence services have run several phishing campaigns in 2026 to take over the accounts of Finnish users on instant-messaging platforms, targeting people in foreign and security policy in central government and the management of defence companies. By CyberScoop's account of SUPO's alert there are two methods: an actor posing as Signal support says the account is compromised and asks the victim to send the 64-character recovery key in a chat, which lets the attacker lock the owner out, and an actor posing as a known contact sends a link to a QR code that, when scanned, adds the attacker's device as a trusted linked device. SUPO notes that a hijacked account gives access to messages and groups, to the owner's contacts and network, and to credible follow-on phishing of people the owner has talked to, and advises checking an unexpected request through another channel. CyberScoop places the alert beside the June 2026 CISA and FBI notice on Russian services masquerading as commercial messaging-app support accounts. The two methods match the phishing family already in the registry as Signal Support recovery-key phishing, with the QR linking route as the part to watch. Defender levers that follow from the mechanism: review linked devices in messaging apps used by staff with sensitive roles, turn on registration lock or a PIN where the app has it, and teach staff that no support account asks for a recovery key. Single secondary source for SUPO's wording; the primary could not be read. Technique mapping: T1566.002 (link lure carrying the QR code and the fake-support message).
+    claims:
+      - text: "SUPO warned that Russian services tried to hijack Signal accounts of Finnish government, industry and influencer users"
+        kind: claim
+        owner: "SUPO, relayed by CyberScoop"
+        source_url: "https://cyberscoop.com/finland-supo-warns-russian-intelligence-signal-account-hijacking/"
+        passage: 'Russian special services have attempted to hijack the Signal accounts of Finnish users across government, industry and even social media influencers, the Finnish Security and Intelligence Service (SUPO) warned Thursday.'
+      - text: "SUPO names persons working in foreign and security policy in central government and defence-company management as especially targeted"
+        kind: claim
+        owner: "SUPO, relayed by CyberScoop"
+        source_url: "https://cyberscoop.com/finland-supo-warns-russian-intelligence-signal-account-hijacking/"
+        passage: 'The attackers have targeted especially persons working in foreign and security policy in central government and the management of defence companies in the private sector.'
+      - text: "Method one: a fake Signal support message asks for the 64-character recovery key"
+        kind: claim
+        owner: "SUPO, relayed by CyberScoop"
+        source_url: "https://cyberscoop.com/finland-supo-warns-russian-intelligence-signal-account-hijacking/"
+        passage: 'The first method involves someone posing as Signal support to tell a user their account has been compromised, then tells the victim to send the 64-character recovery key through a chat.'
+      - text: "Method two: a link to a QR code adds the attacker's device as a trusted device"
+        kind: claim
+        owner: "SUPO, relayed by CyberScoop"
+        source_url: "https://cyberscoop.com/finland-supo-warns-russian-intelligence-signal-account-hijacking/"
+        passage: 'In the second, the attacker poses as someone the target knows and sends them a link to a QR code to scan in an attempt to add the attacker’s device as a trusted device.'
+    evidence: []
+    region_nexus: "Finland (government and defence-industry users); neighbouring-state and wider European pattern, no Swiss victim named"
+    primary_sector_nexus: "indirect: government staff in foreign and security policy as targeted class"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1566.002]
+    affected_products: ["Signal accounts"]
+    entity_keys: ["campaign:signal-support-impersonation-backup-recovery-key-phishing"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Awareness-level user guidance from a foreign security service whose primary could not be read (HTTP 403 on extract and WebFetch), no Swiss victim or Swiss authority statement. Reopen on a BACS or Swiss federal statement, a Swiss target, or a read of the SUPO primary."
+
+  - title: "ANNUAL REPORT: Zscaler ThreatLabz 2026 Mobile Report (September 2025 to August 2026): government sector 14.6 percent of mobile malware activity, up 281 percent; AI use inside Android malware"
+    sources:
+      - { url: "https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware", publisher: "Zscaler ThreatLabz", date: "2026-12-17", role: "primary" }
+    discovery_trace: "first seen at: zscaler-threatlabz, URL https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware (probe item 2026-12-17) → primary (no pivot needed)"
+    summary: |
+      Zscaler ThreatLabz publishes its annual mobile report on Android malware seen in its cloud and in samples from September 2025 to August 2026. Findings it states: a BTMOB sample first contacts its command server and then queries another service to learn which AI models and device-management tools are present; evidence that the developers of Gangsta RAT used AI to write parts of the malware; hundreds of AI-generated web pages distributing Android apps with malware; PromptSpy sends what is on the device screen to Google's Gemini and follows its instructions to operate the device; total Android malware transactions fell 26.1 percent year on year while financial-fraud mobile malware, including NFC-payment abuse, rose 176.5 percent. By industry, manufacturing holds the largest share of observed mobile malware activity (34.86 percent) followed by government at 14.6 percent, and ThreatLabz says activity in the government sector grew 281 percent year on year, against 39.5 percent for education and 29.6 percent for healthcare. The figures are one vendor's cloud telemetry and carry no country split for Switzerland in the parts read; they are useful as sector-level context for mobile-device management and mobile threat defence priorities (sideloading limits, NFC-relay and banking-trojan detection on staff devices) rather than as an incident.
+    claims:
+      - text: "Government was 14.6 percent of observed mobile malware activity, second to manufacturing at 34.86 percent"
+        kind: claim
+        owner: "Zscaler ThreatLabz"
+        source_url: "https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware"
+        passage: 'Manufacturing continued to account for the largest share of observed mobile malware activity at 34.86%, followed by Government at 14.6%.'
+      - text: "Mobile malware activity in the government sector grew 281 percent year on year"
+        kind: claim
+        owner: "Zscaler ThreatLabz"
+        source_url: "https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware"
+        passage: 'Observed malware activity in the Government sector grew 281% year over year'
+      - text: "Financial-fraud mobile malware rose 176.5 percent while total Android malware transactions fell 26.1 percent"
+        kind: claim
+        owner: "Zscaler ThreatLabz"
+        source_url: "https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware"
+        passage: 'The total number of Android malware transactions decreased by 26.1% year over year.'
+      - text: "PromptSpy sent screen contents to Google's Gemini and followed its instructions"
+        kind: claim
+        owner: "Zscaler ThreatLabz"
+        source_url: "https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware"
+        passage: 'PromptSpy sent information about what was on an Android device’s screen to Google’s Gemini, then followed its instructions to interact with the device.'
+    evidence: []
+    region_nexus: "global vendor telemetry; no Swiss split read"
+    primary_sector_nexus: "indirect: government is a named sector with a stated growth figure"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: ["Android devices"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: LOW
+    novelty: new
+    borderline: true
+    borderline_reason: "Annual vendor-telemetry report with sector percentages and no Swiss or incident content; the government growth figure is a single-vendor statistic. Reopen when a European or Swiss breakdown appears."
+
+  - title: "Two unreviewed preprints claim a subexponential classical attack on elliptic-curve discrete logarithms; Schneier relays a follow-up naming P-256 and secp256k1; no confirmation"
+    sources:
+      - { url: "https://thehackernews.com/2026/12/ai-generated-attack-on-bitcoin-and.html", publisher: "The Hacker News", date: "2026-12-17", role: "primary" }
+      - { url: "https://www.schneier.com/blog/archives/2026/12/new-cryptanalytic-results-against-ecc.html", publisher: "Schneier on Security", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: schneier, URL https://www.schneier.com/blog/archives/2026/12/new-cryptanalytic-results-against-ecc.html (probe item 2026-12-17) → pivot: THN article found from hackernews listing, URL https://thehackernews.com/2026/12/ai-generated-attack-on-bitcoin-and.html → the two preprints on hexagonmath.org linked by Schneier were fetched as PDFs but only the metadata title of the second (Kiltz) was readable; neither was read in full"
+    summary: |
+      The Hacker News reports that Kaiyi Zhang (Tsinghua) released on 15 December a preprint claiming a classical, subexponential-time algorithm for the elliptic-curve discrete logarithm problem, that the preprint credits OpenAI Codex with much of the design, proofs and writing and says that as of this version no part has been both checked and understood by a human, and that by Zhang's own rough estimate it cannot crack a real key faster than existing attacks; a machine-checked Lean proof covers only the weaker existence claim. Schneier's post of 17 December relays a second preprint by Eike Kiltz that improves on Zhang's bound and quotes Thomas Ptacek that at the constant 2 rather than the square root of 12 the result would put P-256 and secp256k1 in badly compromised territory, while the bounds currently hide a large constant that takes the attack off the table as stated. The two sources disagree on framing and spelling (Schneier calls Zhang a human cryptographer, THN stresses the AI-generated provenance; the author's given name is spelled differently) and neither is a peer-reviewed result; no standards body or national authority statement on these two papers was found. For a defender nothing changes today: no key size, curve or certificate action follows, and the open question is whether a European or national authority (BSI, NIST, NCSC) comments. It matters to an administration only as input to crypto-agility planning for ECDSA-based identity, TLS and signature infrastructure (e-ID, qualified certificates), which already sits in post-quantum migration planning. THN also reports that OpenAI and Anthropic said on 5 December that researchers at each had separately found weaknesses in some internet cryptography and kept the details restricted, and that the NSA urged faster post-quantum upgrades; whether those findings relate to Zhang's mathematics is not established (not verified here).
+    claims:
+      - text: "A preprint claims a classical subexponential algorithm for the elliptic-curve discrete logarithm problem"
+        kind: claim
+        owner: "Kaiyi Zhang, relayed by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/ai-generated-attack-on-bitcoin-and.html"
+        passage: 'The paper claims a classical algorithm, needing no quantum computer, for the elliptic curve discrete logarithm problem'
+      - text: "The author says it is mostly the work of an AI and no human has fully checked it"
+        kind: claim
+        owner: "Kaiyi Zhang, relayed by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/ai-generated-attack-on-bitcoin-and.html"
+        passage: 'Its author says it is mostly the work of an AI, and that no human has fully checked it.'
+      - text: "By the author's rough estimate it cannot crack a real key faster than existing attacks"
+        kind: claim
+        owner: "Kaiyi Zhang, relayed by The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/ai-generated-attack-on-bitcoin-and.html"
+        passage: 'By his own rough estimate, it also cannot crack a real key faster than existing attacks, which are themselves far out of reach.'
+      - text: "A Lean machine-checked proof covers only the weaker existence claim"
+        kind: claim
+        owner: "The Hacker News"
+        source_url: "https://thehackernews.com/2026/12/ai-generated-attack-on-bitcoin-and.html"
+        passage: 'covers the weaker claim that such an algorithm exists with an unspecified constant factor in its running time'
+      - text: "Kiltz published a result improving on Zhang's, published a day earlier"
+        kind: claim
+        owner: "Schneier on Security"
+        source_url: "https://www.schneier.com/blog/archives/2026/12/new-cryptanalytic-results-against-ecc.html"
+        passage: 'Eike Kiltz, a human cryptographer, just published a new cryptanalytic result'
+      - text: "Ptacek says the bounds hide a huge constant factor that takes the attack off the table as stated"
+        kind: assessment
+        owner: "Thomas Ptacek, quoted by Schneier"
+        source_url: "https://www.schneier.com/blog/archives/2026/12/new-cryptanalytic-results-against-ecc.html"
+        passage: 'But the bounds currently hide a huge constant factor that takes the attack off the table as stated.'
+    evidence: []
+    region_nexus: "global cryptography; relevant to ECDSA-based identity and TLS infrastructure of any administration"
+    primary_sector_nexus: "indirect: crypto-agility planning"
+    sector: "cross-sector"
+    cves: []
+    techniques: []
+    affected_products: ["ECDSA P-256 and secp256k1 signatures (claimed, unconfirmed)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: CONTRADICTED
+    confidence: LOW
+    novelty: new
+    borderline: true
+    borderline_reason: "Unreviewed preprints, an AI-generated first paper by the author's own account, impractical as stated, and no authority statement. Reopen on independent confirmation, a BSI, NIST or NCSC statement, or a practical break."
+    extended_notes: |
+      Verification is marked CONTRADICTED only for the framing and name spelling (Schneier: Kaiya Zhang, a human cryptographer; THN: Kaiyi Zhang, AI-credited); the technical claim itself is unconfirmed rather than contradicted. The PDF of the Kiltz preprint could not be read as text; its embedded title (Elliptic Curve Discrete Logarithms in L[1/2,2] Time) is taken from the file metadata and is not a citation of content.
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no watchlist duty" }
+candidate_sources:
+  - { id: infrawatch, publisher: "Infrawatch (internet-scan and exploitation intelligence)", url: "https://infrawatch.com/blog/artex-us-government-servers-nemesiis", category: research, why: "primary for the 81 US government servers compromised through NemesIIS, with exposed operator records and a municipal breakdown; published 2026-12-11" }
+  - { id: lava-security, publisher: "Lava Security (honeypot research)", url: "https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild", category: research, why: "first-hand honeypot account of FortiWeb CVE-2026-142383 exploitation and post-exploitation, 2026-12-16" }
+  - { id: infocrise-lu, publisher: "Luxembourg government crisis portal (Infocrise, CERC press releases)", url: "https://infocrise.public.lu/en/actualites/2026/la-cerc-salue-la-reactivite-face-aux-vulnerabilites-php1.html", category: government, why: "primary for the confirmed NemesIIS intrusion into Luxembourg government servers; the portal carries CERC statements" }
+coverage_gaps:
+  - { source_id: unregistered, reason: "supo.fi statement https://supo.fi/en/-/state-intelligence-gathering-in-messaging-applications-has-increased returns HTTP 403 on extract and WebFetch; SUPO wording read only through CyberScoop. No working recipe found" }
+  - { source_id: reliaquest, reason: "ReliaQuest threat report behind Infosecurity Magazine's 2026-12-17 one-in-three ARTEX figure not located (blog feed 404, search lagging); the QuoIntelligence reopen condition cannot be assessed" }
+  - { source_id: unregistered, reason: "story claimed by S4, not drilled: 8Base two-Russian-nationals Swiss indictment (malware.news relay, 2026-12-17), Alberta government cyberattack (therecord.media/canada-alberta-cyberattack-data), Aleno booking-software breach affecting Zoo Zürich and Swiss restaurants and the Syntax claim on Galaxus (https://www.blick.ch/schweiz/zuerich/zoo-zuerich-hack-bei-aleno-gefaehrdet-besucherdaten/gbw4p5d)" }
+  - { source_id: unregistered, reason: "unclaimed leads for S4, dropped here as out of nexus: Orlen cyberattack with Plock refinery disconnected from IT and gas trading halted, 2026-12-17 (https://securityaffairs.com/205799/security/polands-energy-sector-faces-another-cyberattack-one-year-after-dynowiper.html); BSI Keenadu sinkhole and on-device warning of 2026-12-16/17 (https://therecord.media/germany-android-malware-infection)" }
+  - { source_id: unregistered, reason: "pointer for S1: OpenSec write-up of PHP CVE-2026-128988 (escapeshellcmd and mail() charset bypass, fixed in PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14, 8.6.1; mitigation C or UTF-8 locale) https://opensec.in/blog/escape2shell-cve-2026-128988 belongs to the 17 December PHP release S1 claimed under CVE-2026-151070; Node.js 26 CVE-2026-143945 (CVSS 9.8, fixed in 26.15.1, RCE shown only without a reverse proxy) was released from the S3 claim as a regular-patch-cycle item" }
+  - { source_id: theregister-security-feed, reason: "extract returns navigation chrome; `url <article>` plus a tag strip reads the body (confirms the existing note); infosecurity-magazine, hackernews, therecord and okta read cleanly with extract; securelist read only through the reader rung (direct extract blocked), jina credit is being exhausted" }
+fetch_failures:
+  - { id: unregistered, url_tried: "https://supo.fi/en/-/state-intelligence-gathering-in-messaging-applications-has-increased", fetch_method: webfetch, status_code: 403, error_class: transport-403, error_message: "The server returned HTTP 403 Forbidden.", attempted_methods: [extract, webfetch], mitigation_applied: "read CyberScoop's account of the statement and marked the item single-source relay", covered_anyway: false }
+source_ledger:
+  - { id: akamai-sirt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "1 item dropped on title (browser privacy collaboration, marketing)" }
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "digests and daily briefings dropped; FortiWeb and Barracuda notes derivative of the entries; Bex CI-log compromise note (small open-source project, secondary to Socket, StepSecurity, SafeDep) dropped as out of nexus; insurer and FTC notes off scope" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "SUPO Signal item returned borderline; Iru RandApp Iranian lure campaign dropped (US think-tank targets, macOS, no nexus); Candiru WeChat dropped on title (no nexus); access-broker sentencing dropped" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Abbott breach, Platform One code, Gulf hack-for-hire: no nexus, dropped on titles" }
+  - { id: elastic-seclabs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "agentic telemetry inventory guidance, product-bound, dropped" }
+  - { id: eset, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 2, note: "GhostBroker returned borderline as update-of GhostLock; NemesIIS numbers folded into the NemesIIS update item (published 2026-12-16, revised 2026-12-17)" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 15, returned: 2, note: "DOJ alert-system article led to the NemesIIS update (Luxembourg, Infrawatch); FortiWeb article led to the Lava item; Barracuda ESG article adds nothing to the entry; Node.js 26 JSON.parse released as regular patch cycle; PHP, Drupal covered or claimed by S1; skimmer-CDN article read as context for UserWay; ECC article used in the ECC item; Gulf hack-for-hire, AI-agent package experiment, predictions, Google FTC settlement dropped on titles" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 16, returned: 0, note: "RandReaper UEFI wiper on an Israeli firm: reopen condition (European or Swiss victim) not met; Cisco ASA covered; remaining items product, PR or survey dropped on titles" }
+  - { id: huntress, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Tragic Quadrant satire and macOS 27.3 TCC controls dropped on titles" }
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "ARTEX-like frameworks third of critical incidents (ReliaQuest figure, primary not found) logged in the ARTEX item notes and coverage_gaps; DarkApex device-code kit with AI BEC drafts (Abnormal, recovered code, no observed attacks) dropped as covered mitigation on the device-code entries; PHP covered by S1; Redis, ICO NHS fine, N0n monthly ransomware share, Gemini Titanium dropped" }
+  - { id: intel471, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "ARTEX Update announces product hunts, no public behaviour detail; NemesIIS post covered" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "probe+reader", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "quarterly ICS threat landscape Q3 2026: regional and industry percentages, no Swiss or incident content, dropped; direct extract blocked, read through the reader rung" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "CCCS advisory relays (SonicWall AV26-1277, VMware AV26-1279 carrying VMSA-2026-0012, Zimbra AV26-1282) all claimed by S1; 8Base Swiss indictment claimed_by: S4; TraderTraitor CITA Lab, HHS settlement, ISC and vendor marketing dropped on titles" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "consumer scams, AI policy, Hostelworld WhatsApp lure, deepfake tool: no nexus, dropped on titles" }
+  - { id: netcraft, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "fake mobile app takedown guide, marketing, dropped" }
+  - { id: ox-security, tier: standard, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Node.js 26 CVE-2026-143945 (CVSS 9.8) read via the feed summary and THN: regular patch cycle, no exploitation, RCE shown only without a reverse proxy, Node 22 and 24 unaffected, dropped and the claim released; PyGhost malicious PyPI packages off nexus; Drupal covered" }
+  - { id: recordedfuture-insikt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "CTEM marketing, dropped" }
+  - { id: redcanary, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Zscaler CISO commentary on GreyNoise's GT13 report: repackaging of a lab finding, dropped" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe+feed", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "guest diary on MCP scans and AI-named SSH logins, Stormcast and leadership communication: dropped on titles" }
+  - { id: schneier, tier: standard, attempted: true, transport: "probe+extract+webfetch", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "ECC cryptanalysis item returned borderline" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "KEV additions are S1 ground; Orlen cyberattack read and dropped as out of nexus, listed in coverage_gaps for S4; TikTok fine off scope" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 7, returned: 0, note: "IIS2Bleed exploitation and Justice Department NemesIIS reports covered by the NemesIIS entry and update item; Cisco firewall covered; PHP, Redis, Abbott, funding dropped" }
+  - { id: seqrite-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "CTI explainer, marketing, dropped" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "PHP, Redis, FortiWeb/Cisco/SAP roundup all covered; AI scanner list dropped" }
+  - { id: talos, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Threat Source newsletter commentary on patch tempo and KEV counts, dropped" }
+  - { id: technadu, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Windscribe leaving Canada over Bill C-22, policy news off the Swiss watch, dropped" }
+  - { id: therecord, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "Swiss NCSC AI-attacks article: figures (101 reports in two weeks, 82 in November, 17 companies notified) already carried by the BACS entry, the BACS release read this run; Alberta claimed_by: S4; BSI Keenadu on-device warning and Silver Fox in Belarus dropped as no Swiss nexus; Italian fashion houses (Emperador) dropped; Candiru WeChat dropped on title; ghostbroker article covered through ESET" }
+  - { id: zimperium-zlabs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "iOS exploit threat post (416 sites, GhostWave and GHOSTBLADE targeting iOS 26 as emerging) is single-vendor marketing without a confirmed iOS 26 chain, so the drop's reopen condition is not met; Kylin smishing domain list dropped" }
+  - { id: zscaler-threatlabz, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "annual mobile report returned borderline; Warden stealer C2 extraction dropped (tooling note)" }
+  - { id: symantec-security-com, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Mooncrack: honeypot-only requests against LiteLLM and MCP in October that executed nothing, no victim; claim released" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe+url", horizon_hours: 26, in_horizon_items: 14, returned: 0, note: "Inception ARTEX article read (Unit 42 link, folded into the ARTEX item); Cisco, Oracle, NemesIIS DOJ covered; Exchange Online SMTP basic-auth blocking from January noted, not drilled (primary Microsoft notice not read, below bar here); Liverpool Yotpo, HyperJar, MySQL dump dropped" }
+  - { id: cloudsek-triad, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "WhiteArmor affiliate panel analysis returned" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Drupal and Barracuda per-CVE pages are covered by the entries" }
+  - { id: lumen-black-lotus-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "sitemap slugs are product and customer posts, none a Black Lotus Labs research post; no extract" }
+  - { id: report-uri-blog, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "UserWay widget compromise returned" }
+  - { id: iverify-blog, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "November Coruna and DarkSword infection-rate statistics on the DeadTag entry's ground; no European public-sector victim, which the 2026-12-12 drop named as the reopen condition" }
+  - { id: blick-ch, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 18, returned: 0, note: "the one cyber item (Aleno booking software incident and Zoo Zürich, Galaxus claim by Syntax) claimed_by: S4; 17 local-news items dropped on titles" }
+  - { id: specterops, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Manticore Go library announcement, tooling, dropped" }
+  - { id: opensourcemalware, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "podcast episode, dropped" }
+  - { id: forescout-research, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "NemesIIS product-and-hunt blog, no Swiss exposure counts, dropped" }
+  - { id: nau-ch, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Microsoft UEFI-only boot from 2027, not a security item" }
+  - { id: imperva-threat-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "WAF coverage note for the PHP release, claimed by S1's PHP story" }
+  - { id: blackpoint-cyber, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "MSP AI marketing slug, dropped" }
+  - { id: arctic-wolf-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "product-marketing post, dropped" }
+  - { id: aws-security-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "architecture and training-environment posts, dropped" }
+  - { id: unit42-timely-threat-intel, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "JScript dropper to RMM and exposed MSSQL attack files are indicator notes with no new behaviour beyond covered ground; the ARTEX file of 2026-12-15 (Inception) was read and used in the ARTEX item" }
+  - { id: okta-threat-intelligence, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "O-UNC-103 post returned as update-of the ARTEX entry" }
+  - { id: opensec-blog, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "escape2shell PHP CVE-2026-128988: narrow prerequisite (legacy Asian charset), belongs to the PHP release S1 claimed; pointer in coverage_gaps" }
+  - { id: threatdown-blog, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Barracuda ransomware walkthrough returned borderline" }
+  - { id: eaton-works, tier: candidate, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "feed.atom newest post 2026-12-10 (God Mode at the Border), already an entry; nothing in the lookback" }
+  - { id: f6-press-releases, tier: candidate, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "listing read: ransomware 2026 report on Russian companies, fake fine mailings, Kazakhstan scam: no constituency nexus" }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing newest dated 2026-11-25, nothing in the lookback" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: candidate, attempted: true, transport: "bridge:url (REST)", horizon_hours: 26, in_horizon_items: 10, returned: 0, note: "newest ten rows are routine CA audit and OCSP or CRL encoding bugs; SwissSign bug 2083791 resolved 2026-12-17 and three open SwissSign CRL and OCSP encoding bugs are compliance hygiene with no security impact, dropped" }
+  - { id: nict-cynex-lettice, tier: candidate, attempted: true, transport: "bridge:url --direct (JSON)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "library JSON read; no item dated November or December 2026 found by pattern, nothing in the lookback" }
+  - { id: spycloud-labs, tier: candidate, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing shows no post newer than the already-covered ARTEX operator-server analysis; no dated new post" }
+  - { id: striga-research, tier: candidate, attempted: true, transport: "extract+url", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing links only known posts (h2oodwink, httpd double free, Ollama DirtyDigest dated 2026-10-08); nothing new" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing newest dated 2026-12-08, nothing in the lookback" }
+active_threat_press_watch:
+  - { line: "ARTEX NemesIIS Campaign: 81 U.S. Government Servers in Under 13 Hours (OrcaRouter) and New York Post on 81 US government servers", disposition: "government victims: traced to Infrawatch's own post and folded into the NemesIIS update item" }
+  - { line: "Inception joins the ARTEX hacking party (The Register)", disposition: "read, Unit 42 file used; folded into the ARTEX update item, no Swiss nexus" }
+  - { line: "Akira ransomware takedown pieces (Cyber Magazine, USA Herald)", disposition: "covered by the Operation Dystopia entry, no new victim or vector in the headlines; not drilled" }
+  - { line: "Cyber Daily CrowdStrike interview, Field Effect ARTEX hype versus reality, ARTEX quantum-security and stock commentary (Live Trading News, Coinpaper), Bleap exchange rate", disposition: "commentary or noise, dropped" }
+retro:
+  friction: "The planner's [covered?] marks were useful but the NemesIIS entry did not name its government victims, so the strongest in-window delta (Luxembourg's statement, Infrawatch) only surfaced by reading THN's DOJ article through; one Register and SecurityWeek read each would not have found it. SUPO's primary and securelist's direct extract are walled (403, reader credit nearly gone)."
+  cost: "About 20 of roughly 85 calls went to verifying four candidate drops (Node.js, ARTEX variants, Mooncrack, 101-reports BACS figures) that ended as drops; the NemesIIS government-victims chain and the FortiWeb honeypot post paid off in two update items."
+  suggestion: "Add to the NemesIIS and FortiWeb entries a standing 'confirmed victims' line so the S3 probe's [covered?] mark can tell a victim development from a repeat, and pin an eaton-works and f6 feed recipe in the slice notes so rotation records cost one call."

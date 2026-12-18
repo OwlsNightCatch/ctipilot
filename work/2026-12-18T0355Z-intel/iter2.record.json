@@ -1,0 +1,212 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 7,
+ "started_at": "2026-12-18T05:08:26Z",
+ "ended_at": "2026-12-18T05:15:07Z",
+ "duration_seconds": 401,
+ "verdict": "NEEDS_FIXES",
+ "truth": 4,
+ "editorial": 4,
+ "advisory": 23,
+ "claims_in_scope": 250,
+ "claims_checked": 250,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F9",
+   "summary": "(low confidence) The retained 2026-12-11 section says revision 2.0 stated the hardening script as supported on v10.2 SP1 FP2 and v9.8 SP3 FP2. The cached revision 3.0 page (Last Updated 2026-12-17) no longer mentions v10.2, v9.8, SP1, SP3 or FP2 anywhere (grep of the cached body), and the 2026-12-18 section and its record say only \"updated affected products and solution information\" without stating that removal. The page is silent, it does not say support was withdrawn, so whether this is a removal is unconfirmed. If kept, one neutral sentence in the section and record would do: the revised page no longer names the hardening script for v10.2 SP1 FP2 and v9.8 SP3 FP2.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel 2026-12-18 section and record summary: the revised page no longer names the hardening script for MiCollab v10.2 SP1 FP2 and v9.8 SP3 FP2 (stated neutrally, no withdrawal claimed)."
+  },
+  {
+   "code": "F3",
+   "summary": "The per-CVE tracker page (https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93645.md) separates the two: \"confirmed_vulnerable | ZCS 10.1.16, 10.1.21, 10.1.22 and 10.1.23 Network Edition on Ubuntu 22.04\" and \"affected_versions | ZCS 10.1.0 through 10.1.23; exact introduced release unknown\"; the tracker index row (cited) also reads \"10.1.0–10.1.23\". The field gives the tested set as the affected set, so a defender on 10.1.17 to 10.1.20 reads it as untested or unaffected. State the affected range as 10.1.0 through 10.1.23 (introduced release unknown) and keep the four tested builds as the confirmation set. The other three CVEs' fields match their pages.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra cves[CVE-2026-93645].affected: ZCS 10.1.0 through 10.1.23, introduced release unknown, with the four tested builds as the confirmation set (tracker page re-read)."
+  },
+  {
+   "code": "F8",
+   "summary": "Zimbra's own ZCS 10.1.23 release notes (https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23, release date Dec 17, 2026, read fresh) list under Security Fixes: \"Fixed a local privilege escalation vulnerability by restricting sudo permissions for the zmunbound utility.\" The entry gives only Rapid7's verdict that this fix is incomplete, so a reader does not learn that the vendor claims the zmunbound flaw fixed in 10.1.23 and Rapid7 disputes it. Cite the 10.1.23 release notes for the vendor's statement and set the Rapid7 finding against it.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra: 10.1.23 release notes added to sources[] (date 2026-12-17) and cited in the update section; cves[CVE-2026-93640].fixed names the vendor's zmunbound sudo restriction beside Rapid7's incomplete-fix finding."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Rapid7's part 4 Overview says the Postfix, mailbox-startup and statistics-log findings \"each provide arbitrary root command execution. The fourth flaw uses Zimbra's DNS-cache wrapper to read protected files and create or append to files as root. It does not directly provide a root shell\". CVE-2026-93640 is root file read and append, not an escalation to root execution. The update section words it correctly (\"root file access through the DNS-cache wrapper\"); the summary and record summary flatten it. Say \"three escalations to root command execution and a fourth that reads and writes root-owned files\".",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra summary, record summary and section: three escalations to root command execution and a fourth that reads and writes root-owned files."
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary leaves out the section's lead fact, that Ti&m announced on 2026-12-13 its own AI-based cyberattack, which it says it contained (it only alludes to \"its own attack\"). The record should state what the section states, no more, no less. Advisory only.",
+   "entry": "2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports",
+   "remediation_applied": "Bedag record summary now opens with Ti&m's own announced attack of 2026-12-13."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) T1078 (Valid Accounts) is the abuse of credentials of existing accounts; the only behavior any cited page states is 'an attacker can register a username that collides with a reserved identity to gain temporary, unintended elevated access' (GHSA-7v3v-cq43-xpw8, EUVD-2026-160005), a registration, not the use of existing credentials, and the entry itself says no source states what the access covers. T1136 (Create Account) matches the stated registration; consider T1190 plus T1136, or keep T1078 only if you can name the cited sentence that describes using an existing account.",
+   "entry": "2026-12-18/cve-2026-133146-ping-identity-pingam-a-registered-username",
+   "remediation_applied": "PingAM techniques now T1190 and T1136 (the registration is the only stated behavior); T1078 dropped."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) 'No source' is wider than what was read: the entry's own sourcing_note says 'Ping's advisory SECADV202609 could not be read' (it redirects to a Ping sign-in page), and that advisory is the vendor source most likely to state the scope of the access. The cited CNA text, EUVD record and KEV row do not state it. Say 'No cited source' or 'None of the pages read here' (immediate_action already uses 'no readable source').",
+   "entry": "2026-12-18/cve-2026-133146-ping-identity-pingam-a-registered-username",
+   "remediation_applied": "PingAM: \"No cited source states what the elevated access covers\"."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Inside IT (https://www.inside-it.ch/ki-gestuetzter-angriff-trifft-tiandm-20261217) says only 'Der genaue Ablauf sei Gegenstand der laufenden forensischen Analysen' and names no vector, actor or data, but the sourcing_note states 'Ti&m's own announcement of 2026-12-13 could not be found', so 'No source' (and the summary's 'No vector, actor or data is published') covers a statement nobody read. Bound it to 'Inside IT names no ...'.",
+   "entry": "2026-12-18/swiss-it-supplier-ti-m-reports-a-contained-ai-based",
+   "remediation_applied": "Ti&m body and summary bounded to \"Inside IT names/reports no vector, actor or data\"."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The mechanism (a registered username colliding with a reserved identity) does not name the administration console or OAuth clients; those objects presuppose what the elevated access reaches, which the same entry says no source states. The registration, session and token telemetry follows from the mechanism, the console and OAuth-client items are an extrapolation. Consider cutting them or saying they are an assumption about a reserved administrative identity.",
+   "entry": "2026-12-18/cve-2026-133146-ping-identity-pingam-a-registered-username",
+   "remediation_applied": "PingAM Detection: console and OAuth-client items cut; \"the changes made with them\" stays."
+  },
+  {
+   "code": "F3",
+   "summary": "The bulletin (https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844) bounds the finding: 'no evidence that customer data within the HCP Terraform platform was accessed through a compromise of the platform or its cryptographic systems', and in the same update says the API tokens 'were used within the scope of their existing permissions on the HCP Terraform platform'. The headline drops 'through a compromise of' and reads as no customer-data access via the platform at all, which sits against its own second clause and the body (tokens used on the platform). Restore the bound, for example 'no evidence customer data was reached through a platform compromise, but customer API tokens possibly misused' (watch the length cap).",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp headline restores the bound: \"no customer-data access through a platform compromise found, but API tokens possibly misused\" (117 chars)."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The bulletin dates the notice, not the restoration: 'December 15, 2026 (05:33 UTC) ... We have fully restored service of HCP Terraform', after the 14 December block 'We expect return to service will be achieved by 8pm Eastern/5pm Pacific on Monday December 14, 2026'. The earlier wording 'on 2026-12-15 said it had restored the service' dated the notice; 'restored it on 2026-12-15' dates an event the page does not date. Say 'said on 2026-12-15 that it had restored it'.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp summary: \"said on 2026-12-15 that it had restored it\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The bulletin says 'Our investigation into HCP Terraform customer data access is now complete'; it does not say the whole HCP Terraform investigation ended, and its closing paragraph says 'Our immediate priorities remain safeguarding the HCP Terraform platform'. Name the scope: 'the end of its investigation into customer-data access'. The colon clause narrows it, hence low confidence.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp section: \"the end of its investigation into customer-data access in HCP Terraform\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same scope as the section sentence: the bulletin completes 'Our investigation into HCP Terraform customer data access', not the HCP Terraform review as a whole. Say 'closes its review of customer-data access'.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp immediate section sentence: \"closes its review of customer-data access in HCP Terraform\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Record summary repeats the same scope: the page completes the investigation into HCP Terraform customer data access only. Align with the narrowed section wording.",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp record summary aligned with the narrowed scope."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) sourcing_note, changed this fire, treats the credential exposure as the researchers' reading, but the 2026-12-17 bulletin it now cites says the CI activity was 'resulting in exposure of internal automation credentials'. HashiCorp confirms exposure of that category, not which credentials; say so (the specific release keys remain Aikido's reading).",
+   "entry": "2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed",
+   "remediation_applied": "HashiCorp sourcing_note: the bulletin confirms exposure of internal automation credentials; which credentials left (apparent release keys) and the technique are Aikido's and StepSecurity's reading."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Redis writes 'New Redis releases are paused while we restore our build and release systems with new credentials and signing keys held outside those systems'. 'Rebuilt' is a different act from 'restore'; the section body keeps 'restores'. Use 'restored'.",
+   "entry": "2026-12-17/redis-development-systems-compromised-secret-dumping-github",
+   "remediation_applied": "Redis summary: \"restored\" for the build systems."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same wording as the summary: the page says 'restore our build and release systems', not rebuild.",
+   "entry": "2026-12-17/redis-development-systems-compromised-secret-dumping-github",
+   "remediation_applied": "Redis record summary: \"restored\"."
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) The post says 'remove the old signing key and configure the new one ... (see the APT and RPM instructions in the December 16 update below)', but the cached and a fresh read of the post carry no APT or RPM key steps: the 16 December 18:00 UTC block says only 'remove the old key and configure the replacement', and the original post says 'We will provide an update with instructions to update current APT keys'. The action points to steps the reader cannot find on the page. If the steps exist behind a collapsed element, name where; otherwise say Redis has not published the key location on the page.",
+   "entry": "2026-12-17/redis-development-systems-compromised-secret-dumping-github",
+   "remediation_applied": "Redis actions[0]: the post points to APT and RPM instructions but the page carries no key steps as of 2026-12-18 (page re-read), so the action says to take them from Redis."
+  },
+  {
+   "code": "F9",
+   "summary": "(low confidence) The entry cites Aikido, whose page still advises 'keep automatic upgrades of Redis software suspended and stay pinned to versions released before 14 December', while Redis's 2026-12-17 update says 'you do not need to roll back, pin, or reinstall any version'. The entry follows Redis without telling the reader that the cited Aikido advice predates the review; one clause dating it (written 2026-12-16, before Redis's review) would resolve it.",
+   "entry": "2026-12-17/redis-development-systems-compromised-secret-dumping-github",
+   "remediation_applied": "Redis update section: Aikido's 2026-12-16 pin advice predates Redis's review, which says no rollback, pinning or reinstall is needed."
+  },
+  {
+   "code": "F8",
+   "summary": "The Lava page the entry now cites (https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild) prints the observable request behavior and the entry drops it to prose a hunter cannot query: the exploit request \"GET /api/v2.0/system/status.systemstatus%3f/../../../../cgi-bin/fwbcgi\" with a \"Cgiinfo\" header carrying a base64 identity claiming the built-in admin and a Redirect_Status 200 response, the backup download \"GET /api/v2.0/system/maintenance.backupconfiguration?type=entire\", and the pivot \"PUT /api/v2.0/cmdb/server-policy/server-pool/pserver-list?mkey=<pool name>&id=1\" repeated with a new internal address each time. These are the appliance's own paths (behavior, not attacker indicators). Add them to the Detection line (a traversal \"..\" in an /api/v2.0/ request ending in /cgi-bin/fwbcgi, the Cgiinfo header, backupconfiguration requests, repeated server-pool pserver-list changes), and qualify the first-paragraph sentence that the request format is undisclosed, now that Lava describes it.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb Detection: management-API path traversal to the internal administrator-action program with the identity header, SSH login by the planted account, configuration-backup request and repeated server-pool changes (Lava); first paragraph notes Lava later describes the request pattern."
+  },
+  {
+   "code": "F9",
+   "summary": "Censys (https://censys.com/advisory/cve-2026-142383/) says \"Public proof-of-concept code has appeared on GitHub since December 10, 2026\"; Lava (https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild), now cited by the entry, says \"A public proof of concept appeared around December 13.\" The entry carries only the Censys date and does not note the later date from its new source. Add one clause to the 2026-12-18 section (or the PoC sentence) saying Lava dates the public proof of concept to around 2026-12-13 against Censys's 2026-12-10.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb section: Lava dates the public proof of concept around 2026-12-13 against Censys's 2026-12-10."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Lava says \"Attackers first send a request like this one to check that the device is vulnerable. They then send a second request that creates a new administrator account of their own\" in general terms, and its \"eight sources\" key finding does not say each of the eight sent the check request first. Drop \"each\", or say Lava describes the check request as the first step without counting which sources sent it.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb section: \"each\" dropped; Lava describes the check request as the first step and lists five sources with accounts."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) Lava (https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild) advises: \"Rotate the admin, directory, RADIUS, SNMP and backup credentials stored on the device, and reissue the certificates whose private keys it holds.\" The immediate_action widens that to \"every credential and certificate stored on the appliance\", while actions[1] and the section keep Lava's narrower list. Use Lava's list in the immediate_action, or say \"every credential class Lava lists\".",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb immediate_action uses Lava's credential list."
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) The single action bundles the upgrade with the interim hardening and the compromise check, and the check list repeats the Detection line almost word for word and the hardening repeats the Defender takeaway (F18 b). The v4.141 exception covers an exploited flaw's bounded compromise check, and here SonicWall says exploitation affecting customer systems \"remains unconfirmed\", so the exception may not apply. Keep the upgrade as the action, and shorten the compromise check to the bounded form (appliances whose management interface was ever reachable from an untrusted network: check the SonicWall indicators in the advisory) or move the interim hardening to the takeaway only.",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "SonicWall actions[0]: compromise check shortened to the bounded form (advisory's check on appliances whose management interface was reachable from an untrusted network)."
+  },
+  {
+   "code": "F3",
+   "summary": "ESET (https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/) says 'scans for vulnerable IIS servers worldwide began as early as December 4th, or four days before Microsoft disclosed the flaw'. The clause drops 'as early as' and states a start date where ESET gives the earliest date it saw. A defender sets a lookback from this date. Write 'began as early as 2026-12-04'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS section: \"as early as 2026-12-04\"."
+  },
+  {
+   "code": "F3",
+   "summary": "Record summary drops two bounds the ESET page carries and the section keeps in part: 'scans ... began as early as December 4th' and 'at least three China-aligned advanced persistent threat (APT) groups'. Write 'scanning from as early as four days before disclosure and at least three China-aligned groups'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS record summary: \"as early as four days before disclosure and at least three China-aligned groups\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The EUVD page prints 'updated Dec 17, 2026, 4:56:28 AM' and, separately, 'Exploited since Nov 23, 2026'; it does not say the 17 December update added the exploited marker (the CVE record's CISA-ADP SSVC entry is dated 2026-12-16). The clause binds the marker to that update. The summary and sourcing_note use the safer 'ENISA's record, updated 2026-12-17, marks it'; give the body the same wording.",
+   "entry": "2026-12-18/cve-2026-86934-claris-filemaker-server-web-publishing-engine",
+   "remediation_applied": "FileMaker body: \"a record updated 2026-12-17\" (summary and note already used it)."
+  },
+  {
+   "code": "F8",
+   "summary": "The 2026-12-18 section drops the sentence that follows on the same Okta page (https://www.okta.com/blog/threat-intelligence/state-aligned-artex-operator-targets-chipmakers-and-newsmakers/): 'In addition to CrowdStrike’s prior research that shows TTP overlaps, several IP addresses identified by Wiz are also part of our O-UNC-103 cluster.' The Wiz post Okta links is https://www.wiz.io/blog/agentic-attacks-artex-offensive-ai-frameworks, which this entry already cites (ARTEX-Harvester, 2026-11-23), so Okta's own infrastructure link between O-UNC-103 and a cluster already described in this entry is missing and the cluster reads as unrelated. Add that sentence to the section (and the o-unc-103 registry note if the main agent wishes).",
+   "entry": "2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse",
+   "remediation_applied": "ARTEX section: Okta's statement that several IP addresses from Wiz's ARTEX research are in the O-UNC-103 cluster."
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) ENISA's record (https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-159596) says only 'The issue has been exploited in the wild.' and names no basis; mySites.guru says 'We forwarded the report to the Joomla Security Strike Team and to Regular Labs the same morning. The Strike Team assigned the CVE that day, because the Joomla 3 line is end of life and the flaw is being exploited.' Neither page states that the CNA's exploitation statement rests on the mySites.guru report. Fix: say the CNA record was published the same day as the report that mySites.guru says it forwarded to the Strike Team, and that it names no other exploitation source.",
+   "entry": "2026-12-18/cve-2026-149344-regular-labs-library-for-joomla-3",
+   "remediation_applied": "Joomla sourcing_note: ENISA repeats the CNA's exploited-in-the-wild statement without naming a basis."
+  },
+  {
+   "code": "F11",
+   "summary": "mySites.guru (https://mysites.guru/blog/regular-labs-library-joomla-3-file-include-cve-2026-149344/) describes 'an IMAP password-guessing script against a third-party mailbox' started from the compromised server (981 attempts), which the entry narrates and its Detection line tells defenders to watch for, but T1110.001 (Password Guessing) is not in techniques[]. Advisory: map it or leave as is.",
+   "entry": "2026-12-18/cve-2026-149344-regular-labs-library-for-joomla-3",
+   "remediation_applied": "Joomla techniques: T1110.001 added (IMAP password guessing from the compromised server)."
+  },
+  {
+   "code": "F11",
+   "summary": "The new section names VAPOR PANDA with no pointer to the store's own entry 2026-10-30/vapor-panda-artex-agentic-campaign-foreign-ministries (CrowdStrike, VAPOR PANDA runs ARTEX), which is not in references[]. Advisory: add it to references[] so a reader can follow the overlap.",
+   "entry": "2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse",
+   "remediation_applied": "ARTEX references[]: the VAPOR PANDA entry added."
+  }
+ ],
+ "subagent_tokens": 1058990,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 4,
+  "bridge_fetches": 57
+ }
+}

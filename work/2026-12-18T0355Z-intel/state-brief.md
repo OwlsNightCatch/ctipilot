@@ -1,0 +1,27 @@
+# State digest 2026-12-18T03:55:44Z
+
+- last intel run: 2026-12-17T0355Z-intel started 2026-12-17T03:55:47Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-17T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1889 CVEs in cves_seen (168 seen in the last 14 days); sources 252 active, 114 candidate, 11 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): databreaches-net ×2 (403), ico-uk ×2 (None)
+- last 24 h: 7 new entries {'vulnerability': 4, 'incident': 3}, 13 updated, critical 2, high 2, deep dives today 0
+- borderline drops of the last intel fire: 17 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - PHP pre-announcement of a critical release for 2026-12-17 14:00 to 14:30 UTC
+  - Claris FileMaker CVE-2026-86934
+  - older KEV rows CVE-2022-0342, CVE-2022-26771, CVE-2022-32793, CVE-2023-45648, CVE-2024-3157, CVE-2024-25608, CVE-2025-4388, CVE-2025-4576, CVE-2024-37152, CVE-…
+  - Check Point CVE-2026-146477
+  - Trellix CVE-2026-107105
+  - NHS Dumfries and Galloway ICO fine
+  - Matrix42 incident
+  - Dutch GGD sexual-health system outage
+  - Pendlock
+  - Zimperium Coruna and DarkSword
+  - QuoIntelligence synthesis of agentic offensive frameworks
+  - ESET RandReaper
+  - NemesIIS breach claim at a US Justice Department system (Forbes, unread)
+  - Europol's Operation Dystopia release
+  - CERT-EU "Close the doors before the break" and ENISA CNW-2026-08
+  - CCCS AV26-1203 Update 2 on the vCenter ESX I/O filter flaws [CVE-2026-123910]
+  - GitLab ExifTool, Plone and Keycloak releases
+- open backlog rows: 0

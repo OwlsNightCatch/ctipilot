@@ -1,0 +1,40 @@
+# Brief verify.iter3.s4: cold-reader verification, iteration 3, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-18T0355Z-intel
+- Iteration: 3, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-18T0355Z-intel/scope.iter3.s4.yaml. Write verification.iter3.s4.claims.yaml, verification.iter3.s4.findings.yaml and verification.iter3.s4.notes.yaml under work/2026-12-18T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-18T0355Z-intel iter3.s4` in the same call: it renders the report and prints the lines you return.
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-18T0355Z-intel --diff --out work/2026-12-18T0355Z-intel/verify.iter3.s4.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed.md (update, fields actions, body, evidence, headline, sources, sourcing_note, summary, title)
+  - entries/2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path.md (update, fields actions, body, evidence, immediate_action, sources, sourcing_note, summary, techniques, verification)
+  - entries/2026-12-17/cve-2026-151754-barracuda-email-security-gateway.md (update internal, fields cves, evidence, sources, tags)
+- Run record: runs/2026-12-18/2026-12-18T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-18T0355Z-intel --pre-verify at 2026-12-18T05:19:07Z):
+  - PASS quote-literal: 15 evidence quote(s) found verbatim on their cited page
+  - PASS quote-literal: 1 quote(s) not machine-checkable, no direct transport read the page (2026-12-18/cve-2026-86934-claris-filemaker-server-web-publishing-engine: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431), so the verifier checks these by hand
+  - PASS citation-cve: 22 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 130 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 100 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 10 source date(s) match the publication date their page marks; 12 page(s) mark none; 4 not in the cache
+  - summary: 75 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-18T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-18T0355Z-intel/verification.iter2*.findings.yaml and work/2026-12-18T0355Z-intel/remediation.iter2.txt (check each fix first).
+
+## Deltas
+
+Iteration 2 findings on this brief's entries, numbered as in remediation.iter2.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 10. F3 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed: The bulletin (https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844) bounds the finding: 'no evidence that customer data within the HCP Terraform platform was accessed through a compromise of th… | applied: HashiCorp headline restores the bound: "no customer-data access through a platform compromise found, but API tokens possibly misused" (117 chars).
+- 11. F3 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed: (low confidence) The bulletin dates the notice, not the restoration: 'December 15, 2026 (05:33 UTC) ... We have fully restored service of HCP Terraform', after the 14 December block 'We expect return to service will be achieved by 8pm East… | applied: HashiCorp summary: "said on 2026-12-15 that it had restored it".
+- 12. F3 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed: (low confidence) The bulletin says 'Our investigation into HCP Terraform customer data access is now complete'; it does not say the whole HCP Terraform investigation ended, and its closing paragraph says 'Our immediate priorities remain sa… | applied: HashiCorp section: "the end of its investigation into customer-data access in HCP Terraform".
+- 13. F3 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed: (low confidence) Same scope as the section sentence: the bulletin completes 'Our investigation into HCP Terraform customer data access', not the HCP Terraform review as a whole. Say 'closes its review of customer-data access'. | applied: HashiCorp immediate section sentence: "closes its review of customer-data access in HCP Terraform".
+- 14. F3 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed: (low confidence) Record summary repeats the same scope: the page completes the investigation into HCP Terraform customer data access only. Align with the narrowed section wording. | applied: HashiCorp record summary aligned with the narrowed scope.
+- 15. F9 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed: (low confidence) sourcing_note, changed this fire, treats the credential exposure as the researchers' reading, but the 2026-12-17 bulletin it now cites says the CI activity was 'resulting in exposure of internal automation credentials'. Ha… | applied: HashiCorp sourcing_note: the bulletin confirms exposure of internal automation credentials; which credentials left (apparent release keys) and the technique are Aikido's and StepSecurity's reading.
+- 20. F8 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path: The Lava page the entry now cites (https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild) prints the observable request behavior and the entry drops it to prose a hunter cannot query: the exploit request "GET /api/v2.0/… | applied: FortiWeb Detection: management-API path traversal to the internal administrator-action program with the identity header, SSH login by the planted account, configuration-backup request and repeated server-pool changes (Lava); first paragrap…
+- 21. F9 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path: Censys (https://censys.com/advisory/cve-2026-142383/) says "Public proof-of-concept code has appeared on GitHub since December 10, 2026"; Lava (https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild), now cited by the en… | applied: FortiWeb section: Lava dates the public proof of concept around 2026-12-13 against Censys's 2026-12-10.
+- 22. F14 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path: (low confidence) Lava says "Attackers first send a request like this one to check that the device is vulnerable. They then send a second request that creates a new administrator account of their own" in general terms, and its "eight source… | applied: FortiWeb section: "each" dropped; Lava describes the check request as the first step and lists five sources with accounts.
+- 23. F14 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path: (low confidence) Lava (https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild) advises: "Rotate the admin, directory, RADIUS, SNMP and backup credentials stored on the device, and reissue the certificates whose private k… | applied: FortiWeb immediate_action uses Lava's credential list.
+
+## Notes from the main agent
+
+Iteration 2 left 31 findings (4 truth, 4 editorial); remediation.iter2.txt records one decision each, all applied. Check each applied fix against its cited passage first. Class sweep done by the main agent beyond the findings: "no source ..." quantifiers in the SIG, Ti&m, FileMaker and PingAM entries were bounded to the pages read ("neither outlet", "Inside IT names no", "no cited page").

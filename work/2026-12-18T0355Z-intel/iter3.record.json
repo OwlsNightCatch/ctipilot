@@ -1,0 +1,164 @@
+{
+ "n": 3,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 7,
+ "started_at": "2026-12-18T05:20:06Z",
+ "ended_at": "2026-12-18T05:26:25Z",
+ "duration_seconds": 379,
+ "verdict": "NEEDS_FIXES",
+ "truth": 6,
+ "editorial": 2,
+ "advisory": 15,
+ "claims_in_scope": 253,
+ "claims_checked": 253,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F14",
+   "summary": "(low confidence) The cached advisory (https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015) carries no indicator, IOC, log or detection wording (grep of the cached body and raw page), but \"Mitel publishes no ...\" is wider than the page read: the advisory sends readers to KB000129466 for \"instructions\", \"mitigations and workarounds\" and says the KB article \"will be updated as new information becomes available\", and that article is a login-walled ServiceNow shell I could not read. Bound it to what was read, for example \"The advisory carries no indicators or log guidance\".",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel Detection now says the advisory carries no indicators or log guidance, instead of the unbounded \"Mitel publishes none\"."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The three confirmed unauthenticated flaws (CVE-2026-146888, CVE-2026-146879, CVE-2026-155111) are AWV conferencing flaws, but the same body lists unauthenticated NuPoint command injections (CVE-2026-155121, CVE-2026-155120 at 10.0, CVE-2026-155119 at 9.8) and the authenticated MiCollab Client Service upload (CVE-2026-146868, also MiVB SVI), whose exposure is decided by NuPoint and Client Service reachability. \"decides exposure\" over-generalises the inference. Consider \"for the confirmed unauthenticated flaws\" or naming NuPoint and the Client Service beside conferencing.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "Mitel Exposure bounded to the flaws the advisory lists (\"for those flaws\")."
+  },
+  {
+   "code": "F5",
+   "summary": "The qualifier 'introduced release unknown' is on no page the entry cites: the tracker index row reads '10.1.0–10.1.23 | No confirmed fix' and the Rapid7 part 4 post says only 'We tested all four findings on ZCS 10.1.16, 10.1.21, 10.1.22 and 10.1.23'. It is carried by https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93645.md ('affected_versions | ZCS 10.1.0 through 10.1.23; exact introduced release unknown'; 'The exact introduced release is not established'), which is not in sources[] and not cited inline. Add that page to sources[] as corroborating (it is in the update's declared sources field) or drop the qualifier.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra CVE-2026-93645 \"introduced release unknown\" qualifier dropped, no cited page carries it."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Rapid7's post bounds the second half: 'Other routes to root remain wherever an attacker can reach an unpatched RCE and an applicable local escalation.' The entry drops the condition and reads as an unconditional statement. Restore 'wherever an attacker can reach an unpatched RCE and an applicable local escalation'.",
+   "entry": "2026-12-04/zimbra-onlyoffice-document-service-cve-2026-93643-and-cve",
+   "remediation_applied": "Zimbra \"other routes to root remain\" restored with its condition: wherever an attacker can reach an unpatched RCE and an applicable local escalation."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) The first clause is bounded to the search ('could not be found'), the second is an absolute statement about all outlets that no cited page makes: Inside IT (https://www.inside-it.ch/ki-gestuetzter-angriff-trifft-tiandm-20261217) names no other outlet and nobody read the rest. My own search surfaced no second report, so the claim may be true; bound it ('no second outlet was found reporting it'), the same shape as the iteration-2 'No source names ...' fix.",
+   "entry": "2026-12-18/swiss-it-supplier-ti-m-reports-a-contained-ai-based",
+   "remediation_applied": "Ti&m \"no second outlet was found reporting it\", bounded to the search."
+  },
+  {
+   "code": "F11",
+   "summary": "The summary says Ti&m states no such data left ('Auch seien keine entsprechenden Daten abgeflossen') and two sentences later that Inside IT 'reports no ... data' (the body repeats it: 'Inside IT names no vector, actor or data.'). Read together it looks contradictory: the article reports Ti&m's statement about data, and names no data category or volume. Say 'names no vector, actor or data category'.",
+   "entry": "2026-12-18/swiss-it-supplier-ti-m-reports-a-contained-ai-based",
+   "remediation_applied": "Ti&m \"Inside IT names no vector, actor or data category\", in summary and body, instead of an unbounded negative."
+  },
+  {
+   "code": "F4",
+   "summary": "SIG's own notice https://ww2.sig-ge.ch/vol-donnees (fetched this iteration) says 'Le 16 décembre, SIG a été victime d'un vol de données concernant plusieurs milliers de clients particuliers' and 'Les entreprises ne sont pas touchées'. It is a magnitude, not an exact count, but 'no customer count is published' is wrong against the victim's own page. Say that SIG gives no exact count and that its own notice puts it at several thousand private customers, businesses not affected (or bound the clause to 'neither outlet').",
+   "entry": "2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data",
+   "remediation_applied": "SIG: rewritten around SIG's own notice (several thousand private customers, data classes as the notice lists them), notice set as primary source, relays corroborating."
+  },
+  {
+   "code": "F4",
+   "summary": "Registry summary of the incident record: 'SIG ... publishes no ... customer count' is contradicted by SIG's own notice https://ww2.sig-ge.ch/vol-donnees ('concernant plusieurs milliers de clients particuliers'). Align with the entry fix: no exact count, several thousand private customers per SIG, or limit the clause to the relayed statement.",
+   "entry": "2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data",
+   "remediation_applied": "SIG: sourcing_note and body counts aligned to the notice; relay count claims removed."
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) SIG's own page is readable now: https://ww2.sig-ge.ch/vol-donnees (title 'Vol de données clients', no printed date; it is also the target of the banner on https://www.sig-ge.ch/). I cannot know what was reachable when the entry was composed, but as published the first clause is no longer right and the second clause leaves out that SIG's page does answer the count question (several thousand private customers). Rewrite the note once the page is cited.",
+   "entry": "2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data",
+   "remediation_applied": "SIG: the notice prints no date, so its source date is the day it was read (2026-12-18); the relays' 2026-12-17 statement is named in prose."
+  },
+  {
+   "code": "F6",
+   "summary": "The first-hand source is a wire relay while the victim's own statement is readable: https://ww2.sig-ge.ch/vol-donnees (fetched in this iteration; the page prints no date, so name the day it was read, 2026-12-18). Add it as the primary and keep verification single-source-victim, B. It carries what the relays lack: the theft 'concernant plusieurs milliers de clients particuliers', 'Les entreprises ne sont pas touchées', 'L'information a été transmise à la Confédération, conformément à la législation', and that some digital services (creating new customer spaces, attaching accounts) stay unavailable for several days, which is a state the entry's 'deactivated the form until security fixes were deployed' does not show.",
+   "entry": "2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data",
+   "remediation_applied": "SIG registry note for the incident record reworded to the notice's data classes and the takeaway says SIG gives no vector."
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) 'administrative changes' presupposes that the elevated access is administrative, while the body says 'No cited source states what the elevated access covers' and the iteration-2 fix removed the same presupposition (console, OAuth clients) from Detection. The same wording is in actions[0]. 'the changes made with them' (Detection's wording) keeps it neutral.",
+   "entry": "2026-12-18/cve-2026-133146-ping-identity-pingam-a-registered-username",
+   "remediation_applied": "PingAM Detection and actions: \"review the changes made, accounts created and tokens issued\" on both surfaces (body, actions, immediate_action)."
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) The cited KEV row limits the flaw to 'default, unhardened self-hosted deployments when self-service registration is exposed in the top-level realm', and the entry's own Exposure line says 'in one of the listed ranges'. 'any PingAM' is wider than both. As a defender rule it errs safe, so this is advisory; 'any self-hosted PingAM in a listed range' would match the page.",
+   "entry": "2026-12-18/cve-2026-133146-ping-identity-pingam-a-registered-username",
+   "remediation_applied": "PingAM Exposure: \"any self-hosted PingAM in a listed range\"."
+  },
+  {
+   "code": "F2",
+   "summary": "The new corroborating source (and the evidence[] source_url for the quote 'Barracuda Email Security Gateway OS Command Injection Vulnerability') is the whole-catalogue KEV feed (catalogVersion 2026.12.17, count 1853), a listing index and not a specific page. CISA's alert of the same day lists the CVE: https://www.cisa.gov/news-events/alerts/2026/12/17/cisa-adds-three-known-exploited-vulnerabilities-catalog (fetched this iteration, release date December 17, 2026, line 'CVE-2026-151754 Barracuda Email Security Gateway OS Command Injection Vulnerability'). Re-point sources[] and the evidence source_url to the alert; the quote is verbatim there.",
+   "entry": "2026-12-17/cve-2026-151754-barracuda-email-security-gateway",
+   "remediation_applied": "Barracuda KEV source and evidence re-pointed to CISA's 2026-12-17 alert page (read, lists the CVE line verbatim); Drupal swept the same way. PingAM and FileMaker keep the KEV feed because their quotes come from its shortDescription row, which the alert page lacks."
+  },
+  {
+   "code": "F4",
+   "summary": "sourcing_note, rewritten this fire, still says the proof-of-concept report is Censys's own, but the Lava page the entry now cites also reports a public PoC ('A public proof of concep[t] appeared around December 13', linking a GitHub repository), and the new section and Detection line cite Lava for it and set its date against Censys's 2026-12-10. Only the scanning-and-exploitation-tool report is Censys's alone. Say that both Censys and Lava report a public PoC and that the scanning tool is Censys's report.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb sourcing_note: Censys and Lava each report a public proof of concept, the report of the scanning tool is Censys's own."
+  },
+  {
+   "code": "F11",
+   "summary": "The tail of the Detection sentence ('so read for each') does not say what to read; name the telemetry (management-API request log for the backup and server-pool PUT/GET calls, SSH login events for the planted account) or cut the clause.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "FortiWeb Detection tail: read the management-API request log and SSH login events."
+  },
+  {
+   "code": "F3",
+   "summary": "In SSA-135195 (https://cert-portal.siemens.com/productcert/html/ssa-135195.html) the Mitigations list is nested per CVE: the 'restrict access to affected IIS web applications to trusted networks and hosts' bullet sits under CVE-2026-105519 and CVE-2026-142748 only, and the 'If sensitive application configuration data may have been exposed ... rotate potentially disclosed secrets, such as ASP.NET machine keys and database credentials ... Installing the security update does not invalidate previously compromised credentials' bullet sits under CVE-2026-145705, beside its HTTP/2 and HTTP/3 bullet (raw HTML: the <li>CVE-2026-145705</li> is followed by two <ul> blocks). Only the last bullet ('Restrict network access to the IIS web server to trusted networks and hosts only') is general. The clause makes the secret-rotation step apply to all three flaws. Fix: attribute the rotation step (and the HTTP/2-3 step) to CVE-2026-145705, and the web-application access restriction to CVE-2026-105519 and CVE-2026-142748, with the general network-restriction bullet for all three.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "NemesIIS Siemens SSA-135195 mitigations split per CVE: web-application restriction for CVE-2026-105519 and CVE-2026-142748, rotation and HTTP/2-3 for CVE-2026-145705."
+  },
+  {
+   "code": "F3",
+   "summary": "The page's 2026-12-16 text says 'Verification of version 2.21.0 against its source and build records is pending'; the clean result appears only under the 'December 17, 2026, 23:26 UTC' update. The clause says 'later verified clean' with no date and a 2026-12-16 label, which is the undated 'later updated' revision wording. Name the revision: 'was verified clean, per Redis's 2026-12-17 23:26 UTC update'. The Defender takeaway has the same shape ('Redis says no rollback, pinning or reinstall is needed and that new releases are paused until its build pipelines are restored ([Redis, 2026-12-16](...))'): both facts exist only in the 2026-12-17 update, so name that date there too.",
+   "entry": "2026-12-17/redis-development-systems-compromised-secret-dumping-github",
+   "remediation_applied": "Redis Terraform: \"verified clean, per Redis's 2026-12-17 23:26 UTC update\"; takeaway \"as of its 2026-12-17 update\"."
+  },
+  {
+   "code": "F11",
+   "summary": "A status that can change reads 'as of <date>' (check 8). The summary (and the record summary, headline-adjacent takeaway) states the release pause as current with no as-of date; the page's 'Last updated: December 17, 2026, 23:26 UTC' is the date it rests on. Suggest 'as of Redis's 2026-12-17 update, new releases are paused while ...'. Advisory only.",
+   "entry": "2026-12-17/redis-development-systems-compromised-secret-dumping-github",
+   "remediation_applied": "Redis summary \"as of Redis's 2026-12-17 update\"."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cited psirt.global page, read fresh (extract, jina and raw HTML), names no fixed build: it says only 'immediately upgrade to the mentioned fixed release version' and 04052 appears 0 times on it. 12.4.3-04052 is in the Fixed Version table of the psirtapi record, which the entry cites for the same fact in paragraph 3 but not in this clause. The page is a script-rendered SPA and may show the table in a browser; if not, add the psirtapi URL to this Defender takeaway clause (the iteration 1 finding on this clause was answered by changing paragraph 3 only).",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "SonicWall Defender takeaway cites the psirtapi JSON that states the fixed version."
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cached EUVD body printed 'EPSS: 0.32', but a fresh read of https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-85431 this iteration prints 'EPSS: 0.81' (FIRST's API gives 0.0081 for 2026-12-17). EPSS is a daily-moving third-party figure and the entry gives no as-of date; refresh it to the page's current value or set epss to null.",
+   "entry": "2026-12-18/cve-2026-86934-claris-filemaker-server-web-publishing-engine",
+   "remediation_applied": "FileMaker epss set to null, no cited page states a score."
+  },
+  {
+   "code": "F11",
+   "summary": "advisory: the section also states that the revision adds the 10.19 branch to the affected ArubaOS-CX list (10.19.0002 and below; the page's Affected Products list now carries it), a scope change for 10.19 users that the record summary omits, so it states less than the section does (check 10d).",
+   "entry": "2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws",
+   "remediation_applied": "nginx record summary adds the ArubaOS-CX 10.19 branch to the affected list; amended with the summary file."
+  },
+  {
+   "code": "F11",
+   "summary": "advisory: with Okta as the subject of the sentence, 'its TTPs and infrastructure' reads as Okta's own; the page's words are 'some TTPs and infrastructure of this activity are similar to reporting from CrowdStrike on VAPOR PANDA'. Write 'the cluster's TTPs and infrastructure'.",
+   "entry": "2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse",
+   "remediation_applied": "ARTEX \"the cluster's TTPs\" per Okta's wording."
+  },
+  {
+   "code": "F11",
+   "summary": "advisory: placed after the ARTEX link it can be read as the access vector of the ARTEX intrusions, yet The Register (https://www.theregister.com/cyber-crime/2026/12/17/inception-joins-the-artex-hacking-party/5317534) says 'the threat hunters don't know whether the digital intruders accessed the victim's environment via a fake IT help-desk call ... or used the agentic framework to find and exploit vulnerabilities'. One clause saying the vector in the ARTEX case is not yet established would close it.",
+   "entry": "2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse",
+   "remediation_applied": "ARTEX Unit 42 vector clause rewritten as The Register's report that the hunters do not know whether the intruders came in by a fake help-desk call or by using the framework."
+  }
+ ],
+ "subagent_tokens": 1042932,
+ "telemetry": {
+  "webfetch_calls": 2,
+  "websearch_calls": 7,
+  "bridge_fetches": 52
+ }
+}

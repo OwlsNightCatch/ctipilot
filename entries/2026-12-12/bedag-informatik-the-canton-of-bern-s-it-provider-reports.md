@@ -6,7 +6,7 @@ headline: "Bedag reports an AI-supported cyberattack; six cantons take the share
 summary: >
   Bedag Informatik, the Canton of Bern's IT provider, announced an AI-supported cyberattack on 2026-12-11 and took specialist applications off the network. On 2026-12-15 Bern, Solothurn, Schwyz, St. Gallen, Thurgau and Zürich said they had taken their shared eFJ2 fishing and hunting system offline after a cyberattack; Inside IT reports the link between the two is unclear. Bedag said on 2026-12-16 that the attacker activity has stopped and only Bern cantonal systems were affected. No vector or actor is published, whether data left is open, and Solothurn says it repelled the attack and has received no ransom demand.
 discovered_at: "2026-12-12T04:28:00Z"
-updated_at: "2026-12-17T04:39:05Z"
+updated_at: "2026-12-18T04:43:10Z"
 event_date: "2026-12-11"
 run_id: 2026-12-12T0356Z-intel
 priority: routine
@@ -14,7 +14,7 @@ immediate_action: null
 tags: [ai-abuse]
 regions: [switzerland, dach]
 sectors: [public-sector]
-entities: [incident:bedag-informatik-cyberattack-2026-12, incident:efj2-six-canton-fishing-hunting-system-cyberattack-2026-12]
+entities: [incident:bedag-informatik-cyberattack-2026-12, incident:efj2-six-canton-fishing-hunting-system-cyberattack-2026-12, incident:ti-m-cyberattack-2026-12]
 techniques: []
 affected_products: []
 cves: []
@@ -47,6 +47,10 @@ sources:
     publisher: "watson.ch (Keystone-SDA)"
     date: "2026-12-15"
     role: corroborating
+  - url: "https://www.inside-it.ch/ki-gestuetzter-angriff-trifft-tiandm-20261217"
+    publisher: "Inside IT"
+    date: "2026-12-17"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "After a cyberattack, the six participating cantons took the shared system for electronic fishing and hunting administration (eFJ2) out of service as a precaution on 11 December 2026. (translated from German)"
@@ -60,7 +64,8 @@ evidence:
 verification: multi-source
 sourcing_note: "Bedag's incident page and the St. Gallen cantonal press release are the primary statements, and Inside IT and Keystone-SDA relay those of Solothurn and Schwyz. No party has published a vector, actor or data category, and Bedag's all-clear for its other customer segments rests on its own statement."
 confidence: medium
-references: []
+references:
+  - 2026-12-18/swiss-it-supplier-ti-m-reports-a-contained-ai-based
 deep_dive: false
 deep_dive_category: null
 org_triage: null
@@ -97,6 +102,16 @@ updates:
       with a full all-clear for its other customer segments; whether data left is still being
       investigated.
     fields: [body, evidence, sources, sourcing_note, summary]
+  - at: "2026-12-18T04:43:10Z"
+    run_id: 2026-12-18T0355Z-intel
+    type: update
+    summary: >
+      Ti&m, which announced its own AI-based cyberattack on 2026-12-13 and says it contained it, is the
+      supplier that won the 2025 eFJ2 operation, maintenance and support tender; it says it does not
+      operate eFJ2 and did not develop the productive solution, and that any link between its own attack
+      and the eFJ2 incident is under forensic investigation. This replaces the earlier report that Ti&m
+      developed eFJ2.
+    fields: [body, entities, references, sources]
 migrated_from: null
 ---
 
@@ -118,8 +133,14 @@ Bedag's incident page says in its status of 12 December, 12:00, that no critical
 
 The cantons of Bern, Solothurn, Schwyz, St. Gallen, Thurgau and Zürich said on 2026-12-15 that after a cyberattack they took the shared eFJ2 system for electronic fishing and hunting administration out of service on 2026-12-11 as a precaution. The web shop, the eFJ2 mobile app and the applications for licence issuing points and the game book are affected; whether data left and when the digital services return are open, and St. Gallen lets licence seekers order a provisional fishing licence while the system is offline ([Kanton St. Gallen, 2026-12-15](https://www.sg.ch/news/sgch_allgemein/2026/12/digitale-dienste-fuer-fischerei-und-jagd-voruebergehend-nicht-ve0.html)).
 
-Solothurn's State Chancellery told Keystone-SDA that it repelled the attack, cannot say who is behind it and has received no ransom demand, and Schwyz reports no indication of a data outflow at present ([Inside IT, 2026-12-15](https://www.inside-it.ch/kantone-nehmen-nach-cyberangriff-fischerei-und-jagdverwaltung-vom-netz-20261215); [watson.ch, 2026-12-15](https://www.watson.ch/digital/datenschutz/255357845-cyberangriff-legt-system-fuer-fischerei-und-jagd-in-schwyz-lahm)). Inside IT reports that Ti&m developed eFJ2, that the cantonal IT offices operate it (Abraxas for St. Gallen and Zürich), that eOperations Schweiz manages the product, and that whether this attack is connected to the one on Bedag is unclear. Bedag's incident page names the fishing and hunting administration application as the one system still offline ([Bedag Informatik, 2026-12-13](https://www.bedag.ch/de/aktuelles/meldungen/2026/cybervorfall-bei-der-bedag.php)). No party has published a vector, an actor or the data categories involved.
+Solothurn's State Chancellery told Keystone-SDA that it repelled the attack, cannot say who is behind it and has received no ransom demand, and Schwyz reports no indication of a data outflow at present ([Inside IT, 2026-12-15](https://www.inside-it.ch/kantone-nehmen-nach-cyberangriff-fischerei-und-jagdverwaltung-vom-netz-20261215); [watson.ch, 2026-12-15](https://www.watson.ch/digital/datenschutz/255357845-cyberangriff-legt-system-fuer-fischerei-und-jagd-in-schwyz-lahm)). Inside IT reports that the cantonal IT offices operate eFJ2, that eOperations Schweiz manages the product, and that whether this attack is connected to the one on Bedag is unclear. Bedag's incident page names the fishing and hunting administration application as the one system still offline ([Bedag Informatik, 2026-12-13](https://www.bedag.ch/de/aktuelles/meldungen/2026/cybervorfall-bei-der-bedag.php)). No party has published a vector, an actor or the data categories involved.
 
 ## Update — 2026-12-17T04:39:05Z
 
 Bedag's incident page, in a status entry of 2026-12-16 at 16:30, says the attacker activity has stopped and no activity of the attackers is registered on the systems any more, and that everything runs except the fishing and hunting administration application, which stays out of operation for now (translated from German) ([Bedag Informatik, 2026-12-16](https://www.bedag.ch/de/aktuelles/meldungen/2026/cybervorfall-bei-der-bedag.php)). It says comprehensive analyses confirm that only systems of the Bern cantonal administration were affected and that a full all-clear can be given for all other customer segments, which replaces the statements of 2026-12-11 and 2026-12-12 that third-party customers' systems were not affected on current knowledge; whether data left is still being investigated (translated from German) ([Bedag Informatik, 2026-12-16](https://www.bedag.ch/de/aktuelles/meldungen/2026/cybervorfall-bei-der-bedag.php)).
+
+## Update — 2026-12-18T04:43:10Z
+
+Ti&m, the Swiss IT supplier that won the 2025 tender for eFJ2, announced on 2026-12-13 that it was hit by its own cyberattack, which it calls AI-based, and says it contained it quickly ([Inside IT, 2026-12-17](https://www.inside-it.ch/ki-gestuetzter-angriff-trifft-tiandm-20261217)). The earlier report that Ti&m developed eFJ2 is replaced by Ti&m's own statement: it won the tender titled "operation, maintenance and support" but is not responsible for operating the application, which the cantonal IT providers do, and the productive solution was not developed by Ti&m, whose task is to maintain, further develop and modernise it ([Inside IT, 2026-12-17](https://www.inside-it.ch/ki-gestuetzter-angriff-trifft-tiandm-20261217)).
+
+Ti&m says a possible connection between the attack on it and the eFJ2 incident is part of the ongoing forensic investigation and makes no statement on it ([Inside IT, 2026-12-17](https://www.inside-it.ch/ki-gestuetzter-angriff-trifft-tiandm-20261217)).

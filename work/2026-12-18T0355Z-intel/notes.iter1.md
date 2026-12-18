@@ -1,0 +1,4 @@
+- The Unit 42 file (GitHub timely-threat-intel) carries no metadata date; its own heading names 2026-12-15, which is the date the ARTEX entry's source record cites.
+- Redis and HashiCorp bulletins are living pages with dated update blocks (Redis: 2026-12-16 18:00 and 2026-12-17 23:26 UTC; HashiCorp HCSEC-2026-64: updated 2026-12-17 20:22 UTC); the entries cite the page's publication date (2026-12-16 and 2026-12-07) by the source-date rule and name the update date in prose. The cached bodies hold every update block.
+- Mitel MISA-2026-0015 lists 15 CVEs on its page today; the entry's cves[] carries all 15 (the 2026-12-04 record carried 12).
+- The FileMaker entry's EUVD source is dated by the page's printed publication date (2026-09-23); the CISA KEV feed is the 2026-12-16 listing.

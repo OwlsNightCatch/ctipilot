@@ -1,0 +1,3 @@
+- SIG Geneva: SIG's own notice prints no date, so its source date is the day it was read (2026-12-18). "Through an online service" is Keystone-ATS's description (bluewin page description) and 20 Minutes' (headline and text); the notice does not say it.
+- FortiWeb: Lava's page dates the intruder's login to 2026-12-16 and the configuration theft to less than two hours later.
+- SIG Geneva: the body was shortened after the last gate (the sentence on security updates left the body; the summary keeps it, SIG's notice states it).

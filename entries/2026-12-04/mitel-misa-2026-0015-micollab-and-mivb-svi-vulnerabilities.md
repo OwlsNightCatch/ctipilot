@@ -1,23 +1,158 @@
 ---
 schema: 1
 kind: vulnerability
-title: "Mitel MISA-2026-0015: MiCollab 10.3 and earlier and MiVB SVI R2.1.0.9 and earlier vulnerabilities exploited, no CVE ids, no security update as of 2026-12-10"
-headline: "Mitel MiCollab and MiVB SVI flaws exploited, no update as of 2026-12-10; apply the service-impacting hardening"
+title: "Mitel MISA-2026-0015: MiCollab and MiVB SVI vulnerabilities, 15 CVEs of which eight are confirmed exploited (CVSS 3.1 up to 10.0)"
+headline: "Mitel MiCollab and MiVB SVI: 15 CVEs, eight confirmed exploited, fixed in MiCollab 10.3 HF1 and MiVB SVI R2.1.0.9-06"
 summary: >
-  Mitel advisory MISA-2026-0015 of 2026-12-02 says vulnerabilities affecting MiCollab 10.3 (10.3.0.18) and earlier and MiVoice Business Solution Virtual Instance R2.1.0.9 and earlier are being actively exploited, names no CVE ids, rates the overall severity critical, and as of 2026-12-10 (revision 2.0) still has no security update. Until updates ship, Mitel offers hardening guidance and scripts (KB000129466), the MiCollab script now also supported on v10.2 SP1 FP2 and v9.8 SP3 FP2, that restrict access to the affected services and that it says are service impacting; CERT-FR and the Canadian Cyber Centre relay the advisory.
+  Mitel's advisory MISA-2026-0015, revised to 3.0 on 2026-12-17, lists 15 CVEs in MiCollab 10.3 (10.3.0.18) and earlier, one of which also affects MiVB SVI R2.1.0.9-5 and earlier, and says Mitel has confirmed active exploitation of eight of them, among them the unauthenticated conferencing command injection CVE-2026-146888. Fixes are MiCollab 10.3 HF1 (10.3.0.105) and MiVB SVI R2.1.0.9-06; the hardening in KB000129466 remains and is service impacting.
 discovered_at: "2026-12-04T04:27:57Z"
-updated_at: "2026-12-11T04:40:27Z"
+updated_at: "2026-12-18T04:35:54Z"
 event_date: "2026-12-02"
 run_id: 2026-12-04T0355Z-intel
 priority: high
 immediate_action: null
-tags: [vulnerabilities, actively-exploited, no-patch]
+tags: [vulnerabilities, rce, pre-auth, actively-exploited, patch-available]
 regions: [global]
 sectors: [technology]
 entities: ["product:mitel-micollab", "product:mitel-mivoice-business-solution-virtual-instance-mivb-svi"]
-techniques: [T1190]
+techniques: [T1190, T1078.001, T1059]
 affected_products: ["Mitel MiCollab", "Mitel MiVoice Business Solution Virtual Instance (MiVB SVI)"]
-cves: []
+cves:
+  - id: CVE-2026-146868
+    cvss: "9.9"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: post-auth
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier; MiVB SVI R2.1.0.9-5 and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105); MiVB SVI R2.1.0.9-06"
+  - id: CVE-2026-155121
+    cvss: "10.0"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155120
+    cvss: "10.0"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155119
+    cvss: "9.8"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155117
+    cvss: "7.8"
+    epss: null
+    type: lpe
+    vector: local
+    auth: post-auth
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155116
+    cvss: "7.7"
+    epss: null
+    type: auth-bypass
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155115
+    cvss: "5.3"
+    epss: null
+    type: logic-flaw
+    vector: zero-click
+    auth: pre-auth
+    status: [patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155114
+    cvss: "9.1"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: admin-required
+    status: [patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-146888
+    cvss: "9.0"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: pre-auth
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155112
+    cvss: "8.8"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: post-auth
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155111
+    cvss: "8.1"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: pre-auth
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-146857
+    cvss: "7.2"
+    epss: null
+    type: sqli
+    vector: zero-click
+    auth: admin-required
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-146859
+    cvss: "7.2"
+    epss: null
+    type: rce
+    vector: zero-click
+    auth: admin-required
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-155104
+    cvss: "6.7"
+    epss: null
+    type: rce
+    vector: local
+    auth: admin-required
+    status: [patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
+  - id: CVE-2026-146879
+    cvss: "6.5"
+    epss: null
+    type: auth-bypass
+    vector: zero-click
+    auth: pre-auth
+    status: [exploited, patch-available]
+    affected: "MiCollab 10.3 (10.3.0.18) and earlier"
+    fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
 sources:
   - url: "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015"
     publisher: "Mitel (MISA-2026-0015)"
@@ -27,21 +162,17 @@ sources:
     publisher: "CERT-FR (CERTFR-2026-AVI-1668)"
     date: "2026-12-03"
     role: corroborating
-  - url: "https://cyber.gc.ca/en/alerts-advisories/mitel-security-advisory-av26-1227"
-    publisher: "Canadian Centre for Cyber Security (AV26-1227)"
-    date: "2026-12-03"
-    role: corroborating
 closed_sources: []
 evidence:
   - quote: "Mitel has become aware that vulnerabilities affecting Mitel MiCollab and MiVoice Business Solution Virtual Instance (MiVB SVI) are being actively exploited."
     publisher: "Mitel (MISA-2026-0015)"
     source_url: "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015"
-  - quote: "Security updates are in development and will be released through Mitel Security Advisories as soon as they are available."
+  - quote: "Mitel has confirmed active exploitation of CVE-2026-146888, CVE-2026-146879, CVE-2026-146868, CVE-2026-146859, CVE-2026-146857, CVE-2026-155117, CVE-2026-155111 and CVE-2026-155112."
     publisher: "Mitel (MISA-2026-0015)"
     source_url: "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015"
 verification: single-source
 sourcing_note: >
-  Mitel is the vendor and the exploitation statement is its own; CERT-FR and the Canadian Cyber Centre restate it without adding an independent assessment. The advisory carries no CVE ids and no score.
+  Mitel is the vendor and the exploitation statement is its own; CERT-FR relayed the first revision, which carried no CVE ids, and adds no independent assessment.
 confidence: high
 references:
   - 2026-11-18/mitel-micollab-misa-2026-0012-awv-unauth-command-injection
@@ -53,7 +184,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Apply the Mitel hardening guidance from KB000129466 (scripts for MiCollab, supported on v10.3, v10.2 SP1 FP2 and v9.8 SP3 FP2) on every MiCollab 10.3 (10.3.0.18) or earlier and MiVB SVI R2.1.0.9 or earlier system, those reachable from untrusted networks first, accepting the service impact Mitel states, and install the security updates once MISA-2026-0015 lists them."
+  - "Upgrade every MiCollab 10.3 (10.3.0.18) and earlier to 10.3 HF1 (10.3.0.105) or later and every MiVB SVI R2.1.0.9-5 and earlier to R2.1.0.9-6 or later, systems reachable from untrusted networks first, applying the KB000129466 hardening where an upgrade must wait (Mitel says it is service impacting); on any system that was reachable from an untrusted network, before or after the 2026-12-02 advisory, check for web-server-spawned commands, unexpected uploaded files and unexpected conferences, because patching does not remove access already gained."
 updates:
   - at: "2026-12-11T04:40:27Z"
     run_id: 2026-12-11T0355Z-intel
@@ -64,19 +195,36 @@ updates:
       earlier where CERT-FR's relay of revision 1.0 gave R2.1.0.9-2 and earlier, and security updates are
       still in development.
     fields: [actions, body, headline, summary, title]
+  - at: "2026-12-18T04:35:54Z"
+    run_id: 2026-12-18T0355Z-intel
+    type: update
+    summary: >
+      Mitel revised MISA-2026-0015 to revision 3.0 on 2026-12-17: the advisory now lists 15 CVEs, confirms
+      active exploitation of eight of them and releases fixes (MiCollab 10.3 HF1 and MiVB SVI
+      R2.1.0.9-06), where the page had said updates were in development; the page also no longer names the
+      MiCollab hardening script for v10.2 SP1 FP2 and v9.8 SP3 FP2.
+    fields: [actions, body, cves, evidence, headline, sources, sourcing_note, summary, tags, techniques, title]
 migrated_from: null
 ---
 
-Mitel's advisory MISA-2026-0015, first issued on 2026-12-02 and last updated on 2026-12-10 (revision 2.0), says Mitel has become aware that vulnerabilities affecting MiCollab and MiVoice Business Solution Virtual Instance (MiVB SVI) are being actively exploited, and rates the overall severity as critical ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). Affected are MiCollab 10.3 (10.3.0.18) and earlier and MiVB SVI R2.1.0.9 and earlier ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)); CERT-FR's relay of 2026-12-03 gave the MiVB SVI boundary as R2.1.0.9-2 and earlier ([CERT-FR, 2026-12-03](https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1668/)). The advisory names no CVE ids, actor, victim or exploitation technique, and says security updates are in development and will be released through Mitel Security Advisories; as of 2026-12-10 the page, now revision 2.0, still says so ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). CERT-FR states that Mitel reports actively exploited vulnerabilities without CVE ids and that fixes for MiCollab 10.3.x and MiVB SVI are pending ([CERT-FR, 2026-12-03](https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1668/)), and the Canadian Cyber Centre relays that they are being exploited in the wild ([Canadian Cyber Centre, 2026-12-03](https://cyber.gc.ca/en/alerts-advisories/mitel-security-advisory-av26-1227)).
+Mitel's advisory MISA-2026-0015, first issued on 2026-12-02 and revised to 3.0 on 2026-12-17, says Mitel has become aware that vulnerabilities affecting MiCollab and MiVoice Business Solution Virtual Instance (MiVB SVI) are being actively exploited; revision 3.0 lists 15 CVEs with severity ratings and CVSS 3.1 base scores and rates the overall severity critical ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). Mitel has confirmed active exploitation of CVE-2026-146888, CVE-2026-146879, CVE-2026-146868, CVE-2026-146859, CVE-2026-146857, CVE-2026-155117, CVE-2026-155111 and CVE-2026-155112, and says the remaining vulnerabilities came from internal testing or researchers and it has not confirmed their exploitation ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). The advisory names no actor, victim or technique.
 
-Until updates ship, Mitel offers configuration hardening guidance and scripts in Knowledge Base article KB000129466 that restrict access to the affected services, and states that the mitigations are service impacting to MiCollab and MiVB SVI functionality, so customers should weigh the operational impact against their exposure ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)).
+The confirmed set, as the advisory describes it: an unauthenticated command injection in the Audio, Web and Video Conferencing (AWV) component that needs prior knowledge of an active conference call identifier (CVE-2026-146888, CVSS 9.0); hard-coded embedded service-account credentials in AWV that could give an unauthenticated remote attacker unauthorized access to conferencing functionality (CVE-2026-146879, 6.5); an authenticated arbitrary file upload in the MiCollab Client Service of MiCollab and MiVB SVI (CVE-2026-146868, 9.9); an administrator-authenticated command injection and an administrator-authenticated SQL injection in AWV (CVE-2026-146859 and CVE-2026-146857, 7.2 each); an authenticated command injection in AWV (CVE-2026-155112, 8.8); execution of pre-staged content through an insecure web server configuration in AWV, unauthenticated (CVE-2026-155111, 8.1); and a local privilege escalation in NuPoint Unified Messaging through improperly validated externally supplied configuration files (CVE-2026-155117, 7.8) ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). Not confirmed exploited are the unauthenticated NuPoint command injections CVE-2026-155121 and CVE-2026-155120 (10.0 each) and CVE-2026-155119 (9.8), the administrator-authenticated AWV command injection CVE-2026-155114 (9.1) and three lower-rated flaws, CVE-2026-155116, CVE-2026-155115 and CVE-2026-155104 ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). Mitel adds that exploiting the vulnerabilities together can significantly amplify their impact ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)).
 
-**Exposure:** MiCollab 10.3 (10.3.0.18) and earlier and MiVB SVI R2.1.0.9 and earlier, above all systems accessible from untrusted networks, which is where Mitel directs the mitigations ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). The advisory does not say which services are affected.
+Mitel lists MiCollab 10.3 (10.3.0.18) and earlier and MiVB SVI R2.1.0.9-5 and earlier as affected, MiVB SVI only through CVE-2026-146868, and says the issues are corrected in MiCollab 10.3 HF1 (10.3.0.105) and MiVB SVI R2.1.0.9-06; HF1 also includes the remediation for MISA-2026-0012 ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). HF1 adds hardening that restricts access to selected interfaces from untrusted networks, which Mitel says is service impacting to MiCollab functionality, and KB000129466 carries the hardening guidance and script for customers who cannot upgrade in time ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)).
 
-**Detection:** the advisory and the two relays describe no exploitation behavior, indicator or log source, so nothing beyond a review of which MiCollab and MiVB SVI services are reachable from untrusted networks can be derived from them.
+**Exposure:** MiCollab 10.3 (10.3.0.18) and earlier, and MiVB SVI R2.1.0.9-5 and earlier for CVE-2026-146868, above all systems reachable from untrusted networks, which Mitel names as the priority ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). Several confirmed flaws need no login and sit in conferencing, so for those flaws reachability of the conferencing web components decides exposure.
 
-**Defender takeaway:** apply the hardening measures from KB000129466 now on every affected system, those reachable from untrusted networks first, and accept the stated service impact until Mitel ships updates, then install them; Mitel says the advisory and the knowledge-base article will be updated as new information becomes available ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)).
+**Detection:** the advisory carries no indicators or log guidance; from the CVE descriptions, hunt for commands spawned by the web-server processes of AWV and the MiCollab Client Service, files uploaded through the MiCollab Client Service, and conferences created or scheduled that no user made, the use the hard-coded service account could allow ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). Mitel already reported active exploitation in the advisory's first revision of 2026-12-02 ([CERT-FR, 2026-12-03](https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1668/)), so patching does not tell you whether a system was entered earlier.
+
+**Defender takeaway:** upgrade to MiCollab 10.3 HF1 and MiVB SVI R2.1.0.9-06 now, systems reachable from untrusted networks first, and apply the KB000129466 hardening where the upgrade must wait, accepting the stated service impact ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). Treat a system that was reachable from an untrusted network, including before 2026-12-02, as possibly entered until the checks above are clean.
 
 ## Update — 2026-12-11T04:40:27Z
 
 Mitel revised the advisory on 2026-12-10 (revision 2.0, "Solution updated with additional compatibility for MiCollab hardening script"): the MiCollab hardening script is now stated as supported on v10.2 SP1 FP2 and v9.8 SP3 FP2, with instructions in KB000129466, beside the guidance and scripts for MiCollab v10.3 ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). The affected-version row for MiVB SVI now reads R2.1.0.9 and earlier, where revision 1.0, as CERT-FR relayed it, read R2.1.0.9-2 and earlier ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)) ([CERT-FR, 2026-12-03](https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1668/)). The page still says Mitel is aware the vulnerabilities are being actively exploited and that security updates are in development ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)).
+
+## Update — 2026-12-18T04:35:54Z
+
+Mitel revised the advisory to revision 3.0 on 2026-12-17 ("Added vulnerability descriptions, severity ratings, and CVSS v3.1 base scores; updated affected products and solution information; and revised recommended actions") ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). It lists 15 CVEs and says Mitel has confirmed active exploitation of eight of them, CVE-2026-146888, CVE-2026-146879, CVE-2026-146868, CVE-2026-146859, CVE-2026-146857, CVE-2026-155117, CVE-2026-155111 and CVE-2026-155112 ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)).
+
+Security updates are now released: MiCollab 10.3 HF1 (10.3.0.105) for MiCollab 10.3 (10.3.0.18) and earlier, and MiVB SVI R2.1.0.9-06 for MiVB SVI R2.1.0.9-5 and earlier, which the advisory lists as affected through CVE-2026-146868 alone ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). The page no longer says updates are in development, and the hardening in KB000129466 stays as the step for systems that cannot upgrade yet, with the service impact Mitel states ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)). The revised page no longer names the hardening script for MiCollab v10.2 SP1 FP2 and v9.8 SP3 FP2, which revision 2.0 had listed ([Mitel, 2026-12-02](https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015)).
