@@ -91,6 +91,21 @@ def test_a_block_without_its_end_marker_stops():
         raise AssertionError("a truncated block must stop the tool")
 
 
+def test_a_product_record_outside_the_block_moves_into_it():
+    """A fire that appends a product record by hand after the block leaves
+    one record for the key after the sync, inside the block (2026-12-18)."""
+    recs, _ = _build()
+    block = sp.render_block(recs)
+    stray = ('  - key: "product:acme-widget"\n    type: product\n    name: "Acme Widget"\n'
+             '    aliases: ["Acme Widget Pro"]\n    first_seen: 2026-08-01\n')
+    tail = '  - key: "incident:y"\n    type: incident\n    name: "Y"\n'
+    raw = REGISTRY_HEAD + block + stray + tail
+    out = sp.splice(raw, block)
+    assert out == REGISTRY_HEAD + block + tail, out[-400:]
+    keys = [e["key"] for e in cm.parse_yaml_subset(out)["entities"]]
+    assert keys.count("product:acme-widget") == 1 and keys[-1] == "incident:y"
+
+
 def _prod(key, name, **kw):
     return {"key": key, "type": "product", "name": name, "aliases": [], **kw}
 

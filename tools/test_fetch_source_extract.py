@@ -910,6 +910,73 @@ def test_bsi_and_ncsc_nl_portal_pages_read_through_their_csaf():
     assert asked == ["WID-SEC-2026-4427", "NCSC-2026-0530"], asked
 
 
+def test_sonicwall_and_siemens_advisories_read_their_records():
+    # 2026-12-18 retro: the SonicWall page is a script shell whose transports drop
+    # the affected and fixed tables, and a Siemens SSA extract flattens which
+    # mitigation belongs to which CVE.
+    rec = {"advisory_id": "SNWLID-2026-0024", "title": "SMA 1000 Auth Bypass", "published_when": "2026-12-17T13:50:50Z",
+           "last_updated_when": "2026-12-17T13:50:50Z", "impact": "critical", "cvss": "9.8", "cve": "CVE-2026-152654",
+           "summary": "<p>A remote attacker <b>can</b> read the configuration.&nbsp;</p>",
+           "workaround": "<ol><li><strong>Restrict access.</strong> Allow TCP 8443 only from admin networks.</li></ol>",
+           "fixed_software": "<table><tr><td><p>Fixed Product</p></td><td><p>Fixed</p><p>Version(s)</p></td></tr>"
+                             "<tr><td>SMA1000 Models - 6210</td><td>12.4.3-04052 (platform-hotfix) and higher</td></tr></table>",
+           "credits": "", "references": ""}
+    text = fs.sonicwall_advisory_text(rec)
+    assert text.startswith("# SMA 1000 Auth Bypass (SNWLID-2026-0024)\npublished 2026-12-17 · last updated 2026-12-17"
+                           " · impact critical · CVSS 9.8 · CVE-2026-152654"), text
+    assert "## Summary\nA remote attacker can read the configuration." in text, text
+    assert "- Restrict access. Allow TCP 8443 only from admin networks." in text, text
+    assert "| Fixed Product | Fixed Version(s) |\n| SMA1000 Models - 6210 | 12.4.3-04052 (platform-hotfix) and higher |" in text, text
+    assert "## Credits" not in text, text
+    url = "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0024"
+    asked = []
+    old = fs.fetch_json
+    fs.fetch_json = lambda u: asked.append(u) or (rec if "sonicwall" in u else {
+        "product_tree": {"branches": [{"branches": [{"product": {"name": "SIMATIC IPC BX-32A", "product_id": "1"}},
+                                                    {"product": {"name": "COMOS Web", "product_id": "2"}}]}]},
+        "vulnerabilities": [{"cve": "CVE-2026-142748", "title": "CVE-2026-142748",
+                             "scores": [{"cvss_v3": {"baseScore": 9.8}}],
+                             "remediations": [{"category": "vendor_fix", "details": "Install the  updates.",
+                                               "product_ids": ["1", "2"]},
+                                              {"category": "mitigation", "details": "Restrict access.",
+                                               "product_ids": ["2"]}]}]})
+    try:
+        assert fs.structured_page(url)[1] == "sonicwall-api" and fs.has_structured_read(url)
+        assert fs.structured_page("https://psirt.global.sonicwall.com/vuln-list") is None
+        block = fs.siemens_remediation_block("https://cert-portal.siemens.com/productcert/html/ssa-135195.html")
+        assert fs.siemens_remediation_block("https://cert-portal.siemens.com/productcert/pdf/ssa-135195.pdf") == ""
+    finally:
+        fs.fetch_json = old
+    assert asked == ["https://psirtapi.global.sonicwall.com/api/v1/vulndetail/?advisory_id=SNWLID-2026-0024",
+                     "https://cert-portal.siemens.com/productcert/csaf/ssa-135195.json"], asked
+    assert "### CVE-2026-142748 (CVSS 9.8)\n" in block, block
+    assert "- vendor_fix: Install the updates. (2 product(s): SIMATIC IPC BX-32A, COMOS Web)" in block, block
+    assert "- mitigation: Restrict access. (1 product(s): COMOS Web)" in block, block
+
+
+def test_a_europol_page_reads_its_cms_record():
+    # 2026-12-18 retro R7: the pages are a script shell, the CMS API serves them
+    node = {"title": "Teenager suspected of leading KillSec", "published": 1790859629, "updated": 1793523601,
+            "articleType": {"title": "Press Release"}, "subtitle": "Three arrests and eight searches",
+            "introduction": "<p>On 30 September 2026, law enforcement took control of the leak site.</p>",
+            "body": "<p>The action was part of Operation KillSwitch.</p><p>Led by Hamburg.</p>",
+            "countries": [{"code": "BE", "name": "Belgium"}, {"code": "CH", "name": "Switzerland"}]}
+    text = fs.europol_node_text(node)
+    assert text.startswith("# Teenager suspected of leading KillSec\n\npublished 2026-10-01 · updated 2026-11-01 · "
+                           "Press Release\n\nThree arrests"), text
+    assert "control of the leak site.\n\nThe action was part of Operation KillSwitch.\nLed by Hamburg." in text, text
+    assert "Countries: Belgium, Switzerland" in text, text
+    asked = []
+    old = fs.fetch_json
+    fs.fetch_json = lambda u: asked.append(u) or node
+    try:
+        assert fs.structured_page("https://www.europol.europa.eu/media-press/newsroom/news/x-y")[1] == "europol-api"
+        assert fs.structured_page("https://www.europol.europa.eu/cms/sites/default/files/a.pdf") is None
+    finally:
+        fs.fetch_json = old
+    assert asked == ["https://www.europol.europa.eu/cms/api/node?url=%2Fmedia-press%2Fnewsroom%2Fnews%2Fx-y"], asked
+
+
 def test_a_security_hub_post_url_reads_the_post_record():
     # 2026-12-13 audit: `extract` on a hub post URL cached the SPA dashboard
     post = {"id": 13350, "title": "[Advisory] Ivanti: Critical RCE", "created": "2026-12-10T10:24:11Z",

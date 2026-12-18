@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import re
 import sys
 import tempfile
 from contextlib import redirect_stdout
@@ -36,11 +37,25 @@ def _claim(*args, **kw):
     return rc, out.getvalue()
 
 
-def test_a_free_story_is_claimed_and_written_in_the_old_shape():
+def test_a_free_story_is_claimed_with_its_time():
     path = _fresh()
     rc, out = _claim("S1", "CVE-2026-140409 / zitadel 4.20.3", "ZITADEL missing authentication")
     assert rc == 0 and out.startswith("claimed"), out
-    assert path.read_text() == "S1\tCVE-2026-140409 / zitadel 4.20.3\tZITADEL missing authentication\n"
+    row = path.read_text()
+    assert row.startswith("S1\tCVE-2026-140409 / zitadel 4.20.3\tZITADEL missing authentication\t"), row
+    assert re.fullmatch(r".*\t\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z\n", row, re.S), row
+
+
+def test_a_clash_prints_the_holders_status():
+    # 2026-12-18 retro R8: the second agent could not see whether the holder had decided
+    path = _fresh()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("S3\tCVE-2026-124827\tDjango4Shell\n")  # a row of the old shape still reads
+    rc, out = _claim("S1", "Django GeoDjango", "Django4Shell CVE-2026-124827 staff RCE")
+    assert rc == 3 and "claim time not recorded" in out and "no findings.S3.yaml yet" in out, out
+    (path.parent / "findings.S3.yaml").write_text("items:\n  - title: Django4Shell CVE-2026-124827\n")
+    rc, out = _claim("S1", "Django GeoDjango", "Django4Shell CVE-2026-124827 staff RCE")
+    assert rc == 3 and "findings.S3.yaml names it: decided" in out, out
 
 
 def test_a_shared_cve_or_url_is_held():

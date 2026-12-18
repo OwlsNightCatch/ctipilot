@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.145 — 2026-12-18 (KEV feed citation for the verifier, review of the 12-18 fire)
+
+### Why
+
+The 2026-12-18 fire, the first after the 12-17 tool fixes, cost $54.47 against $77.73 the day before, with five verifier iterations instead of seven and about 14% fewer scope bytes a claim. Its verifier still filed CISA's KEV catalogue feed as a generic URL (a counted F2 at iteration 3, and a re-point to the day's alert), though `entry_record.py kev-tag` writes that feed by design and the gate accepts it: the feed had drawn the same finding, at low confidence, on 2026-11-07, 12-11 and 12-16. Three readable records still sent agents to raw html or the metered reader: SonicWall's advisory page is a script shell without its fixed table, a Siemens SSA extract flattens which mitigation belongs to which CVE, and Europol's pages became a script shell.
+
+### What changed
+
+- `cti-verification.md` rule 1: the KEV catalogue feed cited for a CVE's listing, date added or catalogue text is the catalogue's own record, never F2. CISA's alert of the listing day stays an equal citation.
+- `fetch_source.py extract`: a SonicWall PSIRT advisory page reads through its psirtapi record (summary, workaround, affected and fixed tables, credits, revision history), a Europol page through Europol's CMS API, and a Siemens ProductCERT SSA page gets a block of remediations by CVE from its CSAF document, each remediation with its products.
+- `run_record.py`: every subcommand refuses an empty run id or one that names no run (exit 2) before reading or writing (an unset variable had written `work/iter3.record.json`).
+- `claim.py`: a claim row carries its time, and a clash prints when the holder claimed the story and whether its findings file already names it.
+- `check_run.py`: the product-entities check also runs on a fire's own entries, so a fire syncs the products it introduces (it ran only in `--all`, and two spellings of the 12-18 fire reached the store gate).
+- `sync_products.py`: a `product:` record a fire appended by hand outside the PRODUCTS block moves into the block instead of being written a second time (the 12-18 fire's three records would have become duplicate keys). The registry carries the moved records, Mitel MiVoice Connect, and `SonicWall SMA 1000 Series` as an alias of `product:sonicwall-sma-1000`.
+- `sources.json`: notes for europol-newsroom, inside-it-ch and sonicwall-psirt on the readers that now work. intrinsec (no read since 2026-09-08, maintenance page) and apa-ots (a feed of hours) are demoted.
+
+### What stays
+
+The verifier's scope roles, the class sweep and the random sample are unchanged (`docs/measurements/2026-12-17-verifier-scope-yield.md`). No lint for unbounded negatives: tried on nine fires' first drafts, it flagged 99 claims of which 6 drew a scope finding.
+
+---
+
 ## 4.144 — 2026-12-16 (registry text in the claim ledger, review of the 12-15 and 12-16 fires)
 
 ### Why

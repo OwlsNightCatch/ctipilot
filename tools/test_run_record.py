@@ -593,6 +593,16 @@ def test_model_and_timestamp_parsers():
     assert ts["duration_seconds"] == 600
 
 
+def test_an_empty_or_unknown_run_id_writes_nothing():
+    # 2026-12-18 retro R3: `ingest ""` printed a 0/0 line and wrote work/iter3.record.json
+    stray = rr.WORK / "iter3.record.json"
+    assert rr.main(["verification", "ingest", "", "3", "--role", "post-fix"]) == 2
+    assert rr.main(["verification", "ingest", "  ", "3", "--role", "post-fix"]) == 2
+    assert rr.main(["facts", "2099-01-01T0000Z-intel"]) == 2
+    assert not stray.exists()
+    assert not (rr.WORK / "2099-01-01T0000Z-intel").exists()
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

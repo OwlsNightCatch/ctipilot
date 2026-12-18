@@ -1400,6 +1400,20 @@ def main(argv=None) -> int:
                    help="set verification.budget_cut: an audit's spent verifier claim budget ended the loop "
                         "(empty string clears)")
     args = ap.parse_args(argv)
+    # 2026-12-18 retro R3: an unset shell variable passed an empty run id, and
+    # `verification ingest` printed a 0/0 iteration line and wrote
+    # work/iter3.record.json outside any run folder. No subcommand reads or
+    # writes for a run id that is empty or names no run.
+    rid = getattr(args, "run_id", None)
+    if rid is not None or args.cmd != "keys":
+        rid = (rid or "").strip()
+        if not rid or "/" in rid or rid.startswith("."):
+            print(f"{args.cmd}: {rid!r} is not a run id (an unset variable?)", file=sys.stderr)
+            return 2
+        if args.cmd != "init" and not (WORK / rid).is_dir() and not record_path(rid).is_file():
+            print(f"{args.cmd}: no run {rid!r} (neither work/{rid}/ nor its run record exists)",
+                  file=sys.stderr)
+            return 2
     if args.cmd == "verification":
         return cmd_ingest(args) if args.vcmd == "ingest" else cmd_render(args)
     return {"init": cmd_init, "facts": cmd_facts, "fill": cmd_fill, "restamp": cmd_restamp,

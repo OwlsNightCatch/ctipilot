@@ -311,14 +311,42 @@ def render_block(records: list[dict]) -> str:
     return "".join(out)
 
 
+_PRODUCT_RECORD_START = re.compile(r'^  - key:\s*"?product:')
+
+
+def _strip_stray_products(text: str) -> str:
+    """Drop `product:` records that sit outside the tool-owned block.
+
+    build_records reads every product record in the registry, wherever it
+    sits, and renders it into the block, so a record a fire appended by hand
+    at the end of the entities list would otherwise stay behind as a second
+    record for the same key (the 2026-12-18 fire's three product records).
+    A record runs from its `  - key:` line through its deeper-indented lines."""
+    out: list[str] = []
+    skipping = False
+    for line in text.splitlines(keepends=True):
+        if skipping:
+            if line.startswith("    ") or not line.strip():
+                continue
+            skipping = False
+        if _PRODUCT_RECORD_START.match(line):
+            skipping = True
+            continue
+        out.append(line)
+    return "".join(out)
+
+
 def splice(raw: str, block: str) -> str:
-    """Replace (or append) the tool-owned product block."""
+    """Replace (or append) the tool-owned product block, moving any product
+    record found outside it into it."""
     start = raw.find(BLOCK_START)
     if start != -1:
         end = raw.find(BLOCK_END, start)
         if end == -1:
             raise SystemExit("registry.yaml: PRODUCTS block start without its end marker")
-        return raw[:start] + block + raw[end + len(BLOCK_END):]
+        return (_strip_stray_products(raw[:start]) + block
+                + _strip_stray_products(raw[end + len(BLOCK_END):]))
+    raw = _strip_stray_products(raw)
     if not raw.endswith("\n"):
         raw += "\n"
     return raw + block

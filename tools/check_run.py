@@ -6588,6 +6588,11 @@ def run_checks(run_arg: str | None, *, all_mode: bool, skip_build_tests: bool,
     print("\n== cves[].epss units ==")
     check_cve_epss(run_entries)
 
+    # 2026-12-18: the product sync ran only in --all, so a fire never saw the two
+    # product spellings it introduced and the store gate carried them to the audit.
+    print("\n== affected products resolve to registry product records ==")
+    check_product_sync(run_entries, registry or {})
+
     print("\n== frontmatter YAML portability ==")
     _yaml_targets = [(e["id"], content_root / "entries" / f"{e['id']}.md")
                      for e in run_entries]

@@ -2642,7 +2642,8 @@ def structured_page(url: str) -> tuple[str, str] | None:
     """`(text, method)` for a cited page that renders only in a browser but
     whose record an API serves: an EUVD record page and an MSRC Security
     Update Guide page (v4.56), a BSI WID portal advisory and an NCSC-NL
-    advisory page (v4.67, their CSAF documents). None for any other URL."""
+    advisory page (v4.67, their CSAF documents), a SonicWall PSIRT advisory
+    page and a Europol page (2026-12-18, their JSON records). None for any other URL."""
     m = EUVD_PAGE_RE.match(url.strip())
     if m:
         return euvd_record_text(enisa_euvd_advisory(m.group(1).upper())), "euvd-api"
@@ -2666,7 +2667,143 @@ def structured_page(url: str) -> tuple[str, str] | None:
     m = NCSC_CSH_POST_RE.match(url.strip())
     if m:
         return csh_post_text(ncsc_post(int(m.group(1)))), "ncsc-csh-api"
+    # 2026-12-18 retro: SonicWall's advisory page is a script-rendered shell whose
+    # every transport drops the affected and fixed tables. Fires since 2026-11-07
+    # read the JSON behind it by hand (sources.json notes), a verifier shard on
+    # 2026-12-18 could not settle the fixed build from the cached page.
+    m = SONICWALL_PAGE_RE.match(url.strip())
+    if m:
+        return sonicwall_advisory_text(fetch_json(SONICWALL_API.format(m.group(1).upper()))), "sonicwall-api"
+    # 2026-12-18 retro R7: Europol's pages are a script shell now (no SERVER_DATA,
+    # the extract is the raw head), so an item needed the metered reader. The
+    # site's own CMS API serves every page by its path.
+    m = EUROPOL_PAGE_RE.match(url.strip())
+    if m:
+        return europol_node_text(fetch_json(EUROPOL_API.format(urllib.parse.quote(m.group(1), safe="")))), \
+            "europol-api"
     return None
+
+
+EUROPOL_PAGE_RE = re.compile(r"^https://www\.europol\.europa\.eu(/(?!cms/|static/|assets/)[^?#]+?)/?(?:[?#].*)?$", re.I)
+EUROPOL_API = "https://www.europol.europa.eu/cms/api/node?url={}"
+
+
+def europol_node_text(node: dict) -> str:
+    """One Europol page from its CMS record: title, dates, subtitle, lead and body."""
+    def day(ts: Any) -> str:
+        try:
+            return datetime.fromtimestamp(int(ts), timezone.utc).strftime("%Y-%m-%d")
+        except (TypeError, ValueError, OSError):
+            return ""
+    meta = [f"published {day(node.get('published'))}"]
+    if node.get("updated") and day(node.get("updated")) != day(node.get("published")):
+        meta.append(f"updated {day(node.get('updated'))}")
+    kind = (node.get("articleType") or {}).get("title") if isinstance(node.get("articleType"), dict) else None
+    if kind:
+        meta.append(str(kind))
+    out = [f"# {node.get('title') or ''}".rstrip(), " · ".join(meta)]
+    for k in ("subtitle", "introduction", "body"):
+        text = html_fragment_text(str(node.get(k) or ""))
+        if text:
+            out.append(text)
+    for k, label in (("countries", "Countries"), ("organisations", "Organisations")):
+        names = [str(x.get("name") or x.get("title") or "") for x in node.get(k) or [] if isinstance(x, dict)]
+        if any(names):
+            out.append(f"{label}: " + ", ".join(n for n in names if n))
+    return "\n\n".join(out) + "\n"
+
+
+SONICWALL_PAGE_RE = re.compile(r"^https://psirt\.global\.sonicwall\.com/vuln-detail/(SNWLID-\d{4}-\d{4})/?(?:[?#].*)?$", re.I)
+SONICWALL_API = "https://psirtapi.global.sonicwall.com/api/v1/vulndetail/?advisory_id={}"
+
+
+def html_fragment_text(fragment: str) -> str:
+    """An HTML fragment from an API record as plain lines: a table row's cells
+    joined by ` | `, a list item as `- `, paragraphs and breaks as new lines."""
+    def flat(x: str) -> str:
+        return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", x)).replace("\xa0", " ").split())
+
+    def row(m: re.Match) -> str:
+        cells = [flat(c) for c in re.findall(r"(?is)<t[dh]\b[^>]*>(.*?)</t[dh]\s*>", m.group(0))]
+        cells = [c for c in cells if c]
+        return f"\n| {' | '.join(cells)} |\n" if cells else "\n"
+    s = re.sub(r"(?is)<(script|style)\b.*?</\1\s*>", "", fragment or "")
+    s = re.sub(r"(?is)<tr\b.*?</tr\s*>", row, s)  # one line a row, a cell's paragraphs joined
+    s = re.sub(r"(?is)<li\b[^>]*>", "\n- ", s)
+    s = re.sub(r"(?is)<(?:br|/p|/li|/h\d|/div|/ul|/ol|/table)\b[^>]*>", "\n", s)
+    s = html.unescape(re.sub(r"<[^>]+>", "", s)).replace("\xa0", " ")
+    lines = [re.sub(r"^(- )+(?:[-•·] )?", "- ", " ".join(ln.split())) for ln in s.split("\n")]
+    return "\n".join(ln for ln in lines if ln.strip(" |-"))
+
+
+def sonicwall_advisory_text(rec: dict) -> str:
+    """One SonicWall PSIRT advisory as its page shows it: header fields, summary,
+    workaround, the affected and fixed tables, credits and revision history."""
+    head = [f"# {rec.get('title') or ''} ({rec.get('advisory_id') or ''})".strip()]
+    meta = [f"published {str(rec.get('published_when') or '')[:10]}",
+            f"last updated {str(rec.get('last_updated_when') or '')[:10]}"]
+    for k, label in (("impact", "impact"), ("cvss", "CVSS"), ("cvss_vector", ""), ("cwe", ""), ("cve", ""),
+                     ("vuln_status", "status")):
+        if rec.get(k):
+            meta.append(f"{label} {rec[k]}".strip())
+    head.append(" · ".join(meta))
+    out = ["\n".join(head)]
+    for k, title in (("summary", "Summary"), ("workaround", "Workaround"), ("detail", "Detail"),
+                     ("affected_products", "Affected products"), ("fixed_software", "Fixed software"),
+                     ("credits", "Credits"), ("revision_history", "Revision history"),
+                     ("references", "References")):
+        text = html_fragment_text(str(rec.get(k) or ""))
+        if text:
+            out.append(f"## {title}\n{text}")
+    return "\n\n".join(out) + "\n"
+
+
+SIEMENS_SSA_RE = re.compile(r"^https://cert-portal\.siemens\.com/productcert/html/(ssa-\d{6})\.html\b", re.I)
+SIEMENS_CSAF = "https://cert-portal.siemens.com/productcert/csaf/{}.json"
+SIEMENS_PRODUCTS_SHOWN = 6
+
+
+def siemens_remediation_block(url: str) -> str:
+    """Which remediation belongs to which CVE on a Siemens ProductCERT advisory,
+    from its CSAF document. The html page nests each CVE's Mitigations list under
+    the CVE, and the extract flattens the nesting (2026-12-18 retro R4: three
+    verifier shards read the raw html for SSA-135195 to tell the bullets apart).
+    Empty when the URL is no SSA page or the document does not answer."""
+    m = SIEMENS_SSA_RE.match(url.strip())
+    if not m:
+        return ""
+    try:
+        doc = fetch_json(SIEMENS_CSAF.format(m.group(1).lower()))
+    except Exception:  # noqa: BLE001 (enrichment must never kill a fetch)
+        return ""
+    names: dict[str, str] = {}
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for fp in ([node["product"]] if isinstance(node.get("product"), dict) else []) \
+                    + list(node.get("full_product_names") or []):
+                if isinstance(fp, dict) and fp.get("product_id"):
+                    names[str(fp["product_id"])] = str(fp.get("name") or fp["product_id"])
+            for b in node.get("branches") or []:
+                walk(b)
+    walk(doc.get("product_tree") or {})
+    rows = []
+    for v in doc.get("vulnerabilities") or []:
+        score = next((str((s.get("cvss_v3") or {}).get("baseScore")) for s in v.get("scores") or []
+                      if (s.get("cvss_v3") or {}).get("baseScore") is not None), "")
+        rows.append(f"### {v.get('cve') or v.get('title') or '(no CVE id)'}"
+                    + (f" (CVSS {score})" if score else "")
+                    + (f" {v['title']}" if v.get("title") and v.get("title") != v.get("cve") else ""))
+        for r in v.get("remediations") or []:
+            prods = [names.get(str(i), str(i)) for i in r.get("product_ids") or []]
+            shown = ", ".join(prods[:SIEMENS_PRODUCTS_SHOWN]) + (
+                f" (+{len(prods) - SIEMENS_PRODUCTS_SHOWN} more)" if len(prods) > SIEMENS_PRODUCTS_SHOWN else "")
+            rows.append(f"- {r.get('category') or 'remediation'}: {' '.join(str(r.get('details') or '').split())}"
+                        + (f" ({len(prods)} product(s): {shown})" if prods else ""))
+    if not rows:
+        return ""
+    return ("\n\n## Remediations by CVE (from Siemens ProductCERT's CSAF document: the page nests "
+            "each CVE's mitigations, which the text above flattens)\n\n" + "\n".join(rows) + "\n")
 
 
 NCSC_CSH_POST_RE = re.compile(r"^https://security-hub\.ncsc\.admin\.ch/#/posts/(\d+)\b")
@@ -2695,7 +2832,8 @@ def has_structured_read(url: str) -> bool:
     """Whether `extract <url>` reads this browser-only page through its API record
     (`structured_page`), so the gate's page checks can compare against it."""
     u = url.strip()
-    return any(r.match(u) for r in (EUVD_PAGE_RE, MSRC_PAGE_RE, BSI_PORTAL_RE, NCSC_NL_PAGE_RE, NCSC_CSH_POST_RE))
+    return any(r.match(u) for r in (EUVD_PAGE_RE, MSRC_PAGE_RE, BSI_PORTAL_RE, NCSC_NL_PAGE_RE, NCSC_CSH_POST_RE,
+                                    SONICWALL_PAGE_RE, EUROPOL_PAGE_RE))
 
 
 BSI_PORTAL_RE = re.compile(r"^https://wid\.cert-bund\.de/portal/wid/securityadvisory\?name=(WID-SEC-\d{4}-\d{1,5})\b",
@@ -7087,6 +7225,8 @@ def main(argv: list[str]) -> int:
                 text, method = structured_page(args.url) or extract_page(args.url)
                 if _GHSA_RE.match(args.url.strip()):
                     text = enrich_github_advisory(args.url, text)
+                if SIEMENS_SSA_RE.match(args.url.strip()):
+                    text = text.rstrip("\n") + siemens_remediation_block(args.url)
                 print(f"# extract: served via {method}", file=sys.stderr)
                 cache_put(args.url, "extract", text)
             _emit(text, args.url, "extract", args.max_chars)

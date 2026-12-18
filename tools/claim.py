@@ -45,6 +45,7 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -199,7 +200,8 @@ def read_claims(path: Path) -> list[dict]:
             if len(parts) < 2 or not parts[0].strip():
                 continue
             rows.append({"agent": parts[0].strip(), "key": parts[1].strip(),
-                         "title": (parts[2] if len(parts) > 2 else "").strip()})
+                         "title": (parts[2] if len(parts) > 2 else "").strip(),
+                         "at": (parts[3] if len(parts) > 3 else "").strip()})
     live = []
     for r in rows:
         if r["title"].upper().startswith("RELEASED"):
@@ -258,6 +260,23 @@ def _line(c: dict) -> str:
     return f"{c['agent']}: {c['key']} | {c['title']}"
 
 
+def holder_status(run_id: str, c: dict) -> str:
+    """When the holder claimed the story and whether its findings file already
+    carries the key (2026-12-18 retro R8: an agent told of a clash could not see
+    whether the holder had decided, so it could not hand a source over at once)."""
+    bits = [f"claimed {c['at']}" if c.get("at") else "claim time not recorded"]
+    f = ledger(run_id).parent / f"findings.{c['agent']}.yaml"
+    if not f.is_file():
+        bits.append(f"no findings.{c['agent']}.yaml yet: the holder is still drilling")
+    else:
+        text = f.read_text(encoding="utf-8", errors="replace").lower()
+        terms = [t for t in re.split(r"[\s,;|]+", c["key"].lower()) if len(t) > 3]
+        seen = any(t in text for t in terms) if terms else False
+        bits.append(f"findings.{c['agent']}.yaml " + ("names it: decided, read its row with "
+                    f"`findings_digest.py {run_id} --domains {c['agent']}`" if seen else "does not name it yet"))
+    return "; ".join(bits)
+
+
 def claim(run_id: str, agent: str, key: str, title: str, *, force: bool = False,
           release: bool = False) -> int:
     path = ledger(run_id)
@@ -275,19 +294,22 @@ def claim(run_id: str, agent: str, key: str, title: str, *, force: bool = False,
             if state == "held":
                 for c, why in hits:
                     print(f"held by {c['agent']} ({why}): {_line(c)}")
+                    print(f"  {holder_status(run_id, c)}")
                 print(f"Do not drill. Add `claimed_by: {hits[0][0]['agent']}` to your ledger row and hand any "
                       "source URL the holder may lack in coverage_gaps.")
                 return 3
             if state == "possible" and not force:
                 for c, why in hits:
                     print(f"possibly the same story ({why}): {_line(c)}")
+                    print(f"  {holder_status(run_id, c)}")
                 print("Read the claim. The same story: do not drill (as for a held claim). "
                       "A different story: run this again with --force.")
                 return 2
             if state == "own":
                 print(f"already yours: {key}")
                 return 0
-            fh.write(f"{agent}\t{key}\t{title}\n")
+            now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+            fh.write(f"{agent}\t{key}\t{title}\t{now}\n")
             print(f"claimed: {key}")
         finally:
             fcntl.flock(fh, fcntl.LOCK_UN)
