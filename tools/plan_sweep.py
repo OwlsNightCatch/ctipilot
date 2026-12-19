@@ -1275,9 +1275,11 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
         if failed:
             extra = (extra + "\n" if extra else "") + failed
         if d == "S2" and press and not press.get("error"):
+            # v4.146: the sweep is S4's alone. On 2026-12-19 S2 and S4 both
+            # drilled three of its stories, a third of S2's calls.
             extra = ("## Home-country press sweep\nThe planner's incident-headline sweep of the home "
-                     "country's press is in `slice.S4.md` § Home-country press sweep: read it for "
-                     "public-body, authority and policy stories before your own `news-search`, and claim "
+                     "country's press closes `slice.S4.md` and is S4's alone: leave its headlines to S4. "
+                     "Use your own `news-search` for a named lead or a term your records raise, and claim "
                      "a story before you drill it.\n")
         (out_dir / f"slice.{d}.md").write_text(
             render_slice(d, recs, window_hours) + ("\n" + extra if extra else ""), encoding="utf-8")

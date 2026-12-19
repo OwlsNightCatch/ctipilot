@@ -910,6 +910,61 @@ def test_bsi_and_ncsc_nl_portal_pages_read_through_their_csaf():
     assert asked == ["WID-SEC-2026-4427", "NCSC-2026-0530"], asked
 
 
+def test_acronis_and_red_hat_pages_read_their_records():
+    # 2026-12-19 retro: Acronis pages are a Vue shell and a Red Hat CVE page
+    # hides its dates and fix states in page data, so verifiers hunted copies.
+    sec = {"id": "SEC-12799", "cve": "CVE-2026-155513", "cwes": ["CWE-862"], "summary": "Local privilege escalation",
+           "severity": {"name": "high", "cvss": {"score": 8.8, "vector": "CVSS:3.0/AV:L"}},
+           "products": [{"name": "Acronis Backup plugin for cPanel & WHM", "patched": "1.9.3.1040", "platforms": ["Linux"]}],
+           "description": None, "references": None, "credits": None,
+           "published": "2026-12-18T12:00:00Z", "updated": "2026-12-19T08:00:00Z"}
+    upd = {"id": "UPD-2612-c862-3fbe", "summary": "Plugin 1.9.3 HF6", "description": "Fixes 2 high.\n",
+           "product": "Acronis Backup plugin for cPanel & WHM", "platforms": ["Linux"],
+           "advisories": ["SEC-12799", "SEC-12800"], "published": "2026-12-18T12:00:00Z", "updated": None}
+    rh = {"name": "CVE-2026-127227", "public_date": "2026-12-15T14:30:00Z", "threat_severity": "Critical",
+          "cvss3": {"cvss3_base_score": "9.6", "cvss3_scoring_vector": "CVSS:3.1/AV:N"}, "cwe": "CWE-841",
+          "bugzilla": {"description": "keycloak: account takeover", "url": "https://bugzilla.redhat.com/show_bug.cgi?id=1"},
+          "details": ["A flaw was found.", "A flaw was found."], "statement": "Rated Critical.",
+          "mitigation": {"value": "No mitigation."},
+          "affected_release": [{"product_name": "RHBK 26.4", "advisory": "RHSA-2026:1", "release_date": "2026-12-15T00:00:00Z",
+                                "package": f"pkg{i}"} for i in range(6)],
+          "package_state": [{"product_name": "RHEL 9", "package_name": "keycloak", "fix_state": "Not affected"}]}
+    asked = []
+    old = fs.fetch_json
+
+    def fake(u):
+        asked.append(u)
+        if "/updates/" in u:
+            return upd
+        if u.endswith("SEC-12800"):
+            raise RuntimeError("HTTP 500")
+        return sec if "acronis" in u else rh
+    fs.fetch_json = fake
+    try:
+        adv, how = fs.structured_page("https://security-advisory.acronis.com/advisories/SEC-12799")
+        assert how == "acronis-api", how
+        notice, _ = fs.structured_page("https://security-advisory.acronis.com/updates/UPD-2612-c862-3fbe")
+        cve, how = fs.structured_page("https://access.redhat.com/security/cve/cve-2026-127227")
+        assert how == "redhat-api", how
+        assert fs.structured_page("https://security-advisory.acronis.com/") is None
+        assert fs.has_structured_read("https://security-advisory.acronis.com/updates/UPD-2612-c862-3fbe")
+        assert fs.has_structured_read("https://access.redhat.com/security/cve/CVE-2026-127227")
+    finally:
+        fs.fetch_json = old
+    assert asked[0] == "https://security-advisory.acronis.com/api/v1/advisories/SEC-12799", asked
+    assert asked[-1] == "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-127227.json", asked
+    assert "Published: 2026-12-18T12:00:00Z · Updated: 2026-12-19T08:00:00Z" in adv, adv
+    assert "- Acronis Backup plugin for cPanel & WHM: fixed in build 1.9.3.1040 (Linux)" in adv, adv
+    assert "| SEC-12799 | CVE-2026-155513 | high 8.8 | Local privilege escalation | " in notice, notice
+    assert "| SEC-12800 |  |  |  |  |" in notice and "Updated: not revised" in notice, notice
+    assert cve.startswith("# CVE-2026-127227 (Red Hat): keycloak: account takeover\n\nPublic date: 2026-12-15"), cve
+    assert cve.count("A flaw was found.") == 1, cve
+    assert "| RHBK 26.4 | RHSA-2026:1 | 2026-12-15 | pkg0, pkg1, pkg2, pkg3 (+2 more) |" in cve, cve
+    assert "| RHEL 9 | keycloak | Not affected |" in cve and "## Mitigation\n\nNo mitigation." in cve, cve
+    # the EUVD vendor probe matches the vendor as a word: "Apple" listed "appleple" (2026-12-19)
+    assert not fs._vendor_word("Apple").search("appleple") and fs._vendor_word("TP-Link").search("TP-Link Systems")
+
+
 def test_sonicwall_and_siemens_advisories_read_their_records():
     # 2026-12-18 retro: the SonicWall page is a script shell whose transports drop
     # the affected and fixed tables, and a Siemens SSA extract flattens which

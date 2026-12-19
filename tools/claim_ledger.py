@@ -516,6 +516,7 @@ LIVING_RE = re.compile(
 
 _PASSAGE_CHARS = 360
 _CACHE_MODES = ("extract", "html", "url", "jina", "pdf")
+_SHELL_BYTES = 1500
 _TOKEN_RE = re.compile(r"CVE-\d{4}-\d{4,7}|\d+(?:\.\d+)+|\d{4}-\d\d-\d\d|[A-Za-z][A-Za-z0-9-]{3,}")
 _STOP = {"that", "this", "with", "from", "which", "their", "there", "where", "when", "have",
          "been", "were", "they", "them", "than", "then", "into", "also", "only", "more", "most",
@@ -533,10 +534,19 @@ def _cache_file(url: str, run_id: str, root: Path = ROOT) -> str | None:
     verifier greps (v4.42: printed in the scope so no pass looks it up)."""
     key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
     base = root / "work" / run_id / "quote-bodies"
-    found = [str(path.relative_to(root)) for mode in _CACHE_MODES
+    sized = [(mode, path, path.stat().st_size) for mode in _CACHE_MODES
              if (path := base / f"{key}.{mode}.txt").is_file() and path.stat().st_size > 200]
-    if not found:
+    if not sized:
         return None
+    # 2026-12-19 retro R2: a client-rendered page's extract is the app shell
+    # (1206 bytes, the same for every Acronis notice) while the reader's copy
+    # holds the text, and four verifier shards read the shell first. A small
+    # extract beside a larger reader copy yields the first place to it.
+    if sized[0][0] == "extract" and sized[0][2] < _SHELL_BYTES:
+        reader = [t for t in sized if t[0] == "jina" and t[2] > 2 * sized[0][2]]
+        if reader:
+            sized = reader + [t for t in sized if t is not reader[0]]
+    found = [str(path.relative_to(root)) for _, path, _ in sized]
     # v4.46: the raw page beside the extract. A date table, a sidebar timeline
     # or a version table the extract dropped is only in the raw page: on
     # 2026-12-02 two passes read the extract alone and called a dated page undated.
@@ -975,6 +985,51 @@ def passages(claim_text: str, page: str, k: int = 1) -> list[str]:
 
 
 _VERSION_RE = re.compile(r"(?<![\w.])\d+(?:\.\d+){1,3}(?![\w.])")
+
+
+_CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
+_COUNT_RE = re.compile(r"(?<![\w.,'])\d{1,3}(?:[,'\u2019\u202f\u00a0 ]\d{3})+(?![\w.,']?\d)|(?<![\w.,'])\d{4,}(?![\w.,']?\d)")
+_GROUP_SEP_RE = re.compile(r"(?<=\d)[,'\u2019\u2009\u202f\u00a0 .](?=\d{3}(?!\d))")
+UNPLACED_SHOWN = 12
+
+
+def _numbers(text: str) -> list[str]:
+    """The versions and counts a clause states: what a re-pointed citation
+    most often leaves on the wrong page. Years, CVE ids and dates are left out
+    (a page writes a date in too many forms to compare)."""
+    text = _CVE_RE.sub(" ", text or "")
+    text = re.sub(r"\b\d{4}-\d\d-\d\d\b", " ", text)
+    out = list(dict.fromkeys(_VERSION_RE.findall(text)))
+    for n in _COUNT_RE.findall(text):
+        digits = re.sub(r"\D", "", n)
+        if len(digits) == 4 and 1990 <= int(digits) <= 2039:
+            continue
+        out.append(digits)
+    return list(dict.fromkeys(out))
+
+
+def unplaced_numbers(claims: list[dict], run_id: str, root: Path = ROOT) -> list[str]:
+    """Cited clauses stating a version or count that none of their cited pages'
+    cached copies holds (2026-12-19 retro R4: chained clauses re-pointed to a
+    page that states only half of them gave 14, 5 and 2 truth findings on one
+    entry). Advisory: a page may write the number another way."""
+    out: list[str] = []
+    for c in claims:
+        if c.get("kind") != "cited" or not c.get("urls"):
+            continue
+        nums = _numbers(c.get("text") or "")
+        if not nums:
+            continue
+        texts = [t for u in c["urls"] for t in _cache_texts(u, run_id, root)]
+        if not texts:
+            continue
+        seen = " ".join(texts)
+        flat = _GROUP_SEP_RE.sub("", seen)
+        missing = [n for n in nums if n not in seen and not (n.isdigit() and n in flat)]
+        if missing:
+            hosts = ", ".join(dict.fromkeys(re.sub(r"^https?://(?:www\.)?([^/]+).*$", r"\1", u) for u in c["urls"]))
+            out.append(f"{c.get('claim_id') or c.get('id')} {c['entry']} ({c['surface']}): {', '.join(missing)} not on {hosts}")
+    return out
 
 
 def raw_passages(claim_text: str, firsts: list[str], others: dict[str, list[str]]) -> list[str]:
@@ -2098,6 +2153,15 @@ def main(argv=None) -> int:
                         f"all {k} in one message")
             if info["defect_classes"]:
                 msg += f"; class sweep: {', '.join(info['defect_classes'])}"
+            unplaced = unplaced_numbers(scope, args.run_id)
+            if unplaced:
+                (work / f"unplaced.iter{n}.txt").write_text("\n".join(unplaced) + "\n", encoding="utf-8")
+                msg += (f"\nnumbers not on the cited page ({len(unplaced)}, advisory: re-read each clause "
+                        "against its page before the spawn and cite the page that states the number, "
+                        "a number the page writes another way is no defect):\n  "
+                        + "\n  ".join(unplaced[:UNPLACED_SHOWN])
+                        + (f"\n  (+{len(unplaced) - UNPLACED_SHOWN} more in unplaced.iter{n}.txt)"
+                           if len(unplaced) > UNPLACED_SHOWN else ""))
             if info.get("sample_pool") and info["sample_pool"][1]:
                 msg += (f"; sample drawn from {info['sample_pool'][0]} claims, "
                         f"{info['sample_pool'][1]} read ok twice left out")

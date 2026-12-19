@@ -2443,6 +2443,10 @@ def enisa_euvd_window(since: datetime, until: datetime, min_score: float = 9.0,
             "critical": critical, "exploited": exploited}
 
 
+def _vendor_word(vendor: str) -> re.Pattern:
+    return re.compile(r"(?<![a-z0-9])" + re.escape(vendor.strip().lower()) + r"(?![a-z0-9])", re.I)
+
+
 def enisa_euvd_vendor(vendors: list[str], days: float = 7, product: str = "",
                       min_score: float = 0.0, max_pages: int = 3,
                       truncated: list | None = None) -> list[dict]:
@@ -2470,7 +2474,8 @@ def enisa_euvd_vendor(vendors: list[str], days: float = 7, product: str = "",
                 r = _euvd_row(it)
                 # EUVD's vendor match is a word search ("TP-Link" also returns
                 # D-Link records), so the record's own vendor must contain the name
-                if r.get("id") and vendor.lower() in str(r.get("vendor") or "").lower():
+                # as a word (2026-12-19: "Apple" listed the vendor "appleple")
+                if r.get("id") and _vendor_word(vendor).search(str(r.get("vendor") or "")):
                     rows.setdefault(r["id"], r)
             page += 1
             total = data.get("total") if isinstance(data, dict) else None
@@ -2681,7 +2686,148 @@ def structured_page(url: str) -> tuple[str, str] | None:
     if m:
         return europol_node_text(fetch_json(EUROPOL_API.format(urllib.parse.quote(m.group(1), safe="")))), \
             "europol-api"
+    # 2026-12-19 retro: Acronis advisory and update pages are a Vue shell the
+    # extract reads as nothing, and four verifier shards hunted the reader's
+    # copy. The site's own JSON API serves both, with the revision day.
+    m = ACRONIS_PAGE_RE.match(url.strip())
+    if m:
+        kind, ident = m.group(1).lower(), m.group(2).upper()
+        rec = fetch_json(f"{ACRONIS_API}/{kind}/{ident}")
+        if kind == "advisories":
+            return acronis_advisory_text(rec), "acronis-api"
+        linked = []
+        for sec in (rec.get("advisories") or [])[:ACRONIS_LINKED_MAX]:
+            try:
+                linked.append(fetch_json(f"{ACRONIS_API}/advisories/{sec}"))
+            except Exception:  # noqa: BLE001 - a linked advisory is extra detail
+                linked.append({"id": sec})
+        return acronis_update_text(rec, linked), "acronis-api"
+    # 2026-12-19 retro: a Red Hat CVE page is a Next.js shell whose extract drops
+    # the public date and the per-product fix states (two verifier shards grepped
+    # the raw page data). Red Hat's security data API is the page's own record.
+    m = REDHAT_CVE_RE.match(url.strip())
+    if m:
+        return redhat_cve_text(fetch_json(REDHAT_CVE_RECORD_API.format(m.group(1).upper()))), "redhat-api"
     return None
+
+
+ACRONIS_PAGE_RE = re.compile(
+    r"^https://security-advisory\.acronis\.com/(advisories|updates)/(SEC-\d+|UPD-[0-9A-Za-z-]+)/?(?:[?#].*)?$", re.I)
+ACRONIS_API = "https://security-advisory.acronis.com/api/v1"
+ACRONIS_LINKED_MAX = 12
+REDHAT_CVE_RE = re.compile(r"^https://access\.redhat\.com/security/cve/(cve-\d{4}-\d{4,})/?(?:[?#].*)?$", re.I)
+REDHAT_CVE_RECORD_API = "https://access.redhat.com/hydra/rest/securitydata/cve/{}.json"
+REDHAT_ROWS_MAX = 80
+
+
+def _acronis_products(rec: dict) -> list[str]:
+    out = []
+    for p in rec.get("products") or []:
+        if not isinstance(p, dict):
+            continue
+        line = str(p.get("name") or "")
+        if p.get("patched"):
+            line += f": fixed in build {p['patched']}"
+        if p.get("platforms"):
+            line += f" ({', '.join(map(str, p['platforms']))})"
+        out.append(f"- {line}")
+    return out
+
+
+def acronis_advisory_text(rec: dict) -> str:
+    """One Acronis advisory record as the page shows it, with its revision day."""
+    sev = rec.get("severity") or {}
+    cvss = sev.get("cvss") or {}
+    out = [f"# {rec.get('id', '')}: {rec.get('cve') or ''} {rec.get('summary') or ''}".rstrip(),
+           f"Published: {rec.get('published') or 'not given'} · Updated: {rec.get('updated') or 'not revised'}",
+           f"Severity: {sev.get('name') or 'not given'}"
+           + (f" · CVSS {cvss.get('score')} ({cvss.get('vector')})" if cvss.get("score") is not None else "")
+           + (f" · {', '.join(rec.get('cwes') or [])}" if rec.get("cwes") else "")]
+    if rec.get("description"):
+        out += ["## Description", str(rec["description"]).strip()]
+    prods = _acronis_products(rec)
+    if prods:
+        out += ["## Affected products"] + prods
+    if rec.get("credits"):
+        out += ["## Credits", str(rec["credits"]).strip() if not isinstance(rec["credits"], list)
+                else "\n".join(f"- {c}" for c in rec["credits"])]
+    if rec.get("references"):
+        refs = rec["references"] if isinstance(rec["references"], list) else [rec["references"]]
+        out += ["## References"] + [f"- {r}" for r in refs]
+    return "\n\n".join(out) + "\n"
+
+
+def acronis_update_text(rec: dict, linked: list[dict]) -> str:
+    """An Acronis update notice with the advisories it fixes, each by its CVE."""
+    out = [f"# {rec.get('id', '')}: {rec.get('summary') or ''}".rstrip(),
+           f"Published: {rec.get('published') or 'not given'} · Updated: {rec.get('updated') or 'not revised'}",
+           f"Product: {rec.get('product') or 'not given'}"
+           + (f" ({', '.join(map(str, rec.get('platforms') or []))})" if rec.get("platforms") else "")]
+    if rec.get("description"):
+        out += ["## Description", str(rec["description"]).strip()]
+    if linked:
+        rows = []
+        for a in linked:
+            sev = (a.get("severity") or {})
+            score = (sev.get("cvss") or {}).get("score")
+            fixed = "; ".join(f"{p.get('name')} {p.get('patched')}" for p in a.get("products") or []
+                              if isinstance(p, dict) and p.get("patched"))
+            rows.append(f"| {a.get('id', '')} | {a.get('cve') or ''} | {sev.get('name') or ''}"
+                        f"{f' {score}' if score is not None else ''} | {a.get('summary') or ''} | {fixed} |")
+        more = len(rec.get("advisories") or []) - len(linked)
+        out += ["## Advisories fixed by this update", "| Advisory | CVE | Severity | Summary | Fixed build |"]
+        out[-1] += "\n" + "\n".join(rows) + (f"\n(+{more} more advisories)" if more > 0 else "")
+    if rec.get("references"):
+        refs = rec["references"] if isinstance(rec["references"], list) else [rec["references"]]
+        out += ["## References"] + [f"- {r}" for r in refs]
+    return "\n\n".join(out) + "\n"
+
+
+def redhat_cve_text(rec: dict) -> str:
+    """A Red Hat CVE record as its page shows it: dates, rating, statement,
+    mitigation, fixed releases by product and advisory, and package states."""
+    cvss = rec.get("cvss3") or {}
+    bz = rec.get("bugzilla") or {}
+    out = [f"# {rec.get('name', '')} (Red Hat)" + (f": {bz.get('description')}" if bz.get("description") else ""),
+           f"Public date: {rec.get('public_date') or 'not given'}",
+           f"Red Hat severity: {rec.get('threat_severity') or 'not given'}"
+           + (f" · CVSS 3 {cvss.get('cvss3_base_score')} ({cvss.get('cvss3_scoring_vector')})"
+              if cvss.get("cvss3_base_score") else "")
+           + (f" · {rec.get('cwe')}" if rec.get("cwe") else "")]
+    if bz.get("url"):
+        out.append(f"Bugzilla: {bz['url']}")
+    details = list(dict.fromkeys(str(d).strip() for d in rec.get("details") or [] if str(d).strip()))
+    if details:
+        out += ["## Description"] + details
+    if rec.get("statement"):
+        out += ["## Statement", str(rec["statement"]).strip()]
+    mit = rec.get("mitigation")
+    mit = mit.get("value") if isinstance(mit, dict) else mit
+    if mit:
+        out += ["## Mitigation", str(mit).strip()]
+    groups: dict[tuple, list[str]] = {}
+    for r in rec.get("affected_release") or []:
+        if isinstance(r, dict):
+            k = (str(r.get("product_name") or ""), str(r.get("advisory") or ""), str(r.get("release_date") or "")[:10])
+            groups.setdefault(k, []).append(str(r.get("package") or ""))
+    if groups:
+        rows = []
+        for (prod, adv, day), pkgs in groups.items():
+            pkgs = [p for p in pkgs if p]
+            shown = ", ".join(pkgs[:4]) + (f" (+{len(pkgs) - 4} more)" if len(pkgs) > 4 else "")
+            rows.append(f"| {prod} | {adv} | {day} | {shown} |")
+        extra = len(rows) - REDHAT_ROWS_MAX
+        out += ["## Fixed releases", "| Product | Advisory | Release date | Fixed packages |\n"
+                + "\n".join(rows[:REDHAT_ROWS_MAX]) + (f"\n(+{extra} more rows)" if extra > 0 else "")]
+    states = [r for r in rec.get("package_state") or [] if isinstance(r, dict)]
+    if states:
+        rows = [f"| {r.get('product_name', '')} | {r.get('package_name', '')} | {r.get('fix_state', '')} |" for r in states]
+        extra = len(rows) - REDHAT_ROWS_MAX
+        out += ["## Package states (unfixed or not affected)", "| Product | Package | State |\n"
+                + "\n".join(rows[:REDHAT_ROWS_MAX]) + (f"\n(+{extra} more rows)" if extra > 0 else "")]
+    if rec.get("acknowledgement"):
+        out += ["## Acknowledgement", str(rec["acknowledgement"]).strip()]
+    return "\n\n".join(out) + "\n"
 
 
 EUROPOL_PAGE_RE = re.compile(r"^https://www\.europol\.europa\.eu(/(?!cms/|static/|assets/)[^?#]+?)/?(?:[?#].*)?$", re.I)
@@ -2833,7 +2979,7 @@ def has_structured_read(url: str) -> bool:
     (`structured_page`), so the gate's page checks can compare against it."""
     u = url.strip()
     return any(r.match(u) for r in (EUVD_PAGE_RE, MSRC_PAGE_RE, BSI_PORTAL_RE, NCSC_NL_PAGE_RE, NCSC_CSH_POST_RE,
-                                    SONICWALL_PAGE_RE, EUROPOL_PAGE_RE))
+                                    SONICWALL_PAGE_RE, EUROPOL_PAGE_RE, ACRONIS_PAGE_RE, REDHAT_CVE_RE))
 
 
 BSI_PORTAL_RE = re.compile(r"^https://wid\.cert-bund\.de/portal/wid/securityadvisory\?name=(WID-SEC-\d{4}-\d{1,5})\b",

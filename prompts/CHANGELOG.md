@@ -4,6 +4,25 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.146 — 2026-12-19 (press sweep to S4 alone, numbers not on the cited page, review of the 12-19 fire)
+
+### Why
+
+The 2026-12-19 fire (v4.145) cost $39.78 against $54.47 and published after four verifier iterations against five. Its retro and sub-agent notes named four costs. S2 and S4 both drilled three stories from the planner's home-country press sweep, because S2's mission told it to read S4's sweep, which cost about a third of S2's calls (R1). One entry's chained clauses, each re-pointed to a page that states only half of it, drew 14, 5 and 2 truth findings in three passes (R4). Acronis advisory and update pages are a Vue shell: four verifier shards hunted the reader's copy behind a 1,206-byte extract that was the same for every notice (R2), and the notices are revised in place with the day only in a feed (R3). Red Hat CVE pages keep the public date and the per-product fix states in page data the extract drops, and two shards grepped the raw page for them.
+
+### What changed
+
+- `research-missions.md` S2: the home-country press sweep closing `slice.S4.md` is S4's alone. S2 leaves its headlines to S4, runs `news-search` only for a named lead or a term its own records raise, and claims a story before it drills it. `plan_sweep.py` writes the same note into `slice.S2.md`.
+- `cti-run.md` Phase 5.7 and `claim_ledger.py`: when a scope's cited clauses state a version or count that none of their cited pages' cached copies holds, `--role` prints them under `numbers not on the cited page` and writes them all to `work/<run-id>/unplaced.iter<N>.txt`. The fire re-reads each listed clause against its page before the spawn. The list is advisory, because a page may write a number another way.
+- `claim_ledger.py`: an extract under 1,500 bytes beside a reader copy more than twice its size yields the scope's body line to the reader copy.
+- `fetch_source.py extract`: an Acronis advisory or update page reads through the site's own JSON API (an update lists the advisories it fixes with their CVE, severity and fixed build, and both carry the revision day), and a Red Hat CVE page reads through Red Hat's security data API (public date, rating, statement, mitigation, fixed releases by product and advisory, package states). `has_structured_read` lists both, and the revision watch takes an Acronis record's short length as complete.
+- `fetch_source.py enisa-euvd vendor`: the record's vendor must contain the asked vendor as a word, since "Apple" listed the vendor "appleple".
+- `sources.json`: notes on theregister-security-feed (WebFetch on the Tollbit redirect URL reads an article) and ox-security (posts are a script shell, the feed summaries read).
+
+### What stays
+
+S4's mission, relevance filter and its press sweep are unchanged, and the audit's G2 still takes both slices. Phase 4 rule 2 (one source per clause) and fix-sweep class 1 are unchanged: the new list is a mechanical aid to them, never a gate. The verifier's scope roles and the post-fix class sweep are unchanged, with no scope cut (the 2026-12-17 measurement stands).
+
 ## 4.145 — 2026-12-18 (KEV feed citation for the verifier, review of the 12-18 fire)
 
 ### Why

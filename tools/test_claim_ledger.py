@@ -123,6 +123,41 @@ def _git_or_skip(name: str) -> bool:
     return True
 
 
+def test_a_shell_extract_yields_the_body_to_the_reader_copy():
+    # 2026-12-19 retro R2: every Acronis notice's extract was the same 1206-byte
+    # app shell, listed ahead of the reader's copy that held the text.
+    url = "https://security-advisory.acronis.com/advisories/SEC-12765"
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d) / "work" / "R" / "quote-bodies"
+        base.mkdir(parents=True)
+        (base / f"{key}.extract.txt").write_text("x" * 1206)
+        (base / f"{key}.jina.txt").write_text("y" * 3082)
+        got = cl._cache_file(url, "R", Path(d))
+        assert got.startswith(f"work/R/quote-bodies/{key}.jina.txt  # also ") and got.endswith(".extract.txt"), got
+        (base / f"{key}.extract.txt").write_text("x" * 5000)
+        got = cl._cache_file(url, "R", Path(d))
+        assert got.startswith(f"work/R/quote-bodies/{key}.extract.txt"), got
+
+
+def test_a_number_no_cited_page_holds_is_listed():
+    # 2026-12-19 retro R4: chained clauses re-pointed to a page stating half of them.
+    url = "https://example.org/advisory"
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    claims = [{"claim_id": "c1", "entry": "2026-12-19/x", "surface": "body", "kind": "cited", "urls": [url],
+               "text": "Build 1.9.3.1039 fixes it, and 54,000 records and 1.8.13.666 were exposed in 2026."},
+              {"claim_id": "c2", "entry": "2026-12-19/x", "surface": "body", "kind": "cited", "urls": [url],
+               "text": "The page names 54,000 records."},
+              {"claim_id": "c3", "entry": "2026-12-19/x", "surface": "body", "kind": "uncited", "urls": [],
+               "text": "Version 9.9.9 is uncited."}]
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d) / "work" / "R" / "quote-bodies"
+        base.mkdir(parents=True)
+        (base / f"{key}.extract.txt").write_text("Fixed build: 1.9.3.1039. Some 54'000 records leaked." + " pad" * 60)
+        got = cl.unplaced_numbers(claims, "R", Path(d))
+    assert got == ["c1 2026-12-19/x (body): 1.8.13.666 not on example.org"], got
+
+
 def test_earlier_section_edit_is_listed():
     if not _git_or_skip("test_earlier_section_edit_is_listed"):
         return

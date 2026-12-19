@@ -388,8 +388,10 @@ WATCH_RE = re.compile(
     r"/[^/?#]*cve-\d{4}-\d{4,}[^/?#]*/?$", re.I)
 _NOT_WATCHED = re.compile(r"^https://api\.github\.com/", re.I)
 # Structured reads (fetch_source.structured_page) are short by nature: an EUVD
-# record of one CVE is 500 characters and complete.
-_STRUCTURED = re.compile(r"^https://(?:euvd\.enisa\.europa\.eu/vulnerability/|advisories\.ncsc\.nl/advisory)", re.I)
+# record of one CVE is 500 characters and complete, an Acronis advisory 400
+# (2026-12-19).
+_STRUCTURED = re.compile(r"^https://(?:euvd\.enisa\.europa\.eu/vulnerability/|advisories\.ncsc\.nl/advisory|"
+                         r"security-advisory\.acronis\.com/(?:advisories|updates)/)", re.I)
 STRUCTURED_MIN_CHARS = 250
 
 
