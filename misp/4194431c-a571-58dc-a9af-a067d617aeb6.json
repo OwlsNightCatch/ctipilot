@@ -1,0 +1,178 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358876",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f9d6d93b-2edd-5dc0-9e33-bd054331dce4",
+    "value": "Microsoft's agent-framework on PyPI carried a Python-startup stealer in 1.26.1 and 1.26.2; hash-lock the tree at 1.26.0\n\nSocket and SafeDep report that versions 1.26.1 and 1.26.2 of Microsoft's official agent-framework metapackage were published to PyPI on 2026-11-17, about 33 minutes apart, with a .pth file that runs a credential stealer whenever Python starts, so a pip install in a CI job is enough. It collects environment secrets and credential files and requests Azure managed-identity, Azure DevOps and, in 1.26.2, GitHub Actions OIDC tokens. Both versions were removed from PyPI and 1.26.0 is the last clean release; a second maintainer account created on the day of the attack can still publish agent-framework and five sibling projects, four of which 1.26.0 installs, and how it got access is not known."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358876",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "778cb579-1830-5754-b6b0-87aaef051bc7",
+    "value": "Any developer machine, CI job or container that installed agent-framework 1.26.1 or 1.26.2 and then ran Python; lockfiles and requirements files show the installed version, and the last clean release is 1.26.0 ([SafeDep, 2026-11-18](https://safedep.io/blog/microsoft-agent-framework-pypi-compromise)). While vibiret keeps its access, a fresh install of 1.26.0 also pulls in any new release of agent-framework-openai, -purview, -redis or -tools, which 1.26.0 accepts below 2.0 ([SafeDep, 2026-11-18](https://safedep.io/blog/microsoft-agent-framework-pypi-compromise))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358876",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "032a9ce3-5468-546e-b1a2-0206988e9c58",
+    "value": "Lockfiles and requirements files naming the two versions, and a .pth file added to site-packages by the package, looked for on disk without starting the environment's Python, because starting it runs the stealer again ([SafeDep, 2026-11-18](https://safedep.io/blog/microsoft-agent-framework-pypi-compromise)); outbound POSTs to a web-hook service from build and developer hosts; because the stealer requests identity tokens, review sign-in and activity logs for the managed identities and federated credentials the environment could use, from the install time onward ([SafeDep, 2026-11-18](https://safedep.io/blog/microsoft-agent-framework-pypi-compromise))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358876",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "bf392a9c-527e-546b-8d87-b50a85707d1c",
+    "value": "Remove both versions, rotate every secret and federated identity a host or job could read, and lock the whole dependency tree with hashes rather than pinning agent-framework alone, which leaves its four sibling dependencies free to update ([SafeDep, 2026-11-18](https://safedep.io/blog/microsoft-agent-framework-pypi-compromise)); Socket advises rotating potentially exposed credentials where either version was installed ([Socket, 2026-11-17](https://socket.dev/blog/agent-framework-pypi-package-compromised-with-credential-stealer))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358876",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d804650b-af96-5081-99dc-ad2ca6f52898",
+    "value": "https://ctipilot.ch/entries/2026-11-18/microsoft-agent-framework-pypi-credential-stealer-pth-hook/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Socket Research Team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358876",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b29ef465-e94b-5997-82fd-f7f32cf63773",
+    "value": "https://socket.dev/blog/agent-framework-pypi-package-compromised-with-credential-stealer"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SafeDep (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795358876",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c36e1606-f339-5fd1-9756-54365a1cfbc2",
+    "value": "https://safedep.io/blog/microsoft-agent-framework-pypi-compromise"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Application Access Token - T1528\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python Startup Hooks - T1546.018\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Web Service - T1567\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Microsoft agent-framework PyPI compromise (November 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-18",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Microsoft's agent-framework package on PyPI, versions 1.26.1 and 1.26.2 published on 2026-11-17, carried a credential stealer that a .pth startup hook runs every time Python starts, collecting environment secrets and requesting Azure managed-identity, Azure DevOps and GitHub Actions OIDC tokens; both versions were removed and 1.26.0 is the last clean release",
+  "protected": false,
+  "publish_timestamp": "1795358876",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795358876",
+  "uuid": "4194431c-a571-58dc-a9af-a067d617aeb6"
+ }
+}

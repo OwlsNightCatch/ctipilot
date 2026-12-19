@@ -1,0 +1,213 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "30b2e79f-94ae-5f8f-99c8-919ed2ac9e86",
+    "value": "Gitea Docker instances with reverse-proxy login enabled accepted a spoofed login header from anyone, and NCSC-CH rates it exploited\n\nGitea's official Docker image hard-coded REVERSE_PROXY_TRUSTED_PROXIES to the trust-all wildcard, so on instances where an administrator enabled reverse-proxy authentication, anyone who can reach the container's HTTP port can send an X-WEBAUTH-USER header and be signed in as any user whose login name is known or guessable, admins included (CVE-2026-20896, CVSS 9.8). NCSC-CH set it to actively exploited on 2026-07-10. Sysdig, whose telemetry the public reporting rests on, says the attempt it saw had not progressed to exploitation, though SecurityWeek reports the same telemetry as exploitation. Fixed in 1.26.3, and Gitea recommends 1.26.4."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cca3be83-1c61-531d-832d-52c1d2f79c87",
+    "value": "Instances running the official Gitea Docker image 1.26.2 or earlier with `ENABLE_REVERSE_PROXY_AUTHENTICATION = true` whose HTTP port is reachable other than through the authenticating proxy ([GitHub Security Advisory GHSA-f75j-4cw6-rmx4, 2026-06-21](https://github.com/go-gitea/gitea/security/advisories/GHSA-f75j-4cw6-rmx4)) ([The Hacker News, 2026-07-06](https://thehackernews.com/2026/07/threat-actors-probe-gitea-docker-flaw.html)). The flaw needs `REVERSE_PROXY_TRUSTED_PROXIES` left at the image default, so an instance whose administrator set it to the proxy's address is not exposed ([GitHub Security Advisory GHSA-f75j-4cw6-rmx4, 2026-06-21](https://github.com/go-gitea/gitea/security/advisories/GHSA-f75j-4cw6-rmx4)) ([The Hacker News, 2026-07-06](https://thehackernews.com/2026/07/threat-actors-probe-gitea-docker-flaw.html)). Where `ENABLE_REVERSE_PROXY_AUTO_REGISTRATION` is also on, the same header lets an attacker create new accounts with any chosen username ([GitHub Security Advisory GHSA-f75j-4cw6-rmx4, 2026-06-21](https://github.com/go-gitea/gitea/security/advisories/GHSA-f75j-4cw6-rmx4))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f03ddd1d-42db-5cdd-9534-bec575d86540",
+    "value": "Network flow or container-host telemetry showing HTTP connections to the Gitea container port from hosts other than the authenticating proxy, since the attack has to bypass the proxy to set the header itself ([GitHub Security Advisory GHSA-f75j-4cw6-rmx4, 2026-06-21](https://github.com/go-gitea/gitea/security/advisories/GHSA-f75j-4cw6-rmx4)). After patching, look for accounts nobody requested on instances that had auto-registration enabled."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f7ce306a-adc4-5513-96dc-fa81895efc62",
+    "value": "With reverse-proxy authentication on, a legitimate login also arrives as an `X-WEBAUTH-USER` header, set by the authenticating proxy, so the header alone is not the signal; the exploit is the same header on a direct connection from any other source, which signs the sender in with no password and no cookie ([GitHub Security Advisory GHSA-f75j-4cw6-rmx4, 2026-06-21](https://github.com/go-gitea/gitea/security/advisories/GHSA-f75j-4cw6-rmx4))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "353af5cd-cb50-5019-bd24-f003d48377f8",
+    "value": "Instances without reverse-proxy authentication enabled are not exposed to CVE-2026-20896 ([GitHub Security Advisory GHSA-f75j-4cw6-rmx4, 2026-06-21](https://github.com/go-gitea/gitea/security/advisories/GHSA-f75j-4cw6-rmx4)). Where it is enabled, upgrade to 1.26.4 ([Gitea, 2026-06-21](https://blog.gitea.com/release-of-1.26.3-and-1.26.4)), or until then restrict `REVERSE_PROXY_TRUSTED_PROXIES` to the proxy's exact address."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "b0d6c0bb-048e-587a-b278-f14b66dc032f",
+    "value": "CVE-2026-20896"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "393953cc-9d75-5af4-abc0-62f1539485df",
+    "value": "https://ctipilot.ch/entries/2026-06-23/cve-2026-20896-gitea-docker-trust-all-reverse-proxy-default/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Gitea release notes (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "048d1452-cd66-50ea-8e05-b3b6d648ad49",
+    "value": "https://blog.gitea.com/release-of-1.26.3-and-1.26.4"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitHub Security Advisory GHSA-f75j-4cw6-rmx4 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aeb6ec48-39b4-5f3d-9548-cafb18da01e2",
+    "value": "https://github.com/go-gitea/gitea/security/advisories/GHSA-f75j-4cw6-rmx4"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI WID-SEC-2026-2027 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b53669cd-4479-53ba-ae70-a85b871cb0ea",
+    "value": "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-2027"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BSI WID-SEC-2026-2027 (CSAF) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "09839f89-26b1-549e-84f1-f0b6bf30ce61",
+    "value": "https://wid.cert-bund.de/.well-known/csaf/white/2026/wid-sec-w-2026-2027.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC-CH Cyber Security Hub (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b46d2def-d96f-50f8-bf2a-1f47e3a68d19",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/12755"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SecurityWeek (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e80628c1-2af7-5759-99e4-c10b3fa7ba7a",
+    "value": "https://www.securityweek.com/critical-gitea-flaw-under-active-exploitation-researchers-warn"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (citing Sysdig) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570932",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6b69e12e-bb01-51f5-9df2-cb2ea67bb750",
+    "value": "https://thehackernews.com/2026/07/threat-actors-probe-gitea-docker-flaw.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-06-23",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-20896: Gitea's official Docker image trusted the reverse-proxy login header from any source, so where reverse-proxy authentication is enabled anyone can impersonate any user",
+  "protected": false,
+  "publish_timestamp": "1792570932",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792570932",
+  "uuid": "780ea330-ebd3-5998-931d-537dbaa7c095"
+ }
+}

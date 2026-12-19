@@ -1,0 +1,267 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c53b3381-a797-5b00-93bd-a4626972228c",
+    "value": "REDCap unauthenticated survey-to-RCE chain exploited and on CISA KEV; upgrade to 16.0.49, 17.3.10 or 17.4.4\n\nSecurifera described CVE-2026-90817 on 2026-09-27, a five-step chain in Vanderbilt's REDCap research-data platform that turns a request to a public survey into code execution on the server without authentication, given a valid public survey hash (CVSS 3.1 9.8). Unit 42 reported it exploited on 2026-10-07 to install Monero miners behind a transient web shell, with cron, SSH-key and shell-profile persistence, and CISA added it to its Known Exploited Vulnerabilities catalog on 2026-11-18. The fixed builds are 16.0.49 LTS, 17.3.10 LTS and 17.4.4 Standard."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b0fe0263-cb09-5843-9536-51d1f291a527",
+    "value": "Any REDCap server from 13.3.0 to the builds above that serves a public survey; the attack needs a valid survey hash ([Securifera, 2026-09-27](https://www.securifera.com/blog/2026/09/27/survey-says-remote-code-execution-cve-2026-90817/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8cb4f9ac-7b5a-532e-a4b5-ee5a46f1add5",
+    "value": "Web access logs for POSTs to public survey URLs with a double percent-encoded passthrough and a Data Import route ([Unit 42, 2026-10-07](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-10-07-XMRig-campaign-through-CVE-2026-90817.txt)) and, where a WAF or proxy logs request bodies, a php:// stream in the file-name field ([Securifera, 2026-09-27](https://www.securifera.com/blog/2026/09/27/survey-says-remote-code-execution-cve-2026-90817/)); transient Blade-template files under the web temp cache, a web-server worker or php-fpm spawning bash, and miner processes started under syslog-style names ([Unit 42, 2026-10-07](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-10-07-XMRig-campaign-through-CVE-2026-90817.txt)). Securifera's proof of concept deletes its injected cache so that REDCap regenerates a clean copy, so a clean cache does not prove the server was not hit ([Securifera, 2026-09-27](https://www.securifera.com/blog/2026/09/27/survey-says-remote-code-execution-cve-2026-90817/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9fd4ec3e-8a77-5fbd-b7be-b5f86aedb7a1",
+    "value": "The survey flow is supposed to allow only the PDF route (PdfController:index), so a public survey request that reaches the Data Import controller or carries a stream wrapper in the file-name field is not benign ([Securifera, 2026-09-27](https://www.securifera.com/blog/2026/09/27/survey-says-remote-code-execution-cve-2026-90817/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "587faa97-bd40-5134-bc21-0789fe6efbed",
+    "value": "Upgrade now and check crontabs, authorized_keys, ~/.profile and processes on any server that was reachable on an older build, because an upgrade removes none of the persistence Unit 42 lists ([Unit 42, 2026-10-07](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-10-07-XMRig-campaign-through-CVE-2026-90817.txt))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "4cac9b90-e775-55c1-a018-5e1cff601de7",
+    "value": "CVE-2026-90817"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e468993d-1c79-5f01-83f0-193cf4bd791d",
+    "value": "https://ctipilot.ch/entries/2026-11-19/redcap-cve-2026-90817-unauth-survey-rce-exploited-kev/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Securifera (discoverer) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2727018e-8748-58c7-88df-7eb5dc6cad30",
+    "value": "https://www.securifera.com/blog/2026/09/27/survey-says-remote-code-execution-cve-2026-90817/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (timely threat intel) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8786cafd-8bde-50ba-b25d-c7af6f6b5d42",
+    "value": "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-10-07-XMRig-campaign-through-CVE-2026-90817.txt"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8d323e41-6bca-5099-b882-5ca08fbcc7b2",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/18/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Securifera proof-of-concept repository (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "69008082-2289-5366-8b4f-787259a4a078",
+    "value": "https://github.com/securifera/CVE-2026-90817"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenCVE (carries the CNA record text) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d4c1719b-f4fc-5cb4-b67e-0c5e15bcdf00",
+    "value": "https://app.opencve.io/cve/CVE-2026-90817"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Pentest-Tools (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ffa312ac-c25c-586e-b493-cabc8e9f9df6",
+    "value": "https://pentest-tools.com/vulnerabilities-exploits/redcap-1330-unauthenticated-remote-code-execution-via-survey-passthru_29886"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google GTIG (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "55579456-357a-5c37-a809-b67cb160b934",
+    "value": "https://cloud.google.com/blog/topics/threat-intelligence/prc-targets-us-medical-research"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steganography - T1027.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Command History - T1070.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH Authorized Keys - T1098.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compute Hijacking - T1496.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Shell - T1505.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-19",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-90817, REDCap 13.3.0 up to 16.0.48 LTS, 17.3.9 LTS and 17.4.3 Standard: an unauthenticated chain from a public survey request through the Data Import controller to code execution on the server, exploited as of 2026-10-07 for cryptocurrency mining and listed by CISA; fixed in 16.0.49 LTS, 17.3.10 LTS and 17.4.4 Standard (CVSS 3.1 9.8)",
+  "protected": false,
+  "publish_timestamp": "1795065240",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1795065240",
+  "uuid": "0c42fb1d-235f-5e5a-a905-fadc97e2b831"
+ }
+}

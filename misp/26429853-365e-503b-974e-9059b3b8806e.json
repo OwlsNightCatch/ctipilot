@@ -1,0 +1,136 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795360080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d2746b7b-e1df-5346-86ec-52011d95e61f",
+    "value": "Timeroasting leaves no logon event; Huntress shows the signal that holds is a host requesting another account's RID\n\nHuntress reverse-engineered the MS-SNTP signing code on a patched Windows Server 2025 domain controller and reports that timeroasting, an unauthenticated UDP/123 request that makes a domain controller return a password-derived MAC for any computer or trust account, produces no authentication event for the targeted accounts and raised no Defender for Identity alert across eleven test runs. Modern Windows clients send a 120-byte extended authenticator that public tools could not crack; Huntress published a reference cracker and a hashcat module for it. Packet size is not a usable signal: the check that holds is a source host requesting a RID other than its own computer account, with volume as the fallback."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795360080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "512cc307-7e75-5f97-82dc-3e5037e7f806",
+    "value": "Windows domain controllers, which answer MS-SNTP for computer and trust accounts (Huntress tested one patched Windows Server 2025 controller, and Samba AD controllers do not implement the extended form); the accounts at risk are those whose secret is weak, hand-set or never rotated ([Huntress, 2026-11-19](https://www.huntress.com/blog/detecting-timeroasting))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795360080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "4650cfa3-9f78-5098-8e90-eedac0fb2909",
+    "value": "Network and host telemetry, not authentication logs: the targeted accounts generate no 4768, 4769, 4624 or 4776 events. On the domain controller, Windows Filtering Platform audit event 5156 records w32time accepting the UDP/123 connection when that subcategory is enabled; on any other host, a process other than the time service sending UDP/123 to a domain controller is a high-signal EDR hit ([Huntress, 2026-11-19](https://www.huntress.com/blog/detecting-timeroasting)). The rule that holds for both forms and even a single packet resolves the source address to its computer account and flags a request for any other RID; a source asking for many RIDs in a short window is the weaker volumetric fallback ([Huntress, 2026-11-19](https://www.huntress.com/blog/detecting-timeroasting))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795360080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a8e19ae6-c366-5b8c-aadb-b06475400fb0",
+    "value": "Packet size separates nothing on a modern fleet, where members send the 120-byte form as normal time sync and the public tools emit 68 bytes; domain controllers can legitimately request a trust account's RID during hierarchy synchronization, so they need an allowlist ([Huntress, 2026-11-19](https://www.huntress.com/blog/detecting-timeroasting)). A machine account that authenticates and then sprays shares is delegation abuse, not timeroasting ([Huntress, 2026-11-19](https://www.huntress.com/blog/detecting-timeroasting))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795360080",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "34e7eb85-8baa-5eea-a2a7-05b0d6f59049",
+    "value": "Do not treat Defender for Identity or authentication analytics as coverage; collect UDP/123 telemetry from domain controllers and build the own-RID check, and reset pre-created, image-built and hand-set computer and trust account secrets, since those are the ones a sweep can crack."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795360080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ffb7feca-3b69-5eb3-aaaa-e4acbdd2041a",
+    "value": "https://ctipilot.ch/entries/2026-11-22/timeroasting-detection-ms-sntp-own-rid-check-huntress/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795360080",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "aeef5b00-224a-56df-90a5-f7945579d1f5",
+    "value": "https://www.huntress.com/blog/detecting-timeroasting"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Cracking - T1110.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-22",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Huntress on timeroasting: the unauthenticated MS-SNTP sweep that harvests crackable MACs for computer and trust accounts leaves no logon event, Defender for Identity raised no alert in its tests, modern Windows sends an extended authenticator Huntress now has a cracker for, and the signal that holds is a host asking a domain controller to sign for an account other than its own",
+  "protected": false,
+  "publish_timestamp": "1795360080",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795360080",
+  "uuid": "26429853-365e-503b-974e-9059b3b8806e"
+ }
+}

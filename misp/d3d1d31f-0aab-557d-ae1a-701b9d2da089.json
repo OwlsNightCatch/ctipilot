@@ -1,0 +1,153 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "089f2ccf-fcac-5bc4-8c21-c69294cfc02f",
+    "value": "Dirty Wrap: public Linux kTLS exploit gives local root on major distributions; stable kernels fixed, no attacks reported\n\nOne of the discoverers of Dirty Wrap (CVE-2026-145930) published a working exploit on 2026-12-16 for a flaw in the Linux kernel's kTLS path that lets an unprivileged local user change the in-memory contents of a file it can only read and so become root, on every kernel since 4.20. Fixed stable kernels shipped on 2026-12-14, distribution packages lag, and The Hacker News says no attacks have been reported; the researcher's interim mitigation is to stop the tls module from loading."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b3a4885e-6a95-569c-bcfb-6ac8afa1e66c",
+    "value": "Any Linux host where an unprivileged account or a foothold can run code and the `tls` module is loaded or loadable, container hosts included; `lsmod | grep -w tls` shows whether it is loaded ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cd1577f9-a9f6-579c-821a-f0da2e3dac38",
+    "value": "The write lands only in the page cache, so nothing touches disk and a reboot or `drop_caches` restores `su` ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap)), and disk-based integrity checks will not see the change on their own ([The Hacker News, 2026-12-17](https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html)). The write-up gives no detection guidance; the mechanism points to syscall and process-execution telemetry for unprivileged processes that enable kTLS on a socket and splice a file into it, and for `su` executing as root from an unexpected parent."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7c0f25b6-dc8d-58fa-867f-06ba0bbc87ad",
+    "value": "Treat this as a post-foothold amplifier on every Linux host with an affected kernel and move to a fixed kernel as the distribution ships it; where that waits, the researcher's mitigation is an `install tls /bin/false` modprobe entry and `modprobe -r bonding tls`, because `blacklist tls` is not enough as `bonding` loads `tls`, and it disables kernel TLS and `bonding` on that host ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap)). The mitigations of the earlier page-cache flaws do not cover this one ([Niccolini, 2026-12-16](https://agus.red/DirtyWrap))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ffb0d1d6-1ae5-556d-acc0-a3a475fcfefd",
+    "value": "CVE-2026-145930"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bcb6cd48-4303-5800-b3ef-5771b6e9fed9",
+    "value": "https://ctipilot.ch/entries/2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Juan Agustin Niccolini (one of the discoverers) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "09b46e24-a13b-56a4-a464-154c87980b51",
+    "value": "https://agus.red/DirtyWrap"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1797481765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f4e4233b-c8e9-5026-93db-8b0491ed4359",
+    "value": "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"3\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Escape to Host - T1611\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-17",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Dirty Wrap, CVE-2026-145930: Linux kTLS page-cache write gives an unprivileged local user root on kernels since 4.20, public exploit",
+  "protected": false,
+  "publish_timestamp": "1797481765",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1797481765",
+  "uuid": "d3d1d31f-0aab-557d-ae1a-701b9d2da089"
+ }
+}

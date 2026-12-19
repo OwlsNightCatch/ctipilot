@@ -1,0 +1,274 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "bf1d45e0-a099-569c-9c9d-ff3a39d7b3fc",
+    "value": "Citrix confirms attacks on a new NetScaler SAML flaw that the September fixed builds do not close\n\nCitrix's bulletin CTX697174 fixes CVE-2026-88779, a memory overflow in NetScaler ADC and Gateway that a network attacker needing no privileges reaches when the appliance is configured as a SAML service provider or identity provider; Citrix says it has observed targeted attacks and scopes the impact to denial of service. Appliances already on the 14.1-73.37 or 13.1-64.23 builds that fixed the September zero-days remain affected and must move to 14.1-73.41, 13.1-64.28 or the FIPS builds, and identity-provider appliances then need 14.1-73.46, 13.1-64.29 or the FIPS builds, which close the further SAML flaw CVE-2026-107406 that Citrix disclosed on 2026-10-08. Reports of code execution on patched honeypots are unconfirmed, and CISA added the flaw to its KEV catalog on 2026-10-04. Rapid7's incident analysis of 2026-10-19 shows the crash used as the reboot trigger of a root-execution chain with CVE-2026-88771 on an affected 14.1 appliance, so repeated crashes on an appliance not yet patched for that flaw call for a compromise check."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a337b956-2d97-5400-942a-206649fe5f86",
+    "value": "A customer-managed NetScaler ADC or Gateway (Secure Private Access Hybrid deployments using NetScaler instances too) whose configuration holds a SAML service-provider or identity-provider action ([Citrix, 2026-10-03](https://support.citrix.com/external/article/CTX697174/citrix-netscaler-adc-and-citrix-netscale.html)); Citrix ties the issue to deployments that use SAML authentication with Gateway or AAA virtual servers, and its check is a configuration search for `add authentication samlAction` or `add authentication samlIdPProfile`, then compare the running build with the fixed list above ([Citrix, 2026-10-03](https://community.citrix.com/techzone-blogs/110_security-updates/understanding-and-addressing-cve-2026-88779-in-citrix-netscaler-adc-and-citrix-netscaler-gateway/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "40eb408b-851e-59d3-86dc-97a413d4d045",
+    "value": "Appliance system, authentication-daemon and HA logs: repeated `nsaaad` crashes, failovers and reboots on a SAML-configured appliance, correlated with inbound SAML request volume in gateway access and firewall logs, since heise says the exploit likely works by sending a massive number of SAML requests ([heise online, 2026-10-03](https://www.heise.de/en/news/Netscaler-admins-beware-Zero-day-causes-crashes-and-code-execution-11474996.html)). The Citrix pages for this flaw list no signs of compromise to look for ([Citrix, 2026-10-03](https://community.citrix.com/techzone-blogs/110_security-updates/understanding-and-addressing-cve-2026-88779-in-citrix-netscaler-adc-and-citrix-netscaler-gateway/)), and the crash signs are administrator reports ([Cyber Press, 2026-10-03](https://cyberpress.org/new-citrix-netscaler-saml-flaw-triggers-crashes-and-suspected-exploitation-attempts/); [heise online, 2026-10-03](https://www.heise.de/en/news/Netscaler-admins-beware-Zero-day-causes-crashes-and-code-execution-11474996.html)). For the compromise check, watchTowr's Jake Knott says Citrix provides an indicator-of-compromise script that teams can run against exposed appliances, though a clean result is not definitive proof ([The Register, 2026-10-05](https://www.theregister.com/security/2026/10/05/citrix-netscaler-security-snafus-get-even-worse-amid-more-0-day-reports/5301232))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3059c06d-69dd-5cd3-8038-56b325a0ad6d",
+    "value": "Reboots alone are not proof of compromise; crashes together with malformed authentication traffic and scanning warrant incident-response handling until forensics rules out intrusion ([Cyber Press, 2026-10-03](https://cyberpress.org/new-citrix-netscaler-saml-flaw-triggers-crashes-and-suspected-exploitation-attempts/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "497a3c00-0440-5282-8241-24ae4a6643f9",
+    "value": "Treat every SAML-configured NetScaler as exposed even if it is already on the September fixed builds: upgrade to the .41 and .28 builds or the FIPS builds, move identity-provider appliances on to 14.1-73.46, 13.1-64.29 or the FIPS builds that close CVE-2026-107406, and use the Global Deny List signatures only as a bridge for this flaw. Do not read the denial-of-service scoring as a reason to wait: crashes are reported on appliances already on the September builds, code execution through this flaw alone is unconfirmed, and Rapid7 saw the crash used as the reboot trigger of a root-execution chain together with CVE-2026-88771, so repeated crashes on an appliance not yet patched for that flaw warrant its compromise checks ([Rapid7, 2026-10-19](https://www.rapid7.com/blog/post/ra-netscaler-intrusions-chaining-cve-2026-88771-and-cve-2026-88779/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "dce1f30d-1105-5033-b2de-234c1aebebe8",
+    "value": "CVE-2026-88779"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "61ff4f0a-c932-5680-af4e-833a2f0c4cf2",
+    "value": "https://ctipilot.ch/entries/2026-10-04/cve-2026-88779-citrix-netscaler-saml-overflow-exploited/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (Cloud Software Group) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ec6c92e1-1ea1-5232-ab42-933da639905b",
+    "value": "https://support.citrix.com/external/article/CTX697174/citrix-netscaler-adc-and-citrix-netscale.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (Cloud Software Group) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "497942e3-b28b-5612-ab25-a681c2ee309b",
+    "value": "https://community.citrix.com/techzone-blogs/110_security-updates/understanding-and-addressing-cve-2026-88779-in-citrix-netscaler-adc-and-citrix-netscaler-gateway/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (Cloud Software Group) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "91c65967-f46f-5438-9196-9e5c6ba9841f",
+    "value": "https://community.citrix.com/techzone-blogs/110_security-updates/security-update-guidance-for-netscaler-saml-authentication-deployments/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ASD's ACSC (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "832a9e26-dc79-5151-a52f-69f14e774482",
+    "value": "https://www.cyber.gov.au/alert/critical-vulnerabilities-in-citrix-netscaler-adc-and-citrix-netscaler-gateway-products"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5c1d8bed-6f23-5cf3-9697-8d226be8c724",
+    "value": "https://www.heise.de/en/news/Netscaler-admins-beware-Zero-day-causes-crashes-and-code-execution-11474996.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cyber Press (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "24f4648d-343f-5c85-9211-04604aea2800",
+    "value": "https://cyberpress.org/new-citrix-netscaler-saml-flaw-triggers-crashes-and-suspected-exploitation-attempts/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities Catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a9cce898-6d05-5726-a2d6-fd69359fe74d",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f7eb614e-d2b2-506e-b576-7d46e87f54b4",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/10/04/cisa-adds-one-known-exploited-vulnerability-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (Cloud Software Group) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "08d1894e-fe01-5a7b-89aa-a70f807f84e1",
+    "value": "https://support.citrix.com/external/article/CTX697191/citrix-netscaler-adc-and-citrix-netscale.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Citrix (Cloud Software Group) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "325fcb23-9329-5315-8fe7-aae6878f5169",
+    "value": "https://community.citrix.com/techzone-blogs/110_security-updates/protecting-customers-immediate-guidance-for-cve-2026-107406-in-netscaler-adc-and-netscaler-gateway-r1631/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "35c9e4fd-788d-5bb3-8b62-6d8e26079bdb",
+    "value": "https://www.rapid7.com/blog/post/ra-netscaler-intrusions-chaining-cve-2026-88771-and-cve-2026-88779/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Register (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570567",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4f98fa03-fc0f-517e-a575-12cdabebf679",
+    "value": "https://www.theregister.com/security/2026/10/05/citrix-netscaler-security-snafus-get-even-worse-amid-more-0-day-reports/5301232"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application or System Exploitation - T1499.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-04",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-88779, Citrix NetScaler ADC and Gateway: a SAML-triggered memory overflow still hits appliances on the September fixed builds, and Citrix confirms targeted attacks (CVSS 4.0 8.7)",
+  "protected": false,
+  "publish_timestamp": "1792570567",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792570567",
+  "uuid": "9f4e34eb-e3d8-5f84-94b8-105a53b0a75a"
+ }
+}

@@ -1,0 +1,125 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337880",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3df4d2d9-05de-50cd-a9ed-9bbb3a2d5e58",
+    "value": "Arming a bridge's STP timers without an interface-up guard yields a freed-object reclaim, reachable only with bridge-management privilege\n\nSSD Secure Disclosure published a use-after-free in the Linux kernel's software bridge STP implementation, submitted by two researchers during TyphoonPWN 2026. A bridge that is administratively down while kernel STP is enabled, with a port driven into the LEARNING state, arms periodic timers without an interface-up guard; the timer object is embedded in structures freed with the bridge, so reclaiming the slot with attacker-controlled data yields a control-flow hijack primitive. The precondition is bridge-management privilege (not network-reachable and not available to a plain unprivileged process) a precondition this entry assesses rather than quotes, since neither source states it. No CVE was assigned, a compilable exploit is published inline, the mainline fix landed 2026-06-30, and backport status beyond mainline is unconfirmed."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337880",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5b8643a1-1211-51ea-9966-2e2a05277d44",
+    "value": "Container runtimes and network plugins create and tear down bridges constantly, so bridge lifecycle events are ordinary infrastructure noise; the discriminators are the actor and the STP state, since the orchestrators that legitimately manage bridges generally do not enable kernel STP on them, and a namespace-confined or non-root principal performing the sequence has no routine reason to."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337880",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "41ecab4c-c1a3-5928-9bd1-09e2a41097bb",
+    "value": "Confirm whether the running kernel includes the mainline fix of 2026-06-30, which is a more answerable question than it looks given the six-week lead on the advisory. Beyond that, the control that matters is which principals on a host can perform bridge-management operations at all, tightening that removes the reachable path regardless of patch state, and it is worth doing first on hosts running untrusted or multi-tenant workloads."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337880",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3285f8b2-4136-5846-bc98-f63eb20999f0",
+    "value": "https://ctipilot.ch/entries/2026-08-10/linux-bridge-stp-timer-uaf-no-cve-public-exploit/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SSD Secure Disclosure (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337880",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "16d849a0-8c42-58b8-891b-e569ee79410d",
+    "value": "https://ssd-disclosure.com/linux-bridge-stp-timer-use-after-free/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Linux kernel (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786337880",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2156a063-e3b5-5861-b8a0-93888dfe9afe",
+    "value": "https://github.com/torvalds/linux/commit/2a00517db8de"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-10",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Linux kernel bridge STP timer use-after-free, a control-flow hijack primitive with a published exploit, no CVE, and no confirmed stable backport",
+  "protected": false,
+  "publish_timestamp": "1786337880",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786337880",
+  "uuid": "8cab8d27-d436-5b92-88c2-65661b9b247f"
+ }
+}

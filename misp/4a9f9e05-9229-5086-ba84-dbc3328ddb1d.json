@@ -1,0 +1,224 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "08db8c7c-7639-5cd5-b865-22463781fd8b",
+    "value": "One unauthenticated request yields a session as any phpBB user on default boards, and only an upgrade fixes it\n\nphpBB 3.3.17 fixes CVE-2026-48611 (CVSS 9.8 in the CVE record, 9.4 per its discoverer Pentest-Tools.com), which lets one unauthenticated request obtain a session as any active user, administrators included, on default installations, and CVE-2026-48612 (CVSS 8.0 in the CVE record, 8.3 per Pentest-Tools.com), an OAuth account-link CSRF that takes over accounts on boards with OAuth enabled when the victim opens a crafted link. Aikido found the first flaw independently. Proof-of-concept requests are public, and CVE-2026-48611 has no configuration workaround."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "92a53572-ccbb-5c4a-890a-6bc2d7c0e3bc",
+    "value": "Every phpBB board before 3.3.17 that uses the default database authentication, and 4.0.0-a2, is exposed to CVE-2026-48611, public boards most directly because their member list names the targets. CVE-2026-48612 needs OAuth authentication enabled ([Pentest-Tools.com, 2026-06-08](https://pentest-tools.com/research/phpbb-authentication-bypass))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "53944e44-c32b-5510-a989-983209a1f944",
+    "value": "Web access logs showing POST requests to the login-link mode of ucp.php with auth_provider=apache and an HTTP Basic Authorization header. After patching, audit the phpbb_oauth_accounts table for identity-provider links users did not create ([Pentest-Tools.com, 2026-06-08](https://pentest-tools.com/research/phpbb-authentication-bypass))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9006934b-32e2-518f-90c6-9303300d885f",
+    "value": "The bypass works by forcing the Apache provider instead of the configured one ([Pentest-Tools.com, 2026-06-08](https://pentest-tools.com/research/phpbb-authentication-bypass)), so on a board that uses database authentication, a login request naming the Apache provider is the exploit path, not a misconfigured client."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0ded6621-509c-5dd1-9c39-af5caa569cac",
+    "value": "Upgrade to 3.3.17, the only complete fix, since no configuration change closes CVE-2026-48611 ([Pentest-Tools.com, 2026-06-08](https://pentest-tools.com/research/phpbb-authentication-bypass)). A board with OAuth enabled that cannot upgrade at once can disable OAuth and switch to database authentication to remove CVE-2026-48612 ([Pentest-Tools.com, 2026-06-08](https://pentest-tools.com/research/phpbb-authentication-bypass))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "d6eec03a-58fe-54d4-8d85-5e38481045c0",
+    "value": "CVE-2026-48611"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "4e2a1fa3-f799-5d73-b683-bd92989f167f",
+    "value": "CVE-2026-48612"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3ed6adcb-4c68-5bb2-9bb1-ee4b2b149fae",
+    "value": "https://ctipilot.ch/entries/2026-06-16/cve-2026-48611-cve-2026-48612-phpbb-unauthenticated-authenti/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Pentest-Tools.com research (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5d319892-ef5f-549c-9cc1-72b471915b09",
+    "value": "https://pentest-tools.com/research/phpbb-authentication-bypass"
+   },
+   {
+    "category": "External analysis",
+    "comment": "phpBB community announcement (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "fe102437-5e7e-5255-af79-96afd6c1401e",
+    "value": "https://www.phpbb.com/community/viewtopic.php?p=16116763"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Aikido Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "17b51dd3-f1e0-5ca2-8869-87693e09334c",
+    "value": "https://www.aikido.dev/blog/phpbb-authentication-bypass-rce"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "63ba9e9c-2675-5000-add4-8127859bb207",
+    "value": "https://www.heise.de/en/news/phpBB-Critical-security-vulnerability-allows-compromise-11332826.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA KEV catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "627fa76a-d930-512b-b32c-dc422ba54bba",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d497385f-5952-5279-b413-3f87dfbd4613",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-36375"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570679",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "896f18ce-c441-5db1-8121-ff0e779c29e6",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-36380"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-06-16",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-48611 / CVE-2026-48612: phpBB authentication bypass gives a session as any user from one unauthenticated request, plus an OAuth account-link CSRF",
+  "protected": false,
+  "publish_timestamp": "1792570679",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792570679",
+  "uuid": "4a9f9e05-9229-5086-ba84-dbc3328ddb1d"
+ }
+}

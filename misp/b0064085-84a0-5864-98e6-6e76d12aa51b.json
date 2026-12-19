@@ -1,0 +1,164 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "fab12331-0eb6-588c-b2f2-4774520c3728",
+    "value": "ChromaDB CVE-2026-45829: one unauthenticated create-collection request runs attacker Python on the Python FastAPI server\n\nCVE-2026-45829, reported by HiddenLayer and analysed by Hadrian on 2026-05-19, lets an unauthenticated attacker make ChromaDB's Python FastAPI server load a HuggingFace model of the attacker's choosing with trust_remote_code enabled, executing the attacker's Python in the server process before the authentication check rejects the request (CVSS 4.0 10.0). Every Python server from 1.0.0 is affected, the default Rust frontend is not, and no fixed version existed as of 2026-05-19, 1.5.9 being the latest."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "417c6385-5aad-572d-a6a6-dbb627e8a474",
+    "value": "Deployments that expose the Python FastAPI server, used by many self-hosters, development instances and the `chromadb[server]` distribution ([Hadrian, 2026-05-19](https://hadrian.io/blog/cve-2026-45829----chromadb-python-server-hands-you-rce-before-it-asks-who-you-are)); local deployments without an exposed API server and the Rust frontend are not affected ([BleepingComputer, 2026-05-19](https://www.bleepingcomputer.com/news/security/max-severity-flaw-in-chromadb-for-ai-apps-allows-server-hijacking/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "2614612a-0c93-5e08-9e3f-8d6855c4a6f6",
+    "value": "Web access logs and egress: a `POST /api/v2/tenants/.../collections` that returns 500 with a body mentioning `trust_remote_code`, `sentence_transformers`, `transformers`, `auto_map` or model-loader errors, and outbound connections to HuggingFace from the Chroma server process ([Hadrian, 2026-05-19](https://hadrian.io/blog/cve-2026-45829----chromadb-python-server-hands-you-rce-before-it-asks-who-you-are)). A server with such hits ran the payload with its own rights before the request was rejected, so mitigating afterwards does not clear it."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b7a78c00-abdc-5aa6-9fd5-8199b81efbde",
+    "value": "HuggingFace downloads started by your own ingestion code are normal; the same download from the Chroma server process that your ingestion code did not initiate is the signal ([Hadrian, 2026-05-19](https://hadrian.io/blog/cve-2026-45829----chromadb-python-server-hands-you-rce-before-it-asks-who-you-are))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9ad9263a-a97d-503e-a581-363ccd150de1",
+    "value": "Until a fix is confirmed, run the Rust frontend or keep the Python server off public networks and restrict network access to the ChromaDB API port ([BleepingComputer, 2026-05-19](https://www.bleepingcomputer.com/news/security/max-severity-flaw-in-chromadb-for-ai-apps-allows-server-hijacking/)); Hadrian also describes a local hotfix for 1.5.9 that moves the authentication check ahead of the configuration loader and strips `trust_remote_code` from the embedding-function arguments ([Hadrian, 2026-05-19](https://hadrian.io/blog/cve-2026-45829----chromadb-python-server-hands-you-rce-before-it-asks-who-you-are))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "85d99f7a-b139-5f8e-8fbe-d96638b2e29c",
+    "value": "CVE-2026-45829"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9e7f2f08-494c-50d9-905a-aff435dcffc6",
+    "value": "https://ctipilot.ch/entries/2026-05-21/cve-2026-45829-chromadb-python-fastapi-server-pre-auth-rce-v/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Hadrian (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2f1cea72-3086-5358-a744-898c6ac7bcf6",
+    "value": "https://hadrian.io/blog/cve-2026-45829----chromadb-python-server-hands-you-rce-before-it-asks-who-you-are"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614626",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3c46ffa4-8739-5b4e-8990-594b2580750e",
+    "value": "https://www.bleepingcomputer.com/news/security/max-severity-flaw-in-chromadb-for-ai-apps-allows-server-hijacking/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Python - T1059.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-45829: ChromaDB's Python FastAPI server runs an attacker's model code before checking authentication (CVSS 4.0 10.0), no fix in 1.5.9",
+  "protected": false,
+  "publish_timestamp": "1792614626",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792614626",
+  "uuid": "b0064085-84a0-5864-98e6-6e76d12aa51b"
+ }
+}

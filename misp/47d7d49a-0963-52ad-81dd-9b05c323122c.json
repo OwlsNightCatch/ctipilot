@@ -1,0 +1,257 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b26783bf-2429-5061-ac9d-58dede23a0fa",
+    "value": "GitLab's CVSS 10.0 CI regex RCE is now on CISA KEV; the public PoC needs push access to a public project\n\nGitLab's critical patch release of 2026-10-12 fixes CVE-2026-97229 (CVSS 3.1 10.0), an integer overflow in the CI/CD regular-expression compiler that lets code run on the server as the git user through a crafted expression in a CI/CD configuration. CISA listed it as exploited on 2026-10-29 and NCSC Switzerland reports active exploitation on the strength of Alpine Linux's account of a newly registered account that crashed its GitLab 19.3.4 workers eight times on 2026-10-20 and 21, after which Alpine rebuilt the instance because it could not rule out code execution; GitLab's fix is a patch to the Ruby bundled in its own packages and images, so an installation with its own Ruby needs Ruby 3.3.13, 3.4.12 or 4.0.9 as well. Self-managed CE and EE from 19.2 before 19.2.8, 19.3 before 19.3.5 and 19.4 before 19.4.2 are affected, Rapid7 published a proof of concept on 2026-10-13, and the path it demonstrated needs push access to a public project."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c6655241-d7d1-5c45-ab6d-049ac10b79df",
+    "value": "Self-managed GitLab CE or EE on 19.2.x below 19.2.8, 19.3.x below 19.3.5 or 19.4.x below 19.4.2; GitLab's table for this flaw starts at 19.2 ([GitLab, 2026-10-12](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-4-2-released/)), but the sibling CVE-2026-110264 reaches every version from 7.0 ([GitLab, 2026-10-21](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-1-released/)). The Ruby project says the underlying engine bugs are reached by any application that compiles a regular expression from attacker-controlled input ([Ruby, 2026-10-23](https://www.ruby-lang.org/en/news/2026/10/23/regexp-fixes-for-gitlab-cves/)). Rapid7 found the conditions: an attacker must first commit a malicious CI/CD configuration file and a repository path containing UTF-8 characters to a branch in a public project, which an ordinary account can do by creating a public project where the instance allows it ([Rapid7, 2026-10-13](https://www.rapid7.com/blog/post/etr-cve-2026-97229-critical-unauthenticated-remote-code-execution-in-gitlab)), and on instances where new users can self-register and create projects that constraint is removed ([Rapid7, 2026-10-13](https://www.rapid7.com/blog/post/etr-cve-2026-97229-critical-unauthenticated-remote-code-execution-in-gitlab)). An instance with open sign-up, or with public projects that untrusted users can write to, is the case to prioritise."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "94b86502-bd20-5d6f-ae74-ba82eb957f49",
+    "value": "GitLab's release page lists six detections for exploitation attempts on self-managed instances ([GitLab, 2026-10-12](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-4-2-released/)). Alpine saw the attack as crashes of GitLab worker processes after crafted CI configurations from a newly registered account, with 502 errors and failed CI jobs, and notes that a successful exploit would leave no crash and no trace in the web logs ([Alpine Linux, 2026-10-28](https://alpinelinux.org/posts/GitLab-security-incident-CVE-2026-97229.html)); in process-creation telemetry, shells, interpreters or network tools started as children of the GitLab application server processes are the sign of success, and a server where that turns up needs its CI/CD variables, runner registration tokens and deploy keys treated as exposed."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "693dab10-2d4c-5871-9c5c-b07d98d03b5e",
+    "value": "Ordinary CI jobs run shells under the runners; only a shell spawned by the GitLab application server processes themselves matches this flaw, not one started inside a runner job."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1c90000c-5734-533f-95f6-5462fb1c5734",
+    "value": "Upgrade to 19.4.2, 19.3.5 or 19.2.8 now ([GitLab, 2026-10-12](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-4-2-released/)), or better to 19.5.1, 19.4.3, 19.3.6 or 19.2.9, or on older branches the backports 19.1.9, 19.0.10 and 18.11.13, the builds of 2026-10-21 that also fix a second CVSS 10 regular-expression compiler flaw, CVE-2026-110264 ([GitLab, 2026-10-21](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-1-released/)), internet-facing instances first as CERT-EU advises ([CERT-EU, 2026-10-12](https://cert.europa.eu/publications/security-advisories/2026-016/)), then instances where new users can self-register and create projects, which removes the push-access constraint Rapid7 found ([Rapid7, 2026-10-13](https://www.rapid7.com/blog/post/etr-cve-2026-97229-critical-unauthenticated-remote-code-execution-in-gitlab)); the fix is a set of patches to the Ruby that GitLab bundles in its own packages and images, so an installation with its own Ruby, from source or in a self-built image, needs Ruby 3.3.13, 3.4.12 or 4.0.9 as well, and Alpine's GitLab on 19.3.6 with standard Ruby stayed vulnerable ([Alpine Linux, 2026-10-28](https://alpinelinux.org/posts/GitLab-security-incident-CVE-2026-97229.html)). CISA lists the flaw as exploited and NCSC Switzerland reports active exploitation, so an instance reachable on an affected version needs a compromise assessment as well as the upgrade; Rapid7's interim controls (restrict anonymous access to public projects and stop untrusted users creating or writing to public projects) reduce exposure only to the path it demonstrated ([Rapid7, 2026-10-13](https://www.rapid7.com/blog/post/etr-cve-2026-97229-critical-unauthenticated-remote-code-execution-in-gitlab))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ad4ab351-917e-573f-bb9b-796ad6ca62d6",
+    "value": "CVE-2026-97229"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ce934154-41f0-5774-9c6f-83963630d982",
+    "value": "https://ctipilot.ch/entries/2026-10-13/cve-2026-97229-gitlab-ci-regex-compiler-unauthenticated-rce/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab (Critical Patch Release 19.4.2, 19.3.5, 19.2.8) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "10b0c742-2631-56af-8734-ccfc11bf4a3a",
+    "value": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-4-2-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-EU (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2af0fa14-4452-52d0-8c30-838572cdf7ef",
+    "value": "https://cert.europa.eu/publications/security-advisories/2026-016/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (Security Hub advisory) (corroborating source) | NCSC Switzerland (Security Hub advisory, update of 2026-10-29) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f7f52965-6ca0-5f28-bf13-2401bd08cada",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13051"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c301eaa3-de07-5d42-8469-2118e87c2979",
+    "value": "https://www.bleepingcomputer.com/news/security/gitlab-warns-of-max-severity-rce-flaw-in-regex-compiler-engine/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab (Critical Patch Release 19.4.1, 19.3.3, 19.2.7) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "763c13b6-1dbb-570b-9ce1-e0cdabc5219b",
+    "value": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-4-1-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d951a053-1542-59cf-9d29-9a787b8f5fb8",
+    "value": "https://www.rapid7.com/blog/post/etr-cve-2026-97229-critical-unauthenticated-remote-code-execution-in-gitlab"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 researcher repository (proof-of-concept README) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8f416a1d-0c16-5e73-9ff3-2f39aedf145f",
+    "value": "https://github.com/jburgess-r7/CVE-2026-97229-PoC"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "06153614-61af-5c2b-a157-6439b042f410",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/10/29/cisa-adds-two-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Alpine Linux (incident post) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "68a85054-a316-5e3b-9633-6196268a0ee8",
+    "value": "https://alpinelinux.org/posts/GitLab-security-incident-CVE-2026-97229.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab (Critical Patch Release 19.5.1, 19.4.3, 19.3.6, 19.2.9) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c88aed07-c0dc-53bf-a79e-9d0eb32acbc4",
+    "value": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-1-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ruby (regexp compilation fixes) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793541837",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "234328e4-0c41-55cc-9b25-dad38de9d55e",
+    "value": "https://www.ruby-lang.org/en/news/2026/10/23/regexp-fixes-for-gitlab-cves/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-97229, GitLab CE/EE: an integer overflow in the CI/CD regular-expression compiler allows code execution on self-managed servers; exploited, fixed in 19.4.2, 19.3.5 and 19.2.8 (CVSS 10.0)",
+  "protected": false,
+  "publish_timestamp": "1793541837",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1793541837",
+  "uuid": "47d7d49a-0963-52ad-81dd-9b05c323122c"
+ }
+}

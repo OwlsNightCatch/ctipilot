@@ -1,0 +1,214 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786940911",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "9b809ca6-c20f-5223-9a4d-4d38741053b3",
+    "value": "Akira reboots a SonicWall-VPN victim into Safe Mode to strip EDR, and starves its own encryptor\n\nHuntress documents the first Akira intrusion it has observed using a Safe Mode with Networking reboot to take endpoint defences offline. After a credential spray resolved into a successful login on a SonicWall SSL VPN with no multi-factor authentication, the operator wrote its own AnyDesk service into the Safe Mode service allow-list, forced a reboot through msconfig, and worked from 06:29 UTC until 08:10 UTC on a host where neither the EDR agent nor Microsoft Defender real-time protection could start. The encryptor then failed (Safe Mode's constrained virtual memory starved the process tree) but Active Directory dumps and archived file shares had already left, so the intrusion stayed extortion-viable, and Huntress is explicit that the failure was the attacker's own memory-budget mistake rather than a defence to rely on."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786940911",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6ba08398-47ec-5416-aec1-2ff4ef014f1a",
+    "value": "Safe Mode with Networking is a legitimate diagnostic boot mode, so a lone Safe Mode boot is not the signal and IT-driven troubleshooting will generate them. The discriminators are what surrounds it: a SafeBoot `Minimal` or `Network` registry write naming a remote-access tool rather than a core Windows driver, a boot-configuration change made from an interactive session that traces back to an external VPN logon minutes earlier, and third-party security services stopping without a corresponding maintenance window. A genuine support-driven Safe Mode boot carries none of those, and the registry write in particular has no benign reason to name a remote-support binary."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786940911",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "b5322832-f458-515b-9d1c-feb95bad8c07",
+    "value": "The whole chain from first VPN logon to attempted detonation ran in under five hours, and the data theft succeeded regardless of the encryption failure, so an environment that survives this on encryption alone has still lost its Active Directory inventory and its file shares. The detection weight sits on boot-configuration telemetry rather than on the endpoint agent, precisely because the agent is what the technique removes: Huntress recommends alerting on `msconfig.exe` and `bcdedit` activity, on Kernel-Boot event 27 with a SAFEBOOT load option, on Kernel-General event 12 with `BootMode=2`, on third-party security services stopping (System event 7036), and on tooling being added to the Safe Mode minimal-service registry list ([Huntress, 2026-08-12](https://www.huntress.com/blog/akira-hits-safe-mode-ransomware-rebooting-around-edr)). Those events survive the reboot in the local log and reach a SIEM if VPN and Windows logs are already being shipped, which is also what makes the two-hour gap between the successful spray and the first hands-on action usable. Coverage is the other half: Huntress records that in this environment \"the agent was on a fraction of the machines the attacker enumerated; unmonitored hosts are where preparation happens undetected\" ([Huntress, 2026-08-12](https://www.huntress.com/blog/akira-hits-safe-mode-ransomware-rebooting-around-edr))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786940911",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "18df22a8-15fd-5e44-a74c-2799458cd402",
+    "value": "https://ctipilot.ch/entries/2026-08-17/akira-safe-mode-boot-edr-blinding-sonicwall-vpn/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786940911",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "db59d011-56b5-5b90-8f90-a89f564a783f",
+    "value": "https://www.huntress.com/blog/akira-hits-safe-mode-ransomware-rebooting-around-edr"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786940911",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "480f6215-dab6-5656-93ef-da2cd80f9ace",
+    "value": "https://www.bleepingcomputer.com/news/security/akira-hackers-disable-edr-with-safe-mode-steal-data-but-fail-to-encrypt/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Register (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786940911",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3ebf813c-829e-5e16-91fb-1e1c7a132754",
+    "value": "https://www.theregister.com/research/2026/08/12/akira-ransomware-scum-blocked-victims-security-tools-and-broke-their-own-encryptor/5286515"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote System Discovery - T1018\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Desktop Protocol - T1021.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Account - T1087.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Spraying - T1110.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Modify Registry - T1112\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"External Remote Services - T1133\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Archive via Utility - T1560.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration to Cloud Storage - T1567.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Safe Mode Boot - T1688\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Akira\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-17",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Akira blinds EDR by rebooting a victim host into Safe Mode with Networking, the operator's first observed use of the technique, and the stripped-down boot starved its own encryptor",
+  "protected": false,
+  "publish_timestamp": "1786940911",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1786940911",
+  "uuid": "23bd5d7b-261a-5913-ac4f-105165988fa0"
+ }
+}

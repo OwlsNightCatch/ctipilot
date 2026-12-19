@@ -1,0 +1,164 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "da13a678-4592-5b30-aea5-35441e2100e9",
+    "value": "PXECUTE: EDK II PXE overflow gives pre-boot code execution past Secure Boot; fixes expected to take months, limit PXE\n\nCVE-2026-97631 (CVSS 4.0 9.5) is a heap overflow in the PXE driver of TianoCore EDK II, the reference code behind much UEFI firmware: an unauthenticated sender that can deliver a unicast ICMP or ICMPv6 error to a machine while it PXE-boots can hang the boot, and with a build-specific exploit run code before the operating system loads with Secure Boot still enabled. The upstream fix is public, Anthropic expects vendor firmware fixes to take months to reach deployed machines, and Google reports no exploitation in the wild."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6f27e238-b163-5b23-b710-e6a71bb67c8f",
+    "value": "Google groups hosts in three tiers. Not exposed: local-disk boot with PXE disabled or ordered behind healthy local media, UEFI HTTP(S) Boot and LinuxBoot. Conditionally exposed: hosts with PXE enabled lower in the boot order, reachable during provisioning, scheduled re-imaging or boot fall-through. Directly exposed: bare-metal, HPC and datacenter hosts provisioned by automated PXE boot and diskless workstation fleets ([Google, 2026-11-25](https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595)). Standard Google Cloud virtual machines do not boot over external PXE networks ([Google, 2026-11-25](https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595)), while virtual machines that network-boot with OVMF are reachable from anything on their virtual network ([Anthropic, 2026-11-30](https://www.anthropic.com/research/server-firmware-vulnerability))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "da0bab18-1180-5314-9689-b6af06f98fbe",
+    "value": "From the mechanism, the code runs before the operating system loads, so no host telemetry exists for it; the observable is network traffic on provisioning segments, ICMP or ICMPv6 error messages above about 500 bytes or fragmented that are sent to a client during its PXE boot, and boots that hang during PXE."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "25a83cac-a56c-539e-b292-344f7a91e910",
+    "value": "Disable PXE where it is unused, put the local disk ahead of PXE in the boot order or move provisioning to UEFI HTTP(S) Boot, and on routers or switches in front of PXE subnets drop inbound ICMPv4 types 3, 4, 5, 11 and 12 and ICMPv6 types 1 to 4 above 500 bytes and fragmented ICMP, without blocking all ICMP, which breaks Path MTU Discovery ([Google, 2026-11-25](https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595)). Apply each vendor's BIOS update as it ships, and until then isolate the networks used to set up machines ([Anthropic, 2026-11-30](https://www.anthropic.com/research/server-firmware-vulnerability))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ba5c443d-0c95-5ea9-8dd4-139a1f5b799b",
+    "value": "CVE-2026-97631"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6edf309e-fffa-5b47-a627-ff51ed6b3e91",
+    "value": "https://ctipilot.ch/entries/2026-12-02/pxecute-cve-2026-97631-edk2-pxe-icmp-overflow-secure-boot/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TianoCore EDK II security advisory (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "37c6f9e9-ef42-56f5-8e2c-d59b7dc8324f",
+    "value": "https://github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Google (Google Cloud community blog) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "75198a4b-9d82-547f-81f2-415c93a6fd98",
+    "value": "https://security.googlecloudcommunity.com/community-blog-42/pxecute-cve-2026-97631-eighteen-years-in-plain-sight-and-the-new-reality-of-firmware-embargoes-8595"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Anthropic (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796186940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "36b992cf-3c67-51ed-9c01-2acc11719492",
+    "value": "https://www.anthropic.com/research/server-firmware-vulnerability"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation of Remote Services - T1210\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Pre-OS Boot - T1542\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-12-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "PXECUTE, CVE-2026-97631, TianoCore EDK II PXE driver: an unauthenticated ICMP error sent to a machine that is PXE-booting overflows firmware memory and can give pre-boot code execution past Secure Boot (CVSS 4.0 9.5); the upstream fix is public, vendor BIOS fixes are expected to take months and no exploitation is observed",
+  "protected": false,
+  "publish_timestamp": "1796186940",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1796186940",
+  "uuid": "de12e6d8-ded4-56c5-a207-512c16c3641c"
+ }
+}

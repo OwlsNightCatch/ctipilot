@@ -1,0 +1,282 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f7a0113f-22aa-501e-804c-8efde9d41270",
+    "value": "ConnectWise SkyKick app credential used in 162+ Microsoft 365 tenants; disabling it does not undo planted access\n\nConnectWise says it identified unauthorized access to application identities of its Cloud Backup (formerly SkyKick) service; Huntress and Todyl report that from 15 October the app's credential was used to obtain app-only Microsoft Graph tokens in customer Microsoft 365 tenants; Huntress alone confirmed unauthorized sign-ins in 162 tenants by 16 October and saw ConnectWise Cloud Management apps assign themselves directory roles in about 50 tenants and, in two tenants, a scripted Global Administrator self-grant followed by new client secrets planted on apparently random applications. ConnectWise disabled seven application identities and suspended the service on 17 October, but says disabling does not reverse changes already made in a tenant, so every tenant that ever consented a ConnectWise or SkyKick app needs the apps disabled and its application credentials, directory roles and consents reviewed. Microsoft assesses that the China-state aligned actor Storm-0940 is behind it, using the ARTEX agentic-AI framework, and says it attempted sign-ins to more than 2,250 tenants; how the credential was obtained and what data was read are not public."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "22e0c718-7845-5545-8921-d03e21f43e56",
+    "value": "Every Entra tenant, including each customer tenant an MSP manages, in which a ConnectWise or SkyKick Cloud Backup or Cloud Management app was ever consented, dormant connections included; ConnectWise lists seven application client IDs, among them Cloud Backup (506e08f9-6e9a-4da4-942b-a099a03644ae), and says to match on client ID ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories)). Todyl identifies the application as \"ConnectWise Cloud Backup\" (formerly SkyKick Backup), app ID 506e08f9-6e9a-4da4-942b-a099a03644ae; SpecterOps hunts for applications owned by the ConnectWise tenant (ID 3f9cd7a0-127a-4ed4-bf06-2f830d5616b7) and notes that older tenants may list them under SkyKick names ([Todyl, 2026-10-15](https://www.todyl.com/blog/investigation-unauthorized-access-through-the-connectwise-cloud-backup-microsoft-365-app); [SpecterOps, 2026-10-17](https://specterops.io/blog/2026/10/17/connectwise-skykick-breach-microsoft-365/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e13c4a39-f37f-56e4-8003-da2f73fd6901",
+    "value": "Entra service-principal sign-in logs for these apps from any address outside Microsoft and Azure ranges, which misses the credential additions, made from private Azure space ([Huntress, 2026-10-16](https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access)); the sweep of sign-ins itself, which Sophos saw come from a single virtual private server in strictly ascending tenant-ID order with Python HTTP-library user agents ([Sophos, 2026-10-19](https://www.sophos.com/en-us/blog/connectwise-cloud-backup-application-abused-in-token-sweep)); directory audit events Add member to role, Update application and Add service principal credentials initiated by a ConnectWise or SkyKick app ([Huntress, 2026-10-16](https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access)); Graph activity logs (Entra ID P1 or P2, not retroactive) for per-request source addresses ([Todyl, 2026-10-15](https://www.todyl.com/blog/investigation-unauthorized-access-through-the-connectwise-cloud-backup-microsoft-365-app)); and mailbox forwarding, inbox and transport rule and delegation changes ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories)). Huntress notes that Microsoft Graph directory reads leave no audit record, so a clean audit log does not rule out reads of the directory ([Huntress, 2026-10-16](https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access)). Disabling the apps does not remove credentials, roles or consents already planted, and revoking user sessions does not end this access ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories); [Todyl, 2026-10-15](https://www.todyl.com/blog/investigation-unauthorized-access-through-the-connectwise-cloud-backup-microsoft-365-app)). Disabling an app stops new tokens only: a token issued before the disable stays valid for up to 90 minutes ([Todyl, 2026-10-15](https://www.todyl.com/blog/investigation-unauthorized-access-through-the-connectwise-cloud-backup-microsoft-365-app); [SpecterOps, 2026-10-17](https://specterops.io/blog/2026/10/17/connectwise-skykick-breach-microsoft-365/)), and ConnectWise says that after its own certificate revocation previously issued tokens may remain usable until they expire ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories)). The service-principal sign-in log records an application's authentication ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories)), while per-request use of a token appears in the Graph activity logs named above ([Todyl, 2026-10-15](https://www.todyl.com/blog/investigation-unauthorized-access-through-the-connectwise-cloud-backup-microsoft-365-app)), so the review of that period belongs there. Microsoft asks tenants to review service-principal sign-ins from at least 2026-10-15, and from 2026-10-01 where records exist, and to search by application ID rather than display name ([Microsoft, 2026-10-21](https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/)). As of 2026-10-19, any alerting a tenant took from ConnectWise SaaS Security was out of service while that service was suspended ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c44130aa-d689-5fc5-a512-93793762cbb1",
+    "value": "The vendor's apps sign in from Azure addresses with a .NET SDK user agent, while the credential additions used a Python user agent; Python and curl are common in administration, so Huntress says the combination of actor, operation and user agent is the signal ([Huntress, 2026-10-16](https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access)). Role self-assignments carrying the vendor's own user agent are not proven benign, since Huntress has not confirmed vendor automation ([Huntress, 2026-10-16](https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "db6f0fba-5be7-5205-a405-71e9a34d5529",
+    "value": "Where any ConnectWise or SkyKick app is consented, disable it by client ID without deleting it, keep it disabled (ConnectWise's restoration works through a new application that each tenant consents separately), and review credentials, roles, owners, consents and Conditional Access exclusions since 13 October ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories); [Huntress, 2026-10-16](https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access)). An MSP should review its own management and security tools first, since a foothold there can reach its customers, but the review covers every application, because Huntress saw secrets planted on apparently random ones ([Huntress, 2026-10-16](https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access)). ConnectWise cannot independently determine whether a given partner or customer tenant was affected, so the answer for a tenant has to come from its own sign-in and audit logs ([ConnectWise, 2026-10-19](https://www.connectwise.com/company/trust/advisories))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2b611489-a6df-5a9e-a482-5650a93f4724",
+    "value": "https://ctipilot.ch/entries/2026-10-18/connectwise-cloud-backup-skykick-m365-app-credential-abuse/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ConnectWise Trust Center (advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f1fdf0a0-b17e-5e49-b2c7-2763b2e51b4c",
+    "value": "https://www.connectwise.com/company/trust/advisories"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "85e241b0-79b2-5123-a2a6-d99304504fe6",
+    "value": "https://www.huntress.com/blog/vendor-credential-enables-unauthorized-access"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Todyl (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c38de1d2-a536-5859-bafa-97e295c25056",
+    "value": "https://www.todyl.com/blog/investigation-unauthorized-access-through-the-connectwise-cloud-backup-microsoft-365-app"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dc88241d-d1bc-5070-ace9-4a0ac4433fbb",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-breach-microsoft-365-tenants-via-connectwise-supply-chain-attack/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SpecterOps (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "19fbcab5-40d8-5907-aabb-b4f63faa8238",
+    "value": "https://specterops.io/blog/2026/10/17/connectwise-skykick-breach-microsoft-365/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sophos X-Ops (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a24b0ee2-c746-5a27-a52a-e1c596fea7dd",
+    "value": "https://www.sophos.com/en-us/blog/connectwise-cloud-backup-application-abused-in-token-sweep"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e5e03593-c3c6-5de2-93f0-b4afc537b35b",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Expel (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1c550df0-6b72-51af-819b-bec8e571c029",
+    "value": "https://expel.com/blog/storm-0940-artex-attacks-connectwise-app-abuse-and-okta-sign-ups/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "70476cb5-b46d-55de-a922-a49133c54935",
+    "value": "https://www.heise.de/news/Angriffe-via-ConnectWise-Cloud-Backup-11495835.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Huntress (AI, Scripts, Operator: Inside the ConnectWise Attack) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0e5d6014-5e21-5e42-a575-6f308ede5166",
+    "value": "https://www.huntress.com/blog/connectwise-attack-ai"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ConnectWise status page (Cloud Backup incident, update of 2026-10-28 17:09 UTC) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1793249940",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "65adf69f-0775-5a9a-a092-d22d0b97a0ed",
+    "value": "https://status.connectwise.com/pages/incident/619cf82551fec9053d612f09/6ad263692dc48705ab3da2cb"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Additional Cloud Credentials - T1098.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Additional Cloud Roles - T1098.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Password Spraying - T1110.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Trusted Relationship - T1199\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Storm-0940\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"ConnectWise Cloud Backup (SkyKick) application-credential abuse against Microsoft 365 tenants (October 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-18",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "ConnectWise Cloud Backup (formerly SkyKick): the vendor's Microsoft 365 application credential was used to sign in to customer tenants, with directory-role self-assignments in about 50 tenants and, Huntress reports, added credentials in two",
+  "protected": false,
+  "publish_timestamp": "1793249940",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1793249940",
+  "uuid": "56ed6385-80bc-5932-87d7-489cdb411361"
+ }
+}

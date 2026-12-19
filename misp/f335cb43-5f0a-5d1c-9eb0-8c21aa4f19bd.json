@@ -1,0 +1,188 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "da6f6f55-04db-5043-a872-08ccbba9aa64",
+    "value": "LevelBlue reproduces Nightmare Eclipse's latest Windows PoC on a July-2026-patched build, no CVE, no fix, and the abuse uses only legitimate APIs\n\nLevelBlue SpiderLabs published a full analysis on 2026-07-27 of LegacyHive, the latest public Windows proof-of-concept from the Nightmare Eclipse disclosure persona. It is not a software vulnerability: the chain edits a helper account's ntuser.dat offline through Microsoft's own Registry Offline API, repoints the User Shell Folders Local AppData value into an attacker-created NT Object Manager namespace, uses a batch opportunistic lock on UsrClass.dat to pause until profile initialisation reaches the right moment, then forces a profile load via CreateProcessWithLogonW with LOGON_WITH_PROFILE, aliasing into a third account's profile data without ever holding that account's credentials. LevelBlue reproduced the whole chain on fully patched Windows with July 2026 updates installed and reports no Microsoft mitigation for this class of abuse. It is strictly post-compromise: the attacker needs a low-privileged session plus a separate helper account's credentials."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f88977e2-8f24-5485-ab40-ca39e98a0518",
+    "value": "Every individual operation here is legitimate (offline hive editing, an oplock on a profile hive, a logon-with-profile process launch) and LevelBlue's explicit position is that each is legitimate in isolation while observing them together in a short window is highly unusual and well suited to behavioural correlation. Note specifically that the target executable carries no discriminating value: LevelBlue demonstrates the PoC's `notepad.exe` is trivially substitutable, so detection must anchor on the calling pattern (a cross-account `CreateProcessWithLogonW` using `LOGON_WITH_PROFILE`, routed through the seclogon service) rather than on any process name."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "80ba1f67-7ad3-584b-801f-2309afb893f6",
+    "value": "Because there is nothing to patch, this converts entirely into a detection and credential-hygiene problem, and the strongest available signal is an unusually clean one. LevelBlue names user-mode invocation of `NtCreateDirectoryObjectEx` and `NtCreateSymbolicLinkObject` as rare outside system components, debugging tools and research utilities, and says seeing both from the same process should immediately warrant investigation ([LevelBlue SpiderLabs, 2026-07-27](https://www.levelblue.com/blogs/spiderlabs-blog/legacyhive-hunting-windows-profile-initialization-abuse-through-offline-registry-manipulation)). Two further telemetry classes are worth wiring up: file-access events showing `ntuser.dat` or `UsrClass.dat` being read or written outside their canonical per-profile locations, which is detectable independently of what the hive contains; and the per-user Volatile Environment registry key, where a `%LOCALAPPDATA%` value resolving into a kernel namespace rather than a filesystem path is a durable forensic artifact of a successful hijack. On the credential side, the prerequisite is the lever: the technique needs a second local account's password, so reducing how many accounts hold reusable local credentials with cross-account logon rights removes the precondition rather than the capability."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "8a652f1a-e8e4-5911-a1b4-f329fedd7838",
+    "value": "CVE-2026-62832"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2b7f2193-7336-592a-9aac-07fe784313cd",
+    "value": "https://ctipilot.ch/entries/2026-07-29/legacyhive-offline-registry-hive-profile-hijack-no-fix/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "LevelBlue SpiderLabs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "527c1cda-60d4-562b-97c1-6b2ea4479e6b",
+    "value": "https://www.levelblue.com/blogs/spiderlabs-blog/legacyhive-hunting-windows-profile-initialization-abuse-through-offline-registry-manipulation"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Security Response Center (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "17a42842-a315-5012-80d4-c9f15d30aef2",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62832"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Rapid7 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0321d547-fb54-5c0c-ba72-e2664d08380c",
+    "value": "https://www.rapid7.com/blog/post/em-patch-tuesday-august-2026/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "0patch (ACROS Security) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786510050",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e6ee91d3-c0a6-52bf-8d3c-694b4f2ed1f0",
+    "value": "https://0patch.com/blog/micropatches-available-for-legacyhive-windows-user-profile-service-elevation-of-p"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Modify Registry - T1112\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Abuse Elevation Control Mechanism - T1548\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Hijack Execution Flow - T1574\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Nightmare Eclipse\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "LegacyHive: a public Windows technique that redirects a profile's Local AppData into the NT Object Manager namespace via offline hive edits, reproduced on fully patched systems",
+  "protected": false,
+  "publish_timestamp": "1786510050",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1786510050",
+  "uuid": "f335cb43-5f0a-5d1c-9eb0-8c21aa4f19bd"
+ }
+}

@@ -1,0 +1,297 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "38f7fd84-061b-557e-a63d-e37f81f61313",
+    "value": "Storm-2949 hijacked privileged Entra ID accounts through SSPR abuse, then mined Azure management features for data\n\nMicrosoft Threat Intelligence reported on 2026-05-18 that Storm-2949 abused Microsoft's Self-Service Password Reset to take over four privileged Entra ID accounts at one organization, re-enrolled MFA on its own devices, and used their Azure RBAC roles to pull App Service publishing profiles, Key Vault secrets, SQL and Storage data and VM access through Run Command and VMAccess. The actor relied mostly on legitimate cloud management features, installed ScreenConnect on VMs, aimed at mass data exfiltration and, per Microsoft, did not extort and shows no link to ShinyHunters."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e4509878-6729-5123-9092-2eea64f2521a",
+    "value": "Entra ID tenants where users with privileged Azure RBAC roles over Key Vault, App Service, SQL, Storage or VMs can reset their password through SSPR; Microsoft names no sector, country or victim ([Microsoft, 2026-05-18](https://www.microsoft.com/en-us/security/blog/2026/05/18/storm-2949-turned-compromised-identity-into-cloud-wide-breach/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "204fa4f4-0f4f-55a1-9a70-691a43db07e4",
+    "value": "Identity audit logs first: Entra ID records reset and registration activity in the Self-Service Password Management audit category, and combined security-information registration events, such as a new Authenticator registration, under Security > Authentication Methods ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/authentication/howto-sspr-reporting)); the pattern here is a reset followed by removal of every existing method and a new Authenticator registration ([Microsoft, 2026-05-18](https://www.microsoft.com/en-us/security/blog/2026/05/18/storm-2949-turned-compromised-identity-into-cloud-wide-breach/)). Then the Azure activity log for the operations above from one principal (publishing-profile retrieval, Key Vault access changes, SQL firewall and storage network rule writes, key listing, VMAccess and Run Command), and on VMs the disabling of Defender protections, a new remote-access service and cleared event logs ([Microsoft, 2026-05-18](https://www.microsoft.com/en-us/security/blog/2026/05/18/storm-2949-turned-compromised-identity-into-cloud-wide-breach/)). Evicting the accounts is not enough: the actor's Authenticator registrations, the web app password it changed, the Key Vault secrets it read and the storage keys it listed all stay usable until they are removed or rotated."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a309a168-6567-52a1-96ee-4d066e66f228",
+    "value": "Require phishing-resistant MFA for administrators and privileged users and make sure every privileged user already has a registered MFA method, which blocks the malicious registration step; limit publishing-profile access, Run Command and VMAccess through RBAC, and prefer Azure RBAC over Key Vault access policies ([Microsoft, 2026-05-18](https://www.microsoft.com/en-us/security/blog/2026/05/18/storm-2949-turned-compromised-identity-into-cloud-wide-breach/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "80c7daa9-7de3-5ec1-9208-3cdee8c56384",
+    "value": "https://ctipilot.ch/entries/2026-05-20/storm-2949-sspr-to-key-vault-azure-kill-chain/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6a88c50c-5cb1-5274-8b22-72e838087b9f",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/05/18/storm-2949-turned-compromised-identity-into-cloud-wide-breach/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1f284e25-ec58-505c-811c-c99c08a70239",
+    "value": "https://www.bleepingcomputer.com/news/security/microsoft-self-service-password-reset-abused-in-azure-data-theft-attacks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Learn (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614134",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "45f045e0-aa83-5aa0-8064-dcfebda42d05",
+    "value": "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-sspr-reporting"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Masquerade Task or Service - T1036.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Groups - T1069.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Command History - T1070.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File Deletion - T1070.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Account - T1087.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Account - T1087.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Additional Cloud Credentials - T1098.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Device Registration - T1098.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Sharepoint - T1213.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Cloud Storage - T1530\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Private Keys - T1552.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Secrets Management Stores - T1555.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication - T1556.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Multi-Factor Authentication Request Generation - T1621\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Administration Command - T1651\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Clear Windows Event Logs - T1685.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Firewall - T1686.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Storm-2949\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Storm-2949 SSPR-to-Key-Vault kill chain\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-20",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Storm-2949: SSPR abuse of four privileged users turned into a data-theft sweep across Microsoft 365, Key Vault, SQL, Storage and Azure VMs",
+  "protected": false,
+  "publish_timestamp": "1792614134",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792614134",
+  "uuid": "2e8c0202-5f6d-5e10-bcd1-5123a8015adb"
+ }
+}

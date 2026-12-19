@@ -1,0 +1,298 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e12d50cf-8083-5809-89e5-f81957eb27ff",
+    "value": "Metabase Cloud was breached through its own 0-day; self-hosted instances stay vulnerable until manually upgraded\n\nMetabase disclosed on 2026-08-06 that its Metabase Cloud platform was attacked through a previously unknown vulnerability in versions 1.58 and above: an unauthenticated attacker injects arbitrary SQL against the application database and obtains administrator access to the instance, from which they can rewrite configuration, steal the stored credentials for every connected database and export the data those connections reach. The only interim workaround the vendor offers is to block the /api/session/reset_password endpoint, which is also where its published attack pattern runs. Cloud instances were patched by the vendor; self-hosted deployments stay vulnerable until manually upgraded to 0.58.24, 0.59.21, 0.60.17, 0.61.11, 0.62.9 or 0.63.5. Laptop maker Framework and form builder Tally confirmed customer data was taken from instances accessed on 2026-08-03. The flaw had no CVE identifier at disclosure; it is now tracked as CVE-2026-72898, which CISA added to its KEV catalog on 2026-08-11. VenariX now tracks fifteen publicly confirmed downstream incidents and ties two of them, at Statista and Dodo Payments, to the Dire Wolf extortion group working against self-hosted instances."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "57e9dba5-72c4-520f-a38d-ebf9c43f88b0",
+    "value": "A 400 on the password-reset route is ordinary, users mistype addresses and reset flows reject malformed requests all day, and on its own the 400 means nothing. The discriminator is what follows it from the same source: an unauthenticated client that is genuinely failing a password reset has no session and cannot then get a 200 from `/api/user/current`, so it is the ordering and the success of the second call that separate exploitation from noise ([Metabase, 2026-08-06](https://www.metabase.com/blog/security-update))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "91dfbb6a-aba3-5233-979f-5cce65f25b42",
+    "value": "The reason this deserves attention beyond the patch is what a BI platform holds. Metabase sits in front of production data warehouses with standing credentials for each one, so administrator access converts directly into read access across every system it was ever pointed at. Any self-hosted instance that was internet-reachable on an affected point release before the upgrade needs the credential rotation and the log review, not just the version bump. The week without a CVE is a process lesson worth naming internally: while exploitation was already under way, an asset patched on the strength of CVE feeds, KEV listings or scanner findings got no signal for this at all."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "253d0e11-ae52-56ed-b964-8f31d75868e0",
+    "value": "CVE-2026-72898"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f6a4cb4f-73e2-534e-a69f-26d17bad2278",
+    "value": "https://ctipilot.ch/entries/2026-08-09/metabase-unauth-sqli-zeroday-exploited-framework-tally/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Metabase (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f2a49de2-2d42-5a2f-a4cb-5603b2e5ec20",
+    "value": "https://www.metabase.com/blog/security-update"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bb64e031-41ac-5261-b2cf-89b84a1a0680",
+    "value": "https://www.bleepingcomputer.com/news/security/framework-tally-disclose-metabase-data-theft-attacks/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Metabase (GitHub Security Advisory) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7486f818-70a2-5cf4-8878-b6069fe5eb71",
+    "value": "https://github.com/metabase/metabase/security/advisories/GHSA-vwf4-m7j8-wcjf"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f0c6f023-ebbc-5298-a00c-c8cf7838e7f1",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/08/11/cisa-adds-three-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "VenariX (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "db656f10-1d19-56f2-ae6d-530a81e426c0",
+    "value": "https://venarix.com/blog/metabase-security-incident-downstream-impact-across-customer-environments"
+   },
+   {
+    "category": "External analysis",
+    "comment": "n8n (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "51ed8506-15d9-5ed9-bf66-eb211d7925a2",
+    "value": "https://blog.n8n.io/metabase-security-incident-update/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Anaconda (Kilo Code) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4352fa6d-fc0c-5840-931c-803ad3fe4401",
+    "value": "https://www.anaconda.com/blog/metabase-incident-impacting-kilo-code-data"
+   },
+   {
+    "category": "External analysis",
+    "comment": "DataBreaches.net (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "363f4a39-9c7e-5ae6-8d51-ceb81be53d55",
+    "value": "https://databreaches.net/2026/08/17/israels-largest-crypto-broker-bits-of-gold-hit-by-data-breach-affecting-200000-customers/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Dodo Payments (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dd363182-0263-54cd-a213-12bce3c9f8bd",
+    "value": "https://dodopayments.com/blogs/security-incident-internal-analytics-system"
+   },
+   {
+    "category": "External analysis",
+    "comment": "MediaNama (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e83f1901-ca88-55d7-ba56-146dd01612fe",
+    "value": "https://www.medianama.com/2026/09/223-dark-web-dodo-data-breach/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cyberattaque.org (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b029b14a-d11b-5520-9630-83baf4cb77e6",
+    "value": "https://www.cyberattaque.org/carrefour-des-donnees-clients-exposees-apres-la-cyberattaque-de-son-prestataire/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "French Breaches (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7fe45f2b-12b3-5b9c-a7ff-7adf08b8e6e1",
+    "value": "https://frenchbreaches.com/alertes/carrefour-shipup-muixw7rd535cstgrh65"
+   },
+   {
+    "category": "External analysis",
+    "comment": "swissinfo.ch (Keystone-SDA) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f6e50833-ff04-5c0d-898c-1e8275829836",
+    "value": "https://www.swissinfo.ch/eng/various/hackers-steal-user-data-from-the-online-magazine-republik/92225537"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Netzwoche (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792937257",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "39893c3e-248c-58e4-8507-099180f9585f",
+    "value": "https://www.netzwoche.ch/news/2026-10-19/onlinemagazin-republik-meldet-datenabfluss"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Information Repositories - T1213\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Dire Wolf\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Metabase unauthenticated SQL-injection zero-day exploitation (August 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-09",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Metabase CVE-2026-72898: an unauthenticated SQL-injection zero-day gave attackers administrator access to BI instances, exploited since at least 2 August, with VenariX counting fifteen downstream victims",
+  "protected": false,
+  "publish_timestamp": "1792937257",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792937257",
+  "uuid": "d4db5074-78dc-5b9b-8fb5-2d5a11fc9c6e"
+ }
+}

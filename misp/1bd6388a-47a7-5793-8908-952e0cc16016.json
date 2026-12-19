@@ -1,0 +1,192 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "defbd5af-7caa-56a3-9c65-afd32f53f31f",
+    "value": "Certighost AD CS flaw: Kaspersky sees a ransomware group attempting the public exploit; patch every Enterprise CA\n\nResearchers published exploitation details and a public PoC (2026-07-24) for \"Certighost\" (CVE-2026-54121), an Active Directory Certificate Services flaw Microsoft patched on 2026-07-14: a low-privileged domain user can make an Enterprise CA issue a certificate carrying a Domain Controller's identity, authenticate as that DC via PKINIT, and DCSync the krbtgt hash. Kaspersky reported on 2026-11-11 that the Citrus ransomware group attempted the exploit in intrusions that began with stolen contractor credentials, without saying any attempt succeeded, while Microsoft's record still lists no confirmed exploitation; any AD CS estate without the July 2026 cumulative update should treat it as weaponizable now."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "d32bbda4-3e7d-572a-9270-1bfc9fdd4017",
+    "value": "Microsoft lists conditions that must all hold: an Enterprise CA integrated with Active Directory, enrollment through the machine template, a default `ms-DS-MachineAccountQuota` or an attacker-controlled machine account, SMB and LDAP reachability from the CA to the attacker's host, and any valid domain account; the fallback occurs only for templates that require a DNS name and on CAs with the EDITF_ENABLECHASECLIENTDC flag ([Microsoft Defender, 2026-07-31](https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/detecting-cve-2026-54121-certighost-with-microsoft-defender/4542861))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "20a4a276-9ad4-589c-a85f-0909400795b5",
+    "value": "AD CS auditing is off by default; with the Certification Services subcategory and CA AuditFilter 127 enabled, events 4886 and 4887 show requester, template and outcome, and a certificate for a Domain Controller identity requested through a machine template by a low-privileged principal never occurs normally ([Microsoft Defender, 2026-07-31](https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/detecting-cve-2026-54121-certighost-with-microsoft-defender/4542861)). Kaspersky's attempts left computer accounts named GHOST plus eight random letters and Machine-template requests whose `cdc` attribute named an attacker-controlled system ([Kaspersky, 2026-11-11](https://securelist.com/citrus-ransomware/121879/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "124736fd-c553-575e-b23e-0fd87b7072c9",
+    "value": "Legitimate cross-domain chase traffic terminates at an address that exists in AD as a real DC computer object; the `SERVER_TRUST_ACCOUNT` and resolved-SID check the patch enforces is the discriminator a hunt should apply ([CybersecurityNews, 2026-07-24](https://cybersecuritynews.com/certighost-active-directory-cs-flaw/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "231ce307-e54c-5588-a1c0-b03cbbb7365a",
+    "value": "Confirm the July 2026 cumulative update on every AD CS host that runs an Enterprise CA, the durable fix per Microsoft ([Microsoft Defender, 2026-07-31](https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/detecting-cve-2026-54121-certighost-with-microsoft-defender/4542861)); where it is missing, treat the flaw as weaponizable and as already attempted by a ransomware group, enable the auditing above, clear the EDITF_ENABLECHASECLIENTDC flag and restart the CertSvc service as a temporary step until the update is applied, after testing in staging because workflows that rely on the chase fallback will break, and re-enabling the flag undoes it ([CybersecurityNews, 2026-07-24](https://cybersecuritynews.com/certighost-active-directory-cs-flaw/)), and audit `ms-DS-MachineAccountQuota` (default 10) and whether chase-eligible cross-domain enrollment is needed."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "988d2693-3edf-5608-937c-1f85ef5fe92a",
+    "value": "CVE-2026-54121"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "476e649b-4147-5176-baa9-d11169ec6676",
+    "value": "https://ctipilot.ch/entries/2026-07-25/certighost-cve-2026-54121-ad-cs-dc-impersonation-poc/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft MSRC (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2daafe67-3d26-53e2-b361-28508d17d288",
+    "value": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-54121"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CybersecurityNews (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5a5a55ac-2c4a-53a6-9a90-79c3c03e314e",
+    "value": "https://cybersecuritynews.com/certighost-active-directory-cs-flaw/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Defender (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "391fe3dc-8112-582c-afbd-0faa4d7a2197",
+    "value": "https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/detecting-cve-2026-54121-certighost-with-microsoft-defender/4542861"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Kaspersky Securelist (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754882",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "394652c8-3f37-5e81-9366-00325bae6c35",
+    "value": "https://securelist.com/citrus-ransomware/121879/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DCSync - T1003.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domain Accounts - T1078.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal or Forge Authentication Certificates - T1649\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-25",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-54121, Windows Server AD CS 'Certighost': a low-privileged domain user forges a DC certificate to DCSync, public PoC since 2026-07-24 and attempted in real intrusions by the Citrus ransomware group (CVSS 8.8)",
+  "protected": false,
+  "publish_timestamp": "1794754882",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794754882",
+  "uuid": "1bd6388a-47a7-5793-8908-952e0cc16016"
+ }
+}

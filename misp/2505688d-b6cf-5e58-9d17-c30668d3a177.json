@@ -1,0 +1,188 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6cf9f3d2-3604-55d1-8b8a-badfcd8e20db",
+    "value": "Stolen UpdraftCentral keys install backdoor plugins on WordPress sites; the plugin update alone does not evict them\n\nTeamUpdraft, the vendor of the UpdraftPlus backup plugin, says unauthorised access to teamupdraft.com on 17 and 18 October probably exposed its customer database, including UpdraftCentral connection keys, and Patchstack and Nethemba report an attacker using those keys to install backdoor plugins on connected WordPress sites, which Patchstack's telemetry dates from 2026-10-18 15:32 (it gives no time zone), and that create hidden administrators. It is not a flaw in UpdraftPlus: the plugin obeys commands signed with a valid key, a key exists on many sites that never used the service because connecting a teamupdraft.com account ticks the option by default, and the update disconnects only connections made before 13:07 BST (12:07 UTC) on 18 October, so keys created later that day have to be deleted by hand. TeamUpdraft says the attacker used a compromised key to enter its own site, and Nethemba saw the stolen keys used again on 2026-10-21, after 1.26.13 shipped."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ba320e13-ad30-5f2d-8297-66b0700881a7",
+    "value": "A WordPress site running UpdraftPlus, free or premium, that holds an UpdraftCentral key; `wp option get updraft_central_localkeys` prints it, including on sites whose owners never used UpdraftCentral ([Patchstack, 2026-10-19](https://patchstack.com/articles/updraftcentral-key-compromise-wordpress-backdoors/)). Self-hosted UpdraftCentral is not affected ([TeamUpdraft, 2026-10-19](https://teamupdraft.com/blog/security-incident-october-2026/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "482262eb-28bb-5a58-989c-4d98592cb1c7",
+    "value": "Web server access logs for POST requests to the site root carrying an UpdraftCentral command whose user agent lacks the library version and URL that genuine dashboard traffic carries, and for GET requests with a short underscore-prefixed parameter and a 32-character token, which mean a backdoor was used; the UpdraftCentral log on the site for plugin.upload_plugin and plugin.delete_plugin commands without a matching administrator action; the user table for an Editor that also holds manage_options ([Patchstack, 2026-10-19](https://patchstack.com/articles/updraftcentral-key-compromise-wordpress-backdoors/); [Nethemba, 2026-10-19](https://nethemba.com/updraftcentral-backdoor-analysis/)); and the plugin and must-use plugin directories ([TeamUpdraft, 2026-10-19](https://teamupdraft.com/blog/security-incident-october-2026/)). TeamUpdraft asks users to look at the sites listed under their UpdraftCentral account for any they did not knowingly connect since 2026-10-19 and says it is seeing a pattern of unexpected Editor roles ([TeamUpdraft, 2026-10-19](https://teamupdraft.com/blog/security-incident-october-2026/)). The backdoor account stays after the plugin is removed ([Patchstack, 2026-10-19](https://patchstack.com/articles/updraftcentral-key-compromise-wordpress-backdoors/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "51f3cf66-037a-5a15-9a3f-65ab2a84f503",
+    "value": "Delete the UpdraftCentral key on every site first, then update; if a backdoor is found, delete the key before removing it or the attacker pushes a replacement, and treat the site as compromised ([Patchstack, 2026-10-19](https://patchstack.com/articles/updraftcentral-key-compromise-wordpress-backdoors/)). IP blocking is not a control, since Patchstack saw the source addresses rotate within a day ([Patchstack, 2026-10-19](https://patchstack.com/articles/updraftcentral-key-compromise-wordpress-backdoors/)). On UpdraftPlus Premium sites Nethemba reads the code as leaving the teamupdraft.com account password stored in the database, and so in backups, until add-ons are claimed with a token, although the vendor says it is removed after the first connection, a reader found it on all three of their premium sites and in backups going back to 2022, and Nethemba has not found the samples it analysed reading it; changing that account password is therefore part of the cleanup ([Nethemba, 2026-10-19](https://nethemba.com/updraftcentral-backdoor-analysis/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4c7c7cd5-6323-5cda-b324-a221fb426dcd",
+    "value": "https://ctipilot.ch/entries/2026-10-21/teamupdraft-updraftcentral-stolen-keys-backdoor-plugins/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "TeamUpdraft (post updated 2026-10-23) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "bb78e701-446d-5d91-a047-6fa671a7c81c",
+    "value": "https://teamupdraft.com/blog/security-incident-october-2026/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Patchstack (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dcda6d87-f3e0-58df-8a4d-9c4b45741ceb",
+    "value": "https://patchstack.com/articles/updraftcentral-key-compromise-wordpress-backdoors/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Nethemba (living post, updated to 2026-10-23) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ec9d6d6f-28bb-5187-8b3b-d06dc8975911",
+    "value": "https://nethemba.com/updraftcentral-backdoor-analysis/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792936903",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a169fffd-7393-5447-bce8-ea87b016ac8c",
+    "value": "https://www.bleepingcomputer.com/news/security/stolen-updraftcentral-keys-used-to-backdoor-wordpress-sites/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Valid Accounts - T1078\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Account Manipulation - T1098\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Trusted Relationship - T1199\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Server Software Component - T1505\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"TeamUpdraft UpdraftCentral key theft and WordPress backdoor campaign (October 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "TeamUpdraft breach: stolen UpdraftCentral connection keys are used to push backdoor plugins to connected WordPress sites, with no flaw in UpdraftPlus and no CVE; deleting the keys is the fix",
+  "protected": false,
+  "publish_timestamp": "1792936903",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792936903",
+  "uuid": "2505688d-b6cf-5e58-9d17-c30668d3a177"
+ }
+}

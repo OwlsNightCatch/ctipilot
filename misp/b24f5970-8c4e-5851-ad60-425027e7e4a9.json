@@ -1,0 +1,132 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783571579",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a36fdab2-e1e4-562f-9efb-8bfd0b839dce",
+    "value": "Mandiant recovers a live ADFS signing key from Machine DPAPI, a Golden SAML variant that sidesteps the WID/DKM path and LSASS-watching detection\n\nMandiant documented an ADFS Golden SAML variant: when AutoCertificateRollover is disabled and certificates are rotated manually, the WID configuration database drifts to a stale \"ghost\" certificate while the active token-signing key sits in the machine CAPI store protected by Machine DPAPI. A SYSTEM-level attacker recovers it with SharpDPAPI /machine (without touching the WID/DKM path or LSASS) and forges a Global Administrator SAML assertion that Entra ID accepts, bypassing MFA and conditional access. The drift is observable via ADFS Event ID 385; treat ADFS as Tier 0."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783571579",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f5b782dd-05d5-5675-b38d-fc6b5aaff3b0",
+    "value": "The drift condition itself is observable: **ADFS Event ID 385** fires when the WID record and the actively-used signing certificate diverge, and self-resolves only once `AutoCertificateRollover` is re-enabled and a rollover runs. For key-theft detection, Mandiant recommends SACL-based object-access auditing (Security **Event ID 4663**) on `C:\\ProgramData\\Microsoft\\Crypto\\RSA\\MachineKeys\\` and `C:\\Windows\\System32\\Microsoft\\Protect\\S-1-5-18\\`, treated as correlation evidence rather than a standalone signal. The strongest analytic is cross-source: correlate ADFS token-issuance/claims events (Event IDs 299 and the 1200-series, version-dependent) against Entra ID sign-in logs to surface federated sign-ins with no matching upstream authentication context, baselining claim sets, IP ranges and user-agents per relying-party trust for privileged accounts; neither log source alone is sufficient ([Mandiant, 2026-07-07](https://cloud.google.com/blog/topics/threat-intelligence/recovering-active-adfs-signing-keys-machine-dpapi))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783571579",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e69a08a7-cc8c-5d1b-8489-51e06d857ee8",
+    "value": "https://ctipilot.ch/entries/2026-07-09/mandiant-adfs-machine-dpapi-golden-saml-key-recovery/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Mandiant (Google Cloud Blog / GTIG) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783571579",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c9364ec7-179f-54fd-9bc0-23d959c3b991",
+    "value": "https://cloud.google.com/blog/topics/threat-intelligence/recovering-active-adfs-signing-keys-machine-dpapi"
+   },
+   {
+    "category": "External analysis",
+    "comment": "itbrief.co.uk (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1783571579",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0d31b3fc-a34f-5863-baf7-b35b34019cef",
+    "value": "https://itbrief.co.uk/story/mandiant-finds-way-to-recover-active-adfs-signing-keys"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SAML Tokens - T1606.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"'Ghost in the Database' ADFS key recovery\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-09",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Mandiant \"Ghost in the Database\": recovering an active ADFS token-signing key from Machine DPAPI when the WID/DKM Golden SAML path fails",
+  "protected": false,
+  "publish_timestamp": "1783571579",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1783571579",
+  "uuid": "b24f5970-8c4e-5851-ad60-425027e7e4a9"
+ }
+}

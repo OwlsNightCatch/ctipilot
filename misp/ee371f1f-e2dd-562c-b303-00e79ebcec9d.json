@@ -1,0 +1,158 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ec6dff32-0f22-5a02-94c2-c4fd4b0be819",
+    "value": "PinTheft gives a local user root through an RDS zerocopy double-free, wherever the RDS kernel module is loaded\n\nV12 Security released PinTheft and a working exploit on 2026-05-19, relayed to oss-security by Gentoo's Sam James: a double-free in the Linux kernel's RDS zerocopy send path, rds_message_zcopy_from_user(), that the exploit turns into a page-cache overwrite of a SUID-root binary through io_uring fixed buffers for a root shell. The bug was patched upstream earlier in May and the kernel fix was published as CVE-2026-43494 (CVSS 7.8) on 2026-05-21; exploitation needs the RDS modules, which V12 found loaded by default only on Arch Linux among common distributions."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1b7292f0-ca42-542d-9062-6a8aaf99b7f4",
+    "value": "Linux hosts that load the RDS modules (`CONFIG_RDS` with `CONFIG_RDS_TCP`), which V12 found enabled by default only on Arch Linux among the common distributions it tested ([oss-security, 2026-05-19](https://www.openwall.com/lists/oss-security/2026/05/19/6)), and that have the io_uring I/O API enabled ([BleepingComputer, 2026-05-20](https://www.bleepingcomputer.com/news/linux/exploit-released-for-new-pintheft-arch-linux-root-escalation-flaw/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e6b4545e-80b7-508b-b1ec-29ea5f894d23",
+    "value": "Process and syscall telemetry: an unprivileged process that opens RDS sockets, registers an io_uring fixed buffer and issues a burst of failing RDS zerocopy sends, then executes a SUID-root binary that yields a root shell, is the exploit's sequence ([oss-security, 2026-05-19](https://www.openwall.com/lists/oss-security/2026/05/19/6))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "50e2b8ad-9cfa-5a7c-ad1e-08dc391b622c",
+    "value": "Install the fixed kernel; where that cannot happen at once, unload `rds_tcp` and `rds` and block both from loading through modprobe configuration, the mitigation BleepingComputer gives ([BleepingComputer, 2026-05-20](https://www.bleepingcomputer.com/news/linux/exploit-released-for-new-pintheft-arch-linux-root-escalation-flaw/)); hosts that never load RDS are not reachable by this exploit."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "a169fd6d-6136-5eaa-8113-a14674a3618a",
+    "value": "CVE-2026-43494"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7fcf23a4-a009-5222-8010-f20e4b66b98c",
+    "value": "https://ctipilot.ch/entries/2026-05-21/pintheft-linux-kernel-local-privilege-escalation-primitive-r/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "oss-security (Sam James, relaying V12 Security) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2a76f091-1dab-57a2-a17e-f6c0b040bdc1",
+    "value": "https://www.openwall.com/lists/oss-security/2026/05/19/6"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b6f99737-24ed-5922-82f4-a1cafe40a9f5",
+    "value": "https://www.bleepingcomputer.com/news/linux/exploit-released-for-new-pintheft-arch-linux-root-escalation-flaw/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD-2026-31267 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792614919",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "688efbbb-44b4-5c2b-8f17-8f12f9d43702",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-31267"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "PinTheft: Linux kernel RDS zerocopy double-free (CVE-2026-43494) turned into a root exploit through io_uring fixed buffers, public PoC; V12 found RDS loaded by default only on Arch Linux among the distributions it tested",
+  "protected": false,
+  "publish_timestamp": "1792614919",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1792614919",
+  "uuid": "ee371f1f-e2dd-562c-b303-00e79ebcec9d"
+ }
+}

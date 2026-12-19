@@ -1,0 +1,208 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "703938f2-d469-5541-9e69-ba88cba8c15b",
+    "value": "The library that converts STIX into MISP decided a document was trustworthy using markers the sender controls, and the fix exists only as commits\n\nThree CVEs disclosed on 2026-08-21 against misp-stix, the Python library MISP and other platforms use to convert between MISP and STIX 1 / STIX 2, put the intelligence-ingestion path itself in scope. CVE-2026-77710 (CVSS 4.0 6.9) is the load-bearing one: the importer decided whether an incoming document was a trusted internal MISP export using markers inside the document (STIX2 tool labels, the STIX1 title) that the producer fully controls, and treated the resulting attributes as trusted enough to copy a whole metadata dictionary onto them, letting a crafted bundle set distribution, sharing_group_id and tags on imported attributes. CVE-2026-77755 (8.7) lets one malformed document terminate a long-running importer outright because the failure path raised SystemExit, which callers' exception handlers do not catch. CVE-2026-77761 (6.3) leaks state between documents when a parser instance is reused. No tagged release carries the fixes; the last affected version is 2026.7.8 and remediation is individual commits."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "99b9e24b-ac56-5043-bad2-ec12ddc22d45",
+    "value": "A genuine internal MISP export and a spoofed one are indistinguishable on the markers the parser used, so the discriminator is not the document; it is provenance the transport establishes independently, such as which authenticated feed or sync user delivered it, checked against whether that partner is one whose exports should be carrying MISP-internal metadata at all."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a8263202-8200-5ae5-838d-f5e371d8bbc3",
+    "value": "The realistic delivery path is not a network attack on the MISP instance but a document arriving through a sharing relationship that already works as designed, from a partner whose own instance was compromised, or from a feed that accepts third-party submissions. That inverts the usual review order: an ingested bundle's `distribution`, `sharing_group_id` and tag fields deserve the same scrutiny as the indicators inside it, because until these fixes are applied those fields are attacker-settable rather than pipeline-derived."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "873b0c6a-eaec-529a-b98a-c3d81619c26f",
+    "value": "CVE-2026-77710"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "ef606096-4799-59db-8653-9ebc736aff95",
+    "value": "CVE-2026-77755"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "e8469ed1-0f1f-59d1-9409-5faadeaeea14",
+    "value": "CVE-2026-77761"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1897e307-71c0-5e8d-aca8-7185f8a0cef9",
+    "value": "https://ctipilot.ch/entries/2026-08-23/misp-stix-import-trust-boundary-dos-parser-state/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "MISP Project advisory (via OSV.dev) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ec41b564-017a-5e3b-9432-261ab694ffbb",
+    "value": "https://osv.dev/vulnerability/CVE-2026-77710"
+   },
+   {
+    "category": "External analysis",
+    "comment": "MISP Project advisory (via OSV.dev) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "861ef170-dda3-552c-8b93-f94d726d2aa0",
+    "value": "https://osv.dev/vulnerability/CVE-2026-77755"
+   },
+   {
+    "category": "External analysis",
+    "comment": "MISP Project advisory (via OSV.dev) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "91aaea5a-e472-5c32-9c41-ab375a5cbefa",
+    "value": "https://osv.dev/vulnerability/CVE-2026-77761"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3022a089-0d0a-5fe7-9f9f-134827a425ea",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-63850"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "826fd970-b598-5d34-baa2-c224472b967a",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-63881"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EU Vulnerability Database (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1787460240",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "31cb2b7a-abb0-5122-8a73-0ff311888ef4",
+    "value": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-63883"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Endpoint Denial of Service - T1499\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Stored Data Manipulation - T1565.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-23",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Three misp-stix flaws put the CTI pipeline itself in scope: a crafted STIX document can set its own MISP distribution and sharing fields, kill a long-running importer, or bleed data into the next event",
+  "protected": false,
+  "publish_timestamp": "1787460240",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1787460240",
+  "uuid": "2d02ec59-07a1-5114-8620-d1e8bf256ca8"
+ }
+}

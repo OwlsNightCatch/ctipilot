@@ -1,0 +1,169 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "967ac5a0-afba-5ab4-8466-ae58c7c9908e",
+    "value": "The Joomla page builder whose icon-upload zero-day was exploited in June ships four more flaws, one reads the whole database without an account\n\nmySites.guru disclosed four vulnerabilities in JoomShaper's SP Page Builder 6.7.0 on 2026-07-27, all fixed the same day in 6.7.1, with four CVEs assigned by the Joomla CNA and a fifth (CVE-2026-65876, 9.2, an unauthenticated SQL injection the discloser did not report or test) covering the same versions, so 6.7.1 fixes five issues, not four. CVE-2026-65766 (Joomla CNA, CVSS 4.0 9.2) places a request value straight into the ORDER BY clause of the Dynamic Content endpoint's query; the only control in front of it is a Joomla CSRF token, which Joomla issues to every anonymous visitor on page load, so a scripted attacker fetches a token and replays it, effectively pre-authentication SQL injection that reads the entire Joomla database, password hashes included. CVE-2026-65879 is a design flaw rather than a slip: the contact-form addons sign the configured recipient address with a secret hardcoded identically into every shipped copy of the extension, so anyone holding the extension can forge a signature and send mail to any recipient with a spoofed sender through the site's own mail server. The same extension's unauthenticated icon-upload zero-day was being exploited in the wild in June 2026."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1951ef7b-2afa-5993-a9fa-5701fa6216a7",
+    "value": "The SQL injection produces web-server access-log entries that look entirely legitimate, a valid CSRF token, an ordinary Dynamic Content endpoint path, HTTP 200. The discriminators are in the parameter and the pattern rather than the endpoint: sort-direction values that are not `asc` or `desc`, unusually long or syntactically complex query-string values on that endpoint, and above all a long run of near-identical requests from one source with response-time variation rather than response-content variation, which is the signature of a time-based blind extraction. A single request is unremarkable; a few thousand of them against one endpoint from one address, each differing by a character, is the finding. For the mail-relay flaw, the artefact is in the mail logs rather than the web logs: messages leaving the site's mail server whose recipient domain has no relationship to the site's own audience."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6be07591-f34b-512e-bd6e-a0195574c7a3",
+    "value": "Patch to 6.7.1, then decide whether the database was already read. There is no reliable \"was I exploited\" artefact for a blind SQL injection that reuses a legitimate endpoint with a legitimate token, so the honest posture on a site that was internet-reachable on 6.7.0 is to assume the user table left the building: reset every Joomla account password, rotate the site secret in `configuration.php`, and review administrator-group membership. For the mail relay, check outbound mail volume and bounce rates from the site's sending domain over the exposure period, an open relay shows up as delivery reputation damage before it shows up in the application."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7eb55cbb-8080-5214-bad3-1173ddbaf763",
+    "value": "CVE-2026-65766"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "6d4cae99-2d18-5826-9c98-349a858e93b5",
+    "value": "CVE-2026-65879"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "40642909-8450-57bd-8e3c-88625fded35d",
+    "value": "CVE-2026-65877"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "377456f6-27cc-5916-9de4-f338e01b63fc",
+    "value": "CVE-2026-65878"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "cda72f88-f47f-5aff-9a28-d30e0adae6ea",
+    "value": "CVE-2026-65876"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "e6bca4a9-da09-5e6c-b279-137a41504223",
+    "value": "https://ctipilot.ch/entries/2026-08-02/sp-page-builder-cve-2026-65766-preauth-sqli-mail-relay/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "mySites.guru (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785678300",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dd8a76f2-73e2-5b6d-a2a7-f0daba2baed5",
+    "value": "https://mysites.guru/blog/sp-page-builder-sql-injection-mail-relay-disclosure/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-02",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-65766 and CVE-2026-65879, SP Page Builder for Joomla: a CSRF token Joomla hands to anonymous visitors is the only guard on an ORDER BY injection, plus a shipped-in-source shared secret that opens a mail relay",
+  "protected": false,
+  "publish_timestamp": "1785678300",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1785678300",
+  "uuid": "534bdb8a-c7b7-5607-9a34-44ca96dce127"
+ }
+}

@@ -1,0 +1,137 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786284300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "031b0f56-2eb8-535d-bce8-241f6fd82dd5",
+    "value": "An unauthenticated request to a PAM appliance's REST API yields product-administrator control of the vault it exists to protect\n\nCERT-FR relayed two WALLIX vulnerabilities to its constituency on 2026-08-06 that this pipeline had not covered. WSA-2026-07-0001 is a CVSS 4.0 base 10.0 authentication bypass in the WALLIX Bastion REST API: a remote, unauthenticated attacker with network access to the API endpoint (typically HTTPS/443 on any operational appliance, in any configuration) obtains full administrative privileges, and with them the Bastion's configuration, its vault of privileged credentials and its session recordings. Bastion 12.3.0–12.3.6 and 12.4.0 are affected; 12.3.7 and 12.4.1+ are patched and versions below 12.3.0 are not affected. WSA-2026-07-0002 (CVSS 4.0 8.7) lets an attacker with network access to an Access Manager portal's SAML Service Provider obtain an authenticated administrator session without valid credentials, reaching every target and credential that portal brokers. WALLIX states the reporting researchers intend to publish full technical details in September 2026, which puts a date on the window for patching quietly."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786284300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "33db596c-fa89-569c-9d11-027cbee20109",
+    "value": "A session obtained through this flaw acts as an internal service account principal from the loopback address, so the discriminator is the actor/address pair rather than the action, a state-changing `add`, `edit` or `delete` recorded with `client_ip=\"127.0.0.1\"`, and above all a `type=\"User\"` creation granting the `product_administrator` profile. Legitimate administrator actions are never recorded that way, because a real administrator reaches the appliance over the network from an identifiable client address. Any administrator account whose creation carries that pair is attacker-created regardless of how plausible its name looks."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786284300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0aeef994-d886-5e2a-b785-e4231812eb53",
+    "value": "Treat an affected, reachable Bastion as potentially compromised rather than merely vulnerable (the vendor says so itself) which makes the work post-patch as important as the patch. Every credential the vault brokered while the appliance ran an affected build is a credential an unauthenticated caller could have read, and unlike a session token those do not expire when the appliance is upgraded. Rotation of the brokered secrets, not just the upgrade, is what closes the exposure."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786284300",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7a811c6f-3d1e-56ec-8adc-70f2dffb6e6a",
+    "value": "https://ctipilot.ch/entries/2026-08-09/wallix-bastion-rest-api-unauth-admin-cvss10/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "WALLIX (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786284300",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "4300d1f6-48bc-58f8-9833-fb66013615f3",
+    "value": "https://www.wallix.com/support-services/alerts/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CERT-FR / ANSSI (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1786284300",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "40e17cfe-0012-5ab5-b8e2-35bd05bb39ed",
+    "value": "https://www.cert.ssi.gouv.fr/avis/CERTFR-2026-AVI-0974/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Local Account - T1136.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Password Stores - T1555\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-09",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "WALLIX Bastion's REST API hands full appliance administration to an unauthenticated caller (CVSS 4.0 10.0), the credential vault and session recordings included, with public technical details due in September",
+  "protected": false,
+  "publish_timestamp": "1786284300",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1786284300",
+  "uuid": "03d9ec5a-7aef-56c1-adf7-ea3a4e2db14b"
+ }
+}

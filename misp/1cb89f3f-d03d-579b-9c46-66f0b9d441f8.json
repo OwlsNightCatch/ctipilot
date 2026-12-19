@@ -1,0 +1,206 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f7024c8d-1d5a-59e5-9c3a-84b3a7d5f1a8",
+    "value": "Symantec: attacker ran SYSTEM commands on a domain controller through CyberPower PowerPanel Business, then took ntds.dit\n\nSymantec analysed an intrusion in which the attacker used CyberPower PowerPanel Business, UPS-management software, as an execution channel on a Windows domain controller: scripts placed in the product's extcmd folder run through the ppbed.exe service as SYSTEM, and the operator iterated scripts until ntds.dit was exported with ntdsutil ifm and esentutl /vss, then side-loaded an implant. Symantec does not say how the attacker reached the console (public advisories or stolen administrator credentials could give that access) and names no actor."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "16bbcf3c-71c9-59d3-afe7-b077da735440",
+    "value": "Every host that runs PPB, a domain controller above all, whose web service on TCP 3052 a hostile network or a compromised administrator account can reach; Symantec says to audit the extcmd and temp\\profile\\extcmd paths of every PPB host against the product defaults ([Symantec, 2026-11-18](https://www.security.com/threat-intelligence/power-management-software-attack-vector))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8411fa11-55be-535d-af08-adc152cdb0f4",
+    "value": "Process-creation lineage with ppbed.exe as the ancestor of cmd.exe or powershell.exe, every script staged under extcmd, whatever its name, certutil downloads and decodes, curl downloads and powershell -ep bypass loading .NET code in memory, inbound requests to TCP 3052 from addresses that do not administer the UPS, and on a domain controller ntdsutil, esentutl and new shadow copies; an unexpected DLL next to a trusted binary in a user-profile path marks the side-loaded implant ([Symantec, 2026-11-18](https://www.security.com/threat-intelligence/power-management-software-attack-vector))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0f6ad5ee-dd63-55b4-be20-b9c5208eb880",
+    "value": "The activity looks like a power-management product launching cmd.exe, which defenders may dismiss as a routine power-related recovery process; scripts or event-to-command assignments that no administrator configured, children that are not shutdown or notification routines (which follows from the mechanism) and the absence of a preceding power event separate it from benign use ([Symantec, 2026-11-18](https://www.security.com/threat-intelligence/power-management-software-attack-vector))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "444ca813-bb10-5753-8311-f7198ba10bac",
+    "value": "Treat PPB hosts as privileged execution surfaces: restrict TCP port 3052 to named administrator hosts, change the default administrator password and keep PPB patched, since CISA names 4.10.1 as the fixed build for its 2024 advisory ([Symantec, 2026-11-18](https://www.security.com/threat-intelligence/power-management-software-attack-vector); [CISA, 2024-05-02](https://www.cisa.gov/news-events/ics-advisories/icsa-24-123-01)); where the techniques Symantec lists are found, assume Active Directory credentials are exposed and plan a krbtgt reset and wider credential rotation ([Symantec, 2026-11-18](https://www.security.com/threat-intelligence/power-management-software-attack-vector))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "512937c5-f233-5742-a2fb-8a16e2acb00c",
+    "value": "https://ctipilot.ch/entries/2026-11-19/cyberpower-powerpanel-business-system-shell-on-dc/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Symantec Threat Intelligence (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ca7edb2d-9b36-569a-8512-5fc28591a692",
+    "value": "https://www.security.com/threat-intelligence/power-management-software-attack-vector"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (ICSA-24-123-01) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7b922fa2-d906-58b2-9524-d71767bacf37",
+    "value": "https://www.cisa.gov/news-events/ics-advisories/icsa-24-123-01"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CyberPower (PowerPanel Business product page) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1795065600",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7725cd8e-32ef-587a-b7f5-d6d07df74136",
+    "value": "https://www.cyberpower.com/uk/en/product/series/powerpanel_business"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"NTDS - T1003.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"PowerShell - T1059.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Windows Command Shell - T1059.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Software Deployment Tools - T1072\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"DLL - T1574.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Reflective Code Loading - T1620\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"CyberPower PowerPanel Business used as a SYSTEM execution channel on a domain controller (Symantec, November 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-19",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CyberPower PowerPanel Business as a SYSTEM script channel on a domain controller: Symantec traces ntds.dit extraction with ntdsutil ifm and esentutl /vss and a side-loaded implant to scripts that the UPS-management service ppbed.exe runs as SYSTEM; Symantec does not say how the console was reached and no actor is named",
+  "protected": false,
+  "publish_timestamp": "1795065600",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1795065600",
+  "uuid": "1cb89f3f-d03d-579b-9c46-66f0b9d441f8"
+ }
+}

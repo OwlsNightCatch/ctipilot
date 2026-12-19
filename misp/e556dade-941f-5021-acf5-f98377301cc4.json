@@ -1,0 +1,285 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "672dab15-82b8-58ce-89bb-8b2a4ffc5c94",
+    "value": "NFS2ROOT: Linux nfsd pre-auth heap overflow, root shell claimed; no generic Ubuntu 24.04 or 22.04 kernel yet; limit 2049\n\nCVE-2026-99362 is an unauthenticated heap overflow in the Linux kernel NFS server (nfsd) over NFSv4.1 or 4.2, scored CVSS 3.1 9.8 in the CVE record, that OpenSec says it turned into a root shell with one TCP connection to port 2049. It is fixed upstream in 6.12.117, 6.18.61, 7.3.2 and 7.4-rc1 (later also 5.10.275, 5.15.226, 6.1.193 and 6.6.163); as of 2026-12-03 Debian's bookworm and trixie kernels and Red Hat's RHEL 7 extended lifecycle support, RHEL 8, RHEL 9 and RHEL 10 kernels are fixed, and as of 2026-12-10 Ubuntu lists fixed generic kernels for 26.04 LTS and 26.10, with the generic 24.04 LTS and 22.04 LTS kernels marked vulnerable, work in progress; the exploit is private and no exploitation is reported."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "38cd5010-06ab-5c70-9c78-7840e80f3270",
+    "value": "A host that serves NFS. Red Hat says default RHEL does not run nfsd, which limits the attack surface to systems configured to export NFSv4.1 or 4.2 shares ([Red Hat, 2026-11-19](https://access.redhat.com/security/cve/cve-2026-99362)). OpenSec's test is nfsd loaded, `/proc/fs/nfsd/versions` showing +4.1 or +4.2 and a listener on port 2049 on a non-loopback address, with a kernel older than the fixed one and no distribution backport ([OpenSec, 2026-11-25](https://opensec.in/blog/nfs2root-cve-2026-99362)). No source says whether an empty export list or client-address restrictions reduce the reach."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ea47d8f8-981f-5f08-80a7-0fb0bac14d47",
+    "value": "OpenSec says the traffic is valid NFS with no network signature and names kernel warnings from nfsd4_check_resp_size, oopses with nfsd4, svc or call_usermodehelper frames, shells spawned by kernel workers on a file server and bursts of short NFSv4.1 sessions from one source; no vendor confirms these ([OpenSec, 2026-11-25](https://opensec.in/blog/nfs2root-cve-2026-99362)). On a server that was reachable while unpatched, the kernel-worker-spawned shell is the compromise check."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "986f08e5-c88f-5eb6-8bd3-1589b6421676",
+    "value": "On NFS servers, restrict TCP 2049 to trusted networks, the step OpenSec, watchTowr and Red Hat all name, or stop nfs-server where it is not needed ([Red Hat, 2026-11-19](https://access.redhat.com/security/cve/cve-2026-99362)); Red Hat and watchTowr both name turning off NFSv4.1 and 4.2 as a mitigation ([Red Hat, 2026-11-19](https://access.redhat.com/security/cve/cve-2026-99362)) ([watchTowr, 2026-11-26](https://watchtowr.com/intelligence/nfs2root-linux-nfs-cve-2026-99362-faq/)). Then install the distribution kernel that fixes the CVE and reboot, where Debian, RHEL 7 ELS, 8, 9 or 10 or Ubuntu 26.04 LTS or 26.10 already ship one ([Debian, 2026-11-27](https://security-tracker.debian.org/tracker/CVE-2026-99362)) ([Red Hat, 2026-11-19](https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-99362.json)) ([Red Hat, 2026-12-01](https://access.redhat.com/errata/RHSA-2026:105696)) ([Red Hat, 2026-12-01](https://access.redhat.com/errata/RHSA-2026:105695)) ([Ubuntu, 2026-11-19](https://ubuntu.com/security/CVE-2026-99362)), and keep the port restriction on every host that still runs an unfixed kernel."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "f38201c7-84ad-5295-bb80-38126a9d5ccc",
+    "value": "CVE-2026-99362"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8b3443c5-8739-55cf-93f7-e6897b53160a",
+    "value": "https://ctipilot.ch/entries/2026-11-27/cve-2026-99362-nfs2root-linux-nfsd-unauth-heap-overflow-root/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Linux kernel CVE team (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8253c689-f8a6-52db-9a52-6d1871b9df2a",
+    "value": "https://lore.kernel.org/linux-cve-announce/2026111950-CVE-2026-99362-c6f2@gregkh/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OpenSec (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0189f2c7-aa03-5c6b-9a40-3cf729446d3e",
+    "value": "https://opensec.in/blog/nfs2root-cve-2026-99362"
+   },
+   {
+    "category": "External analysis",
+    "comment": "watchTowr (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "af2a2c90-a729-558d-8f00-b4fc33d2ec4e",
+    "value": "https://watchtowr.com/intelligence/nfs2root-linux-nfs-cve-2026-99362-faq/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0d75e421-0558-56e4-b3ac-d81fce4747e4",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-130020"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1cb2cc65-aded-5ff4-b172-a6e6e8bacec6",
+    "value": "https://access.redhat.com/security/cve/cve-2026-99362"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat Security Data API (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "dbf9fcf1-2e30-5296-930f-175b616255b4",
+    "value": "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-99362.json"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Debian Security Tracker (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b36a9cb4-b09a-5ad4-ab08-ccb4050d379e",
+    "value": "https://security-tracker.debian.org/tracker/CVE-2026-99362"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Debian LTS (DLA-4942-1) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "99532f79-394f-52ce-aad1-dfa636f91246",
+    "value": "https://lists.debian.org/debian-lts-announce/2026/11/msg00069.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Ubuntu (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "f7ac47db-672f-568d-8109-c910ffa055d0",
+    "value": "https://ubuntu.com/security/CVE-2026-99362"
+   },
+   {
+    "category": "External analysis",
+    "comment": "linux-nfs mailing list (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d0c80ed2-8640-5b11-9d1c-56a1c91b092d",
+    "value": "https://lore.kernel.org/linux-nfs/20260817-jean-v1-1-9e356596ab85@kernel.org/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat (RHSA-2026:105696) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "46de8d75-735b-545b-a2eb-2fd4dfb5bccd",
+    "value": "https://access.redhat.com/errata/RHSA-2026:105696"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat (RHSA-2026:105695) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "74e74b76-d5c6-5ed7-81b9-92e89874ae67",
+    "value": "https://access.redhat.com/errata/RHSA-2026:105695"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Red Hat (RHSA-2026:107000) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7b26d56e-f602-50b3-8c2e-d8bc9cb1169b",
+    "value": "https://access.redhat.com/errata/RHSA-2026:107000"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA Known Exploited Vulnerabilities Catalog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796963981",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a9c65474-9aae-5117-b3fe-5c9a34b7279d",
+    "value": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-27",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "NFS2ROOT, CVE-2026-99362, Linux kernel NFS server (nfsd): unauthenticated heap overflow over NFSv4.1 or 4.2, root shell claimed by OpenSec, CVSS 3.1 9.8",
+  "protected": false,
+  "publish_timestamp": "1796963981",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1796963981",
+  "uuid": "e556dade-941f-5021-acf5-f98377301cc4"
+ }
+}

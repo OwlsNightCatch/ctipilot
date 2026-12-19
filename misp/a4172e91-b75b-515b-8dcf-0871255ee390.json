@@ -1,0 +1,217 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f16d97c7-d48d-5ddc-8e90-51d9e3ef3392",
+    "value": "node-ipc npm package backdoored, likely via an expired-domain maintainer takeover: three malicious versions steal developer and CI credentials on require()\n\nnode-ipc npm package (widely-used Node.js IPC library) hijacked, likely via an expired-domain account takeover; three malicious versions (9.1.6, 9.2.3, 12.0.1) exfiltrate cloud, CI/CD, SSH and Keychain credentials over DNS TXT (StepSecurity also reports an HTTPS channel that Socket did not find); rotate every secret on any workstation or CI runner that loaded one of the three versions (Socket Security, 2026-05-14 · StepSecurity, 2026-05-14)."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "530178c8-8ea9-5314-9aba-7aa9e4d680d9",
+    "value": "Any project whose lockfile, build cache or local npm cache holds 9.1.6, 9.2.3 or 12.0.1 and loads the package through CommonJS, directly or transitively ([Socket Security, 2026-05-14](https://socket.dev/blog/node-ipc-package-compromised))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3323c17c-18de-5728-9198-ef999d808c51",
+    "value": "The payload first resolves a lookalike Azure hostname through the public resolvers 1.1.1.1 or 8.8.8.8, then sends DNS TXT queries straight to the attacker's server acting as a resolver, so the traffic never reaches corporate resolver logs ([Socket Security, 2026-05-14](https://socket.dev/blog/node-ipc-package-compromised) · [StepSecurity, 2026-05-14](https://www.stepsecurity.io/blog/node-ipc-npm-supply-chain-attack)). Look for DNS traffic from developer machines or CI runners to non-corporate resolvers and for large bursts of TXT queries: Socket estimates a 500 KiB archive produces about 29,400 of them ([Socket Security, 2026-05-14](https://socket.dev/blog/node-ipc-package-compromised)). On endpoints, the payload shows as a Node process spawning a detached child Node process that runs `node-ipc.cjs` directly ([Socket Security, 2026-05-14](https://socket.dev/blog/node-ipc-package-compromised))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5a7a9f15-fa9b-5bdd-9dec-490d559e4295",
+    "value": "On any workstation or CI runner that loaded one of the three versions, remove it, reinstall a known clean version (9.2.1 or 12.0.0), and rotate every secret present on the host: SSH keys, npm, GitHub and GitLab tokens, cloud keys, and Kubernetes, Docker registry, Terraform and database credentials ([Socket Security, 2026-05-14](https://socket.dev/blog/node-ipc-package-compromised) · [The Hacker News, 2026-05-14](https://thehackernews.com/2026/05/stealer-backdoor-found-in-3-node-ipc.html)). Review dependencies by their entrypoints rather than only their install scripts, and prefer short-lived, scoped credentials in development and CI ([Socket Security, 2026-05-14](https://socket.dev/blog/node-ipc-package-compromised))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3b99795a-22ae-5a52-a564-587b5f4f6bf4",
+    "value": "https://ctipilot.ch/entries/2026-05-16/node-ipc-npm-package-backdoored-via-expired-domain-account-t/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Socket Security, 2026-05-14 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "126b9d2a-a6e1-5936-b07d-20a409df086d",
+    "value": "https://socket.dev/blog/node-ipc-package-compromised"
+   },
+   {
+    "category": "External analysis",
+    "comment": "StepSecurity, 2026-05-14 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6a603a36-ac43-56d9-a960-d843ebfbb891",
+    "value": "https://www.stepsecurity.io/blog/node-ipc-npm-supply-chain-attack"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News, 2026-05-14 (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ebfcccab-f8a2-5a79-be1a-f29739d91360",
+    "value": "https://thehackernews.com/2026/05/stealer-backdoor-found-in-3-node-ipc.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CSO Online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "586231e9-976a-5bdb-9714-867f3a013367",
+    "value": "https://www.csoonline.com/article/4171926/expired-domain-leads-to-supply-chain-attack-on-node-ipc-npm-package.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "npm registry (node-ipc package metadata) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792570765",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "5890b680-d232-5783-a178-ca181996647d",
+    "value": "https://registry.npmjs.org/node-ipc"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Alternative Protocol - T1048\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over Unencrypted Non-C2 Protocol - T1048.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"File and Directory Discovery - T1083\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Supply Chain Compromise - T1195\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Password Stores - T1555\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Domains - T1583.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-05-16",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "node-ipc npm package backdoored, likely via an expired-domain account takeover: three malicious versions steal developer and CI credentials, flagged about three minutes after publication",
+  "protected": false,
+  "publish_timestamp": "1792570765",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792570765",
+  "uuid": "a4172e91-b75b-515b-8dcf-0871255ee390"
+ }
+}

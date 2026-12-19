@@ -1,0 +1,209 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784003700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "3b2804ad-d36b-5f86-ae66-eb1b9569f303",
+    "value": "CrashStealer: notarized-dropper macOS stealer validates stolen passwords with dscl before harvesting keychain and browser data\n\nJamf Threat Labs details CrashStealer, a native-C++ macOS infostealer (distinct from AMOS/MacSync) that reached in-the-wild deployment by early July 2026. A signed, Apple-notarized \"Werkbit Setup\" dropper clears Gatekeeper and stages an ad-hoc-signed payload impersonating Apple's CrashReporter from a hidden /private/tmp path; the payload prompts for the login password, validates it locally with dscl -authonly, unlocks the keychain, profiles installed EDR tooling, and exfiltrates browser, wallet-extension and keychain data AES-GCM-encrypted over libcurl. Any organisation with a macOS fleet should hunt for the staging artifacts."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784003700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "8afd692e-cd10-5b0a-8349-246c28f4cbc9",
+    "value": "Apple's genuine CrashReporter runs from `/System/Library/CoreServices/` and is Apple-signed; a process advertising the `com.apple.crashreporter` bundle identifier that runs from `/private/tmp` or `~/Library/Caches` with an ad-hoc signature, or a `dscl -authonly` invocation parented to a freshly-launched \"installer\" app, is the discriminator; the legitimate directory-service utility is used routinely by system components but not normally spawned by a user-launched app bundle. Hardening: restrict app execution from user-writable and temporary paths, and treat a Developer-ID-notarized installer that then reaches out to GitHub and a bespoke delivery endpoint as suspicious regardless of its signature."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784003700",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "01e4fe10-afbe-5fa0-90b4-18c534757fc2",
+    "value": "The notarized-dropper-plus-ad-hoc-payload split is the load-bearing tradecraft, the trusted first stage clears Gatekeeper, while the actual stealer is re-signed locally so it never needed valid signing of its own. On endpoints, the high-signal behaviours are process-execution telemetry showing an application bundle launching from a hidden `/private/tmp` path, a GUI process spawning `dscl . -authonly` and `security unlock-keychain`, `codesign` re-signing a bundle at runtime, and a chain of `base64 -d` decodes piped to `bash` from a `curl`-fetched script."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784003700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "672127fa-357e-534d-a40a-14e6c22caade",
+    "value": "https://ctipilot.ch/entries/2026-07-14/crashstealer-macos-native-cpp-infostealer/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Jamf Threat Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784003700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b3060d8a-8861-5585-847a-2b9b1f82f355",
+    "value": "https://www.jamf.com/blog/crashstealer-macos-infostealer-analysis/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784003700",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "002f60de-0553-5beb-b945-e9233e562f64",
+    "value": "https://www.bleepingcomputer.com/news/security/new-crashstealer-malware-poses-as-apple-crash-reporting-tool/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration Over C2 Channel - T1041\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Timestomp - T1070.006\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Deobfuscate/Decode Files or Information - T1140\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Malicious File - T1204.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Software Discovery - T1518.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Gatekeeper Bypass - T1553.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Keychain - T1555.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Archive via Utility - T1560.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Hidden Files and Directories - T1564.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Debugger Evasion - T1622\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:tool=\"CrashStealer\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-14",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CrashStealer, a native-C++ macOS infostealer using a notarized dropper and local dscl password validation to raid keychain, browsers and wallets",
+  "protected": false,
+  "publish_timestamp": "1784003700",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784003700",
+  "uuid": "763331d1-e386-5d16-b59f-4b69963b2fb5"
+ }
+}

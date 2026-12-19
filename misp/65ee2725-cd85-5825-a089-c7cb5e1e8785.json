@@ -1,0 +1,223 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f0e07cd0-a501-56fe-be3b-229eec5253db",
+    "value": "WFX Phantom: stolen GitHub tokens push a CI stealer; cloud persistence meant to survive rotation; check for probe PRs\n\nStepSecurity and Aikido report that from 2026-11-10 an attacker uses stolen GitHub tokens, not a GitHub Actions bug, to open probe pull requests titled \"docs: dependency audit notes\" and then push a stealer script into workflows, CI scripts or npm hooks where the token's permissions allow, taking Actions secrets, runner memory and cloud credentials, planting AWS and Azure persistence and deleting the workflow runs. Counts differ by lab and time (more than 63,000 probes; at least 1,835 repositories where the payload ran); how the tokens were obtained is unknown, and no Swiss victim is named."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "efbba572-c8f8-5801-bd2e-9f9e5ebed116",
+    "value": "Any account or bot with write access to repositories you own or build from whose token may be exposed (a personal access token, an OAuth grant, a GitHub App user token), and any build with cloud OIDC trust or long-lived secrets; bots that bypass branch protection raise the risk ([StepSecurity, 2026-11-12](https://www.stepsecurity.io/blog/wfx-phantom-the-github-actions-secret-stealer))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "af6c6531-8a29-5b48-9fcd-a09f2363a106",
+    "value": "In source-control data, pull requests titled \"docs: dependency audit notes\", branches named wfx-docs and commits since 2026-11-10 with the messages \"ci: refresh build cache\", \"ci: restore\", \"ci: cleanup\", \"chore: add ci helper\" or \"chore: add dependency audit workflow\", and in CI run history a gap in the run numbers right after one; in AWS and Azure audit logs, changes to role trust policies, newly created access keys and federated credentials named wfx-ci ([StepSecurity, 2026-11-12](https://www.stepsecurity.io/blog/wfx-phantom-the-github-actions-secret-stealer))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e6dfe7ce-5de2-5845-9fcf-277e209eb4b6",
+    "value": "A probe pull request alone shows that the account that opened it is compromised, even if nothing else happened; the payload probably ran where a commit with one of those messages is paired with a deleted run ([StepSecurity, 2026-11-12](https://www.stepsecurity.io/blog/wfx-phantom-the-github-actions-secret-stealer))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "16bddcdd-bbdb-5fc4-a9b0-e53b4258d980",
+    "value": "Treat the account behind any probe or payload commit as compromised and revoke its tokens; where the payload ran, rotation is not enough because the persistence is designed to outlast it, and Endor Labs says secrets rotated after the first wave were likely stolen again in 1,838 repositories ([Endor Labs, 2026-11-12](https://www.endorlabs.com/learn/github-actions-supply-chain-attack-targeting-ci-secrets-at-scale))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "a77d1138-d9e9-5807-bcf2-5e9eff31504f",
+    "value": "https://ctipilot.ch/entries/2026-11-13/wfx-phantom-github-actions-ci-secret-stealer-stolen-tokens/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "StepSecurity (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "2742672c-90b8-5e0f-a873-7f5697b085d6",
+    "value": "https://www.stepsecurity.io/blog/wfx-phantom-the-github-actions-secret-stealer"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Aikido Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "572ddd8e-52a8-5ebc-b5a8-110b446f3d61",
+    "value": "https://www.aikido.dev/blog/compromised-github-accounts-push-ci-secret-stealer-to-tens-of-thousands-of-repositories"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Endor Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "436ee52d-2882-525c-a8d5-da8a22116b97",
+    "value": "https://www.endorlabs.com/learn/github-actions-supply-chain-attack-targeting-ci-secrets-at-scale"
+   },
+   {
+    "category": "External analysis",
+    "comment": "BleepingComputer (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794542640",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "922a5728-bf5a-50eb-bb17-69d303acde62",
+    "value": "https://www.bleepingcomputer.com/news/security/hackers-compromise-4-800-github-accounts-to-steal-cloud-credentials/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unix Shell - T1059.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Indicator Removal - T1070\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Additional Cloud Credentials - T1098.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Code Repositories - T1213.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Application Access Token - T1550.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"WFX Phantom\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-13",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "WFX Phantom: stolen GitHub tokens push a CI secret stealer into repositories from 2026-11-10, steal Actions secrets, runner memory and cloud tokens, plant AWS and Azure persistence designed to outlast rotation and delete the workflow runs; StepSecurity counts more than 63,000 probe pull requests",
+  "protected": false,
+  "publish_timestamp": "1794542640",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794542640",
+  "uuid": "65ee2725-cd85-5825-a089-c7cb5e1e8785"
+ }
+}

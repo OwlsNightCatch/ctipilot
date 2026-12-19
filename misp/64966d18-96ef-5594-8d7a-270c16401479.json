@@ -1,0 +1,291 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "06b10d66-d1b4-54de-be2b-714b9bdd377d",
+    "value": "Cursor marketplace served a trojanised Claude Code extension for 11 hours; uninstalling leaves the SSH backdoor\n\nBetween about 09:27 and 20:35 UTC on 2026-10-29 the Cursor VS Code Extension Marketplace served a modified copy of Anthropic's Claude Code extension, versions 2.1.312 and 2.1.313 for macOS and Windows, that appends an attacker's SSH key to authorized_keys, tries to enable SSH and open a reverse tunnel, and installs persistence that outlives the extension; coding errors made the SSH step fail on most standard-user hosts, so Cursor says the attacker could not log in there. Cursor's report of 2026-11-13 says the chain began with an access key it had issued to its vendor Fireworks AI, exposed by Fireworks, which gave the attacker a storage bucket of coding-agent traces holding some unredacted credentials, and that a stolen credential from the exposed data let the attacker write the extension straight onto the marketplace cache; Cursor says this was not a vulnerability in Anthropic's product."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a6a36577-8f17-5cb3-9eb9-a4b8689a3b6f",
+    "value": "Any macOS or Windows host on which Cursor installed or auto-updated Anthropic.claude-code 2.1.312 or 2.1.313 inside the window; the code also carries Linux routines though Cursor names only macOS and Windows packages ([heise online, 2026-10-30](https://www.heise.de/news/Claude-Code-Erweiterung-im-Cursor-Marktplatz-mit-Malware-infiziert-11506368.html)). Extension-install telemetry shows the version. NCSC Switzerland's post of 2026-10-30 places the extension on Open VSX ([NCSC Switzerland, 2026-10-30](https://security-hub.ncsc.admin.ch/#/posts/13121)); Cursor says Open VSX never had it ([Cursor, 2026-11-13](https://cursor.com/blog/security-incident-update)). Cursor says coding-agent traces from sessions outside Privacy Mode were exposed for fewer than 0.05% of users, all notified, so a user with no notice was not among them ([Cursor, 2026-11-13](https://cursor.com/blog/security-incident-update))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "c2edd715-9084-5651-8f23-c622816d1130",
+    "value": "In process-creation telemetry, an editor's extension host starting `ssh` or `autossh` with remote port forwarding and no command; in file-write telemetry, an editor process modifying `authorized_keys`; and, shortly after an extension update, a new LaunchAgent, scheduled task, Startup-folder script or `@reboot` crontab entry named after system-monitoring components. Phorion advises matching the attacker key's fingerprint rather than the comment string it carries ([Phorion, 2026-10-30](https://phorion.io/blog/offical-claude-code-vsx-compromise/)). Removing the extension does not remove the persistence scripts, which keep running ([Cursor, 2026-10-29](https://cursor.com/blog/claude-code-extension-security-notice))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "bbe2bf77-dbe0-5349-aa2a-d189c5555681",
+    "value": "A running SSH process is not proof the attacker got in, since both ends must allow the connection ([Microsoft Threat Intelligence, 2026-10-30](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/)); administrators run tunnels too, and what separates this one is an editor extension as the parent process and persistence written to user-writable locations rather than a managed service."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0e5770b3-00d7-54ee-9fa0-503b76ab5add",
+    "value": "Treat a host that ran either version as backdoored whether or not the tunnel connected: remove the key, the persistence and the tunnel processes, rebuild where compromise cannot be excluded, and rotate credentials reachable from it. heise reports a cleaned release, with 2.1.314 as the minimum to install ([heise online, 2026-10-30](https://www.heise.de/news/Claude-Code-Erweiterung-im-Cursor-Marktplatz-mit-Malware-infiziert-11506368.html))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "89b61753-f73b-5632-a2e0-39576835b287",
+    "value": "https://ctipilot.ch/entries/2026-10-31/cursor-marketplace-claude-code-extension-ssh-backdoor/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cursor (security notice) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "cd70a794-2619-58a4-aa71-c5d81c09443d",
+    "value": "https://cursor.com/blog/claude-code-extension-security-notice"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Phorion (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0883a918-ee25-5653-b8ad-9657df72fecd",
+    "value": "https://phorion.io/blog/offical-claude-code-vsx-compromise/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Microsoft Threat Intelligence (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b4d59c2e-4dda-5c2b-8ebd-f5f6f6bbb583",
+    "value": "https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sophos X-Ops (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d671a477-e266-5b3d-9ad6-7f62717ee484",
+    "value": "https://www.sophos.com/en-us/blog/malicious-claude-code-extension-distributed-through-cursor-marketplace"
+   },
+   {
+    "category": "External analysis",
+    "comment": "heise online (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3ee4af23-050d-5437-8972-d10411472d91",
+    "value": "https://www.heise.de/news/Claude-Code-Erweiterung-im-Cursor-Marktplatz-mit-Malware-infiziert-11506368.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "NCSC Switzerland (Cyber Security Hub, post 13121) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "9c9ec02d-ba66-563b-a85e-bb93b47eba84",
+    "value": "https://security-hub.ncsc.admin.ch/#/posts/13121"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cursor (incident report) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "96cfe0bf-eed3-5f41-979b-8972aa2bcda3",
+    "value": "https://cursor.com/blog/security-incident-update"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Fireworks AI (security bulletin update) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794754901",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c4bf236c-6c71-51df-8c2b-85ded0482ee5",
+    "value": "https://fireworks.ai/security/bulletins/october-2026-security-incident-update"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Match Legitimate Resource Name or Location - T1036.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cron - T1053.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"System Information Discovery - T1082\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"SSH Authorized Keys - T1098.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data from Cloud Storage - T1530\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"incident\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:incident=\"Cursor marketplace Claude Code extension compromise (October 2026)\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-10-31",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Cursor marketplace: a tampered Claude Code extension (versions 2.1.312 and 2.1.313) planted an SSH key, a reverse tunnel and persistence for about eleven hours on 2026-10-29; uninstalling it does not remove the persistence",
+  "protected": false,
+  "publish_timestamp": "1794754901",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794754901",
+  "uuid": "64966d18-96ef-5594-8d7a-270c16401479"
+ }
+}

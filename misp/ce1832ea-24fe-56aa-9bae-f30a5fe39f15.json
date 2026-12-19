@@ -1,0 +1,186 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "a33d7f5d-3257-53f0-8afb-7e1720b640b5",
+    "value": "Sophos tracks a Teams-vishing cluster that abandoned tenant spoofing for its own domains and pins its C2 to hardcoded issuer certificates\n\nSophos X-Ops documented STAC4749 on 2026-07-28: operators open Microsoft Teams chats and calls posing as IT helpdesk staff, from their own IT-themed domains registered under the .top TLD rather than the spoofed onmicrosoft.com tenants used in earlier Teams-abuse campaigns, and talk victims into launching a remote-support tool, shifting from Quick Assist to the less-blocklisted RemSupp from April 2026. The follow-on Golang implants embed CA certificates and complete a TLS handshake only with C2 servers presenting a matching issuer, segmenting infrastructure by operational role; a PyArmor-obfuscated Python backdoor fetches its AES key from a public code-hosting repository at runtime. At least three compromises ended in Chaos ransomware, one within 17 hours of initial access. Observed cases were almost entirely Canadian and US, but nothing in the tradecraft is region-specific."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6bd4703e-7cc3-5d81-8fb0-1f4d21584a1d",
+    "value": "The remote-support tools in this chain are genuine software that IT departments use daily, so the tool itself discriminates nothing, and neither does the fact of an inbound Teams call. The discriminator Sophos's own guidance points at is provenance and initiative: a legitimate support session is requested by the user or arranged against an existing internal ticket, whereas this pattern is an unsolicited approach from an unrecognised external domain followed immediately by pressure to launch or install a remote-access tool. Operationally that means correlating remote-support process starts against your ticketing system, and treating a first-ever external Teams contact followed within minutes by an RMM installation as the sequence to alert on."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303300",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6429b99d-a55b-5c9e-b245-cadfc19f19ba",
+    "value": "A sub-17-hour path from a Teams call to simultaneous encryption means the containment window is a single shift, and every technical control downstream of the phone call is racing. The two places to spend effort are therefore upstream and lateral: govern which external domains can initiate Teams contact at all, and treat the enabling of RDP on a workstation (particularly via service reconfiguration rather than policy) as a high-value alert rather than a hygiene finding, because in this chain it is the pivot that turns one social-engineered endpoint into an estate-wide event. Note also that the observed victim set was 94% Canadian and US and skewed to services, manufacturing, energy and construction, with every targeted legal organisation working in intellectual-property law; none of that geography is built into the tradecraft, which needs only Teams and a legitimate RMM tool."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303300",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1dcddc3c-c568-50c4-a2c5-c32329c73b7f",
+    "value": "https://ctipilot.ch/entries/2026-07-29/stac4749-teams-vishing-certificate-pinned-golang-chaos/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Sophos X-Ops (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1785303300",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3008eb5f-a941-599a-a7db-d48f4fd15759",
+    "value": "https://www.sophos.com/en-us/blog/chaos-in-teams-vishing"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Desktop Protocol - T1021.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Proxy - T1090\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Ingress Tool Transfer - T1105\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Remote Access Tools - T1219\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Encrypted for Impact - T1486\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Registry Run Keys / Startup Folder - T1547.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Shortcut Modification - T1547.009\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Voice - T1566.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Protocol Tunneling - T1572\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"Chaos (ransomware-as-a-service)\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"STAC4749\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-29",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "STAC4749 runs Teams helpdesk vishing from attacker-owned .top domains into certificate-pinned Golang implants and Chaos ransomware in under 17 hours",
+  "protected": false,
+  "publish_timestamp": "1785303300",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1785303300",
+  "uuid": "ce1832ea-24fe-56aa-9bae-f30a5fe39f15"
+ }
+}

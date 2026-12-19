@@ -1,0 +1,208 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725382",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "25d17355-4317-598c-b52b-d3db7b0c15c5",
+    "value": "A cross-platform implant that blinds callback-dependent endpoint security products to process, thread and image-load events for the rest of the session\n\nCisco Talos published an analysis on 2026-08-20 of SPECTRE, a cross-platform C backdoor deployed by a Chinese-speaking intrusion actor it tracks as UAT-10147 against compromised IIS and Linux web servers. The Windows variant loads one of two long-known vulnerable drivers as a transient kernel service, locates the kernel image through a documented information call, and uses a hardcoded per-build offset table covering thirteen Windows versions to unlink registered process-creation, thread-creation and image-load notification callbacks from their linked lists, blinding callback-dependent endpoint security products for the remainder of the session. Credential access deliberately avoids LSASS entirely, and the C2 configuration is held in an alternate data stream on the hosts file so it can be rotated without recompiling. The Linux variant persists as a systemd unit ordered ahead of security tooling and hides through the kernel's ftrace debugging interface rather than by patching the syscall table."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725382",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e16c0ce9-d7f1-5ca6-9c1b-16790b35b5b7",
+    "value": "Loading a signed third-party driver as a transient service is something legitimate vendor tooling and hardware utilities also do, and both drivers here are genuine signed products; the discriminators are the driver being written to a temporary directory rather than a vendor install path, the service existing only briefly around the load, and endpoint telemetry from that host going quiet for process and image-load events while the host demonstrably stays up and serving traffic. That last one inverts the usual reasoning: a sudden absence of routine callback-derived events from a busy server is itself the signal."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725382",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "09d5b903-f50d-51b6-ad65-7e6a582aa223",
+    "value": "The two Windows-side dependencies are both removable in advance. The kernel-write primitive requires one of two specific third-party drivers to load, and Microsoft's vulnerable-driver blocklist covers both, so the question worth answering this week is not whether the blocklist exists but whether it is actually enforced on your servers, because if it is, the callback-unlinking step has no primitive to build on. On Linux, integrity checking that inspects only the syscall table is not sufficient against this implant; ftrace registration state and the kernel module list need to be compared against a known-good baseline, and a systemd unit ordered ahead of system initialisation is worth inventorying on its own."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725382",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "7bbfb539-2d33-55de-b749-e22089a0194d",
+    "value": "CVE-2019-16098"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725382",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "0552bef4-f9c3-5545-8afd-38305f42bf34",
+    "value": "CVE-2021-21551"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725382",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c3f1a3ac-111b-5636-a6d2-a6dea383488d",
+    "value": "https://ctipilot.ch/entries/2026-08-23/spectre-uat-10147-byovd-edr-callback-unlink/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Cisco Talos (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1790725382",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b66b44bb-900d-5cea-a687-50cfb553d204",
+    "value": "https://blog.talosintelligence.com/uat-10147-deploys-spectre-a-cross-platform-implant-with-linux-rootkit-and-byovd-capabilities/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Security Account Manager - T1003.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Rootkit - T1014\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Asynchronous Procedure Call - T1055.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Process Hollowing - T1055.012\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Privilege Escalation - T1068\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Web Protocols - T1071.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Token Impersonation/Theft - T1134.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials from Web Browsers - T1555.003\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Disable or Modify Tools - T1685\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UAT-10147\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:malware=\"SPECTRE\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-23",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "SPECTRE unlinks EDR's kernel callbacks one at a time using a two-driver BYOVD toolkit and an offset table for thirteen Windows builds, and its Linux half hides through ftrace rather than the syscall table",
+  "protected": false,
+  "publish_timestamp": "1790725382",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1790725382",
+  "uuid": "b0605291-b543-5024-b541-3755e5700f5c"
+ }
+}

@@ -1,0 +1,271 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "808ca5cc-fdfc-57e4-bb1b-681dff7b5e12",
+    "value": "A self-propagating npm worm reaches packages totalling 1.3 billion monthly downloads, and its C2 address lives on-chain\n\nElastic Security Labs identified CHAINDROP on 2026-08-04, a new wave of the Shai-Hulud npm worm that began with the compromise of the keyv maintainer and has backdoored over 400 npm packages whose combined reach Elastic puts at more than 1.3 billion monthly downloads, keyv alone at over 600 million. Execution comes from a package.json preinstall hook that downloads the Bun runtime to run an obfuscated 711 KB payload, which harvests over 300 credential patterns (AI-assistant tokens, AWS/GCP/Azure/Alibaba credentials, GitHub tokens, Vault tokens, SSH keys and Kubernetes service-account tokens) and self-propagates only when it finds an npm token that both carries package-write permission and can publish without two-factor authentication. Rather than hardcoding a command-and-control domain, CHAINDROP queries an Ethereum smart contract at runtime to resolve where to send the stolen material, so the operator rotates infrastructure without shipping a new payload. On 2026-10-08 a release of the tensorlake npm SDK carried the same payload family with valid build provenance, and Socket and OX Security describe a dead-man switch that wipes the owner's home directory if the stolen GitHub token is revoked before its persistence is removed."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "46bdda2c-d443-5e09-a3f1-2d3f591b2906",
+    "value": "Developer and CI hosts legitimately run script interpreters from package-manager parents on every build, and legitimately download toolchains, so neither alone discriminates. The separating features are that the runtime is fetched mid-install rather than during provisioning and its directory is removed immediately afterwards; that the process reads credential stores belonging to unrelated tools (cloud CLIs, SSH, Kubernetes, AI assistants) in one burst, which no ordinary build step does; and that outbound blockchain RPC follows the credential reads in the same process tree. Any one of these is weak on its own; the sequence is the signal."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dd6fad28-ca4a-595c-a0d5-ffcbf5077a8e",
+    "value": "Hunt on the execution shape rather than on package names, because the package list is a moving target and the payload hash is stable across two filenames. In process-execution telemetry with parent lineage, the signal is a package-manager install spawning a script interpreter, and specifically a newly downloaded runtime binary being fetched and executed from a temporary directory during an install and then deleted. In file-creation telemetry, look for `.vscode/tasks.json` and `.claude/settings.json` appearing or changing in repositories that no engineer edited, across many branches: the 50-branch injection is noisy in commit history in a way the install-time compromise is not. In egress telemetry, connections from build agents and developer endpoints to Ethereum RPC providers are the anomaly worth surfacing; blockchain RPC is not normal build traffic in most enterprise estates, and because it is the resolution step it happens before any exfiltration does. Elastic ships detection rules for the trojanised-install and pre/post-install script-execution patterns ([Elastic Security Labs, 2026-08-06](https://www.elastic.co/security-labs/shai-hulud-chaindrop-npm-supply-chain))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b7201278-f986-5003-982b-999f87e3906c",
+    "value": "https://ctipilot.ch/entries/2026-08-06/chaindrop-shai-hulud-npm-worm-onchain-c2-resolver/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Elastic Security Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "0d724687-f99e-5322-a031-c183e8fd1a53",
+    "value": "https://www.elastic.co/security-labs/shai-hulud-chaindrop-npm-supply-chain"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OX Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d575150c-5ca5-553e-8eb4-ceeeffd50c23",
+    "value": "https://www.ox.security/blog/a-new-infostealer-worm-hits-npm-affecting-keyv-and-cacheable/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Palo Alto Networks Unit 42 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "b0dfe66b-af4a-53c0-812d-9458004ecade",
+    "value": "https://unit42.paloaltonetworks.com/chaindrop-npm-worm-analysis/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Socket (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c433aa06-327a-545d-8ecd-db8460189108",
+    "value": "https://www.socket.dev/blog/tensorlake-compromise"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Endor Labs (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "8455c40f-6af5-5d16-9681-2584024f8700",
+    "value": "https://www.endorlabs.com/learn/tensorlake-npm-package-compromised-by-shai-hulud-in-latest-software-supply-chain-attack"
+   },
+   {
+    "category": "External analysis",
+    "comment": "OX Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1792571047",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6f70e307-41a1-5c3d-a031-9e6f55ce8848",
+    "value": "https://www.ox.security/blog/shai-hulud-here-we-go-again-tensorlake-npm-package-hit-with-malware/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"1\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Obfuscated Files or Information - T1027\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Scheduled Task - T1053.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"JavaScript - T1059.007\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dead Drop Resolver - T1102.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Automated Collection - T1119\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Dependencies and Development Tools - T1195.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Compromise Software Supply Chain - T1195.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Data Destruction - T1485\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Steal Application Access Token - T1528\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Launch Agent - T1543.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Systemd Service - T1543.002\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Event Triggered Execution - T1546\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Unsecured Credentials - T1552\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials In Files - T1552.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Instance Metadata API - T1552.005\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exfiltration to Code Repository - T1567.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Dynamic Resolution - T1568\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"threat\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:campaign=\"Shai-Hulud CHAINDROP wave\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-08-06",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CHAINDROP: the Shai-Hulud npm worm returns through the keyv maintainer, backdoors 400+ packages, and resolves its exfiltration endpoint from an Ethereum smart contract",
+  "protected": false,
+  "publish_timestamp": "1792571047",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1792571047",
+  "uuid": "4ea22ef4-9f41-50da-b73c-fa6f27ceb3c5"
+ }
+}

@@ -1,0 +1,160 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784090160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "7cf806f1-558c-51a6-88d7-d81ae21981ac",
+    "value": "A fake client_id on Entra ID's ROPC token endpoint lets attackers enumerate and validate credentials while leaving a blank application name in the sign-in log\n\nProofpoint (2026-07-13) documented OAuth client ID spoofing against Microsoft Entra ID, independently weaponised by two clusters. An attacker POSTs credentials to the /common/oauth2/token endpoint using the legacy ROPC flow with an arbitrary unregistered GUID as client_id; Entra ID's differential AADSTS error responses leak username and password validity, and AADSTS700016 (\"application not found\") is returned when the credentials are BOTH correct, turning a code defenders read as a harmless misconfiguration into a credential-validity oracle. Because the client_id is unregistered, the sign-in log entry (where one appears at all) carries a blank application name, defeating detections that correlate authentication spikes by app. The concrete fix is to block the ROPC grant type outright, because Conditional Access policies scoped to specific applications are the exact control this technique sidesteps."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Triage",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784090160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "cb9dca73-3bc4-5762-99c9-b09ffedc99ab",
+    "value": "Legitimate ROPC usage (some line-of-business apps, service accounts and CI/CD pipelines still use it deliberately) shows a registered, named application in the sign-in log, a genuinely blank application-name field on a `/common/oauth2/token` request, at volume against many distinct usernames, is what separates the attack from benign legacy authentication. The durable fix is to block the ROPC grant type outright, since per-application Conditional Access scoping is the exact control this technique defeats."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784090160",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "6b57a8ed-ff4b-5fe4-9b68-fe40df765787",
+    "value": "The concrete detection-logic change is to stop treating `AADSTS700016` against a valid username as harmless and start treating a burst of them (especially from a single ASN or cloud-hosting range across many usernames) as equivalent in severity to a successful credential-stuffing hit; sign-in entries with a blank application ID on ROPC token requests are the anomaly to hunt."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784090160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "3cd57e5e-1008-5483-bd5c-a96f805be39c",
+    "value": "https://ctipilot.ch/entries/2026-07-15/proofpoint-oauth-client-id-spoofing-entra-id-evasion/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Proofpoint Threat Research (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784090160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c0bee751-993c-5ce1-a391-27a2be1ab11c",
+    "value": "https://www.proofpoint.com/us/blog/threat-insight/oauth-client-id-spoofing-why-fake-client-ids-are-gaining-traction-stealthy"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Help Net Security (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784090160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "21d70085-4191-5158-b073-8ba6e65c91d8",
+    "value": "https://www.helpnetsecurity.com/2026/07/13/entra-id-oauth-client-id-spoofing/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1784090160",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ba971a62-0a07-5b3a-b678-657bffd45287",
+    "value": "https://thehackernews.com/2026/07/oauth-client-id-spoofing-lets-attackers.html"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Cloud Accounts - T1078.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credential Stuffing - T1110.004\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Credentials - T1589.001\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"research\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UNK_OutFlareAZ\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:actor=\"UNK_pyreq2323\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-07-15",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "Proofpoint: OAuth client ID spoofing validates stolen Entra ID credentials at scale without writing a successful sign-in log",
+  "protected": false,
+  "publish_timestamp": "1784090160",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1784090160",
+  "uuid": "c0bcbdfd-e8c2-5c02-92bb-deaf3535971e"
+ }
+}

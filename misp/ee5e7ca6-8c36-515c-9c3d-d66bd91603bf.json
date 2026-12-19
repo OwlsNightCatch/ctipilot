@@ -1,0 +1,208 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "f5ba3af0-4ed8-5f57-9746-f666af0452dc",
+    "value": "GitLab critical patch: a merge request can reach a Git heap overflow on Gitaly; update to 19.5.4, 19.4.6 or 19.3.8\n\nGitLab shipped an ad-hoc critical patch release on 2026-11-10 for CVE-2026-105437, a heap overflow in Git that, per GitLab, any user who can create a project and open a merge request reaches, and that can run commands as the git user with access to every repository on that Gitaly node. Git 2.56.1 and its backports fix the same flaw and five others, among them CVE-2026-111760, code execution when a malicious repository is cloned with --recurse-submodules; no source reports exploitation."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "1bb3b468-efe5-55b2-8779-0c0942e545bf",
+    "value": "A self-managed GitLab CE or EE in the affected ranges that lets users create projects and merge requests, or any Git older than the fixed releases on a workstation, CI runner or service that clones or merges untrusted repositories; applications that bundle Git need their own update ([GitLab, 2026-11-10](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-4-released/); [GitHub Blog, 2026-11-10](https://github.blog/open-source/git/git-security-vulnerabilities-announced-7/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "0c7082ad-78b1-5026-869c-5ec3e9e5668b",
+    "value": "GitLab's rule fires when the error field of a Gitaly event contains merge-tree: signal: followed by anything other than killed or terminated, and a .gitattributes in the target branch that sets an unusually large conflict-marker-size supports a true positive; GitLab says a working attempt is silent, a clean result does not prove the flaw was not used, the rules rest on error wording captured on 19.4.1 only, and many installs do not ship the Gitaly and Sidekiq logs ([GitLab, 2026-11-12](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/git_merge_tree_child_process_crash.md)). On build hosts, hook scripts or shells spawned by git during a recursive clone are the behavior CVE-2026-111760 produces."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "e62cdf90-8053-503b-b14f-1007aa296c68",
+    "value": "Upgrade self-managed GitLab to a fixed release and, for a self-compiled install, rebuild both the Git in Gitaly and the Git at git.bin_path or move the distribution Git to 2.56.1 or later ([GitLab, 2026-11-10](https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-4-released/)); until then limit who can create projects and sign up, and on a hit treat the instance and every repository on that Gitaly node as compromised ([GitLab, 2026-11-12](https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/git_merge_tree_child_process_crash.md)). Servers that cannot upgrade yet can set conflict-marker-size=7 in each repository's info/attributes or turn off the merge checks for untrusted repositories ([The Hacker News, 2026-11-11](https://thehackernews.com/2026/11/git-patches-flaw-that-lets-malicious.html)). Update Git on runners and workstations and avoid recursive clones of untrusted repositories until it is done."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "6e43c527-a0ce-580c-8eae-70f5df2f2951",
+    "value": "CVE-2026-105437"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "8affea37-281c-551d-bde5-d758e8b5a1a4",
+    "value": "CVE-2026-111760"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1aeae789-eec9-573d-92c7-79f6543a9e04",
+    "value": "https://ctipilot.ch/entries/2026-11-14/gitlab-critical-patch-git-merge-overflow-cve-2026-105437/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab (critical patch release 19.5.4, 19.4.6, 19.3.8) (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "70864623-7bb3-540d-804d-8dccd4969525",
+    "value": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-19-5-4-released/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitHub Blog (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "75c0a61d-5aba-53ad-bc90-69fb9b1072a0",
+    "value": "https://github.blog/open-source/git/git-security-vulnerabilities-announced-7/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "oss-security (Git maintainers' announcement) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "6ab09297-6617-5a6f-a214-cd3257050cc7",
+    "value": "https://www.openwall.com/lists/oss-security/2026/11/11/10"
+   },
+   {
+    "category": "External analysis",
+    "comment": "GitLab (detection guidance) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "ce038882-2ee1-59ce-8494-b872e27cb9c9",
+    "value": "https://gitlab.com/gitlab-security-oss/tldr/-/raw/main/Detections/platforms/GitLab/Vulnerability%20Detections/git_merge_tree_child_process_crash.md"
+   },
+   {
+    "category": "External analysis",
+    "comment": "The Hacker News (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "51b57928-7d46-55de-a04d-dfcebfeae8f5",
+    "value": "https://thehackernews.com/2026/11/git-patches-flaw-that-lets-malicious.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Git for Windows (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1794629520",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d1bb01f4-f5b0-534f-809c-b015ba27cc0d",
+    "value": "https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.1"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"a\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploitation for Client Execution - T1203\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"notable\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-14",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2026-105437, GitLab self-managed 19.5.4, 19.4.6 and 19.3.8 critical patch release: a heap overflow in Git's merge code that a user who can open a merge request can trigger for command execution as the git user on the Gitaly node; Git 2.56.1 also fixes CVE-2026-111760, code execution when a malicious repository is cloned with submodules; no exploitation reported",
+  "protected": false,
+  "publish_timestamp": "1794629520",
+  "published": true,
+  "threat_level_id": "2",
+  "timestamp": "1794629520",
+  "uuid": "ee5e7ca6-8c36-515c-9c3d-d66bd91603bf"
+ }
+}

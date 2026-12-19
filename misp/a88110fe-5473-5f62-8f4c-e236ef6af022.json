@@ -1,0 +1,169 @@
+{
+ "Event": {
+  "Attribute": [
+   {
+    "category": "External analysis",
+    "comment": "Summary",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "dae7b897-0d81-5d90-9266-8bd62c0e585c",
+    "value": "SAP Portal CVE-2025-42884: unauthenticated request can reach RCE, exploited; apply Notes 3660969 and 3660659\n\nOnapsis, which found CVE-2025-42884, shows that one unauthenticated request to the SAP Enterprise Portal's PcmSi service can chain the JNDI injection to remote code execution as the SAP system user where SAP's gadget classes are present, a chain it rates CVSS 10.0 against SAP's 6.5, and its sensors recorded first exploitation attempts in calendar week 45 of 2026. CISA listed the flaw as exploited on 2026-11-20, and SAP fixed it with Security Note 3660969 on 2025-11-11. Portals that were reachable and unpatched need a compromise check, because patching does not remove implants."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Exposure",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "ab51f023-cf6b-56ca-8f14-558eb0432ca6",
+    "value": "SAP NetWeaver AS Java with the Enterprise Portal (EP-RUNTIME and EP-BASIS) that lacks Security Note 3660969; Onapsis lists the affected versions only by reference to that note and says many of these systems are reachable from the Internet ([Onapsis, 2026-11-25](https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Detection",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "515bd4fe-af10-5846-9286-dee484ce9518",
+    "value": "Web access and reverse-proxy logs for POST requests to `/DefaultService_PcmSi/` whose SOAP body carries `EnvironmentElement` with `java.naming.factory.initial` or `java.naming.provider.url`, allowing for HTML-encoded property names; outbound TCP connections from the AS Java server processes to Internet hosts, especially on RMI/JRMP or unusual high ports, shortly after such a request; and unexpected child processes of the AS Java server node, such as shells, curl, wget or scripting interpreters, running as `<sid>adm`, plus new files in web-accessible directories, for example under the cluster apps directory ([Onapsis, 2026-11-25](https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/)). Patching does not remove web shells, implants or credentials already taken, so portals that were reachable and unpatched during calendar week 45 need that check ([Onapsis, 2026-11-25](https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "Defender takeaway",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "text",
+    "uuid": "5367add1-4a38-5d48-a7da-757d6c693071",
+    "value": "Implement Security Note 3660969 on every Enterprise Portal and Note 3660659, the JVM-wide deserialization blocklist, which covers known gadgets only and does not replace the fix; block `/DefaultService_PcmSi/` at the Web Dispatcher or reverse proxy where the content-administration web services are not needed, and run the compromise check on portals that were reachable unpatched ([Onapsis, 2026-11-25](https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/))."
+   },
+   {
+    "category": "External analysis",
+    "comment": "CVE analysed in this entry",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "vulnerability",
+    "uuid": "75cd6e35-a7e0-5543-8d8f-85f5bafda148",
+    "value": "CVE-2025-42884"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Entry permalink",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "060fad69-59de-5c74-9f74-cfc17ca73255",
+    "value": "https://ctipilot.ch/entries/2026-11-21/sap-netweaver-enterprise-portal-cve-2025-42884-kev/"
+   },
+   {
+    "category": "External analysis",
+    "comment": "CISA (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "c82a7b89-faef-5361-ad16-8b04cbbd8825",
+    "value": "https://www.cisa.gov/news-events/alerts/2026/11/20/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+   },
+   {
+    "category": "External analysis",
+    "comment": "SAP Security Patch Day bulletins 2025 (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "7a859a05-9c67-556c-9481-064ef0888afd",
+    "value": "https://support.sap.com/en/my-support/knowledge-base/security-notes-news/bulletin-2025.html"
+   },
+   {
+    "category": "External analysis",
+    "comment": "ENISA EUVD (EUVD-2025-60994) (corroborating source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "d48803cc-b497-56e2-8227-f4c169dcad4b",
+    "value": "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2025-60994"
+   },
+   {
+    "category": "External analysis",
+    "comment": "Onapsis Research Labs (primary source)",
+    "disable_correlation": false,
+    "distribution": "5",
+    "timestamp": "1796219281",
+    "to_ids": false,
+    "type": "link",
+    "uuid": "1022f972-6062-54c0-8110-7723fdec7d98",
+    "value": "https://onapsis.com/blog/cve-2025-42884-sap-netweaver-jndi-injection-rce/"
+   }
+  ],
+  "Orgc": {
+   "name": "CTIPilot",
+   "uuid": "d0805cd8-5f6a-5345-8ce1-6eabba213361"
+  },
+  "Tag": [
+   {
+    "colour": "#004646",
+    "local": false,
+    "name": "type:OSINT",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:source-reliability=\"b\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "admiralty-scale:information-credibility=\"2\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#0088cc",
+    "local": false,
+    "name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:priority=\"high\"",
+    "relationship_type": ""
+   },
+   {
+    "colour": "#3a3a3a",
+    "local": false,
+    "name": "ctipilot:kind=\"vulnerability\"",
+    "relationship_type": ""
+   }
+  ],
+  "analysis": "2",
+  "date": "2026-11-21",
+  "distribution": "3",
+  "extends_uuid": "",
+  "info": "CVE-2025-42884, SAP NetWeaver Enterprise Portal: unauthenticated JNDI injection that can reach code execution, exploited, fixed by Note 3660969 (CVSS 6.5, 10.0 per Onapsis)",
+  "protected": false,
+  "publish_timestamp": "1796219281",
+  "published": true,
+  "threat_level_id": "1",
+  "timestamp": "1796219281",
+  "uuid": "a88110fe-5473-5f62-8f4c-e236ef6af022"
+ }
+}
