@@ -1,0 +1,34 @@
+# State digest 2026-12-19T03:55:56Z
+
+- last intel run: 2026-12-18T0355Z-intel started 2026-12-18T03:55:44Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-18T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1912 CVEs in cves_seen (187 seen in the last 14 days); sources 252 active, 113 candidate, 13 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ico-uk ×2 (None)
+- last 24 h: 6 new entries {'vulnerability': 4, 'incident': 2}, 11 updated, critical 1, high 1, deep dives today 0
+- borderline drops of the last intel fire: 24 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - ServiceNow CVE-2026-138442
+  - PHP 8.6.1 and 8.5.14 release
+  - Keycloak CVE-2026-127227
+  - Meta Box AIO CVE-2026-13355
+  - Intercede MyID CVE-2026-115432
+  - Trellix CVE-2026-107105
+  - Europol Akira release
+  - CSIRT Italia BL01/261217
+  - Orlen cyberattack
+  - Broadcom VMware KB gating
+  - GhostBroker and DarkSwordBroker
+  - WhiteArmor ransomware
+  - UserWay widget tamper
+  - Barracuda ransomware walkthrough
+  - Supo Signal warning
+  - Zscaler mobile report
+  - ECDLP preprints
+  - Aleno booking-software breach
+  - GESBAC communiqué
+  - NemesIIS breach claim at a US Justice Department system
+  - 8Base indictment by the Swiss Attorney General
+  - Alberta and Nova Scotia government incidents
+  - Digitec Galaxus claim
+  - Axpo's own release, the tl notice and the Publica status line
+- open backlog rows: 0

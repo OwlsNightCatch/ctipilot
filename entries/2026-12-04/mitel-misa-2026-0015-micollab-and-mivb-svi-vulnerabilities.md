@@ -24,7 +24,7 @@ cves:
     type: rce
     vector: zero-click
     auth: post-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier; MiVB SVI R2.1.0.9-5 and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105); MiVB SVI R2.1.0.9-06"
   - id: CVE-2026-155121
@@ -60,7 +60,7 @@ cves:
     type: lpe
     vector: local
     auth: post-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
   - id: CVE-2026-155116
@@ -96,7 +96,7 @@ cves:
     type: rce
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
   - id: CVE-2026-155112
@@ -105,7 +105,7 @@ cves:
     type: rce
     vector: zero-click
     auth: post-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
   - id: CVE-2026-155111
@@ -114,7 +114,7 @@ cves:
     type: rce
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
   - id: CVE-2026-146857
@@ -123,7 +123,7 @@ cves:
     type: sqli
     vector: zero-click
     auth: admin-required
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
   - id: CVE-2026-146859
@@ -132,7 +132,7 @@ cves:
     type: rce
     vector: zero-click
     auth: admin-required
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
   - id: CVE-2026-155104
@@ -150,7 +150,7 @@ cves:
     type: auth-bypass
     vector: zero-click
     auth: pre-auth
-    status: [exploited, patch-available]
+    status: [exploited, patch-available, cisa-kev]
     affected: "MiCollab 10.3 (10.3.0.18) and earlier"
     fixed: "MiCollab 10.3 HF1 (10.3.0.105)"
 sources:
@@ -162,6 +162,10 @@ sources:
     publisher: "CERT-FR (CERTFR-2026-AVI-1668)"
     date: "2026-12-03"
     role: corroborating
+  - url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    date: "2026-12-18"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "Mitel has become aware that vulnerabilities affecting Mitel MiCollab and MiVoice Business Solution Virtual Instance (MiVB SVI) are being actively exploited."
@@ -170,6 +174,24 @@ evidence:
   - quote: "Mitel has confirmed active exploitation of CVE-2026-146888, CVE-2026-146879, CVE-2026-146868, CVE-2026-146859, CVE-2026-146857, CVE-2026-155117, CVE-2026-155111 and CVE-2026-155112."
     publisher: "Mitel (MISA-2026-0015)"
     source_url: "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015"
+  - quote: "Mitel MiCollab SQL Injection Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  - quote: "Mitel MiCollab OS Command Injection Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  - quote: "Mitel MiCollab and MiVoice Unrestricted Upload of File with Dangerous Type Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  - quote: "Mitel MiCollab Use of Hard-coded Credentials Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  - quote: "Mitel MiCollab Initialization of a Resource with an Insecure Default Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  - quote: "Mitel MiCollab Untrusted Search Path Vulnerability"
+    publisher: "CISA Known Exploited Vulnerabilities catalogue"
+    source_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 verification: single-source
 sourcing_note: >
   Mitel is the vendor and the exploitation statement is its own; CERT-FR relayed the first revision, which carried no CVE ids, and adds no independent assessment.
@@ -204,6 +226,15 @@ updates:
       R2.1.0.9-06), where the page had said updates were in development; the page also no longer names the
       MiCollab hardening script for v10.2 SP1 FP2 and v9.8 SP3 FP2.
     fields: [actions, body, cves, evidence, headline, sources, sourcing_note, summary, tags, techniques, title]
+  - at: "2026-12-19T04:45:52Z"
+    run_id: 2026-12-19T0355Z-intel
+    type: update
+    internal: true
+    summary: >
+      CISA lists CVE-2026-146857, CVE-2026-146859, CVE-2026-146868, CVE-2026-146879, CVE-2026-146888,
+      CVE-2026-155111, CVE-2026-155112, CVE-2026-155117 in its Known Exploited Vulnerabilities catalog,
+      which the CVE status now records.
+    fields: [cves, evidence, sources]
 migrated_from: null
 ---
 

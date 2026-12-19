@@ -1,0 +1,254 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-19T05:05:50Z",
+ "ended_at": "2026-12-19T05:14:08Z",
+ "duration_seconds": 498,
+ "verdict": "NEEDS_FIXES",
+ "truth": 14,
+ "editorial": 6,
+ "advisory": 18,
+ "claims_in_scope": 156,
+ "claims_checked": 156,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The cited 2026-11-25 post (read whole) has no rollback and no 24-minute figure; it says only that 1Password disabled the account, revoked the token and rotated credentials, and that vaults were not affected. The 24 minutes is on the root-cause report (\"We rolled back the service 24 minutes after the malicious version went live\") and the technical analysis (Stage eight). Cite the root-cause report for the rollback clause and keep the 2026-11-25 post for the vault statement.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "rollback clause now cites the root-cause report, the vault statement keeps the 2026-11-25 post"
+  },
+  {
+   "code": "F3",
+   "summary": "The root-cause report lists the data classes (names, email addresses, identifiers, timestamps such as account creation) and says nothing of authentication times or 2023. The fact is on the technical analysis page: \"Prior to early 2023, it also included when you last successfully authenticated. We no longer track auth activity here.\" Re-cite that clause to https://1password.com/blog/security-incident-technical-analysis-nov-2026 (the confirmation-code clause stays on the root-cause report).",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "last-authentication clause re-cited to the technical analysis"
+  },
+  {
+   "code": "F3",
+   "summary": "The root-cause report says only \"Anyone using this link must also provide the confirmation code we send to your email address\" and has no SSO sign-in alternative. \"Only when combined with an SSO sign-in or a six digit code\" is on the 2026-11-25 post (https://1password.com/blog/update-on-nov-2026-security-incident). Add that citation for the SSO half or drop it.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "SSO half of the token sentence cites the 2026-11-25 post, the lengthened code keeps the root-cause report"
+  },
+  {
+   "code": "F3",
+   "summary": "The root-cause report says \"a subset of rows from two database tables\" and lists a \"File references\" data row; it names no `users` table. The table names are on the technical analysis (\"the main `users` table and a `file_references` table\") and SecurityWeek. Cite the technical analysis for the table names.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "table names cite the technical analysis"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited technical analysis says \"We also engaged CrowdStrike for a full independent investigation and advise on our containment efforts\" and carries neither \"validate\" nor \"ongoing\" (no occurrence of \"ongoing\" on the page). \"engaged CrowdStrike to validate our investigation, containment, and remediation. While their work is ongoing\" is on the root-cause report. Re-cite that half to https://1password.com/blog/security-incident-root-cause-remediation-nov-2026.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "CrowdStrike validation and ongoing status cite the root-cause report, the engagement the technical analysis"
+  },
+  {
+   "code": "F14",
+   "summary": "\"any organisation with 1Password accounts\" is wider than the sources: the data is \"account records for a subset of our users in our U.S. environment\", the root-cause report says \"the Canadian (1Password.ca), European (1Password.eu), and other environments were not affected\", \"Not all user records were downloaded, and we have sent notices to all customers whose data was included\". Scope the line to accounts on 1Password.com and add the discriminator a defender can use (a 1Password notice received, tenant region).",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "Exposure scoped to the U.S. environment (1Password.com) with the customer notices as the discriminator"
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) The technical analysis lists the bot token under \"Failed\" (\"All repositories returned `404`, and the threat actor never tried the token again. Earlier in 2026 we disabled GitHub classic personal access token for this organization\") but does not say the bot token was a classic token or that the block caused the failure. Reword to the page's two facts or hedge the causal link.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "bot-token sentence reworded to the page's two facts"
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) 2026-11-25 is the date of 1Password's first disclosure post. The primaries now give the incident's own dates (\"On November 19, 2026, 1Password began investigating\"; malicious code reached production and data was downloaded on 2026-11-19, last attacker activity 2026-11-26), and the event_date rule asks for the incident's date where the primary gives one. Pre-existing value, unchanged this fire; consider 2026-11-19.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "Declined: event_date is the disclosure date the entry has carried since publication, unchanged this fire and advisory (low confidence)"
+  },
+  {
+   "code": "F8",
+   "summary": "The fire's own new source (Datadog) gives broader containment than the Xint advice the action keeps: \"allow only trusted clients to reach the database host on any port, because the listener can hand connections to XDB on other ports. If nothing uses XDB, remove its entry from the `DISPATCHERS` parameter.\" An interim step limited to TCP/1521 leaves other listener ports and the DISPATCHERS entry out. Revise the interim clause of actions[0] (and the Defender takeaway's Xint sentence) to the any-port statement and the DISPATCHERS step, cited to Datadog.",
+   "entry": "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves",
+   "remediation_applied": "action and Defender takeaway now carry Datadog's any-port and DISPATCHERS advice"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary states facts the section itself does not (\"U.S.-environment customers\", \"no vault data was accessed\", \"release tag that bypassed review\"), which live in the rewritten main analysis, while the section's own new content (token dates, AWS key, GitHub App keys, AI-assistance assessment, last evidence 2026-11-26) is not summarised. The section also opens with \"the account above carries the chain\", a cross-reference to the body. Attacker minutiae such as eleven unsuspend attempts in under two minutes and five pushes within 21 minutes change no defender decision and could be cut.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "record summary rewritten to the section's own content, cross-reference and minutiae cut from the section"
+  },
+  {
+   "code": "F11",
+   "summary": "The sentence attributes the LinkedIn lure to \"its root-cause report\" but links the technical analysis; the root-cause report says only \"Someone claiming to be a recruiter contacted a developer\" and does not mention LinkedIn. Name the technical analysis as the source of the LinkedIn detail.",
+   "entry": "2026-11-26/1password-employee-github-account-backend-compromise",
+   "remediation_applied": "LinkedIn detail attributed to the technical analysis"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The Mitel internal record (fields cves, evidence, sources) adds `cisa-kev` to eight CVE status lists, but the entry's top-level `tags` stay [vulnerabilities, rce, pre-auth, actively-exploited, patch-available] with no `cisa-kev`, as on the Oracle entry that carries it. The note (and bridge_uses \"the Mitel entry got the KEV tag\") says tag: say \"CVE status\", or add the tag if the entry-level tag is wanted.",
+   "entry": "runs/2026-12-19/2026-12-19T0355Z-intel.md",
+   "remediation_applied": "run-record note and bridge_uses say CVE status, not tag"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory bounds the exemption: \"This vulnerability does not affect SMA1000 models 6210, 7210, and 8200v running firmware version 12.5.0-03082 (platform-hotfix) or 12.5.* earlier versions.\" (https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0024, read fresh). The summary rewritten this fire drops the bound and states all 12.5.x as unaffected; the previous text said \"not affected on 12.5.0-03082 or earlier 12.5.x\". Restore the vendor's bound (12.5.0-03082 or earlier 12.5.x).",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "vendor's 12.5.0-03082 or earlier 12.5.x bound restored after a fresh read of the advisory"
+  },
+  {
+   "code": "F3",
+   "summary": "CERT-FR's list (https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-024/) reverses the first item's qualifier: \"particulièrement les tentatives d'authentification qui ont échoué\", where SonicWall's advisory says \"especially requests that succeeded without an associated administrator login\". The entry's own Detection line states the difference, so the section's \"repeats ... the compromise checks\" contradicts the body. Say it repeats the checks with that item reversed.",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "section says CERT-FR reverses the first compromise check"
+  },
+  {
+   "code": "F3",
+   "summary": "Same root as the section sentence: CERT-FR's first hunt item is \"les tentatives d'authentification qui ont échoué\" against SonicWall's \"requests that succeeded without an associated administrator login\", and the entry's Detection line says so. \"Repeating SonicWall's hunt list\" in the record summary overstates it; align with the narrower wording of the section.",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "record summary narrowed the same way"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The cached extract prints no date, but the page's own embedded data (work/2026-12-19T0355Z-intel/quote-bodies/ea70326a8cf87a43.html.txt) carries \"field_cve_public_date\":\"2026-12-15T14:30:00.000Z\" and per-product \"Fixed\" states for RHBK 26.4/26.6 and RH SSO 7.6 under RHSA-2026:115616 and neighbours (no build numbers, so 26.4.19 etc. are still Censys's). The release notes also carry a one-line title for the CVE (\"Account takeover in 26.8.2: post-broker login flag is not bound to the user who completed it\"), which the body itself quotes. Re-read the live page; if it renders \"Public on 2026-12-15\", say Red Hat's page dates it 2026-12-15 and fix the first sentence.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "the page's data carries 2026-12-15 as its public date (cached page data), sourcing note says so"
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) The only page text on CVE-2026-114461 is the release-note title \"Authentication Bypass to 0-click Account Takeover in Keycloak WebAuthn Passwordless Authenticator\" and Censys's \"a WebAuthn passwordless authentication bypass\"; no cited page states the attacker's privilege or whether an account is needed. Set auth to null/unknown or cite a page that states it.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "Declined: the release-note title calls it an authentication bypass to 0-click account takeover, which is the basis for pre-auth, and the taxonomy has no unknown value"
+  },
+  {
+   "code": "F18",
+   "summary": "(low confidence) The post-patch review clause restates the body's Detection and Defender takeaway (also Censys's wording). The v4.141 exception covers an exploited flaw's bounded compromise check; Censys states \"As of December 18, 2026, no vendor or government source reports exploitation in the wild.\" Consider keeping only the upgrade as the action.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "action cut to the upgrade, the review stays in Detection and the takeaway"
+  },
+  {
+   "code": "F11",
+   "summary": "The quote field repeats the Dutch original untranslated. Other entries write the English translation in quote with \"(translated from Dutch)\" and the source text in original.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "English translation in quote, marked translated from Dutch"
+  },
+  {
+   "code": "F11",
+   "summary": "The quote field repeats the French original untranslated. Write the English translation in quote with \"(translated from French)\" and keep the source text in original.",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "English translation in quote, marked translated from French"
+  },
+  {
+   "code": "F11",
+   "summary": "Three of the eight new KEV evidence records carry the identical vulnerabilityName and URL (CVE-2026-146888, CVE-2026-155112, CVE-2026-146859). Keep one.",
+   "entry": "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities",
+   "remediation_applied": "two duplicate KEV evidence records removed"
+  },
+  {
+   "code": "F11",
+   "summary": "A status that can change should read \"as of 2026-12-19\" (read fresh, last updated 2026-12-17, revision history 1.0 Initial Release); both the body and the section state it flatly.",
+   "entry": "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api",
+   "remediation_applied": "as of 2026-12-19 added to both statements about SonicWall's advisory"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited CISA alert says only 'CISA has added 22 new vulnerabilities to its Known Exploited Vulnerabilities (KEV) Catalog, based on evidence of active exploitation' and lists 'CVE-2026-142383 Fortinet FortiWeb Path Traversal Vulnerability'; it carries nothing about Fortinet listing the flaw as exploited (that is on the FG-IR-26-280 page, 'Known Exploited | Yes'). This fire added 'Fortinet and' to the clause without adding the Fortinet citation: cite [Fortinet PSIRT, 2026-12-09] beside CISA, or revert to 'CISA lists'.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "Fortinet citation added beside CISA"
+  },
+  {
+   "code": "F5",
+   "summary": "Uncited sentence stating the earlier state of the advisory. The only page cited in the section (FG-IR-26-280) now shows 'Workaround: Disable HTTP or HTTPS ...' and 'Known Exploited | Yes' and cannot carry the earlier state, and its timeline names only '2026-12-18: Adding Known exploited'. Cite Censys 2026-12-15 ('Fortinet has published no further detail on the mechanism and lists no workaround'; 'Fortinet lists the flaw as not known to be exploited') and/or NCSC-CH 2026-12-10 ('no official workaround'), and say Fortinet's earlier reads (Censys, NCSC-CH) show none rather than that the revision added it.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "earlier state now cites NCSC-CH and Censys, worded as earlier reads"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The advisory's timeline records only '2026-12-18: Adding Known exploited'; it does not say the Workaround section was added in that revision. The inference rests on Censys (2026-12-15) and NCSC-CH (2026-12-10) reporting no workaround, which the clause does not cite. The same inference sits in the record summary 2ac6b7716d ('adds a workaround') and the uncited sentence 30aefe0159. Narrow to 'the advisory now lists a workaround' or cite the earlier no-workaround reads.",
+   "entry": "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path",
+   "remediation_applied": "workaround worded as now listed"
+  },
+  {
+   "code": "F3",
+   "summary": "ReversingLabs: 'A second search ... found 614 more DLLs from December 9 to 17. Almost all of those exploits targeted other dormant WinSxS pages, mostly logon.aspx and console.aspx pages and RD Web Access components'. The entry drops the bound 'Almost all' and puts all 614 on other WinSxS pages. Write 'almost all of 614 more target ...'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "almost all of 614"
+  },
+  {
+   "code": "F3",
+   "summary": "The page prints its own dateline 'Technical issues affecting systems > 10 December 2026' (article-meta, and the URL path /2026/12/10/); it is a rolling update page whose newest block reads 'Update Friday 18 December, 9am - Some council services remain unavailable'. The label (and sources[] date) 2026-12-18 is the revision, eight days off the publication date: label it 2026-12-10 and keep 2026-12-18 in the prose, as the clause already does.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "Cambridge City label and source date set to its publication date 2026-12-10"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The page prints no publication date; its oldest block is 'Update Thursday 10 December - Experiencing technical issues' and the only 2026-12-17 marks are 'Update Thursday - 17 December - Systems restored' and 'Page last reviewed: 17 December 2026'. The label 2026-12-17 is a revision/review date of a rolling page, not its publication date; consider 2026-12-10 with the 17 December state named in the prose.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "South Cambridgeshire label set to 2026-12-10, the 17 December update named in the prose"
+  },
+  {
+   "code": "F3",
+   "summary": "OnlineReports: 'Wer hinter dem Angriff steckt und ob die Daten bereits veröffentlicht wurden, ist derzeit unbekannt'; Blick/ATS: 'On ignore pour l'heure qui est à l'origine du piratage et si les données dérobées ont déjà été rendues publiques'. Neither page says the vector is unknown, they only do not mention one. Write 'the actor and whether the data was published are unknown, and no vector is reported'.",
+   "entry": "2026-12-19/university-of-basel-reports-theft-of-about-54-000-personal",
+   "remediation_applied": "summary says no vector is reported"
+  },
+  {
+   "code": "F11",
+   "summary": "The evidence quote is untranslated German (identical to original:). Reader-facing text is English: give an English quote marked '(translated from German)' and keep the German only in original:.",
+   "entry": "2026-12-19/university-of-basel-reports-theft-of-about-54-000-personal",
+   "remediation_applied": "English translation in quote, marked translated from German"
+  },
+  {
+   "code": "F3",
+   "summary": "the Watson page says only \"Les TL assurent en revanche qu'aucune donnée bancaire ni aucun mot de passe n'ont été volés\"; it has no equivalent of \"other confidential information\" (no 'confidentielle' or 'autre information' anywhere on the page, raw HTML included). That wording is blue News's (\"ou autre information confidentielle\"). Cite blue News for the clause or drop \"or other confidential information\" from the Watson-cited sentence.",
+   "entry": "2026-12-17/lausanne-public-transport-operator-tl-confirms-a-cyberattack",
+   "remediation_applied": "the other-confidential-information clause cites blue News"
+  },
+  {
+   "code": "F5",
+   "summary": "no citation on the sentence. The only page that carries 1.9.3.1036 and 'one rated high and five medium' is Help Net Security (https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/: 'hotfix build 1.9.3.1036 (HF5), released on Tuesday, addresses six vulnerabilities, one rated high and five medium severity'), and the entry's own '## Update — 2026-12-17T04:44:39Z' section no longer says it (this fire rewrote it to 1.9.3.1039, five high and one medium). Cite Help Net Security here and restore the 2026-12-17 section's published wording, or delete the sentence.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "the earlier build and counts now cite Help Net Security"
+  },
+  {
+   "code": "F9",
+   "summary": "in the '## Update — 2026-12-17T04:44:39Z' section as it now reads, 'five high and one medium' sits beside Help Net Security's singular 'the high-severity one'; Help Net Security wrote about build 1.9.3.1036 ('one rated high and five medium severity ... leaves open whether either exploited bug is the high-severity one'). The section mixes the 1039 figures (UPD-2612-a721-d5bc: '5 high and 1 medium') with the 1036-era article, and the 2026-12-19 section then says the 2026-12-17 update gave 1036 with one high and five medium, which the 2026-12-17 section no longer states. Keep the 2026-12-17 section at the state it published (1036, one high, five medium, per Help Net Security) and let the 2026-12-19 section carry the change to 1039 and five high, one medium.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "the 2026-12-17 section attributes the one-high wording to the earlier build, the 2026-12-19 section carries the change"
+  },
+  {
+   "code": "F9",
+   "summary": "blue News/Keystone-ATS, cited in the same section for the data theft, writes 'la cyberattaque détectée mercredi dernier par les transports publics lausannois (tl)' (detected Wednesday), while 20 Minutes writes 'Les TL confirment avoir détecté une cyberattaque mardi' (2026-12-16 article) and 'la cible d'une cyberattaque mardi 15 décembre'. The entry attributes Tuesday to 20 Minutes only and does not say that blue News gives Wednesday as the detection day; name both.",
+   "entry": "2026-12-17/lausanne-public-transport-operator-tl-confirms-a-cyberattack",
+   "remediation_applied": "section names both the Tuesday and the Wednesday accounts"
+  },
+  {
+   "code": "F8",
+   "summary": "the fire read the HF6 notice but not the Plesk one. Acronis's notice UPD-2612-2b75-effa (https://security-advisory.acronis.com/updates/UPD-2612-2b75-effa, published 2026-12-17; jina snapshot in the run's quote-bodies, 6ca6e2fcb4ff32ed.jina.txt) says 'This update contains fixes for 4 high severity security vulnerabilities', 'Please update the Acronis Backup extension for Plesk to build 1.8.13.666 as soon as possible' and 'We see no signs of active exploitation'. The action and summary stop at 1.8.12-659, so a Plesk admin following them ends two releases behind four high fixes; say that 1.8.12-659 fixes CVE-2026-87887 and that Acronis now asks for 1.8.13.666, and consider naming the cPanel HF6 as the newest hotfix beyond HF5.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "Plesk build 1.8.13.666 added to summary, fixes, exposure, actions and sources"
+  },
+  {
+   "code": "F11",
+   "summary": "(summary and cves[CVE-2026-152070/152079].fixed) state '1.9.4 has no fixed build' with no date, a status the notice says is still 'being prepared' and so can change; the previous summary carried 'as of 2026-12-15'. Restore an 'as of <date>' (the notice's date 2026-12-15, or the day read).",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "as of 2026-12-15 added to the 1.9.4 statements"
+  },
+  {
+   "code": "F11",
+   "summary": "record summary narrates the edit ('now gives'); state the current fact ('Acronis's update notice gives build 1.9.3.1039 (HF5) as the fixed build, replacing 1.9.3.1036') per the neutral-current-fact rule.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "record summary states the current fact"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) the notice's description paragraph names only SEC-12765 and SEC-12778, but the page now lists the advisories under it, with CVE ids and titles ('SEC-12778 • published December 17, 2026 Local privilege escalation due to OS command injection vulnerability high severity CVE-2026-152079', and the same for SEC-12765 with CVE-2026-152070). The Atom feed marks the notice updated 2026-12-17. 'names the bugs only by internal IDs' and 'no technical detail' describe the 2026-12-16 state Help Net Security read; scope the clause to the description text or to that date.",
+   "entry": "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve",
+   "remediation_applied": "clause scoped to the notice's description text"
+  }
+ ],
+ "subagent_tokens": 690773,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 4,
+  "bridge_fetches": 48
+ }
+}

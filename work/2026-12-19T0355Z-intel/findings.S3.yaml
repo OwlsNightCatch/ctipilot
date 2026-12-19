@@ -1,0 +1,1137 @@
+domain: S3
+run_id: 2026-12-19T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-19T03:57:42Z
+ended_at: 2026-12-19T04:18:56Z
+duration_seconds: 1274
+self_telemetry: { webfetch_calls: 2, websearch_calls: 6, bridge_fetches: 9 }
+items:
+  - title: "SUOMIRAT: Elastic describes a Rust backdoor delivered by ClickFix lures on compromised websites (KongTuke TDS), with an operator-triggered SMB/AD worm module and a link to Interlock tooling"
+    sources:
+      - { url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke", publisher: "Elastic Security Labs", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: elastic-seclabs, URL https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke (probe item; The Hacker News carried a rewrite, not fetched) → primary (no pivot needed)"
+    summary: |
+      Elastic Security Labs Threat Command (REF1732) documents SUOMIRAT, a new Rust-based backdoor delivered through ClickFix paste-and-run lures that the KongTuke traffic distribution system serves from compromised websites. Elastic says the visitor is told to paste a command into the Run dialog that fetches a batch bootstrap through curl.exe or bitsadmin, which pulls a renamed, legitimately signed Embarcadero executable plus the SUOMIRAT module, strips the Mark-of-the-Web alternate data stream, and starts the signed host with a quiet-registration style argument that ends in LoadLibraryW and a DllRegisterServer call on the dropped DLL (T1204.004, T1189, T1553.005, T1574.001). The loader decrypts and manually maps an embedded Rust agent in memory (T1620); both the delivery chain and the agent use a domain generation algorithm (T1568.002), and Elastic sinkholed several of the generated domains.
+      The agent carries an operator-triggered worm task (not run automatically): it reads the ARP cache and local adapters, enumerates SMB shares, queries domain trusts and computer objects in Active Directory, tests writability of candidate shares, and stages the host binary and DLL plus Startup-folder launchers on reachable hosts (T1021.002, T1547.001). Elastic reports it has not seen the worm in telemetry. A persistence framework scans and installs across Run keys, Winlogon, scheduled tasks, Active Setup, Office startup folders and Group Policy script locations. A Node.js monitoring component appears, in Elastic's words, designed to observe NodeSnake and InterlockRAT implants (malware families associated with Interlock ransomware operations); Elastic also cites a public sandbox run that supports SUOMIRAT launching the MINTSLOADER downloader. Elastic assesses the capabilities could support an initial access broker workflow and says its view is a slice of a broader operation. Naming note: Unit 42 used 'KongTuke' for an earlier variant of this malware, whereas Elastic tracks KongTuke as the delivery layer and SUOMIRAT as the backdoor. No victim, sector or Swiss nexus is named.
+      Detection concepts the source supports: process creation where explorer.exe or cmd.exe spawns curl.exe or bitsadmin.exe from a Run-dialog command line, a signed third-party executable loading a DLL from a user-writable path, NetShareEnum and domain-trust enumeration from a user process, new Startup-folder launchers appearing on multiple hosts, and DNS lookups for algorithmically generated domains (Elastic publishes hunting queries and rules).
+    claims:
+      - text: "Elastic tracks SUOMIRAT as a new Rust-based backdoor delivered via ClickFix lures"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "Elastic Security Labs Threat Command is tracking SUOMIRAT, a new Rust-based backdoor distributed through ClickFix social engineering lures"
+      - text: "KongTuke delivered the lures through compromised websites"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "In this campaign, KongTuke delivered ClickFix lures through compromised websites."
+      - text: "The worm module is operator-triggered and Elastic has not seen it in telemetry"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "While we have not observed it in telemetry, it suggests SUOMIRAT operators have an option in compromised networks to significantly complicate containment for targeted organizations."
+      - text: "Link to Interlock-associated implants is an Elastic assessment (appears designed to observe)"
+        kind: assessment
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "SUOMIRAT’s Node.js monitoring capability appears designed to observe implants related to NodeSnake and InterlockRAT, malware families associated with Interlock ransomware operations."
+      - text: "Observed samples abuse a signed Embarcadero binary as the host executable"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "Observed samples abuse a legitimately signed Embarcadero binary as the host executable that runs the loader DLL."
+      - text: "Both the infection chain and the backdoor use a DGA; Elastic sinkholed domains"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "Both the infection chain and backdoor independently use a domain generation algorithm (DGA) for C2 communications."
+      - text: "Mark-of-the-Web stream is deleted to bypass SmartScreen-type checks"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "this removes the browser/Internet download flag, which can help bypass various detections such as SmartScreen"
+      - text: "Persistence framework covers registry, startup-folder, scheduled task and Group Policy locations"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "SUOMIRAT incorporates a persistence framework that inventories a broad range of registry, startup-folder, scheduled task, Group Policy, and other locations."
+      - text: "Sandbox run supports SUOMIRAT launching MINTSLOADER; task message not recovered"
+        kind: assessment
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "This supports an execution chain in which SUOMIRAT launches MINTSLOADER, potentially through operator tasking, although the originating task message was not recovered."
+      - text: "Elastic tracks KongTuke as the delivery layer, whereas Unit 42 used the name for the malware"
+        kind: fact
+        owner: "Elastic Security Labs"
+        source_url: "https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke"
+        passage: "Unit 42 refers to that malware as KongTuke; we track KongTuke as the delivery layer and the backdoor as `SUOMIRAT`."
+    region_nexus: "global, no victim or country named; ClickFix via compromised websites reaches any browser user"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1204.004, T1189, T1553.005, T1574.001, T1620, T1568.002, T1021.002, T1547.001]
+    affected_products: ["Windows endpoints and Active Directory networks"]
+    entity_keys: [actor:interlock, malware:nodesnake]
+    new_entities:
+      - { key: "malware:suomirat", type: malware, name: "SUOMIRAT", aliases: [], summary: "Rust-based backdoor with a DGA, an operator-triggered SMB/AD worm module, a persistence framework and a Node.js monitoring component, delivered through ClickFix lures served by KongTuke; tracked by Elastic Security Labs as REF1732 (Elastic, 2026-12-18)." }
+      - { key: "tool:kongtuke", type: tool, name: "KongTuke", aliases: [], summary: "Traffic distribution system that serves ClickFix lures on compromised websites; Elastic tracks it as the delivery layer for SUOMIRAT, while Unit 42 used the name for an earlier variant of the malware (Elastic, 2026-12-18)." }
+      - { key: "malware:mintsloader", type: malware, name: "MINTSLOADER", aliases: [], summary: "Downloader that Elastic's cited sandbox run shows launched from SUOMIRAT; Recorded Future documents it delivering other payloads (Elastic, 2026-12-18)." }
+    relation_suggestions:
+      - { subject: "malware:suomirat", object: "malware:nodesnake", basis: "Elastic: SUOMIRAT's Node.js monitoring capability appears designed to observe NodeSnake and InterlockRAT implants (Elastic Security Labs, 2026-12-18)" }
+      - { subject: "malware:suomirat", object: "malware:mintsloader", basis: "Elastic: a public sandbox run supports SUOMIRAT launching MINTSLOADER (Elastic Security Labs, 2026-12-18)" }
+      - { subject: "malware:suomirat", object: "tool:kongtuke", basis: "Elastic: KongTuke is the delivery layer for SUOMIRAT (Elastic Security Labs, 2026-12-18)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Single lab on its own research (Elastic telemetry plus sinkholing); The Hacker News carried a rewrite, which adds nothing independent. Related Node.js-runtime payloads delivered by ClickFix are in the Unit 42 item of this return.
+
+  - title: "Kaspersky GERT finds a new Rekoobe variant on a Linux host: XOR-encoded config, process argument spoofing, core dumps disabled and SELinux context changed"
+    sources:
+      - { url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/", publisher: "Kaspersky Securelist (GReAT/GERT)", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: kaspersky-securelist, URL https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/ (probe item; also on malware-news) → primary (no pivot needed)"
+    summary: |
+      During an incident response engagement Kaspersky GERT found an ELF artifact on a Linux system that its analysis shows is a new variant of Rekoobe, a Linux backdoor family based on the open-source Tiny SHell. The artifact waits for the attacker to connect on a port set in its static configuration and offers a shell plus file upload and download (T1059.004, T1095). Kaspersky lists additions that make it harder to find on a running system: an XOR-encoded configuration (T1140), process argument spoofing after a re-execution that overwrites the command line (T1564.010), disabling of core dumps through RLIMIT_CORE, and a write to the process attribute file that changes the SELinux context to an unconfined one when SELinux is present (an impair-defenses behaviour, T1685).
+      The binary has no section table, accepts 23 command-line options (listening, connect-back and relay modes over TCP, UDP or SCTP; symmetric encryption that can be swapped to single-byte XOR), keeps a lock socket under /var/run and can create a hidden tmpfs under /usr/share. It never sends data first and only answers a fixed challenge, so banner grabbing or service detection on its listening port returns nothing, which means exposure checks by port scan will not find it. Kaspersky publishes a YARA rule that covers files on disk and running processes. The source does not state the actor, victim sector, region or initial access vector; the post is a malware analysis from a single IR case, with samples also seen in public threat feeds.
+      Hunting angles that follow from the mechanism: Linux hosts with a long-lived process whose visible command line differs from the executable behind /proc/self/exe, a process writing to /proc/self/attr/current, unexpected tmpfs mounts under /usr/share, lock sockets in /var/run with odd names, and listening sockets bound by a process with no parent service.
+    claims:
+      - text: "Kaspersky GERT found the artifact during an incident response engagement and assesses it a new Rekoobe variant based on Tiny SHell"
+        kind: fact
+        owner: "Kaspersky GERT"
+        source_url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/"
+        passage: "Our analysis indicates that this malware is a new variant of Rekoobe, a Linux malware family based on the open-source backdoor Tiny SHell."
+      - text: "Capabilities: wait for attacker connection, shell, upload and download"
+        kind: fact
+        owner: "Kaspersky GERT"
+        source_url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/"
+        passage: "The artifact waits for an attacker to connect on a port specified in its static configuration, allowing them to interact with the system via a shell, and to upload files to and download files from the compromised machine."
+      - text: "Additions: XOR config, argument spoofing, core dump and SELinux context changes"
+        kind: fact
+        owner: "Kaspersky GERT"
+        source_url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/"
+        passage: "including an XOR-encoded configuration, process argument spoofing, and functionality to disable core dumps and change their SELinux context"
+      - text: "The malware never sends data first, so banner grabbing returns nothing"
+        kind: fact
+        owner: "Kaspersky GERT"
+        source_url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/"
+        passage: "the artifact never sends data first"
+      - text: "Core dumps are disabled with setrlimit"
+        kind: fact
+        owner: "Kaspersky GERT"
+        source_url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/"
+        passage: "effectively disabling the generation of core dumps that could be useful in revealing the artifact’s behavior."
+      - text: "23 command-line options"
+        kind: fact
+        owner: "Kaspersky GERT"
+        source_url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/"
+        passage: "In total, the artifact accepts 23 command-line options"
+      - text: "Kaspersky publishes a YARA rule for files and running processes"
+        kind: fact
+        owner: "Kaspersky GERT"
+        source_url: "https://securelist.com/new-rekoobe-variant-linux-backdoor/122374/"
+        passage: "We developed the following YARA rule for detecting this Rekoobe variant in Linux systems."
+    region_nexus: "global; no victim, region or actor named"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1059.004, T1095, T1140, T1564.010, T1685, T1573.001]
+    affected_products: ["Linux servers"]
+    entity_keys: []
+    new_entities:
+      - { key: "malware:rekoobe", type: malware, name: "Rekoobe", aliases: ["Tiny SHell variant"], summary: "Linux backdoor family based on the open-source Tiny SHell; Kaspersky GERT analysed a new variant with XOR-encoded configuration, argument spoofing and SELinux context changes on 2026-12-18." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "detection-relevant Linux backdoor analysis, but no actor, victim sector, region or initial access vector is stated. Reopen on attribution, a European public-sector sighting or a stated entry vector"
+    extended_notes: |
+      The extract of this page fell through to the metered reader rung (jina); the page body was complete.
+
+  - title: "Unit 42: six Com-affiliated extortion clusters use stolen OAuth tokens, a Kerberos Silver Ticket and a malicious browser extension to move from endpoint to Microsoft 365 and SharePoint"
+    sources:
+      - { url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/", publisher: "Palo Alto Networks Unit 42", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: unit42, URL https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/ (probe item) → primary (no pivot needed)"
+    summary: |
+      Unit 42 reports a 2026 surge of identity-centric, extortion-only operations (no encryptor) by six clusters it assesses are affiliated with The Com: CL-CRI-1116 (BlackFile/Redact), CL-CRI-1147 (Pink), CL-CRI-1192 (Helix), CL-CRI-1182 (Falcon), CL-CRI-1264 (Vortex) and CL-CRI-1274 (Cinder). Unit 42 states that Google's GTIG tracks some of this activity as UNC6671. Its victim list for 2026 names financial services, healthcare, high technology, manufacturing and professional and legal services; public administration is not in that list. Unit 42 also states identity weaknesses played a role in 89% of its 2025 incident-response cases and 65% involved identity-based initial access.
+      Case 1 (early 2026, attributed with moderate confidence to CL-CRI-1116, a multinational infrastructure services firm): passkey-themed phishing with AiTM proxies gave OAuth token theft and session hijacking (T1557, T1528, T1550.004); about three weeks later the attackers forged a Kerberos Silver Ticket for a contractor account from a stolen computer-account key, adding administrative SIDs to the PAC so the ticket granted elevated access to a workstation without a TGS request to the domain controller (T1558.002), and a week later used an Overpass-the-Hash style request against a domain controller (T1550.002). In the cloud they used a python-requests client through a proxy and the contractor's valid cloud credentials to register attacker-controlled Microsoft Authenticator devices (T1098.005) and granted that identity Site Collection Administrator rights over an executive's OneDrive and SharePoint content (T1098.003), bypassing the executive's endpoint.
+      Case 2 (mid-2026, attributed with high confidence to CL-CRI-1192 Helix, a North American healthcare organisation): a maliciously configured RMM tool on one workstation was used to sideload a Chromium extension that harvests credentials, cookies and session tokens (T1176, T1539); Kerberos logon and RDP to a second workstation followed, where Edge wrote a ZIP of the extension and loaded it about ten seconds after an outbound connection; stolen cloud session tokens were then replayed against Microsoft 365 from commercial VPN addresses in the victim's own region to avoid impossible-travel alerts (T1078.004, T1550.004).
+      Detection and hardening the source gives: baseline each sign-in against the identity's own history (country, ASN, user agent), treat anonymizer or residential-proxy sign-ins and automated HTTP clients on admin APIs as suspicious, flag an additional MFA method registered within 30 days of an existing one, alert on role grants of site-collection administrator over other users' storage and on bulk FileAccessed volume per account, and enforce browser-extension allowlists. From the Silver Ticket mechanism, service logons on a host with no matching ticket-granting activity at the domain controller are the thing to look for.
+    claims:
+      - text: "Six Com-affiliated clusters tracked in 2026 for identity-centric extortion"
+        kind: assessment
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "Throughout 2026, Unit 42 researchers tracked a surge in identity-centric extortion operations across six criminal activity clusters affiliated with an online criminal ecosystem known as The Com."
+      - text: "Industries targeted in 2026 as listed by Unit 42 (no public administration in the list)"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "Collectively in 2026, these activity clusters targeted victims across multiple industries, including:"
+      - text: "GTIG tracks some Com-affiliated activity as UNC6671 (per Unit 42)"
+        kind: claim
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "Google Threat Intelligence Group (GTIG) tracks some Com-affiliated activity as"
+      - text: "Silver Ticket forged about three weeks after the token theft"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "About three weeks after the initial token theft and session hijacking, the attackers forged a Kerberos Silver Ticket."
+      - text: "Administrative SIDs added to the PAC, no TGS requested from the domain controller"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "The attackers added administrative Security Identifiers (SIDs) to the ticket’s Privilege Attribute Certificate (PAC), allowing the forged ticket to grant elevated access to services on the contractor-assigned workstation without requesting a TGS from the domain controller."
+      - text: "Authenticator devices registered through the admin cloud APIs"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "to register attacker-controlled Microsoft Authenticator devices"
+      - text: "Site Collection Administrator rights granted over another user's OneDrive and SharePoint content"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "assigning Site Collection Administrator privileges over User 1’s OneDrive and SharePoint content to User 2’s synchronized cloud identity."
+      - text: "Case 2: RMM tool used to sideload a credential-harvesting Chromium extension"
+        kind: assessment
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "We assess that the attackers used a maliciously configured RMM tool on Endpoint A to access the host, and to sideload a Chromium extension designed to harvest enterprise credentials, browser cookies and session tokens."
+      - text: "Case 2 attribution confidence"
+        kind: assessment
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "attributed with high confidence to CL-CRI-1192 (Helix)"
+      - text: "Detection idea: additional MFA method registered within 30 days of an existing method"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "Flagging any account that sets up an additional MFA registration method within 30 days of an existing method"
+      - text: "Hardening: browser extension allowlists"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/"
+        passage: "enforcing browser extension allowlists, restricting unauthorized extension installations"
+    region_nexus: "global (a multinational and a North American healthcare victim); no Swiss or European public-sector victim named"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1557, T1528, T1550.004, T1558.002, T1550.002, T1098.005, T1098.003, T1176, T1539, T1078.004]
+    affected_products: ["Microsoft 365", "SharePoint Online", "OneDrive", "Active Directory", "Chromium-based browsers"]
+    entity_keys: [actor:unc6671, actor:helix-extortion]
+    new_entities:
+      - { key: "actor:the-com", type: actor, name: "The Com", aliases: [], summary: "Loosely organised online community whose members run social-engineering and extortion operations; Unit 42 assesses six 2026 identity-centric extortion clusters are affiliated with it (Unit 42, 2026-12-18)." }
+      - { key: "actor:cl-cri-1264-vortex", type: actor, name: "Vortex (CL-CRI-1264)", aliases: ["CL-CRI-1264"], summary: "Com-affiliated identity-centric extortion cluster tracked by Unit 42 (2026-12-18)." }
+      - { key: "actor:cl-cri-1274-cinder", type: actor, name: "Cinder (CL-CRI-1274)", aliases: ["CL-CRI-1274"], summary: "Com-affiliated identity-centric extortion cluster tracked by Unit 42 (2026-12-18)." }
+    relation_suggestions:
+      - { subject: "actor:unc6671", object: "actor:the-com", basis: "Unit 42: Google GTIG tracks some Com-affiliated activity as UNC6671, and Unit 42 assesses its six clusters (BlackFile/Redact, Pink, Helix, Falcon, Vortex, Cinder) are Com-affiliated (Unit 42, 2026-12-18)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Unit 42 states it tracks the six clusters separately because infrastructure, tooling and operations differ. The registry already carries Pink, Falcon, Redact and BlackFile as aliases of actor:unc6671 and Helix as actor:helix-extortion; Unit 42 gives each its own CL-CRI number, so the main agent should decide whether to keep the alias merge. The Silver Ticket and Overpass-the-Hash steps are an on-premises Active Directory path the earlier UNC6671 entries do not carry.
+
+  - title: "AWS CIRT: since August, exposed long-lived keys (nearly half) and IMDS credential theft (about a third) were how ARTEX-class agents got into AWS accounts"
+    sources:
+      - { url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/", publisher: "AWS Security Blog", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: aws-security-blog, URL https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/ (probe item) → primary (no pivot needed)"
+    summary: |
+      AWS says that in the security events its Customer Incident Response Team has handled since August 2026, agentic offensive frameworks (ARTEX plus Cairn, CyberStrike, HexStrike, PentAGI, RedAmon, RedCell, ScopeWeaver, Strix and Xalgorix, which AWS lists as the wider set) got in three ways: exposed long-lived IAM access keys found in public repositories, client-side code and container images (nearly half of events); instance role credentials taken from the EC2 instance metadata service through an SSRF or code-execution flaw, with IMDSv1 the common factor (about a third); and unpatched or open internet-facing applications such as self-hosted CI/CD servers, developer tools and content management systems (T1078.004, T1552.001, T1190). AWS names PaperCut and NemesIIS as two of the largest recent campaigns that began with CVEs and says agents turned the patch window into hours.
+      AWS's behavioural pattern for the post-access phase is exposed credentials used from new locations, a quick burst of discovery calls, collection of more credentials and persistence through new identities and policy changes; it recommends correlating weak signals (GuardDuty Extended Threat Detection is its product) rather than signature-hunting one framework. The post is a defender guide with AWS-product detections; the load-bearing intelligence is AWS's own incident statistics and its framing that the techniques are familiar and the change is speed. The percentages are AWS's wording ('nearly half', 'about a third'), with no counts or sample size.
+    claims:
+      - text: "AWS CIRT statement of the three entry routes since August 2026"
+        kind: claim
+        owner: "AWS Security Blog"
+        source_url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/"
+        passage: "In the security events the AWS Customer Incident Response Team (AWS CIRT) has helped customers respond to since August 2026, the agents got in three ways"
+      - text: "Exposed long-lived access keys in nearly half of the events"
+        kind: claim
+        owner: "AWS Security Blog"
+        source_url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/"
+        passage: "Exposed long-lived access keys, in nearly half of the events."
+      - text: "IMDS credential theft in about a third, IMDSv1 the common factor"
+        kind: claim
+        owner: "AWS Security Blog"
+        source_url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/"
+        passage: "Instance credentials taken from the instance metadata service, in about a third."
+      - text: "IMDSv1 the common factor"
+        kind: claim
+        owner: "AWS Security Blog"
+        source_url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/"
+        passage: "Instances that still allowed IMDSv1 were the common factor."
+      - text: "List of agentic offensive frameworks AWS tracks"
+        kind: claim
+        owner: "AWS Security Blog"
+        source_url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/"
+        passage: "ARTEX is the most widely reported, but is only one of many Agentic Offensive Frameworks (AOFs), alongside Cairn, CyberStrike, CyberStrike AI, HexStrike, PentAGI, RedAmon, RedCell, ScopeWeaver, Strix, and Xalgorix."
+      - text: "AWS: agents turn the patch window into hours (PaperCut and NemesIIS began with CVEs)"
+        kind: claim
+        owner: "AWS Security Blog"
+        source_url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/"
+        passage: "Two of the largest recent campaigns, PaperCut and NemesIIS, began with CVEs, and agents turned the patch window into hours."
+      - text: "Post-access behavioural pattern AWS describes"
+        kind: claim
+        owner: "AWS Security Blog"
+        source_url: "https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/"
+        passage: "Agents use exposed credentials from new locations, map the environment quickly with bursts of discovery calls, collect more credentials, and set up persistence through new identities and policy changes."
+    region_nexus: "global; AWS customers"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1078.004, T1552.001, T1190]
+    affected_products: ["AWS IAM user access keys", "Amazon EC2 instance metadata service (IMDSv1)"]
+    entity_keys: [tool:artex, tool:cairn-exploitation-engine, tool:strix-ai-pentest]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    extended_notes: |
+      First-party incident statistics from a hyperscaler's IR team; no sample size. Hardening levers the post implies: no long-lived IAM user keys in repositories or images, IMDSv2 only, patching internet-facing CI/CD and CMS hosts.
+
+  - title: "BBC: ARTEX came from a developer posting as Autumn-27 in July, was taken offline in October after South Korean bank breaches and is now paywalled, but working copies and copycats circulate"
+    sources:
+      - { url: "https://www.bbc.com/news/articles/cm879zv1v791o", publisher: "BBC News (Joe Tidy)", date: "2026-12-18", role: "primary" }
+      - { url: "https://bdnews24.com/technology/jq1gt2f3oh", publisher: "bdnews24 (relay of the BBC)", date: "2026-12-18", role: "corroborating" }
+    discovery_trace: "first seen at: Active-threat press watch (planner), ARTEX lines, bdnews24.com 2026-12-18 → pivot: news-search 'ARTEX AI hacking tool BBC' --resolve → primary: BBC, URL https://www.bbc.com/news/articles/cm879zv1v791o"
+    summary: |
+      The BBC reports that ARTEX was first shared online in July 2026 by a developer using the username Autumn-27, that hacks on South Korean banks linked to the tool made its creator take it offline in October, and that the Chinese company the developer works for has now put it behind a paywall with abuse checks. The BBC says working versions and dozens of copycat Agentic Offensive Frameworks remain freely available. It cites Have I Been Squatted's analysis of an exposed folder: a Chinese-speaking operator typed 166 short instructions and the agents (driven by DeepSeek and Claude) carried out more than 120,000 actions, including theft of data and passwords from a Japanese university. Horizon3's CEO is quoted that campaigns that took weeks now run in hours.
+      Two caveats the BBC states itself: many victim organisations, among them the European Commission and the UK Department for Work and Pensions, describe their incidents as AI-enabled, but that does not necessarily mean ARTEX or another AOF was used, and some incidents involve no AI at all (it names the refrigeration-controller attacks of October and November as human-driven). The UK ICO is quoted as counting 3,270 cyber-incident reports in the months leading up to September, 49 short of the record for a full year (2023). This is journalism relaying lab and regulator statements, not new technical findings: the entry's tool origin and the 'AI-enabled does not mean ARTEX' caution are the deltas. The relays (bdnews24, Tech Digest) are not independent.
+    claims:
+      - text: "ARTEX was first shared in July 2026 by a developer using the username Autumn-27"
+        kind: claim
+        owner: "BBC News"
+        source_url: "https://www.bbc.com/news/articles/cm879zv1v791o"
+        passage: "The software was first shared online in July 2026 by a developer using the username Autumn-27."
+      - text: "Taken offline in October after South Korean bank hacks"
+        kind: claim
+        owner: "BBC News"
+        source_url: "https://www.bbc.com/news/articles/cm879zv1v791o"
+        passage: "Hacks targeting South Korean banks linked to the tool prompted its creator to take it offline in October."
+      - text: "Developer's employer put ARTEX behind a paywall"
+        kind: claim
+        owner: "BBC News"
+        source_url: "https://www.bbc.com/news/articles/cm879zv1v791o"
+        passage: "The Chinese company that Autumn-27 works for has now put Artex behind a paywall with checks to prevent abuse."
+      - text: "Have I Been Squatted log analysis: 166 instructions, more than 120,000 actions"
+        kind: claim
+        owner: "BBC News citing Have I Been Squatted"
+        source_url: "https://www.bbc.com/news/articles/cm879zv1v791o"
+        passage: "The hacker typed just 166 short instructions and his AI agents carried out more than 120,000 actions, day and night."
+      - text: "Victims call attacks AI-enabled; that does not mean ARTEX was used"
+        kind: claim
+        owner: "BBC News"
+        source_url: "https://www.bbc.com/news/articles/cm879zv1v791o"
+        passage: "But that doesn't necessarily mean criminals are using AOFs like Artex."
+      - text: "ICO incident-report count to September"
+        kind: claim
+        owner: "BBC News citing the ICO"
+        source_url: "https://www.bbc.com/news/articles/cm879zv1v791o"
+        passage: "It said in the months leading up to September, it received 3,270 reports - just 49 less than the record high for a full year, which was recorded in 2023."
+    region_nexus: "global, UK-centred reporting; names the European Commission and UK DWP as victims describing attacks as AI-enabled"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: [tool:artex]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    extended_notes: |
+      Original reporting by the BBC with named experts; the tool-origin facts (username, offline in October, paywall) rest on the BBC alone. The European Commission incident (detected 2026-10-22, AI use confirmed by its spokesperson on 2026-11-19 per SecurityWeek and others in a WebSearch result, not fetched) and the DWP incident (BBC 2026-12-02: Universal Credit platform back online six days after the attack) are not in the store window; see coverage_gaps.
+
+  - title: "Datadog reproduces Oracle24Shell (CVE-2026-127507): ORA-07445 in qmh_error and XDB service requests on the listener are the detection hooks; scanning has started but no exploitation is reported"
+    sources:
+      - { url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/", publisher: "Datadog Security Labs", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: datadog-security-labs, URL https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/ (probe item, marked covered by the Oracle CSPU entry; Datadog not cited there) → primary (no pivot needed)"
+    summary: |
+      Datadog Security Research independently reproduced the Oracle XML DB flaw CVE-2026-127507 (Oracle24Shell, discovered by Xint, ZDI-26-1268, fixed in Oracle's December 2026 critical patch update) and reports command execution as the oracle OS user on a default Oracle Database Free 23.26.3.0.0 install before any login, each run taking about 70 seconds. The bug is a 16-bit integer underflow in qmhParseAuth, the XDB function that parses the HTTP Authorization header: a malformed header makes the username length -1, which wraps to 65,535 and writes a NUL byte about 64 KB past the buffer; with heap grooming (about 64 pre-trigger connections) the write corrupts a stream pointer so that the error handler qmh_error() passes an attacker-controlled string to system() (T1190). In 21c and 23ai the XDB service is reached on the ordinary listener (TCP 1521) by connect data selecting an XDB service with PRESENTATION=HTTP; the service name is the database name plus XDB, so a default Free install exposes FREEXDB with no extra setup.
+      Datadog states that as of 2026-12-17 it had not observed exploitation and none was publicly reported, but that scanning has started: Lupovis logged probes with the public exploit about ten hours after it was posted on GitHub, including from infrastructure tied to the NemesIIS campaign, and none went beyond the vulnerability check. Censys counted about 38,800 hosts with an internet-reachable Oracle Net listener on 2026-12-16, about 5,800 reporting 19c or 21c; that measures exposure, not vulnerable systems. Datadog says an AI coding agent built the exploit and detection content for under 25 USD in API costs.
+      Detection and exposure checks the source gives: every attempt, successful or not, crashes a worker and logs an ORA-07445 core dump inside qmh_error, followed by a 'found dead shared server' line, and a burst over minutes marks a campaign; listener logs show connect data with PRESENTATION=HTTP or a service name ending in XDB from clients that are not expected, ordinary SQL*Net clients never request it; run lsnrctl status and look for registered *XDB services reachable from networks you do not control; check host process telemetry for children of the oracle processes. Fixed releases per Datadog: 19c 19.33 or later, 23ai 23.26.4 or later, 21c through the December 2026 patch update; affected 19.3 to 19.32, 21.3 to 21.24, 23.4.0 to 23.26.3; releases before 19c are not assessed by Oracle and have no fix.
+    claims:
+      - text: "Datadog confirmed command execution as the oracle OS user on a default Oracle Database Free 23.26.3.0.0 before any login"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "Datadog Security Research independently confirmed that the flaw could run commands as the `oracle` operating-system user on a default Oracle Database Free 23.26.3.0.0 installation, before any database login."
+      - text: "No exploitation observed or publicly reported as of 2026-12-17, scanning has started"
+        kind: claim
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "As of December 17, 2026, Datadog Security Research has not observed exploitation in the wild, and none has been publicly reported. However, scanning has started."
+      - text: "Lupovis probes with the public exploit about ten hours after it was posted"
+        kind: claim
+        owner: "Datadog citing Lupovis"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "logged probes using the public exploit about ten hours after it was posted on GitHub, including from infrastructure tied to this week's NemesIIS campaign."
+      - text: "Censys exposure count 2026-12-16"
+        kind: claim
+        owner: "Datadog citing Censys"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "counted about 38,800 hosts with an internet-reachable Oracle Net listener. About 5,800 of those hosts reported running Oracle Database 19c or 21c."
+      - text: "Root cause is a 16-bit integer underflow in qmhParseAuth"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "The vulnerability is a 16-bit integer underflow in `qmhParseAuth`, the XDB function that parses HTTP Authorization headers before any login happens."
+      - text: "XDB reached through the ordinary listener on TCP 1521 with PRESENTATION=HTTP"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "In 21c and 23ai releases, XDB is reached through the ordinary listener on TCP port 1521 by sending Oracle Net connect data that selects an XDB service with `PRESENTATION=HTTP`."
+      - text: "Every attempt crashes a worker and logs ORA-07445 in qmh_error"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "Every exploit attempt, successful or not, crashes worker processes and logs an ORA-07445 core dump inside `qmh_error()`:"
+      - text: "A burst of dead shared server lines is the clearest campaign sign"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "A burst of these over a few minutes is the clearest sign of a campaign."
+      - text: "Affected and fixed releases for 19c"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "| Oracle Database 19c | 19.3–19.32 | 19.33 or later |"
+      - text: "Look for *XDB services on the listener"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "Run `lsnrctl status` on each database host and look for `*XDB` services registered on the listener."
+      - text: "Interim mitigation"
+        kind: fact
+        owner: "Datadog Security Research"
+        source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/"
+        passage: "Until you can patch, restrict access to the database listener to trusted clients."
+    evidence:
+      - { quote: "As of December 17, 2026, Datadog Security Research has not observed exploitation in the wild, and none has been publicly reported. However, scanning has started.", attribution: "Datadog Security Research", source_url: "https://securitylabs.datadoghq.com/articles/oracle24shell-pre-authentication-rce-oracle-database/" }
+    region_nexus: "global; Oracle Database estates, including internet-reachable listeners"
+    primary_sector_nexus: "direct"
+    sector: "cross-sector"
+    cves: [CVE-2026-127507]
+    techniques: [T1190]
+    affected_products: ["Oracle Database 19c 19.3-19.32", "Oracle Database 21c 21.3-21.24", "Oracle Database 23ai 23.4.0-23.26.3"]
+    entity_keys: [product:oracle-database-server]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves"
+    cve_table:
+      - { cve: CVE-2026-127507, product: "Oracle Database Server (XML DB)", cvss: "9.8 (as printed by Datadog from NVD; the existing Oracle CSPU entry carries Oracle's matrix score 9.8)", epss: "unknown", kev: "not in KEV (CISA KEV 2026.12.18 read this run)", exploited: "no exploitation reported as of 2026-12-17 (Datadog); scanning with the public exploit seen (Lupovis via Datadog)", affected: "19.3-19.32, 21.3-21.24, 23.4.0-23.26.3; pre-19c releases not assessed by Oracle", fixed: "19.33 or later; 23.26.4 or later; 21c in the December 2026 CPU (Doc ID CPU465), all per Datadog", type: "pre-auth integer underflow to out-of-bounds write to command execution", vector: "network, XDB HTTP presentation on the Oracle Net listener", auth: none, source: "Datadog Security Labs (Oracle advisory is the owning primary, cited by the existing entry)" }
+    extended_notes: |
+      The discoverer's write-up (Xint) and the ZDI advisory ZDI-26-1268 are named by Datadog and are already the basis of the existing entry. Datadog and Lupovis are independent of Xint on the scanning and reproduction claims.
+
+  - title: "NemesIIS: ReversingLabs' 24,657 compiled exploit DLLs show injected code preserved in App_Web class names, targets beyond the aspnet_webadmin page and mass environment-secret theft"
+    sources:
+      - { url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks", publisher: "ReversingLabs", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: reversinglabs-blog, URL https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks (probe item, covered by the NemesIIS entry; this post dated after its last update) → primary (no pivot needed)"
+    summary: |
+      ReversingLabs analysed 24,657 compiled NemesIIS (CVE-2026-142748) DLLs collected between 2026-12-09 and 2026-12-17 from the ASP.NET Temporary Files folder. Because the exploit makes ASP.NET compile the attacker's VB.NET into the page assembly and copy the injected code into the class name (punctuation replaced by underscores), each DLL preserves the executed code and its compile time even where IIS logs show nothing (T1190, T1505.003). RL counts each DLL as one successful exploit request, not one victim, and notes some come from researchers or honeypots.
+      By intent: about 24% probes, 35% command execution, 23% theft of environment secrets, machine keys and config files, 12% reading back command output, 5% payload delivery (webshells, the TDGate miner, the Sorry ransomware deployer; 150 DLLs match the Sorry delivery that Unit 42 described). Deltas against the entry: most DLLs target the WinSxS aspnet_webadmin page, but 614 more target other dormant WinSxS pages, mostly logon.aspx and console.aspx and RD Web Access components, so blocking or deleting one page is not a fix; the command header X-C is more than twice as common as the widely reported X-Cmd, with dozens of random six-letter headers; and 1,922 DLLs each request one environment variable, cycling through about 135 names (AWS, Stripe, SendGrid, SMTP, Azure, OpenAI, Gemini, database and Redis connection strings), which RL reads as one or two tools working a list. RL's detection advice: hunt App_Web DLLs on disk, deploy its YARA rules, enable IIS Enhanced Logging (default logging does not capture stolen data or response headers), and alert on w3wp.exe spawning cmd.exe, powershell.exe, wscript.exe or MSBuild.exe.
+    claims:
+      - text: "RL collected 24,657 compiled NemesIIS DLLs between 2026-12-09 and 2026-12-17"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "ReversingLabs collected 24,657 compiled NemesIIS (CVE-2026-142748) DLLs between December 9 and December 17, 2026."
+      - text: "Intent breakdown of the DLLs"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "While 24% of the DLLs are vulnerability probes, the rest show active exploitation, including command execution (35%), stealing environment secrets and configuration files (23%), reading back command output (12%), and delivering payloads such as webshells, the TDGate miner, and the Sorry ransomware deployer (5%)."
+      - text: "Injected code is preserved in the compiled class names"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "In our data, these class names contain the full injected code, with spaces and punctuation replaced by underscores."
+      - text: "One DLL is one exploit request, not one victim"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "Each DLL records one successful exploit request, not one victim: a server exploited several times produces several DLLs, and some may come from researchers or honeypots testing the exploit."
+      - text: "614 more DLLs target other dormant WinSxS pages including RD Web Access components"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "Almost all of those exploits targeted other dormant WinSxS pages, mostly logon.aspx and console.aspx pages and RD Web Access components (tsportalwebpart, tsportalwebfeed)."
+      - text: "Environment-variable theft cycling through about 135 names"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "1,922 DLLs each request a single environment variable, cycling through about 135 names: AWS, Stripe, SendGrid, SMTP, Azure, OpenAI, Gemini, database and REDIS connection strings."
+      - text: "X-C command header is more than twice as common as X-Cmd"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "the X-C command header appears more than twice as often as the widely reported X-Cmd header"
+      - text: "RL detection and logging advice"
+        kind: fact
+        owner: "ReversingLabs"
+        source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks"
+        passage: "Because default IIS logging does not capture stolen data or response headers, defenders should hunt for suspicious App_Web DLLs on disk, deploy the included YARA rules, enable IIS Enhanced Logging, and alert on w3wp.exe spawning child processes like cmd.exe, powershell.exe, wscript.exe, or MSBuild.exe."
+    evidence:
+      - { quote: "While 24% of the DLLs are vulnerability probes, the rest show active exploitation, including command execution (35%), stealing environment secrets and configuration files (23%), reading back command output (12%), and delivering payloads such as webshells, the TDGate miner, and the Sorry ransomware deployer (5%).", attribution: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-what-24000-compiled-exploitation-dlls-reveal-about-nemesiis-attacks" }
+    region_nexus: "global; Windows IIS servers serving classic ASP.NET on .NET Framework (Exchange OWA, SharePoint, RD Web Access are in the entry's scope)"
+    primary_sector_nexus: "direct"
+    sector: "cross-sector"
+    cves: [CVE-2026-142748]
+    techniques: [T1190, T1505.003, T1552.001]
+    affected_products: ["Microsoft IIS with ASP.NET on .NET Framework"]
+    entity_keys: [product:microsoft-iis, product:microsoft-net-framework]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework (ASP.NET on IIS)", cvss: "9.8", epss: "unknown", kev: "yes, added 2026-12-09, ransomware use known (CISA KEV 2026.12.18)", exploited: "yes, mass exploitation (ReversingLabs 24,657 DLLs)", affected: "ASP.NET on .NET Framework hosted by IIS (per ReversingLabs and Sophos)", fixed: "Microsoft's 2026-12-08 .NET Framework updates (per Sophos and ReversingLabs)", type: "code injection leading to pre-auth RCE", vector: "network, one request to an existing .aspx page", auth: none, source: "ReversingLabs; owning record is the Microsoft MSRC advisory cited by the existing entry" }
+    extended_notes: |
+      The existing entry already cites RL's earlier threat bulletin and Microsoft's three-event host hunt (vbc.exe burst, App_Web DLL load, suspicious child). This post adds the population statistics and the on-disk forensic angle for hosts already compromised before patching.
+
+  - title: "Sophos MDR: a hands-on intruder (compromised domain account, SQL injection, xp_cmdshell, a QEMU Linux VM tunnel) hid behind opportunistic NemesIIS exploitation on the same IIS servers"
+    sources:
+      - { url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt", publisher: "Sophos X-Ops (Sophos MDR)", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: sophos-xops, URL https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt (probe item, marked covered by the NemesIIS entry which cites other Sophos posts) → primary (no pivot needed)"
+    summary: |
+      Sophos MDR describes one customer where two unrelated sets of activity hit the same IIS servers in one week. Opportunistic NemesIIS exploiters (at least 25 source addresses, at least four tools) made the ConnectWise PSA server's IIS worker compile and run their code as SYSTEM and mostly stopped at reconnaissance (three sources ran discovery commands; one accounted for 168 of 188 exploit compiles); once the server was patched every further attempt got HTTP 400. A separate hands-on intruder arrived with a valid domain account, tried 360 NemesIIS requests that all failed, then used SQL injection against a custom quote-request application (T1190, T1078.002). The injected query used OPENROWSET to open a second connection under a different sysadmin SQL login and run xp_cmdshell, within two minutes of the first request. Sophos lists the enabling chain: unparameterised query, mixed-mode authentication, a years-old sysadmin SQL login with an unchanged password (five other applications kept SQL passwords in plain text in web.config files), xp_cmdshell and ad hoc distributed queries enabled, and SQL Server running as a domain account; the SQL Server 2016 host had passed end of support on 2026-07-14.
+      After MDR isolation the intruder came back twice. Tooling included a Python remote tool and a JavaScript loader running in a modified Deno runtime kept alive by a Java process manager, in folders imitating Teams, Mozilla and OneDrive data; privilege escalation attempts with GodPotato and PrintSpoofer (T1134.001); SAM and SECURITY hives dumped from a domain controller through a SYSTEM scheduled task (T1003.002, T1053.005); lateral movement by remote scheduled tasks; defence discovery for Sophos, Defender exclusions, PowerShell logging and log forwarders. On day 6 the intruder authenticated to the web application as the domain controller's own computer account, whose hash was in the collected SECURITY hive. On day 7 it used a different administrator account and left a covert tunnel in a QEMU-hosted minimal Alpine Linux VM with an SSH server and startup scripts disguised as logging utilities (T1572). Responders rotated KRBTGT twice, reset credentials, patched and blocked infrastructure.
+      Lessons the source supports: attribute IIS compiles and commands to the correct request by matching w3wp child process times to in-flight requests; IIS does not log POST bodies by default, so the injection payloads only appeared when the intruder switched to GET; a patched NemesIIS server does not prove the intrusion path was NemesIIS. Sophos says the case includes endpoint-monitoring gaps and does not name the customer, sector or country.
+    claims:
+      - text: "Two separate sets of activity on the same servers in the same week"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "But a closer look at the IIS logs revealed two separate sets of threat activity targeting the same servers in the same week."
+      - text: "Hands-on intruder: failed NemesIIS attempts, then compromised domain account and SQL injection"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "First, a hands-on intruder attempted NemesIIS exploitation without success, then gained access through a compromised domain account and SQL injection against a custom web application."
+      - text: "Opportunistic exploiters used at least four tools and stopped at reconnaissance"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "The next morning, NemesIIS exploiters using at least four different exploit tools began running code on two web servers but stopped at reconnaissance."
+      - text: "xp_cmdshell enabled and commands run under the SQL Server service account within nine minutes"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "The SQL Server’s xp_cmdshell feature was enabled, and nine minutes later, commands began running under the SQL Server service account."
+      - text: "Plain-text SQL passwords in web.config files of five other applications"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "five other applications on the same web server kept SQL Server passwords in plain text in their web.config files."
+      - text: "SAM and SECURITY hives dumped from a domain controller by a SYSTEM scheduled task"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "Dumped the SAM and SECURITY registry hives from a domain controller through a SYSTEM scheduled task, then retrieved them in Base64 chunks."
+      - text: "Day 6 logon as the domain controller's computer account"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "That account’s password hash lives in the SECURITY hive the threat actor had collected."
+      - text: "Covert tunnel in a Linux virtual machine"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "The disk image contains a minimal Alpine Linux installation with the following two startup scripts disguised as logging utilities."
+      - text: "Response included rotating KRBTGT twice"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "Sophos MDR opened an incident, isolated the affected servers, and worked with the targeted organization to reset credentials, rotate the KRBTGT account (twice), patch vulnerable systems, and block the identified infrastructure."
+      - text: "Seven sources triggered compiles as SYSTEM on the ConnectWise PSA server's IIS"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "Seven of those sources triggered the IIS worker process on the server that hosts the organization's ConnectWise PSA to compile and run their code as SYSTEM."
+      - text: "Patched server returns HTTP 400 to further attempts"
+        kind: fact
+        owner: "Sophos MDR"
+        source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt"
+        passage: "Once the server was patched, every additional attempt got an HTTP 400."
+    evidence:
+      - { quote: "First, a hands-on intruder attempted NemesIIS exploitation without success, then gained access through a compromised domain account and SQL injection against a custom web application.", attribution: "Sophos MDR", source_url: "https://www.sophos.com/en-us/blog/the-nemesiis-case-that-wasnt" }
+    region_nexus: "customer, sector and country not named; transferable to any organisation running internet-facing IIS with line-of-business apps"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: [CVE-2026-142748]
+    techniques: [T1190, T1078.002, T1134.001, T1003.002, T1053.005, T1572]
+    affected_products: ["Microsoft IIS", "Microsoft SQL Server 2016"]
+    entity_keys: [product:microsoft-iis]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework (ASP.NET on IIS)", cvss: "9.8", epss: "unknown", kev: "yes, added 2026-12-09 (CISA KEV 2026.12.18)", exploited: "yes (Sophos MDR telemetry: opportunistic exploiters on two web servers)", affected: "ASP.NET on .NET Framework hosted by IIS", fixed: "Microsoft December 8, 2026 .NET Framework updates (per Sophos)", type: "code injection leading to pre-auth RCE", vector: "network", auth: none, source: "Sophos X-Ops; owning record is Microsoft MSRC, cited by the existing entry" }
+    extended_notes: |
+      Single customer case from the lab's own MDR telemetry. The takeaway is for post-patch triage: a NemesIIS-patched host with exploit compiles in the logs is not proof the NemesIIS exploiters were the ones who got in.
+
+  - title: "NemesIIS reaches local government: three Cambridgeshire councils offline since 10 December after a 'Microsoft cyber-security incident', Omaha and Douglas County systems down since 14 December"
+    sources:
+      - { url: "https://www.cambridge.gov.uk/updates/2026/12/10/technical-issues-affecting-systems", publisher: "Cambridge City Council", date: "2026-12-18", role: "primary" }
+      - { url: "https://www.scambs.gov.uk/update-on-cyber-security-incident-affecting-council-services", publisher: "South Cambridgeshire District Council", date: "2026-12-17", role: "primary" }
+      - { url: "https://www.huntingdonshire.gov.uk/news/cyber-security-incident-affecting-council-services/", publisher: "Huntingdonshire District Council", date: "2026-12-18", role: "primary" }
+      - { url: "https://tollbit.theregister.com/security/2026/12/18/three-uk-councils-suffer-disruption-amid-suspected-nemesiis-fallout/5317639", publisher: "The Register (read via WebFetch; canonical page is the same article at theregister.com/security/2026/12/18/three-uk-councils-suffer-disruption-amid-suspected-nemesiis-fallout/5317639)", date: "2026-12-18", role: "corroborating" }
+      - { url: "https://cryptobriefing.com/cambridgeshire-councils-nemesiis-service-disruption/", publisher: "Crypto Briefing (relay of The Register)", date: "2026-12-18", role: "corroborating" }
+      - { url: "https://www.3newsnow.com/news/local-news/officials-identify-security-flaw-behind-cyberattack-that-disrupted-omaha-douglas-county-services", publisher: "KMTV 3 News Now Omaha", date: "2026-12-17", role: "primary" }
+      - { url: "https://wowt.com/2026/12/16/omaha-douglas-county-work-restore-services-after-cyberattack", publisher: "WOWT Omaha", date: "2026-12-16", role: "corroborating" }
+    discovery_trace: "first seen at: theregister-security-feed, URL https://www.theregister.com/security/2026/12/18/three-uk-councils-suffer-disruption-amid-suspected-nemesiis-fallout/5317639 (probe item) → pivot: news-search 'council NemesIIS cyber attack' --country GB --resolve (found Crypto Briefing relay and the KMTV Omaha line) and WebFetch of the Register's tollbit redirect → primary: the three council statement pages (URLs taken from the Register's body links) and KMTV/WOWT for Omaha"
+    summary: |
+      Two local-government incidents now have a public NemesIIS link, and the entry carries neither. UK: Huntingdonshire, South Cambridgeshire and Cambridge City councils, which share ICT, started reporting problems on 2026-12-10, two days after Microsoft's fix. The councils' own pages call it a global or national Microsoft cyber-security incident and say no personal data was breached; South Cambridgeshire restored all systems on 2026-12-17 with a backlog and extended planning comment deadlines, Cambridge City still had housing repair appointments and tenancies affected on 2026-12-18, and Huntingdonshire could not process benefits, council tax and business rates work between 10 and 17 December and adjourned committee meetings. The Register (read through WebFetch) says the councils have not named the flaw and that the NemesIIS link comes from procurement-portal notices that cite NemesIIS (CVE-2026-142748) and two other IIS CVEs without establishing exploitation against council systems; it names no NCSC or shared-supplier statement. Crypto Briefing, relaying the Register, states more firmly that the councils disconnected shared systems after a critical Microsoft alert about NemesIIS. Treat the link as suspected, not confirmed; whether an attacker reached the councils is not stated.
+      US: KMTV reports that DOTComm, the technology agency for the City of Omaha and Douglas County, identified the vulnerability behind the cyberattack as NemesIIS, 'a security flaw officials say has also been used to target other government organizations across the country this month'. Systems were shut down early Sunday 2026-12-14, phones and several public services were disrupted, 911 stayed operational, recovery is staged, and officials called it a criminal investigation (WOWT, 2026-12-16). The KMTV attribution to NemesIIS is a single outlet's paraphrase of DOTComm and I did not find the DOTComm statement itself. Lesson both cases share, as stated by the sources: a precautionary shutdown of shared infrastructure, not confirmed data theft, drove the multi-day outage; shared municipal IT concentrates the blast radius, which is the pattern behind the Swiss shared-platform incidents already in the store.
+    claims:
+      - text: "South Cambridgeshire says systems restored after a global Microsoft cyber-security incident"
+        kind: fact
+        owner: "South Cambridgeshire District Council"
+        source_url: "https://www.scambs.gov.uk/update-on-cyber-security-incident-affecting-council-services"
+        passage: "We are pleased to confirm that our Council systems and online services have now been restored following the recent disruption caused by a global Microsoft cyber-security incident."
+      - text: "No personal data breached per the council"
+        kind: claim
+        owner: "South Cambridgeshire District Council"
+        source_url: "https://www.scambs.gov.uk/update-on-cyber-security-incident-affecting-council-services"
+        passage: "We can reassure you that no personal data was breached because of the incident."
+      - text: "Cambridge City: services still affected on 18 December, no data breach per the council"
+        kind: claim
+        owner: "Cambridge City Council"
+        source_url: "https://www.cambridge.gov.uk/updates/2026/12/10/technical-issues-affecting-systems"
+        passage: "We are continuing to work behind the scenes to restore access to systems as quickly and safely as possible. As a reminder, there has not been a data breach."
+      - text: "Huntingdonshire could not process benefits work between 10 and 17 December"
+        kind: fact
+        owner: "Huntingdonshire District Council"
+        source_url: "https://www.huntingdonshire.gov.uk/news/cyber-security-incident-affecting-council-services/"
+        passage: "However, we were unable to process any other work between 10 and 17 December 2026."
+      - text: "Huntingdonshire describes a cyber-security incident that disrupted services"
+        kind: fact
+        owner: "Huntingdonshire District Council"
+        source_url: "https://www.huntingdonshire.gov.uk/news/cyber-security-incident-affecting-council-services/"
+        passage: "A recent cyber-security incident has disrupted some council services, and we are working to restore systems safely and as quickly as possible."
+      - text: "Crypto Briefing states the shared systems were disconnected after a Microsoft alert about NemesIIS"
+        kind: claim
+        owner: "Crypto Briefing relaying The Register"
+        source_url: "https://cryptobriefing.com/cambridgeshire-councils-nemesiis-service-disruption/"
+        passage: "They disconnected those systems from the internet after receiving a critical security alert from Microsoft about a vulnerability known as NemesIIS."
+      - text: "Crypto Briefing: not known whether attackers reached the councils' systems"
+        kind: claim
+        owner: "Crypto Briefing"
+        source_url: "https://cryptobriefing.com/cambridgeshire-councils-nemesiis-service-disruption/"
+        passage: "It is still not known whether attackers ever reached the councils’ systems."
+      - text: "DOTComm identified the vulnerability as NemesIIS, per KMTV"
+        kind: claim
+        owner: "KMTV 3 News Now (quoting DOTComm)"
+        source_url: "https://www.3newsnow.com/news/local-news/officials-identify-security-flaw-behind-cyberattack-that-disrupted-omaha-douglas-county-services"
+        passage: "DOTComm, the technology agency serving the city of Omaha and Douglas County, identified the vulnerability as"
+      - text: "Omaha shutdown on Sunday morning, phones and public services disrupted"
+        kind: fact
+        owner: "KMTV 3 News Now"
+        source_url: "https://www.3newsnow.com/news/local-news/officials-identify-security-flaw-behind-cyberattack-that-disrupted-omaha-douglas-county-services"
+        passage: "The cyberattack forced officials to shut down technology systems Sunday morning, disrupting phone lines and several public services."
+      - text: "911 stayed operational"
+        kind: claim
+        owner: "KMTV 3 News Now"
+        source_url: "https://www.3newsnow.com/news/local-news/officials-identify-security-flaw-behind-cyberattack-that-disrupted-omaha-douglas-county-services"
+        passage: "While the cyberattack has disrupted numerous government services, officials say 911 emergency services have remained operational throughout the outage."
+      - text: "Officials confirmed a cyberattack and a criminal investigation on Tuesday"
+        kind: claim
+        owner: "WOWT"
+        source_url: "https://wowt.com/2026/12/16/omaha-douglas-county-work-restore-services-after-cyberattack"
+        passage: "On Tuesday, officials confirmed the widespread outage was the result of a cyberattack"
+    region_nexus: "UK local government (Cambridgeshire shared ICT) and US local government (Omaha, Douglas County); same class as Swiss cantonal and communal shared-IT services"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    techniques: [T1190]
+    affected_products: ["Microsoft IIS with ASP.NET on .NET Framework"]
+    entity_keys: [product:microsoft-iis]
+    new_entities:
+      - { key: "incident:cambridgeshire-3c-councils-microsoft-incident-2026-12", type: incident, name: "Cambridgeshire 3C councils Microsoft cyber-security incident (December 2026)", aliases: [], summary: "Huntingdonshire, South Cambridgeshire and Cambridge City councils, which share ICT, report disruption from 2026-12-10 after what they call a Microsoft cyber-security incident; a NemesIIS link is suspected from procurement notices but not confirmed by the councils (council pages and The Register, 2026-12-17 and 2026-12-18)." }
+      - { key: "incident:omaha-douglas-county-dotcomm-cyberattack-2026-12", type: incident, name: "Omaha and Douglas County DOTComm cyberattack (December 2026)", aliases: [], summary: "Cyberattack that shut down City of Omaha and Douglas County IT and phone systems from 2026-12-14; KMTV reports DOTComm identified the vulnerability as NemesIIS (KMTV 2026-12-17, WOWT 2026-12-16)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    extended_notes: |
+      Contradiction held open: Crypto Briefing writes that the councils shut down after a Microsoft NemesIIS alert; the Register (via WebFetch summary, no cached body) says the councils have not named the flaw and the link comes from procurement notices. The councils' own pages say 'global' and 'national Microsoft cyber-security incident'. The Omaha KMTV article is dated 2026-12-17, about 36 hours before this run; it is a developing story inside the 72-hour window, moved in-window by the council updates of 2026-12-18. The Register body could not be read with extract (Tollbit redirect); the WebFetch read of the redirected page is recorded in url-liveness.tsv.
+
+  - title: "ICO reprimands HMRC: a known 2017 WebLogic flaw judged acceptable risk in 2023, exploited months later, 8.5 million contact records taken, NCSC told HMRC in January 2024"
+    sources:
+      - { url: "https://therecord.media/british-tax-agency-hacked-and-never-told-victims", publisher: "The Record (Recorded Future News)", date: "2026-12-18", role: "primary" }
+      - { url: "https://www.gov.uk/government/publications/hmrcs-response-to-the-information-commission-report/hmrcs-response-to-the-information-commission-report-on-a-2023-data-incident", publisher: "HM Revenue and Customs (GOV.UK)", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: therecord, URL https://therecord.media/british-tax-agency-hacked-and-never-told-victims (sitemap probe item) → primary: HMRC statement on GOV.UK, URL https://www.gov.uk/government/publications/hmrcs-response-to-the-information-commission-report/hmrcs-response-to-the-information-commission-report-on-a-2023-data-incident (linked from the article). The ICO reprimand itself was not reached: the ico bridge answered HTTP 403 and WebSearch did not surface it"
+    summary: |
+      The UK Information Commission (the ICO) reprimanded HM Revenue and Customs on 2026-12-18 over an intrusion in late 2023 that took 8.5 million customer contact records (names, addresses and when customers contacted HMRC) from a server in a legacy data centre. According to The Record's account of the reprimand, HMRC learned in March 2023 of CVE-2017-10271, an easily exploitable unauthenticated flaw in Oracle WebLogic Server (listed in CISA's KEV catalogue since 2022 with ransomware use known), judged the risk acceptable because a migration out of that data centre was imminent, the migration slipped, and attackers used the flaw to break in later in 2023 without HMRC detecting it. NCSC alerted HMRC in January 2024, three months after the attackers' last recorded activity; the attackers extracted data on multiple occasions and were active until at least 2023-10-25. HMRC's own patch policy, set two months before it learned of the flaw, required high-risk fixes within 30 days; the Cyber Essentials standard, which the regulator called the minimum, requires 14 days. HMRC told the ICO that patching the old system needed a high degree of planning and could have disrupted customer services; the ICO found the data-protection risk outweighed that burden.
+      HMRC's published response accepts the findings in full, calls the data 'low risk' per the ICO, says no tax accounts were accessed and no financial loss was found, says it removed the specific risk during 2024, and expects to close its remaining legacy data centres by end of 2028. Contradiction between the sources: The Record says the 8.5 million people have still not been told; HMRC says customers do not need to contact it. Transferable lesson for public bodies: a documented 'acceptable risk' on a known exploited flaw tied to a migration date, no detection on the host, and detection by a third party months later. I did not read the reprimand text; the technical details here are The Record's reading of it, with HMRC's statement as the first-party check.
+    claims:
+      - text: "The Information Commission reprimanded HMRC over its failure to patch CVE-2017-10271"
+        kind: claim
+        owner: "The Record"
+        source_url: "https://therecord.media/british-tax-agency-hacked-and-never-told-victims"
+        passage: "reprimanded HMRC on Friday over its failure to patch"
+      - text: "HMRC learned of the flaw in March 2023 and judged the risk acceptable because of an imminent migration"
+        kind: claim
+        owner: "The Record citing the reprimand"
+        source_url: "https://therecord.media/british-tax-agency-hacked-and-never-told-victims"
+        passage: "According to the reprimand, HMRC only learned of the vulnerability in its systems in March 2023."
+      - text: "Attackers broke in later that year without detection; NCSC alerted HMRC in January 2024"
+        kind: claim
+        owner: "The Record citing the reprimand"
+        source_url: "https://therecord.media/british-tax-agency-hacked-and-never-told-victims"
+        passage: "In January 2024, three months after the attackers’ last recorded activity in HMRC’s systems, Britain’s National Cyber Security Centre alerted HMRC to the breach."
+      - text: "HMRC patch policy required high-risk fixes within 30 days"
+        kind: claim
+        owner: "The Record citing the reprimand"
+        source_url: "https://therecord.media/british-tax-agency-hacked-and-never-told-victims"
+        passage: "The agency’s own patch policy, established two months earlier, required high-risk fixes to be applied within 30 days."
+      - text: "HMRC's justification for not patching"
+        kind: claim
+        owner: "The Record citing HMRC's statement to the ICO"
+        source_url: "https://therecord.media/british-tax-agency-hacked-and-never-told-victims"
+        passage: "HMRC told the ICO that patching the aging system “required a high degree of planning” and could have disrupted critical customer-facing services."
+      - text: "HMRC says the accessed data was 8.5 million customer contact records, low risk per the ICO"
+        kind: claim
+        owner: "HMRC"
+        source_url: "https://www.gov.uk/government/publications/hmrcs-response-to-the-information-commission-report/hmrcs-response-to-the-information-commission-report-on-a-2023-data-incident"
+        passage: "The ICO report describes the information accessed — 8.5 million customer contact records limited to names, addresses and details of when customers had contacted us — as ‘low risk’"
+      - text: "HMRC accepts the ICO findings in full"
+        kind: fact
+        owner: "HMRC"
+        source_url: "https://www.gov.uk/government/publications/hmrcs-response-to-the-information-commission-report/hmrcs-response-to-the-information-commission-report-on-a-2023-data-incident"
+        passage: "The ICO has now published its report and we accept its findings in full."
+      - text: "HMRC removed the specific risk during 2024"
+        kind: claim
+        owner: "HMRC"
+        source_url: "https://www.gov.uk/government/publications/hmrcs-response-to-the-information-commission-report/hmrcs-response-to-the-information-commission-report-on-a-2023-data-incident"
+        passage: "During 2024 we eliminated the specific risk from vulnerabilities in the legacy data centre and put measures in place to protect the customer data."
+    region_nexus: "UK central government (tax authority); lesson transferable to Swiss federal and cantonal bodies with legacy data centres"
+    primary_sector_nexus: "direct"
+    sector: "public-sector"
+    cves: [CVE-2017-10271]
+    techniques: [T1190]
+    affected_products: ["Oracle WebLogic Server 10.3.6.0.0, 12.1.3.0.0, 12.2.1.1.0, 12.2.1.2.0"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:hmrc-weblogic-legacy-data-centre-intrusion-2023", type: incident, name: "HMRC legacy data centre intrusion (2023), ICO reprimand 2026-12-18", aliases: [], summary: "Attackers exploited unpatched CVE-2017-10271 in a legacy HMRC data centre in 2023 and took 8.5 million customer contact records; NCSC alerted HMRC in January 2024; the UK Information Commission reprimanded HMRC on 2026-12-18 (The Record; HMRC statement)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    cve_table:
+      - { cve: CVE-2017-10271, product: "Oracle WebLogic Server (WLS Security)", cvss: "7.5 (CISA-ADP vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H, from the CVE record)", epss: "unknown", kev: "yes, added 2022-02-10, ransomware use known", exploited: "yes (KEV); used against HMRC in 2023 per The Record", affected: "10.3.6.0.0, 12.1.3.0.0, 12.2.1.1.0, 12.2.1.2.0", fixed: "Oracle Critical Patch Update of October 2017", type: "unauthenticated remote code execution", vector: "network", auth: none, source: "CVE record (Oracle CNA); The Record" }
+    extended_notes: |
+      The ICO reprimand PDF was not located (ICO listing API returned 403 to the bridge). Dates inside the reprimand (2023 intrusion, last activity 2023-10-25) are The Record's reading of it. Single regulator-facing story with HMRC as victim and publisher of the second source.
+
+  - title: "1Password technical analysis: a fake recruiter's coding test on a personal laptop led to a stolen GitHub CLI token, a poisoned workflow, a malicious release deployed to production and customer data rows taken"
+    sources:
+      - { url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026", publisher: "1Password", date: "2026-12-17", role: "primary" }
+      - { url: "https://www.securityweek.com/fake-job-interview-led-to-1password-data-breach/", publisher: "SecurityWeek", date: "2026-12-18", role: "corroborating" }
+    discovery_trace: "first seen at: securityweek, URL https://www.securityweek.com/fake-job-interview-led-to-1password-data-breach/ (probe item) and hackernews → primary: 1Password technical analysis, URL https://1password.com/blog/security-incident-technical-analysis-nov-2026 (linked from SecurityWeek)"
+    summary: |
+      1Password published its technical analysis (2026-12-17) of the November incident. In early November a 'recruiter' approached a 1Password developer on LinkedIn about a backend role at a large European fintech and set a live coding challenge; on 2026-11-14 the developer downloaded a repository to a personal computer that also carried the attacker's malicious code (T1566.003, T1204.002). 1Password says the attacker then used an established SSH connection to pivot to the developer's 1Password Linux device, which had only partial security tooling, and stole the developer's GitHub CLI OAuth token for the internal GitHub organisation (T1021.004, T1528). From 2026-11-17 the attacker used the token from its own device to enumerate permissions and repositories with tool-style user agents, downloaded repositories (T1213.003), found an AWS service-account key hard-coded in a stolen repository (limited to listing file names in one non-production bucket, T1552.001), read each repository's rulesets before acting so as to avoid protected branches and tags, then pushed its own workflow that printed secret values in encoded form and used the stolen GitHub App private keys to gain write access to code and releases.
+      On 2026-11-19 the attacker pushed malicious code tagged as a release; the release automation deployed it to a backend service in production (T1072), and the compromised service was used to download a subset of rows from two database tables. 1Password states vault data, items and keys were not downloaded and that responders rolled back the service and suspended continuous delivery 24 minutes after the malicious version went live. The attacker retried through other repositories, then through GitHub App keys, tried to unsuspend an app eleven times in under two minutes, and replayed blocked credentials until 2026-11-26, with user agents associated with an AI coding agent. 1Password engaged CrowdStrike for an independent investigation and says it will update the report if conclusions change.
+      For a defender the transferable points are: a personal device and an interview lure as the entry to a corporate developer identity, a long-lived CLI OAuth token as the pivot, rulesets and secret names read as a reconnaissance step, release automation as the path from stolen repository write access to production, and customer-impacting data pulled through the compromised service rather than the storage layer. It is the same class of path as the HashiCorp CI and Redis development-system compromises already in the store, here with the first-party chain published. 1Password says the Linux device had partial tooling and does not name which controls were missing beyond that.
+    claims:
+      - text: "Timeline: stolen GitHub token used from 2026-11-17, malicious code pushed and deployed on 2026-11-19"
+        kind: fact
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "On November 17, a threat actor began using a stolen GitHub token to access and download 1Password source code and data. On November 19, they used the same token to push malicious code that our release process deployed to a backend service."
+      - text: "1Password states vault data and keys were not downloaded"
+        kind: claim
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "Your vault data, the items in them, and the keys that protect them were not downloaded and are safe."
+      - text: "Fake recruiter approach on LinkedIn for a backend role at a European fintech"
+        kind: fact
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "In early November 2026, a “recruiter” approached a 1Password developer on LinkedIn about a backend development role for a large European fintech company."
+      - text: "Pivot from a personal device over an established SSH connection to a corporate Linux device with partial security tooling"
+        kind: claim
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "While exploitation occurred on a personal device, our investigation indicates that the threat actor leveraged an established SSH connection to pivot to the developer’s 1Password Linux device which only had partial security tooling deployed."
+      - text: "Attacker read rulesets to avoid protected branches and tags"
+        kind: claim
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "Reading rulesets first allowed the threat actor to avoid protected branches and tags, limiting failed attempts in logs."
+      - text: "Hard-coded AWS service-account key in a stolen repository"
+        kind: fact
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "The threat actor exploited a credential hard-coded in one of the stolen repositories."
+      - text: "Rollback 24 minutes after the malicious version went live"
+        kind: fact
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "24 minutes after the malicious version went live responders rolled back the service and suspended our continuous delivery tool."
+      - text: "CrowdStrike engaged for an independent investigation"
+        kind: fact
+        owner: "1Password"
+        source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026"
+        passage: "We also engaged CrowdStrike for a full independent investigation and advise on our containment efforts."
+      - text: "Compromised service used to download rows from two tables"
+        kind: claim
+        owner: "1Password quoted by SecurityWeek"
+        source_url: "https://www.securityweek.com/fake-job-interview-led-to-1password-data-breach/"
+        passage: "The threat actor used the compromised backend service to download a subset of rows from two database tables"
+    evidence:
+      - { quote: "On November 17, a threat actor began using a stolen GitHub token to access and download 1Password source code and data. On November 19, they used the same token to push malicious code that our release process deployed to a backend service.", attribution: "1Password", source_url: "https://1password.com/blog/security-incident-technical-analysis-nov-2026" }
+    region_nexus: "global vendor (password manager) incident; fake recruiter used a European fintech cover story; no Swiss or public-sector victim named"
+    primary_sector_nexus: "indirect"
+    sector: "technology-supplier"
+    cves: []
+    techniques: [T1566.003, T1204.002, T1021.004, T1528, T1213.003, T1552.001, T1072]
+    affected_products: ["GitHub CLI OAuth tokens", "GitHub Actions workflows and GitHub Apps", "CI/CD release automation"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:1password-fake-recruiter-github-token-compromise-2026-11", type: incident, name: "1Password GitHub token and release-pipeline compromise (November 2026)", aliases: [], summary: "Fake-recruiter coding test led to a stolen GitHub CLI OAuth token, a poisoned workflow and a malicious release deployed to a production backend service between 2026-11-17 and 2026-11-19; 1Password published its technical analysis on 2026-12-17." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Victim's own technical disclosure; SecurityWeek is a rewrite of it plus an earlier SecurityWeek report. 1Password's second post on root cause and remediation (linked from SecurityWeek) was not fetched. Related store entries: HashiCorp CI compromise, Redis development-systems compromise.
+
+  - title: "Push Security: one operator runs InstallFix pages for 12 developer and AI tools, ranked first in Bing results, with an infostealer that bypasses Chrome App-Bound Encryption and force-installs a browser extension"
+    sources:
+      - { url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning", publisher: "Push Security", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: push-security, URL https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning (probe item, flagged covered? against the Hermes entry, a false match) → primary (no pivot needed)"
+    summary: |
+      Push Security tracks an InstallFix campaign (its term for ClickFix lures that use a fake install guide) with fake install pages for at least 12 tools: Claude Code, Codex CLI, Gemini CLI, Qwen Code, OpenCode, OpenClaw, Hermes Agent, Ollama, Node.js, Chocolatey, Cyberduck and Joplin. Push traces the pages to 2026-04-01 (related domains from mid-March) and says Qwen Code and Hermes Agent pages first appeared in December. Delivery is organic search poisoning, not ads: on 2026-12-10 the operator's domains ranked first in Bing for 'hermes agent' and 'codex installer', above the vendors' own pages. Push describes crawler cloaking (a crawler gets an ordinary article, a human search visitor is redirected), a referrer gate (no search referrer gets a 404), a token handshake via a hidden form field, and OS targeting: Windows visitors got the attacker's command while most Linux visitors got the vendor's genuine one (T1608, T1204.004, T1059.001).
+      On Windows the fake Codex page is the genuine installer with one added line that opens a hidden PowerShell window through Explorer and runs a remote script loaded straight into memory (irm piped to iex). The loader runs two scripts in memory without new processes: an infostealer that takes browser passwords, cookies, cards, wallet and authenticator extension data, KeePass data, Credential Manager entries, VPN, SSH and FTP credentials including SSH private keys, Telegram, Discord and Teams sessions and cloud-sync folder files, and a second script that steals browser encryption keys, force-installs an extension the server supplies per victim, rewrites the browser's Secure Preferences so no warning appears, and adds a scheduled task that runs every minute (T1555, T1539, T1176, T1053.005). Both scripts get past Chrome App-Bound Encryption by starting a genuine Chrome, Edge or Brave process suspended, replacing its code with a small program, and asking the browser's elevation service for the key (T1055). Each download comes with fresh obfuscation, so file hashes are not stable indicators; domains, URL paths and the embedded program's hashes stayed constant, Push says.
+      Push links the 12 pages to one operator through shared gate, redirect behaviour, naming and hosting and says some of the operator's domains appeared in an EclecticIQ report in May 2026. No victim, sector or Swiss nexus is named. Hunting angles from the mechanism: a developer-tool installer or browser process launching PowerShell through Explorer with a remote download piped to execution, a browser process started suspended and then hollowed, new unmanaged extensions with a changed Secure Preferences file, and a per-minute scheduled task created from a user context. Hardening: install developer tools only from the vendor's repository or package manager, not from a search result, and enforce a browser extension allowlist.
+    claims:
+      - text: "Push tracks an InstallFix campaign with fake install pages for at least 12 developer and AI tools"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "Push researchers are tracking an InstallFix campaign with fake install pages for at least 12 developer and AI tools: Claude Code, Codex CLI, Gemini CLI, Qwen Code, OpenCode, OpenClaw, Hermes Agent, Ollama, Node.js, Chocolatey, Cyberduck, and Joplin."
+      - text: "Pages traced back to 2026-04-01"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "We've traced the campaign's fake pages back to April 1, 2026, with related domains from mid-March."
+      - text: "Ranked first in Bing on 2026-12-10 for two of the tools"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "On December 10, 2026, the campaign's domains ranked first in Bing results for two of the tools."
+      - text: "Organic search results only, not malvertising"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "It's notable that we've only seen the pages as organic search results, not as sponsored ads (malvertising), which is the norm in other InstallFix campaigns."
+      - text: "Selective delivery by operating system"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "Windows visitors got the attacker's command, while most Linux visitors got the vendor's genuine one."
+      - text: "Crawler cloaking"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "A crawler gets an ordinary-looking article instead of a redirect."
+      - text: "Fake Codex page is the genuine installer plus one added line"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "The script behind the fake Codex CLI page is the genuine Codex installer with one added line."
+      - text: "Browser process started suspended and its code swapped to obtain the key"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "The scripts start a genuine Chrome, Edge, or Brave process in a suspended state and swap its code for a small program of their own."
+      - text: "Secure Preferences rewritten so the extension loads without a warning"
+        kind: fact
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "It rewrites the browser's Secure Preferences file so the browser accepts the extension without a warning."
+      - text: "Link to one operator rests on shared gate, redirect behaviour, naming and hosting"
+        kind: assessment
+        owner: "Push Security"
+        source_url: "https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning"
+        passage: "We link the 12 fake pages to one operator because they share the same gate, redirect behavior, naming pattern, and hosting."
+    region_nexus: "global; developers and AI-tool users who search for installers"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1608, T1204.004, T1059.001, T1555, T1539, T1176, T1053.005, T1055]
+    affected_products: ["Windows endpoints", "Chrome, Edge and Brave browsers"]
+    entity_keys: [campaign:installfix]
+    new_entities:
+      - { key: "campaign:installfix-bing-seo-poisoning-2026", type: campaign, name: "InstallFix Bing SEO-poisoning campaign (Push Security)", aliases: [], summary: "Single-operator campaign of fake install pages for at least 12 developer and AI tools, delivered through poisoned organic Bing results since April 2026 and delivering an infostealer that bypasses Chrome App-Bound Encryption (Push Security, 2026-12-18). The registry's campaign:installfix is a malvertising variant delivering Amatera; Push uses 'InstallFix' as the name of the technique." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Push is a browser-security vendor with first-hand crawling and sandbox data; the post links the earlier EclecticIQ report but I did not fetch it. The probe's 'covered' flag against the Hermes entry is a name overlap only.
+
+  - title: "Report URI: eleven WebRTC card-skimmer loaders on jsDelivr, over a million requests in 30 days; WebRTC data channels sit outside CSP connect-src and an allowed CDN host admits any GitHub repository"
+    sources:
+      - { url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/", publisher: "Report URI (Scott Helme)", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: report-uri-blog, URL https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/ (probe item) → primary (no pivot needed)"
+    summary: |
+      Report URI found 11 malicious JavaScript loaders across nine GitHub accounts, served through jsDelivr's GitHub-backed path, requested more than one million times in the previous 30 days; eight were still served on 2026-12-18. Report URI says there is no evidence jsDelivr itself was compromised and that the feature that serves any public repository's files is what is abused. The loaders are small files named like popular libraries; one, captured on 2026-12-16 from a ticketing site, matched a fingerprint Reflectiz had published, contains no real library code, waits for the card security code field to appear, opens a WebRTC connection to a hard-coded peer and evaluates the JavaScript it receives (T1189, T1059.007, T1056.003 style form capture). The skimming code arrives separately and captured card data can leave over the same data channel, so there is no conventional HTTP request to a collection endpoint to find, and ordinary CSP connect-src rules do not govern WebRTC data channels. Report URI enumerated the loaders from jsDelivr's public statistics API (404,783 repositories; the malicious ones were recently created or fast-growing, under random account names, with a small file disguised as a popular library) and from its own site crawls, and says the loaders link to other recent skimming incidents so the operation may be larger than any one report; the Lowe's skimmer story earlier in the week came from its own investigation.
+      Defender-relevant points the source makes: a domain blocklist cannot separate malicious from legitimate files on the same CDN hostname, and a script-src that allows the whole jsDelivr host grants access to every GitHub repository, so pin script URLs to exact versions and subresource-integrity hashes or self-host, and monitor pages that take payment cards for unexpected scripts and WebRTC peer connections. Relevance for the constituency is indirect: any cantonal or communal payment page that loads third-party scripts is the same exposure; none is named. One affected site serves families in contact with people in jail.
+    claims:
+      - text: "11 loaders across nine GitHub accounts, over a million requests in 30 days, eight still served on 2026-12-18"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/"
+        passage: "Our investigation into the abuse of jsDelivr by payment card skimmers has uncovered 11 malicious JavaScript loaders across nine GitHub accounts, collectively requested more than one million times in the last 30 days. When I checked on 18 December, eight were still being served by the CDN."
+      - text: "No evidence jsDelivr itself was compromised"
+        kind: assessment
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/"
+        passage: "There's no evidence that jsDelivr itself has been compromised, and it's important to make that distinction."
+      - text: "Allowing the whole CDN host in script-src grants every GitHub repository"
+        kind: assessment
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/"
+        passage: "If your `script-src` contains `https://cdn.jsdelivr.net`, you're granting a much broader permission than you might have intended."
+      - text: "Loader waits for the card security code field, opens a WebRTC connection and evals the received code"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/"
+        passage: "The loader establishes a WebRTC connection to a hardcoded peer and executes the JavaScript it receives using `eval()`."
+      - text: "Second stage is delivered separately from the loader"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/"
+        passage: "The malicious second stage is delivered separately from the loader."
+      - text: "No conventional HTTP collection request, and CSP connect-src does not govern WebRTC data channels"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/"
+        passage: "There is no conventional HTTP request to a malicious collection endpoint for defenders to identify, and ordinary CSP `connect-src` restrictions don't govern WebRTC data channels."
+      - text: "Pattern of the malicious repositories"
+        kind: fact
+        owner: "Report URI"
+        source_url: "https://blog.report-uri.com/over-a-million-loads-the-payment-card-skimmers-hiding-on-jsdelivr/"
+        passage: "The malicious repositories exhibited a recognisable pattern: recently created or rapidly growing repositories, often under seemingly random account names, containing a small JavaScript file disguised as a popular library or application-specific bundle."
+    region_nexus: "global; e-commerce and ticketing sites named in passing, no public-sector site named"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1189, T1059.007]
+    affected_products: ["websites loading scripts from cdn.jsdelivr.net/gh/", "payment checkout pages"]
+    entity_keys: []
+    new_entities:
+      - { key: "campaign:jsdelivr-webrtc-card-skimmer-2026-12", type: campaign, name: "jsDelivr-hosted WebRTC card skimmer loaders (December 2026)", aliases: [], summary: "11 loaders on nine GitHub accounts served through jsDelivr that open a WebRTC data channel to receive skimming code and send card data, requested over one million times in 30 days (Report URI, 2026-12-18; fingerprint matched a Reflectiz publication)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Report URI says the Lowe's skimmer story in The Hacker News this week came from its own investigation and the jsDelivr part from Reflectiz; Reflectiz and Report URI are independent labs, but only Report URI's post was read here. A candidate-source record for Report URI already exists in the slice.
+
+  - title: "Unit 42 timely notes: ClickFix drops an MSI that runs a bundled Node.js backdoor (Azure30), and the JSCeal loader now preloads through NODE_OPTIONS and switches Smart App Control off"
+    sources:
+      - { url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-ClickFix-pushes-malicious-MSI-for-Node_js-backdoor.txt", publisher: "Palo Alto Networks Unit 42 (timely threat intel)", date: "2026-12-18", role: "primary" }
+      - { url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-JSCeal-loader-activity.txt", publisher: "Palo Alto Networks Unit 42 (timely threat intel)", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: unit42-timely-threat-intel, commit feed https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/commits/main.atom (six in-window commits) → primary: the two note files on raw.githubusercontent.com, read with url"
+    summary: |
+      Two Unit 42 notes of 2026-12-18 describe Windows payloads that carry their own Node.js runtime. (1) Azure30: in December Unit 42 observed a ClickFix intrusion deploying an evolved Azure30 Node.js backdoor at one organisation (a second organisation saw the same command syntax). Compromised websites likely inject a script that prompts a Run-dialog paste; the pasted command is msiexec.exe in quiet mode with Unicode modifier letters inside the /package switch to evade string rules, fetching a remote MSI that impersonates an installer for a popular video-conferencing program and stages a bundled node.exe, scripts and archive bundles under the user's LocalAppData (T1204.004, T1218.007). A launcher run through wscript.exe starts the Node.js code, which unpacks archives with tar.exe, starts a persistent node.exe, reaches its C2 with cleartext HTTP on TCP 443, and writes an HKCU Run value for persistence about two minutes later (T1547.001). Unit 42 says the October builds were first reported by ThreatHunter.ai and Blackpoint Cyber.
+      (2) JSCeal (also tracked as WEEVILPROXY): between 2026-11-10 and 2026-12-10 Unit 42 saw JSCeal native-loader alerts across seven organisations; on two hosts examined (2026-11-26 to 2026-12-04) a SYSTEM scheduled task ran PowerShell cradles, added antivirus exclusions with obfuscated flags (T1053.005, T1562 family, now T1685), fetched a runtime and payload archive, set Smart App Control to off through the CI policy registry value and forced a policy reload with CiTool, then launched node.exe with the preload carried in NODE_OPTIONS so the visible command line has no -r flag. The JavaScript is AES-decrypted and Brotli-decompressed V8 bytecode, a native addon hooks loader APIs to map PE buffers in memory (T1620), and node.exe set a loopback proxy and beaconed over UDP/443.
+      Unit 42's own 'defenders can look for' lists: explorer.exe spawning msiexec.exe with non-ASCII package switches, -Q or -q and a URL; RunMRU entries for quiet msiexec; node.exe under LocalAppData or in System32-lookalike folders spawning tar.exe or running a script without -r; reg.exe adding HKCU Run values that invoke wscript //B on LocalAppData scripts; scheduled tasks with Invoke-RestMethod -TimeoutSec 30 or Add-MpPreference; PowerShell 4104 events that set NODE_OPTIONS or run CiTool -r after a CI policy edit; and a loopback ProxyServer value set by node.exe. Both notes are single-vendor and carry indicator lists (not repeated here). They add the 'Node.js runtime as payload host' pattern that Elastic's SUOMIRAT, and the registry's NodeSnake, share.
+    claims:
+      - text: "Unit 42 observed a ClickFix intrusion deploying an evolved Azure30 Node.js backdoor in December 2026"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-ClickFix-pushes-malicious-MSI-for-Node_js-backdoor.txt"
+        passage: "In December 2026, Unit 42 observed a ClickFix intrusion deploying an evolved Azure30 Node.js backdoor."
+      - text: "Confirmed at one organisation, same msiexec syntax at a second"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-ClickFix-pushes-malicious-MSI-for-Node_js-backdoor.txt"
+        passage: "The Node.js chain was confirmed at one organization; a second saw the same Unicode msiexec command syntax."
+      - text: "Unicode modifier letters in the /package switch evade string rules"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-ClickFix-pushes-malicious-MSI-for-Node_js-backdoor.txt"
+        passage: "The command uses Unicode modifier letters in /package (U+1D9C, U+1D43) with -Q to evade string rules."
+      - text: "MSI impersonates a video-conferencing installer and stages a bundled Node.js runtime"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-ClickFix-pushes-malicious-MSI-for-Node_js-backdoor.txt"
+        passage: "The MSI impersonates an installer for a popular video conferencing program (64-bit) and stages a bundled Node.js runtime under %LOCALAPPDATA%."
+      - text: "Hunt: explorer.exe spawning msiexec.exe with non-ASCII package flags"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-ClickFix-pushes-malicious-MSI-for-Node_js-backdoor.txt"
+        passage: "explorer.exe spawning msiexec.exe with non-ASCII /package or -package flags, -Q/-q, and HTTP(S) URLs."
+      - text: "JSCeal alerts across seven organisations between 10 November and 10 December"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-JSCeal-loader-activity.txt"
+        passage: "Between Nov. 10 and Dec. 10, 2026, Unit 42 observed JSCeal native loader alerts across seven organizations."
+      - text: "Preloading moved into NODE_OPTIONS"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-JSCeal-loader-activity.txt"
+        passage: "On two hosts investigated in detail, this wave shifted preloading into NODE_OPTIONS so node.exe runs without -r flags."
+      - text: "Stage 2 turns Smart App Control off"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-JSCeal-loader-activity.txt"
+        passage: "The Stage-2 PowerShell script checks Smart App Control, sets it to off, and forces a live policy reload."
+      - text: "Hunt: PowerShell 4104 events setting NODE_OPTIONS or running CiTool -r"
+        kind: fact
+        owner: "Palo Alto Networks Unit 42"
+        source_url: "https://raw.githubusercontent.com/PaloAltoNetworks/Unit42-timely-threat-intel/main/2026-12-18-JSCeal-loader-activity.txt"
+        passage: "PowerShell Event ID 4104 logs setting NODE_OPTIONS to preload.js or running CiTool.exe -r after CI"
+    region_nexus: "global; no victim, sector or country named"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1204.004, T1218.007, T1547.001, T1053.005, T1685, T1620]
+    affected_products: ["Windows endpoints"]
+    entity_keys: [malware:nodesnake]
+    new_entities:
+      - { key: "malware:azure30", type: malware, name: "Azure30", aliases: [], summary: "Node.js-based backdoor delivered by a ClickFix msiexec chain with an MSI impersonating a video-conferencing installer; October builds first reported by ThreatHunter.ai and Blackpoint Cyber, evolved December build seen by Unit 42 (2026-12-18)." }
+      - { key: "malware:jsceal", type: malware, name: "JSCeal (WEEVILPROXY)", aliases: ["WEEVILPROXY"], summary: "Windows loader that runs encrypted V8 bytecode in a bundled Node.js runtime; Unit 42 saw alerts at seven organisations between 2026-11-10 and 2026-12-10 and a shift to NODE_OPTIONS preloading and Smart App Control disabling (Unit 42, 2026-12-18)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      The Unit 42 repository notes are short, IOC-heavy and the vendor's own telemetry. A MITRE note: the registry's T1562 family ids are revoked in favour of T1685, so the item uses T1685.
+
+  - title: "Iru: RandApp, a suspected Iranian espionage campaign with fake Atlantic Council and CBS News pages that deliver macOS and Windows backdoors to policy experts (no victims identified)"
+    sources:
+      - { url: "https://www.iru.com/blog/randapp-iranian-espionage-campaign", publisher: "Iru", date: "2026-12-17", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/suspected-iranian-hackers-use-fake.html", publisher: "The Hacker News (rewrite of the Iru post)", date: "2026-12-18", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews, URL https://thehackernews.com/2026/12/suspected-iranian-hackers-use-fake.html (probe item) → primary: Iru, URL https://www.iru.com/blog/randapp-iranian-espionage-campaign (linked from the article)"
+    summary: |
+      Iru's machine-learning classifier flagged a macOS application on 2026-12-08 that none of 59 antivirus engines detected on 2026-12-10; reversing it yielded a backdoor Iru calls DotNetAgent and a campaign it tracks as RandApp, with first delivery in July 2026. Iru assesses with high confidence the campaign was built to reach think-tank fellows, former officials and outside experts whom news outlets consult, and with moderate confidence that it has an Iran state nexus, based on targets, invitation lures and delivery tradecraft matching documented Iranian espionage. Iru states it has identified no recipients or victims as of 2026-12-14, so the targeting is inferred from the infrastructure. A lookalike CBS News domain served the payload from 2026-07-05 and a lookalike Atlantic Council meeting portal from 2026-08-13, showing a fake Cloudflare check that tells Mac visitors to paste a Terminal command (and Windows visitors a Run-box command, with four payload files staged in browser storage before the paste) (T1204.004).
+      DotNetAgent is compiled with .NET NativeAOT into a native Mach-O, so ILSpy-style decompilers cannot open it; it installs as a LaunchAgent with a 300-second interval masquerading as an update checker, polls its C2 after a random 60 to 120 second wait and takes shell, download and upload tasks (T1059.004, T1543.001). The Windows side is a separate C++ backdoor with the same four C2 roles, persisted through a COM hijack that registers a scheduled task which starts a copy of the Windows DataExchangeHost.exe beside the DLL every five minutes (T1546.015, T1053.005); Iru could not confirm that the copy loads the DLL. The operator registered the domains; Iru found no evidence that the Atlantic Council, CBS News or RAND systems were involved. The audience is experts and officials on Iran policy, not Swiss public administration; the main detection value is the macOS ClickFix paste-and-run pattern and a NativeAOT binary that evades IL-based analysis.
+    claims:
+      - text: "Iru's classifier flagged a macOS application with 0 of 59 detections"
+        kind: fact
+        owner: "Iru"
+        source_url: "https://www.iru.com/blog/randapp-iranian-espionage-campaign"
+        passage: "On December 8, 2026, Iru's machine-learning malware classifier flagged a macOS application that 0 of 59 antivirus engines on VirusTotal detected as of December 10."
+      - text: "Targeting assessment: think-tank fellows, former officials, outside experts"
+        kind: assessment
+        owner: "Iru"
+        source_url: "https://www.iru.com/blog/randapp-iranian-espionage-campaign"
+        passage: "We assess with high confidence that the campaign was built to reach think-tank fellows, former officials, and outside experts whom news outlets ask for comment."
+      - text: "Iran state nexus is a moderate-confidence assessment"
+        kind: assessment
+        owner: "Iru"
+        source_url: "https://www.iru.com/blog/randapp-iranian-espionage-campaign"
+        passage: "We assess with moderate confidence that the campaign has an Iran state nexus, because its targets, its invitation lures and its delivery tradecraft match documented Iranian espionage against the same community."
+      - text: "No recipients or victims identified as of 2026-12-14"
+        kind: fact
+        owner: "Iru"
+        source_url: "https://www.iru.com/blog/randapp-iranian-espionage-campaign"
+        passage: "As of December 14, we have identified no recipients or victims, so this assessment describes whom the campaign was built to reach."
+      - text: "NativeAOT makes the Mach-O backdoor unreadable to IL decompilers"
+        kind: fact
+        owner: "Iru"
+        source_url: "https://www.iru.com/blog/randapp-iranian-espionage-campaign"
+        passage: "DotNetAgent is built with .NET NativeAOT, which compiles C# into a native Mach-O executable that holds no .NET intermediate language (IL)."
+      - text: "No involvement of the impersonated organisations"
+        kind: fact
+        owner: "Iru"
+        source_url: "https://www.iru.com/blog/randapp-iranian-espionage-campaign"
+        passage: "The operator registered the domains, and we found no evidence that systems belonging to the Atlantic Council, CBS News, or the RAND Corporation were involved."
+    region_nexus: "think tanks, former officials and media experts working on Iran policy; no European public-sector victim named"
+    primary_sector_nexus: "indirect"
+    sector: "government-adjacent"
+    cves: []
+    techniques: [T1204.004, T1059.004, T1543.001, T1546.015, T1053.005]
+    affected_products: ["macOS", "Windows"]
+    entity_keys: [actor:cavern-manticore]
+    new_entities:
+      - { key: "campaign:randapp-iranian-espionage-2026", type: campaign, name: "RandApp campaign (DotNetAgent)", aliases: ["RandApp", "DotNetAgent"], summary: "Suspected Iranian espionage campaign with fake Atlantic Council and CBS News pages delivering a .NET NativeAOT macOS backdoor (DotNetAgent) and a C++ Windows backdoor, tracked by Iru from 2026-12-08, first delivery 2026-07-05." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "technical analysis with detection value, but built for policy experts, no victims identified, no European public-sector link. Reopen on a European public-sector or government victim or a second lab"
+    extended_notes: |
+      THN notes Check Point's July report on .NET Native AOT use by Cavern Manticore (an existing registry actor), but Iru itself does not tie RandApp to a named cluster. The Hacker News is a rewrite of Iru, not a second source.
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no watchlist duty for S3" }
+candidate_sources:
+  - { id: iru-blog, publisher: "Iru (macOS and mobile threat research blog)", url: "https://www.iru.com/blog", category: research, why: "primary for the RandApp/DotNetAgent analysis, with detection detail on a NativeAOT macOS backdoor" }
+  - { id: bushidotoken-uk-cybercrime-journal, publisher: "BushidoToken, UK Cybercrime Journal (blog.bushidotoken.net)", url: "https://blog.bushidotoken.net/", category: research, why: "UK public-sector and education incident analyses (Bristol City Council schools platform, University of Nottingham); reached through a malware.news mirror, public-sector nexus; not fetched at source" }
+coverage_gaps:
+  - { source_id: theregister-security-feed, reason: "extract returns navigation chrome only and the canonical URL redirects (302) to tollbit.theregister.com; working recipe: WebFetch the tollbit.theregister.com URL, which returns the article body. url --direct returned only page metadata" }
+  - { source_id: kaspersky-securelist, reason: "extract of securelist.com article served via the metered jina reader (trafilatura-direct gave no body); content was complete, but it spends reader credit. Recipe note: try url --direct first" }
+  - { source_id: ox-security, reason: "url --direct on the blog post returns a JavaScript shell; only the feed summary (first ~600 characters) is readable from the container. Items (LiteLLM proxy flaws, LlamaFactory FSDP2 RCE, fourteen PyPI wallet packages) were triaged from feed summaries and the maintainers' GitHub advisories as relayed by The Hacker News" }
+  - { source_id: ico, reason: "ico bridge subcommand answered upstream HTTP 403 for https://ico.org.uk/api/search; the HMRC reprimand PDF was not located (WebSearch lag). The main agent or S2 may find it on ico.org.uk under action-weve-taken/reprimands" }
+  - { source_id: store-gap, reason: "Not in the 14-day coverage view and not found in a store lookup: the UK Department for Work and Pensions cyber attack (BBC 2026-12-02, Universal Credit back online six days later, https://www.bbc.co.uk/news/articles/crp3e92v4z43o) and the European Commission AI-assisted attack (detected 2026-10-22, confirmed 2026-10-26, AI use confirmed 2026-11-19 per SecurityWeek and others in a WebSearch result; page not fetched). Both are named by the BBC 2026-12-18 ARTEX piece as victims describing attacks as AI-enabled; both are outside the window, so no item. S4 may decide whether they are late coverage" }
+  - { source_id: blick-ch, reason: "Blick's 2026-12-18 overview of cyber incidents in Switzerland cites a BACS figure of 48 reported hacker attacks in the previous week against about 9.3 per week at the start of the year, and says attacks increasingly hit cantons and communes, critical infrastructure and schools. The BACS primary (weekly figures) was not found in this slice; lead for S2. Blick URL read: https://www.blick.ch/schweiz/hacker-angriffe-grosse-uebersicht-fuer-die-schweiz/nw1g1c7" }
+  - { source_id: darkreading, reason: "Orlen (earlier borderline drop): The Record 2026-12-18 reports Poland's digital minister confirmed ransomware in the Orlen attack and that Tauron suspects customer-data theft; no initial access vector and no Swiss operator, so the earlier drop reason (reopen on a vector or a Swiss operator running the same stack) still holds. https://therecord.media/poland-orlen-tauron-cyber-incidents-disruptions" }
+fetch_failures: []
+source_ledger:
+  - { id: akamai-sirt, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "LOTL DMZ post is a product-led walk-through of one interception at a Latin American provider, dropped" }
+  - { id: citizen-lab, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "25-year impact report, dropped on title (not threat research)" }
+  - { id: crowdstrike, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "product post on Falcon Guardian and MCP, dropped on title" }
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "daily briefings and research notes; Drupal JSON:API and DEUTZ SerDia notes are covered by entries and are summaries of other publishers' findings; skill rotsquatting and ECC cryptanalysis notes off-gate, dropped on titles" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "post-quantum encryption industry push, dropped on title" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe+extract(therecord relay)", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Polish energy attacks: Orlen drop reason still holds (see coverage_gaps); Cisco and Barracuda edge flaws covered by entries; two opinion pieces dropped" }
+  - { id: elastic-seclabs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "SUOMIRAT item" }
+  - { id: group-ib, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "TIP product comparison, marketing, dropped on title" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 12, returned: 2, note: "kept: Iru RandApp (borderline) and 1Password via SecurityWeek/1Password; SUOMIRAT traced to Elastic; Mitel, CISA KEV, Acronis, VMware, SonicWall, ServiceNow and Apache Traffic Server are S1 ground and covered by entries or claimed_by S1; LiteLLM five proxy advisories (CVSS 9.9 and 9.8, no exploitation reported, fixes in 1.108.33/1.112.9/1.113.7/1.114.1) dropped as regular patch cycle, reopen on exploitation" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 14, returned: 0, note: "Barracuda ESG covered; Sector16 funder sentencing (US DOJ, Revenskii, 100 months) is a US conviction with no European nexus; Cyolo OT patch-window study restates CISA KEV timing and the Danfoss entry; Booking.com, vendor and survey items dropped on titles" }
+  - { id: huntress, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "2026 Rapid Response recap (video episode), a recap not a report with data; the NemesIIS rapid response is covered" }
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Cisco ASA/FTD covered; FBI North Korean front company is crypto-sector, no constituency nexus; AI readiness survey dropped" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "probe+extract(jina)", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Rekoobe variant item (borderline)" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "plan_sweep --items + extract", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "feed spans 2026-12-18T04:06Z onward, covering the lookback. Triaged all 30: Bristol City Council schools platform retrospective (UK Cybercrime Journal; WallStreet extortion, 88 schools disconnected, 320,000 files from 39 schools; Sept-Oct events, generic takeaways, no vector) dropped, reopen on a vector or a European local-government victim of WallStreet; November APT trends (AhnLab-style monthly summary), AZERTY bot DGA, BIOSX/1337 C2 defacement correlation, CSIRT Italia weekly summary and CCCS/Cyber Centre advisories are summaries or off-gate; others are relays of items handled elsewhere" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Govee smart-device key exposure and Booking.com breach, consumer scope, dropped on titles" }
+  - { id: ox-security, tier: standard, attempted: true, transport: "feed (item summaries)", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "LiteLLM proxy flaws: dropped as above (claimed then released); LlamaFactory FSDP2 unsafe deserialization (no patch, AI training host, no exploitation) and fourteen wallet-themed PyPI packages (crypto-wallet credential theft) off-gate; Node.js CVE-2026-143945 claimed_by: S1" }
+  - { id: push-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "InstallFix teardown item" }
+  - { id: recordedfuture-insikt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "how-to blog on threat actor profiling, dropped on title" }
+  - { id: risky-biz-news, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "bulletin read in full for in-window leads: RongYuan keyboard driver localhost gRPC-web flaw (no CVE, public PoC, 2,500 models; consumer peripherals, dropped), the NemesIIS Luxembourg and Omaha lines are covered or kept above, others are S4 ground (Orlen, State Department, Alberta, Dutch GGD already dropped)" }
+  - { id: sans-newsbites, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "2026-12-18 issue (Vol XXVIII Issue 93) headlines NemesIIS, Cisco ASA/FTD and the vCenter KEV listing, all covered; publisher not citing NemesIIS entry is no gap" }
+  - { id: schneier, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "squid blogging and AI shredded-document recovery, dropped on titles" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Candiru WeChat zero-click (commercial spyware against consumers, no constituency nexus) dropped; PHP fixes covered; Govee and Google penalty off-gate" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 1, note: "1Password breach used as corroboration of the 1Password item; Azure outage of 13-14 December was an internal security scan hitting a Host Agent bug, no malicious activity (dropped); Deloitte payroll breach (US employees) dropped; Ping, Drupal, Barracuda and SonicWall covered by entries" }
+  - { id: seqrite-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "privacy how-to, dropped on title" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "ServiceNow CVE-2026-138442 and Node.js CVE-2026-143945 are claimed_by: S1" }
+  - { id: sophos-xops, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "NemesIIS hands-on intruder case, update-of the NemesIIS entry" }
+  - { id: sysdig, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "coding agent as untrusted actor with a trusted identity is a panel write-up with no detection content of its own; citizen-developer post is a product-adjacent opinion, both dropped" }
+  - { id: therecord, tier: standard, attempted: true, transport: "sitemap probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 1, note: "HMRC reprimand item; Orlen/Tauron read (see coverage_gaps); Revenskii sentencing, NK front company, UK retail breaches, crypto theft total and Italy social-media ban off-gate" }
+  - { id: unit42, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Com identity-centric extortion item" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe+WebFetch(tollbit)", horizon_hours: 26, in_horizon_items: 5, returned: 1, note: "UK councils NemesIIS item (with council primaries); Blue Badge parking-supplier breach (UK councils' supplier) not opened for lack of a readable body, no vector in the title; clearance-selling charges and 1Password Linux policy off-gate or covered by the 1Password item; VMware covered by S1" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Mitel and Acronis CVE pages covered by entries; previdian not cited there but adds no development" }
+  - { id: report-uri-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "jsDelivr WebRTC skimmer item" }
+  - { id: iverify-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "federal BYOD stack post, marketing, dropped on title" }
+  - { id: blick-ch, tier: standard, attempted: true, transport: "plan_sweep --items + extract", horizon_hours: 26, in_horizon_items: 19, returned: 0, note: "Hacker-Uebersicht carries a BACS count (lead for S2, see coverage_gaps); Aleno statement is claimed_by: S4 and was an earlier drop; Zurich police domain-squatting warning (rnicrosoft phishing) is routine awareness, dropped; remaining items are regional news" }
+  - { id: todyl, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "FTC Safeguards Rule for MSPs, US compliance, dropped on title" }
+  - { id: semperis-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "AD migration and CISO ransomware-risk posts, marketing, dropped on titles; one lastmod move not a new post" }
+  - { id: datadog-security-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "Oracle24Shell item, update-of the Oracle CSPU entry" }
+  - { id: gitguardian, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "GitHub May 2026 incident final report (published 2026-12-10 by GitHub, a nine-day-old primary; GitGuardian only updated its analysis) dropped as outside the horizon, reopen on a new development; Terraform secrets post is best-practice content" }
+  - { id: apiiro-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "listed-before lastmod move on an old post; not opened" }
+  - { id: aws-security-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "ARTEX defender guide as update-of tool:artex; second post (vulnerability management lifecycle) is generic guidance, dropped" }
+  - { id: unit42-timely-threat-intel, tier: standard, attempted: true, transport: "commit feed probe+url", horizon_hours: 26, in_horizon_items: 6, returned: 1, note: "six commits resolved to two notes (Azure30 MSI Node.js backdoor, JSCeal loader) kept as one item" }
+  - { id: reversinglabs-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "NemesIIS 24,657 DLLs item, update-of the NemesIIS entry" }
+  - { id: eaton-works, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-10 (AI debt-collection platform), nothing in window" }
+  - { id: f6-press-releases, tier: standard, attempted: true, transport: "extract(jina)", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "newest release 17 December: Russian ransomware attack statistics against large business, Russia-only, dropped" }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-11-25, nothing in window" }
+  - { id: lava-security, tier: standard, attempted: true, transport: "extract", horizon_hours: 29, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-16 (FortiWeb CVE-2026-142383 honeypot account) already read by the earlier fire; nothing newer" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: standard, attempted: true, transport: "url (REST)", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "CA incident rows (Amazon P-256 transition, Certainly HSM FIPS, SECOM delayed revocation, GoDaddy CRL, DigiCert certificate issued with a previously compromised key); PKI compliance, no constituency action, dropped" }
+  - { id: nict-cynex-lettice, tier: standard, attempted: true, transport: "url --direct (library-results.json)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-10-13, nothing in window" }
+  - { id: spycloud-labs, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "undated listing, page modified 2026-11-24, nothing in window" }
+  - { id: striga-research, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "undated listing without new dated posts, nothing in window" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-08, nothing in window" }
+retro:
+  friction: "The Register and several relays gave no body through extract (Tollbit redirect), the OX Security blog posts were a JS shell, the ico bridge answered 403 and the Securelist extract spent jina credit. WebFetch of the tollbit URL was the only way to read the Register. The active-threat press watch listed only ARTEX lines this run (no Akira, Shahid Kaveh, PLUME CASTLE lines), so it produced one update-of item through the BBC original."
+  cost: "About 35 calls went to the three NemesIIS deltas plus the council and Omaha incident chase, and the ARTEX press-watch lead, which paid off in four update-of items; the DWP and European Commission leads (about 6 calls) ended as out-of-window gaps."
+  suggestion: "Add a note to the theregister-security-feed record that WebFetch on the tollbit.theregister.com redirect URL returns the article, and mark ox-security as feed-summary-only (blog posts are JS shells). The planner's covered? marks matched 'hermes' and 'nemesiis' on name overlap alone twice (Push InstallFix, Sophos); a stricter match on the entry's CVE or entity key would save two opens."

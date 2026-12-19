@@ -1,0 +1,3 @@
+- Acronis advisory pages (security-advisory.acronis.com) are client-rendered: the `.extract.txt` of a cached page is a JS shell; the readable copies are the `quote-bodies/*.jina.txt` snapshots. Link-text CVE ids on those pages are not visible to the gate.
+- 1Password pages are cached as `b37218f7dddbfc57.extract.txt` (root-cause post) and `1d46e6945cb86e74.extract.txt` (technical analysis).
+- Two iteration-1 findings were declined with a rebuttal in remediation.iter1.txt (#8 1Password event_date; #17 Keycloak CVE-2026-114461 auth pre-auth): check the rebuttals against the cited passages rather than re-raising them unseen.
