@@ -1,0 +1,232 @@
+# review entries/2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce.md against ccc202add47dabdf239dd37ccb8f46ecef5bba49 for 2026-12-20T1406Z-audit: current state and every change whole; collapsed: sources 9/13, evidence 3/3, updates 3/4, sections 2/4 (Read the file at those lines for any of them)
+    1  ---
+    2  schema: 1
+    3  kind: vulnerability
+    4  title: "VMSA-2026-0011, VMware vCenter CVE-2026-123903 Directory Service authentication bypass (CVSS 9.8), listed by CISA as exploited, and two ESX flaws (9.8)"
+    5  headline: "vCenter CVE-2026-123903 auth bypass is on CISA KEV and exploited; ESX I/O filter flaws may allow code execution"
+    6  summary: >
+    7    CISA added vCenter CVE-2026-123903, the second Directory Service authentication bypass after CVE-2026-123890 (CVSS 3.1 9.8, no workaround), to its Known Exploited Vulnerabilities catalogue on 2026-12-15. Hive Pro reported on 2026-12-10 that an unattributed, AI-assisted actor used a public proof of concept against an unpatched internet-facing vCenter in Japan, created an administrator and extracted the SAML signing key and the Kerberos master key. vCenter 9.1.2, 9.0.2.0300 and 8.0 U3m fix it; the advisory also fixes ESX I/O filter flaws CVE-2026-123910 and CVE-2026-123911 (9.8 each) that may let an attacker with network access execute code on the host.
+    8  discovered_at: "2026-11-25T04:41:00Z"
+    9  updated_at: "2026-12-20T15:44:06Z"
+   10  event_date: "2026-11-24"
+   11  run_id: 2026-11-25T0356Z-intel
+   12  priority: critical
+   13  immediate_action:
+   14    title: "Patch vCenter CVE-2026-123903 and check SSO for a planted administrator today"
+   15    action: >
+   16      CISA lists the vCenter Directory Service authentication bypass CVE-2026-123903 as exploited, and Hive Pro reports an intruder who used it to create an SSO administrator and extract the SAML signing key. Update vCenter to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n, the VMSA-2026-0012 builds that also carry this fix, and take vCenter's directory, management and web ports off untrusted networks. Review the SSO administrator groups for accounts nobody approved, and rotate the STS signing certificate and key if vCenter was reachable before the update.
+   17  tags: [vulnerabilities, auth-bypass, rce, pre-auth, actively-exploited, cisa-kev, patch-available, poc-public]
+   18  regions: [global]
+   19  sectors: [technology]
+   20  entities: [product:vmware-vcenter-server, product:vmware-esxi, product:vmware-workstation, product:vmware-fusion, product:vmware-cloud-foundation]
+   21  techniques: [T1190, T1611, T1136, T1552.004, T1110.002]
+   22  affected_products: ["VMware vCenter Server", "VMware ESX", "VMware Workstation", "VMware Fusion", "VMware Cloud Foundation"]
+   23  cves:
+   24    - id: CVE-2026-123903
+   25      cvss: "9.8"
+   26      epss: null
+   27      type: auth-bypass
+   28      vector: zero-click
+   29      auth: pre-auth
+   30      status: [exploited, cisa-kev, poc-public, patch-available]
+   31      affected: "vCenter 9.1.x before 9.1.2, 9.0.x before 9.0.2.0300, 8.0 before 8.0 U3m, 7.0, VCF 5.x before 5.2.5"
+   32      fixed: "9.1.2, 9.0.2.0300, 8.0 U3m, VCF 5.2.5 (KB88287); 7.0 has no public fix"
+   33    - id: CVE-2026-123910
+   34      cvss: "9.8"
+   35      epss: null
+   36      type: memory-corruption
+   37      vector: zero-click
+   38      auth: pre-auth
+   39      status: [patch-available]
+   40      affected: "ESX 9.1.x before ESXi-9.1.2.0-25946735, 9.0.x before ESXi-9.0.2.0200-25953133, 8.0 before ESXi80U3m-25926933, 7.0, VCF 5.x before 5.2.5"
+   41      fixed: "ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133, ESXi80U3m-25926933, VCF 5.2.5; 7.0 has no public fix"
+   42    - id: CVE-2026-123911
+   43      cvss: "9.8"
+   44      epss: null
+   45      type: memory-corruption
+   46      vector: zero-click
+   47      auth: pre-auth
+   48      status: [patch-available]
+   49      affected: "ESX 9.1.x before ESXi-9.1.2.0-25946735, 9.0.x before ESXi-9.0.2.0200-25953133, 8.0 before ESXi80U3m-25926933, 7.0, VCF 5.x before 5.2.5"
+   50      fixed: "ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133, ESXi80U3m-25926933, VCF 5.2.5; 7.0 has no public fix"
+   51    - id: CVE-2026-123912
+   52      cvss: "9.3"
+   53      epss: null
+   54      type: memory-corruption
+   55      vector: local
+   56      auth: admin-required
+   57      status: [patch-available]
+   58      affected: "Workstation 25H2, Fusion 25H2 and the ESX builds above"
+   59      fixed: "Workstation and Fusion 26H1u1; ESX as above"
+   60    - id: CVE-2026-149565
+   61      cvss: "8.8"
+   62      epss: null
+   63      type: rce
+   64      vector: user-interaction
+   65      auth: pre-auth
+   66      status: [patch-available]
+   67      affected: "vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds (attacker needs write access to the file-based backup repository)"
+   68      fixed: "vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012)"
+   69    - id: CVE-2026-149566
+   70      cvss: "7.2"
+   71      epss: null
+   72      type: rce
+   73      vector: zero-click
+   74      auth: admin-required
+   75      status: [patch-available]
+   76      affected: "vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds"
+   77      fixed: "vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012)"
+   78    - id: CVE-2026-149567
+   79      cvss: "7.2"
+   80      epss: null
+   81      type: ssrf
+   82      vector: zero-click
+   83      auth: pre-auth
+   84      status: [patch-available]
+   85      affected: "vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds"
+   86      fixed: "vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012)"
+   87  sources:
+        … 4 sources record(s) unchanged since ccc202add47dabdf239dd37ccb8f46ecef5bba49, lines 88-103
+  104    - url: "https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/release-notes/vmware-cloud-foundation-9-1-2-0-release-notes/vcenter-9-1-2-0-release-notes.html"
+  105      publisher: "Broadcom (vCenter 9.1.2.0 release notes)"
+  106      date: "2026-12-17"
+  107      role: corroborating
+        … 1 sources record(s) unchanged since ccc202add47dabdf239dd37ccb8f46ecef5bba49, lines 108-111
+  112    - url: "https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-0/release-notes/patch-releases-9-0-0-x/vsphere/vcenter/vcenter-9-0-2-0300-release-notes.html"
+  113      publisher: "Broadcom (vCenter 9.0.2.0300 release notes)"
+  114      date: "2026-12-18"
+  115      role: corroborating
+        … 4 sources record(s) unchanged since ccc202add47dabdf239dd37ccb8f46ecef5bba49, lines 116-131
+  132    - url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937"
+  133      publisher: "Broadcom (VMSA-2026-0012)"
+  134      date: "2026-12-17"
+  135      role: primary
+  136    - url: "https://brcm.tech/vmsa-2026-0012-qna"
+  137      publisher: "Broadcom (VMSA-2026-0012 questions and answers)"
+  138      date: "2026-12-17"
+  139      role: corroborating
+  140  closed_sources: []
+  141  evidence:
+        … 3 evidence record(s) unchanged since ccc202add47dabdf239dd37ccb8f46ecef5bba49, lines 142-150
+  151  verification: multi-source
+  152  sourcing_note: "Broadcom is the vendor and CISA lists the flaw as exploited; the intrusion details rest on Hive Pro's advisory, which does not say how it obtained them and names no victim beyond the target country, Japan, while Lupovis's sensor telemetry names no victim either. Where Broadcom's release notes and response matrices disagree on which CVEs a build resolves, Broadcom's advisory says the versions in its response matrix are the latest available and contain all the fixes."
+  153  confidence: high
+  154  references:
+  155    - 2026-11-20/vmware-vcenter-cve-2026-123890-auth-bypass-exploited-gtig
+  156  deep_dive: false
+  157  deep_dive_category: null
+  158  org_triage: null
+  159  classification:
+  160    reliability: A
+  161    credibility: 2
+  162  watchlist_hit: false
+  163  actions:
+  164    - "Update every vCenter to 9.1.2.0100, 9.0.2.0400 or 8.0 U3n now, the VMSA-2026-0012 builds that also carry these fixes, including vCenters already on 9.1.2 or 8.0 U3m, and block vCenter's LDAP, directory RPC, appliance management, SSH and web ports from untrusted networks, because CISA lists CVE-2026-123903 as exploited and Broadcom lists no workaround."
+  165    - "On every vCenter that was reachable from an untrusted network before the update, review the SSO Administrators, SystemConfiguration.Administrators, LicenseService.Administrators and BashShellAdministrators groups for accounts nobody approved, rotate the STS signing certificate and key, and reset vCenter and ESX credentials, because Hive Pro reports an intruder who created an administrator, extracted the SAML signing key and harvested password verifiers, and patching removes none of it."
+  166    - "Update every ESX host to ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133 or ESXi80U3m-25926933 and, on ESX 8.x hosts that must wait, restrict TCP 9080 on the host firewall to the vCenter Server address as KB463535 describes, because CVE-2026-123910 and CVE-2026-123911 may let an attacker with network access execute code on the host and the restriction resolves only a small portion of the advisory's issues."
+  167  updates:
+  168  … 2026-11-29T14:46:55Z update: Rapid7 validated a public proof of concept for the vCenter Directory Service bypass CVE-2026-123903, reachable over LDAP, and reports no exploitation; the vCenter update joins the action list, including 9.x vCenters already on the earlier advisory's builds.
+  176  … 2026-12-16T04:42:42Z update: CISA added the vCenter Directory Service authentication bypass CVE-2026-123903 to its Known Exploited Vulnerabilities catalogue on 2026-12-15, and Hive Pro reports an unattributed, AI-assisted actor used it with a public proof of concept against an unpatched internet-facing vCenter in Japan, creating an administrator and extracting the SAML signing key. Hive Pro advises rotating the STS signing key and notes that patching does not remove planted accounts. As read on 2026-12-16, Broadcom's release notes for vCenter 9.0.2.0300 list the flaw among those resolved, while the 9.1.2 and 8.0 U3m notes do not.
+  186  … 2026-12-17T04:45:31Z update: Lupovis's sensors logged the first exploitation attempt against CVE-2026-123903 on 2026-11-27, 18 days before the KEV listing, from 13 sources by 2026-12-10, and on 2026-12-16 four sources used the session the bind leaves, three of them creating SSO administrator accounts and attempting to log in within seconds.
+  195    - at: "2026-12-20T15:44:06Z"
+  196      run_id: 2026-12-20T1406Z-audit
+  197      type: update
+  198      summary: >
+  199        Broadcom's VMSA-2026-0012 of 2026-12-17 fixes three further vCenter flaws in builds that also carry
+  200        these fixes, and a vCenter on 9.1.2 or 8.0 U3m still needs it; the vCenter actions move to those
+  201        builds.
+  202      fields: [actions, body, immediate_action, sources, cves]
+  203  migrated_from: null
+  204  ---
+  205  
+  206  Broadcom's VMSA-2026-0011 of 2026-11-24 fixes 23 flaws across vCenter, ESX, Workstation, Fusion, VMware Tools and Avi Load Balancer, rated Critical ([Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md)). CVE-2026-123903 is an authentication bypass in vCenter's VMware Directory Service, CVSS 3.1 9.8, reachable with network access to vCenter and no credentials, with no workaround; Broadcom calls it distinct from CVE-2026-123890 in the same component ([Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md); [Broadcom, 2026-11-24](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626)). CVE-2026-123910 and CVE-2026-123911 are 9.8 flaws in the ESX I/O filter service reachable over the network, and CVE-2026-123912 is an out-of-bounds write in the XHCI USB controller that may let an administrator inside a virtual machine execute code as the VMX process, CVSS 9.3 in Workstation and Fusion and 8.4 in ESX ([Broadcom, 2026-11-24](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626); [Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md)).
+  207  
+  208  Fixed builds: vCenter 9.1.2, 9.0.2.0300 and 8.0 U3m, VMware Cloud Foundation 5.x through 5.2.5 (KB88287), with no public fix for vCenter 7.0 or ESX 7.0; ESX ESXi-9.1.2.0-25946735, ESXi-9.0.2.0200-25953133 and ESXi80U3m-25926933; Workstation and Fusion 26H1u1 ([Broadcom, 2026-11-24](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626)). Broadcom says 8.0 U3m from the earlier advisory needs no further vCenter update but 9.1.x does, and for 9.0.x tells customers to compare their version with the advisory's fixed version ([Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md)); VMSA-2026-0009 lists 9.1.1.0200 and 9.0.2.0200 for CVE-2026-123890, both earlier than these fixes ([Broadcom, 2026-11-19](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495)). For ESX 8.x only, KB463535 restricts TCP 9080, where the I/O filter service listens, to the vCenter address; Broadcom says limiting access to the service resolves only a small portion of the issues in the advisory and may affect cluster operation ([Broadcom, 2026-11-24](https://knowledge.broadcom.com/external/article/463535/manual-interim-workaround-for-cve2026123.html); [Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md)). CISA added CVE-2026-123903 to its Known Exploited Vulnerabilities catalogue on 2026-12-15 ([CISA, 2026-12-15](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)), and Hive Pro reported on 2026-12-10 that an unattributed, AI-assisted actor used a public proof of concept against an unpatched internet-facing vCenter appliance in Japan ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)).
+  209  
+  210  **Exposure:** any vCenter Server reachable over the network and any ESX host whose I/O filter service port is reachable; on ESX 8.x that service listens on TCP 9080 and KB463535 says only vCenter should reach it.
+  211  
+  212  **Detection:** Broadcom publishes no indicators. Hive Pro's pattern to hunt in directory and LDAP logs: a failed SASL SRP bind for a privileged identity followed by directory writes, group changes or large subtree searches, and reads of the directory's signing-key, Kerberos-key and SRP-secret attributes ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)). Lupovis adds a network signal: an SRP bind on plain LDAP (TCP 389) from a host that is not a vCenter node is the attack itself, followed by an account created over LDAP with a non-expiring password and added to Administrators in the same second; a server reachable and unpatched after 2026-11-24 is to be treated as compromised until shown otherwise ([Lupovis, 2026-12-16](https://www.lupovis.io/blog/vcenter-cve-2026-123903-exploitation-before-kev)). Flows to TCP 9080 on ESX hosts from any address other than the vCenter Server are outside the pattern KB463535 describes.
+  213  
+  214  **Defender takeaway:** treat it as an emergency: move vCenter and ESX to the builds above, re-patch any 9.x vCenter that stopped at the earlier advisory's build, and keep management and directory ports off untrusted networks. On any vCenter that was reachable before patching, assume the SAML signing key may be stolen, rotate it and review the SSO administrator groups, because patching removes neither a planted account nor a stolen key ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)). vCenter 7.0 and ESX 7.0 have no public fix, so isolation is the interim lever there.
+  215  
+  216  ## Update — 2026-11-29T14:46:55Z   … unchanged since ccc202add47dabdf239dd37ccb8f46ecef5bba49, 70 words, lines 216-219
+  220  ## Update — 2026-12-16T04:42:42Z
+  221  
+  222  CISA added CVE-2026-123903 to its Known Exploited Vulnerabilities catalogue on 2026-12-15 ([CISA, 2026-12-15](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)). Hive Pro's advisory of 2026-12-10 reports that an unattributed, AI-assisted actor used a public proof of concept against an unpatched internet-facing vCenter appliance in Japan five days after Broadcom's disclosure ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)). By Hive Pro's account the exploit claims the SSO administrator identity in a SASL SRP bind and sends a deliberately invalid proof of 20 zero bytes; the server rejects the bind but never clears the claimed identity, so every later LDAP request on that TCP session runs with full administrator rights ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)).
+  223  
+  224  On that session the actor created a directory user named to look like a service account, added it to the Administrators group and logged in with its own password, dumped more than 1,500 SSO directory entries within 69 seconds, extracted the STS SAML signing private key and the Kerberos master key, and harvested the SRP password verifiers of 28 accounts ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)). Hive Pro says offline cracking recovered no passwords, that a Golden SAML plan was drafted but no forgery was seen, and that attempts to turn directory control into access through the vSphere Client, REST API, appliance management interface and SSH failed ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)). It advises rotating the STS signing certificate and key where vCenter was exposed before the fix, resetting vCenter and ESX credentials, and notes that patching does not remove planted accounts ([Hive Pro, 2026-12-10](https://www.hivepro.com/threat-advisory/ai-driven-actor-hijacks-vcenter-sso-via-cve-2026-123903)). CISA's listing names no victim, actor, technique or key theft and describes administrator creation only as a possible outcome.
+  225  
+  226  As read on 2026-12-16, Broadcom's release notes agree with the advisory for vCenter 9.0.2.0300, which lists CVE-2026-123903 among the flaws it resolves ([Broadcom, 2026-12-18](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-0/release-notes/patch-releases-9-0-0-x/vsphere/vcenter/vcenter-9-0-2-0300-release-notes.html)). The 9.1.2 notes list four other vCenter flaws and not this bypass ([Broadcom, 2026-12-17](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/release-notes/vmware-cloud-foundation-9-1-2-0-release-notes/vcenter-9-1-2-0-release-notes.html)) and the 8.0 U3m notes only CVE-2026-123890 ([Broadcom, 2026-12-08](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/release-notes/vcenter-server-update-and-patch-release-notes/vsphere-vcenter-server-80u3m-release-notes.html)), so the advisory, not the release notes, is the list to patch against for those builds.
+  227  
+  228  ## Update — 2026-12-17T04:45:31Z   … unchanged since ccc202add47dabdf239dd37ccb8f46ecef5bba49, 322 words, lines 228-231
+  232  ## Update — 2026-12-20T15:44:06Z
+  233  
+  234  Broadcom's VMSA-2026-0012 of 2026-12-17 fixes three further vCenter flaws, CVE-2026-149565, CVE-2026-149566 and CVE-2026-149567 (CVSS up to 8.8), in vCenter 9.1.2.0100, 9.0.2.0400 and 8.0 U3n, and its fixed vCenter versions also contain the fixes from this advisory ([Broadcom, 2026-12-17](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937)). Its questions and answers say that a vCenter on 9.1.2 or 8.0 U3m from this advisory still needs the new update, while hosts already on this advisory's fixed ESX builds need no further ESX update ([Broadcom, 2026-12-17](https://brcm.tech/vmsa-2026-0012-qna)).
+
+## This fire's changes, word by word (git diff -U0 --word-diff=plain ccc202add47dabdf239dd37ccb8f46ecef5bba49: removed [-...-], added {+...+}, @@ gives the line numbers; unchanged words trimmed to 10 on each side of a change, an addition over 40 words shortened to its ends: the view above holds the current text whole)
+
+@@ -9 +9 @@ discovered_at: "2026-11-25T04:41:00Z"
+updated_at: [-"2026-12-17T04:45:31Z"-]{+"2026-12-20T15:44:06Z"+}
+@@ -16 +16 @@ immediate_action:
+… administrator and extract the SAML signing key. Update vCenter to [-9.1.2, 9.0.2.0300-]{+9.1.2.0100, 9.0.2.0400+} or 8.0 [-U3m (a 9.x vCenter on-]{+U3n,+} the [-earlier advisory's build is still affected)-]{+VMSA-2026-0012 builds that also carry this fix,+} and take vCenter's directory, management and web ports off untrusted …
+@@ -59,0 +60,27 @@ cves:
+  {+- id: CVE-2026-149565+}
+{+    cvss: "8.8"+}
+{+    epss: null+}
+{+    type: rce+}
+{+    vector: user-interaction+}
+{+    auth: pre-auth+}
+{+    status: [patch-available]+}
+{+    affected: "vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds (attacker needs write access to the file-based backup repository)"+}
+{+    fixed: "vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012)"+}
+{+  - id: CVE-2026-149566+}
+{+    cvss: "7.2"+}
+{+    epss: null+}
+{+    type: rce+}
+{+    vector: zero-click+}
+{+    auth: admin-required+}
+{+    status: [patch-available]+}
+{+    affected: "vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds"+}
+{+    fixed: "vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012)"+}
+{+  - id: CVE-2026-149567+}
+{+    cvss: "7.2"+}
+{+    epss: null+}
+{+    type: ssrf+}
+{+    vector: zero-click+}
+{+    auth: pre-auth+}
+{+    status: [patch-available]+}
+{+    affected: "vCenter 9.1.x, 9.0.x and 8.0 before the VMSA-2026-0012 builds"+}
+{+    fixed: "vCenter 9.1.2.0100, 9.0.2.0400, 8.0 U3n (VMSA-2026-0012)"+}
+@@ -79 +106 @@ sources:
+    date: [-"2026-12-14"-]{+"2026-12-17"+}
+@@ -87 +114 @@ sources:
+    date: [-"2026-12-14"-]{+"2026-12-18"+}
+@@ -104,0 +132,8 @@ sources:
+  {+- url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937"+}
+{+    publisher: "Broadcom (VMSA-2026-0012)"+}
+{+    date: "2026-12-17"+}
+{+    role: primary+}
+{+  - url: "https://brcm.tech/vmsa-2026-0012-qna"+}
+{+    publisher: "Broadcom (VMSA-2026-0012 questions and answers)"+}
+{+    date: "2026-12-17"+}
+{+    role: corroborating+}
+@@ -129 +164 @@ actions:
+  - "Update every vCenter to [-9.1.2, 9.0.2.0300-]{+9.1.2.0100, 9.0.2.0400+} or 8.0 [-U3m-]{+U3n+} now, {+the VMSA-2026-0012 builds that also carry these fixes,+} including[-9.x-] vCenters already on [-9.1.1.0200-]{+9.1.2+} or [-9.0.2.0200,-]{+8.0 U3m,+} and block vCenter's LDAP, directory RPC, appliance management, SSH and …
+@@ -159,0 +195,8 @@ updates:
+  {+- at: "2026-12-20T15:44:06Z"+}
+{+    run_id: 2026-12-20T1406Z-audit+}
+{+    type: update+}
+{+    summary: >+}
+{+      Broadcom's VMSA-2026-0012 of 2026-12-17 fixes three further vCenter flaws in builds that also carry+}
+{+      these fixes, and a vCenter on 9.1.2 or 8.0 U3m still needs it; the vCenter actions move to those+}
+{+      builds.+}
+{+    fields: [actions, body, immediate_action, sources, cves]+}
+@@ -163 +206 @@ migrated_from: null
+… process, CVSS 9.3 in Workstation and Fusion and 8.4 in [-ESX, where the questions and answers say 8.5-]{+ESX+} ([Broadcom, 2026-11-24](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626); [Broadcom, 2026-11-24](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0011/README.md)).
+@@ -183 +226 @@ On that session the actor created a directory user named to look like a service
+… 9.0.2.0300, which lists CVE-2026-123903 among the flaws it resolves ([Broadcom, [-2026-12-14](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-0/release-notes/patch-releases-9-0-0-x/vsphere/vcenter/vcenter-9-0-2-0300-release-notes.html)).-]{+2026-12-18](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-0/release-notes/patch-releases-9-0-0-x/vsphere/vcenter/vcenter-9-0-2-0300-release-notes.html)).+} The 9.1.2 notes list four other vCenter flaws and not this bypass ([Broadcom, [-2026-12-14](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/release-notes/vmware-cloud-foundation-9-1-2-0-release-notes/vcenter-9-1-2-0-release-notes.html))-]{+2026-12-17](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/release-notes/vmware-cloud-foundation-9-1-2-0-release-notes/vcenter-9-1-2-0-release-notes.html))+} and the 8.0 U3m notes only CVE-2026-123890 ([Broadcom, 2026-12-08](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/release-notes/vcenter-server-update-and-patch-release-notes/vsphere-vcenter-server-80u3m-release-notes.html)), so …
+@@ -187,0 +231,4 @@ Lupovis reports that its sensors logged the first exploitation attempt against C
+
+{+## Update — 2026-12-20T15:44:06Z+}
+
+{+Broadcom's VMSA-2026-0012 of 2026-12-17 fixes three further vCenter flaws, CVE-2026-149565, CVE-2026-149566 and … (75 words, whole in the current state above) … this advisory's fixed ESX builds need no further ESX update ([Broadcom, 2026-12-17](https://brcm.tech/vmsa-2026-0012-qna)).+}

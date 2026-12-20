@@ -11,7 +11,7 @@ event_date: "2026-12-15"
 run_id: 2026-12-17T0355Z-intel
 priority: routine
 immediate_action: null
-tags: [ot-ics]
+tags: [data-breach]
 regions: [switzerland]
 sectors: [transport, public-sector]
 entities: ["incident:transports-publics-lausannois-cyberattack-2026-12"]
@@ -79,6 +79,14 @@ updates:
       subscription information, postal and e-mail addresses and telephone numbers, but no bank details or
       passwords, with no fraudulent use seen and the number of customers affected not stated.
     fields: [body, evidence, headline, sources, sourcing_note, summary, title]
+  - at: "2026-12-20T15:15:13Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: correction
+    internal: true
+    summary: >
+      Theme tag ot-ics replaced by data-breach: no source states an operational-technology impact, and the
+      entry is about customer-data theft.
+    fields: [tags]
 migrated_from: null
 ---
 

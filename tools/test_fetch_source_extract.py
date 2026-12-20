@@ -949,6 +949,12 @@ def test_csaf_json_gated_pages_and_parliament_affairs():
                                          "(Eingereicht, submitted 2026-12-14)",
                                 "link": "https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20264794",
                                 "published": "2026-12-15T09:00:00Z"}, feed
+    # 2026-12-20 audit: a record edit a month after the answer dates the item by the answer.
+    edited = fs.parlament_feed([{"id": 20264364, "number": "26.4364", "type": "Interpellation", "title": "KI",
+                                 "status": "Stellungnahme zum Vorstoss liegt vor", "answered": True,
+                                 "modified": "2026-12-18T10:20:30Z", "submitted": "2026-09-30",
+                                 "event": "2026-11-18T00:00:00Z", "url": fs.PARLAMENT_AFFAIR.format(20264364)}])
+    assert edited["items"][0]["published"] == "2026-11-18T00:00:00Z", edited
 
 
 def test_acronis_and_red_hat_pages_read_their_records():
@@ -1416,6 +1422,29 @@ def test_an_html_listing_reads_as_an_undated_sitemap():
     finally:
         fs.fetch_text = saved
     assert rel["count"] == 2 and rel["prefix"] == "https://cert.example/blog/", rel
+
+
+def test_a_json_listing_index_reads_as_a_dated_sitemap():
+    # v4.148: OFAC's recent-actions page renders from /recent-actions/index.json
+    index = ('[{"category":"sanctions-list-updates","date":"2026-12-17","id":"a","title":"Venezuela-related '
+             'Designation Removal","url":"/recent-actions/20261217/"},'
+             '{"category":"sanctions-list-updates","date":"2026-12-18","id":"b","title":"Counter Terrorism '
+             'Designations","url":"/recent-actions/20261218/"},'
+             '{"date":"2026-12-15","title":"Elsewhere","url":"https://other.example/x"}]')
+    saved = fs.fetch_text
+    try:
+        fs.fetch_text = lambda *a, **k: index
+        res = fs.sitemap_recent("https://ofac.example/recent-actions/index.json", 10,
+                                "https://ofac.example/recent-actions/")
+    finally:
+        fs.fetch_text = saved
+    assert res["count"] == 2 and res["dated_by"].startswith("the index"), res
+    assert [i["published"] for i in res["items"]] == ["2026-12-18", "2026-12-17"], res["items"]
+    assert res["items"][0]["link"] == "https://ofac.example/recent-actions/20261218/", res["items"]
+    assert res["items"][0]["title"] == "Counter Terrorism Designations"
+    assert fs._json_listing_rows('{"a": 1}', "https://x.example/", "") is None
+    assert fs._json_listing_rows("[1, 2]", "https://x.example/", "") is None
+    assert fs._json_listing_rows("<urlset></urlset>", "https://x.example/", "") is None
 
 
 def test_a_page_named_in_its_query_takes_its_title_from_that_slug():

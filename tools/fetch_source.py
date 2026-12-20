@@ -3379,6 +3379,11 @@ def ico_feed(rows: list[dict]) -> dict:
 PARLAMENT_ODATA = "https://ws.parlament.ch/odata.svc/Business"
 PARLAMENT_TERMS = ("Cyber", "Hacker", "Datenleck", "Datendiebstahl", "Ransomware", "Informatiksicherheit")
 PARLAMENT_AFFAIR = "https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId={}"
+# The dated events of an affair: its submission, the Federal Council's answer
+# and its latest status move. `Modified` also moves on clerical record edits
+# (2026-12-20 audit, G2: affair 26.4364, answered 2026-11-18, came up as a
+# 12-18 item), so it selects the affairs and these date them.
+PARLAMENT_EVENTS = ("SubmissionDate", "FederalCouncilProposalDate", "BusinessStatusDate")
 
 
 def _odata_time(v: Any) -> str:
@@ -3408,6 +3413,7 @@ def parlament_affairs(days: float = 7, terms: tuple = PARLAMENT_TERMS, top: int 
                     "type": r.get("BusinessTypeName") or "", "status": r.get("BusinessStatusText") or "",
                     "answered": bool(r.get("FederalCouncilResponseText")),
                     "modified": _odata_time(r.get("Modified")), "submitted": _odata_time(r.get("SubmissionDate"))[:10],
+                    "event": max((_odata_time(r.get(k)) for k in PARLAMENT_EVENTS), default=""),
                     "url": PARLAMENT_AFFAIR.format(r["ID"])})
     return out
 
@@ -3418,10 +3424,11 @@ def parlament_title(a: dict) -> str:
 
 
 def parlament_feed(rows: list[dict]) -> dict:
-    """The affairs in `feed`'s JSON shape, dated by their last change, so an
-    answer to an older affair surfaces in the window it was given."""
+    """The affairs in `feed`'s JSON shape, dated by their latest event (an
+    answer to an older affair surfaces in the window it was given, a record
+    edit does not), by the record change only where no event date parses."""
     return {"source": PARLAMENT_ODATA, "count": len(rows), "items": [
-        {"title": parlament_title(a), "link": a["url"], "published": a["modified"]} for a in rows]}
+        {"title": parlament_title(a), "link": a["url"], "published": a.get("event") or a["modified"]} for a in rows]}
 
 
 # v4.102: GitHub's reviewed advisories through the REST API, one compact line
@@ -4320,12 +4327,55 @@ def _slug_title(url: str) -> str:
     return re.sub(r"[-_]+", " ", urllib.parse.unquote(slug)).strip()
 
 
+def _json_listing_rows(body: str, base_url: str, prefix: str) -> list[dict[str, str]] | None:
+    """A JSON array of objects that each carry a link (`url`, `link` or `href`)
+    and a `title`, the index a script-rendered listing page loads (v4.148).
+    Returns feed-shaped rows under the prefix, newest first by the index's own
+    `date` (or `published`, `lastmod`), or None when the body is not such an
+    index, so the XML and HTML readings below are untouched."""
+    text = body.lstrip()
+    if not text.startswith("["):
+        return None
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, list) or not data or not all(isinstance(x, dict) for x in data[:20]):
+        return None
+    rows: list[dict[str, str]] = []
+    for x in data:
+        link = x.get("url") or x.get("link") or x.get("href")
+        if not isinstance(link, str) or not link.strip():
+            continue
+        link = urllib.parse.urljoin(base_url, link.strip())
+        if prefix and not link.startswith(prefix):
+            continue
+        date = str(x.get("date") or x.get("published") or x.get("lastmod") or "")
+        title = str(x.get("title") or "").strip() or _slug_title(link)
+        rows.append({"title": title, "link": link, "published": date})
+    if not rows and not any(isinstance(x.get("url") or x.get("link") or x.get("href"), str) for x in data[:20]):
+        return None
+    rows.sort(key=lambda r: r["published"], reverse=True)
+    return rows
+
+
 def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[str, Any]:
     if prefix.startswith("/"):
         # a path prefix ("/blog/") is read against the sitemap's host (v4.86:
         # the matcher compares whole URLs, so a bare path matched nothing)
         prefix = urllib.parse.urljoin(sitemap_url, prefix)
     body = fetch_text(sitemap_url, accept="application/xml, text/xml, */*;q=0.5")
+    json_rows = _json_listing_rows(body, sitemap_url, prefix)
+    if json_rows is not None:
+        # v4.148: a listing page that renders from a JSON index (OFAC's recent
+        # actions became a "Loading actions..." shell in December 2026, fed by
+        # /recent-actions/index.json) is read from that index, dated by it.
+        items = json_rows[:max(1, int(count))]
+        return {"source": "sitemap", "feed": sitemap_url, "method": "direct", "prefix": prefix,
+                "count": len(items), "total_in_sitemap": len(json_rows), "items": items,
+                "dated_by": "the index's own date field",
+                "note": ("a JSON listing index read as a dated sitemap: titles and dates are the index's own, "
+                         "a listing signal, cite the item's page for its date")}
     if "<sitemapindex" in body[:2000]:
         children = [html.unescape(c) for c in re.findall(r"<sitemap>\s*<loc>\s*([^<]+?)\s*</loc>", body)]
         raise RuntimeError(f"{sitemap_url} is a sitemap index: point at the child that holds the "
@@ -7647,7 +7697,7 @@ def main(argv: list[str]) -> int:
                 json.dump(parlament_feed(rows), sys.stdout, indent=1)
                 sys.stdout.write("\n")
             else:
-                print("\n".join(f"- {a['modified'][:10]} {parlament_title(a)} <{a['url']}>" for a in rows)
+                print("\n".join(f"- {(a.get('event') or a['modified'])[:10]} {parlament_title(a)} <{a['url']}>" for a in rows)
                       or f"parlament: no affair on {args.terms} changed in the last {args.days:g} days")
             return 0
         if args.cmd == "redhat-cve":

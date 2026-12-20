@@ -1,0 +1,34 @@
+  - entry: 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass
+    verdict: imprecision
+    defect: "Title and headline state the Apple impact flat ('lets a network attacker authenticate without valid credentials'); Apple's own verb is 'may be able to authenticate'. Separately one Exposure descriptor ('mostly residential addresses but including university and company hosts') is not carried by the extractable text of the cited Calif page."
+    ground_truth: "Apple HT 148170/148171/148172: 'Impact: An attacker on the network may be able to authenticate to Screen Sharing without valid credentials.' Calif (2026-08-10): 'found around 40,000 Macs with Screen Sharing reachable from the Internet ... gets switched on in offices, labs, and rack-mounted Mac minis'; the scan itself is an embedded post not readable in the extract."
+    ground_truth_url: "https://support.apple.com/en-us/148170"
+    passage: "Impact: An attacker on the network may be able to authenticate to Screen Sharing without valid credentials."
+    findings:
+      - code: F3
+        claim_id: "da95049c65"
+        where: "title"
+        defect: "CVE-2026-65400: macOS Screen Sharing lets a network attacker authenticate without valid credentials"
+        ground_truth: "Apple: 'An attacker on the network may be able to authenticate to Screen Sharing without valid credentials.' Flat 'lets' drops the advisory's modality (v4.139 impact-statement rule)."
+        ground_truth_url: "https://support.apple.com/en-us/148170"
+        passage: "An attacker on the network may be able to authenticate to Screen Sharing without valid credentials."
+        fix: "Write 'may let a network attacker authenticate' or attribute the flat claim to the exploitation report."
+      - code: F3
+        claim_id: "d228d6bcf7"
+        where: "headline"
+        defect: "Attackers exploit a macOS Screen Sharing flaw that lets a network attacker in as root without valid credentials"
+        ground_truth: "Apple says 'may be able to authenticate'; NCSC-NL v1.0.1 reports root access and a Monero miner in the observed cases, which supports 'root' for those cases but not a flat capability statement."
+        ground_truth_url: "https://support.apple.com/en-us/148170"
+        passage: "An attacker on the network may be able to authenticate to Screen Sharing without valid credentials."
+        fix: "Use 'may let' for the capability, keep root as what the observed attacks reached."
+      - code: F4
+        claim_id: "4f08e61363"
+        where: "section 2026-08-11 Exposure paragraph"
+        defect: "(low confidence) 'mostly residential addresses but including university and company hosts'"
+        ground_truth: "Calif's extractable text gives only the number ('around 40,000 Macs') and the reason it is high ('offices, labs, and rack-mounted Mac minis'); 'residential' and 'university' are not in the extracted body. The scan figures sit in an embedded X post (osxreverser, 2026-08-07) the extract does not carry."
+        ground_truth_url: "https://blog.calif.io/p/no-country-for-old-passwords"
+        passage: "That number is high because Screen Sharing is the sort of thing that gets switched on in offices, labs, and rack-mounted Mac minis, configured once, and never thought about again."
+        fix: "Cite the scan post itself for the composition, or limit the clause to Calif's 'offices, labs, and rack-mounted Mac minis'."
+    note: "All other claims verified: Apple three notes (Released August 6, 2026; credit Alfredo Pesoli via Bynario Atlas), NCSC-NL advisory (published 2026-08-07, v1.0.1 2026-08-12, CWE-287, CVSS 7.1 PR:L, port 5900 and Monero text), ENISA EUVD (9.8, PR:N, exploited since 2026-08-18), KEV added 2026-08-18, Calif (four hours, 40,000 Macs, root daemon, two bugs, osxreverser never reported), Huntress (RSA-SRP vs SRP, root/null session_username, LaunchDaemon and shell-startup persistence, SIP caveat on the cron path), fG! post (2026-07-29, 'fixed by the DoS entry'), BleepingComputer (NCSC details not shared). ATT&CK T1021.005, T1190, T1543.004, T1546.004, T1496 all active. Priority high and Admiralty classification fit (vendor + national CERT + KEV)."
+    length_note: "main analysis ~673 words against the 550-word bound (note only)"
+    leads_6a: []

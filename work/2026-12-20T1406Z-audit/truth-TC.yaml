@@ -1,0 +1,246 @@
+batch: TC
+model: "Sonnet 5.5 (`claude-sonnet-5-5`)"
+timestamps: {started: "2026-12-20T14:21:41Z", ended: "2026-12-20T15:08:58Z"}
+entries:
+  - entry: 2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives
+    verdict: imprecision
+    defect: "The distribution-status sentence is dated 'As of that report' but The Hacker News revised the page on 2026-12-18 (modified 2026-12-19): Debian has since released both fixed kernels, so the 'bookworm packages were still marked vulnerable' statement is stale for a Debian 12 reader."
+    ground_truth: "THN's 'Update: No Livepatch for Older Debian Kernels' (December 18) says Debian has released 6.1.195-1 and 6.12.122-1, including the Debian 12 kernel that was pending at publication; CloudLinux will not ship livepatches for older Debian 12 and 13 kernels."
+    ground_truth_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    passage: "Debian 12 and 13 servers instead need the fixed Debian kernel, `6.1.195-1` or `6.12.122-1`, and a reboot into it. Debian has released both, including the Debian 12 kernel that was still pending when this article was published."
+    findings:
+      - code: F3
+        claim_id: "f51640efd4"
+        where: "body, last sentence of the first paragraph"
+        defect: "As of that report, Debian had the fix in unstable and in a trixie security update while its bookworm packages were still marked vulnerable"
+        ground_truth: "The cited page was revised after the entry (published 2026-12-17, modified 2026-12-19; update dated December 18): Debian has released the fixed kernels for Debian 12 and 13. The clause is dated 'as of that report', so it is not false, only stale; KernelCare livepatches for older Debian kernels will not ship."
+        ground_truth_url: https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+        passage: "Debian has released both, including the Debian 12 kernel that was still pending when this article was published."
+        fix: "Add the page's 2026-12-18 revision as an update record: Debian 12 and 13 fixed kernels (6.1.195-1, 6.12.122-1) are released, no livepatch for older Debian kernels."
+    note: "KEV: not listed. CNA CVSS 3.1 7.8 exists in the CVE record only, no cited page prints it, so cvss null stays correct. priority notable is right (public PoC, no exploitation reported, local-only)."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-12-10/cve-2026-52910-linux-kernel-bpf-socket-reuseport-use-after
+    verdict: imprecision
+    defect: "'ENISA's EUVD record, updated 2026-12-09' contradicts the record's own revision stamp, 'updated Dec 10, 2026, 4:55:43 AM' (low confidence: the page's timezone is not stated, and the record was edited minutes after the entry's discovered_at)."
+    ground_truth: "EUVD-2026-38034 prints Published Jun 19, 2026 and updated Dec 10, 2026, 4:55:43 AM; exploited since Dec 9, 2026."
+    ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034
+    passage: "Assigner: Linux. Published Jun 19, 2026, 2:43:33 PM, updated Dec 10, 2026, 4:55:43 AM."
+    findings:
+      - code: F3
+        claim_id: "497daad174"
+        where: "body, first paragraph, second sentence"
+        defect: "ENISA's EUVD record, updated 2026-12-09, lists the flaw as exploited since that day"
+        ground_truth: "The record's stamp now reads updated Dec 10, 2026, 4:55:43 AM; 'Exploited since Dec 9, 2026' is carried. (low confidence: one-day gap may be a timezone artifact.)"
+        ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-38034
+        passage: "Published Jun 19, 2026, 2:43:33 PM, updated Dec 10, 2026, 4:55:43 AM."
+        fix: "Write 'updated 2026-12-10' (or drop the update date and keep 'exploited since 2026-12-09')."
+    note: "KEV catalogue read today: CVE-2026-52910 dateAdded 2026-12-09, knownRansomwareCampaignUse Unknown, forensicTriage Yes; shortDescription matches the 2026-12-13 improvement section and the evidence quote verbatim. cvss 7.8 and fixed list are printed by the cited EUVD page. priority notable and A/2 hold (local-only, no actor or method)."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution
+    verdict: imprecision
+    defect: "Low confidence: the body and the 2026-12-13 correction say the EUVD record was 'updated on 2026-12-10' and read 'Exploited since Dec 5, 2024'; the record now prints 'updated Dec 16, 2026, 1:11:55 AM' (the Dec 5, 2024 text is unchanged), so the 12-10 revision is no longer shown by the page."
+    ground_truth: "EUVD-2026-151540: Published Dec 9, 2026, updated Dec 16, 2026; Exploited since Dec 5, 2024."
+    ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540
+    passage: "Assigner: f5. Published Dec 9, 2026, 3:39:21 PM, updated Dec 16, 2026, 1:11:55 AM. CVSS 4.0 base score 9.3 ... EPSS: 13.87. Exploited since Dec 5, 2024, 12:00:00 AM."
+    findings:
+      - code: F3
+        claim_id: "6921f398c3"
+        where: "body, Detection line; also the 2026-12-13 Correction section (claim bcba2b583c)"
+        defect: "The EUVD record, as updated on 2026-12-10, dates exploitation from 2024-12-05"
+        ground_truth: "The page prints updated Dec 16, 2026 and still 'Exploited since Dec 5, 2024'. (low confidence: the 12-10 revision was shown when the 12-13 audit read it and the page has been edited again since.)"
+        ground_truth_url: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-151540
+        passage: "updated Dec 16, 2026, 1:11:55 AM ... Exploited since Dec 5, 2024, 12:00:00 AM."
+        fix: "Say 'the EUVD record, last updated 2026-12-16, reads Exploited since Dec 5, 2024' (name the revision the page prints today), keeping the sentence that no other source gives a start date."
+    note: "KEV: added 2026-12-09 (cisa-kev + alert page). F5 bulletin K000163963 is a client-rendered myF5 shell (WebFetch returns a loading stub), so the entry's sourcing_note ('could not be read') is honest; NCSC-NL v1.0.0 and CERT-FR first version both dated 2026-12-09, no revision since. Impact verbs: NCSC-NL interpretation and F5's CNA impact are flat ('stelt ... in staat', 'can make'), so flat 'lets' in title, summary and immediate_action is faithful. critical fits the unauthenticated exploited-edge pattern, A/2 hold through CISA KEV plus F5's CNA record. Missed angle for the store, not this entry: CVE-2026-144435 (F5 AI Guardrails SSRF, exploited, KEV 2026-12-09) is named here but has no entry (coverage_lookup: not published as an entry)."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-07-10/citrixbleed-2-dragonforce-iab-kill-chain-stac3725
+    verdict: factual-error
+    defect: "Unsupported claims: frontmatter sectors name five sectors no cited page names; the Defender takeaway calls token survival 'the single most common post-patch reinfection path for this bug' and the summary and action state flatly that stolen tokens survive patching where Huntress says they 'may be durable'; paragraphs 2 and 3 carry no citation; the vendor bulletin with the fixed builds is not cited."
+    ground_truth: "Huntress: 'different industries, different managed service providers'; 'Session tokens harvested may be durable in nature and provide adversarial access even after patching.' Citrix CTX693420 lists the fixed builds 14.1-43.56, 13.1-58.32, 13.1-FIPS/NDcPP 13.1-37.235 and 12.1-FIPS 12.1-55.328."
+    ground_truth_url: https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
+    passage: "Terminate outstanding sessions for appliances vulnerable to CVE-2025-5777. Session tokens harvested may be durable in nature and provide adversarial access even after patching."
+    findings:
+      - code: F4
+        claim_id: null
+        where: "frontmatter sectors"
+        defect: "sectors: [public-sector, energy, healthcare, finance, telco]"
+        ground_truth: "None of Huntress, IT Security Guru or Sophos names any of these sectors; Huntress says only 'different industries, different managed service providers, different parts of the country'. (grep for healthcare|energy|financ|telecom|government|public sector on all three cached bodies: no hit besides Sophos 'financially motivated' for STAC4713.)"
+        ground_truth_url: https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
+        passage: "we responded to a half-dozen incidents at unrelated organizations—different industries, different managed service providers, different parts of the country"
+        fix: "Set sectors to [] or [technology]; do not list sectors the sources do not name."
+      - code: F14
+        claim_id: "314116e444"
+        where: "body, Defender takeaway, first sentence"
+        defect: "harvested tokens survive the patch, which is the single most common post-patch reinfection path for this bug"
+        ground_truth: "Huntress says tokens 'may be durable' and, separately, that in some instances 'the Citrix appliance was not patched, leading to subsequent re-access'; no cited page ranks reinfection paths or calls this the most common."
+        ground_truth_url: https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
+        passage: "Session tokens harvested may be durable in nature and provide adversarial access even after patching."
+        fix: "Cut the 'single most common' clause and write 'harvested tokens may survive the patch' (Huntress: 'may be durable')."
+      - code: F3
+        claim_id: "799c2f6721"
+        where: "summary last sentence; actions[0] (claim f536c3657d)"
+        defect: "because stolen tokens survive patching / tokens harvested via CVE-2025-5777 remain valid across the patch"
+        ground_truth: "Huntress and IT Security Guru both hedge: tokens 'may be durable' / 'can survive a patch'. The dropped hedge is flat on the summary, the Defender takeaway and the action."
+        ground_truth_url: https://www.itsecurityguru.org/2026/07/09/citrixbleed-2-exploited-in-repeatable-attack-chain-culminating-in-dragonforce-ransomware-researchers-find/
+        passage: "terminate outstanding sessions on vulnerable appliances since harvested tokens can survive a patch"
+        fix: "Write 'because harvested tokens can survive a patch' in summary and action."
+      - code: F5
+        claim_id: "c33f1231e6"
+        where: "body paragraph 2 (LPE, persistence, lateral movement; claims c33f1231e6, 108ed580ad, 753925d0d4, dfe2077f1d, 75ac65341c, 0aa5facb37) and paragraph 3 (Defender takeaway and Triage; claims 314116e444, 1d249cd94f, bc48ef5521, 96e78d725f)"
+        defect: "Two whole paragraphs of technical fact (REG_LINK path, AppMgmt, ScreenConnect/Zoho/Netbird, PsExec/Impacket/Mimikatz, ns.log discriminators, printer-mapping correlation) carry no inline citation; only paragraph 1 cites Huntress and Sophos."
+        ground_truth: "All of it is on the Huntress post (sections 'Privilege escalation made easy', 'Settling in', 'Actions on objectives', 'The truth in the logs', 'Printing wins'); the defect is placement only."
+        ground_truth_url: https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
+        passage: "The cleanup serves to evade detection: by leaving the registry indistinguishable from its pre-exploit state, the tool removes the artifacts a responder would normally key on."
+        fix: "Add ([Huntress, 2026-07-09](...)) to each paragraph's sentences. Triage line: 'routinely dismissed' and 'within seconds' are not on the page; drop or source them."
+      - code: F5
+        claim_id: "4d87d6c49c"
+        where: "cves[CVE-2025-5777].affected / fixed"
+        defect: "affected: 'NetScaler ADC/Gateway configured as a Gateway (VPN/ICA-Proxy/CVPN/RDP-Proxy) or AAA virtual server'; fixed: 'per Citrix's NetScaler security bulletin ... (specific fixed builds not restated in the sources cited here)'"
+        ground_truth: "The VPN/ICA-Proxy/CVPN/RDP-Proxy pre-condition and the fixed builds are on Citrix's own bulletin CTX693420, which the entry does not cite; Huntress and IT Security Guru say only 'Gateway or AAA virtual server'. The bulletin lists fixed 14.1-43.56 and later, 13.1-58.32 and later, 13.1-FIPS/NDcPP 13.1-37.235, 12.1-FIPS 12.1-55.328 and prints CVSS v4.0 9.3. The vendor PSIRT is the right primary for the cves[] record (F6/F8): the entry sends the reader to a bulletin it never links."
+        ground_truth_url: https://support.citrix.com/external/article/CTX693420/netscaler-adc-and-netscaler-gateway-secu.html
+        passage: "NetScaler ADC and NetScaler Gateway 14.1 BEFORE 14.1-43.56; NetScaler ADC and NetScaler Gateway 13.1 BEFORE 13.1-58.32; ... NetScaler ADC 12.1-FIPS BEFORE 12.1-55.328-FIPS and NDcPP"
+        fix: "Cite CTX693420 as a source, put the fixed builds and the bulletin's pre-condition in affected/fixed, and set cvss to the vendor's 9.3 (CVSS v4.0) or leave null."
+      - code: F4
+        claim_id: "f9456042d4"
+        where: "techniques: T1550.001"
+        defect: "(T1190, T1550.001) for live session-token theft and replay"
+        ground_truth: "(low confidence: mapping judgement) Huntress describes a stolen and replayed NetScaler session token ('we didn't recover a session cookie'), a web session cookie, which the pinned ATT&CK data names T1550.004 'Web Session Cookie' (theft: T1539 'Steal Web Session Cookie'). T1550.001 is 'Application Access Token' (OAuth/API tokens), a behaviour no cited page describes."
+        ground_truth_url: https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
+        passage: "A valid, fully authenticated session operated from an attacker's IP with zero successful authentication is only explicable one way: the session token was stolen and replayed."
+        fix: "Replace T1550.001 with T1550.004 (and add T1539 if wanted) in techniques and in the body's parenthetical."
+      - code: F11
+        claim_id: "c33f1231e6"
+        where: "body paragraph 2"
+        defect: "attacker-chosen file names `eng.exe`, `legal.exe`, `as.exe` and the file-sharing host `temp.sh`; `WIN-` hostname prefix"
+        ground_truth: "Huntress lists them in its IoC table ('LPE Tooling Names'); the style rule counts attacker-chosen file names as IOCs."
+        ground_truth_url: https://www.huntress.com/blog/citrixbleed-2-dragonforce-ransomware
+        passage: "eng.exe, legal.exe, exsym.exe, as.exe, exp6.exe | LPE Tooling Names"
+        fix: "Describe the dropper as 'renamed per victim' without the names; keep the behaviour (gpupdate, AppMgmt start, account creation)."
+    note: "KEV: added 2025-07-10, knownRansomwareCampaignUse Known (cisa-kev), matches status and the 2026-12-13 internal record. Evidence quotes 1-4 are verbatim on Huntress, IT Security Guru and the KEV JSON. 'at least six' rests on IT Security Guru ('at least half a dozen'); Huntress says 'a half-dozen incidents'. Priority high on a 5-month-old edge-pattern entry is operator-settled. Huntress says QEMU was not seen in its cases while Sophos' STAC3725 write-up describes a QEMU VM, so the STAC3725 link is Huntress's own comparison, correctly worded. Em dashes are older text."
+    length_note: "headline 140 characters (over the 120 bound); main analysis about 657 words, under the 1,100 deep-dive bound"
+    leads_6a: []
+  - entry: 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable
+    verdict: imprecision
+    defect: "The cves[] records and the Defender takeaway leave the affected builds and fixes out ('see the CVE record', cvss 'n/a') although Fortinet's PSIRT gives them: only FortiOS 7.0 and FortiProxy 7.0/7.2 are affected, so 'any organisation that ran an unpatched FortiOS or FortiProxy appliance' over-scopes; credibility 1 is high for an entry whose backdoor and account details rest on one advisory (low confidence)."
+    ground_truth: "FG-IR-24-535 (covers CVE-2024-55591 and CVE-2025-24472): FortiOS 7.0.0 through 7.0.16 fixed in 7.0.17; FortiProxy 7.2.0 through 7.2.12 fixed in 7.2.13; FortiProxy 7.0.0 through 7.0.19 fixed in 7.0.20; FortiOS 7.2, 7.4, 7.6 and 6.4 and FortiProxy 7.4, 7.6, 2.0 not affected. CNA CVSS 3.1: 9.6 (CVE-2024-55591) and 8.1 (CVE-2025-24472, needs prior knowledge of upstream and downstream serial numbers and Security Fabric enabled)."
+    ground_truth_url: https://fortiguard.fortinet.com/psirt/FG-IR-24-535
+    passage: "| FortiOS 7.0 | 7.0.0 through 7.0.16 | Upgrade to 7.0.17 or above | ... | FortiProxy 7.2 | 7.2.0 through 7.2.12 | Upgrade to 7.2.13 or above | ... | FortiProxy 7.0 | 7.0.0 through 7.0.19 | Upgrade to 7.0.20 or above |"
+    findings:
+      - code: F8
+        claim_id: "0d91975877"
+        where: "cves[CVE-2024-55591] and cves[CVE-2025-24472] affected / fixed / cvss; body 'Defender takeaway' last-but-one sentence"
+        defect: "affected: 'specific FortiOS and FortiProxy versions — see the CVE record; the advisory does not restate the range'; fixed: 'not stated in this advisory'; cvss: 'n/a'; takeaway: 'Any organisation that ran an unpatched FortiOS or FortiProxy appliance internet-facing through the exploitation window'"
+        ground_truth: "The per-CVE authority supports a precise range and fix: FortiOS 7.0.0-7.0.16 (fix 7.0.17), FortiProxy 7.2.0-7.2.12 (fix 7.2.13) and 7.0.0-7.0.19 (fix 7.0.20); the other branches are 'Not affected'. A reader on FortiOS 7.2/7.4/7.6 is told to review for flaws that do not apply to their build; the CVE records also carry the CNA scores 9.6 and 8.1."
+        ground_truth_url: https://fortiguard.fortinet.com/psirt/FG-IR-24-535
+        passage: "| FortiOS 7.0 | 7.0.0 through 7.0.16 | Upgrade to 7.0.17 or above |"
+        fix: "Cite FG-IR-24-535 as a source, set affected/fixed to the PSIRT table, cvss to 9.6 and 8.1 (or null, not 'n/a'), and narrow the takeaway to FortiOS 7.0 and FortiProxy 7.0/7.2 builds."
+      - code: F17
+        claim_id: "da5afde322"
+        where: "classification.credibility: 1"
+        defect: "reliability A, credibility 1"
+        ground_truth: "(low confidence) Everything beyond the CVE listings and the Linux PRNG weakness (the forticloud-sync account, the OTP-value MFA backdoor, the session-cookie replay, the exfiltration) rests on the one joint advisory; KEV and Breakglass corroborate only part, so credibility 2 matches the corroboration shown."
+        ground_truth_url: https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a
+        passage: "The FBI observed Gunra actors obtaining initial access primarily through the exploitation of known vulnerabilities in internet-facing devices, including firewall and VPN appliances."
+        fix: "Set credibility 2, or state the corroboration in sourcing_note."
+      - code: F11
+        claim_id: "5682d854f3"
+        where: "body (forticloud-sync account name; .ENCRT extension) and actions[1] (.GNRA)"
+        defect: "the attacker-chosen account name `forticloud-sync` is named as 'the cheapest hunt in this advisory'; `.ENCRT` / `.GNRA` extensions named"
+        ground_truth: "Table 5 of the advisory lists forticloud-sync under the malicious accounts of its IOC section; the extensions are named as encryptor outputs. Style rule: attacker-chosen names read as IOCs (advisory, low weight: .GNRA is the discriminator the action needs)."
+        ground_truth_url: https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-222a
+        passage: "create a new, malicious persistent user forticloud-sync with super user privileges"
+        fix: "Describe 'a new super-user account with a hard-coded password created through scheduled tasks' and keep the hunt as account creation; .GNRA may stay as the decision discriminator."
+    note: "KEV read today: CVE-2024-55591 added 2025-01-14, CVE-2025-24472 added 2025-03-18, both knownRansomwareCampaignUse Known (matches the status and the 2026-12-13 internal record). All 36 techniques are active in the pinned data and each is in the advisory's ATT&CK tables (v19). The Windows-not-vulnerable absence holds (Breakglass: 'The Windows variant ... uses CryptGenRandom() ... NOT vulnerable'). No publisher revision found: the advisory prints no revision notes, Breakglass modified 2026-03-17. Open question: Gunra length 1,254/1,100 recorded at the 12-13 audit; the body now counts about 1,240 words, note only."
+    length_note: "main analysis about 1,240 words (bound 1,100 for a deep dive); headline about 134 characters (bound 120)"
+    leads_6a: []
+  - entry: 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+    verdict: imprecision
+    defect: "The device-maker coverage (affected_products, entities, the 2026-12-10 section) stops at Schneider's first SEVD-2026-341-01 list; Schneider's advisory is now v4.0.0 (2026-12-18) with many more products, and Limes's changelog (read in the 2026-12-17 update) also lists a Lenze pre-notification and Easy Modicon M310 that the entry never carries. Also actions[0] drops the advisory's modality on the web-server flaws."
+    ground_truth: "Schneider Electric SEVD-2026-341-01 revision control: v3.0.0 2026-12-09 added Easy Modicon M310; v4.0.0 2026-12-18 added HMISCU, GP-Pro EX, Vijeo Designer, EcoStruxure Operator Terminal Expert and Pro-face BLUE; the product list also names BESS and EcoStruxure Microgrid Operations (EMO-M)."
+    ground_truth_url: "https://download.se.com/files?p_Doc_Ref=SEVD-2026-341-01&p_enDocType=Security+and+Safety+Notice&p_File_Name=SEVD-2026-341-01.pdf"
+    passage: "3.0.0 2026-12-09 Added Easy Modicon M310 to affected products with mitigations. 4.0.0 2026-12-18 Added HMISCU, GP-Pro EX, Vijeo Designer, EcoStruxure Operator Terminal Expert, and Pro-face BLUE to affected products with related HMIs and their mitigations"
+    findings:
+      - code: F8
+        claim_id: null
+        where: "affected_products / entities / ## Update 2026-12-10T05:03:51Z first paragraph ('Two device makers have published their own affected lists')"
+        defect: "Schneider Electric published SEVD-2026-341-01, which lists Modicon M241, M251, M262, M660 and PacDrive 3 LMC as affected ... Two device makers have published their own affected lists."
+        ground_truth: "The cited Limes changelog (modified 2026-12-16) also records item 3, a Lenze pre-notification (PLC Designer, i950, c430/c520/c530/c550, i650 motec affected in all versions), and item 4, Schneider's update v3.0.0 adding Easy Modicon M310; Schneider's own advisory is now at v4.0.0 (2026-12-18) and lists BESS, EMO-M, Easy Modicon M310, HMISCU and HMI/design-tool products using a Codesys driver beside M241/M251/M262/M660/M258/LMC078/PacDrive 3 LMC. The entry's last record (2026-12-17) did not carry any of it, and affected_products still lists only the five Schneider PLC families and ACOS 750."
+        ground_truth_url: "https://plc2shell.com/en/plc2shell-vulnerability/changelog/"
+        passage: "Lenze published a pre-notification: PLC Designer, i950, the c430/c520/c530/c550 controllers and i650 motec are affected in all versions; fixes will follow ... Schneider Electric updated SEVD-2026-341-01 (v3.0.0): Easy Modicon M310 added to the affected products; a fix is planned, mitigations are available."
+        fix: "Add a dated update stating Schneider's revised SEVD-2026-341-01 (v4.0.0, 2026-12-18) product list (incl. Easy Modicon M310, HMISCU and HMI tools with a Codesys driver, BESS, EMO-M) and the Lenze pre-notification; extend affected_products/entities; say the three makers (Schneider, VIVAVIS, Lenze) in place of 'two device makers'."
+      - code: F3
+        claim_id: a97790cddd
+        where: "actions[0]"
+        defect: "because CVE-2026-127148 and the three web-server flaws give unauthenticated attackers code execution, a crash or memory disclosure on the controller"
+        ground_truth: "VDE-2026-116 words the web-server impact as possible only: the flaws 'could allow unauthenticated remote attackers to ... or potentially execute arbitrary code', and CVE-2026-127071 'may result in remote code execution if the attacker has previously obtained sufficient information about the memory layout'; CVE-2026-79626 is 'potentially crashing the affected device'."
+        ground_truth_url: "https://certvde.com/en/advisories/VDE-2026-116/"
+        passage: "Successful exploitation may result in remote code execution if the attacker has previously obtained sufficient information about the memory layout of the runtime process on the targeted device."
+        fix: "Keep the modality: 'CVE-2026-127148 lets an unauthenticated attacker run code, and the three web-server flaws could let one crash the runtime, read process memory or, for CVE-2026-127071, potentially run code'."
+    note: "Priority notable holds (public PoCs and one honeypot exploit attempt, no victim exploitation reported; doubt resolves to notable). The 2026-12-05 section's 'Ostorlab reports no public exploit code ... as of 2026-12-03' states the pre-revision Ostorlab page (page now modified 2026-12-05 and lists PoCs from 2026-12-01); the 2026-12-06 section carries that revision, so it reads as history. KEV: none of the four CVEs listed (catalogue 2026-12-18). VDE-2026-169/170/171/116 revision histories show only the initial revision."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    verdict: imprecision
+    defect: "Publisher revisions after the entry's last record are not carried: Trend Micro Japan revised its notice on 2026-12-17 (now a partner-portal-registrant notice, 'some partners'), Huntress Update #9 (2026-12-15) and Etherscan's 2026-12-16 update post newer facts, and Siemens SSA-774070 lists SiPass, SIPORT and Siveillance Video that affected_products omits."
+    ground_truth: "Trend Micro Japan revision history: '2026年12月17日 15:50 ページタイトルについて以下の点を更新しました ... ＜更新後＞ 【重要】法人向けパートナーポータル登録者情報の漏洩に関するお知らせ ※このほか、本文中の一部表現を更新しました。' and the body now reads '一部のパートナー様に影響が及びました'."
+    ground_truth_url: "https://www.trendmicro.com/ja_jp/about/announce/announces-20261215-01.html"
+    passage: "しかし、影響を受けたIISサーバのうち1台から情報が漏洩し、パートナーポータルへご登録いただいていた一部のパートナー様に影響が及びました。"
+    findings:
+      - code: F3
+        claim_id: "10af24996a"
+        where: "section 2026-12-16T04:48:28Z, third paragraph, and evidence[] Trend Micro quote (original)"
+        defect: "\"Trend Micro's customer notice of 2026-12-15 ...\"; evidence quote 'one of the affected IIS servers leaked information, which affected some customers.' with original '影響を受けたIISサーバのうち1台から情報が漏洩し、一部のお客さまに影響が及びました。'"
+        ground_truth: "The page was revised on 2026-12-17 15:50 JST: the title changed from 'お客さま情報の漏洩' to '法人向けパートナーポータル登録者情報の漏洩', the body now says some partners (パートナー様) registered to the partner portal were affected, and the original sentence is no longer a substring of the page (it was verbatim in the 2026-12-15 16:50 revision the revision table describes)."
+        ground_truth_url: "https://www.trendmicro.com/ja_jp/about/announce/announces-20261215-01.html"
+        passage: "パートナーポータルへご登録いただいていた一部のパートナー様に影響が及びました。なお、弊社の製品・サービスおよびご契約への影響はございません。"
+        fix: "Call it Trend Micro's partner-portal notice (revised 2026-12-17), say partners registered on the portal were affected, and replace the quote/original with the current sentence; keep the 'no impact on products, services or contracts' limit."
+      - code: F8
+        claim_id: null
+        where: "section 2026-12-13T04:21:47Z (Huntress count 3,395 as of 2026-12-12) and main analysis (3,374 as of 2026-12-11)"
+        defect: "The newest Huntress figure the entry carries is 'at least 3,395 impacted servers as of 13:33 UTC' on 2026-12-12; no later record picked up Huntress Update #9."
+        ground_truth: "Huntress Update #9 (2026-12-15, 4:30pm ET): 'as of December 15, at 19:21 UTC, we have seen at least 3,722 servers in about 3,354 organizations under 1,712 partners impacted'; it also reports attempts to steal ASP.NET machine keys from Exchange servers where the only alert was vbc.exe under the Exchange Web Services application pool, then more general probing (w3wp.exe launching whoami.exe), Cloudflare Quick Tunnel in-memory attempts and a malware deployment that may be linked to Pikabot."
+        ground_truth_url: "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet"
+        passage: "Overall, as of December 15, at 19:21 UTC, we have seen at least 3,722 servers in about 3,354 organizations under 1,712 partners impacted since the first exploitation we observed on December 8."
+        fix: "Add the 2026-12-15 count and the Exchange-specific machine-key theft / vbc.exe-under-EWS-pool hunt note as a dated update (Exchange is in the constituency's footprint); the earlier counts stay true as dated snapshots."
+      - code: F8
+        claim_id: null
+        where: "section 2026-12-15T04:37:10Z (Etherscan) and sourcing_note"
+        defect: "Etherscan is carried as 'identified instances of exploitation on some of its servers ... investigation ... remains ongoing' (post of 2026-12-14 06:17 UTC); the status page's later 2026-12-16 12:17 UTC update is not carried."
+        ground_truth: "Security Incident Update, 16 December 2026: 'an unauthorized party gained access to some of our web servers between 9 and 11 December 2026. As of 14 December, we have found no further sign of ongoing activity, and the affected servers have been secured. Our review of the files involved is continuing.'"
+        ground_truth_url: "https://status.etherscan.io/incidents/q6ybsk24b2rw"
+        passage: "Our investigation found that an unauthorized party gained access to some of our web servers between 9 and 11 December 2026. As of 14 December, we have found no further sign of ongoing activity, and the affected servers have been secured."
+        fix: "Add the 2026-12-16 update (unauthorized access 9 to 11 December, servers secured as of 14 December, file review continuing) to the Etherscan paragraph; the 2026-12-14 text stays accurate as a dated statement."
+      - code: F8
+        claim_id: null
+        where: "affected_products[]"
+        defect: "affected_products lists Desigo CC, SENTRON Powermanager, SIMATIC WinCC and Mitel MiVoice Connect only."
+        ground_truth: "Siemens SSA-774070 (V1.2, current) also lists SiPass and Siveillance Video as affected by CVE-2026-142748 and CVE-2026-145705, and SIPORT for CVE-2026-145705 (all since V1.0); SSA-135195 (V1.0, 2026-12-17) adds COMOS Web, SIMATIC BRAUMAT, Siemens Unified Runtime Certification Manager and the SIMATIC IPC family, which only section 2026-12-18 names in prose."
+        ground_truth_url: "https://cert-portal.siemens.com/productcert/html/ssa-774070.html"
+        passage: "SiPass All versions affected by all CVEs CVE-2026-142748 CVE-2026-145705 ... Siveillance Video All versions affected by all CVEs CVE-2026-142748 CVE-2026-145705"
+        fix: "Add Siemens SiPass and Siveillance Video (and, if kept to named products, COMOS Web, SIMATIC BRAUMAT and SIMATIC IPC) to affected_products and name them in the Siemens paragraph."
+    note: "Open question (seven update records 12-13..12-19): each of the 12-13, 12-14, 12-15, 12-16, 12-17, 12-18 and 12-19 records carries a material new development read from a cited page (Unit 42/Sophos ransomware, honeypot and Sophos MDR intrusions, Etherscan and Siemens SENTRON, ESET worm/Censys/ReversingLabs/Trend, IIS2Bleed KEV and Microsoft's Autohunt update, Luxembourg/ESET/Siemens/Mitel, ReversingLabs DLL analysis/Sophos MDR/council and Omaha outages) and every record summary matches its section; the main analysis is still the 2026-12-10 text, dated and with no accreted duplicate statement (later counts live only in dated sections), and actions[] holds two items (patch and restart; rotate keys and secrets) replaced, not accumulated. Pre-pass quote lead: the Unit 42 quote was verbatim on 2026-12-13 (the 12-13 verifier read 'We observed CVE-2026-142748 exploited by an attacker to deploy ransomware ...'); Unit 42 reworded the Dec. 12 update (page modified 2026-12-17: 'We observed an attacker exploiting CVE-2026-142748 to deploy ransomware to a vulnerable Exchange server'), meaning unchanged, so page-revised and left. Two claims (ne.ch communiqués, 74effc8c19 and edce61a198) are unreadable (host refuses every transport; ICTjournal corroborates the 2026-12-09 shutdown). KEV: CVE-2026-142748 added 2026-12-09 with ransomware flag Known; CVE-2026-145705 added 2026-12-16. Priority critical, classification A/1 and the 20 techniques hold (all active in ATT&CK; T1047 rests on the encryptor's wmic service stop in Huntress Update #8 and is not described in the body, advisory only)."
+    length_note: "main analysis about 550 words (at, not over, the 550-word bound); headline 113 characters"
+    leads_6a: []
+  - entry: "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack"
+    verdict: "imprecision"
+    defect: "The fix-status statements are not updated for a vendor publisher revision: Danfoss's AK-SM 800A software page now lists software 5.5.2 (mandatory Strict Session Control and HTTPS), while the entry says the fix is 'an announced 5.5.x release that is not yet published' (11-21 section), 'fixed only in a coming 5.5.x' (body) and 'No released firmware closes the flaws' (11-29 section, actions[1])."
+    ground_truth: "Danfoss's AK-SM 800A page, read fresh today, says 'Beginning with AK-SM800A software version 5.5.2, enhanced security requirements are enforced' and the 5.5.2 readme offers the package for download; DSA-2026-12-01 (update log: 20 November 2026 Publication only) still says the flaw 'will be addressed in ... upcoming software version 5.5.x' and does not state that 5.5.2 closes CVE-2026-129713 or the six Midnight Blue flaws, so the 'no released firmware' and 'coming 5.5.x' wording can no longer be asserted flat."
+    ground_truth_url: "https://www.danfoss.com/en/service-and-support/downloads/dcs/adap-kool-software/ak-sm-800a/"
+    passage: "Beginning with **AK-SM800A software version 5.5.2**, enhanced security requirements are enforced to strengthen system protection ... This release introduces mandatory **Strict Session Control and HTTPS communication**, replacing previously supported security modes."
+    findings:
+      - code: "F8"
+        claim_id: "aea2bd54f7"
+        where: "section 2026-11-29T14:50:05Z ('No released firmware closes the flaws, so taking the management interface off the internet remains the protection'); same wording in actions[1], record 2026-11-29, body paragraph 2 ('fixed only in a coming 5.5.x'), summary ('fix only in an announced 5.5.x') and headline ('six unpatched')"
+        defect: "'No released firmware closes the flaws' and 'fixed only in a coming 5.5.x': stated as present fact, but Danfoss now publishes AK-SM800A software 5.5.2 and a 5.5.2 readme."
+        ground_truth: "Danfoss's software page lists 5.5.2 as a released version (Strict Session Control only, HTTPS only). DSA-2026-12-01 still says 5.5.x is upcoming and does not say 5.5.2 fixes CVE-2026-129713; no Danfoss page read states what 5.5.2 closes. The release date of 5.5.2 is not printed on the pages read."
+        ground_truth_url: "https://www.danfoss.com/en/service-and-support/downloads/dcs/adap-kool-software/ak-sm-800a/"
+        passage: "Starting with software version 5.5.2, Strict Mode is the only supported session control mode. Backward Compatibility and Permissive modes are no longer available."
+        fix: "Add an update record (or soften the present-tense wording): Danfoss's software page lists 5.5.2 (mandatory Strict Session Control and HTTPS) while DSA-2026-12-01 still names 5.5.x as upcoming and does not say 5.5.2 closes CVE-2026-129713 or the six Midnight Blue flaws; headline/summary/actions[1] should say 'no Danfoss advisory confirms a fix' instead of 'unpatched'/'no released firmware closes them'."
+    note: "Checked whole: 195 claims against freshly read pages. Holding calls: (1) the 'readme for software release 5.4.0' clause (f04158583f) cannot be re-read because the license-agreement URL now carries the 5.5.2 text (sources[] already labels it 'as read' 2026-11-14), marked unreadable not a defect; (2) the BSI v1.0 characterisation (1d422e570a) is revision-bound and the served copy is v1.1; (3) the NCSC post 13054 was edited 2026-11-16 and the CERT-FR alert closed 2026-12-01 (entry carries the closure); (4) Nextgov dated 2026-10-30 is the page's pubdate meta (visible dateline October 29), timezone artefact only; (5) KEV: CVE-2023-25914, CVE-2023-25915 and CVE-2025-41450 added 2026-11-25 (ransomware use Unknown), CVE-2026-129713 and CVE-2026-127057 not in KEV; (6) priority high and A/2 kept as filed (multi-victim, Swiss victims, PoC on a pre-auth RCE; weeks-old fully actioned high of the edge pattern is operator-settled); techniques T1190, T1133, T1078, T1078.001, T1595.001, T1596.005 all active and each supported by a cited page; actions[] two items, each a bounded compromise check or exposure task, no F18."
+    length_note: "main analysis 546 words (links stripped), under the 550 bound; headline 106 characters"
+    leads_6a: []
+leads_prepass:
+  - {entry: "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net", check: quote-literal, outcome: page-revised, note: "Unit 42 quote was verbatim when the 2026-12-13 verifier read it; the page (modified 2026-12-17) now words the Dec. 12 update as an attacker exploiting CVE-2026-142748 to deploy ransomware to a vulnerable Exchange server, meaning unchanged; noted and left, not a defect"}

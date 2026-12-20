@@ -1,0 +1,917 @@
+domain: G3
+run_id: 2026-12-20T1406Z-audit
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-20T14:21:38Z
+ended_at: 2026-12-20T14:52:32Z
+duration_seconds: 1854
+self_telemetry:
+  webfetch_calls: 0
+  websearch_calls: unknown
+  bridge_fetches: unknown
+items:
+- title: 'ARTEX generates polymorphic AES-encrypted PHP and JSP webshells: Atos TRC dissects two shells recovered in incident response (update to the ARTEX entry)'
+  sources:
+  - url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    publisher: Atos Threat Research Center (TRC)
+    date: '2026-12-15'
+    role: primary
+  - url: https://www.atos.ai/en/news-insights/blog/cybershield/artex-encrypted-php-webshells-real-world-intrusions
+    publisher: Atos
+    date: '2026-12-15'
+    role: corroborating
+  discovery_trace: 'first seen at: ARTEX lab-coverage sweep (news-search and WebSearch for the week''s ARTEX write-ups), URL https://www.atos.ai/en/news-insights/blog/cybershield/artex-encrypted-php-webshells-real-world-intrusions (the page is a teaser: extract returned only the introduction) -> primary: Atos TRC report PDF linked from the page''s HTML, URL https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf (read in full with the pdf transport; TLP:Green marking on the document, no TLP gate in this deployment)'
+  summary: 'Atos Threat Research Center (TRC) analysed two encrypted PHP webshells recovered during incident response on ARTEX-linked intrusions and traced them to the generate_webshell routine of the ARTEX agentic offensive framework, matching both against the generator''s PHP template. The shells receive commands in the raw HTTP request body, read through php://input, not in URLs or form fields; each request is AES-256-GCM encrypted (AES-256-CBC with an HMAC-SHA256 check as fallback), padded with 0 to 64 random bytes and dispatched as JSON on an op field (probe, exec through eval, file read, file write), so no readable plaintext sits in web logs. Every generated instance randomises function and variable names and carries its own key, some variants split key and cipher strings, and the same generator also emits an encrypted JSP variant. Atos reports the generator is absent from the original ARTEX release and the public mirrors it reviewed and was found in two forks, and that a sample showed
+    0 engine detections on VirusTotal on 14 December. Atos states the template match does not establish which ARTEX build or operator produced the shells. Detection guidance from Atos: hunt the structural shape (a PHP file that reads php://input, selects an OpenSSL cipher at runtime, decrypts, JSON-decodes and branches to eval or file read/write before echoing an encrypted reply) and high-entropy, untracked PHP in a web root outside the deployment pipeline or file-integrity baseline, not hashes or strings. The ARTEX entry carries the actor, OAuth and identity abuse and NemesIIS-based web-shell planting but cites none of Atos''s ARTEX reports, so this is a payload-level development for hunters.'
+  claims:
+  - text: Atos TRC traced both recovered webshells to ARTEX's generate_webshell routine and validated them against the generator's template
+    kind: claim
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: TRC traced the webshells to ARTEX’ s generate_webshell routine and validated the findings against the generator's source template.
+  - text: Commands travel in the raw HTTP request body, not URLs or form fields, leaving no readable plaintext indicator in the request
+    kind: fact
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: Commands are transmitted through the raw HTTP request body rather than URLs or form fields, leaving no readily recognizable plaintext indicators in the request.
+  - text: 'Cipher selection: AES-256-GCM when the server supports it, AES-256-CBC as fallback'
+    kind: fact
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: select AES-256-GCM when available, falling back to AES-256-CBC
+  - text: The op field selects one of four operations and exec runs Base64-decoded PHP through eval()
+    kind: fact
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: The op field determines which of the four operations is executed
+  - text: Atos did not find the encrypted-shell generator in the mainstream public ARTEX code it examined
+    kind: claim
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: The encrypted PHP webshells generator is not present in the mainstream public ARTEX code examined.
+  - text: The generator also builds an encrypted JSP shell from a second template
+    kind: fact
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: From a second template it also builds an encrypted JSP shell
+  - text: Atos says the match identifies the generator and shell family but not which build or operator produced the shells
+    kind: assessment
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: it does not establish which specific build, or operator produced the recovered shells
+  - text: As of 14 December 2026 the public sample showed 0 antivirus engine detections on VirusTotal
+    kind: claim
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: the sample 11 below available on VirusTotal showed 0 engine detections
+  - text: 'Atos''s behavioural detection shape: request body decrypted, evaluated, re-encrypted and echoed, rare in legitimate web code'
+    kind: assessment
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: This request >> decrypt >> eval >> encrypt >> echo shape is rare in legitimate web code and survives all the randomization.
+  - text: 'Second hunt: high-entropy PHP with randomized identifiers in a web root outside the deployment pipeline or file-integrity baseline'
+    kind: assessment
+    owner: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+    passage: High-entropy PHP with randomized identifiers and no readable application logic, appearing in a web root that isn't tracked by the app’ s deployment pipeline or file-integrity baseline.
+  evidence:
+  - quote: TRC traced the webshells to ARTEX’ s generate_webshell routine and validated the findings against the generator's source template.
+    attribution: Atos TRC
+    source_url: https://www.atos.ai/sites/default/files/2026-12/atos-tirc-research-artex-php-implants_0.pdf
+  region_nexus: global; ARTEX-linked intrusions against internet-facing web applications, including the US government servers and Latin American exposure the store already carries
+  primary_sector_nexus: indirect (any internet-facing PHP or Java web application, including public-sector portals)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1505.003
+  - T1027
+  - T1573
+  - T1059
+  affected_products:
+  - PHP web servers
+  - Java web servers (JSP variant)
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  extended_notes: 'Single source: Atos TRC reporting its own incident-response samples; no independent lab has published on the encrypted-shell generator yet. Atos''s earlier ARTEX operator-infrastructure post (Latin America exposure, 2026-12-07) is background and sits outside the window. Defender vantage (mechanism, not from the report): an unauthenticated POST whose body is one Base64 blob of varying length to a PHP file nobody deployed, answered with a similar blob and HTTP 200, is the web-log shadow of this protocol. The 0 to 64 byte random padding defeats a fixed-length rule, so key on rarity of the target file in the deployment manifest rather than on size. PHP running openssl_decrypt followed by eval is the file-integrity hook.'
+- title: 'Okta Threat Intelligence: agentic reconnaissance (ARTEX-class frameworks) compromises Auth0 tenants through enabled Implicit Grant, Client Credentials on a non-M2M app and over-broad scopes (update to the ARTEX entry)'
+  sources:
+  - url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    publisher: Okta Threat Intelligence
+    date: '2026-12-15'
+    role: primary
+  discovery_trace: 'first seen at: okta-threat-intelligence (slice record, the same listing that carries the Permiso gift-card post), URL https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/ -> primary (no pivot needed); published 2026-12-15, modified 2026-12-17, originally customer-only since 2026-11-17'
+  summary: 'Okta Threat Intelligence reports that since late October 2026 it has seen increasingly aggressive reconnaissance against Auth0 tenants and assesses the activity is almost certainly run by AI agents driven by multi-agent penetration-testing frameworks. Okta observed one or more actors using the agentic pentest2browser tool and frameworks such as ARTEX to register accounts across dozens of tenants through self-signup, interacting with every authentication flow to learn each tenant''s configuration (passwordless, email verification, whether the Implicit Grant could reach the Management API, anomaly-detection and bot-detection mode), and then deleting the accounts. In at least one tenant misconfigurations enabled compromise: the deprecated OAuth Implicit Grant let a self-created account obtain a token with Management API scopes, the Client Credentials grant was enabled on a non-machine-to-machine application whose compromised credentials yielded a Management API token, and several
+    regular web applications held broadly permissive scopes giving administrative control over nearly the whole tenant. Okta''s mitigations: move to Authorization Code with PKCE or disable the Implicit Grant, keep browsers away from the Management API (use a backend), narrow scopes, tenant access control lists against residential-proxy traffic, mandatory email verification, disposable-domain blocking and passkeys. Its hunt table is keyed on Auth0 tenant log type codes: sign-up bursts sharing an uncommon or disposable email domain with test-style local parts, passwordless code or magic-link floods, logins that used the Implicit Grant against the Management API audience, and Management API reads. The ARTEX entry cites only Okta''s separate PRC-aligned cluster post; this advisory adds the Auth0 tenant-hardening angle and a second identity platform alongside the Okta Workforce self-registration abuse Expel reported. Whether any Swiss public body runs Auth0 for citizen or partner logins is not
+    known from the source.'
+  claims:
+  - text: Okta has observed escalating reconnaissance against Auth0 tenants since late October 2026
+    kind: claim
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: Since late October 2026, Okta Threat Intelligence has observed increasingly aggressive reconnaissance against Auth0 tenants
+  - text: Okta assesses AI agents driven by multi-agent penetration-testing frameworks almost certainly executed the activity
+    kind: assessment
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: This activity is almost certainly executed by AI agents guided by multi-agent autonomous penetration testing frameworks.
+  - text: Okta names the pentest2browser tool and frameworks such as ARTEX in the account-registration reconnaissance
+    kind: claim
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: We observed one or more threat actors using the agentic pentest2browser tool and testing frameworks such as ARTEX.
+  - text: The advisory was customer-only from 2026-11-17 before public release
+    kind: fact
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: This advisory was originally published exclusively for Okta customers at
+  - text: Enabled Implicit Grant let a self-created account obtain a token with Management API scopes
+    kind: claim
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: The Implicit Grant gave the operator the ability to use their newly created account to obtain a token with scopes to access the Management API.
+  - text: Compromised client credentials of an application with Client Credentials enabled produced a Management API token
+    kind: claim
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: In this incident, the threat actor(s) used an application’s compromised client credentials to obtain a token that allowed access to the tenant’s Management API.
+  - text: Over-broad scopes on regular web applications gave administrative control of nearly every core tenant component
+    kind: claim
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: giving the attacker comprehensive administrative control over nearly every core component of the Auth0 tenant.
+  - text: Okta recommends keeping the browser away from the Management API
+    kind: fact
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: Do not allow the browser to communicate directly with the Auth0 Management API, even for self-service account deletion.
+  - text: Okta recommends a passkey as an additional factor
+    kind: fact
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: Require a passkey as an additional factor.
+  - text: 'Hunt cue in the Auth0 success-signup log: groups of new accounts sharing one uncommon or disposable email domain'
+    kind: fact
+    owner: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+    passage: Look for groups of new accounts sharing one uncommon or disposable email domain.
+  evidence:
+  - quote: Since late October 2026, Okta Threat Intelligence has observed increasingly aggressive reconnaissance against Auth0 tenants
+    attribution: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+  - quote: The Implicit Grant gave the operator the ability to use their newly created account to obtain a token with scopes to access the Management API.
+    attribution: Okta Threat Intelligence
+    source_url: https://www.okta.com/blog/threat-intelligence/agentic-attacks-target/
+  region_nexus: global; Okta names no victim country or sector in this advisory
+  primary_sector_nexus: indirect (Auth0-fronted citizen, partner or supplier login portals)
+  sector: public-sector
+  cves: []
+  techniques:
+  - T1136.003
+  - T1528
+  - T1078.004
+  - T1550.001
+  affected_products:
+  - Auth0 (Okta Customer Identity) tenants with Implicit Grant, Client Credentials on non-M2M apps or over-broad Management API scopes
+  entity_keys:
+  - tool:artex
+  - product:okta
+  new_entities:
+  - key: tool:pentest2browser
+    type: tool
+    name: pentest2browser
+    aliases: []
+    summary: Agentic browser-driven penetration-testing tool that Okta Threat Intelligence saw registering accounts across dozens of Auth0 tenants alongside ARTEX-class frameworks (Okta, 2026-12-15).
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  extended_notes: 'Single source: Okta on its own telemetry, a sister post the same day (Permiso P0 Labs gift-card retailer attack, https://www.okta.com/blog/threat-intelligence/ai-agent-led-attack-probed-api-misconfigurations/) was not read in depth and is a different victim sector. Exposure check for a defender: list Auth0 applications by grant type, and flag any with Implicit enabled, any non-M2M application with Client Credentials, and every client with Management API grants and its scopes. Post-hardening check: review Management API token issuance and tenant configuration changes since 2026-10-27 for users who should not hold them.'
+- title: 'CVE-2026-142748 (NemesIIS) root cause: AhnLab ASEC documents a three-flaw chain (cookieless-session path split, [.][.][.] traversal outside the web root, VB line-pragma code injection) (update to the NemesIIS entry)'
+  sources:
+  - url: https://asec.ahnlab.com/en/97175/
+    publisher: AhnLab ASEC
+    date: '2026-12-16'
+    role: primary
+  - url: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    publisher: Microsoft MSRC
+    date: '2026-12-09'
+    role: corroborating
+  discovery_trace: 'first seen at: ahnlab-asec (slice record), URL https://asec.ahnlab.com/en/ -> primary: AhnLab ASEC analysis, URL https://asec.ahnlab.com/en/97175/ (read through the jina reader, cached); Microsoft record read with msrc cve CVE-2026-142748'
+  summary: AhnLab ASEC publishes the first root-cause analysis the store lacks for CVE-2026-142748, the .NET Framework flaw nicknamed NemesIIS (the name here is the CVE's; it is not the self-spreading worm the registry tracks as NemesIIS Autohunt). ASEC describes a chain of three flaws reached with one unauthenticated request to IIS. First, the ASP.NET ISAPI filter that strips the cookieless-session token and rewrites the path does not reset its saved-query position after removing a /[.][.] segment, so text after the question mark leaks into the path. Second, the .NET Framework's legacy path normaliser collapses segments of three or more dots into two, and the IsSuspiciousPhysicalPath guard falls back to a weak check when the physical path exceeds 259 characters or holds a colon after the drive letter, which lets the request climb out of the web root to a default.aspx under the WinSxS ASP.NET web-admin component. Third, the VB.NET code generator writes the page file name unescaped into a
+    line-pragma, and Unicode look-alike quotation marks plus the Unicode line separator let the injected text break out of the string and become code compiled and run in the worker process. ASEC states legacy path handling applies when httpRuntime targetFramework in web.config is 4.6.2 or lower or unset, so a default site with no web.config is also affected. For hunters this means the exploit is visible in IIS logs as long URLs or URLs carrying a colon and repeated-dot segments, and as csc.exe or vbc.exe spawned by w3wp.exe compiling a page that was never deployed (the last two are my inference from the mechanism, not ASEC's). The store's entry carries exploitation, the KEV listing and the patch but none of this mechanism.
+  claims:
+  - text: ASEC describes CVE-2026-142748 (NemesIIS) as a remote code execution flaw in ASP.NET on IIS
+    kind: fact
+    owner: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+    passage: CVE-2026-142748 (NemesIIS) is a remote code execution vulnerability in ASP.NET (.NET Framework) running on IIS.
+  - text: 'Flaw 1: the filter''s saved-query position is not reset when a /[.][.] segment is removed, so query text leaks into the path'
+    kind: claim
+    owner: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+    passage: The problem is that `savedQuery` is not reset at the same time.
+  - text: 'Flaw 2: the .NET Framework legacy normaliser collapses three or more dots into two'
+    kind: claim
+    owner: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+    passage: LegacyNormalizePath method replaces segments containing three or more dots
+  - text: 'Flaw 2: the suspicious-path check falls back to a simplified check for paths over 259 characters or containing a colon'
+    kind: claim
+    owner: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+    passage: If the physical path exceeds 259 characters or contains a colon (:) in a location other than immediately after a drive letter, the system falls back to a simplified check for long paths
+  - text: Legacy path handling applies when httpRuntime targetFramework is 4.6.2 or lower or unspecified
+    kind: claim
+    owner: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+    passage: is less than or equal to 4.6.2 or is not specified.
+  - text: 'Flaw 3: Unicode quotation marks are read by VB exactly like ASCII quotes, enabling injection through the file name'
+    kind: claim
+    owner: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+    passage: VB recognizes all of these characters exactly the same as regular quotation marks.
+  - text: The traversal lands on a default.aspx under the WinSxS ASP.NET web-admin component
+    kind: claim
+    owner: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+    passage: Consequently, the file that is actually opened is C:\Windows\WinSxS\x86_netfx4-aspnet_webadmin_
+  - text: Microsoft lists the flaw as exploited (code injection, CWE-94)
+    kind: fact
+    owner: Microsoft MSRC
+    source_url: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    passage: Improper control of generation of code ('code injection') in .NET Framework allows an unauthorized attacker to execute code over a network.
+  evidence:
+  - quote: CVE-2026-142748 (NemesIIS) is a remote code execution vulnerability in ASP.NET (.NET Framework) running on IIS.
+    attribution: AhnLab ASEC
+    source_url: https://asec.ahnlab.com/en/97175/
+  region_nexus: global; any IIS server running .NET Framework ASP.NET, including Windows-based public-sector portals
+  primary_sector_nexus: direct for Windows/IIS-hosted administration portals; the entry already carries the exploitation and patch status
+  sector: public-sector
+  cves:
+  - CVE-2026-142748
+  techniques:
+  - T1190
+  - T1059
+  - T1505.003
+  affected_products:
+  - .NET Framework ASP.NET on IIS
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  cve_table:
+  - cve: CVE-2026-142748
+    product: .NET Framework (ASP.NET on IIS)
+    cvss: 9.8 (value carried by the store's entry; the cached MSRC record text prints no score)
+    epss: null
+    kev: yes (added 2026-12-09, KEV catalogue 2026.12.18)
+    exploited: 'yes (MSRC: exploited; Exploitation More Likely)'
+    affected: .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 and 4.8.1 where the vulnerable ASP.NET functionality is used (per the store's entry; ASEC adds that legacy path handling applies when httpRuntime targetFramework is 4.6.2 or lower or unset)
+    fixed: December 2026 .NET Framework security update (per the store's entry)
+    type: code injection (CWE-94), RCE
+    vector: network, single HTTP request
+    auth: none
+    source: AhnLab ASEC root-cause analysis for the mechanism; Microsoft MSRC record for status
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+  extended_notes: 'ASEC''s analysis is source-level and first-hand for the mechanism; exploitation status, KEV listing and the patch are Microsoft''s and CISA''s and are already in the entry. No second lab has published the same decomposition in the window. A WAF or IIS rule that blocks the exploit''s URL shape is a stopgap only: ASEC''s chain needs all three flaws, and the December .NET Framework update is the fix.'
+- title: 'Thinkst releases Artex-Killa: a prompt-injection script that persuades ARTEX agents to call off their attack (borderline)'
+  sources:
+  - url: https://blog.thinkst.com/2026/12/ask-artex-to-shut-itself-down.html
+    publisher: Thinkst Thoughts
+    date: '2026-12-16'
+    role: primary
+  discovery_trace: 'first seen at: ARTEX lab-coverage sweep (news-search / WebSearch), URL https://blog.thinkst.com/2026/12/ask-artex-to-shut-itself-down.html -> primary (no pivot needed)'
+  summary: Thinkst argues that ARTEX is an LLM agent and therefore susceptible to prompt injection, and releases a short Python script that, when an ARTEX agent touches the host, makes the agent report what it was sent to do and persuade its planner to abandon the task. Thinkst says it tested the original ARTEX v0.3.15, the English 'failsafe' variant and BaaRai, the most popular fork, and that the script still works on BaaRai despite that fork's built-in hardening (rejecting empty planner rounds, marking tool output as untrusted data). The mechanism abuses the worker-steering convention in which ARTEX tool results starting with a 'Blocked by hook' line read to a worker as the platform speaking. The claim rests on Thinkst's own tests of its own product-adjacent technique, with no independent confirmation, and it is a deception tactic that adds nothing to detection; defenders should not treat it as a control.
+  claims:
+  - text: Thinkst claims ARTEX is susceptible to prompt injection because it is an agent
+    kind: claim
+    owner: Thinkst
+    source_url: https://blog.thinkst.com/2026/12/ask-artex-to-shut-itself-down.html
+    passage: Therefore Artex is susceptible to prompt-injection and “suggestions”;
+  - text: Thinkst tested the original v0.3.15, a failsafe variant and the BaaRai fork
+    kind: fact
+    owner: Thinkst
+    source_url: https://blog.thinkst.com/2026/12/ask-artex-to-shut-itself-down.html
+    passage: the original (v0.3.15)
+  - text: Thinkst says its script still neutralises the hardened fork
+    kind: claim
+    owner: Thinkst
+    source_url: https://blog.thinkst.com/2026/12/ask-artex-to-shut-itself-down.html
+    passage: Despite all this, our Artex-Killa (AK) still works reliably and is wildly effective at neutralizing even these “hardened” variants.
+  evidence: []
+  region_nexus: global
+  primary_sector_nexus: none
+  sector: cross-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: LOW
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  borderline: true
+  borderline_reason: deception technique by one vendor on its own tests, no detection or hardening value for the constituency. Reopen if an independent lab or a CERT recommends or refutes it.
+- title: 'FBI PSA I-120526-PSA (2026-12-05) on ARTEX: TTP update, peripheral-system inventory advice; the ARTEX entry cites only the earlier 13 November FBI product (borderline, older primary)'
+  sources:
+  - url: https://www.ic3.gov/PSA/2026/PSA261205
+    publisher: FBI IC3
+    date: '2026-12-05'
+    role: primary
+  - url: https://krebsonsecurity.com/2026/12/ai-attack-tools-are-making-margin-calls-on-tech-debt/
+    publisher: Krebs on Security
+    date: '2026-12-15'
+    role: corroborating
+  discovery_trace: 'first seen at: press-watch / ARTEX coverage, URL https://krebsonsecurity.com/2026/12/ai-attack-tools-are-making-margin-calls-on-tech-debt/ (links the PSA) -> primary: FBI IC3 PSA, URL https://www.ic3.gov/PSA/2026/PSA261205'
+  summary: The FBI's public service announcement of 2026-12-05 updates tactics and indicators for agentic attacks using ARTEX and other frameworks against US public and private sector entities and should be read with its earlier 13 November threat overview, which the store's ARTEX entry already cites. The FBI says agentic behaviour shows as faster decisions, rapid rewriting of failed requests and reuse of newly found credentials, and tells organisations, in particular those running internet-exposed applications, self-service portals, cloud infrastructure and partner or supplier systems, to inventory every internet-facing application including partner and supplier portals, mobile backends, employee and sales-support applications, legacy services, third-party integrations and applications built by different business units. The PSA predates the window by eight days and the ARTEX entry already carries the same hardening theme; Krebs on Security (2026-12-15) relays it. Returned as a borderline
+    older primary that a fresh development (Krebs's survey and the week's lab reports) makes current, not as a gap in the store's ARTEX coverage.
+  claims:
+  - text: The FBI says agentic behaviour shows as faster decisions, rewriting of failed requests and use of newly discovered credentials
+    kind: claim
+    owner: FBI IC3
+    source_url: https://www.ic3.gov/PSA/2026/PSA261205
+    passage: Common characteristics identifying agentic SI behavior include higher speed decisions, rapid modifications of failed requests, and use of newly discovered credentials.
+  - text: The FBI tells organisations to inventory all internet-facing applications including peripheral ones
+    kind: fact
+    owner: FBI IC3
+    source_url: https://www.ic3.gov/PSA/2026/PSA261205
+    passage: 'Inventory all internet-facing applications, including peripheral systems: partner and supplier portals, mobile application backends, employee-facing applications, sales-support systems, legacy services, third-party integrations, and applications created across different business units.'
+  - text: ARTEX's developer pulled the code offline in October after media reports tied it to intrusions, by which time forks existed
+    kind: claim
+    owner: Krebs on Security
+    source_url: https://krebsonsecurity.com/2026/12/ai-attack-tools-are-making-margin-calls-on-tech-debt/
+    passage: ARTEX’s developer pulled the code offline in October after media reports identified its use in a growing number of cyber intrusions
+  evidence: []
+  region_nexus: US-focused; the hardening advice transfers to any administration with partner and supplier portals
+  primary_sector_nexus: indirect
+  sector: public-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: HIGH
+  novelty: update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  borderline: true
+  borderline_reason: primary dated 2026-12-05, before the window and the 192-hour developing window; the entry already carries the FBI's 2026-11-13 product and the same hardening theme. Reopen if the entry's reviewers want the 12-05 TTP update (fingerprints in user agents and file names) as its own record.
+- title: ENISA draft Technical Advisory on Defending against AI-Powered Threats (agentic offensive frameworks, risk register, controls list) open for consultation to 2027-01-21 (borderline policy lead)
+  sources:
+  - url: https://www.enisa.europa.eu/sites/default/files/2026-12/ENISA_Technical_Advisory_Defending_Against_AI_Threats_draft.pdf
+    publisher: ENISA
+    date: 2026-12
+    role: primary
+  - url: https://www.enisa.europa.eu/working-with-us/public-consultations/enisa-technical-advisory-on-defending-against-ai-powered-threats
+    publisher: ENISA
+    date: 2026-12
+    role: primary
+  - url: https://labs.cloudsecurityalliance.org/research/csa-research-note-enisa-ai-powered-threats-advisory-consulta/
+    publisher: Cloud Security Alliance Lab Space
+    date: '2026-12-20'
+    role: corroborating
+  discovery_trace: 'first seen at: csa-labs (slice record), URL https://labs.cloudsecurityalliance.org/research/csa-research-note-enisa-ai-powered-threats-advisory-consulta/ (a research note that lists the ENISA links) -> primary: ENISA consultation page, URL https://www.enisa.europa.eu/working-with-us/public-consultations/enisa-technical-advisory-on-defending-against-ai-powered-threats -> primary: ENISA draft advisory PDF, URL https://www.enisa.europa.eu/sites/default/files/2026-12/ENISA_Technical_Advisory_Defending_Against_AI_Threats_draft.pdf'
+  summary: ENISA has put a draft Technical Advisory on Defending against AI-Powered Threats out for public consultation until 21 January 2027, aimed at NIS2 essential and important entities and supporting Key Action 4 of the EU Action Plan on Cybersecurity and AI. The PDF is dated December 2026 and marked TLP:CLEAR; neither ENISA page states a day of publication, and the Cloud Security Alliance note that relays it is dated 2026-12-20. The draft builds on 277 curated records published between 16 March and 3 November 2026, maps them to ATT&CK, devotes a section to agentic offensive frameworks and their surge in Q3 and Q4 2026, and carries a risk register, a controls list and defensive principles. It is guidance for EU NIS2 entities, not a Swiss obligation, and it is a consultation draft; its value to the constituency is a vendor-neutral control checklist for agentic attacks and a reference to cite in Swiss ISG-driven reviews.
+  claims:
+  - text: ENISA's draft advisory is dated December 2026 and marked TLP:CLEAR
+    kind: fact
+    owner: ENISA
+    source_url: https://www.enisa.europa.eu/sites/default/files/2026-12/ENISA_Technical_Advisory_Defending_Against_AI_Threats_draft.pdf
+    passage: DECEMBER 2026 ENISA Technical Advisory on Defending against AI-Powered Threats TLP - CLEAR
+  - text: ENISA invites comments on the draft until 21 January 2027
+    kind: fact
+    owner: ENISA
+    source_url: https://www.enisa.europa.eu/working-with-us/public-consultations/enisa-technical-advisory-on-defending-against-ai-powered-threats
+    passage: Review the draft advisory and provide your input by 21 January 2027.
+  - text: The advisory targets NIS2 essential and important entities
+    kind: fact
+    owner: ENISA
+    source_url: https://www.enisa.europa.eu/sites/default/files/2026-12/ENISA_Technical_Advisory_Defending_Against_AI_Threats_draft.pdf
+    passage: It provides guidance to defenders on how to protect their organisations and in particular NIS2 essential and important entities from the offensive AI.
+  - text: The analysis rests on 277 records published between 16 March and 3 November 2026
+    kind: fact
+    owner: ENISA
+    source_url: https://www.enisa.europa.eu/sites/default/files/2026-12/ENISA_Technical_Advisory_Defending_Against_AI_Threats_draft.pdf
+    passage: This report is based on a curated collection of 277 records published 3 between 16 March and 3 November 2026
+  evidence: []
+  region_nexus: EU; ENISA guidance for NIS2 entities, relevant to Swiss administrations as a reference, not as an obligation
+  primary_sector_nexus: indirect (public administration is within NIS2 scope in member states)
+  sector: public-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys:
+  - tool:artex
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-NATIONAL-CERT
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: consultation draft with no stated publication day (the relay is dated inside the unswept stretch), EU-only obligation. Reopen when ENISA publishes the final advisory or a Swiss authority endorses it.
+- title: US State Department takes some systems offline after a 'potential security incident' (Reuters via malware.news; no vector stated) (borderline)
+  sources:
+  - url: https://malware.news/t/us-state-department-takes-some-systems-offline-following-potential-security-incident-internal-memo-shows/128465
+    publisher: malware.news (relays Reuters)
+    date: '2026-12-18'
+    role: primary
+  discovery_trace: 'first seen at: malware-news (slice record), URL https://malware.news/t/us-state-department-takes-some-systems-offline-following-potential-security-incident-internal-memo-shows/128465 -> relay of a Reuters report from an internal memo; Reuters page not read (not fetched)'
+  summary: Reuters, relayed by malware.news on 2026-12-18, reports the US State Department took some systems offline after a potential security incident, according to an internal memo seen by Reuters on Thursday; its Cyber Incident Response Team was investigating and the affected systems stay deactivated during the investigation. No vector, actor, data impact or system names are given in the material read, and no agency statement was found. A foreign ministry is exactly the target class the audit duty names, but nothing links this incident to the NemesIIS or ARTEX activity against US government servers, and linking them would be speculation.
+  claims:
+  - text: Reuters reports, from an internal memo, that the State Department took some systems offline after a potential security incident
+    kind: claim
+    owner: Reuters (relayed by malware.news)
+    source_url: https://malware.news/t/us-state-department-takes-some-systems-offline-following-potential-security-incident-internal-memo-shows/128465
+    passage: The US State Department has taken some of its systems offline following a “potential security incident,” according to an internal memo seen by Reuters on Thursday.
+  evidence: []
+  region_nexus: US federal government; foreign ministry
+  primary_sector_nexus: indirect
+  sector: public-sector
+  cves: []
+  techniques: []
+  affected_products: []
+  entity_keys: []
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: LOW
+  novelty: new
+  borderline: true
+  borderline_reason: relayed memo, no vector, actor or data impact stated, no Swiss nexus. Reopen on an agency or CISA statement naming a vector, a link to the NemesIIS or ARTEX activity, or a spillover to partner foreign ministries.
+- title: 'Citizen Lab BADFRIEND: Candiru''s zero-click exploit chain against Android WeChat, fixed server-side and in WeChat 8.0.80; test numbers included Finland (borderline)'
+  sources:
+  - url: https://citizenlab.ca/research/candirus-zero-click-exploit-against-android-wechat-users/
+    publisher: The Citizen Lab
+    date: '2026-12-17'
+    role: primary
+  discovery_trace: 'first seen at: securityaffairs (slice record, newsletter item), URL https://securityaffairs.com/ -> primary: Citizen Lab report, URL https://citizenlab.ca/research/candirus-zero-click-exploit-against-android-wechat-users/'
+  summary: 'Citizen Lab reports that Candiru produced a zero-click exploit for WeChat''s Android app that abuses the friend-request flow: opening or foregrounding WeChat was the only victim action. Citizen Lab reconstructed the chain from publicly readable logs on a server that appeared to be Candiru''s, and assesses that instance was probably a development, testing or demonstration server rather than a customer deployment; its logs showed the exploit fired at numbers in Israel, Finland, China and Yemen. The chain combined two WeChat server bugs and four app bugs (two SQL injections including one in the SQLCipher library, a path traversal in download code and a hash-verification logic flaw). Citizen Lab disclosed on 2026-10-01; WeChat mitigated server-side by 2026-10-10 and fixed the client in the 8.0.80 release family. No European government victim is named, so the item stays borderline for a Swiss public-sector reader.'
+  claims:
+  - text: Citizen Lab says the only victim action required was opening or foregrounding WeChat
+    kind: claim
+    owner: Citizen Lab
+    source_url: https://citizenlab.ca/research/candirus-zero-click-exploit-against-android-wechat-users/
+    passage: The only action required from the victim was opening (or foregrounding) WeChat’s app.
+  - text: Citizen Lab assesses the server was likely not a customer's and was used to fire the exploit at numbers in Israel, Finland, China and Yemen
+    kind: assessment
+    owner: Citizen Lab
+    source_url: https://citizenlab.ca/research/candirus-zero-click-exploit-against-android-wechat-users/
+    passage: We assess that the server instance we found was likely not used by a Candiru customer, and may have been used for development, testing, or product demonstrations of the WeChat exploit.
+  - text: Full client fixes appeared in the WeChat 8.0.80 family and the chain was mitigated server-side by 2026-10-10
+    kind: fact
+    owner: Citizen Lab
+    source_url: https://citizenlab.ca/research/candirus-zero-click-exploit-against-android-wechat-users/
+    passage: the full client code fixes appeared in WeChat’s **8.0.80** family of releases.
+  evidence: []
+  region_nexus: global; test numbers in Israel, Finland, China, Yemen; no European government victim named
+  primary_sector_nexus: indirect (mobile spyware against officials)
+  sector: cross-sector
+  cves: []
+  techniques:
+  - T1068
+  affected_products:
+  - WeChat for Android before the 8.0.80 release family
+  entity_keys:
+  - actor:candiru
+  new_entities: []
+  relation_suggestions: []
+  verification: SINGLE-SOURCE-OTHER
+  confidence: MEDIUM
+  novelty: new
+  borderline: true
+  borderline_reason: fixed since October, test infrastructure rather than a customer campaign, no European government victim. Reopen if a customer deployment against European officials or ministries is reported.
+claim_verdicts:
+- key: eset-randreaper
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: eset-ghostbroker
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: elastic-suomirat
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: unit42-com-identity-extortion
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: bitdefender-pendlock
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: lupovis-cve-farm
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: jpcert-aof
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: group-ib-heist-on-autopilot
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: mailbird-tampered-installers
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: quointelligence-aof
+  verdict: drop (duty-2 re-judge, reopen not met)
+- key: artex-atos-wsj
+  verdict: item 1 (Atos TRC shell dissection); WSJ article paywalled, gap
+- key: artex-labs-reliaquest-thinkst-sentinelone-fieldeffect
+  verdict: Thinkst borderline item; ReliaQuest dated 2026-12-09, pre-window, dropped; SentinelOne 429, Field Effect not read in full
+- key: okta-agentic-attacks
+  verdict: item 2 (Okta Auth0 advisory)
+- key: ahnlab-nemesiis-rootcause
+  verdict: item 3 (AhnLab root cause)
+- key: enisa-ai-powered-threats-advisory
+  verdict: merged into the ENISA borderline item
+- key: enisa-draft-ai-threats-advisory
+  verdict: borderline item (ENISA draft advisory)
+- key: us-state-department-incident-2026-12
+  verdict: borderline item
+- key: candiru-wechat-zero-click
+  verdict: borderline item
+- key: stepsecurity-massimotest2028
+  verdict: coverage_gaps line (unswept stretch, below critical/high)
+- key: deutz-serdia-vendor-statement
+  verdict: drop (DEUTZ 12-03 statement is pre-window; entry cites Microsoft and Field Effect), listed under covered
+- key: krebs-ai-attack-tools-tech-debt
+  verdict: used as corroborating source of the FBI PSA borderline item
+- key: fivetran-ci-secret-theft
+  verdict: 'released: carried by the HashiCorp CI entry'
+- key: kaspersky-apt-predictions-2027
+  verdict: 'released: forecast piece'
+- key: pillar-hades-worm
+  verdict: 'released: June 2026 post'
+- key: iranian-espionage-fake-news-think-tank-portals
+  verdict: 'released: US think-tank targets'
+- key: recordedfuture-hashwhisker
+  verdict: 'released: unattributed RAT'
+- key: mandiant-peoplesoft-breach-wave
+  verdict: 'released: re-dated older story'
+- key: anthropic-threat-report-claude-misuse
+  verdict: 'released: September 2026 report'
+covered:
+- topic: AI-Hulud hook files
+  outcome: covered; no newer lab or vendor primary in the window; Pillar 'Hades' worm post is June 2026 (stale) and was released
+- topic: Deutz SerDia updater supply chain
+  outcome: covered (Microsoft and Field Effect); DEUTZ's own 12-03 statement relayed by Blackpoint is pre-window, minor gap only
+- topic: Hostile Harbor AiTM kit
+  outcome: covered; no newer Huntress item
+- topic: Redis development-system compromise
+  outcome: covered; entry is current with the 12-17 completed release review; StepSecurity timeline cited
+- topic: HashiCorp CI compromise
+  outcome: covered through HCSEC-2026-64 revision of 12-17; the entry also carries the StepSecurity Fivetran post
+- topic: Popup Maker feed compromise
+  outcome: covered; nothing newer from Wordfence
+- topic: 1Password employee GitHub account
+  outcome: covered; 12-17 root-cause post is current
+- topic: ARTEX / Storm-0940
+  outcome: covered for the actor; three material deltas returned (Atos shell dissection, Okta Auth0 advisory, plus borderline Thinkst and FBI PSA); ReliaQuest naming-pattern post is dated 2026-12-09 (pre-window), Field Effect and SentinelOne ARTEX posts of 12-17 were not read in full (SentinelOne returned HTTP 429, WSJ is paywalled)
+- topic: Plume Castle FlashHill
+  outcome: covered; CVE-2026-56164 in KEV since 2026-07-14, no newer primary found
+- topic: Dirty Wrap
+  outcome: covered; not in KEV as of the 2026-12-18 catalogue
+duty2_rejudge:
+- line: ESET RandReaper
+  url: https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/
+  outcome: 'stays dropped: victim is an Israeli construction and device company, Iran-aligned resemblance, intrusion vector unknown, no European victim (reopen not met)'
+- line: GhostBroker / DarkSwordBroker
+  url: https://www.eset.com/blog/en/research/trading-trouble-ghostbroker-roots-android-devices-darkswordbroker-targets-ios/
+  outcome: 'stays dropped: only ESET plus press rewrites (BleepingComputer, The Record, SC Media), distribution through crypto-scam lures, no second lab (reopen not met)'
+- line: Elastic SUOMIRAT
+  url: https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke
+  outcome: 'stays dropped: Elastic Security Labs of 2026-12-18 names no victim or geography (ClickFix and KongTuke delivery, worm module, Interlock-related Node.js monitoring)'
+- line: Unit 42 Com identity extortion
+  url: https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/
+  outcome: 'stays dropped: sectors named are financial, healthcare, high tech, manufacturing, professional and legal; no public sector or Europe'
+- line: Pendlock
+  url: https://businessinsights.bitdefender.com/pendlock-rust-implant-malware-research
+  outcome: 'stays dropped: UK (October) and Italy (September) victims, ''no sector or other details''; Bitdefender says it does not know how the attacker got in and calls AhsayCBS only a suspected entry point; no Swiss or DACH victim'
+- line: Lupovis MiCollab 'CVE farm'
+  url: https://www.lupovis.io/blog/ai-cve-farm-handover-micollab-pptp-police-domain-admin
+  outcome: 'stays dropped: single vendor, no second source, no Swiss count (batch of 116 servers in 22 countries, 6 FR, 5 NL); MiCollab is already covered by two entries (MISA-2026-0012, MISA-2026-0015) and KEV'
+- line: JPCERT AOF mid-term report
+  url: https://blogs.jpcert.or.jp/en/2026/12/midterm_report_aof_attacks_en.html
+  outcome: 'stays dropped: Japanese victims only'
+- line: Group-IB AI agents and banks
+  url: https://www.group-ib.com/media-center/press-releases/ai-agent-financial-data-breach/
+  outcome: 'stays dropped: readable now as a press release dated 2026-12-10 (pre-window); states AI has not invented a new attack technique; 12,491 exposed AI-framework servers and 54 financial organisations, banking focus'
+- line: Mailbird tampered installers
+  url: https://nextsupport.getmailbird.com/hc/en-us/articles/45749954894359-Security-notice-Mailbird-Next-for-Windows-4-38-2
+  outcome: 'stays dropped: notice updated 2026-12-18 still says ''broad access malware'' with no behaviour detail and IOC-only guidance'
+- line: QuoIntelligence agentic offensive frameworks
+  url: https://quointelligence.eu/2026/12/agentic-offensive-frameworks-after-breaking-in/
+  outcome: 'stays dropped: secondary synthesis dated 2026-12-16, no first-hand BACS or lab figures'
+duty3_state_actor_sweep: 'Swept Proofpoint, Check Point, Sekoia, Talos, Microsoft Security blog, Recorded Future, NCSC-UK, ESET feeds, CERT-FR CTI and actualite, BSI WID-SEC (934 advisories, vulnerability notices only), plus news-search for GTIG and Mandiant, Microsoft Threat Intelligence, ESET, Kaspersky and other labs. No campaign against a European ministry, MFA, defence or emergency service is uncarried by the store: ARTEX and VAPOR PANDA, the Czech Interior Ministry and the French DG Tresor stories are already entries; Secret Blizzard (Microsoft 2026-12-11) is carried by 2026-12-12/secret-blizzard-microsoft-reverse-engineers-shadowwraith; Recorded Future''s HashWhisker RAT is unattributed with no victims; the Iranian think-tank portal campaign targets US experts; the State Department incident is borderline above. CERT-EU''s advisory feed was unreachable (502) and its listing pages parsed nothing.'
+watchlist_sweep:
+  duty: none
+  products_checked: 0
+  suppliers_checked: 0
+  hits: 0
+  note: no watchlists configured
+candidate_sources:
+- id: atos-trc
+  publisher: Atos Threat Research Center (atos.ai blog, cybershield section)
+  url: https://www.atos.ai/en/news-insights/blog/cybershield/artex-encrypted-php-webshells-real-world-intrusions
+  category: research
+  why: first-hand incident-response analysis of ARTEX webshells and, earlier, ARTEX operator infrastructure; full reports ship as PDFs linked from teaser pages; European vendor
+- id: thinkst-blog
+  publisher: Thinkst Thoughts (blog.thinkst.com)
+  url: https://blog.thinkst.com/2026/12/ask-artex-to-shut-itself-down.html
+  category: research
+  why: deception-technology vendor writing on agentic offensive frameworks; weaker detection value, a lead source for ARTEX forks
+coverage_gaps:
+- source_id: stepsecurity-blog
+  reason: 'unswept stretch: 18 to 19 December ''Twenty Pull Requests, Eleven Projects'' fork pull-request CI attack (gemini-cli, genesis-world, Vercel and Netlify preview builds), URL https://www.stepsecurity.io/blog/massimotest2028-pull-request-ci-attack, date not printed on the page (about 2026-12-20); under an earlier fork-PR borderline drop, below the critical/high bar'
+- source_id: csa-labs
+  reason: ENISA draft advisory surfaced through the CSA note of 2026-12-20; ENISA's own pages state no publication day. Returned as a borderline item, not as an unswept-stretch item
+- source_id: g2-australia-wave
+  reason: 'claimed_by: G2 (australia-cyber-wave-2026-12). Australian Home Affairs, Attorney-General''s Department and Woolworths reports of 2026-12-20 sit in the unswept stretch and were not drilled here'
+- source_id: cert-eu
+  reason: advisories RSS returns upstream 502 and the listing pages parse empty with extract; no working recipe this run
+- source_id: gtig-blog
+  reason: the registered feed URL serves HTML, not a feed; GTIG posts were found only through news-search
+- source_id: sentinelone-labs
+  reason: ARTEX 'Inside the Enterprise' post (2026-12-17) returned HTTP 429 from the Vercel checkpoint on extract; not read
+- source_id: wsj-artex
+  reason: WSJ ARTEX investigation of 2026-12-20 is paywalled (HTTP 401); only the Atos PDF of the same week was read
+- source_id: kaspersky-securelist
+  reason: 'extract returns only a cookie banner: working recipe is fetch_source.py url --direct plus stripping the HTML'
+- source_id: atos-trc
+  reason: blog page is a teaser (extract returns the introduction only); the report is the PDF linked in the page's HTML, read with pdf
+- source_id: group-ib
+  reason: the research report was unreadable earlier in the week; the press release URL https://www.group-ib.com/media-center/press-releases/ai-agent-financial-data-breach/ reads cleanly with extract
+fetch_failures: []
+source_ledger:
+- id: acronis-tru
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 0
+  note: 'Cyberthreats Update December (monthly recap, SCKit already in registry) and a WhatsApp extractor APAC post: both dropped on titles'
+- id: ahnlab-asec
+  tier: standard
+  attempted: true
+  transport: probe+jina
+  horizon_hours: 168
+  in_horizon_items: 7
+  returned: 1
+  note: NemesIIS root-cause analysis (asec 97175, 2026-12-16) returned as update-of the NemesIIS entry; November APT-trend and dark-web recaps dropped on titles; reader out of credit repeatedly but rotates
+- id: crowdstrike
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: product post, dropped
+- id: csa-labs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 7
+  returned: 1
+  note: ENISA draft advisory relay returned borderline (primary then found through the note's links); Mitel covered; LiteLLM December advisories (GHSA-6g5v-v6mm-qqfv 9.9, authenticated, no exploitation) borderline-dropped; Com identity extortion = Unit 42 relay; CISO briefings dropped
+- id: darkreading
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 0
+  note: 'Korean LG probe and IBM post-quantum: dropped on titles'
+- id: fortinet-fortiguard-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'VShell via Tenda/DCN devices, victims in Vietnam, Brazil, India, South Africa, Indonesia: dropped (no European nexus)'
+- id: hackernews
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 3
+  returned: 0
+  note: 'AI crypto preprint, Google FTC, PHP release (PHP 8.6.1/8.5.14 already a borderline drop on 12-18): dropped'
+- id: helpnetsecurity
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: week in review, dropped
+- id: huntress
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 0
+  note: 'Aurora ransomware (legal-sector VPN) and a Mac post: dropped; NemesIIS exploitation post already cited by the NemesIIS entry'
+- id: intel471
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: dropped on title
+- id: kaspersky-securelist
+  tier: standard
+  attempted: true
+  transport: probe+url --direct
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'Pickle attacks (2026-12-16): generic malicious-pickle/Hugging Face research, no public-sector nexus, borderline drop; extract returns a cookie banner, url --direct plus HTML stripping reads it; GReAT 2027 predictions are a forecast, no campaign'
+- id: malware-news
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 6
+  returned: 0
+  note: 'Gutenberg DGA, AT&T settlement, Perfex CRM, Node.js advisory, Woolworths: dropped or claimed_by G2 (Australian wave); State Department memo relay returned borderline'
+- id: schneier
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: dropped on title
+- id: securityaffairs
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 3
+  returned: 1
+  note: Candiru BADFRIEND (Citizen Lab primary) returned borderline; newsletter and bot-farm items dropped
+- id: securityweek
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: Mitel MiCollab already covered (entries 2026-11-18 and 2026-12-04)
+- id: sygnia
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: dropped on title
+- id: air-security
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: analyst-report marketing, dropped
+- id: theregister-security-feed
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: HyperJar breach, dropped (UK fintech, no nexus)
+- id: stepsecurity-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: 'massimotest2028 fork pull-request CI attack on 18 to 19 December (gemini-cli, genesis-world, Vercel and Netlify preview builds): sits in the unswept stretch and under an earlier ''fork pull-request CI secret theft'' borderline drop, so a coverage_gaps line; the Fivetran, HashiCorp and Redis timelines are already carried by their entries'
+- id: blick-ch
+  tier: standard
+  attempted: true
+  transport: probe+listing
+  horizon_hours: 168
+  in_horizon_items: 22
+  returned: 0
+  note: '22 unseen items read by title: no cyber item beyond the Feratel and Aleno stories earlier fires triaged'
+- id: reversinglabs-blog
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 1
+  returned: 0
+  note: BubbleLoader product post, dropped
+- id: okta-threat-intelligence
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 2
+  returned: 1
+  note: Auth0 agentic-attack advisory returned as update-of the ARTEX entry; the Permiso gift-card post is a retail victim, read as a pointer only
+- id: plc2shell-limes
+  tier: standard
+  attempted: true
+  transport: probe+extract
+  horizon_hours: 168
+  in_horizon_items: 7
+  returned: 0
+  note: lastmod-only probe; CODESYS entry already carries the 12-16 honeypot attempt; Lenze and Schneider M310 page updates minor
+- id: trellix
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: listing newest post 2026-12-08, none in window
+- id: eaton-works
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest post 2026-12-10 (God Mode at the Border, covered), none in window
+- id: f6-press-releases
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: Russian fraud and finance releases only, no Swiss nexus
+- id: kela-cyber
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest listed post 2026-11-25
+- id: lava-security
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: 2026-12-16 FortiWeb post already cited by the FortiWeb entry
+- id: mozilla-ca-compliance-bugzilla
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: '10 rows read: CA compliance incidents, no constituency action'
+- id: nethemba
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: feed stale, newest 2026-10-19
+- id: nict-cynex-lettice
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: JSON newest item 2026-10-13
+- id: onlinereports
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: front page read, no cyber item in window beyond the covered Basel story
+- id: spycloud-labs
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: undated listing; only in-window post is a generic contractor-infostealer explainer
+- id: striga-research
+  tier: standard
+  attempted: true
+  transport: bridge
+  horizon_hours: 168
+  in_horizon_items: 0
+  returned: 0
+  note: newest 2026-12-10, covered by the Apache httpd entry
+retro:
+  friction: Large context loss mid-run (compaction at about 400 K tokens); news-search OR-lists return nothing unless each phrase is quoted; asec.ahnlab.com only reads through the jina reader (credit rotates, no failure); Atos and Kaspersky pages return teaser or banner text with extract.
+  cost: The duty-2 re-judge lines and the ARTEX lab fan-out took the most calls and paid off in three update-of items; the duty-3 feed sweep produced no uncarried European-government campaign.
+  suggestion: Register Atos TRC and Thinkst as sources (ARTEX write-ups of the week came from labs outside the slice); add a 'PDF linked from a teaser page' note for atos.ai to the recipe; have plan_sweep print the story's covered-entry ids next to each slice item so update-of candidates surface without a separate coverage_lookup per lead.

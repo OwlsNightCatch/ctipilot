@@ -1,12 +1,12 @@
 ---
 schema: 1
 kind: threat
-title: "BACS: AI-agent attacks on Swiss organisations, twelve reports by 2026-12-06, six of them on cantonal authorities, several successful"
-headline: "BACS counts twelve AI-agent attack reports, six on cantonal authorities; critical updates within 24 hours"
+title: "BACS: AI-agent attacks on Swiss organisations, 29 confirmed since November by 2026-12-16, six of twelve earlier reports on cantonal authorities"
+headline: "BACS counts 29 confirmed AI-agent attacks in Switzerland since November; critical updates within 24 hours"
 summary: >
-  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of attacks on Swiss companies and critical-infrastructure operators carried out with the support of an AI agent. On 2026-12-06 a BACS spokesperson told Keystone-SDA it holds twelve reports, several successful, six of them on cantonal authorities (one successful), none named by BACS. Earlier counts differ in kind: its director told SRF of five confirmed cases, SRF reported four compromised, and BACS's page of 2026-11-24 said every known case succeeded.
+  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of attacks on Swiss companies and critical-infrastructure operators carried out with an AI agent's support. On 2026-12-16 it announced 29 confirmed AI-agent attacks since November, as Keystone-SDA reported. Its director gave five confirmed cases on 2026-11-26; the twelve cases of 2026-12-06, six of them on cantonal authorities (one successful), are reports, a different count.
 discovered_at: "2026-11-25T04:39:00Z"
-updated_at: "2026-12-17T04:38:29Z"
+updated_at: "2026-12-20T15:15:13Z"
 event_date: "2026-11-24"
 run_id: 2026-11-25T0356Z-intel
 priority: high
@@ -46,6 +46,10 @@ sources:
   - url: "https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625"
     publisher: "blue News (Keystone-SDA wire)"
     date: "2026-12-06"
+    role: corroborating
+  - url: "https://www.bluewin.ch/de/news/cyberangriffe-mit-ki-agenten-werden-zum-neuen-standard-li.3713623"
+    publisher: "blue News (Keystone-SDA wire)"
+    date: "2026-12-16"
     role: corroborating
   - url: "https://www.lfm.ch/actualite/suisse/cyberattaques-impliquant-lia-12-signalements-recus-jusquici/"
     publisher: "LFM (Keystone-ATS wire)"
@@ -100,7 +104,7 @@ evidence:
     publisher: "blue News (Keystone-SDA wire)"
     source_url: "https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625"
 verification: single-source-national-cert
-sourcing_note: "BACS is the disclosing authority: its counts come from its director's interview of 2026-11-26 (five cases, relayed by SRF and RTS with differing success counts), SRF's ten-institution report of 2026-12-02 and a spokesperson's statement to Keystone-SDA of 2026-12-06 (twelve reports, eleven itemised), which count different things, and its page of 2026-12-16 counts mandatory cyberattack reports and gives no count of confirmed AI-agent cases, besides indications of over 1,000 agent-run incidents. The report and the director's SRF interview of that day differ on who the actors are."
+sourcing_note: "BACS is the disclosing authority: its counts come from its director's interview of 2026-11-26 (five cases, relayed by SRF and RTS with differing success counts), SRF's report of 2026-12-02 and Keystone-SDA's of 2026-12-06 (twelve reports) and 2026-12-16 (29 confirmed attacks, a count BACS's own page of that day does not give), which count different things. The report and the director's SRF interview of 2026-12-16 differ on who the actors are."
 confidence: high
 references:
   - 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
@@ -155,6 +159,13 @@ updates:
       companies, and the report lists behavioral signs of agent-run attacks; the report and the BACS
       director differ on who the actors are.
     fields: [body, evidence, sources, sourcing_note, summary]
+  - at: "2026-12-20T15:15:13Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: update
+    summary: >
+      Keystone-SDA reported on 2026-12-16 that BACS announced 29 confirmed AI-agent attacks in Switzerland
+      since November, a count BACS's own page of that day does not carry.
+    fields: [headline, sources, sourcing_note, summary, title, body]
 migrated_from: null
 ---
 
@@ -191,3 +202,7 @@ BACS published a press release and the report "Cyberbedrohung und Abwehrmassnahm
 The report describes what to look for: a characteristic alternation between short pauses and sudden bursts of automated requests, several commands chained with separators in one command line, and, in compromised cloud environments, scanning of neighbouring address ranges and mass queries of secrets such as cloud log services and key vaults ([BACS report, 2026-12-16](https://www.bacs.admin.ch/dam/de/sd-web/ZISQRQyrpXjS/20261216_Bericht_Cyberbedrohung-KI-DE.pdf)). It says the affected organisations are mainly large companies, authorities and their IT service providers, and where a patch cannot go in at once it advises restricting access to the system, for example by geoblocking; it also advises blocking outbound connections by default ([BACS report, 2026-12-16](https://www.bacs.admin.ch/dam/de/sd-web/ZISQRQyrpXjS/20261216_Bericht_Cyberbedrohung-KI-DE.pdf)). BACS repeats that critical flaws on internet-reachable systems are to be closed at once and within 24 hours at the latest, and asks that every internet-reachable system be protected with multi-factor authentication such as passkeys ([BACS, 2026-12-16](https://www.bacs.admin.ch/de/26-ki-agenten-2-de)).
 
 The report states BACS has no indication of the motivation or type of the actors involved ([BACS report, 2026-12-16](https://www.bacs.admin.ch/dam/de/sd-web/ZISQRQyrpXjS/20261216_Bericht_Cyberbedrohung-KI-DE.pdf)), while BACS director Florian Schütz told SRF that the actors are gangs such as the group Akira and that the successful attacks on critical infrastructure were classic ransomware attacks, extortion attempts among them ([SRF, 2026-12-16](https://www.srf.ch/news/wirtschaft/hacker-angriffe-cyber-chef-des-bundes-warnt-vor-automatisierten-ki-attacken)).
+
+## Update — 2026-12-20T15:15:13Z
+
+Keystone-SDA reported on 2026-12-16 that BACS had registered 29 confirmed cyberattacks with AI agents in Switzerland since November, as the office announced that day (translated from German) ([blue News (Keystone-SDA), 2026-12-16](https://www.bluewin.ch/de/news/cyberangriffe-mit-ki-agenten-werden-zum-neuen-standard-li.3713623)). BACS's own page of 2026-12-16 gives no such count. The figure counts confirmed attacks, while the twelve of 2026-12-06 were reports, so the two numbers measure different things.

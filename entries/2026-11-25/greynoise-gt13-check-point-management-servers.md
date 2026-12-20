@@ -2,9 +2,9 @@
 schema: 1
 kind: threat
 title: "GreyNoise GT13: an unattributed actor that GreyNoise believes used LLM tooling held persistent access to 24 Check Point Security Management servers in at least 22 organisations, government among them, using CVE-2026-16232 and a Rejetto HFS relay hijacked through CVE-2026-61500"
-headline: "GT13 holds Check Point management servers in at least 22 organisations; patching does not evict it, check audit logs"
+headline: "GT13 held access to Check Point management servers in at least 22 organisations into November; check audit logs"
 summary: >
-  GreyNoise reports that an actor it tracks as GT13 had persistent access to 24 Check Point Security Management servers in at least 22 organisations in 17 named countries and territories (Switzerland is not among them), government among seven sectors, with confirmed activity from 2026-10-17 to 2026-11-02. The actor used a script for the SmartConsole authentication bypass CVE-2026-16232, which Check Point confirms and which has been fixed since July, to launch more than 100 management tasks that copied the firewall database and the internal certificate authority. GreyNoise does not know how the actor first got in or who it is, and expects the campaign to be ongoing.
+  GreyNoise reports that an actor it tracks as GT13 had persistent access to 24 Check Point Security Management servers in at least 22 organisations in 17 countries and territories, not Switzerland, government among seven named sectors, with confirmed activity from 2026-10-17 to 2026-11-02. The actor used a script for the SmartConsole authentication bypass CVE-2026-16232, which Check Point confirms and which has been fixed since July, to launch over 100 management tasks, copying the firewall database and the certificate authority. GreyNoise does not know how the actor first got in or who it is, and expects the campaign to be ongoing.
 discovered_at: "2026-11-25T04:38:00Z"
 updated_at: null
 event_date: "2026-11-23"
@@ -106,6 +106,12 @@ updates:
       hedge applies to the organisation count, while the server count is stated flatly. CISA added
       CVE-2026-61500, the Rejetto HFS flaw used to hijack the relay, to its KEV catalogue on 2026-11-30.
     fields: [body, headline, summary, title, cves, sources, tags]
+  - at: "2026-12-20T15:36:31Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: correction
+    summary: >
+      GreyNoise's visibility ended around 2026-11-02, and it lists seven sectors as examples.
+    fields: [headline, summary, body]
 migrated_from: null
 ---
 
@@ -128,3 +134,7 @@ GreyNoise's post says the actor used or attempted to exploit multiple CVEs, nami
 ## Correction — 2026-12-13T15:25:37Z
 
 GreyNoise reports the campaign impacting at least 22 distinct organisations, and data and command results taken from 24 distinct Check Point Security Management servers: its hedge applies to the organisation count, while the server count is stated flatly ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)). CISA added CVE-2026-61500, the Rejetto HFS flaw used to hijack the relay, to its Known Exploited Vulnerabilities catalogue on 2026-11-30 ([CISA KEV catalogue, 2026-11-30](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)).
+
+## Correction — 2026-12-20T15:36:31Z
+
+GreyNoise saw GT13's access until its visibility ended around 2026-11-02 and says it expects the campaign is ongoing; it lists seven sectors as examples, not as a complete count ([GreyNoise, 2026-11-23](https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign)).

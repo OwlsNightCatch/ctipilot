@@ -1,0 +1,34 @@
+  - entry: 2026-11-25/greynoise-gt13-check-point-management-servers
+    verdict: imprecision
+    defect: "summary states 'government among seven sectors' as a count while GreyNoise's list is open ('sectors including ...'); headline puts GreyNoise's expectation into a present-tense fact ('GT13 holds ... patching does not evict it') although GreyNoise lost visibility on 2026-11-02 and says only 'we expect that this intrusion campaign is ongoing'; the sk185169 citations are labelled with the page's last-modified date"
+    ground_truth: "GreyNoise: 'The victim orgs sit in sectors including financial services, energy, government, transportation, mining, engineering, and manufacturing'; 'Our visibility into this attack activity stopped around November 2nd, 2026, but given the actor's persistent access ... we expect that this intrusion campaign is ongoing'"
+    ground_truth_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign"
+    passage: "Our visibility into this attack activity stopped around November 2nd, 2026, but given the actor’s persistent access to victim Check Point devices, we expect that this intrusion campaign is ongoing."
+    findings:
+      - code: F14
+        claim_id: f6d778b5c0
+        where: "summary: 'government among seven sectors'"
+        defect: "'in at least 22 organisations in 17 named countries and territories (Switzerland is not among them), government among seven sectors'"
+        ground_truth: "GreyNoise lists seven sectors after 'sectors including', so the list is open; the 17 countries are enumerated and the entry says 'named', the sector count is not scoped the same way"
+        ground_truth_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign"
+        passage: "The victim orgs sit in sectors including financial services, energy, government, transportation, mining, engineering, and manufacturing."
+        fix: "write 'government among seven named sectors' or 'among sectors including financial services, energy and transportation'"
+      - code: F3
+        claim_id: ede682dc16
+        where: "headline: 'GT13 holds Check Point management servers in at least 22 organisations; patching does not evict it, check audit logs'"
+        defect: "(low confidence) present-tense 'holds' and 'patching does not evict it' drop GreyNoise's hedge: visibility ended 2026-11-02 and the campaign being ongoing is GreyNoise's expectation; no cited page says what patching does or does not evict (the persistence claim is the composer's inference from the copied CA, stolen credentials and a possible implant)"
+        ground_truth: "GreyNoise: persistent access observed to 2026-11-02, 'we expect that this intrusion campaign is ongoing'; the ld.so.preload preload error 'may indicate an implant'"
+        ground_truth_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign"
+        passage: "Our visibility into this attack activity stopped around November 2nd, 2026, but given the actor’s persistent access to victim Check Point devices, we expect that this intrusion campaign is ongoing."
+        fix: "headline in the title's register: 'GT13 held persistent access to Check Point management servers at 22 organisations; a patch does not remove stolen credentials or the CA, check audit logs'"
+      - code: F3
+        claim_id: 9b00592051
+        where: "body citations '[Check Point, 2026-09-24]' to sk185169 (also the Detection line and sources[2].date)"
+        defect: "(low confidence) label 2026-09-24 is the sk page's last-modified date; the page was created 2026-07-19 and the clause (fixed Jumbo takes, Trusted Clients condition) is not tied in the prose to a named revision"
+        ground_truth: "sk185169 page data: dateCreated 'Jul 19, 2026', lastModified 'Sep 24, 2026'; the Check Point blog advisory of 2026-07-22 links it"
+        ground_truth_url: "https://support.checkpoint.com/results/sk/sk185169"
+        passage: "dateCreated: Jul 19, 2026 ... lastModified: Sep 24, 2026 (page data __NEXT_DATA__ of sk185169)"
+        fix: "label with the creation date 2026-07-19 and name the 2026-09-24 revision where a clause rests on the current text"
+    note: "Same label shape as the Cisco FMC open question (revision date as label). All other claims hold: GreyNoise (published 2026-11-23, no later revision) carries 17 named countries, 22 distinct organisations, 24 distinct servers, 2026-10-17 to 2026-11-02, over 100 management tasks, firewall DB and Internal CA copy, pivot.p12, security-policy unload, Metasploit-adapted script, at least 30 Python scripts, Oracle TNS probing (in the page body), failed bulk certificate task, ld.so.preload implant hint, CVE-2025-5777 / CVE-2024-21893 / CVE-2026-41089 / CVE-2026-98432 list and the nftables self-patch; BleepingComputer (2026-11-24, 'Update 25/11' carries the Check Point statement, quote verbatim); Check Point blog 2026-07-22 table 9.3 and 'handful of customers'; sk185169 Take 36/118/158, Trusted Clients and 'Password based application token'; VulnCheck 3.0.0 to below 3.2.1, CVSS 9.3; KEV: CVE-2026-16232 added 2026-07-22, CVE-2026-61500 added 2026-11-30, CVE-2026-98432 not in KEV; all 11 technique ids active; both references[] slugs exist; no name collision for actor:gt13. Side note, not an entry defect: the CVE Program's CNA record for CVE-2026-16232 lists 'R82.10 with Jumbo Hotfix Take 36 or below affected' while sk185169 says the fix is 'starting from Take 36'; the entry follows the vendor sk."
+    length_note: null
+    leads_6a: []

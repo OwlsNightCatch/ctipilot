@@ -1,0 +1,34 @@
+  - entry: 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover
+    verdict: factual-error
+    defect: "The main analysis still frames exploitation as unresolved ('Nobody reports a confirmed compromised store, so this sits between patched, quiet and actively exploited') although CISA added CVE-2026-71362 to KEV on 2026-09-24 on evidence of active exploitation, which the entry's own 2026-12-13 correction section and cves[].status record. T1539 (Steal Web Session Cookie) has no cited support: the sources describe an authorization flaw that switches a session to another account. Title carries a flat impact verb (low confidence)."
+    ground_truth: "CISA KEV lists CVE-2026-71362 (added 2026-09-24). The Hacker News (2026-09-25): CISA added it 'based on evidence of active exploitation'; 'Sansec noted in August 2026 that it had detected and blocked exploitation attempts aimed at the flaw'; Previdian honeypot saw an exploitation attempt on 2026-09-10; 'Adobe has yet to update its advisory to confirm exploitation status.'"
+    ground_truth_url: "https://thehackernews.com/2026/09/wso2-and-adobe-commerce-flaws-exploited.html"
+    passage: "CISA ... added two critical security flaws impacting WSO2 and Adobe Commerce and Magento to its Known Exploited Vulnerabilities (KEV) catalog, based on evidence of active exploitation."
+    findings:
+      - code: F4
+        claim_id: "b427a7e379"
+        where: "body, second paragraph (supersession by the 2026-12-13 correction's KEV line)"
+        defect: "Nobody reports a confirmed compromised store, so this sits between \"patched, quiet\" and \"actively exploited\" — which for a pre-authentication account takeover on an internet-facing storefront is close enough to the latter to act on."
+        ground_truth: "CISA's KEV listing of 2026-09-24 is a report of active exploitation, so the case no longer sits short of 'actively exploited'; the sourcing_note's 'no party reports a compromised store' needs the same update (Adobe's bulletin, last updated 2026-08-18, still says it is not aware of exploits)."
+        ground_truth_url: "https://thehackernews.com/2026/09/wso2-and-adobe-commerce-flaws-exploited.html"
+        passage: "added two critical security flaws impacting WSO2 and Adobe Commerce and Magento to its Known Exploited Vulnerabilities (KEV) catalog, based on evidence of active exploitation."
+        fix: "Replace the sentence with the current state: CISA listed it in KEV on 2026-09-24 on evidence of active exploitation, Sansec reported blocking attempts, Adobe's bulletin still says it is not aware of exploits; adjust the sourcing_note to match."
+      - code: F4
+        claim_id: "f48f2d0988"
+        where: "techniques[] (T1539)"
+        defect: "techniques: [T1190, T1539]"
+        ground_truth: "Sansec: 'the vulnerability lets attackers switch a customer session to another customer account'; Adobe: incorrect authorization, 'privilege escalation'. No cited page describes stealing or replaying a session cookie, which is what T1539 (Steal Web Session Cookie) covers."
+        ground_truth_url: "https://sansec.io/research/adobe-commerce-account-takeover-apsb26-92"
+        passage: "Sansec reviewed the patch and confirmed that the vulnerability lets attackers switch a customer session to another customer account."
+        fix: "Drop T1539 and keep T1190."
+      - code: F3
+        claim_id: "1bcc6d9105"
+        where: "title (low confidence)"
+        defect: "an unauthenticated attacker switches a customer session to another customer's account (CVSS 9.1)"
+        ground_truth: "Adobe's record words the impact as 'could result in privilege escalation. An attacker could leverage this vulnerability to gain elevated access to sensitive resources'; the flat verb is Sansec's patch-review wording, which the body attributes to Sansec."
+        ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-92.html"
+        passage: "Successful exploitation could result in security feature bypass, arbitrary code execution, and privilege escalation."
+        fix: "'... where an unauthenticated attacker can switch a customer session to another account, per Sansec' or 'may let'."
+    note: "Adobe bulletin prints 'Last updated on Aug 18, 2026' (no revision label); the cached page still says 'not aware of any exploits' and the 9.1 row, affected -jul and fixed -aug tables match the entry. KEV date 2026-09-24 verified. Priority high stays within the bar at filing. Evidence quotes verbatim on Adobe and Sansec."
+    length_note: null
+    leads_6a: []

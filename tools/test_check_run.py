@@ -501,6 +501,9 @@ def test_cvss_whole_score_matches_its_integer_form():
     assert not cr._token_on_pages("cvss", "10.0", ["cvss 10.1 per the cna"])
     assert not cr._token_on_pages("cvss", "9.8", ["cvss 9 overall"])
     assert not cr._token_on_pages("cvss", "10.0", ["version 110 ships"])
+    # NCSC-NL prints its revision table day-first with hyphens (2026-12-20 audit)
+    assert cr._token_on_pages("date", ("2026", 8, 12, 0), ["| 1.0.1 | 12-08-2026 09:37 | actief misbruik |"])
+    assert not cr._token_on_pages("date", ("2026", 8, 12, 0), ["| 1.0.1 | 112-08-2026 |"])
     assert not cr._token_on_pages("cvss", "9.0", ["9 vulnerabilities fixed in release 9"])
     assert cr._token_on_pages("cvss", "10.0", ["a base score of 10 (critical)"])
     assert cr._token_on_pages("cvss", "10.0", ["CVSSv3.1: 10 critical"])
@@ -513,6 +516,9 @@ def test_citation_tokens_date_renderings_match_page_forms():
                  "stand: 01.12.2026", '<time datetime="2026-12-01t08:00:00z">'):
         assert cr._token_on_pages("date", payload, [page]), page
     assert not cr._token_on_pages("date", payload, ["december 10, 2026 and 2026-12-11"])
+    # Japanese revision tables print 2026年12月17日 (2026-12-20 audit)
+    assert cr._token_on_pages("date", ("2026", 12, 17, 0), ["| 2026年12月17日 15:50 | 更新"])
+    assert not cr._token_on_pages("date", ("2026", 12, 1, 0), ["2026年12月17日"])
     assert cr._token_on_pages("version", "9.2.30", ["9.2.30 (lts)"])
     assert not cr._token_on_pages("version", "9.2.3", ["9.2.30 (lts)"]), "a prefix is not the version"
     assert cr._token_on_pages("version", "37.3.1.1", ["the current version is `pls.37.3.1.1` cr"])

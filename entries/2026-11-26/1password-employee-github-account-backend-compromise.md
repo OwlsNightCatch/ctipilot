@@ -7,7 +7,7 @@ summary: >
   1Password's reports of 2026-12-17 trace its November breach to a fake recruiter's coding challenge, which a developer ran on a personal computer; the attacker pivoted to the developer's Linux work device, stole a GitHub CLI token, cloned repositories, stole secrets through workflows overwritten on unprotected branches and pushed a release tag that bypassed review and deployed malicious code to a production backend. That service exported rows of two tables for a subset of U.S.-environment users; 1Password says no vault data was accessed and does not state how many customers are affected.
 discovered_at: "2026-11-26T05:04:20Z"
 updated_at: "2026-12-19T04:58:32Z"
-event_date: "2026-11-25"
+event_date: "2026-11-19"
 run_id: 2026-11-26T0356Z-intel
 priority: notable
 immediate_action: null
@@ -83,6 +83,14 @@ updates:
       assistance; its root-cause report says CrowdStrike's validation is ongoing, and its 2026-11-25 post
       says all affected customers were notified by 2026-12-01.
     fields: [body, evidence, headline, references, sources, sourcing_note, summary, tags, techniques, title]
+  - at: "2026-12-20T15:17:46Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: correction
+    internal: true
+    summary: >
+      event_date moved from the disclosure date to 2026-11-19, the day 1Password's timeline says malicious
+      code reached production and data was downloaded.
+    fields: [event_date]
 migrated_from: null
 ---
 

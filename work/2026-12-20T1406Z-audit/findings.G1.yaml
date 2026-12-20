@@ -1,0 +1,386 @@
+domain: G1
+run_id: 2026-12-20T1406Z-audit
+started_at: 2026-12-20T14:21:39Z
+ended_at: 2026-12-20T14:50:14Z
+duration_seconds: 1715
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+self_telemetry: { webfetch_calls: 2, websearch_calls: 19, bridge_fetches: unknown }
+audit_window: "2026-12-13T14:06Z to 2026-12-20T14:06Z (168 h); unswept stretch 12-20 03:55Z to 14:06Z checked, nothing clears critical/high"
+items:
+  - title: "ServiceNow AI Platform CVE-2026-138442: unauthenticated script-sandbox escape to code execution, vendor says it detected limited exploitation before remediation"
+    sources:
+      - { url: "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765", publisher: "ServiceNow (KB3241765, December 2026 CVE batch)", date: "2026-12-16", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-160281", publisher: "ENISA EUVD (CNA text and CVSS 4.0 record)", date: "2026-12-17", role: "corroborating" }
+      - { url: "https://ccb.belgium.be/advisories/warning-critical-sandbox-escape-and-multiple-vulnerabilities-servicenow-ai-platform", publisher: "Centre for Cybersecurity Belgium", date: "2026-12-18", role: "corroborating" }
+      - { url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5413", publisher: "BSI CERT-Bund (WID-SEC-2026-5413, kritisch)", date: "2026-12-17", role: "corroborating" }
+      - { url: "https://thehackernews.com/2026/12/critical-servicenow-ai-platform-bug.html", publisher: "The Hacker News", date: "2026-12-17", role: "corroborating" }
+      - { url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-servicenow-cve-2026-138442-sandbox-escape/", publisher: "Cloud Security Alliance Labs (research note)", date: "2026-12-19", role: "context" }
+    discovery_trace: "first seen at: audit duty 2 (earlier fires' 12-18 and 12-19 drops of ServiceNow CVE-2026-138442, 'hosted patched, no KEV') → pivot: ENISA EUVD record EUVD-2026-160281, URL https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-160281 (CNA text with the exploitation sentence) → primary: ServiceNow KB3241765, URL https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765 → corroboration: CCB advisory, BSI WID-SEC-2026-5413, The Hacker News, CSA Labs note"
+    summary: |
+      ServiceNow's own advisory KB3241765 (published 2026-12-16, modified 2026-12-18) describes CVE-2026-138442 as a sandbox
+      escape that lets an unauthenticated user bypass script sandbox restrictions and execute arbitrary code on the affected
+      instance. The CNA record scores it CVSS 4.0 9.3 (AV:N/AC:L/AT:N/PR:N/UI:N, high confidentiality, integrity and availability
+      impact). ServiceNow states it detected limited exploitation of CVE-2026-138442 prior to remediation and notified the
+      customers it identified as affected directly; it says it did not identify malicious exploitation of the two sibling flaws
+      of the December batch (CVE-2026-133518, medium, improper access control; CVE-2026-129922, high, cross-site scripting).
+      ServiceNow has patched hosted instances; self-hosted and partner-managed instances stay exposed until updated, and CCB
+      Belgium records that no official workaround exists. The KB's fixed builds include Zurich Patch 12a W48, Zurich Patch 12 W46
+      and later, and Australia Patch 5b W48, and the vendor recommends that self-hosted customers apply the updates promptly.
+      The "conflicting signals" the earlier fires weighed come from secondary reports and from CISA's SSVC call (exploitation
+      none, automatable yes, technical impact total, relayed by CSA Labs): the KB's no-malicious-exploitation sentence is
+      limited to CVE-2026-133518 and CVE-2026-129922, so the vendor's statement on CVE-2026-138442 is not contradicted. The
+      flaw was not in the CISA KEV catalogue as of release 2026.12.18 (checked this run). The vendor does not say when the
+      exploitation began, how many instances were hit, or whether the exploited instances were hosted or self-hosted, and no
+      public proof of concept was found; no source names a Swiss or public-sector victim or user. Defender action: ask the
+      ServiceNow account team whether the organisation was among the notified customers, compare every self-hosted or
+      partner-managed instance's build with the KB's table, and after patching review instance and application-node logs
+      for unexpected script execution, new privileged accounts or scheduled jobs and outbound connections from the node
+      (analyst inference from the flaw class: the sources publish no indicators).
+    claims:
+      - { text: "ServiceNow states it detected limited exploitation of CVE-2026-138442 before remediation and notified affected customers", kind: claim, owner: "ServiceNow", source_url: "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765", passage: "ServiceNow detected limited exploitation related to CVE-2026-138442 prior to remediation, and customers identified as affected were notified directly." }
+      - { text: "ServiceNow did not identify malicious exploitation of the two sibling CVEs", kind: claim, owner: "ServiceNow", source_url: "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765", passage: "ServiceNow did not identify malicious exploitation related to CVE-2026-133518 or CVE-2026-129922." }
+      - { text: "flaw mechanics: unauthenticated sandbox bypass to arbitrary code execution", kind: fact, owner: "ServiceNow", source_url: "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765", passage: "This issue could enable an unauthenticated user to bypass script sandbox restrictions and execute arbitrary code on the affected instance." }
+      - { text: "fixed builds named by the vendor", kind: fact, owner: "ServiceNow", source_url: "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765", passage: "Zurich Patch 12a W48 Australia Patch 5b W48" }
+      - { text: "vendor recommendation for self-hosted customers", kind: fact, owner: "ServiceNow", source_url: "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765", passage: "We recommend self-hosted customers promptly apply appropriate updates or upgrade to a patched release if they have not already done so." }
+      - { text: "CVSS 4.0 base score 9.3 and vector", kind: fact, owner: "ServiceNow (CNA) via ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-160281", passage: "CVSS 4.0 base score 9.3, vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N." }
+      - { text: "hosted instances patched, self-hosted and partner-managed exposed until manually updated, no official workaround", kind: claim, owner: "CCB Belgium", source_url: "https://ccb.belgium.be/advisories/warning-critical-sandbox-escape-and-multiple-vulnerabilities-servicenow-ai-platform", passage: "ServiceNow has deployed updates to ServiceNow-hosted instances, but self-hosted deployments and partner-managed instances remain exposed until manually updated, and no official workaround has been provided." }
+      - { text: "BSI rates the December ServiceNow advisory kritisch", kind: assessment, owner: "BSI CERT-Bund", source_url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5413", passage: "published 2026-12-17 · current release 2026-12-17 · version 1 · severity kritisch" }
+      - { text: "CISA ADP SSVC call as relayed by CSA Labs", kind: assessment, owner: "CISA ADP (Vulnrichment), relayed by CSA Labs", source_url: "https://labs.cloudsecurityalliance.org/research/csa-research-note-servicenow-cve-2026-138442-sandbox-escape/", passage: "Exploitation: none; Automatable: yes; Technical Impact: total" }
+    evidence:
+      - { quote: "ServiceNow detected limited exploitation related to CVE-2026-138442 prior to remediation, and customers identified as affected were notified directly.", attribution: "ServiceNow KB3241765", source_url: "https://support.servicenow.com/kb?id=kb_article_view&sysparm_article=KB3241765" }
+      - { quote: "ServiceNow has deployed updates to ServiceNow-hosted instances, but self-hosted deployments and partner-managed instances remain exposed until manually updated, and no official workaround has been provided.", attribution: "CCB Belgium", source_url: "https://ccb.belgium.be/advisories/warning-critical-sandbox-escape-and-multiple-vulnerabilities-servicenow-ai-platform" }
+    region_nexus: "global SaaS/self-hosted platform; CCB (Belgium) and BSI (Germany) rate it critical; no source names a Swiss or public-sector victim"
+    primary_sector_nexus: "indirect: self-hosted and partner-managed instances in any administration are exposed; Swiss deployment is not shown by any source"
+    sector: "public-sector"
+    cves: [CVE-2026-138442, CVE-2026-133518, CVE-2026-129922]
+    techniques: [T1190]
+    affected_products: ["ServiceNow AI Platform (Zurich, Australia, Brazil, Yokohama release families, self-hosted and partner-managed)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-138442, product: "ServiceNow AI Platform", cvss: "9.3 (CVSS 4.0, ServiceNow CNA)", epss: "1.58 (as printed by EUVD)", kev: false, exploited: "limited exploitation detected by the vendor before remediation (ServiceNow's statement); not in KEV 2026.12.18", affected: "EUVD: before Zurich Patch 10 Hot Fix 4b, Zurich Patch 12a, Yokohama Patch 13 Hot Fix 5a, Australia Patch 5/5a/6/7/8 branches, Brazil Patch 1/2 (read the KB table for the exact per-branch rows)", fixed: "Zurich Patch 12a W48; Zurich Patch 12 W46 and later; Australia Patch 5b W48 (KB3241765)", type: "script sandbox escape, arbitrary code execution", vector: "network, unauthenticated, no user interaction", auth: "none", source: "ServiceNow KB3241765, ENISA EUVD-2026-160281" }
+      - { cve: CVE-2026-133518, product: "ServiceNow AI Platform", cvss: "rated medium by ServiceNow (score not read)", epss: "n/a", kev: false, exploited: "vendor did not identify malicious exploitation", affected: "same builds as the KB table", fixed: "same builds as the KB table", type: "improper access control (unauthenticated data modification in certain circumstances)", vector: "network", auth: "none", source: "ServiceNow KB3241765" }
+      - { cve: CVE-2026-129922, product: "ServiceNow AI Platform", cvss: "rated high by ServiceNow (score not read)", epss: "n/a", kev: false, exploited: "vendor did not identify malicious exploitation", affected: "same builds as the KB table", fixed: "same builds as the KB table", type: "cross-site scripting", vector: "network, user interaction", auth: "none", source: "ServiceNow KB3241765" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Single-source on the exploitation sentence: the vendor on its own product, repeated in its CNA record (EUVD copy) and
+      by The Hacker News quoting the CVE record. CCB and BSI corroborate the flaw and severity, not the exploitation.
+      Earlier fires dropped it on 12-18 and 12-19 (reopen condition: KEV listing or self-hosted exploitation). The vendor
+      statement itself already met the bar the PD-11(b) text describes (exploited unauthenticated code execution on a
+      platform administrations run), independent of KEV. A CSA Labs note of 12-19 calls the picture "conflicting signals",
+      which is its own reading of secondary reports; its table carries the vendor CVE-record line.
+
+  - title: "Trellix HX appliances: vendor confirms exploitation of a zero-day (confirmed 2026-12-05), automatic hotfix since 12-12, Security Content 999.108/999.208 or HX-DMZ Hotfix 1 required"
+    sources:
+      - { url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", publisher: "Trellix (security advisory page, original post 2026-12-14, last updated 2026-12-16 19:35 ET)", date: "2026-12-16", role: "primary" }
+    discovery_trace: "first seen at: audit duty 3 (Trellix HX Console covered flaw, entry 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical rests on NCSC-NL and the earlier fires' CVE-2026-107105 drops 'no Trellix statement') → primary: Trellix trust page, URL https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/ (read with extract, no pivot needed)"
+    summary: |
+      Update of the existing entry, which rests on NCSC-NL's advisory (NCSC-2026-0568, "exploited according to reliable
+      sources") and a CISA SSVC call of no exploitation, and does not cite the vendor's page. Trellix's own advisory (original
+      post 2026-12-14, last updated 2026-12-16) states it has released updates to HX appliances to remediate a zero-day
+      vulnerability for which it had received reports of exploitation from a small number of HX customers, and that the zero-day
+      could let an unauthenticated user gain control of an HX appliance that is internet-facing. Its timeline: Trellix Threat
+      Research confirmed exploitation on 2026-12-05, released Hotfix 22 for manual application on 12-07, deployed an automatic
+      update (5.3.x HF2 / 10.0.x HF3) from 12-12 that also disables and uninstalls the HX Host Remediation Module (no reboot),
+      distributed Security Content 999.108 (999.208 for Managed Defense) on 12-14, and released HX-DMZ Hotfix 1 with content
+      999.110/999.210 on 12-16. The page tells customers to be on Security Content 999.108/999.208 or higher and, for HX-DMZ
+      appliances, to immediately disconnect them from the network and apply the latest patch. The remediation covers
+      CVE-2026-13403 (SSRF to command execution, CVSS 4.0 10.0), CVE-2026-107105 and CVE-2026-107101 (both 9.2 authentication
+      bypasses per the existing entry); the advisory does not say which of the three was the exploited zero-day, and none of the
+      three is in the KEV catalogue (release 2026.12.18). Hunting guidance: obtain the vendor's indicator list from Trellix,
+      treat on-box checks as unreliable on a compromised appliance (use the vendor's check or offline disk images), accept a
+      clean result only after a reboot, and rotate PKI keys and redeploy agents where indicators are found. Hardening: keep the
+      controller off direct internet exposure, filter agent-facing paths (the page names the /femex/ path) through an inspecting
+      proxy and keep management port 3000 restricted. The earlier fires' reopen condition for CVE-2026-107105 (a Trellix
+      statement) is met for the zero-day as a whole but not mapped to that CVE.
+    claims:
+      - { text: "Trellix states it released updates for a zero-day with exploitation reports from a small number of HX customers", kind: claim, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "Trellix has released updates to HX appliances to remediate a zero-day vulnerability for which we had received reports of exploitation from a small number of HX customers." }
+      - { text: "vendor's finding on impact: unauthenticated control of an internet-facing HX appliance", kind: claim, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "Our investigation determined that the zero-day vulnerability could allow an unauthenticated user to gain control of an HX appliance that is internet-facing." }
+      - { text: "exploitation confirmed by Trellix Threat Research on 2026-12-05", kind: claim, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "On December 5, Trellix Threat Research confirmed exploitation of a vulnerability affecting Trellix HX appliances, following reports from a small number of customers." }
+      - { text: "automatic update from 12-12, removes the Host Remediation Module, no reboot", kind: fact, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "Starting December 12, Trellix deployed an automatic update (5.3.x HF2 / 10.0.x HF3) to HX appliances to remediate the vulnerability. The update also disables and uninstalls the HX Host Remediation Module. No reboot is required." }
+      - { text: "required Security Content level", kind: fact, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "Ensure you have the latest Security Content 999.108, or 999.208 for Managed Defense customers." }
+      - { text: "HX-DMZ appliances: disconnect and apply HF1", kind: fact, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "For HX-DMZ appliances:** Immediately disconnect appliances from the network and apply the latest patch, HX-DMZ HF1." }
+      - { text: "on-box checks unreliable on a compromised appliance, clean result only after reboot", kind: fact, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "Note that on-box checks may not be reliable on a compromised appliance, so use the Trellix-provided check or offline disk images. A clean result is only confirmed after a reboot." }
+      - { text: "post-compromise action: rotate PKI keys and redeploy agents", kind: fact, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "If you find any evidence of IOCs: Rotate PKI keys and redeploy agents." }
+      - { text: "remediation covers the three CVEs", kind: fact, owner: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", passage: "fully remediate CVE-2026-13403, CVE-2026-107105, and CVE-2026-107101" }
+    evidence:
+      - { quote: "Trellix has released updates to HX appliances to remediate a zero-day vulnerability for which we had received reports of exploitation from a small number of HX customers.", attribution: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/" }
+      - { quote: "On December 5, Trellix Threat Research confirmed exploitation of a vulnerability affecting Trellix HX appliances, following reports from a small number of customers.", attribution: "Trellix", source_url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/" }
+    region_nexus: "global EDR/forensics appliance; EU public-sector security teams run HX controllers; NCSC-NL (Netherlands) already rated it exploited"
+    primary_sector_nexus: "direct if the organisation runs Trellix HX controllers (managed by the security team); no Swiss-specific source"
+    sector: "public-sector"
+    cves: [CVE-2026-13403, CVE-2026-107105, CVE-2026-107101]
+    techniques: [T1190]
+    affected_products: ["Trellix HX appliances (HX Console / Primary 10.0.5 and earlier, HX-DMZ, 5.3.x)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-13403, product: "Trellix HX Console", cvss: "10.0 (CVSS 4.0, Trellix CNA, per the existing entry)", epss: "n/a", kev: false, exploited: "vendor confirms exploitation of an unnamed zero-day (12-05); CVE mapping not stated; not in KEV 2026.12.18", affected: "HX Console 10.0.5 and earlier (per the existing entry); advisory table lists 10.0.4 and 10.0.5 HX-DMZ", fixed: "automatic update 5.3.x HF2 / 10.0.x HF3; Security Content 999.108/999.208; HX Primary manual HF 22, 24, 25; HX-DMZ HF1 with 999.110/999.210", type: "SSRF leading to command execution", vector: "network, internet-facing controller", auth: "none", source: "Trellix security update page; existing entry" }
+      - { cve: CVE-2026-107105, product: "Trellix HX Console", cvss: "9.2 (per the existing entry)", epss: "n/a", kev: false, exploited: "covered by the vendor's zero-day statement without a CVE mapping", affected: "as above", fixed: "as above", type: "authentication bypass", vector: "network", auth: "none", source: "Trellix security update page; existing entry" }
+      - { cve: CVE-2026-107101, product: "Trellix HX Console", cvss: "9.2 (per the existing entry)", epss: "n/a", kev: false, exploited: "covered by the vendor's zero-day statement without a CVE mapping", affected: "as above", fixed: "as above", type: "host-header authentication bypass", vector: "network", auth: "none", source: "Trellix security update page; existing entry" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical"
+    extended_notes: |
+      Single source: the vendor on its own product (first-party), which closes the gap the existing entry carries (NCSC-NL's
+      relay and an SSVC "none"). A second copy of the page read earlier printed "CVE-2026-13404" once where the cached read
+      prints 13403: treat as a typo until the vendor corrects it.
+
+  - title: "NemesIIS: US Justice Department confirms an incident on a legacy emergency-notification system, Gambit reports stolen database backups and pivot through the host's AWS permissions"
+    sources:
+      - { url: "https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability", publisher: "SecurityWeek", date: "2026-12-17", role: "primary" }
+      - { url: "https://bleepingcomputer.com/news/security/us-justice-department-confirms-cyberattack-amid-ai-hacking-wave", publisher: "BleepingComputer", date: "2026-12-16", role: "corroborating" }
+      - { url: "https://borncity.com/news/nemesiis-schwachstelle-bis-zu-90-gov-domains-und-600-server-getroffen/", publisher: "BornCity (relaying Pithwire and Reuters sources)", date: "2026-12-20", role: "context" }
+    discovery_trace: "first seen at: audit duty 3 (NemesIIS covered flaw) → pivot: BornCity news-search --resolve, URL https://borncity.com/news/nemesiis-schwachstelle-bis-zu-90-gov-domains-und-600-server-getroffen/ → primary: DOJ statement as quoted by SecurityWeek (URL https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability, found via WebSearch 'US Justice Department Reportedly Hacked via NemesIIS Vulnerability site:securityweek.com') and BleepingComputer (URL https://bleepingcomputer.com/news/security/us-justice-department-confirms-cyberattack-amid-ai-hacking-wave); both rest on Forbes and Gambit Security (Forbes article not fetched)"
+    summary: |
+      Update of the NemesIIS (CVE-2026-142748) entry, which carries the Infrawatch, Hudson Rock, SOCRadar, Acronis, ESET, Huntress
+      and Trend Micro victim reporting but no mention of the US Department of Justice. SecurityWeek reports that the DOJ
+      confirmed on 2026-12-16 (Wednesday) that it suffered a cyberattack, quoting its statement that the incident affected "a
+      legacy system that was being decommissioned" and that it "has been taken offline". The breach was first reported by
+      Forbes from Gambit Security findings; Gambit says (per SecurityWeek and BleepingComputer) that it found the intrusion after
+      the operators exposed ARTEX logs, that the platform was a federal crisis-communications system used to contact personnel
+      in emergencies, that attackers stole backups of eight databases and that they used the compromised server's AWS permissions
+      to reach more data (SecurityWeek says the platform ran in AWS GovCloud). The DOJ has not confirmed data theft (it says
+      the matter is under investigation and reports no significant service disruption). BornCity (2026-12-20), relaying Pithwire
+      and Reuters-source claims it does not corroborate itself, adds up to 90 .gov domains with web shells, NASA, the Energy
+      Department and the National Park Service among victims, 17 US unemployment systems attacked and a State Department
+      precautionary shutdown: treat as unconfirmed claims. Transferable lessons for a public-sector SOC: decommissioning backlogs
+      leave internet-facing IIS hosts patched late, and a compromised host's cloud-role permissions turn one web-server compromise
+      into data theft elsewhere in the tenant; review IAM roles attached to internet-facing IIS hosts and their database backup
+      access (analyst inference, not stated by the sources).
+    claims:
+      - { text: "DOJ confirmed it suffered a cyberattack that reportedly involved NemesIIS", kind: claim, owner: "SecurityWeek (reporting a DOJ statement)", source_url: "https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability", passage: "The US Department of Justice (DOJ) on Wednesday confirmed it suffered a cyberattack. The incident reportedly involved exploitation of the recently patched NemesIIS vulnerability." }
+      - { text: "DOJ statement: legacy system being decommissioned, taken offline", kind: claim, owner: "US Department of Justice", source_url: "https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability", passage: "The incident that occurred impacted a legacy system that was being decommissioned. It has been taken offline," }
+      - { text: "Gambit report: federal crisis communications platform hosted in AWS GovCloud", kind: claim, owner: "Gambit Security (report obtained by SecurityWeek)", source_url: "https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability", passage: "details the compromise of a federal crisis communications platform hosted in Amazon’s AWS GovCloud." }
+      - { text: "attackers stole backups of eight databases and used the server's AWS permissions", kind: claim, owner: "Gambit Security via SecurityWeek", source_url: "https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability", passage: "The attackers stole backups of eight databases and leveraged the compromised server’s AWS permissions to access additional information." }
+      - { text: "Gambit found the breach after the operators exposed ARTEX logs", kind: claim, owner: "Gambit Security via BleepingComputer", source_url: "https://bleepingcomputer.com/news/security/us-justice-department-confirms-cyberattack-amid-ai-hacking-wave", passage: "researchers at cybersecurity firm Gambit Security discovered the breach after the threat actors mistakenly exposed logs from ARTEX" }
+      - { text: "DOJ statement to Reuters: taken offline, under investigation, no significant disruption", kind: claim, owner: "US Department of Justice (spokesperson, via BleepingComputer)", source_url: "https://bleepingcomputer.com/news/security/us-justice-department-confirms-cyberattack-amid-ai-hacking-wave", passage: "It has been taken offline. The matter is under investigation, and there are no significant service disruptions to report at this time" }
+      - { text: "up to 90 .gov domains and over 600 servers, per Pithwire as relayed by BornCity", kind: claim, owner: "Pithwire, relayed by BornCity", source_url: "https://borncity.com/news/nemesiis-schwachstelle-bis-zu-90-gov-domains-und-600-server-getroffen/", passage: "hat nach einem Bericht von Pithwire vom 20.12.2026 bis zu 90 .gov-Domains und über 600 Server getroffen" }
+      - { text: "17 US unemployment systems attacked, systems offline in 7 states (Reuters sources, via BornCity)", kind: claim, owner: "Reuters sources, relayed by BornCity", source_url: "https://borncity.com/news/nemesiis-schwachstelle-bis-zu-90-gov-domains-und-600-server-getroffen/", passage: "Außerdem seien 17 US-Arbeitslosensysteme angegriffen worden; in 7 Staaten seien Systeme offline gewesen." }
+    evidence:
+      - { quote: "The attackers stole backups of eight databases and leveraged the compromised server’s AWS permissions to access additional information.", attribution: "Gambit Security, via SecurityWeek", source_url: "https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability" }
+      - { quote: "The incident that occurred impacted a legacy system that was being decommissioned. It has been taken offline,", attribution: "US Department of Justice, via SecurityWeek", source_url: "https://securityweek.com/us-justice-department-reportedly-hacked-via-nemesiis-vulnerability" }
+    region_nexus: "US federal victim of a worldwide campaign; Germany is 7 % of ESET's targets (per BornCity); no Swiss victim named"
+    primary_sector_nexus: "direct peer-government victimology (federal justice department) with a transferable cloud-pivot lesson"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    techniques: [T1190, T1078.004]
+    affected_products: ["Microsoft .NET Framework / ASP.NET on IIS"]
+    entity_keys: ["tool:artex"]
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework ASP.NET (NemesIIS)", cvss: "9.8", epss: "n/a", kev: true, exploited: "yes, CISA KEV 2026-12-09, ransomware use known per KEV", affected: "see the existing entry", fixed: "Microsoft updates of 2026-12-08 (restart needed), see the existing entry", type: "unauthenticated remote code execution", vector: "network", auth: "none", source: "existing entry; CISA KEV (cisa-kev recipe this run)" }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    borderline: true
+    borderline_reason: "the department confirms the incident and the legacy-system framing, but data theft rests on Gambit via Forbes and SecurityWeek, and the earlier fires' reopen condition (department-confirmed data theft or a European public body) is not met"
+    extended_notes: |
+      The 2026-12-19 fire dropped the DOJ claim as single-source (Forbes, unread). Two outlets now report the department's own
+      statement, but both still lean on Gambit for the data-theft detail. Two other outlets (SecurityWeek's search summary
+      said SOCRadar sees no successful DOJ breach) are not cited because the cached page does not carry that sentence.
+      Forbes, Reuters and CNBC were not fetched.
+
+  - title: "Apple 27.3 round: public exploits for macOS flaws and an iOS sandbox escape, older iOS lines unpatched (heise assessment)"
+    sources:
+      - { url: "https://www.heise.de/en/news/Hundreds-of-vulnerabilities-first-exploits-Apple-users-should-patch-now-11566719.html", publisher: "heise online", date: "2026-12-18", role: "primary" }
+    discovery_trace: "first seen at: apple-security slice record (probe partial) and the earlier fires' 12-15 and 12-19 drops → pivot: heise English edition, URL https://www.heise.de/en/news/Hundreds-of-vulnerabilities-first-exploits-Apple-users-should-patch-now-11566719.html (read with extract); Apple's own support page https://support.apple.com/en-us/150143 not fetched"
+    summary: |
+      heise reports that several exploits for macOS vulnerabilities have become public after Apple's 27.3-generation releases:
+      local-root exploits, a libxpc flaw (CVE-2026-112445, per a researcher's write-up) with which sandboxed apps could read
+      the system keychain's master key, an OpenSSH flaw (CVE-2026-132473, Apple's wording) that may allow remote code
+      injection on Macs with Remote Login enabled, and a keystroke-capture flaw (CVE-2026-145401). It also says CVE-2026-125350
+      was apparently used in attacks on Chrome users earlier (the Chrome patch has existed since early November; the store already
+      carries that CVE). A frustrated developer has published an iOS sandbox-escape exploit ("hotd0g"), reportedly reported to Apple
+      in July, for which observers expect an iOS 27.3.1 hotfix. Patches for older lines lag: as of the Friday afternoon there was no iOS 26.7.4
+      (only iPadOS), iOS 18 stays unpatched, and the macOS 26.7.4 and 15.8.4 updates do not fix every documented flaw. heise adds
+      that users on unpatched iPhones must expect broad attacks since the Coruna and DarkSword kits became public. This is the
+      publisher's assessment: no vendor or CISA statement of in-the-wild exploitation of the new macOS or iOS flaws was found,
+      and none is in the KEV catalogue. Defender angle: fleet-managed Macs with Remote Login enabled and iPhones that cannot
+      take iOS 27 are the exposed population; confirm iOS 26 and iOS 18 devices' update path with the MDM.
+    claims:
+      - { text: "several exploits for macOS vulnerabilities are public", kind: claim, owner: "heise online", source_url: "https://www.heise.de/en/news/Hundreds-of-vulnerabilities-first-exploits-Apple-users-should-patch-now-11566719.html", passage: "Several exploits have now become public, however, that can be used to target vulnerabilities specifically in macOS." }
+      - { text: "sandboxed apps can apparently read the system keychain master key (libxpc flaw)", kind: claim, owner: "heise online citing a security researcher", source_url: "https://www.heise.de/en/news/Hundreds-of-vulnerabilities-first-exploits-Apple-users-should-patch-now-11566719.html", passage: "Even sandboxed apps can apparently read the master key for the system keychain." }
+      - { text: "hotd0g iOS sandbox-escape exploit published, iOS 27.3.1 expected", kind: claim, owner: "heise online", source_url: "https://www.heise.de/en/news/Hundreds-of-vulnerabilities-first-exploits-Apple-users-should-patch-now-11566719.html", passage: "An apparently frustrated developer published an exploit that allows iOS apps to break out of their sandbox and access data that should be inaccessible" }
+      - { text: "older OS lines still pending patches", kind: fact, owner: "heise online", source_url: "https://www.heise.de/en/news/Hundreds-of-vulnerabilities-first-exploits-Apple-users-should-patch-now-11566719.html", passage: "Patches for older operating system versions are still pending." }
+    evidence: []
+    region_nexus: "global; Mac and iPhone fleets in Swiss administrations unquantified"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-112445, CVE-2026-132473, CVE-2026-145401, CVE-2026-125350]
+    techniques: [T1068, T1555.001]
+    affected_products: ["Apple macOS 26.x and 15.x", "Apple iOS 27.x, 26.x, 18"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-112445, product: "macOS libxpc", cvss: "n/a (not read)", epss: "n/a", kev: false, exploited: "public exploit per heise; no in-the-wild report found", affected: "not stated (heise: flaw more than 10 years old)", fixed: "not stated", type: "keychain master key readable from the app sandbox", vector: "local", auth: "local app", source: "heise online" }
+      - { cve: CVE-2026-132473, product: "macOS OpenSSH (Remote Login)", cvss: "n/a (not read)", epss: "n/a", kev: false, exploited: "no exploitation reported", affected: "Macs with Remote Login enabled", fixed: "Apple security content 150143 (not fetched)", type: "remote code injection (per Apple's description as relayed)", vector: "network", auth: "n/a", source: "heise online relaying Apple" }
+      - { cve: CVE-2026-145401, product: "macOS input handling", cvss: "n/a (not read)", epss: "n/a", kev: false, exploited: "no exploitation reported", affected: "not stated", fixed: "not stated", type: "keystroke capture by a no-privilege app", vector: "local", auth: "local app", source: "heise online relaying Apple" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: LOW
+    novelty: new
+    borderline: true
+    borderline_reason: "single journalistic source on public exploits for macOS and iOS flaws with no vendor or CISA exploitation statement; the 12-15 and 12-19 fires dropped it for the same gap"
+    extended_notes: |
+      Reopen on a KEV listing, in-the-wild use of the public macOS or iOS exploits, or an Apple statement. The hotd0g exploit has
+      no CVE. heise's own text is the only source read this run; Apple's 150143 page was not fetched.
+
+  - title: "CISA KEV 2026-12-16 batch of 14 older flaws (Zyxel firewalls, Apache Tomcat, Liferay, Apache HTTP Server, Grafana, Argo CD, Adobe Experience Manager and others): no actor named, ACN reportedly ties Tomcat CVE-2023-45648 to AI red-team framework campaigns"
+    sources:
+      - { url: "https://content.govdelivery.com/accounts/USDHSCISA/bulletins/436ab52", publisher: "CISA (bulletin: CISA Adds 22 Known Exploited Vulnerabilities to Catalog)", date: "2026-12-16", role: "primary" }
+      - { url: "https://securityaffairs.com/205774/security/u-s-cisa-adds-a-record-breaking-22-vulnerabilities-to-its-known-exploited-vulnerabilities-catalog.html", publisher: "Security Affairs", date: "2026-12-17", role: "corroborating" }
+    discovery_trace: "first seen at: audit duty 1 (kev-window.txt, 14 older rows) → primary: CISA govdelivery bulletin, URL https://content.govdelivery.com/accounts/USDHSCISA/bulletins/436ab52 → pivot: Security Affairs list article, URL https://securityaffairs.com/205774/security/u-s-cisa-adds-a-record-breaking-22-vulnerabilities-to-its-known-exploited-vulnerabilities-catalog.html (ACN statement relayed; ACN primary not found via WebSearch 'ACN CSIRT Italia CVE-2023-45648', site:csirt.gov.it, news-search it, or the acn.gov.it alert listing)"
+    summary: |
+      CISA's bulletin of 2026-12-16 lists 22 additions to the Known Exploited Vulnerabilities catalogue, 14 of them older flaws
+      the store never covered (the earlier fires dropped them on 2026-12-17: "no report of who exploits them against European
+      public bodies, reopen when a report names one"): Zyxel firewalls CVE-2022-0342, Apple CVE-2022-26771 and CVE-2022-32793,
+      Apache Tomcat CVE-2023-45648, Liferay CVE-2024-25608, CVE-2025-4388 and CVE-2025-4576, Chromium CVE-2024-3157, Argo CD
+      CVE-2024-37152, Apache HTTP Server CVE-2024-38474, Grafana CVE-2025-4123, ADOdb CVE-2025-46337 and Adobe Experience
+      Manager CVE-2025-54249, plus Next.js CVE-2025-29927 (also added 12-16, mention-only). The bulletin names no actor or
+      campaign. Security Affairs says of the Zyxel flaw (CVSS 9.8, authentication bypass on USG/ZyWALL, USG FLEX, ATP, VPN and
+      NSG firewalls) that available reporting does not identify an actor. The one new in-window exploitation context is
+      second-hand: Security Affairs writes that Italy's ACN has reported exploitation of Tomcat CVE-2023-45648 (CVSS 5.3
+      request-smuggling-class input validation flaw, fixed in October 2023) in campaigns involving automated operations and
+      AI-powered red-team frameworks, with no actor attributed. The ACN primary was not found in this run (searches and the
+      alert listing returned nothing), so the claim stays at "reported by a news outlet". BSI re-flagged its Tomcat, Grafana,
+      Apple and Argo CD advisories as updates on 12-17 and 12-18 without naming an actor. Reopen condition (earlier fires') is not
+      met in the strict sense; the practical read for a Swiss SOC is a catalogue-driven patch check: any Zyxel USG/FLEX firewall
+      on firmware that predates the 2022 fix, Tomcat before the October 2023 releases, and Apache httpd 2.4.59 or earlier
+      (CVE-2024-38474, mod_rewrite) are old, public-facing and now confirmed exploited by CISA, and ARTEX-style tooling is
+      documented in the store as sweeping old CVEs (store entries on ARTEX).
+    claims:
+      - { text: "CISA bulletin of 2026-12-16 adds 22 flaws to KEV", kind: fact, owner: "CISA", source_url: "https://content.govdelivery.com/accounts/USDHSCISA/bulletins/436ab52", passage: "CISA Adds 22 Known Exploited Vulnerabilities to Catalog" }
+      - { text: "Zyxel CVE-2022-0342 listed", kind: fact, owner: "CISA", source_url: "https://content.govdelivery.com/accounts/USDHSCISA/bulletins/436ab52", passage: "Zyxel Multiple Firewalls Improper Authentication Vulnerability" }
+      - { text: "no actor identified for the Zyxel flaw", kind: claim, owner: "Security Affairs", source_url: "https://securityaffairs.com/205774/security/u-s-cisa-adds-a-record-breaking-22-vulnerabilities-to-its-known-exploited-vulnerabilities-catalog.html", passage: "The available reporting does not identify a specific threat actor behind the attacks." }
+      - { text: "ACN reportedly reported Tomcat CVE-2023-45648 exploitation in AI red-team framework campaigns", kind: claim, owner: "Italian ACN, relayed by Security Affairs", source_url: "https://securityaffairs.com/205774/security/u-s-cisa-adds-a-record-breaking-22-vulnerabilities-to-its-known-exploited-vulnerabilities-catalog.html", passage: "The Italian National Cybersecurity Agency (ACN) has reported exploitation of this vulnerability in campaigns involving automated operations and AI-powered red-team frameworks. No specific threat actor has been publicly attributed to these activities." }
+    evidence: []
+    region_nexus: "global catalogue; Italy's ACN (neighbour) reportedly reports Tomcat exploitation"
+    primary_sector_nexus: "indirect: Tomcat, Apache httpd, Liferay, Grafana and Zyxel firewalls are common in public-sector estates; no Swiss victim or advisory"
+    sector: "public-sector"
+    cves: [CVE-2022-0342, CVE-2022-26771, CVE-2022-32793, CVE-2023-45648, CVE-2024-25608, CVE-2025-4388, CVE-2025-4576, CVE-2024-3157, CVE-2024-37152, CVE-2024-38474, CVE-2025-4123, CVE-2025-46337, CVE-2025-54249, CVE-2025-29927]
+    techniques: [T1190]
+    affected_products: ["Zyxel USG/ZyWALL, USG FLEX, ATP, VPN, NSG firewalls", "Apache Tomcat", "Liferay Portal and DXP", "Apache HTTP Server", "Grafana", "Argo CD", "Adobe Experience Manager", "ADOdb", "Vercel Next.js", "Apple multiple products", "Google Chromium"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2022-0342, product: "Zyxel Multiple Firewalls", cvss: "9.8 (as printed by Security Affairs)", epss: "n/a", kev: true, exploited: "KEV 2026-12-16; no actor named", affected: "USG/ZyWALL, USG FLEX, ATP, VPN, NSG firewalls (per Security Affairs)", fixed: "patched in 2022 firmware (not re-read)", type: "improper authentication", vector: "network", auth: "none", source: "CISA bulletin, Security Affairs" }
+      - { cve: CVE-2023-45648, product: "Apache Tomcat", cvss: "5.3 (as printed by Security Affairs)", epss: "n/a", kev: true, exploited: "KEV 2026-12-16; ACN reportedly reports exploitation in AI red-team framework campaigns (relayed)", affected: "multiple Tomcat branches", fixed: "fixed October 2023 (per Security Affairs)", type: "improper input validation (HTTP trailer parsing)", vector: "network", auth: "none", source: "CISA bulletin, Security Affairs" }
+      - { cve: CVE-2024-25608, product: "Liferay Portal and DXP", cvss: "6.1 (as printed by Security Affairs)", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "not re-read", type: "open redirect", vector: "network, user interaction", auth: "none", source: "CISA bulletin, Security Affairs" }
+      - { cve: CVE-2025-4388, product: "Liferay Portal and DXP", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "not re-read", type: "cross-site scripting", vector: "network, user interaction", auth: "n/a", source: "CISA bulletin" }
+      - { cve: CVE-2025-4576, product: "Liferay Portal and DXP", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "not re-read", type: "cross-site scripting", vector: "network, user interaction", auth: "n/a", source: "CISA bulletin" }
+      - { cve: CVE-2022-26771, product: "Apple multiple products", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "Apple 2022 releases", type: "out-of-bounds write", vector: "n/a", auth: "n/a", source: "CISA KEV (cisa-kev recipe)" }
+      - { cve: CVE-2022-32793, product: "Apple multiple products", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "Apple 2022 releases", type: "out-of-bounds write", vector: "n/a", auth: "n/a", source: "CISA KEV (cisa-kev recipe)" }
+      - { cve: CVE-2024-3157, product: "Google Chromium", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16; attackers not identified per Security Affairs", affected: "pre-2024 Chromium builds", fixed: "browser updates of 2024", type: "out-of-bounds write", vector: "network, user interaction", auth: "none", source: "CISA KEV (cisa-kev recipe), Security Affairs" }
+      - { cve: CVE-2024-37152, product: "Argo CD", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "not re-read", type: "improper authentication", vector: "network", auth: "n/a", source: "CISA KEV (cisa-kev recipe)" }
+      - { cve: CVE-2024-38474, product: "Apache HTTP Server", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "mod_rewrite, 2.4.59 and earlier (analyst note, not re-read)", fixed: "2.4.60 (analyst note, not re-read)", type: "improper encoding or escaping of output", vector: "network", auth: "none", source: "CISA KEV (cisa-kev recipe)" }
+      - { cve: CVE-2025-4123, product: "Grafana", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "not re-read", type: "cross-site scripting and open redirect", vector: "network, user interaction", auth: "n/a", source: "CISA KEV (cisa-kev recipe)" }
+      - { cve: CVE-2025-46337, product: "ADOdb", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "not re-read", type: "SQL injection", vector: "network", auth: "n/a", source: "CISA KEV (cisa-kev recipe)" }
+      - { cve: CVE-2025-54249, product: "Adobe Experience Manager", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16", affected: "not re-read", fixed: "not re-read", type: "server-side request forgery", vector: "network", auth: "n/a", source: "CISA KEV (cisa-kev recipe)" }
+      - { cve: CVE-2025-29927, product: "Vercel Next.js", cvss: "n/a", epss: "n/a", kev: true, exploited: "KEV 2026-12-16 (mention-only)", affected: "not re-read", fixed: "not re-read", type: "improper authorization (middleware bypass)", vector: "network", auth: "none", source: "CISA KEV (cisa-kev recipe)" }
+    verification: MULTI-SOURCE
+    confidence: LOW
+    novelty: new
+    late: true
+    borderline: true
+    borderline_reason: "catalogue additions of old, patched flaws with no named actor; the one new exploitation context (ACN on Tomcat) is a news relay of an unread primary"
+    extended_notes: |
+      Reopen on the ACN primary (an ACN or CSIRT Italia bulletin on AI red-team framework exploitation of Tomcat), on a Swiss or
+      European public-body victim, or a vendor note on the Zyxel, Tomcat or Apache httpd flaws. CVSS values come from Security Affairs'
+      text for three rows only; the other rows were not read at their owning records because the bar is KEV-list awareness.
+
+drop_rejudgment:
+  - { item: "ServiceNow CVE-2026-138442", verdict: "REOPEN, returned as item 1", why: "vendor KB and CNA record state limited exploitation before remediation; earlier premise of contradicting statements comes from secondary reports and the SSVC call" }
+  - { item: "Linux Use-After-Rebirth (CVE-2026-143204 / CVE-2026-143466)", verdict: "stays dropped", why: "public exploits of 12-09 (CVSS 7.8), no exploitation report, not in KEV; Ubuntu's page (updated 12-19) still lists 24.04 and 22.04 as vulnerable and 26.04 in progress, Debian fixed; reopen condition (distribution fix forcing a date or exploitation) not met" }
+  - { item: "MediaTek mt_wifi", verdict: "stays dropped", why: "public PoC (one GL.iNet router model tested), no CVE, no exploitation, GL.iNet awaits a MediaTek driver; indirect nexus" }
+  - { item: "Check Point CVE-2026-146477", verdict: "stays dropped", why: "CNA CVSS 3.1 8.7 (AC:H), authentication bypass in Security Management and Multi-Domain Servers exposing Remote Access Gateways; CISA ADP SSVC exploitation none, automatable no; BSI WID-SEC-2026-5338 hoch; vendor sk1000494 page client-rendered, unread" }
+  - { item: "NetScaler PoC relayed by Censys", verdict: "stays dropped, covered", why: "entry 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical already carries the Defused Cyber decoy report and the 12-13 public PoC (moderate-confidence link to CVE-2026-141110); not in KEV" }
+  - { item: "GitLab ExifTool CVE-2026-151084", verdict: "stays dropped", why: "fixed in GitLab 19.6.4, 19.5.11, 19.4.13 and ExifTool 13.68; oss-security post by CPAN Security of 12-13; GitLab published a Workhorse log detection; no PoC, not in KEV (the Metasploit module concerns the 2021 CVE-2021-22205)" }
+  - { item: "PHP 8.6.1 / 8.5.14", verdict: "stays dropped", why: "Field Effect (https://fieldeffect.com/blog/php-patches-critical-flaws-including-apache-rce, 2026-12-17) says the critical flaws need non-default configurations (mod_php use-after-free CVE-2026-151113 needs an ASLR bypass; CVE-2026-150630 needs virtual() or SSI); code execution demonstrated, no exploitation" }
+  - { item: "Kubernetes CVE-2026-126533", verdict: "stays dropped", why: "kube-controller-manager garbage-collection token leak (CVSS 8.8, authenticated), not kube-apiserver; the apiserver JSONPath race is CVE-2026-124275 (CVSS 8.0, needs CRD create rights); fixed in v1.37.4, v1.36.8, v1.35.12; no PoC, no exploitation" }
+  - { item: "Intercede MyID CVE-2026-115432", verdict: "stays dropped (notable)", why: "NCSC-Assess advisory (https://github.com/NCSC-Assess/Advisories/blob/main/advisories/2026/CVE-2026-115432/advisory.md, 2026-12-17): unauthenticated SQL injection in the webpiv database selection feature, MyID CMS 12.0.0 to 12.18.0, CVSS 4.0 9.3, fixed in 2026.1.0 (earlier versions via support ref SUP-425); no exploitation or PoC, so the earlier fire's reopen condition is unmet; credential-management product, check Swiss use" }
+  - { item: "Node.js CVE-2026-143945", verdict: "stays dropped", why: "V8 JSON.parse use-after-free in the Node 26.x line only, fixed in 26.15.1 (12-17), Node 22 and 24 not affected; working exploit reported privately and reproduced by the Node team under conditions; no public PoC or exploitation" }
+  - { item: "FortiManager FG-IR-26-290 (CVE-2026-147577)", verdict: "stays dropped, covered", why: "advisory still reads 'Initial publication 2026-12-09'; entry 2026-12-10/cve-2026-147577-fortinet-fortimanager-and-fortianalyzer is thorough and KEV was added 12-10; nothing new" }
+  - { item: "MIT krb5 CVE-2026-155441", verdict: "stays dropped", why: "authenticated kadmind invalid-free in 1.22.4 only; Debian trixie and bookworm ship older versions; no PoC, not in KEV" }
+  - { item: "other checks this sweep", verdict: "dropped", why: "VMSA-2026-0012 (max CVSS 9.3, local admin in a VM with 3D acceleration, no workaround, no exploitation); XStream CVE-2026-154293 (needs Java records, untrusted XML and a gadget); Word RCE CVE-2026-109500 and CVE-2026-110054 (Exploitation Less Likely); Chrome 12-17 stable (Critical CVE-2026-155242, no in-the-wild note); Drupal contrib SA-CONTRIB-2026-0416 to 0421 (rating Theoretical); RTI Connext CVE-2026-77126 (CVSS 4.0 10.0, no exploitation); Pexip CVE-2026-145753 (authenticated); Dropbear CVE-2026-146431 (timing attack); Apache Traffic Server 9.2.17 and 10.2.2 (12-20, 39 vulnerabilities); sigplus Joomla path traversal (12-20)" }
+
+covered_exploited_flaws_checked:
+  - { item: "Cisco ASA/FTD CVE-2026-131524", entry: "2026-12-17/cisco-asa-and-ftd-cve-2026-131524-vpn-web-server-heap", outcome: "advisory still Version 1.0 (first published 2026-12-16), no workarounds; nothing new" }
+  - { item: "Barracuda ESG CVE-2026-151754", entry: "2026-12-17/cve-2026-151754-barracuda-email-security-gateway", outcome: "advisory updated 2026-12-18 17:00 EST to add indicators; entry already says patching does not evict; minor, not returned" }
+  - { item: "PingAM CVE-2026-133146", entry: "2026-12-18/cve-2026-133146-ping-identity-pingam-a-registered-username", outcome: "fixed build still not publicly readable: SECADV202609 needs a support login (JS shell, WebFetch empty); SecurityWeek 12-18 says no fixed release is publicly confirmed; the entry already says it names no fixed build" }
+  - { item: "SonicWall SMA 1000 CVE-2026-152654", entry: "2026-12-18/cve-2026-152654-sonicwall-sma-1000-management-api", outcome: "SNWLID-2026-0024 unchanged (published and updated 12-17: suspected exploitation attempts, exploitation affecting customer systems unconfirmed); entry carries NCSC-CH and CERT-FR delta" }
+  - { item: "Trellix HX Console", entry: "2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical", outcome: "RETURNED as update-of (vendor confirms exploitation)" }
+  - { item: "Drupal SA-CORE-2026-020", entry: "2026-12-17/drupal-core-sa-core-2026-020-cve-2026-154269-json-api-access", outcome: "page still says it is being exploited in the wild; nothing new" }
+  - { item: "FortiWeb CVE-2026-142383", entry: "2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path", outcome: "entry already updated 12-19 for the FG-IR-26-280 revision of 12-18" }
+  - { item: "NemesIIS CVE-2026-142748", entry: "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net", outcome: "RETURNED as borderline update-of (DOJ confirmation). BornCity 12-20 'IIS2Bleed' article re-describes Microsoft's 12-18 update on CVE-2026-145705 (HTTP.sys, KEV 12-16, ConnectWise probing from 12-11), which the entry carries; Siemens SSA changes are product-status counts only" }
+  - { item: "Samba CVE-2026-125632 and AD DC LDAP heap overflow CVE-2026-135113", entry: "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure", outcome: "yes, CVE-2026-135113 is in the 12-20 entry's CVE list" }
+  - { item: "Mitel MiCollab (eight KEV additions 12-18)", entry: "2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities", outcome: "entry revised 12-18 with 15 CVEs and eight exploited; NCSC-NL NCSC-2026-0594 (12-19) adds nothing" }
+  - { item: "Acronis backup plugin", entry: "2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve", outcome: "current (fixed build 1.9.3.1039)" }
+  - { item: "Oracle December CPU", entry: "2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves", outcome: "current (XML DB CVE-2026-127507 scanning per Lupovis)" }
+  - { item: "VMSA-2026-0011", entry: "2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce", outcome: "current (12-17 Lupovis development)" }
+  - { item: "other 12-16 to 12-18 KEV rows (Veeam VSPC, F5 CVE-2026-41225, FileMaker CVE-2026-86934, SAP CVE-2026-120017, Windows HTTP.sys CVE-2026-145705, ONLYOFFICE, vCenter)", entry: "see kev-window.txt covered flags", outcome: "all covered" }
+
+watchlist_sweep: { duty: none, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no watchlists configured" }
+candidate_sources:
+  - { id: trellix-trust, publisher: "Trellix trust advisories", url: "https://www.trellix.com/trust/security-update-for-trellix-hx-appliances/", category: vendor-psirt, why: "first-party exploitation statement on a security-tooling appliance, absent from the store's Trellix entry" }
+  - { id: borncity, publisher: "BornCity (German IT-security news blog)", url: "https://borncity.com", category: news, why: "daily German-language digest that relays Reuters and Microsoft items a day before English-language wrap-ups; reliability C, a lead source" }
+coverage_gaps:
+  - { source_id: bsi-de, reason: "WID-SEC-2026-5349 (Zyxel Firewall, kritisch, update of 12-17): the CSAF JSON returns 404 and WebSearch finds nothing; could not confirm whether it concerns CVE-2022-0342. Working recipe: none found" }
+  - { source_id: ping-identity-support, reason: "SECADV202609 (PingAM CVE-2026-133146) is a JavaScript shell behind a support login: extract, jina (402) and WebFetch return nothing; the fixed build cannot be confirmed from a public page" }
+  - { source_id: checkpoint-support, reason: "sk1000494 (CVE-2026-146477) is client-side rendered: extract returns the shell; the CNA CVE record was used instead" }
+  - { source_id: ccb-belgium, reason: "extract fails on ccb.belgium.be/advisories; working recipe: fetch_source url (without --direct) returns raw HTML, strip tags before reading; advisory pages read the same way" }
+  - { source_id: lupovis-blog, reason: "blog index is JS-stubbed; the sitemap shows two posts at lastmod 2026-12-20 13:59Z, which looks like a site-wide re-save, so they were not read (titles: ai agent lost foothold ransomware cron, artex ai console vpn gateway 19 hours 137 products)" }
+  - { source_id: advisories-ncsc-nl, reason: "feed reaches back only to 2026-12-16, shorter than the 168 h lookback: ncsc-nl recent and per-id csaf recipes were used for the earlier days" }
+  - { source_id: watchtowr, reason: "https://watchtowr.com/intelligence/php-cve-2026-115560-faq/ (cited by entry 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws) now returns 404 in the revision watch" }
+  - { source_id: acn-csirt-italia, reason: "the ACN statement on Tomcat CVE-2023-45648 and AI red-team frameworks was not found on acn.gov.it (alert-e-bollettini listing returns no matching line) or by search; only Security Affairs relays it" }
+  - { source_id: unswept-stretch, reason: "2026-12-20 03:55Z to 14:06Z: nothing clears the critical/high bar. Seen and dropped: Apache Traffic Server 9.2.17 and 10.2.2 (oss-security 12-20, 39 vulnerabilities), sigplus 1.5.0.310 Joomla path traversal (mysites.guru 12-20), Debian DSA-6723-1 chromium (12-20), Symetrix Edge Audio DSP CVE-2026-156190 to 156192 (EUVD 12-20); Samba release is covered" }
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "feed + bridge:ncsc-nl recent", horizon_hours: 168, in_horizon_items: 4, returned: 0, note: "3 unseen Oracle advisories covered by the Oracle CPU entry; NCSC-2026-0568 Trellix and NCSC-2026-0594 Mitel in store; feed shorter than lookback (gap)" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "bridge:cert-fr avis-recent", horizon_hours: 168, in_horizon_items: 4, returned: 0, note: "3 unseen: Xen, Stormshield and PaperCut notices pre-window or patch-cycle; ALE-024 SonicWall covered" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "bridge:bsi-rss + bsi-csaf + extract portal", horizon_hours: 168, in_horizon_items: 122, returned: 0, note: "kritisch/hoch rows triaged; WID-SEC-2026-5413 ServiceNow corroborates item 1; WID-SEC-2026-5349 Zyxel CSAF 404 (gap); xwiki, Fleet, LiteLLM hoch rows are patch cycle" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "probe quiet: 2 in-window items, all already cited or triaged by an earlier fire" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 7, returned: 0, note: "probe quiet: 7 in-window items, all already cited or triaged by an earlier fire" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "bridge:cisa csaf-recent", horizon_hours: 168, in_horizon_items: 8, returned: 0, note: "list read; ICS advisories dropped on titles; feed reaches back only to 12-15" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev + kev-window.txt", horizon_hours: 168, in_horizon_items: 37, returned: 1, note: "37 additions reviewed, 14 older 12-16 rows re-judged as one borderline item; all other rows covered; catalogue release 2026.12.18, 1861 records" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "slice window block + bridge:enisa-euvd advisory", horizon_hours: 168, in_horizon_items: 30, returned: 2, note: "window block triaged: ServiceNow EUVD-2026-160281 exploited listing returned as item 1; Trellix CVE-2026-107105 exploited flag now backed by a vendor page (item 2)" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 7, returned: 0, note: "probe quiet: 7 in-window items, all already cited or triaged" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "probe quiet: 1 in-window item already triaged" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "probe quiet: newest item 2026-11-05; the publisher was quiet through the window" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "probe + extract FG-IR-26-290", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "probe quiet; FG-IR-26-290 re-read for the drop re-judge: initial publication 12-09, nothing new" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "bridge:msrc cve", horizon_hours: 168, in_horizon_items: 3, returned: 0, note: "2 unseen Word RCE CVE-2026-109500 and CVE-2026-110054 revised 12-17: not exploited, Exploitation Less Likely, dropped; IIS2Bleed covered" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 7, returned: 0, note: "probe quiet: 7 in-window items, all already cited or triaged" }
+  - { id: apple-security, tier: standard, attempted: true, transport: "probe + extract heise", horizon_hours: 168, in_horizon_items: 6, returned: 1, note: "probe partial, every feed item cited or triaged; the Apple 27.3 story returned as a borderline item from heise (single source)" }
+  - { id: chrome-releases, tier: standard, attempted: true, transport: "feed", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "12-17 stable (16 fixes, Critical CVE-2026-155242, no in-the-wild note) and Android update: dropped" }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "sigplus 1.5.0.310 Joomla path traversal (12-20): dropped, patch cycle" }
+  - { id: snyk-research, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "one webinar post: off-scope marketing" }
+  - { id: ibm-support-security-bulletins, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 7, returned: 0, note: "Langflow (max 8.8), WebSphere Liberty and IBM SDK bulletins: patch cycle, no exploitation, dropped on titles" }
+  - { id: bishopfox-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "Snowflake assessment methodology posts (English and Spanish): not a vulnerability item" }
+  - { id: drupal-security, tier: standard, attempted: true, transport: "feed + extract", horizon_hours: 168, in_horizon_items: 7, returned: 0, note: "SA-CORE-2026-020 covered; SA-CONTRIB-2026-0416 to 0421 all exploit rating Theoretical, dropped" }
+  - { id: nextjs-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "webpack deprecation post: off-scope; CVE-2025-29927 is the KEV row of 12-16 (mention-only)" }
+  - { id: oss-security, tier: standard, attempted: true, transport: "probe + extract seclists", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "Samba 4.25.4 covered; Apache Traffic Server 9.2.17 and 10.2.2 (12-20) dropped; feed reaches back only to 12-17" }
+  - { id: redhat-product-security-cve, tier: standard, attempted: true, transport: "bridge:redhat-cve", horizon_hours: 168, in_horizon_items: 31, returned: 0, note: "chromium critical rows follow the Chrome stable release without in-the-wild note; XStream CVE-2026-154293 needs a gadget and Java records: dropped" }
+  - { id: typo3-security-advisories, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 13, returned: 0, note: "TYPO3 core and extension advisories of 12-15 covered by the 12-16 entry" }
+  - { id: broadcom-vmware-security-advisories, tier: standard, attempted: true, transport: "bridge:broadcom", horizon_hours: 168, in_horizon_items: 10, returned: 0, note: "VMSA-2026-0012 (advisory 39937, max 9.3, local admin, no exploitation) dropped; Tanzu release advisories have 0 CVEs; VMSA-2026-0011 covered" }
+  - { id: ubuntu-usn, tier: standard, attempted: true, transport: "feed + extract", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "USN-9883-1 OpenEXR: patch cycle; Use-After-Rebirth page re-read for the drop re-judge (24.04 and 22.04 still vulnerable); feed reaches back only to 12-17" }
+  - { id: debian-security-tracker, tier: standard, attempted: true, transport: "bridge", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "DSA-6723-1 chromium dropped; Use-After-Rebirth fixed in Debian" }
+  - { id: field-effect, tier: standard, attempted: true, transport: "probe + extract", horizon_hours: 168, in_horizon_items: 6, returned: 0, note: "PHP post read for the drop re-judge; FortiWeb and Cisco ASA posts covered; ARTEX hype-versus-reality post is commentary on a covered tool" }
+  - { id: calif-codex, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 0, returned: 0, note: "stale feed, newest post 2026-11-26 (slice says stale-feed 2026-10-16)" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "url (raw HTML, tags stripped)", horizon_hours: 168, in_horizon_items: 10, returned: 0, note: "warnings for F5, Barracuda, Drupal, FortiWeb, SonicWall, Keycloak, ServiceNow, RTI Connext, Dropbear and Cisco ASA/FTD; ServiceNow used as corroboration for item 1; RTI Connext and Dropbear dropped" }
+  - { id: hivepro-threat-advisories, tier: standard, attempted: true, transport: "bridge", horizon_hours: 168, in_horizon_items: 8, returned: 0, note: "12-11 to 12-17 items all covered by the store" }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: "WebFetch (webfetch-only record)", horizon_hours: 168, in_horizon_items: 8, returned: 0, note: "listing read: every CVE it lists (vCenter, Oracle EBS, Drupal, mod_http2, IIS, NemesIIS, Cacti, Jira, Java4Shell) already in the store" }
+  - { id: lupovis-blog, tier: standard, attempted: true, transport: "sitemap", horizon_hours: 168, in_horizon_items: 2, returned: 0, note: "two posts at lastmod 12-20 13:59Z look like a re-save; unread; the vCenter exploitation-before-KEV post is in the revision watch and covered" }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "out-of-band IIS post covered by the NemesIIS entry" }
+  - { id: samba-security, tier: standard, attempted: true, transport: "bridge", horizon_hours: 168, in_horizon_items: 1, returned: 0, note: "12-20 release covered by entry 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure, which includes CVE-2026-135113" }
+  - { id: vulncheck-advisories, tier: standard, attempted: true, transport: "bridge", horizon_hours: 168, in_horizon_items: 3, returned: 0, note: "newest 12-19 fim-one advisory: minor, no exploitation" }
+  - { id: revision-watch, attempted: true, in_horizon_items: 18, returned: 0, note: "cert-portal.siemens.com: counts (nine SSAs: product-status and fix rows the Brotli, Java4Shell and nginx2root entries carry); security-tracker.debian.org: churn; lupovis.io: boilerplate; synology.com: minor (SA_26_20 fix status unrecorded); previdian.com: nosignal; securitydocs.business.xerox.com: nosignal; security.business.xerox.com: nosignal; ncsc.gov.ie: nosignal; watchtowr.com: gone (404)" }
+retro:
+  friction: "ccb.belgium.be only reads through url as raw HTML (extract fails), so I wrote a tag stripper; Ping Identity and Check Point advisories are JS shells; WebSearch result summaries sometimes attached unrelated CVEs to a query, so every claim was checked against a fetched page; I guessed one THN URL early and got a 404 (never cited)"
+  cost: "the ServiceNow re-judge (vendor KB, EUVD, CCB, THN, CSA, BSI) paid off as a returned item; the ACN/Tomcat lead cost about eight calls without reaching the primary and ended borderline; the NemesIIS DOJ lead cost six calls for a borderline update"
+  suggestion: "add the vendor primary for exploited EUVD listings (Trellix, ServiceNow) to the slice's EUVD window block as a link so the drop fires read the vendor statement, not only the EUVD flag: three fires dropped Trellix on 'EUVD flag only' while the vendor page existed since 12-14; also give the audit sweep a `kev-window.txt` column showing whether the CVE's vendor page named exploitation"

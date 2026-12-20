@@ -86,7 +86,7 @@ _TOKENS = [
 _TOKENS_V2 = _TOKENS + [
     (re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I), "<guid>"),
 ]
-NORM = 5  # 3 (v4.54): multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers; 5: _EPSS
+NORM = 6  # 3 (v4.54): multi-line JSON string fields split into lines (_canon); 4: _VOLATILE_V4, list markers; 5: _EPSS; 6: _EUVD_STAMP
 # norm 4 (2026-12-06 audit): lines that come and go with the reader, not the
 # page. The Belgian CCB Danfoss advisory reported a change on four fires in a
 # row from a reader's "Published Time:" header and from its bullets printed as
@@ -102,6 +102,13 @@ _BULLET = re.compile(r"^[*+]\s")
 # burying the exploitation-date change that mattered. The score compares as
 # a placeholder, every other field of the line still compares.
 _EPSS = re.compile(r"\b(EPSS:\s*)[0-9]+(?:\.[0-9]+)?%?", re.I)
+# norm 6 (2026-12-20 audit): the record head "Assigner: X. Published <date>,
+# updated <date>." moves its updated stamp whenever ENISA re-imports the
+# record, with no other line changed: 11 of the 22 EUVD leads of the
+# 2026-12-14 to 12-20 fires were the stamp alone (EUVD-2026-141864 on two
+# fires running). The stamp compares as a placeholder; a changed field still
+# shows on its own line, and stated_update() reads the raw text, not this.
+_EUVD_STAMP = re.compile(r"^(Assigner: .*?\bupdated )[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}:\d{2} [AP]M")
 # GitHub advisories (v4.53): `extract` opens the body with the advisory record
 # from GitHub's API (severity, CVSS vector, affected and patched ranges). The
 # API allows 60 unauthenticated calls an hour, and a read past the limit comes
@@ -120,6 +127,10 @@ _SHELL = re.compile(r"<portal-app|<app-root|enable javascript|you need to enable
 SIGNAL = re.compile(
     r"exploit|in the wild|actively|attack|revis|version history|changelog|updated?\b|"
     r"fixed|\bfix\b|patch|hotfix|workaround|mitigat|affected|vulnerable|severity|cvss|"
+    # v4.148: a fixed-build row worded as an instruction ("Upgrade to
+    # 7.2.2-72806-11 or above", Synology's revision of 2026-12-11) carried no
+    # signal word, and the 2026-12-18 fire passed over it
+    r"upgrade|update to|or above|or later|or higher|"
     r"CVE-\d{4}-\d+|known exploited|\bkev\b|withdrawn|supersed|date_modified|last updated|"
     r"ausgenutzt|angegriff|aktualisiert|exploité|corrig|sfruttat|aggiornat", re.I)
 
@@ -229,6 +240,8 @@ def normalise(text: str, norm: int = NORM) -> list[str]:
             line = _BULLET.sub("- ", line)
         if norm >= 5:
             line = _EPSS.sub(r"\1<n>", line)
+        if norm >= 6:
+            line = _EUVD_STAMP.sub(r"\1<date>", line)
         if not line or _VOLATILE.match(line) or (line.startswith("<!-- ") and line.endswith(" -->")):
             continue
         out.append(line)
@@ -870,6 +883,10 @@ def render(doc: dict, victim: bool = False) -> str:
         "a dated note saying what the revision added or a row moving products or fixes: a clause resting on "
         "what it added names that revision and its date, and it is never churn until you have checked every "
         "product and version it names against the entry's wording. "
+        "A page whose added lines name a product, a fixed build or an upgrade target is dropped only with "
+        "its own reason (v4.148: the 2026-12-18 and 12-19 fires dropped Cisco ASA v1.1, Siemens SSA-810379 "
+        "V1.2 and a Barracuda revision in a lumped list, and each had added a product, a configuration or a "
+        "changed fix the entries lacked): name the line you checked and where the entry already says it. "
         "Navigation, styling and re-dated boilerplate are dropped. Removed lines are counted, never "
         "stored (a snapshot keeps line hashes only, so no file holds the old text): compare the added "
         "lines with the entry's own wording, and `--grep` the cached page for the rest "

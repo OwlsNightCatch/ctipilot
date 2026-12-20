@@ -1,0 +1,4 @@
+- The Zimbra entry (2026-08-20/cve-2026-73570-zimbra-snmp-command-injection-exploited) was restored to its committed state after iteration 1 (findings 56, 64); it carries no record of this run and is out of scope.
+- Trend Micro Japan's notice (https://www.trendmicro.com/ja_jp/about/announce/announces-20261215-01.html) dates its title revision in its own table as 2026年12月17日 15:50; the NemesIIS section's "revised its notice on 2026-12-17" rests on that row.
+- The LiteLLM and Starlette GitHub advisories print "8.7" and "6.5" as the CVSS overall score on the raw page; the cached trafilatura extract drops that line, so read the raw body (`fetch_source.py --run <run-id> --grep 'CVSS|overall' cached <URL>` shows both copies) before ruling on the restored scores.
+- Declined in iteration 1 and not to be re-raised without a new passage: ServiceNow priority high (23), F5 APM rating (71), Abacus T1486 (81), Barracuda priority critical (94).

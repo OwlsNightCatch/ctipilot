@@ -2,11 +2,16 @@
 schema: 1
 kind: incident
 title: "Danfoss AK-SM/AK-SC, Copeland xweb and Dixell xweb refrigeration controllers compromised in France, Switzerland and at least six more countries; six pre-auth flaws in AK-SM 800A firmware"
-headline: "Danfoss AK-SM 800A: six unpatched pre-auth RCE flaws, Strict mode does not remove them; France blames IRGC"
+headline: "Danfoss AK-SM 800A: six pre-auth RCE flaws, no confirmed fix, Strict mode does not remove them; France blames IRGC"
 summary: >
-  Coopérative U, Intermarché and E. Leclerc confirmed a cyberattack on their refrigeration systems overnight on 11 to 12 October 2026, a remotely forced defrost at hundreds of French stores, and on 2026-11-09 France's foreign ministry attributed that campaign, and only that campaign, to the Iranian unit Shahid Kaveh. More followed: more than 115 stores in at least six more countries and the first German shops on 2026-11-02, altered cold-room settings at three sites of the French blood service through a supplier, and, per SRF on 2026-11-05, a Köniz butcher and three Volg stores in Switzerland. CERT-FR reports numerous compromises of Danfoss AK-SM and AK-SC controllers and of Copeland xweb and Dixell xweb, and NCSC Switzerland rates the activity actively exploited. On 2026-11-11 Midnight Blue reported six pre-authentication remote-code-execution flaws in Danfoss AK-SM 800A firmware; it now says they remain in every version up to and including 5.4.0, lists them under CVE-2026-129713 and says a working proof-of-concept exploit has been developed for the one in the session-control component behind Strict mode, while Danfoss published that CVE on 2026-11-20 (CVSS 9.3, an unauthenticated stack overflow in AK-SM 8xxA firmware 5.4.0 and earlier, fix only in an announced 5.5.x) and CVE-2026-127057 (CVSS 9.9, default credentials on every legacy AK-SC 355 and AK-SM 800, no fix), which Danfoss updated on 2026-11-30 and which now says it is aware of reports of active exploitation in the wild; CCB says updating, new passwords and Strict mode are insufficient, so removing internet exposure comes first, and BACS's statement of 2026-11-10 that updates fix the known flaws predates the report and does not cover the six. CISA added three older AK-SM 800A flaws (CVE-2023-25914, CVE-2023-25915 and CVE-2025-41450) to its exploited-vulnerabilities catalogue on 2026-11-25 without tying them to this campaign.
+  A remotely forced defrost hit hundreds of French supermarkets overnight on 11 to 12 October 2026, which France
+  attributed to the Iranian unit Shahid Kaveh; later waves reached stores in at least six more countries, including
+  Switzerland, and, through a refrigeration supplier, the French blood service. CERT-FR reports compromised Danfoss AK-SM and AK-SC, Copeland xweb and
+  Dixell xweb controllers. Midnight Blue reports six pre-authentication code-execution flaws in every AK-SM 800A firmware
+  up to and including 5.4.0, with a working exploit for one; no Danfoss advisory confirms a fix, so removing internet exposure comes
+  first.
 discovered_at: "2026-10-13T03:41:00Z"
-updated_at: "2026-12-13T15:06:49Z"
+updated_at: "2026-12-20T15:28:34Z"
 event_date: "2026-10-12"
 run_id: 2026-10-13T0256Z-intel
 priority: high
@@ -26,7 +31,7 @@ cves:
     auth: pre-auth
     status: [no-patch, mitigation-only]
     affected: "Danfoss AK-SM 8xxA firmware 5.4.0 and earlier"
-    fixed: "none yet; Danfoss announces a 5.5.x release that is not yet published"
+    fixed: "none confirmed; DSA-2026-12-01 announces a 5.5.x release, and Danfoss's software page lists 5.5.2 without saying it closes this flaw"
   - id: CVE-2026-127057
     cvss: "9.9"
     epss: null
@@ -276,6 +281,10 @@ sources:
     publisher: "Danfoss (security advisories page, as read)"
     date: "2026-11-14"
     role: corroborating
+  - url: "https://www.danfoss.com/en/service-and-support/downloads/dcs/adap-kool-software/ak-sm-800a/"
+    publisher: "Danfoss (AK-SM 800A software page)"
+    date: null
+    role: primary
   - url: "https://www.danfoss.com/en/service-and-support/downloads/dcs/adap-kool-software/ak-sm-800a/license-agreement/"
     publisher: "Danfoss (AK-SM 800A software readme, as read)"
     date: "2026-11-14"
@@ -527,7 +536,7 @@ classification:
 watchlist_hit: false
 actions:
   - "Find every Danfoss AK-SM and AK-SC, Copeland xweb and Dixell xweb refrigeration controller, and any other refrigeration controller with a remote management interface because not every second-wave site's vendor is confirmed, in facilities you own or that a contractor manages for you and take its management interface off the internet now, restoring access only through a secure VPN or protected network (filtering to the contractor's source addresses is an emergency stop-gap, and CERT-FR asks you to check your insurance conditions before cutting the contractor's data uplink); an end-of-life unit that gets no fixes needs replacing, because a factory reset leaves it vulnerable and probably compromised again."
-  - "On every such controller that was reachable from the internet, check the configuration (defrost ranges, alarm thresholds, notification recipients) against the intended one, verify the actual temperatures and test that alarms reach staff, and factory-reset any Danfoss unit that may have been taken over before restoring access only through a VPN or protected network, because no released AK-SM 800A firmware, 5.4.0 included, closes the pre-authentication flaws Midnight Blue reports, and a working exploit exists for at least one of them, the flaw in the session-control component behind Strict mode."
+  - "On every such controller that was reachable from the internet, check the configuration (defrost ranges, alarm thresholds, notification recipients) against the intended one, verify the actual temperatures and test that alarms reach staff, and factory-reset any Danfoss unit that may have been taken over before restoring access only through a VPN or protected network, because no Danfoss advisory confirms a released AK-SM 800A firmware that closes the pre-authentication flaws Midnight Blue reports (5.4.0 does not), and a working exploit exists for at least one of them, the flaw in the session-control component behind Strict mode."
 updates:
   - at: "2026-10-14T03:44:00Z"
     run_id: 2026-10-14T0255Z-intel
@@ -749,12 +758,20 @@ updates:
       update protects. Midnight Blue's working exploit is for the session-control flaw behind Strict mode.
       The shortened title names France, Switzerland and at least six more countries.
     fields: [actions, body, cves, evidence, sources, summary, title]
+  - at: "2026-12-20T15:28:34Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: update
+    summary: >
+      Danfoss's software page as of 2026-12-20 lists AK-SM 800A software 5.5.2, which makes Strict session control and
+      HTTPS mandatory, while its advisory still names an upcoming 5.5.x as the fix and does not say 5.5.2
+      closes the flaw, so no fix is confirmed.
+    fields: [actions, body, cves, headline, sources, summary]
 migrated_from: null
 ---
 
 Coopérative U, Intermarché and E. Leclerc confirmed to AFP on 2026-10-12 a cyberattack on their refrigeration systems ([AFP, 2026-10-12](https://www.khaleejtimes.com/world/europe/french-supermarkets-refrigerator-shutdown-cyberattack)). CERT-FR knows of numerous compromises of Danfoss AK-SM and AK-SC controllers and of Copeland xweb and Dixell xweb ([CERT-FR, 2026-10-16](https://www.cert.ssi.gouv.fr/alerte/CERTFR-2026-ALE-012/)); NCSC Switzerland rates the activity actively exploited ([NCSC Switzerland, 2026-10-13](https://security-hub.ncsc.admin.ch/#/posts/13054)). On 2026-11-09 France's foreign ministry attributed the 11 to 12 October campaign, and only that campaign, to the Iranian unit Shahid Kaveh ([French foreign ministry, 2026-11-09](https://www.diplomatie.gouv.fr/fr/presse-et-ressources/decouvrir-et-informer/actualites/declaration-d-attribution-a-l-iran-de-cyberattaques-visant-la-france)).
 
-Midnight Blue reports six pre-authentication remote-code-execution stack overflows in every Danfoss AK-SM 800A firmware up to and including 5.4.0 ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)). Danfoss assigned CVE-2026-129713 (CVSS 9.3) to an unauthenticated stack overflow in AK-SM 8xxA firmware 5.4.0 and earlier, fixed only in a coming 5.5.x, without saying if it is one of the six ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). CCB says the research also finds a flaw in session control, so Strict mode does not remove the risk ([CCB, 2026-11-12](https://ccb.belgium.be/advisories/warning-six-new-danfoss-vulnerabilities-refrigeration-controllers-risk-immediate-action)). BSI reports exploitation attempts against two Copeland XWEB EVO flaws (translated from German) ([BSI, 2026-11-17](https://www.bsi.bund.de/SharedDocs/Cybersicherheitswarnungen/DE/2026/2026-306525-1032.pdf?__blob=publicationFile&v=2)).
+Midnight Blue reports six pre-authentication remote-code-execution stack overflows in every Danfoss AK-SM 800A firmware up to and including 5.4.0 ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)). Danfoss assigned CVE-2026-129713 (CVSS 9.3) to an unauthenticated stack overflow in AK-SM 8xxA firmware 5.4.0 and earlier, with a fix announced for a 5.5.x release, without saying if it is one of the six ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). CCB says the research also finds a flaw in session control, so Strict mode does not remove the risk ([CCB, 2026-11-12](https://ccb.belgium.be/advisories/warning-six-new-danfoss-vulnerabilities-refrigeration-controllers-risk-immediate-action)). BSI reports exploitation attempts against two Copeland XWEB EVO flaws (translated from German) ([BSI, 2026-11-17](https://www.bsi.bund.de/SharedDocs/Cybersicherheitswarnungen/DE/2026/2026-306525-1032.pdf?__blob=publicationFile&v=2)).
 
 On 2026-11-02 refrigeration failures reached retailers in at least six more countries ([BleepingComputer, 2026-11-02](https://www.bleepingcomputer.com/news/security/hackers-disrupt-refrigeration-systems-at-european-supermarkets/)) and the first German cases followed ([heise, 2026-11-03](https://www.heise.de/news/Cyberangriffe-auf-Kuehlschraenke-Erste-deutsche-Faelle-in-Bayern-und-NRW-11508922.html)); SRF reported on 2026-11-05 the first publicly known Swiss cases, at a butcher in Köniz and three Volg stores ([SRF, 2026-11-05](https://www.srf.ch/news/schweiz/kuehlanlage-manipuliert-berner-metzgerei-opfer-von-hackerangriff-auch-volg-betroffen)).
 
@@ -864,7 +881,7 @@ Danfoss's advisory for the two 2023 flaws lists AK-SM 800A software below 3.3 as
 
 ## Update — 2026-11-29T14:50:05Z
 
-Midnight Blue has revised its report: it now lists the six pre-authentication flaws under CVE-2026-129713 (CVSS 9.8) and gives the affected range as all versions up to and including 5.4.0, saying that version 5.4.0, released after its first publication, still contains them, and that a working proof-of-concept exploit has since been developed for the pre-authentication flaw in its session-control component ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)). CISA's advisory ICSA-26-328-03 credits Carlo Meijer of Midnight Blue with reporting CVE-2026-129713 ([CISA, 2026-11-24](https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json)), while Danfoss's own advisory does not tie the CVE to the six ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). The two disagree on privilege: Midnight Blue says the exploited application runs as root, Danfoss speaks of hypothetical code execution with web-server privileges. No released firmware closes the flaws, so taking the management interface off the internet remains the protection. On the French attribution, the statement that the determination's basis could not be established is Reuters' own, not the Paris prosecutor's ([Reuters via NBC News, 2026-11-09](https://www.nbcnews.com/world/france/france-supermarket-cyberattacks-iran-revolutionary-guard-corps-accused-rcna608354)).
+Midnight Blue has revised its report: it now lists the six pre-authentication flaws under CVE-2026-129713 (CVSS 9.8) and gives the affected range as all versions up to and including 5.4.0, saying that version 5.4.0, released after its first publication, still contains them, and that a working proof-of-concept exploit has since been developed for the pre-authentication flaw in its session-control component ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)). CISA's advisory ICSA-26-328-03 credits Carlo Meijer of Midnight Blue with reporting CVE-2026-129713 ([CISA, 2026-11-24](https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsa-26-328-03.json)), while Danfoss's own advisory does not tie the CVE to the six ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)). The two disagree on privilege: Midnight Blue says the exploited application runs as root, Danfoss speaks of hypothetical code execution with web-server privileges. No Danfoss advisory confirms a firmware that closes the flaws, so taking the management interface off the internet remains the protection. On the French attribution, the statement that the determination's basis could not be established is Reuters' own, not the Paris prosecutor's ([Reuters via NBC News, 2026-11-09](https://www.nbcnews.com/world/france/france-supermarket-cyberattacks-iran-revolutionary-guard-corps-accused-rcna608354)).
 
 ## Update — 2026-12-11T04:45:10Z
 
@@ -879,3 +896,7 @@ Danfoss updated its advisory DSA-2026-12-02 on 2026-11-30, and for CVE-2026-1270
 CERT-FR closed its alert on 2026-12-01, adding that the closure does not mean the threat is over and that only applying the update protects against exploitation of the vulnerability (translated from French) ([CERT-FR, 2026-10-12](https://www.cert.ssi.gouv.fr/alerte/CERTFR-2026-ALE-012/)).
 
 Midnight Blue's working proof-of-concept exploit is for the pre-authentication flaw in the session-control component that Strict mode relies on; the demonstration exploit for its first flaws targeted firmware 3.3.0 ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)).
+
+## Update — 2026-12-20T15:28:34Z
+
+Danfoss's AK-SM 800A software page as of 2026-12-20 lists software version 5.5.2, which makes Strict session control the only supported mode and HTTPS the only communication ([Danfoss](https://www.danfoss.com/en/service-and-support/downloads/dcs/adap-kool-software/ak-sm-800a/)). Danfoss's advisory DSA-2026-12-01 still says the flaw will be addressed in an upcoming 5.5.x version and does not say whether 5.5.2 closes CVE-2026-129713 or the six flaws Midnight Blue reports ([Danfoss, 2026-11-20](https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2026-12-01/)), and Midnight Blue says a working exploit exists for the flaw in the session-control component behind Strict mode ([Midnight Blue, 2026-11-11](https://www.midnightblue.nl/blog/multiple-rce-danfoss-aksm800a)), so moving to 5.5.2 is not a confirmed fix and the management interface stays off the internet.

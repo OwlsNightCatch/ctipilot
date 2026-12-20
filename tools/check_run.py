@@ -3075,7 +3075,12 @@ def _date_renderings(y: str | None, m: int, d: int) -> list[str]:
             out += [f"{y}-{name}-{d}", f"{y}-{name}-{d:02d}", f"{d}-{name}-{y}", f"{d:02d}-{name}-{y}"]
         out += [f"{y}-{m:02d}-{d:02d}", f"{d}.{m}.{y}", f"{d:02d}.{m:02d}.{y}",
                 f"{m}/{d}/{y}", f"{m:02d}/{d:02d}/{y}", f"{y}/{m:02d}/{d:02d}",
-                f"{d:02d}/{m:02d}/{y}", f"{y}{m:02d}{d:02d}", f"{y}-{m}-{d}"]
+                f"{d:02d}/{m:02d}/{y}", f"{y}{m:02d}{d:02d}", f"{y}-{m}-{d}",
+                # day-first with hyphens, NCSC-NL's revision tables ("12-08-2026 09:37"), 2026-12-20 audit
+                f"{d:02d}-{m:02d}-{y}",
+                # CJK pages (Trend Micro Japan's revision table "2026年12月17日"), 2026-12-20 audit
+                f"{y}年{m}月{d}日", f"{y}年{m:02d}月{d:02d}日", f"{y}년 {m}월 {d}일"]
+    out += [f"{m}月{d}日"]
     return out
 
 

@@ -4,7 +4,7 @@ kind: vulnerability
 title: "NGINX nginx2root: five unauthenticated memory-corruption flaws (CVE-2026-123007 and CVE-2026-123633 in HTTP/2, CVE-2026-121810 in HTTP/3, CVE-2026-123634 in the resolver, CVE-2026-113425 in the mail proxy) can lead to code execution as the worker process; fixed in nginx 1.31.9 and 1.30.7 and NGINX Plus 37.3.0.1 and 37.0.8.1, Rapid7 proof of concept public, exploitation unconfirmed (CVSS 4.0 9.2)"
 headline: "nginx2root: five unauthenticated flaws reach worker RCE, Rapid7 PoC public; update to 1.31.11, 1.30.9, Plus 37.3.2.1"
 summary: >
-  F5 and the nginx project fixed five memory-corruption flaws in the nginx data plane on 2026-11-18, two in HTTP/2 and one each in HTTP/3, the resolver and the mail proxy, which CERT-EU says can lead to unauthenticated code execution with the privileges of the worker process; NCSC-NL scores all five CVSS 4.0 9.2, NCSC.ch and Wiz the two HTTP/2 flaws and Rapid7 CVE-2026-123007. The memory-corruption fixes are in nginx 1.31.9 and 1.30.7 and NGINX Plus 37.3.0.1 and 37.0.8.1, nginx 1.31.10, 1.30.8 and NGINX Plus 37.3.1.1 and 37.0.9.1 add a fix for one CPU-exhaustion flaw, nginx 1.31.11 and 1.30.9 and NGINX Plus 37.3.2.1 and 37.0.10.1 fix six further worker-process flaws, and NGINX Plus R33 to R36 have no update. Rapid7 published a proof of concept for CVE-2026-123007, CERT-EU reports no exploitation while Singapore's CSA says the flaw is reportedly being actively exploited without naming a source, and NCSC.ch, CERT-EU, CERT.at and NCSC-NL issued warnings; Unit 42 reached pre-authentication code execution through CVE-2026-123633 as the worker user in a lab, on a non-default configuration and with a separate memory leak that F5 has not given a CVE. Palo Alto Networks lists PAN-OS and Panorama with HTTP/2 enabled as affected, Veeam lists its 13.1 Software and Infrastructure Appliances (fixed through Veeam Updater), Cisco lists Catalyst Center, Identity Services Engine 3.5, Nexus 3000 and 9000 in standalone NX-OS mode, Intersight and 28 other products with fixes dated November 2026 to December 2027 or still to be determined, Siemens (as of 2026-11-22) and Synology (as of 2026-12-09) list products with fixes pending or none, and Fortinet confirms FortiOS, FortiProxy, FortiMail, FortiManager, FortiAnalyzer, FortiADC, FortiWeb and FortiSIEM not impacted while 29 product names, FortiAuthenticator among them, remain under investigation.
+  F5 and the nginx project fixed five memory-corruption flaws in the nginx data plane on 2026-11-18, two in HTTP/2 and one each in HTTP/3, the resolver and the mail proxy, which CERT-EU says can lead to unauthenticated code execution as the worker process. The latest fixed builds are nginx 1.31.11 and 1.30.9 and NGINX Plus 37.3.2.1 and 37.0.10.1, and NGINX Plus R33 to R36 have no update. Rapid7 published a proof of concept for CVE-2026-123007, which Singapore's CSA says is reportedly exploited while CERT-EU reports no exploitation. Palo Alto Networks, Veeam, Cisco, Siemens and Synology list affected appliances.
 discovered_at: "2026-11-19T05:12:00Z"
 updated_at: "2026-12-18T04:40:02Z"
 event_date: "2026-11-18"
@@ -210,10 +210,6 @@ sources:
     publisher: "nginx.org changes (1.30 branch)"
     date: "2026-12-09"
     role: corroborating
-  - url: "https://www.synology.com/en-global/support/security/Synology_SA_26_20"
-    publisher: "Synology (security advisory SA-26:20)"
-    date: "2026-12-09"
-    role: corroborating
   - url: "https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2026-168/"
     publisher: "Cyber Security Agency of Singapore (AL-2026-168)"
     date: "2026-11-26"
@@ -288,7 +284,7 @@ watchlist_hit: false
 actions:
   - "Update every internet-facing nginx to 1.31.11 or 1.30.9 (NGINX Plus to 37.3.2.1 or 37.0.10.1) and restart the process, because a reload does not replace the running executable, earlier builds leave later-fixed flaws open and five unauthenticated flaws reach code execution as the worker with Rapid7's proof of concept for one of them public."
   - "On every Veeam Software Appliance and Infrastructure Appliance 13.1 install the Veeam Updater package now instead of waiting for the automatic Sunday 14:00 install, and limit TCP 443 to trusted networks until then, because Veeam lists both as affected by the two HTTP/2 flaws and HTTP/2 cannot be disabled on them."
-  - "Update Synology DSM 7.4 to 7.4.1-90080-2 or above, DSM 7.3 to 7.3.2-86009-6, DSM 7.2.2 to 7.2.2-72806-11, DSM 7.2.1 to 7.2.1-69057-14, DSM 7.1 to 7.1.1-42962-10, DSM 6.2 to 6.2.4-25556-9, BeeStation OS 1.5 to 1.5.6-68000 and APM 2.0, 1.2, 1.1 and 1.0 to 2.0.2-88107 (Synology recommends 7.3.2-86009-6 or above on DSM 7.2.x), and on DSM Enterprise 1.0, where the fix is still listed as ongoing, turn HTTP/2 off under Control Panel, Network, Connectivity, because CVE-2026-123007 affects DSM with HTTP/2 enabled."
+  - "Update Synology DSM 7.4 to 7.4.1-90080-2 or above, DSM 7.3 to 7.3.2-86009-6, DSM 7.2.2 to 7.2.2-72806-11, DSM 7.2.1 to 7.2.1-69057-14, DSM 7.1 to 7.1.1-42962-10, DSM 6.2 to 6.2.4-25556-9, BeeStation OS 1.5 to 1.5.6-68000, APM 2.0, 1.2, 1.1 and 1.0 to 2.0.2-88107 and DSM Enterprise 1.0 to 1.0.1-101205-1 or 1.0.1-101795-1 or above (Synology recommends 7.3.2-86009-6 or above on DSM 7.2.x), because Synology rates every listed product Critical and CVE-2026-123007 lets remote attackers read or write arbitrary files."
 updates:
   - at: "2026-11-21T04:37:47Z"
     run_id: 2026-11-21T0355Z-intel
@@ -402,6 +398,14 @@ updates:
       Central On-Premises and ArubaOS-CX, the AOS-CX builds due in the last week of December 2026, and
       adds the ArubaOS-CX 10.19 branch to the affected list.
     fields: [body]
+  - at: "2026-12-20T15:44:06Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: correction
+    summary: >
+      Synology's SA-26:20 has listed fixed DSM Enterprise 1.0 builds since its revision of 2026-12-11,
+      which the 2026-12-13 update described as still pending, so the product needs the update rather than
+      HTTP/2 turned off.
+    fields: [actions, body, sources, summary]
 migrated_from: null
 ---
 
@@ -469,7 +473,7 @@ Cisco's advisory is at version 1.9 of 2026-12-03: it changes UCS Director from a
 
 ## Update — 2026-12-13T15:29:53Z
 
-nginx 1.31.11 and 1.30.9, both dated 2026-12-09, fix six further worker-process flaws: a use-after-free when a subrequest is created while the request body is being discarded (CVE-2026-137663), a segmentation fault with TLSv1.3 when a connection moves to keepalive with a pending write (CVE-2026-141128), a buffer overflow with the "underscores_in_headers" directive when proxying a crafted request to FastCGI, SCGI or uwsgi backends (CVE-2026-141132), disclosure of uninitialized worker memory through the $document_root variable when "root" or "alias" use variables that can hold null characters (CVE-2026-141133), a use-after-free with HTTP/3 and OCSP stapling or "ssl_ocsp" (CVE-2026-141135), and a buffer overflow when the mp4 module processes a crafted file (CVE-2026-141138) ([nginx.org, 2026-12-09](https://nginx.org/en/CHANGES); [nginx.org, 2026-12-09](https://nginx.org/en/CHANGES-1.30)). NGINX Plus PLS.37.3.2.1 and PLS.37.0.10.1, also of 2026-12-09, are security releases with the same six fixes ([F5 NGINX Plus release notes, 2026-12-09](https://docs.nginx.com/nginx/releases/)). The release notes do not mention exploitation. Synology revised SA-26:20 on 2026-12-09 to list DSM 6.2 as fixed in 6.2.4-25556-9, while DSM Enterprise 1.0 is still listed as ongoing ([Synology, 2026-12-09](https://www.synology.com/en-global/support/security/Synology_SA_26_20)).
+nginx 1.31.11 and 1.30.9, both dated 2026-12-09, fix six further worker-process flaws: a use-after-free when a subrequest is created while the request body is being discarded (CVE-2026-137663), a segmentation fault with TLSv1.3 when a connection moves to keepalive with a pending write (CVE-2026-141128), a buffer overflow with the "underscores_in_headers" directive when proxying a crafted request to FastCGI, SCGI or uwsgi backends (CVE-2026-141132), disclosure of uninitialized worker memory through the $document_root variable when "root" or "alias" use variables that can hold null characters (CVE-2026-141133), a use-after-free with HTTP/3 and OCSP stapling or "ssl_ocsp" (CVE-2026-141135), and a buffer overflow when the mp4 module processes a crafted file (CVE-2026-141138) ([nginx.org, 2026-12-09](https://nginx.org/en/CHANGES); [nginx.org, 2026-12-09](https://nginx.org/en/CHANGES-1.30)). NGINX Plus PLS.37.3.2.1 and PLS.37.0.10.1, also of 2026-12-09, are security releases with the same six fixes ([F5 NGINX Plus release notes, 2026-12-09](https://docs.nginx.com/nginx/releases/)). The release notes do not mention exploitation. Synology revised SA-26:20 on 2026-12-09 to list DSM 6.2 as fixed in 6.2.4-25556-9, while DSM Enterprise 1.0 is still listed as ongoing ([Synology, 2026-11-19](https://www.synology.com/en-global/support/security/Synology_SA_26_20)).
 
 AhnLab ASEC maps what the five nginx2root flaws leave in the logs. For CVE-2026-123007 the access log shows many HEAD requests answered with 206 Partial Content from one address during the memory-leak phase, and the error log shows workers ending on signal 6, with SIGCHLD lines naming the PID of a shell-started child at notice, info or debug level; for the HTTP/2 use-after-free and the HTTP/3 flaw, a "worker_connections are not enough, reusing connections" warning followed by a worker ending on signal 11; for the resolver flaw, a "could not cancel … resolving" alert, then "http request count is zero while closing request" and signal 11; for the mail proxy flaw, only signal 11 in the error log and a kernel segfault record ([AhnLab ASEC, 2026-12-06](https://asec.ahnlab.com/en/96989/)). AhnLab reproduced worker command execution for CVE-2026-123007 and the mail proxy flaw, and only worker crashes for the other three with the public proofs of concept; it puts the worker's process lineage first, since a standard worker runs no external programs, and says that for the mail proxy flaw success is hard to judge from application logs alone ([AhnLab ASEC, 2026-12-06](https://asec.ahnlab.com/en/96989/)).
 
@@ -478,3 +482,7 @@ AhnLab ASEC maps what the five nginx2root flaws leave in the logs. For CVE-2026-
 HPE Networking revised bulletin HPESBNW05199 to revision 2 on 2026-12-18 and now names fixed releases where the earlier revision left the resolution to be determined: Central On-Premises 3.0.4.5 and above, and 2.5.8.14 and above with an ETA in the first half of January 2027; and ArubaOS-CX 10.17.1050, 10.18.2010 and 10.19.0010 and above, each with an ETA in the last week of December 2026 ([HPE Networking, 2026-12-01](https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05199.txt)). The Private 5G Management Dashboard fix stays at 1.25.2.3 and above, and the revision adds the 10.19 branch to the affected ArubaOS-CX list, which now reads 10.19.0002 and below ([HPE Networking, 2026-12-01](https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05199.txt)).
 
 ArubaOS-CX is impacted only where gNMI is enabled and port 9339 is reachable; HPE says gNMI is not enabled by default and urges customers to strictly control inbound access to port 9339 on switches where it is enabled ([HPE Networking, 2026-12-01](https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05199.txt)). HPE still states it is not aware of public discussion or exploit code that targets the listed vulnerability on its products as of the advisory's release date ([HPE Networking, 2026-12-01](https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05199.txt)).
+
+## Correction — 2026-12-20T15:44:06Z
+
+Synology's SA-26:20 has listed DSM Enterprise 1.0 as fixed in 1.0.1-101205-1 or 1.0.1-101795-1 or above since its revision of 2026-12-11, two days before an earlier update described that fix as still ongoing, so the product needs the update rather than HTTP/2 turned off ([Synology, 2026-11-19](https://www.synology.com/en-global/support/security/Synology_SA_26_20)).

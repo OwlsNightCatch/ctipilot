@@ -4,7 +4,7 @@ kind: incident
 title: "Operation Dystopia: Europol, Eurojust and the Swiss Attorney General's office disrupt part of Akira's infrastructure, one arrest in Romania on a Swiss warrant"
 headline: "Operation Dystopia hits Akira: one arrest in Romania on a Swiss warrant, 300+ servers and domains seized or disrupted"
 summary: >
-  Authorities from 12 countries, coordinated by Eurojust and Europol, announced on 2026-12-14 an action day held on 2026-12-09 against the Akira ransomware group: one suspect arrested in Romania on a Swiss Office of the Attorney General warrant, more than 300 servers and domains seized or disrupted, and more than 750 servers imaged.
+  Authorities from 12 countries by Eurojust's count (13 in Europol's own list), coordinated by Eurojust and Europol, announced on 2026-12-14 an action day held on 2026-12-09 against the Akira ransomware group: one suspect arrested in Romania on a Swiss Office of the Attorney General warrant, more than 300 servers and domains seized or disrupted, and more than 750 servers imaged.
   The Swiss office counts more than 200 Swiss companies among Akira's victims, and Eurojust says victims are notified by their national authorities.
 discovered_at: "2026-12-15T04:30:21Z"
 updated_at: null
@@ -26,6 +26,10 @@ sources:
     role: primary
   - url: "https://www.eurojust.europa.eu/news/targeted-action-against-akira-global-ransomware-threat"
     publisher: "Eurojust"
+    date: "2026-12-14"
+    role: primary
+  - url: "https://www.europol.europa.eu/media-press/newsroom/news/ransomware-group-akira-targeted-in-global-operation"
+    publisher: "Europol"
     date: "2026-12-14"
     role: primary
   - url: "https://databreaches.net/2026/12/14/international-operation-dystopia-hits-moonservice-ransomware-group-akiras-hosting-provider/"
@@ -60,7 +64,7 @@ evidence:
     publisher: "US Department of Justice"
     source_url: "https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks"
 verification: multi-source
-sourcing_note: "The Swiss Office of the Attorney General and Eurojust own the announcement and the US Department of Justice owns the US figures and the court-document history; the Dutch police account reaches it through a machine translation on DataBreaches.net, and the suspect's age, nationality and role come from BleepingComputer relaying Europol and Romanian prosecutors. Europol's own release could not be read."
+sourcing_note: "The Swiss Office of the Attorney General and Eurojust own the announcement and the US Department of Justice owns the US figures and the court-document history; the Dutch police account reaches it through a machine translation on DataBreaches.net, and the suspect's age, nationality and role come from BleepingComputer relaying Europol and Romanian prosecutors. Europol's own release lists the 13 participating countries."
 confidence: high
 references: ["2026-08-17/akira-safe-mode-boot-edr-blinding-sonicwall-vpn", "2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow"]
 deep_dive: false
@@ -81,6 +85,13 @@ updates:
       says unsealed court documents trace Akira, which emerged around April 2023, to earlier ransom-note
       brands including Conti and Karakurt.
     fields: [evidence, sources, sourcing_note, body]
+  - at: "2026-12-20T15:15:13Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: improvement
+    summary: >
+      Europol's release of 2026-12-14 lists 13 participating countries, Singapore among them, where
+      Eurojust counts 12.
+    fields: [sources, sourcing_note, summary, body]
 migrated_from: null
 ---
 
@@ -97,3 +108,7 @@ Eurojust describes Akira as trying to gain access with stolen login credentials 
 ## Improvement — 2026-12-17T04:44:39Z
 
 The US Department of Justice's release of 2026-12-14, the US side of the same action, says Akira is believed responsible for at least 1,830 confirmed attacks in the United States, that the FBI estimated in December 2026 that US victims had paid roughly USD 400 million in ransom, and that the FBI warned more than 1,000 potential victims, allowing dozens to avoid encryption ([US Department of Justice, 2026-12-14](https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks)). It adds that, according to unsealed court documents, Akira emerged around April 2023 and earlier ransom notes used the brands Conti, Karakurt, Royal, TommyLeaks and SchoolBoys. Documents in the case against a Karakurt negotiator describe a Russia-based group led by former Conti ransomware leaders, whose members included former Russian law enforcement officers ([US Department of Justice, 2026-12-14](https://www.justice.gov/opa/pr/us-and-foreign-partners-disrupt-one-worlds-largest-ransomware-networks)). The release names no Swiss victim or further arrest.
+
+## Improvement — 2026-12-20T15:15:13Z
+
+Europol's own release of 2026-12-14 lists 13 participating countries, Singapore among them, where Eurojust counts 12 ([Europol, 2026-12-14](https://www.europol.europa.eu/media-press/newsroom/news/ransomware-group-akira-targeted-in-global-operation)).

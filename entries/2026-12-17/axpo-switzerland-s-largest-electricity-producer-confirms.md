@@ -19,10 +19,14 @@ techniques: []
 affected_products: []
 cves: []
 sources:
+  - url: "https://www.axpo.com/ch/de/newsroom/medienmitteilungen/2026/axpo-reagiert-auf-cyberangriff---infrastruktur-und-stromversorgung.html"
+    publisher: "Axpo (media release)"
+    date: "2026-12-16"
+    role: primary
   - url: "https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal"
     publisher: "SRF"
     date: "2026-12-16"
-    role: primary
+    role: corroborating
   - url: "https://www.watson.ch/wirtschaft/schweiz/326298761-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal"
     publisher: "watson.ch (AWP/SDA)"
     date: "2026-12-16"
@@ -43,7 +47,7 @@ evidence:
     source_url: "https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal"
 verification: single-source-victim
 sourcing_note: >
-  SRF and watson.ch carry agency copy (SDA, AWP) of one Axpo statement and Aargauer Politik reports the same statement, so the three are one source in substance; Axpo's own newsroom page was not found.
+  SRF and watson.ch carry agency copy (SDA, AWP) of one Axpo statement and Aargauer Politik reports the same statement, so the three are one source in substance with Axpo's own media release of 2026-12-16.
 confidence: medium
 references: []
 deep_dive: false
@@ -54,10 +58,18 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions: []
-updates: []
+updates:
+  - at: "2026-12-20T15:25:21Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      Axpo's own media release of 2026-12-16 added as the primary source, with SRF corroborating; the
+      sourcing note no longer says the release was not found.
+    fields: [sources, sourcing_note, body]
 migrated_from: null
 ---
 
-Axpo, the largest Swiss electricity producer, which belongs to the north-eastern Swiss cantons and their cantonal utilities ([SRF, 2026-12-16](https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)), announced in the early evening of 2026-12-16 that it had been hit by a cyberattack ([Aargauer Politik, 2026-12-16](https://www.aargauerpolitik.ch/cyberangriff-jetzt-auch-auf-axpo-stromversorgung-laut-konzern-nicht-beeintrachtigt/)). Axpo says its grids and power plants are not affected and the competent authorities were informed ([SRF, 2026-12-16](https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)), and it declined to tell AWP the type of attack, the business areas and IT systems affected or the time of discovery ([watson.ch, 2026-12-16](https://www.watson.ch/wirtschaft/schweiz/326298761-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)). Relevance: a canton-owned energy group, and critical-infrastructure operators in Switzerland have had to report certain cyberattacks to BACS within 24 hours since April 2025 ([SRF, 2026-12-16](https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)).
+Axpo, the largest Swiss electricity producer, which belongs to the north-eastern Swiss cantons and their cantonal utilities ([SRF, 2026-12-16](https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)), announced in the early evening of 2026-12-16 that it had been hit by a cyberattack ([Aargauer Politik, 2026-12-16](https://www.aargauerpolitik.ch/cyberangriff-jetzt-auch-auf-axpo-stromversorgung-laut-konzern-nicht-beeintrachtigt/)). Axpo says its grids and power plants are not affected and the competent authorities were informed ([Axpo, 2026-12-16](https://www.axpo.com/ch/de/newsroom/medienmitteilungen/2026/axpo-reagiert-auf-cyberangriff---infrastruktur-und-stromversorgung.html); [SRF, 2026-12-16](https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)), and it declined to tell AWP the type of attack, the business areas and IT systems affected or the time of discovery ([watson.ch, 2026-12-16](https://www.watson.ch/wirtschaft/schweiz/326298761-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)). Relevance: a canton-owned energy group, and critical-infrastructure operators in Switzerland have had to report certain cyberattacks to BACS within 24 hours since April 2025 ([SRF, 2026-12-16](https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)).
 
 **Defender takeaway:** no change to your own controls follows from a statement that names no vector, scope or actor; a canton or utility that exchanges data with Axpo can ask Axpo which connections are in scope, and Axpo says it will give further information later ([SRF, 2026-12-16](https://www.srf.ch/news/schweiz/massnahmen-eingeleitet-axpo-von-cyberangriff-betroffen-stromversorgung-laeuft-normal)).

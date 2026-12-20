@@ -1,0 +1,605 @@
+batch: TD
+model: "Sonnet 5.5 (`claude-sonnet-5-5`)"
+timestamps: {started: "2026-12-20T14:21:39Z", ended: "2026-12-20T15:15:39Z"}
+entries:
+  - entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    verdict: factual-error
+    defect: "Title/summary/body state the advisory shipped 2026-03-04 'with no fix' ('unpatched for five months'): no cited page says so and VulnCheck (cited) patch-diffed a patched build in March; v2.5 date and the Cisco source-date labels do not match the page; title drops VulnCheck's 'likely'"
+    ground_truth: "VulnCheck 2026-03-26 patch-diffed build /Volume/7.7.12-3/ ('After patch diffing, ... changes related to CVE-2026-20079 were relatively small'); Arctic Wolf (2026-03-06): 'On March 4, 2026, Cisco released fixes for two maximum-severity vulnerabilities'; Cisco table lists v2.5 as 2026-SEP-16"
+    ground_truth_url: "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"
+    passage: "After patch diffing, a few things became apparent: ... the changes related to CVE-2026-20079 were relatively small."
+    findings:
+      - code: F4
+        claim_id: "d4efc145f3"
+        where: "title; summary; body para 1 ('with no fix and no workaround'); body ('For roughly five months the only available response was exposure reduction'); same defect on claim_ids 971ced5310 (summary) and 8b30d1c3a6 (body sentence)"
+        defect: "'the advisory went out on 2026-03-04 with no fix and no workaround' / title 'unpatched for five months' / summary 'disclosed it on 2026-03-04 with no patch and no workaround'"
+        ground_truth: "The cited Cisco page (rev 2.6) only says 1.0 'Initial public release' (2026-MAR-04) and that 2.0 'Added Cisco Bug ID CSCwt95974, indicators of compromise, and hot fixes' (2026-JUL-31); it never says v1.0 shipped no fix. VulnCheck (cited) diffed a patched build in March; Arctic Wolf and Security Affairs (not cited) report Cisco released fixes on 2026-03-04. Cisco's v1.0 text could not be retrieved, so limit the claim to what the page shows (hot fixes and the compromise check first appeared in 2.0 on 2026-07-31) or drop 'no fix' and 'five months'."
+        ground_truth_url: "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"
+        passage: "After patch diffing, a few things became apparent: The FMC system was a complex set of APIs ... the changes related to CVE-2026-20079 were relatively small. The primary changes were to the Apache HTTPD configuration file and to the /Volume/7.7.12-3/sf/lib/perl/5.34.1/SF/Auth.pm"
+        fix: "Replace 'with no fix and no workaround' / 'unpatched for five months' with what the page supports: per-train hot fixes and the first compromise check arrived with advisory v2.0 on 2026-07-31; no workaround exists."
+      - code: F3
+        claim_id: "7e6183918e"
+        where: "section Update 2026-09-13 ('Cisco's own advisory was separately revised (v2.5, 2026-09-09)'); evidence[2] publisher 'advisory revision 2.5, 2026-09-09'"
+        defect: "revised (v2.5, 2026-09-09)"
+        ground_truth: "Cisco's revision table lists '2.5 Updated to indicate that active exploitation has been observed ... Final 2026-SEP-16' (the same date as 2.6)."
+        ground_truth_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2"
+        passage: "2.5 Updated to indicate that active exploitation has been observed. Exploitation and Public Announcements Final 2026-SEP-16"
+        fix: "Say v2.5 is dated 2026-09-16 on the page, or drop the date and keep 'revised to confirm active exploitation in August 2026'."
+      - code: F3
+        claim_id: "b181e0d007"
+        where: "body para 1 citation label '[Cisco PSIRT, 2026-08-03]' and sources[0].date"
+        defect: "[Cisco PSIRT, 2026-08-03]"
+        ground_truth: "The page prints First Published 2026 March 4 16:00 GMT, Last Updated 2026 September 16, revisions on 07-31, 08-05, 09-16; no 2026-08-03 appears (it is the RSS item time the first run saw)."
+        ground_truth_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2"
+        passage: "First Published: 2026 March 4 16:00 GMT ... Last Updated: 2026 September 16 16:03 GMT Version 2.6"
+        fix: "Label with the publication date 2026-03-04 (set sources[0].date accordingly) and name 'revision 2.6, 2026-09-16' in the prose where the clause rests on the current revision table."
+      - code: F3
+        claim_id: "151b4cc622"
+        where: "title 'only exploitable in a post-boot window'"
+        defect: "only exploitable in a post-boot window"
+        ground_truth: "VulnCheck: 'it's likely the only time the target will be exploitable is shortly after boot, or on systems that aren't commonly interacted with'; Cisco reports exploitation in the wild without that bound. The hedge ('likely') and the second condition are dropped."
+        ground_truth_url: "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"
+        passage: "This means that it's likely the only time the target will be exploitable is shortly after boot, or on systems that aren't commonly interacted with or directly authenticated to the web UI."
+        fix: "Title: 'likely exploitable mainly shortly after boot (VulnCheck)' or drop the clause."
+      - code: F4
+        claim_id: "3a20631af2"
+        where: "section Update 2026-09-13, 'a Cyclops Blink deployment resolves its command-and-control address over DNS-over-HTTPS rather than a hardcoded address'"
+        defect: "resolves its command-and-control address over DNS-over-HTTPS rather than a hardcoded address"
+        ground_truth: "Talos lists only the capability 'DNS over HTTPS (DoH) IP resolution'; Sophos says the 2026 sample 'contained command and control (C2) configuration parameters' (embedded C2 config). Neither says the C2 address is not hardcoded."
+        ground_truth_url: "https://blog.talosintelligence.com/fmc-ongoing-exploitation/"
+        passage: "DNS over HTTPS (DoH) IP resolution"
+        fix: "Say the variant has a DoH IP-resolution capability (Talos) and drop 'rather than a hardcoded address'."
+      - code: F5
+        claim_id: "0c94f4a167"
+        where: "body Detection paragraph, 'Legitimate FMC upgrades and licensing operations do run package_info.pl ... a genuine upgrade references a package under Cisco's own upgrade directories'"
+        defect: "a genuine upgrade references a package under Cisco's own upgrade directories, not a temporary file in /var/tmp"
+        ground_truth: "No cited page states what a legitimate upgrade invocation looks like; Talos only calls package_info.pl a legitimate utility abused to run license.tmp; Cisco keys on the /var/tmp/license.tmp path."
+        ground_truth_url: "https://blog.talosintelligence.com/fmc-ongoing-exploitation/"
+        passage: "the threat actor abused the legitimate utility package_info.pl to execute an attacker-crafted malicious license.tmp file with root privileges"
+        fix: "Cite a source for the benign-lookalike statement or reduce it to 'Cisco keys on the /var/tmp/license.tmp path'."
+    note: "Open question: the label [Cisco PSIRT, 2026-09-16] is the page's Last Updated / v2.6 revision date (a dated revision the page shows), not the publication date (2026-03-04); it is defensible for the revision-history clause only if the prose names revision 2.6, which it does not in that sentence. The 2026-08-03 label is wrong (finding above). Also: actions[1] carries an em dash (rewritten 2026-12-16)."
+    length_note: "main analysis ~645 words (bound 550); headline 108 chars"
+    leads_6a: []
+  - entry: 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a
+    verdict: imprecision
+    defect: "ENISA's EUVD no longer gives 2026-11-23 as the start of exploitation (publisher revision 2026-12-17 04:55Z): the entry's update section, record summary and actions[1] still anchor the log review on 'the date ENISA's EUVD gives'"
+    ground_truth: "EUVD-2026-29986 now: dateUpdated Dec 17, 2026, 4:55:46 AM; 'Exploited since Dec 16, 2026'. ENISA's references include CSIRT Italia bulletin BL01/261123 (2026-11-23) which lists CVE-2026-41225 among CVEs used in AI-agent campaigns, the probable origin of the 11-23 date"
+    ground_truth_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-29986"
+    passage: "\"dateUpdated\":\"Dec 17, 2026, 4:55:46 AM\" ... \"exploitedSince\":\"Dec 16, 2026, 12:00:00 AM\""
+    findings:
+      - code: F3
+        claim_id: "214846cf75"
+        where: "actions[1]; section Update 2026-12-17 ('lists the flaw as exploited since 2026-11-23, the only source reviewed to say so'); record 2026-12-17 summary; same defect on claim_ids 9d07bad08b (section) and 53d03fc25f (record)"
+        defect: "review the control-plane audit log from 2026-11-23, the date ENISA's EUVD gives for the start of exploitation"
+        ground_truth: "ENISA's EUVD record (updated 2026-12-17 04:55Z, 20 minutes after the entry's last record) now gives 'Exploited since Dec 16, 2026'. 2026-11-23 is the date of CSIRT Italia bulletin BL01/261123, which lists CVE-2026-41225 among CVEs used in AI-agent-driven campaigns (page tag 'Exploited'): so ENISA is no longer 'the only source' and 11-23 is no longer ENISA's date."
+        ground_truth_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-29986"
+        passage: "\"exploitedSince\":\"Dec 16, 2026, 12:00:00 AM\""
+        fix: "Re-attribute the 2026-11-23 start to CSIRT Italia's bulletin BL01/261123 (cite https://csirt.regione.toscana.it/impiego-di-agenti-di-ia-in-campagne-di-compromissione-automatizzate-bl01-261123-csirt-ita/) or use 2026-12-16 as ENISA's date; drop 'the only source reviewed to say so'."
+    note: "Open question (16.1): current main text and cves[] fields are right (16.1.0 listed with no fixed version, ENISA 'EoTS not evaluated'); the 2026-10-21 record summary's 'past end of technical support' is an inference not stated by ENISA but is append-only history. F5 K000160932 / K000160916 are JS shells and could not be read by any transport; the F5-owned values rest on ENISA's F5-assigned record and SecurityWeek's quotation of F5."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-08-06/veeam-service-provider-console-veeam-one-ten-cves
+    verdict: clean
+    defect: null
+    ground_truth: null
+    ground_truth_url: null
+    passage: null
+    findings: []
+    note: "All cves[] scores, builds and affected ranges match KB4892 (modified 2026-08-25) and KB4893 (modified 2026-08-05); KEV 2026-12-16 for 58072/58073 confirmed; CCCS now also carries Update 2 (2026-12-16, page updated 2026-12-17) which the entry already reflects. CSIRT Italia bulletin BL01/261123 (2026-11-23) also lists CVE-2026-58072/58073 among CVEs used in AI-agent campaigns (no defect). CCCS page prints no date for Update 1 (2026-12-02 rests on the CCCS feed item)."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass
+    verdict: imprecision
+    defect: "Title and headline state the Apple impact flat ('lets a network attacker authenticate without valid credentials'); Apple's own verb is 'may be able to authenticate'. Separately one Exposure descriptor ('mostly residential addresses but including university and company hosts') is not carried by the extractable text of the cited Calif page."
+    ground_truth: "Apple HT 148170/148171/148172: 'Impact: An attacker on the network may be able to authenticate to Screen Sharing without valid credentials.' Calif (2026-08-10): 'found around 40,000 Macs with Screen Sharing reachable from the Internet ... gets switched on in offices, labs, and rack-mounted Mac minis'; the scan itself is an embedded post not readable in the extract."
+    ground_truth_url: "https://support.apple.com/en-us/148170"
+    passage: "Impact: An attacker on the network may be able to authenticate to Screen Sharing without valid credentials."
+    findings:
+      - code: F3
+        claim_id: "da95049c65"
+        where: "title"
+        defect: "CVE-2026-65400: macOS Screen Sharing lets a network attacker authenticate without valid credentials"
+        ground_truth: "Apple: 'An attacker on the network may be able to authenticate to Screen Sharing without valid credentials.' Flat 'lets' drops the advisory's modality (v4.139 impact-statement rule)."
+        ground_truth_url: "https://support.apple.com/en-us/148170"
+        passage: "An attacker on the network may be able to authenticate to Screen Sharing without valid credentials."
+        fix: "Write 'may let a network attacker authenticate' or attribute the flat claim to the exploitation report."
+      - code: F3
+        claim_id: "d228d6bcf7"
+        where: "headline"
+        defect: "Attackers exploit a macOS Screen Sharing flaw that lets a network attacker in as root without valid credentials"
+        ground_truth: "Apple says 'may be able to authenticate'; NCSC-NL v1.0.1 reports root access and a Monero miner in the observed cases, which supports 'root' for those cases but not a flat capability statement."
+        ground_truth_url: "https://support.apple.com/en-us/148170"
+        passage: "An attacker on the network may be able to authenticate to Screen Sharing without valid credentials."
+        fix: "Use 'may let' for the capability, keep root as what the observed attacks reached."
+      - code: F4
+        claim_id: "4f08e61363"
+        where: "section 2026-08-11 Exposure paragraph"
+        defect: "(low confidence) 'mostly residential addresses but including university and company hosts'"
+        ground_truth: "Calif's extractable text gives only the number ('around 40,000 Macs') and the reason it is high ('offices, labs, and rack-mounted Mac minis'); 'residential' and 'university' are not in the extracted body. The scan figures sit in an embedded X post (osxreverser, 2026-08-07) the extract does not carry."
+        ground_truth_url: "https://blog.calif.io/p/no-country-for-old-passwords"
+        passage: "That number is high because Screen Sharing is the sort of thing that gets switched on in offices, labs, and rack-mounted Mac minis, configured once, and never thought about again."
+        fix: "Cite the scan post itself for the composition, or limit the clause to Calif's 'offices, labs, and rack-mounted Mac minis'."
+    note: "All other claims verified: Apple three notes (Released August 6, 2026; credit Alfredo Pesoli via Bynario Atlas), NCSC-NL advisory (published 2026-08-07, v1.0.1 2026-08-12, CWE-287, CVSS 7.1 PR:L, port 5900 and Monero text), ENISA EUVD (9.8, PR:N, exploited since 2026-08-18), KEV added 2026-08-18, Calif (four hours, 40,000 Macs, root daemon, two bugs, osxreverser never reported), Huntress (RSA-SRP vs SRP, root/null session_username, LaunchDaemon and shell-startup persistence, SIP caveat on the cron path), fG! post (2026-07-29, 'fixed by the DoS entry'), BleepingComputer (NCSC details not shared). ATT&CK T1021.005, T1190, T1543.004, T1546.004, T1496 all active. Priority high and Admiralty classification fit (vendor + national CERT + KEV)."
+    length_note: "main analysis ~673 words against the 550-word bound (note only)"
+    leads_6a: []
+  - entry: 2026-08-20/cve-2026-73570-zimbra-snmp-command-injection-exploited
+    verdict: imprecision
+    defect: "Section 2026-10-02 says Zimbra's advisory table 'lists no CVE or score for the recovery-code and WebDAV fixes'; the table (revised in place since) now lists CVE-2026-137847 against the 10.1.21 password-recovery fix (score still TBD)."
+    ground_truth: "Zimbra Security Advisories table, 10.1.21 rows: 'Fixed a security vulnerability in the self-service password recovery mechanism that could allow an unauthenticated attacker to predict recovery codes and reset a user's password.' | CVE-2026-137847 | TBD | - | 10.1.21 | Hyunwoo Kim, Himanshu Anand, Jonah Burgess (Rapid7). The WebDAV pre-MFA row still reads 'TBD | TBD'."
+    ground_truth_url: "https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories"
+    passage: "Fixed a security vulnerability in the self-service password recovery mechanism that could allow an unauthenticated attacker to predict recovery codes and reset a user's password. | [CVE-2026-137847] | TBD | - | 10.1.21"
+    findings:
+      - code: F3
+        claim_id: "ef3340a4b0"
+        where: "section Update 2026-10-02 ('the table lists no CVE or score for the recovery-code and WebDAV fixes')"
+        defect: "the table lists no CVE or score for the recovery-code and WebDAV fixes ([Zimbra, 2026-08-13])"
+        ground_truth: "The advisory table (a living page revised after the entry's 2026-10-02 record) now assigns CVE-2026-137847 to the 10.1.21 password-recovery fix; only the WebDAV row remains 'TBD | TBD' (score TBD for both)."
+        ground_truth_url: "https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories"
+        passage: "| Fixed a security vulnerability in the self-service password recovery mechanism ... | [CVE-2026-137847] | TBD | - | 10.1.21 |"
+        fix: "Name the day read: 'as of 2026-12-20 the table gives CVE-2026-137847 for the recovery-code fix and no CVE for the WebDAV fix; the score column reads TBD for both'."
+    note: "6a lead (Detection-line em dash to semicolon): held, the Detection line has no em dash and reads 'any child of that shell other than snmptrap; Elastic advises hunting retroactively with it'. All other claims verified: Zimbra 10.1.20 table row and release page (July 20, 2026), ENISA record (8.9, vector, <10.1.20, EU KEV 2026-08-18 exploitedSince, KEV 2026-08-21 via cisa-kev tool), CERT-FR (19 August, ENISA exploited), Microsoft (probing 28 Jul to 7 Aug, region/industry, PAM/sudo, key theft, rsync/SSH, trailing-# signature, remediation and KQL perl swatchdog baseline), Elastic (angle-bracket injection, 30s sequence, PoC finding), ACN BL01/261005 (every case, version and count), Huntback (13,231, 443/8443, TLS, retarget), NCSC-CH 13022 (UNKNOWN). EPSS 0.117 on 2026-10-01 and 0.71663 on 2026-10-20 confirmed on the FIRST API. All 25 ATT&CK ids active. Priority high (non-default package, KEV, weeks old) and A/1 fit. Note only: actions[0] names 10.1.21 as the upgrade target; Zimbra has since shipped 10.1.22 (2026-12-02) and 10.1.23 (2026-12-17, which carries many further security fixes), so '10.1.20 or later' is still correct but 10.1.21 is no longer the newest release."
+    length_note: "main analysis 546 words against the 550-word bound (within bound)"
+    leads_6a:
+      - {finding: "Zimbra SNMP: the em dash in the Detection line was replaced by a semicolon", outcome: held, passage: "Detection line now reads '...then any child of that shell other than snmptrap; Elastic advises hunting retroactively with it' and contains no em dash (the only em dashes in the file are in the four '## Type — at' headings)."}
+  - entry: 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass
+    verdict: factual-error
+    defect: "Defender takeaway says 'there is no configuration workaround published, only network exposure reduction'; JFrog's own advisory (the entry's primary) publishes a workaround for instances that cannot upgrade (an additionalJoinKeys value in system.yaml plus an Access restart). The same body still says the vendor 'withheld the specific bypass mechanism', which the entry's own 2026-09-15 update supersedes. Wiz's page was revised on 2026-09-17 with post-exploitation persistence that survives patching, which the entry's takeaway and action do not carry."
+    ground_truth: "JFrog Security Advisories, CVE-2026-82329, 'Workarounds and Mitigations': 'if you are unable to upgrade rapidly, we recommend the following workaround ... add the generated additionalJoinKeys value under shared > security in system.yaml ... Restart the Access service'. 'This workaround is designed to enforce that only your own keys are accepted for service registration.'"
+    ground_truth_url: "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+    passage: "However, if you are unable to upgrade rapidly, we recommend the following workaround to reduce risk to your systems. An additional join key is a random, hex-encoded value in the same format as your join key."
+    findings:
+      - code: F4
+        claim_id: "45879647a2"
+        where: "body, Defender takeaway"
+        defect: "there is no configuration workaround published, only network exposure reduction"
+        ground_truth: "JFrog's advisory lists a workaround: generate a random hex value, set additionalJoinKeys under shared > security in system.yaml (or JF_SHARED_SECURITY_ADDITIONALJOINKEYS for containers) and restart Access; the Hacker News (cited) says the 'phantom' join key is what instances without an additional join key receive."
+        ground_truth_url: "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+        passage: "An additional join key is a random, hex-encoded value ... additionalJoinKeys ... Restart the Access service (or the JPD) for the change to take effect."
+        fix: "Replace the clause with JFrog's workaround (additional join key, then restart Access) as the stop-gap for hosts that cannot upgrade at once, and drop 'only network exposure reduction'."
+      - code: F4
+        claim_id: "3d9d1b49a3"
+        where: "body, first paragraph (cited to IONIX)"
+        defect: "JFrog has not published the specific request path or authentication defect being bypassed, so defenders cannot yet reason about a concrete exploitation signature beyond the precondition"
+        ground_truth: "The entry's own 2026-09-15 section says Wiz 'has now published the specific exploitation pattern this entry previously said the vendor had withheld'; Wiz (2026-09-10) gives 'an unauthenticated POST /access/api/v1/registry/join returning HTTP 200 or 201 with an admin-scoped token', and the Hacker News (2026-09-01) names the 'phantom' join key. The main analysis was left asserting the opposite (check 10g supersession)."
+        ground_truth_url: "https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201"
+        passage: "Every initial exploitation followed the same pattern: an unauthenticated POST /access/api/v1/registry/join returning HTTP 200 or 201 with an admin-scoped token in the response body, followed by post-exploitation activities."
+        fix: "State the current position in the main analysis (JFrog's advisory gives no request path; Wiz published the registry/join pattern on 2026-09-10) or drop the 'cannot yet' clause."
+      - code: F4
+        claim_id: "529edda346"
+        where: "body, Defender takeaway, second sentence"
+        defect: "Because the vendor has withheld the specific bypass mechanism, treat any newly discovered administrator account ... as a compromise indicator"
+        ground_truth: "Superseded by the same Wiz/Hacker News detail as above; the entry's own 2026-09-15 takeaway ('the specific exploitation signature is now public') contradicts it."
+        ground_truth_url: "https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201"
+        passage: "Exploitation will trigger a POST request to /access/api/v1/registry/join with successful (200 or 201) status code."
+        fix: "Rewrite the sentence on the known mechanism, or merge it into the current takeaway."
+      - code: F3
+        claim_id: "99f4dfc26e"
+        where: "title"
+        defect: "an unauthenticated attacker gets administrative access under default configuration"
+        ground_truth: "JFrog: 'under default configuration, may allow an unauthenticated attacker with network access to obtain administrative privileges' (modality, v4.139)."
+        ground_truth_url: "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+        passage: "may allow an unauthenticated attacker with network access to obtain administrative privileges"
+        fix: "'may let an unauthenticated attacker obtain administrative access' (or state what Wiz observed: admin-scoped tokens minted)."
+      - code: F3
+        claim_id: "16292146e6"
+        where: "headline"
+        defect: "hands an unauthenticated network attacker full Artifactory admin"
+        ground_truth: "JFrog and GHSA say 'may allow ... to obtain administrative privileges'; 'full' is NCSC-CH's phrase, not JFrog's."
+        ground_truth_url: "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+        passage: "may allow an unauthenticated attacker with network access to obtain administrative privileges"
+        fix: "Keep the advisory's 'may let'."
+      - code: F3
+        claim_id: "07bc2ab625"
+        where: "summary"
+        defect: "under default configuration, lets an unauthenticated attacker with only network access obtain administrative privileges"
+        ground_truth: "JFrog: 'may allow'."
+        ground_truth_url: "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+        passage: "may allow an unauthenticated attacker with network access to obtain administrative privileges"
+        fix: "'may let' for the flaw; keep 'confirmed exploitation' for the observed token minting."
+      - code: F3
+        claim_id: "2357adc980"
+        where: "body, first sentence (cited to GHSA)"
+        defect: "under default configuration lets an unauthenticated attacker with only network access obtain full administrative privileges ([GitHub Advisory Database, 2026-08-28])"
+        ground_truth: "The cited GHSA/JFrog text is 'may allow an unauthenticated attacker with network access to obtain administrative privileges'; the entry's own evidence quote keeps 'may allow', the prose drops it and adds 'full'."
+        ground_truth_url: "https://github.com/advisories/GHSA-c5pf-6p5j-gj87"
+        passage: "JFrog Artifactory contains an authentication weakness that, under default configuration, may allow an unauthenticated attacker with network access to obtain administrative privileges."
+        fix: "Use 'may let' and drop 'full', or cite NCSC-CH for 'full administrative control'."
+      - code: F3
+        claim_id: "e889c9e167"
+        where: "immediate_action"
+        defect: "is a pre-auth authentication bypass that hands an unauthenticated network attacker full administrative access to Artifactory under default configuration"
+        ground_truth: "JFrog: 'may allow ... to obtain administrative privileges'. (The watchTowr clause in the same action is right: SecurityWeek 2026-09-01 'WatchTowr reported on Tuesday' = 1 September, Attacker Eye honeypot, 'within days' of 28 August.)"
+        ground_truth_url: "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+        passage: "may allow an unauthenticated attacker with network access to obtain administrative privileges"
+        fix: "'may let' in the impact clause."
+      - code: F4
+        claim_id: "fce2276093"
+        where: "cves[CVE-2026-82329].epss"
+        defect: "epss: \"0.377\""
+        ground_truth: "FIRST EPSS API: 0.00377 on 2026-08-31 and 2026-09-01, 0.01242 on 2026-09-02, 0.07666 on 2026-09-03 through 2026-09-16. FIRST's value on the entry's discovery date is 0.00377, so the stored 0.377 is that figure read as a percentage (0.377%) in a fraction field; no score of 0.377 exists at or before the entry's last record (2026-09-15) and no cited page carries it."
+        ground_truth_url: "https://api.first.org/data/v1/epss?cve=CVE-2026-82329&date=2026-09-01"
+        passage: "{\"cve\":\"CVE-2026-82329\",\"epss\":\"0.003770000\",\"date\":\"2026-09-01\"}"
+        fix: "Set the value FIRST gave on a stated date, or null."
+      - code: F1
+        claim_id: "71e25cc293"
+        where: "body, affected/fixed paragraph (cited to JFrog Artifactory Self-Managed Release Notes)"
+        defect: "(low confidence) per each fixed release's own 'CVEs Addressed' listing"
+        ground_truth: "The cited release-notes URL now redirects to a JFrog enterprise sign-in (docs.jfrog.com/auth/login/... redirect=/auth-release-info/docs/artifactory-self-managed-releases); the run's cache holds no body for it. The affected and fixed builds themselves are confirmed on JFrog's public advisory page (fixed 7.111.21, 7.117.28, 7.125.20, 7.133.29, 7.146.38, 7.161.20)."
+        ground_truth_url: "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+        passage: "| Artifactory | 7.161.0 > 7.161.19 | 7.161.20 | ... | Artifactory | 7.146.0 > 7.146.36 | 7.146.38 |"
+        fix: "Cite the advisory's own Affected Products table for the builds and drop the release-notes attribution."
+      - code: F8
+        claim_id: "961e80d81a"
+        where: "Defender takeaway (updated again) and actions[0]"
+        defect: "post-patch compromise check lacks what Wiz's page now says (revision 2026-09-17)"
+        ground_truth: "Wiz, revised 2026-09-17: malicious Groovy plugins in $JFROG_HOME/var/etc/artifactory/plugins/ 'survive patching, upgrading Artifactory closes the entry point but leaves the backdoor in place'; stolen Access private.key 'patching does not revoke it. Any instance found with these plugins therefore needs its token certificate reset, not merely an upgrade'. The entry's check covers admin tokens, accounts and credentials only."
+        ground_truth_url: "https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201"
+        passage: "Critically, a plugin dropped through CVE-2026-42018 / CVE-2026-42016 or CVE-2026-82329 survives patching, upgrading Artifactory closes the entry point but leaves the backdoor in place."
+        fix: "Add the plugin-directory review and the Access signing-key/token-certificate reset to the compromise check, dated to Wiz's 2026-09-17 revision."
+    note: "6a lead outcome in leads_6a (held). Advisory (F11, not counted): the body carries three 'Defender takeaway' paragraphs (original, '(updated)', '(updated again)'); sourcing_note names 'credibility at 2 rather than 1' (Admiralty wording in a reader field); Wiz and NCSC-CH also report the CVE-2026-42018/42016 chain (a separate entry exists, 2026-09-12/jfrog-artifactory-cve-2026-42016-42018-token-chain-takeover, not linked in references[]); persistent admin-account creation (T1136.001) described by Wiz is unmapped. Verified ok: KEV added 2026-09-02, JFrog table (Critical, CWE-287, 28 Aug 2026, six branches and fixed builds, cloud fortified, 7.111 range inconsistency), CVE-2026-66384 (Medium, 12 Aug, KEV 2026-08-27), NCSC-CH 12902 (Actively Exploited; edited 2026-09-14), THN/SecurityWeek watchTowr quotes, Wiz 2026-09-10 pattern and post-exploitation list. Priority critical and A/2 fit."
+    length_note: null
+    leads_6a:
+      - {finding: "JFrog: 2026-12-13 audit F3 fix changed immediate_action to 'watchTowr reported on 1 September that its Attacker Eye honeypot network had recorded real-world exploitation'", outcome: held, passage: "SecurityWeek (published 2026-09-01, a Tuesday): 'WatchTowr reported on Tuesday that it has already seen in-the-wild exploitation ... Data from watchTowr's global Attacker Eye honeypot network shows attackers minting administrator tokens ...'; THN: 'begun to weaponize the flaw as of September 1, 2026'; NCSC-CH advisory created 2026-09-01."}
+  - entry: 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain
+    verdict: factual-error
+    defect: "The first sentence of the body attributes the August chain to Storm-1175 and StormEncryptor as 'confirmed', citing Huntress; the Huntress page carries neither name and the only source (Microsoft via The Record, on a sibling entry) says 'likely'. Headline, one body sentence and the takeaway state the September compromise as 'again' and as caused by a 'brand-new'/'completely distinct' flaw, while Huntress says it cannot confirm which exploit was used. A cited N-able status page (Hotfix 3) now returns 404."
+    ground_truth: "Huntress (9/5 update): 'due to limited historical logging available directly on the appliance, we cannot definitively confirm which specific exploit the threat actor used to achieve their compromise, nor can we rule out the use of alternative vulnerabilities.' The Huntress page has no 'Storm-1175' or 'StormEncryptor' (0 hits). The Record (2026-08-10) reports Microsoft saying the group is 'likely' exploiting CVE-2026-18577."
+    ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+    passage: "However, due to limited historical logging available directly on the appliance, we cannot definitively confirm which specific exploit the threat actor used to achieve their compromise, nor can we rule out the use of alternative vulnerabilities."
+    findings:
+      - code: F4
+        claim_id: "437c75130b"
+        where: "body, first paragraph"
+        defect: "The first, disclosed 1–2 August 2026 (CVE-2026-18556 / CVE-2026-18577), remains the one confirmed to have been exploited by the Storm-1175 ransomware actor with its StormEncryptor payload ([Huntress, 2026-08-03])"
+        ground_truth: "No cited page names Storm-1175 or StormEncryptor (Huntress page: 0 hits in extract and raw HTML). The sibling 2026-08-03 entry attributes it to Microsoft Threat Intelligence via The Record (2026-08-10) and says Microsoft judged the group 'likely' exploiting CVE-2026-18577, so 'confirmed' also overstates."
+        ground_truth_url: "https://therecord.media/china-hackers-ransomware-microsoft"
+        passage: "the Storm-1175 group began deploying a new ransomware strain on August 2 called StormEncryptor (as quoted in the 2026-08-03 entry; absent from the Huntress page)"
+        fix: "Cite The Record/Microsoft for the actor and payload, say Microsoft assessed the group 'likely' used the flaw, or drop the clause."
+      - code: F3
+        claim_id: "93f51b1663"
+        where: "headline"
+        defect: "after a fully patched N-central server was compromised again through a brand-new flaw"
+        ground_truth: "Huntress cannot confirm which exploit was used and cannot rule out alternative vulnerabilities; it also does not say the customer was compromised 'again'. The body's second paragraph states the limit correctly."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "we cannot definitively confirm which specific exploit the threat actor used to achieve their compromise, nor can we rule out the use of alternative vulnerabilities."
+        fix: "'after Huntress found a fully patched N-central server compromised, with the flaw used unconfirmed'."
+      - code: F3
+        claim_id: "940d21aa4f"
+        where: "body, second paragraph"
+        defect: "after a customer's fully patched N-central production server was compromised again"
+        ground_truth: "Huntress: 'Huntress' investigation began on September 4 after a customer's fully patched N-central production environment was compromised.' The page does not say 'again'."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "Huntress' investigation began on September 4 after a customer's fully patched N-central production environment was compromised."
+        fix: "Drop 'again'."
+      - code: F3
+        claim_id: "ff7ecb4bf5"
+        where: "body, Defender takeaway"
+        defect: "a fully patched server was compromised again through a completely distinct flaw class within a month of the last emergency fix"
+        ground_truth: "Huntress describes a 'net new exploit chain that potentially leverages one or both' of CVE-2026-86206/86207 and states it cannot confirm which exploit was used or rule out alternatives."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "This activity represents a net new exploit chain that potentially leverages one or both of two newly designated vulnerabilities"
+        fix: "Keep the hedge: 'a fully patched server was compromised through a chain Huntress ties, unconfirmed, to flaws patched only after the compromise'."
+      - code: F3
+        claim_id: "bfdde2606f"
+        where: "body, third paragraph (cited to OffSeq CVE-2026-86218)"
+        defect: "Hours after Hotfix 3 shipped, in the early morning of 6 September 2026, a third and independent researcher alerted N-able to a wholly separate zero-day"
+        ground_truth: "The OffSeq page carries no timing of any researcher report. Huntress's page says 'In the early morning hours (U.S. time) of 9/6/2026, Huntress was alerted to a new CVE ... via a Discord post on MSPGeek': the early-morning event is Huntress learning of the CVE, not the researcher alerting N-able. N-able's Hotfix 4 page is dated 2026-09-06T03:47Z."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "In the early morning hours (U.S. time) of 9/6/2026, Huntress was alerted to a new CVE ... and fourth hotfix via a Discord post on MSPGeek."
+        fix: "Say Hotfix 4 and CVE-2026-86218 were published on 2026-09-06 and that N-able says a third, independent researcher reported it, without dating the report."
+      - code: F1
+        claim_id: "11a3e73052"
+        where: "body, second paragraph, citation [N-able Status, 2026-09-05] and sources[2]"
+        defect: "https://status.n-able.com/2026/09/05/n-central-2026-3-hotfix-3-cve-2026-86206-and-cve-2026-86207/"
+        ground_truth: "The URL returns HTTP 404 ('Page not found | N-able Status'); the N-able Status September index and release-notes list do not carry the post. The build 2026.3.1.13 and the 9/5 date are on Huntress's 9/5 update and on N-able's Hotfix 4 page ('supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13)')."
+        ground_truth_url: "https://status.n-able.com/2026/09/06/n-central-2026-3-hotfix-4-cve-2026-86218/"
+        passage: "This release supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13)."
+        fix: "Re-point the citation to Huntress or the Hotfix 4 page, and drop the dead source."
+      - code: F14
+        claim_id: "99b83d506b"
+        where: "body, fourth paragraph"
+        defect: "push arbitrary scripts and jobs to every managed endpoint"
+        ground_truth: "Huntress: 'Push new scripts and jobs to many or all managed endpoints.'"
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "Push new scripts and jobs to many or all managed endpoints."
+        fix: "'many or all managed endpoints'."
+    note: "Verified ok: HF4 notes (published 2026-09-06T03:47Z, quote verbatim, supersedes HF3), Huntress detection and triage text, OffSeq records (6.9 / 7.7 PR:L / 10.0, fixed builds, '2026.4'), KEV 2026-09-08 for 86218 (86206/86207 not in KEV), FIRST EPSS on 2026-09-07 for all three, the 2026-12-13 correction's statements (OffSeq 86206 GitHub PoCs and Nuclei template). Note only: Huntress page is a living post (JSON-LD published 2026-09-05; entry labels the same URL 2026-08-03 and 2026-09-06 by update); OffSeq's current 86218 page also lists a Metasploit module, but Wiz's database points to an unmerged pull request, so no finding. CCCS AV26-885 (updated 2026-09-09) independently repeats 'N-able indicates that CVE-2026-86218 is being exploited in the wild'. Priority critical and B/2 fit."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    verdict: imprecision
+    defect: "Affected-version scope is stated as 'all versions 2.4.4 through 2.4.9' for Magento Open Source, Adobe Commerce and B2B (summary, cves[].affected, body sentence cited to Adobe PSIRT). Adobe's own bulletin and KB list Magento Open Source 2.4.9 down to 2.4.6 only and Adobe Commerce B2B as a 1.x line (1.5.3 to 1.3.3). Two low-confidence points: a present-tense 'Sansec's own interim advice ... is to temporarily disable GraphQL' that Sansec's page no longer carries, and an inferred conditional on the second actor's web-shell follow-up. Sansec revised the page after the entry (last updated 2026-09-14, modified 2026-10-15) with post-exploitation material the entry lacks (F8)."
+    ground_truth: "Adobe APSB26-146 affected-versions table: Adobe Commerce 2.4.9-2026-aug and earlier down to 2.4.4-2026-aug; Adobe Commerce B2B 1.5.3, 1.5.2, 1.4.2, 1.3.4, 1.3.3 (-2026-aug and earlier); Magento Open Source 2.4.9, 2.4.8, 2.4.7, 2.4.6 (-2026-aug and earlier). Adobe's KB article (2026-09-21) repeats the same three lists."
+    ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-146.html"
+    passage: "Magento Open Source | 2.4.9-2026-aug and earlier, 2.4.8-2026-aug and earlier, 2.4.7-2026-aug and earlier, 2.4.6-2026-aug and earlier | All (raw bulletin table; Adobe Commerce B2B row: 1.5.3-2026-aug ... 1.3.3-2026-aug and earlier)"
+    findings:
+      - code: F3
+        claim_id: "56698d19d1"
+        where: "body, fifth paragraph (cited to Adobe PSIRT)"
+        defect: "Every version of Adobe Commerce, Adobe Commerce B2B and Magento Open Source in the 2.4.4–2.4.9 line is affected with no authentication or user interaction required ([Adobe PSIRT, 2026-09-07])"
+        ground_truth: "Adobe's table lists Magento Open Source 2.4.9 to 2.4.6 only (no 2.4.4 or 2.4.5) and Adobe Commerce B2B as 1.5.3 to 1.3.3; every row is '-2026-aug and earlier', so 'every version in the 2.4.4-2.4.9 line' is not what Adobe states. The 2.4.4 to 2.4.9 range for Open Source is Sansec's tested range, not Adobe's affected list."
+        ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-146.html"
+        passage: "Magento Open Source | 2.4.9-2026-aug and earlier<br>2.4.8-2026-aug and earlier<br>2.4.7-2026-aug and earlier<br>2.4.6-2026-aug and earlier | All"
+        fix: "State Adobe's lists per product: Adobe Commerce 2.4.4 to 2.4.9, Magento Open Source 2.4.6 to 2.4.9, Adobe Commerce B2B 1.3.3 to 1.5.3 (all '-2026-aug and earlier'), and attribute the broader 2.4.4 to 2.4.9 Open Source range to Sansec's tested versions."
+      - code: F3
+        claim_id: "4ab83f60a8"
+        where: "cves[CVE-2026-75650].affected"
+        defect: "Adobe Commerce, Magento Open Source 2.4.4 through 2.4.9 (all 2026-aug patch levels and earlier); Adobe Commerce B2B 1.3.3 through 1.5.3 (all 2026-aug patch levels and earlier)"
+        ground_truth: "The per-CVE authority (Adobe bulletin and KB) lists Magento Open Source 2.4.6 through 2.4.9, not 2.4.4 through 2.4.9. CVSS 10.0 and the B2B range match."
+        ground_truth_url: "https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146"
+        passage: "Magento Open Source versions: 2.4.9-2026-aug and earlier; 2.4.8-2026-aug and earlier; 2.4.7-2026-aug and earlier; 2.4.6-2026-aug and earlier"
+        fix: "Split the Open Source range: 'Magento Open Source 2.4.6 through 2.4.9 per Adobe (Sansec tested 2.4.4 to 2.4.9)'."
+      - code: F3
+        claim_id: "f0990d51be"
+        where: "summary"
+        defect: "in Magento Open Source, Adobe Commerce and Adobe Commerce B2B (all versions 2.4.4 through 2.4.9)"
+        ground_truth: "Adobe lists B2B as 1.3.3 to 1.5.3 and Magento Open Source as 2.4.6 to 2.4.9; only Adobe Commerce spans 2.4.4 to 2.4.9. Sansec's lead says 'Every version from 2.4.4 up to and including 2.4.9 is affected' for the product family."
+        ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-146.html"
+        passage: "Adobe Commerce B2B | 1.5.3-2026-aug and earlier<br>1.5.2-2026-aug and earlier<br>1.4.2-2026-aug and earlier<br>1.3.4-2026-aug and earlier<br>1.3.3-2026-aug and earlier"
+        fix: "Say 'Adobe Commerce 2.4.4 through 2.4.9, Magento Open Source 2.4.6 through 2.4.9 and Adobe Commerce B2B 1.3.3 through 1.5.3'."
+      - code: F3
+        claim_id: "e1efeca8c8"
+        where: "immediate_action, interim-workaround sentence (low confidence)"
+        defect: "Sansec's own interim advice for stores not running its Shield product is to temporarily disable GraphQL"
+        ground_truth: "THN (2026-09-06) carries it as advice 'until Adobe releases a fix'. Sansec's current page (last updated 2026-09-14, modified 2026-10-15) no longer carries any disable-GraphQL advice, so the present-tense attribution to Sansec rests on the pre-hotfix state; the action reads as current."
+        ground_truth_url: "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html"
+        passage: "The researchers' interim advice for stores not running its Shield product is to temporarily disable GraphQL until Adobe releases a fix."
+        fix: "Date it ('Sansec's pre-hotfix advice, 2026-09-06') or drop it now that the hotfix exists; the hotfix is the action."
+      - code: F3
+        claim_id: "8badeb120b"
+        where: "body, fourth paragraph (low confidence)"
+        defect: "Only when that probe reports the media directory writable does the same actor follow up with a web shell planted inside the product-image cache directory"
+        ground_truth: "Sansec says the probe's w_pm flag 'decides whether the web shell path would work at all'; it does not say the actor sends the shell only when the probe reports pub/media writable, nor that the recon always precedes the dropper on a given store (it says the recon payload 'goes out first')."
+        ground_truth_url: "https://sansec.io/research/stylesmuggler-0day"
+        passage: "The `w_pm` flag decides whether the web shell path would work at all."
+        fix: "'The probe's media-writable flag decides whether the web-shell path can work at all.'"
+      - code: F8
+        claim_id: "a8a33647b8"
+        where: "body, first paragraph (var/report check) and fourth paragraph (no use beyond installation)"
+        defect: "Sansec's own published check searches a failure report under var/report/ ... a location Sansec's check misses entirely; Sansec has so far found no evidence the backdoor has been used beyond installation and beaconing"
+        ground_truth: "Sansec revised the page after the entry (Last updated September 14, 2026, 17:00 UTC; JSON-LD modified 2026-10-15). It now lists log-poisoned stage-2 variants ('POST /graphql?styles[first]=../var/log/system.log', '../var/log/exception.log') with exception.log signatures, and a September 9 chain: gs-netcat, the WraithC2 RAT with PPID 1 disguises, and a remote file include added to vendor/magento/framework/App/View.php that fetches code from a cookie-supplied URL. The entry's hunt guidance covers none of these (framework-file integrity, php-fpm /tmp copies)."
+        ground_truth_url: "https://sansec.io/research/stylesmuggler-0day"
+        passage: "`vendor/magento/framework/App/View.php` was edited to load remote code on demand. The injected block checks for the cookie `gl_google_advisor_824808`, base64-decodes its value as a URL, fetches it, writes the response into `/tmp` as `tmp.log`, includes it, and unlinks it."
+        fix: "Add one sentence: Sansec's 2026-09-14 revision documents var/log/system.log and exception.log poisoning and a later post-exploitation toolkit, and add 'check vendor/magento/framework/App/View.php against the release hash' to the compromise check."
+    note: "Adobe bulletin prints 'Last updated on Sep 7, 2026'; no Adobe revision since the entry. KEV added 2026-09-08 verified; all eight technique ids active; evidence quotes verbatim on their pages. Main analysis about 1,361 words against the 1,100 deep-dive bound (note only)."
+    length_note: "main analysis about 1,361 words (deep dive bound 1,100); whole file 2,125 words"
+    leads_6a: []
+  - entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    verdict: imprecision
+    defect: "The sourcing_note states NVD facts (secondary CVSS 3.1 8.1; an SSVC 'none' flag timestamped 2026-09-22T16:56Z) that no cited page carries, and uses pipeline wording ('per the per-CVE-authority rule'). Three body clauses cited to Ressl's blog (no account/cookie/session/nonce, the wordpress:php8.3-apache lab tag, execution with the web-server account's privileges) are not in the blog text any transport returns; they are true on Ressl's PoC README. Everything else (GHSA fields, Patchstack telemetry, KEV 2026-09-25, quotes, techniques) holds."
+    ground_truth: "The readable ressl.ch text (cached extract, fresh extract, raw prerender, WebFetch) ends at the lab-fixture paragraph and carries none of the three clauses; the discoverer's PoC README (github.com/ressl/cve-2026-87902-poc) states 'Authentication | none — no account, cookie, nonce, session, plugin, or outbound request', 'wordpress:php8.3-apache' and 'PHP code execution with the web-server account's privileges'. NVD today: Secondary CVSS 3.1 8.1 (CISA-ADP) and SSVC exploitation 'active' dated 2026-09-25."
+    ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+    passage: "| **Authentication** | none — no account, cookie, nonce, session, plugin, or outbound request |"
+    findings:
+      - code: F3
+        claim_id: "2bd49dfa3c"
+        where: "body, first paragraph (low confidence)"
+        defect: "with no account, cookie, session or nonce required ([Robert Ressl, 2026-09-22])"
+        ground_truth: "The ressl.ch page text reads 'No authenticated administrative action is involved'; the account/cookie/nonce/session list is on Ressl's PoC README. The blog is a client-rendered page whose prerender is truncated, so the full page may carry it."
+        ground_truth_url: "https://ressl.ch/blog/cve-2026-87902-wordpress/"
+        passage: "WordPress accepts pagename and pageid from an anonymous form POST. No authenticated administrative action is involved."
+        fix: "Cite the PoC repository (github.com/ressl/cve-2026-87902-poc) for the clause, or word it as 'with no authentication' on the blog's wording."
+      - code: F3
+        claim_id: "2909ecc779"
+        where: "body, second paragraph (low confidence)"
+        defect: "the discoverer's own lab used the `wordpress:php8.3-apache` tag specifically ([Robert Ressl, 2026-09-22])"
+        ground_truth: "The ressl.ch text mentions a 'reproducible local lab' but gives no image tag; the tag is on the PoC README ('On the tested official runtime (`wordpress:php8.3-apache`...')."
+        ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+        passage: "On the tested official runtime (`wordpress:php8.3-apache`, which bundles"
+        fix: "Re-cite to the PoC repository."
+      - code: F3
+        claim_id: "d675535efb"
+        where: "body, second paragraph (low confidence)"
+        defect: "code execution with the privileges of the PHP or web-server account ([Robert Ressl, 2026-09-22])"
+        ground_truth: "The ressl.ch text says only that the inclusion 'can be turned into remote code execution'; the privilege statement is on the PoC README."
+        ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+        passage: "PHP code execution with the web-server account's privileges."
+        fix: "Re-cite to the PoC repository."
+      - code: F5
+        claim_id: "5c2d61f105"
+        where: "sourcing_note"
+        defect: "NVD's independent secondary CVSS3.1 assessment scores it 8.1 (High) ... NVD's automated SSVC exploitation flag ('none', timestamped 2026-09-22T16:56Z) predates Patchstack's 2026-09-23 confirmation ... per the per-CVE-authority rule"
+        ground_truth: "No cited page carries the NVD figures (Wordfence prints 8.1 as its own rating). Reading NVD now: Secondary CVSS 3.1 8.1 is right, but the SSVC entry reads exploitation 'active' dated 2026-09-25 (CISA Coordinator), so the 'none' flag is no longer NVD's current state. 'per the per-CVE-authority rule' is pipeline wording in a reader field."
+        ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+        passage: "| **CVSS v3.1** | `CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` — **8.1 High** | (PoC README; NVD record: cvssMetricV31 Secondary 8.1, ssvcV203 exploitation active 2026-09-25)"
+        fix: "Cite a page that prints 8.1 (Wordfence's rating or Ressl's README), drop the NVD SSVC sentence, and cut 'per the per-CVE-authority rule'."
+    note: "Patchstack label 2026-09-23 is the in-place update date of a page first published 2026-09-22 (one day, not a finding). Vendor GHSA unchanged since 2026-09-22T14:24Z; KEV added 2026-09-25 verified; evidence quotes verbatim on Patchstack and Ressl text; all three technique ids active."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover
+    verdict: factual-error
+    defect: "The main analysis still frames exploitation as unresolved ('Nobody reports a confirmed compromised store, so this sits between patched, quiet and actively exploited') although CISA added CVE-2026-71362 to KEV on 2026-09-24 on evidence of active exploitation, which the entry's own 2026-12-13 correction section and cves[].status record. T1539 (Steal Web Session Cookie) has no cited support: the sources describe an authorization flaw that switches a session to another account. Title carries a flat impact verb (low confidence)."
+    ground_truth: "CISA KEV lists CVE-2026-71362 (added 2026-09-24). The Hacker News (2026-09-25): CISA added it 'based on evidence of active exploitation'; 'Sansec noted in August 2026 that it had detected and blocked exploitation attempts aimed at the flaw'; Previdian honeypot saw an exploitation attempt on 2026-09-10; 'Adobe has yet to update its advisory to confirm exploitation status.'"
+    ground_truth_url: "https://thehackernews.com/2026/09/wso2-and-adobe-commerce-flaws-exploited.html"
+    passage: "CISA ... added two critical security flaws impacting WSO2 and Adobe Commerce and Magento to its Known Exploited Vulnerabilities (KEV) catalog, based on evidence of active exploitation."
+    findings:
+      - code: F4
+        claim_id: "b427a7e379"
+        where: "body, second paragraph (supersession by the 2026-12-13 correction's KEV line)"
+        defect: "Nobody reports a confirmed compromised store, so this sits between \"patched, quiet\" and \"actively exploited\" — which for a pre-authentication account takeover on an internet-facing storefront is close enough to the latter to act on."
+        ground_truth: "CISA's KEV listing of 2026-09-24 is a report of active exploitation, so the case no longer sits short of 'actively exploited'; the sourcing_note's 'no party reports a compromised store' needs the same update (Adobe's bulletin, last updated 2026-08-18, still says it is not aware of exploits)."
+        ground_truth_url: "https://thehackernews.com/2026/09/wso2-and-adobe-commerce-flaws-exploited.html"
+        passage: "added two critical security flaws impacting WSO2 and Adobe Commerce and Magento to its Known Exploited Vulnerabilities (KEV) catalog, based on evidence of active exploitation."
+        fix: "Replace the sentence with the current state: CISA listed it in KEV on 2026-09-24 on evidence of active exploitation, Sansec reported blocking attempts, Adobe's bulletin still says it is not aware of exploits; adjust the sourcing_note to match."
+      - code: F4
+        claim_id: "f48f2d0988"
+        where: "techniques[] (T1539)"
+        defect: "techniques: [T1190, T1539]"
+        ground_truth: "Sansec: 'the vulnerability lets attackers switch a customer session to another customer account'; Adobe: incorrect authorization, 'privilege escalation'. No cited page describes stealing or replaying a session cookie, which is what T1539 (Steal Web Session Cookie) covers."
+        ground_truth_url: "https://sansec.io/research/adobe-commerce-account-takeover-apsb26-92"
+        passage: "Sansec reviewed the patch and confirmed that the vulnerability lets attackers switch a customer session to another customer account."
+        fix: "Drop T1539 and keep T1190."
+      - code: F3
+        claim_id: "1bcc6d9105"
+        where: "title (low confidence)"
+        defect: "an unauthenticated attacker switches a customer session to another customer's account (CVSS 9.1)"
+        ground_truth: "Adobe's record words the impact as 'could result in privilege escalation. An attacker could leverage this vulnerability to gain elevated access to sensitive resources'; the flat verb is Sansec's patch-review wording, which the body attributes to Sansec."
+        ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-92.html"
+        passage: "Successful exploitation could result in security feature bypass, arbitrary code execution, and privilege escalation."
+        fix: "'... where an unauthenticated attacker can switch a customer session to another account, per Sansec' or 'may let'."
+    note: "Adobe bulletin prints 'Last updated on Aug 18, 2026' (no revision label); the cached page still says 'not aware of any exploits' and the 9.1 row, affected -jul and fixed -aug tables match the entry. KEV date 2026-09-24 verified. Priority high stays within the bar at filing. Evidence quotes verbatim on Adobe and Sansec."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-07-09/cve-2026-56291-balbooa-forms-joomla-unauth-file-upload-rce
+    verdict: imprecision
+    defect: "The body says 'Balbooa fixed it the same day it was disclosed', but mySites.guru says the vendor replied the same day and released 2.4.1 'the next day, on 9 July 2026'. The opening paragraph places Balbooa Forms on 'the SME and municipal/public-sector Joomla estates common across Switzerland and Europe', which no cited page says (mySites.guru: 'thousands of sites')."
+    ground_truth: "mySites.guru (page modified 2026-11-08): 'it was a private email to Balbooa, who replied the same day and released the fix in version 2.4.1 the next day, on 9 July 2026.' Page content: 'installed as the com_baforms component and used for contact, registration, and survey forms on thousands of sites'."
+    ground_truth_url: "https://mysites.guru/blog/balbooa-forms-unauthenticated-file-upload-flaw/"
+    passage: "From there it was a private email to Balbooa, who replied the same day and released the fix in version 2.4.1 the next day, on 9 July 2026, crediting Phil Taylor as the reporter."
+    findings:
+      - code: F3
+        claim_id: "80819ab3d7"
+        where: "body, second paragraph (cited to the Balbooa changelog)"
+        defect: "Balbooa fixed it the same day it was disclosed, shipping 2.4.1 on 9 July 2026 with four layered changes"
+        ground_truth: "Balbooa's changelog carries 2.4.1 (09.07.2026) and the four changes but no disclosure date; mySites.guru dates the private disclosure and Balbooa's reply to 8 July and the release to the next day."
+        ground_truth_url: "https://mysites.guru/blog/balbooa-forms-unauthenticated-file-upload-flaw/"
+        passage: "who replied the same day and released the fix in version 2.4.1 the next day, on 9 July 2026"
+        fix: "'Balbooa replied the same day and shipped 2.4.1 the next day, on 9 July 2026'."
+      - code: F5
+        claim_id: "6d1d9776a5"
+        where: "body, first sentence"
+        defect: "installed as the `com_baforms` component for contact, registration and survey forms on thousands of sites, including the SME and municipal/public-sector Joomla estates common across Switzerland and Europe"
+        ground_truth: "mySites.guru says only 'thousands of sites'; no cited page says Balbooa Forms runs on municipal or public-sector Joomla estates in Switzerland or Europe, and the sentence carries no citation."
+        ground_truth_url: "https://mysites.guru/blog/balbooa-forms-unauthenticated-file-upload-flaw/"
+        passage: "Balbooa Forms is a popular drag-and-drop form builder for Joomla, installed as the `com_baforms` component and used for contact, registration, and survey forms on thousands of sites."
+        fix: "Cut the 'including the SME and municipal/public-sector ... Switzerland and Europe' clause, or cite a source for Swiss public-sector installs."
+    note: "Correct as filed on the rest: KEV added 2026-07-10 verified; CNA CVSS 4.0 10.0 and CWE-434 confirmed on the CVE record and mySites.guru; 2.4.1 changelog (CVE, 'Affected Versions: 2.4.0 and earlier', uploads directory review) matches; mySites.guru 2026-09-29 update names 2.4.3.4 as minimum (page modified 2026-11-08 adds nothing newer); CVE-2026-65880 first fixed in 2.4.3 (not in KEV). The sourcing_note names CVE.org/NVD as the place the CVE was confirmed (provenance wording only, advisory)."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-07-13/rejetto-hfs-session-forgery-prng-rce-cve-2026-61500
+    verdict: clean
+    defect: null
+    ground_truth: null
+    ground_truth_url: null
+    passage: null
+    findings: []
+    note: "All 24 claims hold: VulnCheck advisory (affecting hfs >= 3.0.0 < 3.2.1, CVSS 9.3 v4 vector, CWE-338, forge admin cookie, server_code RCE), Rejetto release 3.2.1 (13 Jul 2026), SecurityWeek 2026-10-05 (VulnCheck canary reconnaissance on 2 October), GreyNoise 2026-11-23 (2026-10-02 13:17:45 UTC forged-cookie takeover, allow_session_ip_change flag, SSH key in root authorized_keys, relay), KEV added 2026-11-30; four evidence quotes verbatim; T1190/T1059/T1098.004/T1090 active. Priority notable is defensible (niche product, exploitation weeks old). Advisory: the 2026-11-25 section says the earlier six-CVE chain is 'withdrawn' because the cited sources describe CVE-2026-61500 only; VulnCheck did publish companion HFS advisories on 2026-07-13 (e.g. CVE-2026-61502, CSRF via GET, CVSS 4.0 5.1) and Rejetto's release says 'Multiple security vulnerabilities', so 'withdrawn' can read as 'no companions exist'."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november
+    verdict: imprecision
+    defect: "(low confidence) 'newly listed' / 'newly lists' (AltaLink C80xx and B80xx, EC8036, EC8056) is a comparison of XRX26-016 v6 with an earlier version that Xerox no longer publishes; the 2026-12-13 correction withdrew the cross-version comparison for the mitigation section but the same kind of comparison is still stated in the body, summary, 2026-11-08 section and record, and the 2026-11-05 record summary still dates the mitigation section to a 'bulletin of 2026-11-03' that the correction says cannot be checked"
+    ground_truth: "v6 (Updated: November 6, 2026) lists the C80xx/B80xx rows as 'Affected A System Software Patch to Reduce Exposure ... XRX26-018' with no 'new' marker; v1 to v5 and v8 of the bulletin return HTTP 404 and the bulletins index lists only v7 (2026-11-13)"
+    ground_truth_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
+    passage: "Xerox® AltaLink® C8030/C8035, C8045/C8055, C8070 Xerox® AltaLink® B8045/B8055, B8065/B8075/B8090 Xerox® EC8036, EC8056 Affected A System Software Patch to Reduce Exposure to PHP2Shell Vulnerabilities is available for these products."
+    findings:
+      - code: F3
+        claim_id: e60a7a4b0c
+        where: "section 2026-11-08T13:57:15Z (also body paragraph 1, summary and record 2026-11-08T13:57:15Z)"
+        defect: "(low confidence) 'the bulletin newly lists AltaLink C8030/C8035, C8045/C8055 and C8070, AltaLink B8045/B8055 and B8065/B8075/B8090, EC8036 and EC8056 as affected' and 'The Fiery target dates are unchanged'"
+        ground_truth: "no published page carries the earlier version the comparison rests on; v6 shows the rows as Affected with a patch and does not mark them new"
+        ground_truth_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
+        passage: "Xerox® AltaLink® C8030/C8035, C8045/C8055, C8070 ... Affected A System Software Patch to Reduce Exposure to PHP2Shell Vulnerabilities is available for these products."
+        fix: "say the C80xx/B80xx/EC80xx rows are listed as affected with an exposure-reducing patch in the 2026-11-06 version and drop 'newly' (and 'unchanged') where no published page shows the earlier state"
+      - code: F3
+        claim_id: 9df1e5cce8
+        where: "record 2026-11-05T03:51:20Z summary (append-only history)"
+        defect: "(low confidence) \"Xerox's bulletin of 2026-11-03 adds two interim measures for AltaLink, EC81xx, VersaLink and WorkCentre devices\""
+        ground_truth: "the only published version carrying the mitigation section is v6, 'Updated: November 6, 2026'; the 2026-11-03 version (v5) returns HTTP 404, and the entry's own 2026-12-13 correction says the dating 'is no longer stated'"
+        ground_truth_url: "https://securitydocs.business.xerox.com/wp-content/uploads/2026/11/Xerox-Security-Bulletin-XRX26-016-for-PHP2Shell-Vulnerabilities-CVE-2026-109618-and-CVE-2026-109619-v6.pdf"
+        passage: "Xerox Security Bulletin XRX26-016 PHP2Shell Vulnerabilities (CVE-2026-109618 and CVE-2026-109619) Published: October 23, 2026 Updated: November 6, 2026"
+        fix: "records are append-only; the 2026-12-13 correction already supersedes it, so at most re-point the reader to the correction; no change needed to the current fields"
+    note: "All other claims hold against the live bulletins. XRX26-016 v7 (Updated November 13, 2026) is still the current version on the Xerox index (v8 and above 404); v6 still resolves. KEV added both CVEs 2026-10-26 with 'unauthenticated remote code execution' shortDescription; XRX26-022 (2026-12-10) gives CVSS v4 9.2 each, 'Not detected on Xerox devices' and 'not aware of any malicious use', SPAR 122.xxx.056.31800 and 123.xxx.006.29800 or later; three evidence quotes verbatim in v6; T1190 active; 13 references[] slugs all exist in the store. Minor wording tension, not counted: body paragraph 1 says the WorkCentre and C80xx/B80xx models 'stay affected' (v6 label) while summary and newest section say 'mitigated' (v7 label), each dated. v6 and v7 both list Supplies Tracker as Remediated, which the entry does not mention. The Fiery dates (9 to 23 Nov) are past as of 2026-12-20; the entry states them 'as of' the 2026-11-13 revision and Xerox has not revised since; Canon Japan published a Fiery security-patch notice for imagePRESS Server on 2026-12-10, so Fiery patches have started to ship outside the cited bulletin (not a defect against the cited page)."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-11-25/greynoise-gt13-check-point-management-servers
+    verdict: imprecision
+    defect: "summary states 'government among seven sectors' as a count while GreyNoise's list is open ('sectors including ...'); headline puts GreyNoise's expectation into a present-tense fact ('GT13 holds ... patching does not evict it') although GreyNoise lost visibility on 2026-11-02 and says only 'we expect that this intrusion campaign is ongoing'; the sk185169 citations are labelled with the page's last-modified date"
+    ground_truth: "GreyNoise: 'The victim orgs sit in sectors including financial services, energy, government, transportation, mining, engineering, and manufacturing'; 'Our visibility into this attack activity stopped around November 2nd, 2026, but given the actor's persistent access ... we expect that this intrusion campaign is ongoing'"
+    ground_truth_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign"
+    passage: "Our visibility into this attack activity stopped around November 2nd, 2026, but given the actor’s persistent access to victim Check Point devices, we expect that this intrusion campaign is ongoing."
+    findings:
+      - code: F14
+        claim_id: f6d778b5c0
+        where: "summary: 'government among seven sectors'"
+        defect: "'in at least 22 organisations in 17 named countries and territories (Switzerland is not among them), government among seven sectors'"
+        ground_truth: "GreyNoise lists seven sectors after 'sectors including', so the list is open; the 17 countries are enumerated and the entry says 'named', the sector count is not scoped the same way"
+        ground_truth_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign"
+        passage: "The victim orgs sit in sectors including financial services, energy, government, transportation, mining, engineering, and manufacturing."
+        fix: "write 'government among seven named sectors' or 'among sectors including financial services, energy and transportation'"
+      - code: F3
+        claim_id: ede682dc16
+        where: "headline: 'GT13 holds Check Point management servers in at least 22 organisations; patching does not evict it, check audit logs'"
+        defect: "(low confidence) present-tense 'holds' and 'patching does not evict it' drop GreyNoise's hedge: visibility ended 2026-11-02 and the campaign being ongoing is GreyNoise's expectation; no cited page says what patching does or does not evict (the persistence claim is the composer's inference from the copied CA, stolen credentials and a possible implant)"
+        ground_truth: "GreyNoise: persistent access observed to 2026-11-02, 'we expect that this intrusion campaign is ongoing'; the ld.so.preload preload error 'may indicate an implant'"
+        ground_truth_url: "https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign"
+        passage: "Our visibility into this attack activity stopped around November 2nd, 2026, but given the actor’s persistent access to victim Check Point devices, we expect that this intrusion campaign is ongoing."
+        fix: "headline in the title's register: 'GT13 held persistent access to Check Point management servers at 22 organisations; a patch does not remove stolen credentials or the CA, check audit logs'"
+      - code: F3
+        claim_id: 9b00592051
+        where: "body citations '[Check Point, 2026-09-24]' to sk185169 (also the Detection line and sources[2].date)"
+        defect: "(low confidence) label 2026-09-24 is the sk page's last-modified date; the page was created 2026-07-19 and the clause (fixed Jumbo takes, Trusted Clients condition) is not tied in the prose to a named revision"
+        ground_truth: "sk185169 page data: dateCreated 'Jul 19, 2026', lastModified 'Sep 24, 2026'; the Check Point blog advisory of 2026-07-22 links it"
+        ground_truth_url: "https://support.checkpoint.com/results/sk/sk185169"
+        passage: "dateCreated: Jul 19, 2026 ... lastModified: Sep 24, 2026 (page data __NEXT_DATA__ of sk185169)"
+        fix: "label with the creation date 2026-07-19 and name the 2026-09-24 revision where a clause rests on the current text"
+    note: "Same label shape as the Cisco FMC open question (revision date as label). All other claims hold: GreyNoise (published 2026-11-23, no later revision) carries 17 named countries, 22 distinct organisations, 24 distinct servers, 2026-10-17 to 2026-11-02, over 100 management tasks, firewall DB and Internal CA copy, pivot.p12, security-policy unload, Metasploit-adapted script, at least 30 Python scripts, Oracle TNS probing (in the page body), failed bulk certificate task, ld.so.preload implant hint, CVE-2025-5777 / CVE-2024-21893 / CVE-2026-41089 / CVE-2026-98432 list and the nftables self-patch; BleepingComputer (2026-11-24, 'Update 25/11' carries the Check Point statement, quote verbatim); Check Point blog 2026-07-22 table 9.3 and 'handful of customers'; sk185169 Take 36/118/158, Trusted Clients and 'Password based application token'; VulnCheck 3.0.0 to below 3.2.1, CVSS 9.3; KEV: CVE-2026-16232 added 2026-07-22, CVE-2026-61500 added 2026-11-30, CVE-2026-98432 not in KEV; all 11 technique ids active; both references[] slugs exist; no name collision for actor:gt13. Side note, not an entry defect: the CVE Program's CNA record for CVE-2026-16232 lists 'R82.10 with Jumbo Hotfix Take 36 or below affected' while sk185169 says the fix is 'starting from Take 36'; the entry follows the vendor sk."
+    length_note: null
+    leads_6a: []
+  - entry: 2026-11-11/vates-xen-orchestra-vsa-2026-062-auth-bypass-exploited
+    verdict: imprecision
+    defect: "impact stated flat in the summary ('giving Admin rights, code execution on managed pools and root on XCP-ng nodes') and, with low confidence, in the title and headline ('exploited to take over XCP-ng hosts', 'Admin and root on XCP-ng hosts'); xo-server affected range 'before 5.213.1' drops the 5.213.0 floor the CVE record gives; 'a source install must move to the latest master' hardens Vates' 'strongly recommended'"
+    ground_truth: "Vates: 'An adversary can bypass authentication and perform actions with 'Admin' privilege. Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as root.'; EUVD/CVE record: xo-server '< 5.211.2' and '5.213.0, < 5.213.1'; Vates: 'it is strongly recommended to update to the latest master'"
+    ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+    passage: "An adversary can bypass authentication and perform actions with 'Admin' privilege. Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as `root`."
+    findings:
+      - code: F3
+        claim_id: 73c589f955
+        where: "summary: 'a login cookie that parses to an empty object authenticates as the owner of the first stored token, giving Admin rights, code execution on managed pools and root on XCP-ng nodes'"
+        defect: "flat 'giving ... code execution on managed pools and root on XCP-ng nodes' beside a report of exploitation; the body three sentences later keeps the verb correctly"
+        ground_truth: "Vates: 'Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as root' (a capability, 'can lead to'); the page states exploitation but not what the exploitation reached"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as `root`."
+        fix: "'giving Admin rights and, per Vates, a path to code execution on managed pools and root on XCP-ng nodes'"
+      - code: F3
+        claim_id: 61988572cc
+        where: "title: '... bypasses authentication and is exploited to take over XCP-ng hosts'"
+        defect: "(low confidence) flat 'is exploited to take over XCP-ng hosts'"
+        ground_truth: "Vates states the exploitation by a threat actor and lists host-level artefacts for the campaign, but its impact sentence is 'can lead to ... a full XCP-ng node takeover as root'; no page states a host takeover as the observed outcome"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "This vulnerability is actively exploited by a threat actor operating intially from"
+        fix: "'... bypasses authentication, is actively exploited and can lead to XCP-ng host takeover'"
+      - code: F3
+        claim_id: a3268cf873
+        where: "headline: 'Xen Orchestra auth bypass is exploited: Admin and root on XCP-ng hosts; ...'"
+        defect: "(low confidence) 'Admin and root on XCP-ng hosts' reads as the observed outcome"
+        ground_truth: "Vates: 'can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as root'"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as `root`."
+        fix: "'... is exploited and can reach root on XCP-ng hosts; update xo-server ...'"
+      - code: F3
+        claim_id: e1532dab29
+        where: "cves[CVE-2026-133469].affected: 'xo-server before 5.211.2 (stable) and before 5.213.1 (latest)'"
+        defect: "the latest-channel xo-server range is stated as 'before 5.213.1'"
+        ground_truth: "ENISA EUVD product list for the CVE record: xo-server '< 5.211.2' and '5.213.0, < 5.213.1'; GHSA package line: 'affected 5.213.0 · patched 5.213.1 and 5.211.2'"
+        ground_truth_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-133254"
+        passage: "{'name': 'xo-server', 'vendor': {'name': 'xen-orchestra'}}, 'product_version': '5.213.0, < 5.213.1'"
+        fix: "'xo-server before 5.211.2 (stable) and 5.213.0 (latest, below 5.213.1) per the CVE record; Vates states Xen Orchestra before 6.9.2 (stable) and 6.10.1 (latest)'"
+      - code: F3
+        claim_id: b8a5d8af9f
+        where: "section 2026-11-24T04:29:11Z: 'lists xo-server before 5.211.2 and 5.213.1 as affected'"
+        defect: "same boundary: the record lists 5.213.0 up to below 5.213.1, not everything before 5.213.1"
+        ground_truth: "EUVD: xo-server '< 5.211.2' and '5.213.0, < 5.213.1'; CVE record (CNA GitHub_M, published 2026-11-23): 'xo-server: < 5.211.2 affected; >= 5.213.0, < 5.213.1 affected'"
+        ground_truth_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-133254"
+        passage: "'product_version': '5.213.0, < 5.213.1'"
+        fix: "'lists xo-server before 5.211.2 and the 5.213.0 build below 5.213.1 as affected'"
+      - code: F3
+        claim_id: 7ec9d6937e
+        where: "body: 'a source install must move to the latest master'"
+        defect: "'must' for Vates' 'strongly recommended'"
+        ground_truth: "Vates Resolution section: 'If Xen Orchestra was installed from source, it is strongly recommended to update to the latest master'"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "If Xen Orchestra was installed from source, it is strongly recommended to update to the latest `master`"
+        fix: "'Vates strongly recommends a source install move to the latest master'"
+      - code: F3
+        claim_id: 81aa94842b
+        where: "sourcing_note: 'its project's GitHub advisory and the CVE record ... restate it and add the root cause and the CVE id'"
+        defect: "(low confidence) 'restate it' (the exploitation Vates states) is true of the CVE record only"
+        ground_truth: "the GHSA text (summary, details, proof of concept, impact, CVSS sidebar) never mentions exploitation in the wild; the EUVD/CVE description says 'This vulnerability is actively exploited in the wild'"
+        ground_truth_url: "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2r3w-c2vx-fv5g"
+        passage: "An adversary can bypass authentication and perform actions with 'Admin' privilege. Xen Orchestra compromise can lead to arbitrary code execution on managed pools"
+        fix: "'the CVE record restates the exploitation; the project's GitHub advisory adds the root cause and a one-request proof of concept'"
+    note: "Everything else holds. Vates advisory (Published 2026-11-10, now 'Updated 2026-11-25', CVSS 4.0 'Not available yet') carries the mechanism, versions 6.9.2/6.10.1, xo-server 5.213.1/5.211.2, detection, mitigations and secrets list; the page was revised after the entry's last reader-facing record and now prints eight C2 blocklist addresses where BleepingComputer's 2026-11-10 copy of the IOCs shows one, none of which the entry carries (no IOCs in the entry; nothing it states is contradicted). KEV: CVE-2026-133469 added 2026-11-25 (internal 2026-12-13 record, no reader-facing change owed). EUVD 2026-11-23 record: CVSS 3.1 9.8, 'actively exploited in the wild', fixed in 6.9.2 and 6.10.1 (EUVD page revised 2026-12-03, label is the publication date). All six evidence quotes verbatim; T1190, T1550.001, T1053.003 active and behaviour-supported (token reuse, actor cron files on hosts). Priority notable and A/2 left as filed (not edge-exposed by design: Vates says do not expose to the Internet; weeks old). Side note: Vates conditions secret rotation on compromise ('if Xen Orchestra has been compromised'), the takeaway line says to rotate for an exposed instance; actions[1] keeps the condition."
+    length_note: null
+    leads_6a: []
+leads_prepass: []

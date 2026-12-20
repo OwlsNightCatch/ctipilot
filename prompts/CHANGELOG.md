@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.148 — 2026-12-20 (quality audit: sub-agent scratch files, revision triage, listing recipes)
+
+### Why
+
+The 2026-12-20 audit found six of its own passes keeping helper scripts and row files in the harness scratchpad under shared names (`addrows.py`, `claims.tmp`), where one pass's file overwrote another's; every sub-agent of a fire is handed the same scratchpad. The revision watch listed seven of the publisher revisions the truth passes found (Cisco ASA v1.1, Siemens SSA-810379 V1.2, Synology's fixed-build rows, Cisco's Java advisory, Barracuda, TYPO3 SA-035, Keycloak), yet no fire turned them into records: the 2026-12-18 and 12-19 fires dropped three of them in a lumped list, and Synology's "Upgrade to … or above" rows were tagged "no signal words". Half of the EUVD leads of the window's fires were ENISA's updated stamp alone. Parliamentary affairs were dated by their last edit, so the planner dated a Federal Council answer of 2026-11-18 to 2026-12-18. NCSC-NL prints revision dates day-first with hyphens, which the citation-token check did not read. OFAC's recent-actions page became a script shell.
+
+### What changed
+
+- `.claude/agents/cti-research.md` and `cti-verification.md`: scratch files go only under `work/<run-id>/` with the agent's name or tag, never into the harness scratchpad.
+- `tools/revision_watch.py`: `NORM` 6 compares EUVD's "updated <date>" stamp as a placeholder; `SIGNAL` matches upgrade instructions ("upgrade", "update to", "or above", "or later", "or higher"); the slice header asks for a reason of its own for every dropped page whose added lines name a product, a fixed build or an upgrade target. Tests 30 of 30.
+- `tools/fetch_source.py`: `parlament` dates an affair by its latest event (submission, Federal Council proposal, business status), the record change only where none parses; `sitemap` reads a JSON listing index (an array of objects with a title, a URL and a date) as a dated listing. Tests 69 of 69.
+- `tools/check_run.py`: `_date_renderings` accepts the day-first hyphenated form (`12-08-2026`) and the CJK forms (`2026年12月17日`, `12月17日`, Korean `2026년 12월 17일`). Tests 53 of 53.
+- `sources.json`: `us-treasury-ofac` probes `/recent-actions/index.json`; `ico-uk` demoted (HTTP 403 to every reader); `trellix-trust` added as a candidate; notes on `horizon3-ai`, `watchtowr` and `cert-pl`.
+
+### What stays
+
+The revision watch still lists every changed page and S1 still decides; the fix makes a fixed-build row rank as a signal and asks for a per-page reason, it does not turn any change into an item. The scratch-file rule moves no file the fire commits.
+
 ## 4.147 — 2026-12-20 (identity-core flaws clear PD-11, many-CVE releases, review of the 12-20 fire)
 
 ### Why

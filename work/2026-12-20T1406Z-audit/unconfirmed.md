@@ -1,0 +1,76 @@
+# Fires since 2026-12-13T14:06Z that published without a confirmed CLEAN: 2
+Loop outcomes: 8 fire(s) with a verifier loop, 0 confirmed CLEAN, 6 early exit(s) with a CLEAN fix-check, 2 ended on NEEDS_FIXES, 0 on an unconfirmed CLEAN, 4.9 iterations per fire.
+
+## 2026-12-13T1406Z-audit (audit): NEEDS_FIXES at iteration 4, residual 2 (budget cut: the audit's ten verifier spawns were spent at iteration 4 (4+3+2+1 shards); its…)
+- published 2026-12-13/cve-2026-126124-ivanti-it-service-management-unauthenticated
+- updated 2026-07-09/cve-2026-56291-balbooa-forms-joomla-unauth-file-upload-rce
+- updated 2026-07-09/unk-masstraction-roundcube-edge-exploitation
+- updated 2026-07-10/citrixbleed-2-dragonforce-iab-kill-chain-stac3725
+- updated 2026-07-13/rejetto-hfs-session-forgery-prng-rce-cve-2026-61500
+- updated 2026-07-26/rapid7-exposed-webdav-delivery-lab-cve-2025-33053-clickfix
+- updated 2026-08-08/cve-2026-65400-macos-screen-sharing-auth-state-bypass
+- updated 2026-08-11/gunra-raas-fortios-mfa-backdoor-linux-prng-recoverable
+- updated 2026-08-12/lazarus-operation-dream-job-cve-2026-68820-afd-fudmodule
+- updated 2026-08-15/france-dgfip-tax-authority-credential-intrusion
+- updated 2026-08-16/cve-2026-71362-adobe-commerce-customer-account-takeover
+- updated 2026-08-20/cve-2026-73570-zimbra-snmp-command-injection-exploited
+- updated 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions
+- updated 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass
+- updated 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain
+- updated 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+- updated 2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes
+- updated 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+- updated 2026-10-09/publica-pk-softech-supplier-malware-intrusion-data-outflow
+- updated 2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack
+- updated 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+- updated 2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november
+- updated 2026-11-07/cve-2026-111497-brotli-desigo-cc-mitel-openscape-cisco-duo
+- updated 2026-11-10/n-able-n-central-33-unpatched-flaws-public-pocs-offline
+- updated 2026-11-11/vates-xen-orchestra-vsa-2026-062-auth-bypass-exploited
+- updated 2026-11-18/cve-2026-114938-java4shell-openjdk-avx512-base64-decoder-rce
+- updated 2026-11-18/typo3-core-security-releases-2026-11-17-installer-chain
+- updated 2026-11-19/idunno-anticsrf-cve-2026-131914-exploited-no-patch-w3wp-rce
+- updated 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws
+- updated 2026-11-22/monai-label-path-traversal-zero-day-found-by-cairn-ai-agents
+- updated 2026-11-25/greynoise-gt13-check-point-management-servers
+- updated 2026-11-29/booba-ransomware-water-plant-local-government-mdr-gap
+- updated 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+- updated 2026-12-01/react2keys-react2shell-credential-harvest-cloudsek
+- updated 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven
+- updated 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+- updated 2026-12-10/cve-2026-145717-f5-big-ip-apm-unauthenticated-code-execution
+- updated 2026-12-10/cve-2026-52910-linux-kernel-bpf-socket-reuseport-use-after
+- updated 2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart
+- updated 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+- updated 2026-12-12/cve-2026-141170-magnolia-cms-unauthenticated-template
+- updated 2026-12-12/cve-2026-21606-and-cve-2026-21607-jira-software-data-center
+- final-iteration findings (fix applied after the last pass, never re-read):
+  - 2026-09-01/jfrog-artifactory-cve-2026-82329-default-config-admin-bypass F3: frontmatter immediate_action dates the start of exploitation to 1 September. SecurityWeek (2026-09-01) says only 'WatchTowr reported on Tuesday that it has already seen in-the-wild exploitation ... with attackers mintin… | applied: JFrog immediate_action: "watchTowr reported on 1 September that its Attacker Eye honeypot network had recorded real-world exploitation" (narrowed; no re-read:…
+  - 2026-12-13/cve-2026-126124-ivanti-it-service-management-unauthenticated F3: summary puts the capture on 2026-12-09. The Previdian post (https://blog.previdian.com/ivanti-itsm-exploitation-attempts/) is dated '9 December 2026 | Ryan Dewhurst' and says 'has captured' with no capture date; Securit… | applied: Ivanti summary: "Previdian reported on 2026-12-09 that its honeypot had caught"; headline: "an exploit attempt was reported a day later" (narrowed; no re-read)
+  - 2026-11-19/nginx-nginx2root-five-unauth-memory-corruption-flaws F14: (low confidence) AhnLab (https://asec.ahnlab.com/en/96989/) carries 'Since it is difficult to determine whether an attack was successful based on application logs alone, process traces and kernel logs must be collected… | applied: nginx: "says that for the mail proxy flaw success is hard to judge from application logs alone" (passage confirmed in the cached AhnLab post, mail-proxy sectio…
+  - 2026-08-20/cve-2026-73570-zimbra-snmp-command-injection-exploited F11: em dash in the Detection line, text this fire's internal trim wrote (HEAD carries no such sentence; the added line contains the dash). Replace with a comma or a full stop. | applied: Zimbra Detection line: em dash replaced by a semicolon
+  - docs/audits/2026-12-13-quality-audit.md F11: section 7 lists every changed tool, prompt and state file but not the two documentation edits in the same commit: CLAUDE.md (the entry_record.py row now says kev-tag cites CISA's catalogue feed) and docs/architecture.md… | applied: report section 7: CLAUDE.md, docs/architecture.md and the cti-run.md PD-13 sentence named in the entry_record.py bullet
+
+## 2026-12-17T0355Z-intel (intel): NEEDS_FIXES at iteration 7, residual 1 (early exit, the fix-check's own findings)
+- published 2026-12-17/axpo-switzerland-s-largest-electricity-producer-confirms
+- published 2026-12-17/cisco-asa-and-ftd-cve-2026-131524-vpn-web-server-heap
+- published 2026-12-17/cve-2026-151754-barracuda-email-security-gateway
+- published 2026-12-17/dirty-wrap-cve-2026-145930-linux-ktls-page-cache-write-gives
+- published 2026-12-17/drupal-core-sa-core-2026-020-cve-2026-154269-json-api-access
+- published 2026-12-17/lausanne-public-transport-operator-tl-confirms-a-cyberattack
+- published 2026-12-17/redis-development-systems-compromised-secret-dumping-github
+- updated 2026-05-17/cve-2026-41225-f5-big-ip-big-iq-icontrol-rest-manager-role-a
+- updated 2026-08-06/veeam-service-provider-console-veeam-one-ten-cves
+- updated 2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows
+- updated 2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland
+- updated 2026-11-25/vmsa-2026-0011-vcenter-bypass-esx-io-filter-rce
+- updated 2026-12-01/codesys-control-cve-2026-127148-unauth-rce-online-protocol
+- updated 2026-12-04/acronis-backup-plugin-for-cpanel-whm-and-plesk-extension-cve
+- updated 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net
+- updated 2026-12-11/cve-2026-142383-fortinet-fortiweb-unauthenticated-gui-path
+- updated 2026-12-12/bedag-informatik-the-canton-of-bern-s-it-provider-reports
+- updated 2026-12-12/netscaler-adc-and-gateway-bulletin-ctx697390-four-critical
+- updated 2026-12-15/operation-dystopia-akira-takedown-arrest-in-romania
+- updated 2026-12-16/oracle-december-2026-critical-security-patch-update-27-cves
+- final-iteration findings (fix applied after the last pass, never re-read):
+  - 2026-11-10/sap-november-2026-cna-records-four-unauth-cvss-10-rows F5: the clause the iteration-6 fix reworded carries no inline citation: the only citation in the takeaway line ends the CISA clause, and nothing else in the entry's body or actions states Onapsis's 'only complete fix' (grep… | applied: SAP takeaway: the uncited Onapsis clause removed (the main analysis is at its 550-word bound, so a citation anchor would not fit); the clause was a restatement…

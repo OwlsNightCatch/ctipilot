@@ -136,6 +136,13 @@ updates:
       fixed build, replacing 1.9.3.1036; a later notice (HF6) fixes three further local flaws with no
       signs of exploitation, and the Plesk extension notice asks for build 1.8.13.666.
     fields: [actions, body, cves, evidence, sources, sourcing_note, summary, techniques]
+  - at: "2026-12-20T15:44:06Z"
+    run_id: 2026-12-20T1406Z-audit
+    type: improvement
+    internal: true
+    summary: >
+      The fixed-build clause names the notice's own revision date instead of the date it was read.
+    fields: [body]
 migrated_from: null
 ---
 
@@ -157,4 +164,4 @@ Acronis's update notice for the cPanel & WHM plugin version 1.9.3 HF5 reports ex
 
 CISA added CVE-2026-152070 and CVE-2026-152079 to its Known Exploited Vulnerabilities catalogue on 2026-12-18 ([CISA, 2026-12-18](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)). They are the bugs Acronis tracks as SEC-12765, an improper authorization in system log collection (CWE-863), and SEC-12778, an OS command injection (CWE-78): Acronis published both on 2026-12-17 as local privilege escalation, rates each high at CVSS 3.0 8.8 (local vector, low privileges, changed scope) and lists the Acronis Backup plugin for cPanel & WHM (Linux) before build 1.9.3.1039 as affected ([Acronis SEC-12765, 2026-12-17](https://security-advisory.acronis.com/advisories/SEC-12765); [Acronis SEC-12778, 2026-12-17](https://security-advisory.acronis.com/advisories/SEC-12778)). Acronis's update notice for the 1.9.3 hotfix HF5 states that exploitation of both was detected in the wild in limited, targeted attacks against plugin deployments ([Acronis, 2026-12-15](https://security-advisory.acronis.com/updates/UPD-2612-a721-d5bc)).
 
-Help Net Security's report of 2026-12-16 gave the fixed build as 1.9.3.1036 with one high and five medium fixes ([Help Net Security, 2026-12-16](https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/)); the notice, as read on 2026-12-19, gives 1.9.3.1039 (HF5), with five high and one medium fix ([Acronis, 2026-12-15](https://security-advisory.acronis.com/updates/UPD-2612-a721-d5bc)). Acronis's Plesk notice asks for extension build 1.8.13.666, which fixes four further high flaws, with no signs of exploitation ([Acronis, 2026-12-17](https://security-advisory.acronis.com/updates/UPD-2612-2b75-effa)). A notice for version 1.9.3 HF6 fixes two further high local issues and one low, and Acronis says it sees no signs of active exploitation of them ([Acronis, 2026-12-18](https://security-advisory.acronis.com/updates/UPD-2612-c862-3fbe)).
+Help Net Security's report of 2026-12-16 gave the fixed build as 1.9.3.1036 with one high and five medium fixes ([Help Net Security, 2026-12-16](https://www.helpnetsecurity.com/2026/12/16/acronis-backup-plugin-cpanel-vulnerabilities-exploited/)); the notice, updated on 2026-12-17, gives 1.9.3.1039 (HF5), with five high and one medium fix ([Acronis, 2026-12-15](https://security-advisory.acronis.com/updates/UPD-2612-a721-d5bc)). Acronis's Plesk notice asks for extension build 1.8.13.666, which fixes four further high flaws, with no signs of exploitation ([Acronis, 2026-12-17](https://security-advisory.acronis.com/updates/UPD-2612-2b75-effa)). A notice for version 1.9.3 HF6 fixes two further high local issues and one low, and Acronis says it sees no signs of active exploitation of them ([Acronis, 2026-12-18](https://security-advisory.acronis.com/updates/UPD-2612-c862-3fbe)).

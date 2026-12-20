@@ -1,0 +1,19 @@
+  - entry: 2026-08-20/cve-2026-73570-zimbra-snmp-command-injection-exploited
+    verdict: imprecision
+    defect: "Section 2026-10-02 says Zimbra's advisory table 'lists no CVE or score for the recovery-code and WebDAV fixes'; the table (revised in place since) now lists CVE-2026-137847 against the 10.1.21 password-recovery fix (score still TBD)."
+    ground_truth: "Zimbra Security Advisories table, 10.1.21 rows: 'Fixed a security vulnerability in the self-service password recovery mechanism that could allow an unauthenticated attacker to predict recovery codes and reset a user's password.' | CVE-2026-137847 | TBD | - | 10.1.21 | Hyunwoo Kim, Himanshu Anand, Jonah Burgess (Rapid7). The WebDAV pre-MFA row still reads 'TBD | TBD'."
+    ground_truth_url: "https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories"
+    passage: "Fixed a security vulnerability in the self-service password recovery mechanism that could allow an unauthenticated attacker to predict recovery codes and reset a user's password. | [CVE-2026-137847] | TBD | - | 10.1.21"
+    findings:
+      - code: F3
+        claim_id: "ef3340a4b0"
+        where: "section Update 2026-10-02 ('the table lists no CVE or score for the recovery-code and WebDAV fixes')"
+        defect: "the table lists no CVE or score for the recovery-code and WebDAV fixes ([Zimbra, 2026-08-13])"
+        ground_truth: "The advisory table (a living page revised after the entry's 2026-10-02 record) now assigns CVE-2026-137847 to the 10.1.21 password-recovery fix; only the WebDAV row remains 'TBD | TBD' (score TBD for both)."
+        ground_truth_url: "https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories"
+        passage: "| Fixed a security vulnerability in the self-service password recovery mechanism ... | [CVE-2026-137847] | TBD | - | 10.1.21 |"
+        fix: "Name the day read: 'as of 2026-12-20 the table gives CVE-2026-137847 for the recovery-code fix and no CVE for the WebDAV fix; the score column reads TBD for both'."
+    note: "6a lead (Detection-line em dash to semicolon): held, the Detection line has no em dash and reads 'any child of that shell other than snmptrap; Elastic advises hunting retroactively with it'. All other claims verified: Zimbra 10.1.20 table row and release page (July 20, 2026), ENISA record (8.9, vector, <10.1.20, EU KEV 2026-08-18 exploitedSince, KEV 2026-08-21 via cisa-kev tool), CERT-FR (19 August, ENISA exploited), Microsoft (probing 28 Jul to 7 Aug, region/industry, PAM/sudo, key theft, rsync/SSH, trailing-# signature, remediation and KQL perl swatchdog baseline), Elastic (angle-bracket injection, 30s sequence, PoC finding), ACN BL01/261005 (every case, version and count), Huntback (13,231, 443/8443, TLS, retarget), NCSC-CH 13022 (UNKNOWN). EPSS 0.117 on 2026-10-01 and 0.71663 on 2026-10-20 confirmed on the FIRST API. All 25 ATT&CK ids active. Priority high (non-default package, KEV, weeks old) and A/1 fit. Note only: actions[0] names 10.1.21 as the upgrade target; Zimbra has since shipped 10.1.22 (2026-12-02) and 10.1.23 (2026-12-17, which carries many further security fixes), so '10.1.20 or later' is still correct but 10.1.21 is no longer the newest release."
+    length_note: "main analysis 546 words against the 550-word bound (within bound)"
+    leads_6a:
+      - {finding: "Zimbra SNMP: the em dash in the Detection line was replaced by a semicolon", outcome: held, passage: "Detection line now reads '...then any child of that shell other than snmptrap; Elastic advises hunting retroactively with it' and contains no em dash (the only em dashes in the file are in the four '## Type — at' headings)."}

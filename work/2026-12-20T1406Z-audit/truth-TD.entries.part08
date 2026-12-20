@@ -1,0 +1,58 @@
+  - entry: 2026-09-08/stylesmuggler-cve-2026-75650-magento-adobe-commerce-rce
+    verdict: imprecision
+    defect: "Affected-version scope is stated as 'all versions 2.4.4 through 2.4.9' for Magento Open Source, Adobe Commerce and B2B (summary, cves[].affected, body sentence cited to Adobe PSIRT). Adobe's own bulletin and KB list Magento Open Source 2.4.9 down to 2.4.6 only and Adobe Commerce B2B as a 1.x line (1.5.3 to 1.3.3). Two low-confidence points: a present-tense 'Sansec's own interim advice ... is to temporarily disable GraphQL' that Sansec's page no longer carries, and an inferred conditional on the second actor's web-shell follow-up. Sansec revised the page after the entry (last updated 2026-09-14, modified 2026-10-15) with post-exploitation material the entry lacks (F8)."
+    ground_truth: "Adobe APSB26-146 affected-versions table: Adobe Commerce 2.4.9-2026-aug and earlier down to 2.4.4-2026-aug; Adobe Commerce B2B 1.5.3, 1.5.2, 1.4.2, 1.3.4, 1.3.3 (-2026-aug and earlier); Magento Open Source 2.4.9, 2.4.8, 2.4.7, 2.4.6 (-2026-aug and earlier). Adobe's KB article (2026-09-21) repeats the same three lists."
+    ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-146.html"
+    passage: "Magento Open Source | 2.4.9-2026-aug and earlier, 2.4.8-2026-aug and earlier, 2.4.7-2026-aug and earlier, 2.4.6-2026-aug and earlier | All (raw bulletin table; Adobe Commerce B2B row: 1.5.3-2026-aug ... 1.3.3-2026-aug and earlier)"
+    findings:
+      - code: F3
+        claim_id: "56698d19d1"
+        where: "body, fifth paragraph (cited to Adobe PSIRT)"
+        defect: "Every version of Adobe Commerce, Adobe Commerce B2B and Magento Open Source in the 2.4.4–2.4.9 line is affected with no authentication or user interaction required ([Adobe PSIRT, 2026-09-07])"
+        ground_truth: "Adobe's table lists Magento Open Source 2.4.9 to 2.4.6 only (no 2.4.4 or 2.4.5) and Adobe Commerce B2B as 1.5.3 to 1.3.3; every row is '-2026-aug and earlier', so 'every version in the 2.4.4-2.4.9 line' is not what Adobe states. The 2.4.4 to 2.4.9 range for Open Source is Sansec's tested range, not Adobe's affected list."
+        ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-146.html"
+        passage: "Magento Open Source | 2.4.9-2026-aug and earlier<br>2.4.8-2026-aug and earlier<br>2.4.7-2026-aug and earlier<br>2.4.6-2026-aug and earlier | All"
+        fix: "State Adobe's lists per product: Adobe Commerce 2.4.4 to 2.4.9, Magento Open Source 2.4.6 to 2.4.9, Adobe Commerce B2B 1.3.3 to 1.5.3 (all '-2026-aug and earlier'), and attribute the broader 2.4.4 to 2.4.9 Open Source range to Sansec's tested versions."
+      - code: F3
+        claim_id: "4ab83f60a8"
+        where: "cves[CVE-2026-75650].affected"
+        defect: "Adobe Commerce, Magento Open Source 2.4.4 through 2.4.9 (all 2026-aug patch levels and earlier); Adobe Commerce B2B 1.3.3 through 1.5.3 (all 2026-aug patch levels and earlier)"
+        ground_truth: "The per-CVE authority (Adobe bulletin and KB) lists Magento Open Source 2.4.6 through 2.4.9, not 2.4.4 through 2.4.9. CVSS 10.0 and the B2B range match."
+        ground_truth_url: "https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146"
+        passage: "Magento Open Source versions: 2.4.9-2026-aug and earlier; 2.4.8-2026-aug and earlier; 2.4.7-2026-aug and earlier; 2.4.6-2026-aug and earlier"
+        fix: "Split the Open Source range: 'Magento Open Source 2.4.6 through 2.4.9 per Adobe (Sansec tested 2.4.4 to 2.4.9)'."
+      - code: F3
+        claim_id: "f0990d51be"
+        where: "summary"
+        defect: "in Magento Open Source, Adobe Commerce and Adobe Commerce B2B (all versions 2.4.4 through 2.4.9)"
+        ground_truth: "Adobe lists B2B as 1.3.3 to 1.5.3 and Magento Open Source as 2.4.6 to 2.4.9; only Adobe Commerce spans 2.4.4 to 2.4.9. Sansec's lead says 'Every version from 2.4.4 up to and including 2.4.9 is affected' for the product family."
+        ground_truth_url: "https://helpx.adobe.com/security/products/magento/apsb26-146.html"
+        passage: "Adobe Commerce B2B | 1.5.3-2026-aug and earlier<br>1.5.2-2026-aug and earlier<br>1.4.2-2026-aug and earlier<br>1.3.4-2026-aug and earlier<br>1.3.3-2026-aug and earlier"
+        fix: "Say 'Adobe Commerce 2.4.4 through 2.4.9, Magento Open Source 2.4.6 through 2.4.9 and Adobe Commerce B2B 1.3.3 through 1.5.3'."
+      - code: F3
+        claim_id: "e1efeca8c8"
+        where: "immediate_action, interim-workaround sentence (low confidence)"
+        defect: "Sansec's own interim advice for stores not running its Shield product is to temporarily disable GraphQL"
+        ground_truth: "THN (2026-09-06) carries it as advice 'until Adobe releases a fix'. Sansec's current page (last updated 2026-09-14, modified 2026-10-15) no longer carries any disable-GraphQL advice, so the present-tense attribution to Sansec rests on the pre-hotfix state; the action reads as current."
+        ground_truth_url: "https://thehackernews.com/2026/09/unpatched-magento-and-adobe-commerce.html"
+        passage: "The researchers' interim advice for stores not running its Shield product is to temporarily disable GraphQL until Adobe releases a fix."
+        fix: "Date it ('Sansec's pre-hotfix advice, 2026-09-06') or drop it now that the hotfix exists; the hotfix is the action."
+      - code: F3
+        claim_id: "8badeb120b"
+        where: "body, fourth paragraph (low confidence)"
+        defect: "Only when that probe reports the media directory writable does the same actor follow up with a web shell planted inside the product-image cache directory"
+        ground_truth: "Sansec says the probe's w_pm flag 'decides whether the web shell path would work at all'; it does not say the actor sends the shell only when the probe reports pub/media writable, nor that the recon always precedes the dropper on a given store (it says the recon payload 'goes out first')."
+        ground_truth_url: "https://sansec.io/research/stylesmuggler-0day"
+        passage: "The `w_pm` flag decides whether the web shell path would work at all."
+        fix: "'The probe's media-writable flag decides whether the web-shell path can work at all.'"
+      - code: F8
+        claim_id: "a8a33647b8"
+        where: "body, first paragraph (var/report check) and fourth paragraph (no use beyond installation)"
+        defect: "Sansec's own published check searches a failure report under var/report/ ... a location Sansec's check misses entirely; Sansec has so far found no evidence the backdoor has been used beyond installation and beaconing"
+        ground_truth: "Sansec revised the page after the entry (Last updated September 14, 2026, 17:00 UTC; JSON-LD modified 2026-10-15). It now lists log-poisoned stage-2 variants ('POST /graphql?styles[first]=../var/log/system.log', '../var/log/exception.log') with exception.log signatures, and a September 9 chain: gs-netcat, the WraithC2 RAT with PPID 1 disguises, and a remote file include added to vendor/magento/framework/App/View.php that fetches code from a cookie-supplied URL. The entry's hunt guidance covers none of these (framework-file integrity, php-fpm /tmp copies)."
+        ground_truth_url: "https://sansec.io/research/stylesmuggler-0day"
+        passage: "`vendor/magento/framework/App/View.php` was edited to load remote code on demand. The injected block checks for the cookie `gl_google_advisor_824808`, base64-decodes its value as a URL, fetches it, writes the response into `/tmp` as `tmp.log`, includes it, and unlinks it."
+        fix: "Add one sentence: Sansec's 2026-09-14 revision documents var/log/system.log and exception.log poisoning and a later post-exploitation toolkit, and add 'check vendor/magento/framework/App/View.php against the release hash' to the compromise check."
+    note: "Adobe bulletin prints 'Last updated on Sep 7, 2026'; no Adobe revision since the entry. KEV added 2026-09-08 verified; all eight technique ids active; evidence quotes verbatim on their pages. Main analysis about 1,361 words against the 1,100 deep-dive bound (note only)."
+    length_note: "main analysis about 1,361 words (deep dive bound 1,100); whole file 2,125 words"
+    leads_6a: []

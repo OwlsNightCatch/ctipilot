@@ -1,0 +1,42 @@
+  - entry: 2026-09-24/wordpress-cve-2026-87902-page-template-traversal-rce
+    verdict: imprecision
+    defect: "The sourcing_note states NVD facts (secondary CVSS 3.1 8.1; an SSVC 'none' flag timestamped 2026-09-22T16:56Z) that no cited page carries, and uses pipeline wording ('per the per-CVE-authority rule'). Three body clauses cited to Ressl's blog (no account/cookie/session/nonce, the wordpress:php8.3-apache lab tag, execution with the web-server account's privileges) are not in the blog text any transport returns; they are true on Ressl's PoC README. Everything else (GHSA fields, Patchstack telemetry, KEV 2026-09-25, quotes, techniques) holds."
+    ground_truth: "The readable ressl.ch text (cached extract, fresh extract, raw prerender, WebFetch) ends at the lab-fixture paragraph and carries none of the three clauses; the discoverer's PoC README (github.com/ressl/cve-2026-87902-poc) states 'Authentication | none — no account, cookie, nonce, session, plugin, or outbound request', 'wordpress:php8.3-apache' and 'PHP code execution with the web-server account's privileges'. NVD today: Secondary CVSS 3.1 8.1 (CISA-ADP) and SSVC exploitation 'active' dated 2026-09-25."
+    ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+    passage: "| **Authentication** | none — no account, cookie, nonce, session, plugin, or outbound request |"
+    findings:
+      - code: F3
+        claim_id: "2bd49dfa3c"
+        where: "body, first paragraph (low confidence)"
+        defect: "with no account, cookie, session or nonce required ([Robert Ressl, 2026-09-22])"
+        ground_truth: "The ressl.ch page text reads 'No authenticated administrative action is involved'; the account/cookie/nonce/session list is on Ressl's PoC README. The blog is a client-rendered page whose prerender is truncated, so the full page may carry it."
+        ground_truth_url: "https://ressl.ch/blog/cve-2026-87902-wordpress/"
+        passage: "WordPress accepts pagename and pageid from an anonymous form POST. No authenticated administrative action is involved."
+        fix: "Cite the PoC repository (github.com/ressl/cve-2026-87902-poc) for the clause, or word it as 'with no authentication' on the blog's wording."
+      - code: F3
+        claim_id: "2909ecc779"
+        where: "body, second paragraph (low confidence)"
+        defect: "the discoverer's own lab used the `wordpress:php8.3-apache` tag specifically ([Robert Ressl, 2026-09-22])"
+        ground_truth: "The ressl.ch text mentions a 'reproducible local lab' but gives no image tag; the tag is on the PoC README ('On the tested official runtime (`wordpress:php8.3-apache`...')."
+        ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+        passage: "On the tested official runtime (`wordpress:php8.3-apache`, which bundles"
+        fix: "Re-cite to the PoC repository."
+      - code: F3
+        claim_id: "d675535efb"
+        where: "body, second paragraph (low confidence)"
+        defect: "code execution with the privileges of the PHP or web-server account ([Robert Ressl, 2026-09-22])"
+        ground_truth: "The ressl.ch text says only that the inclusion 'can be turned into remote code execution'; the privilege statement is on the PoC README."
+        ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+        passage: "PHP code execution with the web-server account's privileges."
+        fix: "Re-cite to the PoC repository."
+      - code: F5
+        claim_id: "5c2d61f105"
+        where: "sourcing_note"
+        defect: "NVD's independent secondary CVSS3.1 assessment scores it 8.1 (High) ... NVD's automated SSVC exploitation flag ('none', timestamped 2026-09-22T16:56Z) predates Patchstack's 2026-09-23 confirmation ... per the per-CVE-authority rule"
+        ground_truth: "No cited page carries the NVD figures (Wordfence prints 8.1 as its own rating). Reading NVD now: Secondary CVSS 3.1 8.1 is right, but the SSVC entry reads exploitation 'active' dated 2026-09-25 (CISA Coordinator), so the 'none' flag is no longer NVD's current state. 'per the per-CVE-authority rule' is pipeline wording in a reader field."
+        ground_truth_url: "https://github.com/ressl/cve-2026-87902-poc"
+        passage: "| **CVSS v3.1** | `CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` — **8.1 High** | (PoC README; NVD record: cvssMetricV31 Secondary 8.1, ssvcV203 exploitation active 2026-09-25)"
+        fix: "Cite a page that prints 8.1 (Wordfence's rating or Ressl's README), drop the NVD SSVC sentence, and cut 'per the per-CVE-authority rule'."
+    note: "Patchstack label 2026-09-23 is the in-place update date of a page first published 2026-09-22 (one day, not a finding). Vendor GHSA unchanged since 2026-09-22T14:24Z; KEV added 2026-09-25 verified; evidence quotes verbatim on Patchstack and Ressl text; all three technique ids active."
+    length_note: null
+    leads_6a: []

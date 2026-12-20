@@ -1,0 +1,66 @@
+  - entry: 2026-09-07/cve-2026-86206-86207-86218-n-able-n-central-third-chain
+    verdict: factual-error
+    defect: "The first sentence of the body attributes the August chain to Storm-1175 and StormEncryptor as 'confirmed', citing Huntress; the Huntress page carries neither name and the only source (Microsoft via The Record, on a sibling entry) says 'likely'. Headline, one body sentence and the takeaway state the September compromise as 'again' and as caused by a 'brand-new'/'completely distinct' flaw, while Huntress says it cannot confirm which exploit was used. A cited N-able status page (Hotfix 3) now returns 404."
+    ground_truth: "Huntress (9/5 update): 'due to limited historical logging available directly on the appliance, we cannot definitively confirm which specific exploit the threat actor used to achieve their compromise, nor can we rule out the use of alternative vulnerabilities.' The Huntress page has no 'Storm-1175' or 'StormEncryptor' (0 hits). The Record (2026-08-10) reports Microsoft saying the group is 'likely' exploiting CVE-2026-18577."
+    ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+    passage: "However, due to limited historical logging available directly on the appliance, we cannot definitively confirm which specific exploit the threat actor used to achieve their compromise, nor can we rule out the use of alternative vulnerabilities."
+    findings:
+      - code: F4
+        claim_id: "437c75130b"
+        where: "body, first paragraph"
+        defect: "The first, disclosed 1–2 August 2026 (CVE-2026-18556 / CVE-2026-18577), remains the one confirmed to have been exploited by the Storm-1175 ransomware actor with its StormEncryptor payload ([Huntress, 2026-08-03])"
+        ground_truth: "No cited page names Storm-1175 or StormEncryptor (Huntress page: 0 hits in extract and raw HTML). The sibling 2026-08-03 entry attributes it to Microsoft Threat Intelligence via The Record (2026-08-10) and says Microsoft judged the group 'likely' exploiting CVE-2026-18577, so 'confirmed' also overstates."
+        ground_truth_url: "https://therecord.media/china-hackers-ransomware-microsoft"
+        passage: "the Storm-1175 group began deploying a new ransomware strain on August 2 called StormEncryptor (as quoted in the 2026-08-03 entry; absent from the Huntress page)"
+        fix: "Cite The Record/Microsoft for the actor and payload, say Microsoft assessed the group 'likely' used the flaw, or drop the clause."
+      - code: F3
+        claim_id: "93f51b1663"
+        where: "headline"
+        defect: "after a fully patched N-central server was compromised again through a brand-new flaw"
+        ground_truth: "Huntress cannot confirm which exploit was used and cannot rule out alternative vulnerabilities; it also does not say the customer was compromised 'again'. The body's second paragraph states the limit correctly."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "we cannot definitively confirm which specific exploit the threat actor used to achieve their compromise, nor can we rule out the use of alternative vulnerabilities."
+        fix: "'after Huntress found a fully patched N-central server compromised, with the flaw used unconfirmed'."
+      - code: F3
+        claim_id: "940d21aa4f"
+        where: "body, second paragraph"
+        defect: "after a customer's fully patched N-central production server was compromised again"
+        ground_truth: "Huntress: 'Huntress' investigation began on September 4 after a customer's fully patched N-central production environment was compromised.' The page does not say 'again'."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "Huntress' investigation began on September 4 after a customer's fully patched N-central production environment was compromised."
+        fix: "Drop 'again'."
+      - code: F3
+        claim_id: "ff7ecb4bf5"
+        where: "body, Defender takeaway"
+        defect: "a fully patched server was compromised again through a completely distinct flaw class within a month of the last emergency fix"
+        ground_truth: "Huntress describes a 'net new exploit chain that potentially leverages one or both' of CVE-2026-86206/86207 and states it cannot confirm which exploit was used or rule out alternatives."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "This activity represents a net new exploit chain that potentially leverages one or both of two newly designated vulnerabilities"
+        fix: "Keep the hedge: 'a fully patched server was compromised through a chain Huntress ties, unconfirmed, to flaws patched only after the compromise'."
+      - code: F3
+        claim_id: "bfdde2606f"
+        where: "body, third paragraph (cited to OffSeq CVE-2026-86218)"
+        defect: "Hours after Hotfix 3 shipped, in the early morning of 6 September 2026, a third and independent researcher alerted N-able to a wholly separate zero-day"
+        ground_truth: "The OffSeq page carries no timing of any researcher report. Huntress's page says 'In the early morning hours (U.S. time) of 9/6/2026, Huntress was alerted to a new CVE ... via a Discord post on MSPGeek': the early-morning event is Huntress learning of the CVE, not the researcher alerting N-able. N-able's Hotfix 4 page is dated 2026-09-06T03:47Z."
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "In the early morning hours (U.S. time) of 9/6/2026, Huntress was alerted to a new CVE ... and fourth hotfix via a Discord post on MSPGeek."
+        fix: "Say Hotfix 4 and CVE-2026-86218 were published on 2026-09-06 and that N-able says a third, independent researcher reported it, without dating the report."
+      - code: F1
+        claim_id: "11a3e73052"
+        where: "body, second paragraph, citation [N-able Status, 2026-09-05] and sources[2]"
+        defect: "https://status.n-able.com/2026/09/05/n-central-2026-3-hotfix-3-cve-2026-86206-and-cve-2026-86207/"
+        ground_truth: "The URL returns HTTP 404 ('Page not found | N-able Status'); the N-able Status September index and release-notes list do not carry the post. The build 2026.3.1.13 and the 9/5 date are on Huntress's 9/5 update and on N-able's Hotfix 4 page ('supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13)')."
+        ground_truth_url: "https://status.n-able.com/2026/09/06/n-central-2026-3-hotfix-4-cve-2026-86218/"
+        passage: "This release supersedes N-central 2026.3 Hotfix 3 (build 2026.3.1.13)."
+        fix: "Re-point the citation to Huntress or the Hotfix 4 page, and drop the dead source."
+      - code: F14
+        claim_id: "99b83d506b"
+        where: "body, fourth paragraph"
+        defect: "push arbitrary scripts and jobs to every managed endpoint"
+        ground_truth: "Huntress: 'Push new scripts and jobs to many or all managed endpoints.'"
+        ground_truth_url: "https://www.huntress.com/blog/n-able-vulnerability-exploitation"
+        passage: "Push new scripts and jobs to many or all managed endpoints."
+        fix: "'many or all managed endpoints'."
+    note: "Verified ok: HF4 notes (published 2026-09-06T03:47Z, quote verbatim, supersedes HF3), Huntress detection and triage text, OffSeq records (6.9 / 7.7 PR:L / 10.0, fixed builds, '2026.4'), KEV 2026-09-08 for 86218 (86206/86207 not in KEV), FIRST EPSS on 2026-09-07 for all three, the 2026-12-13 correction's statements (OffSeq 86206 GitHub PoCs and Nuclei template). Note only: Huntress page is a living post (JSON-LD published 2026-09-05; entry labels the same URL 2026-08-03 and 2026-09-06 by update); OffSeq's current 86218 page also lists a Metasploit module, but Wiz's database points to an unmerged pull request, so no finding. CCCS AV26-885 (updated 2026-09-09) independently repeats 'N-able indicates that CVE-2026-86218 is being exploited in the wild'. Priority critical and B/2 fit."
+    length_note: null
+    leads_6a: []

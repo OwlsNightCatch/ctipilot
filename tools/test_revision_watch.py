@@ -502,6 +502,21 @@ def test_an_euvd_epss_move_is_no_revision_but_an_exploitation_date_is():
     assert rw.diff(fa, c)["added"], rw.diff(fa, c)
 
 
+def test_an_euvd_updated_stamp_alone_is_no_revision():
+    # 2026-12-20 audit: EUVD-2026-141864 was listed as revised on the 12-18 and
+    # 12-19 fires with only its record head's "updated" stamp moved.
+    a = ("Assigner: Ping Identity. Published Dec 2, 2026, 8:46:50 PM, updated Dec 17, 2026, 8:13:22 PM.\n"
+         "Exploited since Dec 16, 2026, 12:00:00 AM.\n")
+    b = a.replace("Dec 17, 2026, 8:13:22 PM", "Dec 18, 2026, 4:55:21 AM")
+    c = b.replace("Dec 16, 2026", "Dec 15, 2026")
+    fa = rw.fingerprint(a, "2026-12-18T04:00:00Z")
+    assert fa["norm"] == rw.NORM >= 6
+    assert fa["sha"] == rw.fingerprint(b, "2026-12-19T04:00:00Z")["sha"]
+    assert not rw.diff(fa, b)["added"]
+    assert rw.diff(fa, c)["added"], rw.diff(fa, c)
+    # only the record head's stamp: a vendor page's "updated" line still compares
+    assert rw.normalise("Advisory updated Dec 17, 2026, 8:13:22 PM") != rw.normalise("Advisory updated Dec 18, 2026, 8:13:22 PM")
+
 
 def test_a_revision_older_than_the_first_snapshot_is_led_by_its_stated_date():
     # 2026-12-13 audit: Danfoss DSA-2026-12-02 was revised on 2026-11-30 with
@@ -567,6 +582,15 @@ def test_a_dated_revision_note_ranks_first_and_is_marked():
         "added": rw.rank(added)[:rw.SHOWN_LINES]}]}
     text = rw.render(doc)
     assert "  ! Updated Dec. 13, 2026" in text and "names that revision and its date" in text
+
+
+def test_a_fixed_build_row_worded_as_an_upgrade_is_a_signal_line():
+    # v4.148: Synology's revision added "Upgrade to <build> or above" rows with
+    # no signal word, and the slice tagged the page "no signal words"
+    row = "| DSM 7.2.2 | Critical | Upgrade to 7.2.2-72806-11 or above. |"
+    assert rw.SIGNAL.search(row), row
+    assert rw.SIGNAL.search("Update to version 4.4.6.4 or later")
+    assert not rw.SIGNAL.search("| DSM 7.2.2 | Critical | Synology |")
 
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

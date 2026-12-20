@@ -1,0 +1,58 @@
+  - entry: 2026-08-04/cve-2026-20079-cisco-secure-fmc-auth-bypass-root-hotfix
+    verdict: factual-error
+    defect: "Title/summary/body state the advisory shipped 2026-03-04 'with no fix' ('unpatched for five months'): no cited page says so and VulnCheck (cited) patch-diffed a patched build in March; v2.5 date and the Cisco source-date labels do not match the page; title drops VulnCheck's 'likely'"
+    ground_truth: "VulnCheck 2026-03-26 patch-diffed build /Volume/7.7.12-3/ ('After patch diffing, ... changes related to CVE-2026-20079 were relatively small'); Arctic Wolf (2026-03-06): 'On March 4, 2026, Cisco released fixes for two maximum-severity vulnerabilities'; Cisco table lists v2.5 as 2026-SEP-16"
+    ground_truth_url: "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"
+    passage: "After patch diffing, a few things became apparent: ... the changes related to CVE-2026-20079 were relatively small."
+    findings:
+      - code: F4
+        claim_id: "d4efc145f3"
+        where: "title; summary; body para 1 ('with no fix and no workaround'); body ('For roughly five months the only available response was exposure reduction'); same defect on claim_ids 971ced5310 (summary) and 8b30d1c3a6 (body sentence)"
+        defect: "'the advisory went out on 2026-03-04 with no fix and no workaround' / title 'unpatched for five months' / summary 'disclosed it on 2026-03-04 with no patch and no workaround'"
+        ground_truth: "The cited Cisco page (rev 2.6) only says 1.0 'Initial public release' (2026-MAR-04) and that 2.0 'Added Cisco Bug ID CSCwt95974, indicators of compromise, and hot fixes' (2026-JUL-31); it never says v1.0 shipped no fix. VulnCheck (cited) diffed a patched build in March; Arctic Wolf and Security Affairs (not cited) report Cisco released fixes on 2026-03-04. Cisco's v1.0 text could not be retrieved, so limit the claim to what the page shows (hot fixes and the compromise check first appeared in 2.0 on 2026-07-31) or drop 'no fix' and 'five months'."
+        ground_truth_url: "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"
+        passage: "After patch diffing, a few things became apparent: The FMC system was a complex set of APIs ... the changes related to CVE-2026-20079 were relatively small. The primary changes were to the Apache HTTPD configuration file and to the /Volume/7.7.12-3/sf/lib/perl/5.34.1/SF/Auth.pm"
+        fix: "Replace 'with no fix and no workaround' / 'unpatched for five months' with what the page supports: per-train hot fixes and the first compromise check arrived with advisory v2.0 on 2026-07-31; no workaround exists."
+      - code: F3
+        claim_id: "7e6183918e"
+        where: "section Update 2026-09-13 ('Cisco's own advisory was separately revised (v2.5, 2026-09-09)'); evidence[2] publisher 'advisory revision 2.5, 2026-09-09'"
+        defect: "revised (v2.5, 2026-09-09)"
+        ground_truth: "Cisco's revision table lists '2.5 Updated to indicate that active exploitation has been observed ... Final 2026-SEP-16' (the same date as 2.6)."
+        ground_truth_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2"
+        passage: "2.5 Updated to indicate that active exploitation has been observed. Exploitation and Public Announcements Final 2026-SEP-16"
+        fix: "Say v2.5 is dated 2026-09-16 on the page, or drop the date and keep 'revised to confirm active exploitation in August 2026'."
+      - code: F3
+        claim_id: "b181e0d007"
+        where: "body para 1 citation label '[Cisco PSIRT, 2026-08-03]' and sources[0].date"
+        defect: "[Cisco PSIRT, 2026-08-03]"
+        ground_truth: "The page prints First Published 2026 March 4 16:00 GMT, Last Updated 2026 September 16, revisions on 07-31, 08-05, 09-16; no 2026-08-03 appears (it is the RSS item time the first run saw)."
+        ground_truth_url: "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2"
+        passage: "First Published: 2026 March 4 16:00 GMT ... Last Updated: 2026 September 16 16:03 GMT Version 2.6"
+        fix: "Label with the publication date 2026-03-04 (set sources[0].date accordingly) and name 'revision 2.6, 2026-09-16' in the prose where the clause rests on the current revision table."
+      - code: F3
+        claim_id: "151b4cc622"
+        where: "title 'only exploitable in a post-boot window'"
+        defect: "only exploitable in a post-boot window"
+        ground_truth: "VulnCheck: 'it's likely the only time the target will be exploitable is shortly after boot, or on systems that aren't commonly interacted with'; Cisco reports exploitation in the wild without that bound. The hedge ('likely') and the second condition are dropped."
+        ground_truth_url: "https://www.vulncheck.com/blog/cisco-fmc-auth-bypass-cve-2026-20079"
+        passage: "This means that it's likely the only time the target will be exploitable is shortly after boot, or on systems that aren't commonly interacted with or directly authenticated to the web UI."
+        fix: "Title: 'likely exploitable mainly shortly after boot (VulnCheck)' or drop the clause."
+      - code: F4
+        claim_id: "3a20631af2"
+        where: "section Update 2026-09-13, 'a Cyclops Blink deployment resolves its command-and-control address over DNS-over-HTTPS rather than a hardcoded address'"
+        defect: "resolves its command-and-control address over DNS-over-HTTPS rather than a hardcoded address"
+        ground_truth: "Talos lists only the capability 'DNS over HTTPS (DoH) IP resolution'; Sophos says the 2026 sample 'contained command and control (C2) configuration parameters' (embedded C2 config). Neither says the C2 address is not hardcoded."
+        ground_truth_url: "https://blog.talosintelligence.com/fmc-ongoing-exploitation/"
+        passage: "DNS over HTTPS (DoH) IP resolution"
+        fix: "Say the variant has a DoH IP-resolution capability (Talos) and drop 'rather than a hardcoded address'."
+      - code: F5
+        claim_id: "0c94f4a167"
+        where: "body Detection paragraph, 'Legitimate FMC upgrades and licensing operations do run package_info.pl ... a genuine upgrade references a package under Cisco's own upgrade directories'"
+        defect: "a genuine upgrade references a package under Cisco's own upgrade directories, not a temporary file in /var/tmp"
+        ground_truth: "No cited page states what a legitimate upgrade invocation looks like; Talos only calls package_info.pl a legitimate utility abused to run license.tmp; Cisco keys on the /var/tmp/license.tmp path."
+        ground_truth_url: "https://blog.talosintelligence.com/fmc-ongoing-exploitation/"
+        passage: "the threat actor abused the legitimate utility package_info.pl to execute an attacker-crafted malicious license.tmp file with root privileges"
+        fix: "Cite a source for the benign-lookalike statement or reduce it to 'Cisco keys on the /var/tmp/license.tmp path'."
+    note: "Open question: the label [Cisco PSIRT, 2026-09-16] is the page's Last Updated / v2.6 revision date (a dated revision the page shows), not the publication date (2026-03-04); it is defensible for the revision-history clause only if the prose names revision 2.6, which it does not in that sentence. The 2026-08-03 label is wrong (finding above). Also: actions[1] carries an em dash (rewritten 2026-12-16)."
+    length_note: "main analysis ~645 words (bound 550); headline 108 chars"
+    leads_6a: []

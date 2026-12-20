@@ -1,0 +1,66 @@
+  - entry: 2026-11-11/vates-xen-orchestra-vsa-2026-062-auth-bypass-exploited
+    verdict: imprecision
+    defect: "impact stated flat in the summary ('giving Admin rights, code execution on managed pools and root on XCP-ng nodes') and, with low confidence, in the title and headline ('exploited to take over XCP-ng hosts', 'Admin and root on XCP-ng hosts'); xo-server affected range 'before 5.213.1' drops the 5.213.0 floor the CVE record gives; 'a source install must move to the latest master' hardens Vates' 'strongly recommended'"
+    ground_truth: "Vates: 'An adversary can bypass authentication and perform actions with 'Admin' privilege. Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as root.'; EUVD/CVE record: xo-server '< 5.211.2' and '5.213.0, < 5.213.1'; Vates: 'it is strongly recommended to update to the latest master'"
+    ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+    passage: "An adversary can bypass authentication and perform actions with 'Admin' privilege. Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as `root`."
+    findings:
+      - code: F3
+        claim_id: 73c589f955
+        where: "summary: 'a login cookie that parses to an empty object authenticates as the owner of the first stored token, giving Admin rights, code execution on managed pools and root on XCP-ng nodes'"
+        defect: "flat 'giving ... code execution on managed pools and root on XCP-ng nodes' beside a report of exploitation; the body three sentences later keeps the verb correctly"
+        ground_truth: "Vates: 'Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as root' (a capability, 'can lead to'); the page states exploitation but not what the exploitation reached"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as `root`."
+        fix: "'giving Admin rights and, per Vates, a path to code execution on managed pools and root on XCP-ng nodes'"
+      - code: F3
+        claim_id: 61988572cc
+        where: "title: '... bypasses authentication and is exploited to take over XCP-ng hosts'"
+        defect: "(low confidence) flat 'is exploited to take over XCP-ng hosts'"
+        ground_truth: "Vates states the exploitation by a threat actor and lists host-level artefacts for the campaign, but its impact sentence is 'can lead to ... a full XCP-ng node takeover as root'; no page states a host takeover as the observed outcome"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "This vulnerability is actively exploited by a threat actor operating intially from"
+        fix: "'... bypasses authentication, is actively exploited and can lead to XCP-ng host takeover'"
+      - code: F3
+        claim_id: a3268cf873
+        where: "headline: 'Xen Orchestra auth bypass is exploited: Admin and root on XCP-ng hosts; ...'"
+        defect: "(low confidence) 'Admin and root on XCP-ng hosts' reads as the observed outcome"
+        ground_truth: "Vates: 'can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as root'"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as `root`."
+        fix: "'... is exploited and can reach root on XCP-ng hosts; update xo-server ...'"
+      - code: F3
+        claim_id: e1532dab29
+        where: "cves[CVE-2026-133469].affected: 'xo-server before 5.211.2 (stable) and before 5.213.1 (latest)'"
+        defect: "the latest-channel xo-server range is stated as 'before 5.213.1'"
+        ground_truth: "ENISA EUVD product list for the CVE record: xo-server '< 5.211.2' and '5.213.0, < 5.213.1'; GHSA package line: 'affected 5.213.0 · patched 5.213.1 and 5.211.2'"
+        ground_truth_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-133254"
+        passage: "{'name': 'xo-server', 'vendor': {'name': 'xen-orchestra'}}, 'product_version': '5.213.0, < 5.213.1'"
+        fix: "'xo-server before 5.211.2 (stable) and 5.213.0 (latest, below 5.213.1) per the CVE record; Vates states Xen Orchestra before 6.9.2 (stable) and 6.10.1 (latest)'"
+      - code: F3
+        claim_id: b8a5d8af9f
+        where: "section 2026-11-24T04:29:11Z: 'lists xo-server before 5.211.2 and 5.213.1 as affected'"
+        defect: "same boundary: the record lists 5.213.0 up to below 5.213.1, not everything before 5.213.1"
+        ground_truth: "EUVD: xo-server '< 5.211.2' and '5.213.0, < 5.213.1'; CVE record (CNA GitHub_M, published 2026-11-23): 'xo-server: < 5.211.2 affected; >= 5.213.0, < 5.213.1 affected'"
+        ground_truth_url: "https://euvdservices.enisa.europa.eu/api/enisaid?id=EUVD-2026-133254"
+        passage: "'product_version': '5.213.0, < 5.213.1'"
+        fix: "'lists xo-server before 5.211.2 and the 5.213.0 build below 5.213.1 as affected'"
+      - code: F3
+        claim_id: 7ec9d6937e
+        where: "body: 'a source install must move to the latest master'"
+        defect: "'must' for Vates' 'strongly recommended'"
+        ground_truth: "Vates Resolution section: 'If Xen Orchestra was installed from source, it is strongly recommended to update to the latest master'"
+        ground_truth_url: "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/"
+        passage: "If Xen Orchestra was installed from source, it is strongly recommended to update to the latest `master`"
+        fix: "'Vates strongly recommends a source install move to the latest master'"
+      - code: F3
+        claim_id: 81aa94842b
+        where: "sourcing_note: 'its project's GitHub advisory and the CVE record ... restate it and add the root cause and the CVE id'"
+        defect: "(low confidence) 'restate it' (the exploitation Vates states) is true of the CVE record only"
+        ground_truth: "the GHSA text (summary, details, proof of concept, impact, CVSS sidebar) never mentions exploitation in the wild; the EUVD/CVE description says 'This vulnerability is actively exploited in the wild'"
+        ground_truth_url: "https://github.com/vatesfr/xen-orchestra/security/advisories/GHSA-2r3w-c2vx-fv5g"
+        passage: "An adversary can bypass authentication and perform actions with 'Admin' privilege. Xen Orchestra compromise can lead to arbitrary code execution on managed pools"
+        fix: "'the CVE record restates the exploitation; the project's GitHub advisory adds the root cause and a one-request proof of concept'"
+    note: "Everything else holds. Vates advisory (Published 2026-11-10, now 'Updated 2026-11-25', CVSS 4.0 'Not available yet') carries the mechanism, versions 6.9.2/6.10.1, xo-server 5.213.1/5.211.2, detection, mitigations and secrets list; the page was revised after the entry's last reader-facing record and now prints eight C2 blocklist addresses where BleepingComputer's 2026-11-10 copy of the IOCs shows one, none of which the entry carries (no IOCs in the entry; nothing it states is contradicted). KEV: CVE-2026-133469 added 2026-11-25 (internal 2026-12-13 record, no reader-facing change owed). EUVD 2026-11-23 record: CVSS 3.1 9.8, 'actively exploited in the wild', fixed in 6.9.2 and 6.10.1 (EUVD page revised 2026-12-03, label is the publication date). All six evidence quotes verbatim; T1190, T1550.001, T1053.003 active and behaviour-supported (token reuse, actor cron files on hosts). Priority notable and A/2 left as filed (not edge-exposed by design: Vates says do not expose to the Internet; weeks old). Side note: Vates conditions secret rotation on compromise ('if Xen Orchestra has been compromised'), the takeaway line says to rotate for an exposed instance; actions[1] keeps the condition."
+    length_note: null
+    leads_6a: []

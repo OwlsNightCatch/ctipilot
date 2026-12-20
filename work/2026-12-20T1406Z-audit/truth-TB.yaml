@@ -1,0 +1,426 @@
+batch: TB
+model: Sonnet 5.5 (`claude-sonnet-5-5`)
+timestamps:
+  started: '2026-12-20T14:21:38Z'
+  ended: '2026-12-20T14:57:00Z'
+entries:
+- entry: 2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: All 119 claims verified, 40 techniques active. GTIG page prints 'October 30, 2026' (JSON-LD datePublished 2026-10-30; published_time meta 2026-10-31T02:18Z); the entry's 2026-10-31 label is a one-day
+    timezone artifact, not counted. sourcing_note's 'financially motivated user' paraphrase of Recorded Future is not Recorded Future's own wording (minor wording note, left ok).
+  length_note: null
+  leads_6a: []
+- entry: 2026-09-23/gambit-ai-agent-retail-skimmer-campaign-strix-cairn-hermes
+  verdict: imprecision
+  defect: (low confidence) The 2026-09-30 correction section says 'Operators worked around model safety controls in three of the four Hermes intrusions' but cites only Unit 42 and Tenable, which carry two
+    of the cases.
+  ground_truth: 'Unit 42: ''This likely led the actor to select the most permissive model for their campaign''; Tenable: agents reframed requests as authorized penetration testing. The third case is on
+    the Gambit page, which this clause does not cite.'
+  ground_truth_url: https://unit42.paloaltonetworks.com/autonomous-ai-cyber-attack-campaign/
+  passage: This likely led the actor to select the most permissive model for their campaign.
+  findings:
+  - code: F3
+    claim_id: '4442488855'
+    where: '## Correction - 2026-09-30T06:56:13Z, ''three of the four Hermes intrusions'''
+    defect: (low confidence) 'Operators worked around model safety controls in three of the four Hermes intrusions, not all of them, and in the Unit 42 case the reported route is the choice of a permissive
+      model' is cited to Unit 42 and Tenable only.
+    ground_truth: Unit 42 and Tenable each carry one such case (permissive model choice; reframing as authorized pen-testing); the third case rests on the Gambit page, which the clause does not cite.
+    ground_truth_url: https://unit42.paloaltonetworks.com/autonomous-ai-cyber-attack-campaign/
+    passage: This likely led the actor to select the most permissive model for their campaign.
+    fix: Add the Gambit Security citation to the clause (or state the two cases the cited pages carry).
+  note: 'Six claims that rest only on the Computing UK article (e2d2818f36, 30de340622, 8bd7521e0a, 16a9fa5f87, cfc7d96ef0, 0a96a8f1b1: the 2026-09-25 Update section and its record summary, the Anthropic
+    ban, the Cloudflare takedown, ''repeatedly rebuilt the infrastructure'') are marked unreadable: computing.co.uk returned HTTP 403 on extract, WebFetch and jina (HTTP 402, no credit); a Wayback attempt
+    was denied by the environment and not retried. Those claims need a second reader.'
+  length_note: 'Deep dive: main analysis 1,084 words (within the 1,100 bound); headline 149 characters (over 120).'
+  leads_6a: []
+- entry: 2026-08-31/ai-infrastructure-litellm-ragflow-kestra-intrusions
+  verdict: imprecision
+  defect: Microsoft's hedged initial-access wording is stated as fact for LiteLLM (CVE chain); three cves[]/body CVSS scores (8.7, 6.5) are printed by no cited page; the Starlette GHSA source date and a
+    'no file ever written' clause do not match the pages.
+  ground_truth: 'Microsoft: ''initial access likely occurred through exploitation of the exposed LiteLLM gateway surface. Relevant public vulnerability paths include CVE-2026-42271 ...''; the LiteLLM GHSA
+    prints ''Severity: High'' plus a CVSS v4 vector only and the Starlette GHSA ''Severity: Medium'' plus a v3 vector only.'
+  ground_truth_url: https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/
+  passage: initial access likely occurred through exploitation of the exposed LiteLLM gateway surface. Relevant public vulnerability paths include CVE-2026-42271
+  findings:
+  - code: F3
+    claim_id: d8c9876a05
+    where: 'body, Case 1: LiteLLM'
+    defect: '''Microsoft assesses with high confidence that initial access exploited the exposed LiteLLM gateway surface via CVE-2026-42271 ... chained with CVE-2026-48710'' drops ''likely'' and the ''relevant
+      public vulnerability paths'' framing.'
+    ground_truth: 'Microsoft: initial access ''likely occurred through exploitation of the exposed LiteLLM gateway surface. Relevant public vulnerability paths include CVE-2026-42271 ... and the route described
+      in public research that chains this flaw with CVE-2026-48710''; telemetry is ''consistent with the vulnerability chain''.'
+    ground_truth_url: https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/
+    passage: initial access likely occurred through exploitation of the exposed LiteLLM gateway surface. Relevant public vulnerability paths include CVE-2026-42271
+    fix: Write 'likely' and 'relevant public path' (Microsoft names the CVE chain as a path consistent with telemetry, not a confirmed entry vector).
+  - code: F3
+    claim_id: df1d141c16
+    where: 'summary: ''a LiteLLM gateway compromised via CVE-2026-42271 chained with CVE-2026-48710'''
+    defect: Summary states the CVE chain as the confirmed route into the LiteLLM gateway.
+    ground_truth: 'Microsoft hedges: ''likely occurred'', ''relevant public vulnerability paths include'', ''consistent with the vulnerability chain''.'
+    ground_truth_url: https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/
+    passage: Relevant public vulnerability paths include CVE-2026-42271
+    fix: Reword to 'likely compromised through the exposed gateway, with CVE-2026-42271 chained with CVE-2026-48710 as the relevant public path'.
+  - code: F5
+    claim_id: d9ed88dec6
+    where: cves[CVE-2026-42271].cvss '8.7' and body 'CVSS 8.7'
+    defect: cvss 8.7 is printed by no cited page.
+    ground_truth: 'The LiteLLM GHSA prints ''Severity: High'' and the vector CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:N/SA:N, with no numeric score.'
+    ground_truth_url: https://github.com/BerriAI/litellm/security/advisories/GHSA-v4p8-mg3p-g94g
+    passage: CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:N/SA:N
+    fix: Cite a page that prints 8.7 (the owner's CNA record) or set cvss null and keep the severity word and vector.
+  - code: F5
+    claim_id: a7ef7e1a9b
+    where: cves[CVE-2026-48710].cvss '6.5'
+    defect: cvss 6.5 is printed by no cited page.
+    ground_truth: 'The Starlette GHSA prints ''Severity: Medium'' and the vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N, with no numeric score.'
+    ground_truth_url: https://github.com/Kludex/starlette/security/advisories/GHSA-86qp-5c8j-p5mr
+    passage: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+    fix: Cite the CNA record that prints 6.5 or set cvss null.
+  - code: F5
+    claim_id: 250a3b5c47
+    where: body 'CVE-2026-48710 (CVSS 6.5 ...)'
+    defect: 'Body CVSS 6.5 cited to the Starlette GHSA, which prints no numeric score; the sources[] record also labels that GHSA 2026-05-30 while the page prints ''Published: 2026-05-21T23:28:32Z, updated
+      2026-05-23T12:27:54Z''.'
+    ground_truth: 'Starlette GHSA carries the v3 vector and ''Severity: Medium'' only; its dates are 2026-05-21 (published) and 2026-05-23 (updated).'
+    ground_truth_url: https://github.com/Kludex/starlette/security/advisories/GHSA-86qp-5c8j-p5mr
+    passage: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+    fix: Drop the number or cite a page that prints it; correct the sources[] date to 2026-05-21.
+  - code: F3
+    claim_id: e2c1e686f6
+    where: 'body, Case 3: Kestra'
+    defect: (low confidence) 'a curl-pipe-shell pattern with no file ever written to disk'.
+    ground_truth: 'Microsoft: the remote script content was ''executed directly by the shell without being written as a standalone script file first''; it does not say that no file was ever written.'
+    ground_truth_url: https://www.microsoft.com/en-us/security/blog/2026/08/26/when-ai-infrastructure-becomes-target-securing-gateways-control-points/
+    passage: executed directly by the shell without being written as a standalone script file first
+    fix: Say 'without a standalone script file' as Microsoft does.
+  note: 'KEV (catalogue 2026.12.18): CVE-2026-42271 added 2026-06-08, CVE-2026-48710 and CVE-2026-49869 added 2026-09-02; matches the 12-13 internal record. CVE-2026-49869 CVSS 10.0 is printed on the cited
+    CIRCL page. 16 techniques active. Priority high held as filed (operator-settled).'
+  length_note: 'Deep dive: main analysis 1,220 words (bound 1,100); headline 154 characters (over 120).'
+  leads_6a: []
+- entry: 2026-12-10/hashicorp-ci-compromise-secret-stealing-workflows-pushed
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'Fetched fresh: the HashiCorp bulletin was last updated 2026-12-17 (20:22 UTC), matching the entry''s last record (2026-12-18T04:44:26Z); no later revision. All four evidence quotes verbatim; Aikido,
+    StepSecurity and Fivetran details match. Title ties the suspension to API-token misuse where the bulletin says it could not rule out a link between the CI compromise and the token misuse (minor wording,
+    left ok).'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-17/redis-development-systems-compromised-secret-dumping-github
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'Redis post fetched fresh: last updated 2026-12-17 23:26 UTC, matching the entry''s record. StepSecurity added ''Update, 18 December 2026'' after the entry''s last record (04:42Z): it restates Redis''s
+    account and adds ''As of 18 December, no new Docker image, crate, PyPI release or module tag''; the entry''s partial checks ''through 2026-12-16'' are not contradicted. Not a defect.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-11-26/1password-employee-github-account-backend-compromise
+  verdict: imprecision
+  defect: event_date '2026-11-25' is the disclosure date; the root-cause report dates the intrusion to 2026-11-17 (token first used) and 2026-11-19 (malicious code in production, data downloaded).
+  ground_truth: '1Password root-cause report: ''November 19: Malicious code reached production.'' and ''November 19: Data was downloaded.''; technical analysis: ''On November 17, a threat actor began using
+    a stolen GitHub token''.'
+  ground_truth_url: https://1password.com/blog/security-incident-root-cause-remediation-nov-2026
+  passage: 'November 19: Malicious code reached production.'
+  findings:
+  - code: F4
+    claim_id: 380c744814
+    where: 'rating: event_date ''2026-11-25'''
+    defect: event_date '2026-11-25' is the disclosure date, not the incident's date where the primary gives one.
+    ground_truth: The root-cause report (published 2026-12-17) dates malicious code in production and the data download to 2026-11-19, and first token use to 2026-11-17.
+    ground_truth_url: https://1password.com/blog/security-incident-root-cause-remediation-nov-2026
+    passage: 'November 19: Malicious code reached production.'
+    fix: Set event_date to 2026-11-19 (or 2026-11-17 for first token use).
+  note: 'Open question (event_date) decided as a defect: the field dates the disclosure, not the intrusion. Everything else verified: all six evidence quotes verbatim, the 24-minute rollback, CrowdStrike
+    validation still ongoing, SecurityWeek and BleepingComputer restating 1Password, 12 techniques active, priority notable.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-07/extendthemes-plugin-vendor-feeds-poisoned-kubio-and-seven
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'Wordfence post fetched fresh: its Update History is only ''December 9, 2026'' (CVSS corrected 5.4 to 4.7), covered by the entry''s 12-13 update record. Kubio notice page (modified 2026-12-14) matches:
+    18 hours, 20:25 UTC to 14:18 UTC; WordPress.org listing ''closed as of December 6, 2026''. Both evidence quotes verbatim; 5 techniques active.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-15/popup-maker-core-1-17-1-to-1-24-0-notification-feed-served
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'Open question (priority high) held: exploited in the wild (Blue Fox Marketing client site), the malicious notice still served at Wordfence''s last check (2026-12-14 03:58 UTC) with a 31-day cache,
+    600,000+ installs with about 300,000 still exposed per BleepingComputer''s WordPress.org estimate, and the decision (update outside wp-admin, clear the transient, check for backdoors) is due within
+    days. Not the critical edge pattern. Wordfence post has no revision notes since 2026-12-14; BleepingComputer (12-14) restates Wordfence, so ''no second independent source'' holds.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-15/ai-hulud-plants-ai-coding-agent-hook-files-in-repositories
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'AIR, GitGuardian and Dark Reading match; both evidence quotes verbatim. GitGuardian: ''We cannot tell whether the same token was used, or whether the two campaigns share an operator''. The entities
+    key malware:wfx-phantom resolves through the alias ''wfx-loot'' named in the body (held as a note).'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-15/deutz-serdia-updater-supply-chain-delivered-credential
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: Microsoft post fetched fresh (published and modified 2026-12-14); Field Effect page matches (first detected 12-03, Wi-Fi keys, upload larger than download). No victim countries are named in either
+    source. Both evidence quotes verbatim; 10 techniques active (T1048.002 used where Field Effect maps T1041; not flagged).
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-15/hostile-harbor-aitm-kit-enrols-own-authenticator-after-sign
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'Huntress post fetched fresh: published 2026-12-14, no revision notes. 206 of 256 incidents, the 18-second enrolment, the Conditional Access ''Register security information'' guidance, the WARP/VPN
+    passage and the ''RedLogin'' moderate-to-high confidence assessment all match; the referenced entry 2026-11-05/vaud-m365-device-code-phishing-campaign-romandie exists.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-01/react2keys-react2shell-credential-harvest-cloudsek
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'KEV: CVE-2025-55182 added 2025-12-05 (''Meta React Server Components Remote Code Execution Vulnerability''), knownRansomwareCampaignUse known (the entry does not claim otherwise); react.dev prints
+    ''rated CVSS 10.0'' with the affected 19.0/19.1.0/19.1.1/19.2.0 and fixed 19.0.1/19.1.2/19.2.1 builds. CloudSEK visible dateline ''November 30, 2026'' matches the entry''s label (JSON-LD datePublished
+    2026-12-01T05:13Z, dateModified 2026-11-30T17:06Z). All five evidence quotes verbatim; 11 techniques active.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-12-11/plume-castle-flashhill-bootkit-on-netscaler-and-coldstart
+  verdict: clean
+  defect: null
+  ground_truth: null
+  ground_truth_url: null
+  passage: null
+  findings: []
+  note: 'KEV: CVE-2026-56164 added 2026-07-14 (''Microsoft SharePoint Server Missing Authentication for Critical Function Vulnerability''), matching evidence quote 3. MSRC record: baseScore 5.3, exploited
+    Yes, single revision 2026-07-14. The GTIG post (2026-12-10) carries every body, Detection and Defender-takeaway statement checked (header-keyed content-switching bypass, copied across backup appliances,
+    event 1316, Global.asax, w3wp.exe egress block, ''rotate ... twice'', memory capture, VPX/SDX/MPX rebuild, patched builds) and both evidence quotes verbatim; no revision note on the page. Minor: sourcing_note
+    says Microsoft''s record ''confirms only'' exploitation while MSRC also prints the CVSS 5.3 the body cites. 12 techniques active.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-08-12/lazarus-operation-dream-job-cve-2026-68820-afd-fudmodule
+  verdict: factual-error
+  defect: Title, summary and body call the rootkit 'FudModule v3.1', a version label no cited page carries; the detection paragraph and actions[1] describe RelayShell POSTs to a 'plausible-looking static-asset
+    path' the page never names; two hedges are dropped (Enveil, leaked credentials).
+  ground_truth: 'Check Point: ''a new version of FudModule'' whose post-exploitation behaviour ''is quite similar to FudModule v3''; no ''v3.1'' anywhere. RelayShell is reached by an HTTP POST carrying
+    a victim or operator password; no static-asset path is named.'
+  ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+  passage: Except for a novel, completely different exploit chain, this FudModule's post-exploitation behavior is quite similar to FudModule v3, reported by Gen Digital back in 2024.
+  findings:
+  - code: F4
+    claim_id: 10bff137d9
+    where: title; summary (dbe4490947); body 'What FudModule v3.1 does with SYSTEM' (4532e6567e)
+    defect: '''FudModule v3.1 blinds the endpoint'' / ''load the FudModule v3.1 kernel rootkit'' / ''What FudModule v3.1 does with SYSTEM''.'
+    ground_truth: Check Point calls it 'a new version of FudModule' and compares it with 'FudModule v3' (Gen Digital, 2024); the page never uses 'v3.1'.
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: Except for a novel, completely different exploit chain, this FudModule's post-exploitation behavior is quite similar to FudModule v3
+    fix: Write 'a new FudModule version' (or 'FudModule, a successor to the v3 Gen Digital documented') on all three surfaces.
+  - code: F4
+    claim_id: dbe4490947
+    where: 'summary: ''load the FudModule v3.1 kernel rootkit'''
+    defect: Summary names the rootkit 'FudModule v3.1'.
+    ground_truth: 'Check Point: ''a new version of FudModule''; compared with ''FudModule v3''; no ''v3.1''.'
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: Except for a novel, completely different exploit chain, this FudModule's post-exploitation behavior is quite similar to FudModule v3
+    fix: Drop the 'v3.1' label (same fix as the title).
+  - code: F4
+    claim_id: 4532e6567e
+    where: 'body: ''What FudModule v3.1 does with SYSTEM is the reason this matters more than a 7.0 suggests.'''
+    defect: Body names the rootkit 'FudModule v3.1'.
+    ground_truth: 'Check Point: ''a new version of FudModule''; compared with ''FudModule v3''; no ''v3.1''.'
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: Except for a novel, completely different exploit chain, this FudModule's post-exploitation behavior is quite similar to FudModule v3
+    fix: Drop the 'v3.1' label (same fix as the title).
+  - code: F4
+    claim_id: 1549007ae7
+    where: body Detection paragraph, last sentence
+    defect: '''RelayShell never executes operator commands in the request path ... while repeated small POSTs to a plausible-looking static-asset path plus unexplained file churn in the web root will [fire]''.'
+    ground_truth: 'Check Point: ''Unlike a traditional web shell that provides direct command execution, RelayShell primarily acts as a communication relay''; operator mode includes file upload and deletion;
+      the HTTP POST carries a password; no static-asset path is named.'
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: Unlike a traditional web shell that provides direct command execution, RelayShell primarily acts as a communication relay between the threat actor and an infected endpoint.
+    fix: Drop 'plausible-looking static-asset path' and 'never'; say it 'primarily acts as a relay' and name the page's own observables (password-selected victim/operator mode, <session_id><object>.log
+      files).
+  - code: F4
+    claim_id: 779a21115d
+    where: actions[1]
+    defect: '''repeated small POSTs to plausible-looking static-asset paths'' (restating the unsupported detection claim).'
+    ground_truth: No static-asset path or 'small POSTs' appear on the Check Point page.
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: RelayShell operates in two distinct modes, selected by the password supplied in the HTTP POST request.
+    fix: Remove the static-asset clause; keep the web-root PHP-file check.
+  - code: F3
+    claim_id: f1e409a8c3
+    where: body, second delivery chain
+    defect: Check Point 'states explicitly that Enveil itself was neither targeted nor compromised'.
+    ground_truth: 'Check Point: ''there are no indications that the company was targeted or compromised''.'
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: there are no indications that the company was targeted or compromised.
+    fix: Write 'sees no indications that Enveil was targeted or compromised'.
+  - code: F3
+    claim_id: 2b6b2f1651
+    where: body, command-and-control paragraph
+    defect: '''reaching the Roundcube instances by combining leaked credentials with the already-public CVE-2025-49113''.'
+    ground_truth: 'Check Point: ''We assess that the threat actor likely leveraged these credentials to authenticate to the affected Roundcube instances before exploiting CVE-2025-49113''.'
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: We assess that the threat actor likely leveraged these credentials to authenticate to the affected Roundcube instances before exploiting CVE-2025-49113 to deploy RelayShell web shells
+    fix: Keep Check Point's 'assesses ... likely leveraged leaked credentials'.
+  - code: F3
+    claim_id: 0787cbf050
+    where: body, Background
+    defect: (low confidence) '94 of its hardcoded ETW-provider kill GUIDs match the first 94 entries of Gen's published 95-GUID list'.
+    ground_truth: 'Check Point: ''its 94 GUIDs match the first 94 entries of Gen''s published 95-GUID list'' (the kill-list has 94 entries, not more).'
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: 'The hardcoded ETW provider kill-list: its 94 GUIDs match the first 94 entries of Gen''s published 95-GUID list, in identical order.'
+    fix: Write 'its 94-GUID kill-list matches the first 94 of Gen's 95'.
+  - code: F3
+    claim_id: 08f2814744
+    where: body paragraph 1
+    defect: (low confidence) 'Microsoft's only exploitation-detected August Patch Tuesday entry' is cited to Check Point, which carries no such statement.
+    ground_truth: 'Rapid7''s August Patch Tuesday ''Zero-Day Vulnerabilities: Known Exploited'' table lists only CVE-2026-68820 (supports the fact, but is not cited on the clause).'
+    ground_truth_url: https://www.rapid7.com/blog/post/em-patch-tuesday-august-2026/
+    passage: CVE-2026-68820 | Windows Ancillary Function Driver for WinSock Elevation of Privilege Vulnerability | Exploitation Detected | No | 7.0
+    fix: Cite Rapid7 for 'only' (also on the summary's 'sole exploitation-detected flaw').
+  - code: F4
+    claim_id: b99ad9b83a
+    where: 'body, Background: ''What is new is the exploit chain, not the rootkit.'''
+    defect: (low confidence) Uncited sentence contradicts the page's own new-functionality list and the entry's later 'The genuinely new capability is Smart App Control tampering'.
+    ground_truth: Check Point lists 'New functionality since v3' (Smart App Control tampering) and 'Functionality removed from v3' (the Defender stage).
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: A Smart App Control tampering functionality not documented in publicly analyzed FudModule versions through v3.
+    fix: Say 'the exploit chain is new; most post-exploitation behaviour carries over from v3, with Smart App Control tampering added'.
+  - code: F13
+    claim_id: dbe4490947
+    where: 'summary: ''compromised Roundcube and WordPress servers, one of them a French victim organisation later reused to phish others'''
+    defect: (low confidence) The natural reading makes the French organisation one of the C2 servers.
+    ground_truth: 'Check Point: ''a compromised organization headquartered in France was later leveraged by the threat actor to conduct spear-phishing attacks''; it is never tied to the C2 servers.'
+    ground_truth_url: https://research.checkpoint.com/2026/shattering-the-dream-when-a-job-offer-becomes-a-zero-day-attack/
+    passage: During the campaign, a compromised organization headquartered in France was later leveraged by the threat actor to conduct spear-phishing attacks against targets worldwide
+    fix: Split the clause so the French organisation is a separate victim, not one of the C2 servers.
+  note: 'CVE-2026-68820: MSRC prints CVSS 7.0 (AC:H), Exploited Yes, Publicly disclosed No; KEV added 2026-08-11; CISA alert lists it. CVE-2025-49113: KEV added 2026-02-20; cves row carries fixed null and
+    a placeholder affected range although patched Roundcube builds exist (the CVE record names before 1.5.10 and 1.6.x before 1.6.11): a depth gap, not a truth defect. Check Point page: datePublished 2026-08-11,
+    dateModified 2026-08-12, no revision notes. Lockheed Martin decoy is in a figure caption. All five evidence quotes verbatim; 18 techniques active.'
+  length_note: 'Deep dive: main analysis 1,220 words (bound 1,100); headline 151 characters (over 120).'
+  leads_6a: []
+- entry: 2026-07-26/rapid7-exposed-webdav-delivery-lab-cve-2025-33053-clickfix
+  verdict: imprecision
+  defect: The 2,384 'launches' of a disguised .scr are Rapid7's '2,384 recorded interactions' with the CURP folder; the title's 'LLM-written tooling' overstates Rapid7's hedged wording; credibility 1 and
+    multi-source rest on The Hacker News restating Rapid7.
+  ground_truth: 'Rapid7: ''The CURP folder was the most-accessed campaign folder, with 2,384 recorded interactions.'''
+  ground_truth_url: https://www.rapid7.com/blog/post/tr-exposed-webdav-malware-delivery-lab-analysis/
+  passage: The CURP folder was the most-accessed campaign folder, with 2,384 recorded interactions.
+  findings:
+  - code: F3
+    claim_id: 0a1b3db6ff
+    where: body paragraph 2, last sentence (also uncited)
+    defect: '''a national-ID-themed phishing campaign recorded 2,384 launches of a disguised .scr file delivering PureRAT to victims in Mexico''.'
+    ground_truth: Rapid7 counts '2,384 recorded interactions' with the CURP folder (the same count on ReportFinal.rcs.pdf), not launches; the sentence also carries no inline citation.
+    ground_truth_url: https://www.rapid7.com/blog/post/tr-exposed-webdav-malware-delivery-lab-analysis/
+    passage: The CURP folder was the most-accessed campaign folder, with 2,384 recorded interactions. The same count appeared for ReportFinal.rcs.pdf
+    fix: Write '2,384 recorded interactions with the campaign folder' and cite Rapid7 on the sentence.
+  - code: F3
+    claim_id: fc3b83321c
+    where: 'title: ''with LLM-written tooling'''
+    defect: (low confidence) 'LLM-written tooling' states as fact what Rapid7 hedges ('appears', 'seems', 'may have been generated') and Rapid7 rejects the framing.
+    ground_truth: 'Rapid7: ''The takeaway isn''t that "AI wrote the malware." It''s that the attacker used LLMs to operate more like a modern software product team.'''
+    ground_truth_url: https://www.rapid7.com/blog/post/tr-exposed-webdav-malware-delivery-lab-analysis/
+    passage: The takeaway isn’t that “AI wrote the malware.” It’s that the attacker used LLMs to operate more like a modern software product team.
+    fix: Say 'LLM-assisted lure and documentation generation'.
+  - code: F17
+    claim_id: eb6771fbb5
+    where: classification credibility 1 and verification multi-source
+    defect: credibility 1 (confirmed by independent sources) with verification 'multi-source'.
+    ground_truth: The Hacker News restates Rapid7's own investigation ('Rapid7's summary is blunt ...'); the KEV listing corroborates only that CVE-2025-33053 is exploited, not the lab findings. One assessor
+      looked at the lab.
+    ground_truth_url: https://thehackernews.com/2026/07/exposed-server-reveals-ai-assisted.html
+    passage: 'Rapid7''s summary is blunt: "the attacker used LLMs to operate more like a modern software product team."'
+    fix: Set credibility 2 and verification single-source with a sourcing_note naming Rapid7 as the only analyst.
+  note: 'Rapid7 JSON-LD datePublished 2026-07-17 but the visible dateline is ''Jul 20, 2026'' (matches the entry''s label; modified 2026-07-21, before the entry). KEV: CVE-2025-33053 added 2025-06-10; CNA
+    CVSS 8.8 is printed by The Hacker News, so cvss null with the sourcing_note is consistent. Rapid7''s README text ''Microsoft patch from June 2025 MUST NOT be installed'' means the tested technique fails
+    on hosts patched since June 2025; the body does not say so (cves.fixed does). 4 techniques active.'
+  length_note: null
+  leads_6a: []
+- entry: 2026-07-09/unk-masstraction-roundcube-edge-exploitation
+  verdict: imprecision
+  defect: Defender takeaway asserts Roundcube is 'one of the most widely deployed' webmail platforms across European academic, research and public-sector infrastructure with no citation; the attribution
+    paragraph says 'Chinese-language build artifacts' where Proofpoint says Chinese language artifacts in the phishing email; the headline drops 'suspected'.
+  ground_truth: 'Proofpoint: ''the presence of Chinese language artifacts within the phishing email'' and ''likely a China-aligned espionage motivated threat actor''.'
+  ground_truth_url: https://www.proofpoint.com/us/blog/threat-insight/one-email-closer-edge-unkmasstraction-physics-exploitation
+  passage: leads us to assess that UNK_MassTraction is likely a China-aligned espionage motivated threat actor that has demonstrated moderate operational security awareness.
+  findings:
+  - code: F3
+    claim_id: d948e645d1
+    where: body paragraph 2, attribution sentence
+    defect: '''Chinese-language build artifacts''.'
+    ground_truth: 'Proofpoint: ''Chinese language artifacts within the phishing email'' (message body HTML), not build artifacts; it also cites low-volume targeting.'
+    ground_truth_url: https://www.proofpoint.com/us/blog/threat-insight/one-email-closer-edge-unkmasstraction-physics-exploitation
+    passage: the presence of Chinese language artifacts within the phishing email
+    fix: Write 'Chinese-language artifacts in the lure email HTML'.
+  - code: F3
+    claim_id: c3c63c7bc3
+    where: 'headline: ''China-aligned cluster'''
+    defect: '(low confidence) Headline attributes ''Proofpoint: China-aligned cluster'' without the hedge; the title says ''suspected''.'
+    ground_truth: 'Proofpoint: ''a suspected China-aligned threat cluster'' and ''likely a China-aligned espionage motivated threat actor''.'
+    ground_truth_url: https://www.proofpoint.com/us/blog/threat-insight/one-email-closer-edge-unkmasstraction-physics-exploitation
+    passage: tracking a suspected China-aligned threat cluster named UNK_MassTraction
+    fix: Write 'suspected China-aligned cluster' in the headline.
+  - code: F5
+    claim_id: f282773904
+    where: body Defender takeaway
+    defect: '''Roundcube is one of the most widely deployed open-source webmail platforms across European academic, research and public-sector mail infrastructure'' has no citation.'
+    ground_truth: No cited page (Proofpoint, KEV) states Roundcube's deployment share; Proofpoint calls the CVEs 'n-day vulnerabilities'.
+    ground_truth_url: https://www.proofpoint.com/us/blog/threat-insight/one-email-closer-edge-unkmasstraction-physics-exploitation
+    passage: The campaigns exploit multiple n-day vulnerabilities in Roundcube
+    fix: Cite a deployment source or drop the prevalence clause.
+  - code: F4
+    claim_id: 9a86aea820
+    where: body Triage and actions[1]
+    defect: (low confidence) 'PHP deserialization events from the upload/preferences handler' and actions[1] 'PHP-upload-handler deserialization activity'.
+    ground_truth: 'Proofpoint: ''IceCube attempts to send PHP serialized data containing a PHP gadget to Roundcube''s database; when that data is deserialized, the embedded commands execute''; no upload
+      or preferences handler is named.'
+    ground_truth_url: https://www.proofpoint.com/us/blog/threat-insight/one-email-closer-edge-unkmasstraction-physics-exploitation
+    passage: IceCube attempts to send PHP serialized data containing a PHP gadget to Roundcube's database; when that data is deserialized, the embedded commands execute.
+    fix: Cite the Roundcube advisory for the handler or describe the telemetry as Proofpoint does (serialized gadget, __destruct, _gpgconf shell path).
+  - code: F18
+    claim_id: e085411b21
+    where: actions[1]
+    defect: '(low confidence) ''Hunt the post-exploitation chain on Roundcube servers: ...'' restates the body''s Triage paragraph and bundles two open-ended telemetry hunts with the one bounded check (plugin-directory
+      files with copied mtimes, per Proofpoint''s ''timestomped by copying the last modified time of a legitimate plugin'').'
+    ground_truth: Proofpoint names the SquareShell endpoint class (a plugin-directory PHP file with a copied modification time) as the bounded artifact.
+    ground_truth_url: https://www.proofpoint.com/us/blog/threat-insight/one-email-closer-edge-unkmasstraction-physics-exploitation
+    passage: The webshell is timestomped by copying the last modified time of a legitimate plugin to blend into the environment.
+    fix: Reduce to the one bounded check on the exposed Roundcube servers (plugin directories for files whose mtime was copied from a sibling plugin).
+  note: 'KEV: CVE-2024-42009 added 2025-06-09, CVE-2025-49113 added 2026-02-20. Proofpoint dateModified 2026-07-08 (before the entry). Both cves rows carry fixed null and a placeholder affected range; the
+    CVE records name Roundcube through 1.5.7 and 1.6.x through 1.6.7 (CVE-2024-42009) and before 1.5.10 and 1.6.x before 1.6.11 (CVE-2025-49113): a depth gap for a patch-verification action (F8-type, no
+    cited page carries the versions), not a truth defect. All five evidence quotes verbatim; 5 techniques active.'
+  length_note: Headline 151 characters (over 120); main analysis 412 words.
+  leads_6a: []
+leads_prepass: []
