@@ -4,6 +4,24 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.147 — 2026-12-20 (identity-core flaws clear PD-11, many-CVE releases, review of the 12-20 fire)
+
+### Why
+
+The 2026-12-20 fire (v4.146) cost $27.81 against $39.78 and ran six verifier iterations against four. S2 kept out of S4's press sweep (no story claimed by both, 58 calls against 138), and the Acronis and Red Hat pages read through their APIs. The number list stayed empty: the counts the verifier flagged were small counts ("three flaws", "four of the 15"), which it does not cover. Three costs remained. The 2026-12-19 fire dropped a pre-authentication AD DC overflow (CVSS 9.8) as "a domain controller is not internet-facing", and its release's anonymous credential-disclosure flaw went unread until this fire covered it late (R2). The resulting 15-CVE Samba entry sat at 549 of 550 words from the second pass, and five of six passes found a count, a universal or a dropped hedge that the previous fix had written (R6). Verifiers read Red Hat's VEX document as one 500 KB JSON line and tried every transport on a subscriber-gated Red Hat solution article (R5). S2 found a Federal Council answer on a federal incident only through a query typed by hand (R4).
+
+### What changed
+
+- `cti-run.md` PD-11(b): a pre-authentication or anonymous path to the identity core in its default configuration (a domain controller, KDC or directory service) forces the timeline, and "not internet-facing" never clears it. A release of many CVEs is triaged as a whole: every CVE the release lists is read before one is dropped.
+- `cti-run.md` Phase 4 § Compose from the claim table, new rule 6: an entry carrying eight or more CVEs of one release says in its first draft how many of the release's flaws it details, gives every universal only to the CVEs whose pages state it, and budgets about 30 words for that.
+- `fetch_source.py parlament [--days N] [--terms …] [--feed]`: Swiss parliamentary affairs whose German title names a cyber term, dated by their last change, so a Federal Council answer to an older affair surfaces in the window it was given. `plan_sweep.py` probes it through the parlament-ch-odata record's new health_cmd.
+- `fetch_source.py extract`: a CSAF JSON URL (Red Hat's VEX and advisory documents, Siemens ProductCERT's CSAF) reads as the advisory text plus each CVE's product status counts and remediations with their links, product names without container image digests (12 KB where the raw document is 500 KB). The Siemens SSA block uses the same helper. A short body that ends at a subscriber wall gets a closing note that only the teaser reads.
+- `sources.json`: the ag-ch-medienmitteilungen note on HTTP 473 as the canton's holiday unavailability.
+
+### What stays
+
+PD-11's other clauses, the high-CVSS-alone exclusion and the breach gate are unchanged: the new example names one exposure class whose urgency the internet-facing test misses. The main-analysis word bound is unchanged. The number list from v4.146 stays advisory.
+
 ## 4.146 — 2026-12-19 (press sweep to S4 alone, numbers not on the cited page, review of the 12-19 fire)
 
 ### Why

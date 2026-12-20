@@ -910,6 +910,47 @@ def test_bsi_and_ncsc_nl_portal_pages_read_through_their_csaf():
     assert asked == ["WID-SEC-2026-4427", "NCSC-2026-0530"], asked
 
 
+def test_csaf_json_gated_pages_and_parliament_affairs():
+    # 2026-12-20 retro: a Red Hat VEX document read as one 500 KB JSON line, a
+    # gated solution article read as nothing, and the Federal Council's answers
+    # on cyber affairs were found only by a hand-typed query.
+    doc = {"document": {"title": "Quay flaw", "tracking": {"initial_release_date": "2026-11-11"}},
+           "product_tree": {"branches": [{"product": {"name": "Red Hat Quay 3.12", "product_id": "q312"}}],
+                            "relationships": [{"full_product_name": {
+                                "name": "registry.redhat.io/quay/quay-rhel9@sha256:" + "a" * 64 + "_amd64 as a component of Red Hat Quay 3.12",
+                                "product_id": "q312:img"}}]},
+           "vulnerabilities": [{"cve": "CVE-2026-123710", "scores": [{"cvss_v3": {"baseScore": 9.8}}],
+                                "product_status": {"fixed": ["q312:img"], "known_not_affected": ["a", "b"]},
+                                "remediations": [{"category": "vendor_fix", "details": "Apply the update.",
+                                                  "url": "https://access.redhat.com/errata/RHSA-2026:99027",
+                                                  "product_ids": ["q312:img"]}]}]}
+    rows = fs.csaf_remediation_rows(doc)
+    assert rows[1] == "- product status: fixed 1, known_not_affected 2", rows
+    assert rows[2] == ("- vendor_fix: Apply the update. <https://access.redhat.com/errata/RHSA-2026:99027> (1 product(s): "
+                       "registry.redhat.io/quay/quay-rhel9_amd64 as a component of Red Hat Quay 3.12)"), rows
+    url = "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-123710.json"
+    old = fs.fetch_json
+    fs.fetch_json = lambda u: doc
+    try:
+        text, how = fs.structured_page(url)
+    finally:
+        fs.fetch_json = old
+    assert how == "csaf-json" and fs.has_structured_read(url), how
+    assert "## Product status and remediations by CVE" in text and "@sha256" not in text, text
+    assert fs.gated_page("## Issue\n\n## Subscriber Exclusive Content\n\nA Red Hat subscription provides access.")
+    assert not fs.gated_page("Subscriber exclusive content " + "x" * 6000)
+    assert not fs.gated_page("A long article about a breach with no wall.")
+    assert fs._odata_time("/Date(1797589230873)/") == "2026-12-18T10:20:30Z"
+    feed = fs.parlament_feed([{"id": 20264794, "number": "26.4794", "type": "Interpellation",
+                               "title": "Cyberangriff auf den Softwarelieferanten von PUBLICA", "status": "Eingereicht",
+                               "answered": False, "modified": "2026-12-15T09:00:00Z", "submitted": "2026-12-14",
+                               "url": fs.PARLAMENT_AFFAIR.format(20264794)}])
+    assert feed["items"][0] == {"title": "26.4794 Interpellation: Cyberangriff auf den Softwarelieferanten von PUBLICA "
+                                         "(Eingereicht, submitted 2026-12-14)",
+                                "link": "https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20264794",
+                                "published": "2026-12-15T09:00:00Z"}, feed
+
+
 def test_acronis_and_red_hat_pages_read_their_records():
     # 2026-12-19 retro: Acronis pages are a Vue shell and a Red Hat CVE page
     # hides its dates and fix states in page data, so verifiers hunted copies.

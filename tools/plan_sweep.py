@@ -196,6 +196,9 @@ FEED_LISTINGS = {
     # v4.64: a directory listing of advisory files, only through a health_cmd
     # that names the URL (`dirindex <url> 20 --feed`)
     "dirindex": None,
+    # v4.147: the Swiss parliament's cyber affairs dated by their last change,
+    # only through a health_cmd (`parlament --days 7 --feed`)
+    "parlament": None,
 }
 
 

@@ -2705,16 +2705,44 @@ def structured_page(url: str) -> tuple[str, str] | None:
     # 2026-12-19 retro: a Red Hat CVE page is a Next.js shell whose extract drops
     # the public date and the per-product fix states (two verifier shards grepped
     # the raw page data). Red Hat's security data API is the page's own record.
+    # 2026-12-20: three verifier passes read Red Hat's VEX document as one 500 KB
+    # JSON line. A CSAF JSON a page links reads as the advisory text with each
+    # CVE's product status counts and remediations.
+    if CSAF_JSON_RE.match(url.strip()):
+        doc = fetch_json(url.strip())
+        rows = csaf_remediation_rows(doc)
+        return csaf_text(doc).rstrip("\n") + (
+            "\n\n## Product status and remediations by CVE\n\n" + "\n".join(rows) + "\n" if rows else "\n"), \
+            "csaf-json"
     m = REDHAT_CVE_RE.match(url.strip())
     if m:
         return redhat_cve_text(fetch_json(REDHAT_CVE_RECORD_API.format(m.group(1).upper()))), "redhat-api"
     return None
 
 
+# 2026-12-20 retro R5: a Red Hat solution article stops at "Subscriber
+# exclusive content" on every transport, and two verifier passes tried every
+# reader before treating the Quay clauses it carried as unsupported. A short
+# body that ends at a subscriber wall says so where research and verifier read.
+_GATED_RE = re.compile(
+    r"subscriber exclusive content|(?:article|content|solution) is (?:only )?(?:available )?(?:to|for) subscribers"
+    r"|r\u00e9serv\u00e9 aux abonn\u00e9s|exklusiv f\u00fcr abonnent|nur f\u00fcr abonnent|riservato agli abbonati", re.I)
+GATED_MAX_CHARS = 5000
+GATED_NOTE = ("\n\n## Subscriber-gated page\nThe page stops at a subscriber wall: only the text above "
+              "is readable on any transport. Cite it for nothing that text does not state.\n")
+
+
+def gated_page(text: str) -> bool:
+    body = text.split("\n---\n", 1)[-1] if text.lstrip().startswith("---") else text
+    return len(body) < GATED_MAX_CHARS and bool(_GATED_RE.search(body))
+
+
 ACRONIS_PAGE_RE = re.compile(
     r"^https://security-advisory\.acronis\.com/(advisories|updates)/(SEC-\d+|UPD-[0-9A-Za-z-]+)/?(?:[?#].*)?$", re.I)
 ACRONIS_API = "https://security-advisory.acronis.com/api/v1"
 ACRONIS_LINKED_MAX = 12
+CSAF_JSON_RE = re.compile(r"^https://(?:security\.access\.redhat\.com/data/csaf/v2/(?:vex|advisories)/\d{4}/[\w.-]+"
+                          r"|cert-portal\.siemens\.com/productcert/csaf/ssa-\d{6})\.json$", re.I)
 REDHAT_CVE_RE = re.compile(r"^https://access\.redhat\.com/security/cve/(cve-\d{4}-\d{4,})/?(?:[?#].*)?$", re.I)
 REDHAT_CVE_RECORD_API = "https://access.redhat.com/hydra/rest/securitydata/cve/{}.json"
 REDHAT_ROWS_MAX = 80
@@ -2922,30 +2950,7 @@ def siemens_remediation_block(url: str) -> str:
         doc = fetch_json(SIEMENS_CSAF.format(m.group(1).lower()))
     except Exception:  # noqa: BLE001 (enrichment must never kill a fetch)
         return ""
-    names: dict[str, str] = {}
-
-    def walk(node: Any) -> None:
-        if isinstance(node, dict):
-            for fp in ([node["product"]] if isinstance(node.get("product"), dict) else []) \
-                    + list(node.get("full_product_names") or []):
-                if isinstance(fp, dict) and fp.get("product_id"):
-                    names[str(fp["product_id"])] = str(fp.get("name") or fp["product_id"])
-            for b in node.get("branches") or []:
-                walk(b)
-    walk(doc.get("product_tree") or {})
-    rows = []
-    for v in doc.get("vulnerabilities") or []:
-        score = next((str((s.get("cvss_v3") or {}).get("baseScore")) for s in v.get("scores") or []
-                      if (s.get("cvss_v3") or {}).get("baseScore") is not None), "")
-        rows.append(f"### {v.get('cve') or v.get('title') or '(no CVE id)'}"
-                    + (f" (CVSS {score})" if score else "")
-                    + (f" {v['title']}" if v.get("title") and v.get("title") != v.get("cve") else ""))
-        for r in v.get("remediations") or []:
-            prods = [names.get(str(i), str(i)) for i in r.get("product_ids") or []]
-            shown = ", ".join(prods[:SIEMENS_PRODUCTS_SHOWN]) + (
-                f" (+{len(prods) - SIEMENS_PRODUCTS_SHOWN} more)" if len(prods) > SIEMENS_PRODUCTS_SHOWN else "")
-            rows.append(f"- {r.get('category') or 'remediation'}: {' '.join(str(r.get('details') or '').split())}"
-                        + (f" ({len(prods)} product(s): {shown})" if prods else ""))
+    rows = csaf_remediation_rows(doc, SIEMENS_PRODUCTS_SHOWN)
     if not rows:
         return ""
     return ("\n\n## Remediations by CVE (from Siemens ProductCERT's CSAF document: the page nests "
@@ -2979,7 +2984,8 @@ def has_structured_read(url: str) -> bool:
     (`structured_page`), so the gate's page checks can compare against it."""
     u = url.strip()
     return any(r.match(u) for r in (EUVD_PAGE_RE, MSRC_PAGE_RE, BSI_PORTAL_RE, NCSC_NL_PAGE_RE, NCSC_CSH_POST_RE,
-                                    SONICWALL_PAGE_RE, EUROPOL_PAGE_RE, ACRONIS_PAGE_RE, REDHAT_CVE_RE))
+                                    SONICWALL_PAGE_RE, EUROPOL_PAGE_RE, ACRONIS_PAGE_RE, REDHAT_CVE_RE,
+                                    CSAF_JSON_RE))
 
 
 BSI_PORTAL_RE = re.compile(r"^https://wid\.cert-bund\.de/portal/wid/securityadvisory\?name=(WID-SEC-\d{4}-\d{1,5})\b",
@@ -2996,14 +3002,61 @@ def _csaf_products(tree: Any) -> list[str]:
         if isinstance(node, dict):
             prod = node.get("product")
             if isinstance(prod, dict) and prod.get("name"):
-                out.append(str(prod["name"]))
+                out.append(_csaf_name(prod["name"]))
             for fp in node.get("full_product_names") or []:
                 if isinstance(fp, dict) and fp.get("name"):
-                    out.append(str(fp["name"]))
+                    out.append(_csaf_name(fp["name"]))
             for b in node.get("branches") or []:
                 walk(b)
     walk(tree or {})
     return list(dict.fromkeys(out))
+
+
+_DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{12,}", re.I)
+
+
+def _csaf_name(name: Any) -> str:
+    """A product name without its container image digest (2026-12-20: a Red Hat
+    VEX document names each image once per digest and architecture)."""
+    return _DIGEST_RE.sub("", str(name))
+
+
+def csaf_remediation_rows(doc: dict, shown: int = 6) -> list[str]:
+    """Per CVE of a CSAF document: its score, its product status counts and
+    each remediation with its link and the products it covers."""
+    names: dict[str, str] = {}
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for fp in ([node["product"]] if isinstance(node.get("product"), dict) else []) \
+                    + list(node.get("full_product_names") or []):
+                if isinstance(fp, dict) and fp.get("product_id"):
+                    names[str(fp["product_id"])] = _csaf_name(fp.get("name") or fp["product_id"])
+            for b in node.get("branches") or []:
+                walk(b)
+    walk(doc.get("product_tree") or {})
+    for rel in (doc.get("product_tree") or {}).get("relationships") or []:
+        fp = rel.get("full_product_name") if isinstance(rel, dict) else None
+        if isinstance(fp, dict) and fp.get("product_id"):
+            names[str(fp["product_id"])] = _csaf_name(fp.get("name") or fp["product_id"])
+    rows = []
+    for v in doc.get("vulnerabilities") or []:
+        score = next((str((s.get("cvss_v3") or {}).get("baseScore")) for s in v.get("scores") or []
+                      if (s.get("cvss_v3") or {}).get("baseScore") is not None), "")
+        rows.append(f"### {v.get('cve') or v.get('title') or '(no CVE id)'}"
+                    + (f" (CVSS {score})" if score else "")
+                    + (f" {v['title']}" if v.get("title") and v.get("title") != v.get("cve") else ""))
+        status = {k: len(ids) for k, ids in (v.get("product_status") or {}).items() if ids}
+        if status:
+            rows.append("- product status: " + ", ".join(f"{k} {n}" for k, n in status.items()))
+        for r in v.get("remediations") or []:
+            prods = list(dict.fromkeys(names.get(str(i), str(i)) for i in r.get("product_ids") or []))
+            listed = ", ".join(prods[:shown]) + (f" (+{len(prods) - shown} more)" if len(prods) > shown else "")
+            details = " ".join(str(r.get("details") or "").split())
+            rows.append(f"- {r.get('category') or 'remediation'}: {details[:300]}{'…' if len(details) > 300 else ''}"
+                        + (f" <{r['url']}>" if r.get("url") else "")
+                        + (f" ({len(prods)} product(s): {listed})" if prods else ""))
+    return rows
 
 
 def csaf_text(doc: dict[str, Any]) -> str:
@@ -3316,6 +3369,59 @@ def ico_feed(rows: list[dict]) -> dict:
         {"title": (f"{r['title']} (ICO {r['section']}: {r['kind']})" if r["kind"]
                    else f"{r['title']} (ICO {r['section']})"),
          "link": r["url"], "published": r["date"]} for r in rows]}
+
+
+# v4.147: the Swiss parliament's affairs on cyber subjects through Curia
+# Vista's OData service, newest change first. The Federal Council's written
+# answers (Fragestunde, interpellations) are first-hand statements on federal
+# incidents no press feed carries, and the 2026-12-20 fire found one only
+# through a query typed by hand.
+PARLAMENT_ODATA = "https://ws.parlament.ch/odata.svc/Business"
+PARLAMENT_TERMS = ("Cyber", "Hacker", "Datenleck", "Datendiebstahl", "Ransomware", "Informatiksicherheit")
+PARLAMENT_AFFAIR = "https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId={}"
+
+
+def _odata_time(v: Any) -> str:
+    m = re.match(r"/Date\((-?\d+)", str(v or ""))
+    if not m:
+        return ""
+    return datetime.fromtimestamp(int(m.group(1)) / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parlament_affairs(days: float = 7, terms: tuple = PARLAMENT_TERMS, top: int = 60) -> list[dict]:
+    """Affairs whose German title names one of `terms`, changed in the last
+    `days` days (a new affair, a Federal Council answer, a status move)."""
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    words = " or ".join(f"substringof('{t}',Title)" for t in terms)
+    flt = f"Language eq 'DE' and ({words}) and Modified gt datetime'{since}'"
+    url = PARLAMENT_ODATA + "?" + urllib.parse.urlencode(
+        {"$filter": flt, "$orderby": "Modified desc", "$top": str(top), "$format": "json"},
+        quote_via=urllib.parse.quote)
+    data = fetch_json(url)
+    rows = data.get("d") if isinstance(data, dict) else data
+    rows = rows.get("results", []) if isinstance(rows, dict) else (rows or [])
+    out = []
+    for r in rows:
+        if not isinstance(r, dict) or not r.get("ID"):
+            continue
+        out.append({"id": r["ID"], "number": r.get("BusinessShortNumber") or "", "title": r.get("Title") or "",
+                    "type": r.get("BusinessTypeName") or "", "status": r.get("BusinessStatusText") or "",
+                    "answered": bool(r.get("FederalCouncilResponseText")),
+                    "modified": _odata_time(r.get("Modified")), "submitted": _odata_time(r.get("SubmissionDate"))[:10],
+                    "url": PARLAMENT_AFFAIR.format(r["ID"])})
+    return out
+
+
+def parlament_title(a: dict) -> str:
+    return (f"{a['number']} {a['type']}: {a['title']} ({a['status']}"
+            + (", Federal Council answer on the affair" if a["answered"] else "") + f", submitted {a['submitted']})")
+
+
+def parlament_feed(rows: list[dict]) -> dict:
+    """The affairs in `feed`'s JSON shape, dated by their last change, so an
+    answer to an older affair surfaces in the window it was given."""
+    return {"source": PARLAMENT_ODATA, "count": len(rows), "items": [
+        {"title": parlament_title(a), "link": a["url"], "published": a["modified"]} for a in rows]}
 
 
 # v4.102: GitHub's reviewed advisories through the REST API, one compact line
@@ -7119,6 +7225,12 @@ def main(argv: list[str]) -> int:
                        help="news and blogs, enforcement actions, or both (default)")
     p_ico.add_argument("--days", type=int, default=None, help="only items of the last N days")
     p_ico.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
+    p_parl = sub.add_parser("parlament", help="Swiss parliamentary affairs on cyber subjects (Curia Vista "
+                            "OData), newest change first, one line each, v4.147")
+    p_parl.add_argument("--days", type=float, default=7, help="changed in the last N days (default 7)")
+    p_parl.add_argument("--terms", default=",".join(PARLAMENT_TERMS),
+                        help="comma-separated German title terms (default: %(default)s)")
+    p_parl.add_argument("--feed", action="store_true", help="feed-shaped JSON (the planner's probe)")
     p_rh = sub.add_parser("redhat-cve", help="CVEs Red Hat made public in the last N days, one line each, "
                           "with its own severity (security data API, no key, v4.102)")
     p_rh.add_argument("--days", type=int, default=3)
@@ -7373,6 +7485,9 @@ def main(argv: list[str]) -> int:
                     text = enrich_github_advisory(args.url, text)
                 if SIEMENS_SSA_RE.match(args.url.strip()):
                     text = text.rstrip("\n") + siemens_remediation_block(args.url)
+                if gated_page(text):
+                    text = text.rstrip("\n") + GATED_NOTE
+                    print("# extract: subscriber-gated page, only the teaser reads", file=sys.stderr)
                 print(f"# extract: served via {method}", file=sys.stderr)
                 cache_put(args.url, "extract", text)
             _emit(text, args.url, "extract", args.max_chars)
@@ -7521,6 +7636,19 @@ def main(argv: list[str]) -> int:
                 sys.stdout.write("\n")
             else:
                 print("\n".join(ico_lines(rows, args.days)))
+            return 0
+        if args.cmd == "parlament":
+            try:
+                rows = parlament_affairs(args.days, tuple(t.strip() for t in args.terms.split(",") if t.strip()))
+            except (RuntimeError, OSError, ValueError) as exc:
+                print(f"parlament: {exc}", file=sys.stderr)
+                return 1
+            if args.feed:
+                json.dump(parlament_feed(rows), sys.stdout, indent=1)
+                sys.stdout.write("\n")
+            else:
+                print("\n".join(f"- {a['modified'][:10]} {parlament_title(a)} <{a['url']}>" for a in rows)
+                      or f"parlament: no affair on {args.terms} changed in the last {args.days:g} days")
             return 0
         if args.cmd == "redhat-cve":
             try:
