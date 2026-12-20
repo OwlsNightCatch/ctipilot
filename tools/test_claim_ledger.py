@@ -830,6 +830,55 @@ def test_an_audit_claim_budget_bounds_the_loop_not_the_shards():
         assert cl.verifier_claims_logged(work, 2) == 300
 
 
+def test_a_fix_check_under_a_spent_budget_reads_its_most_load_bearing_claims():
+    # v4.149: the 2026-12-20 audit's fix-check of 70 claims was refused whole
+    def c(i, entry, why):
+        return {"claim_id": f"{i:010x}", "entry": entry, "why": why, "surface": "body", "text": "t"}
+    scope = ([c(i, "a", "remediated-entry") for i in range(30)]
+             + [c(100 + i, "b", "changed") for i in range(30)]
+             + [c(200 + i, "a", "changed") for i in range(15)])
+    findings = [{"code": "F3", "entry": "a", "summary": "x", "_decision": ("applied", "")},
+                {"code": "F3", "entry": "b", "summary": "(low confidence) x", "_decision": ("applied", "")}]
+    kept, unread = cl.trim_fix_check(scope, findings)
+    assert len(kept) == 40 and len(unread) == 35, (len(kept), len(unread))
+    # changed claims of the truth-fixed entry first, then the other changed ones
+    assert all(k["why"] == "changed" for k in kept)
+    assert sum(1 for k in kept if k["entry"] == "a") == 15
+    assert [k["claim_id"] for k in kept] == [x["claim_id"] for x in scope if x in kept], "ledger order kept"
+    small = scope[:12]
+    assert cl.trim_fix_check(small, findings) == (small, [])
+    # a declined truth finding gives its entry no precedence
+    declined = [{"code": "F3", "entry": "a", "summary": "x", "_decision": ("declined", "")}]
+    kept, _ = cl.trim_fix_check(scope, declined)
+    assert sum(1 for k in kept if k["entry"] == "b") == 30
+
+
+def test_findings_print_the_line_and_section_each_finding_names():
+    # v4.149: one call gives every finding's target line, no grep per finding
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        f = root / "entries" / "2026-12-20" / "x.md"
+        f.parent.mkdir(parents=True)
+        f.write_text("---\nheadline: \"Vendor fixes the flaw\"\nupdates:\n  - at: \"2026-12-20T10:00:00Z\"\n"
+                     "    summary: >\n      The vendor now lists fixed builds for\n      every supported branch.\n---\n\n"
+                     "The [vendor](https://example.org/a) says **the attacker** needs no credentials at all.\n\n"
+                     "## Update — 2026-12-20T10:00:00Z\n\nFixed builds are 1.2.3 and 2.0.1 for every branch.\n",
+                     encoding="utf-8")
+        entry = "2026-12-20/x"
+        assert cl.locate(entry, "The vendor says the attacker needs no credentials", root) == \
+            "entries/2026-12-20/x.md:10 § main analysis"
+        assert cl.locate(entry, "Fixed builds are 1.2.3 and 2.0.1", root).endswith(
+            ":14 § ## Update — 2026-12-20T10:00:00Z")
+        assert cl.locate(entry, "The vendor now lists fixed builds for every supported branch", root).endswith(
+            ":6 § updates[] record 2026-12-20T10:00:00Z")
+        assert cl.locate(entry, "Vendor fixes the flaw", root).endswith(":2 § frontmatter headline")
+        assert cl.locate(entry, "nothing like this appears anywhere", root) == ""
+        assert cl._quoted('actions[0]: "Patch every appliance to the fixed build now"') == \
+            "Patch every appliance to the fixed build now"
+        assert cl._quoted("a claim in the body (https://example.org/a)") == "a claim in the body"
+
+
 def test_brief_is_written_from_disk_and_never_overwritten():
     import tempfile as _tf
     run = "2026-12-03T0355Z-intel"

@@ -1453,7 +1453,9 @@ def budget_claims(n_scope: int, budget: int, used: int, role: str = "") -> tuple
     shard (AUTO_SHARD_CLAIMS claims). The 2026-12-13 audit ended at its budget
     with two date clauses fixed after its last pass, and no verifier read
     them. A fix-check never starts another pass (`cti-run.md` decision rule 5),
-    so the bound becomes the budget plus one pass plus one small fix-check."""
+    so the bound becomes the budget plus one pass plus one small fix-check.
+    v4.149: a larger fix-check is trimmed to that shard (`trim_fix_check`)
+    before this check, never refused whole."""
     if used >= budget:
         if role == "fix-check" and n_scope <= AUTO_SHARD_CLAIMS:
             return True, (f"claim budget spent ({used}/{budget}), a fix-check of {n_scope} claims "
@@ -1463,6 +1465,35 @@ def budget_claims(n_scope: int, budget: int, used: int, role: str = "") -> tuple
     if used + n_scope >= budget:
         note += ": this pass spends it, the loop ends after it unless it closes"
     return True, note
+
+
+FIX_CHECK_TRUTH = {"F1", "F2", "F3", "F4", "F13", "F14", "F15"}  # run_record.TRUTH_CODES
+
+
+def trim_fix_check(scope: list[dict], findings: list[dict],
+                   limit: int = AUTO_SHARD_CLAIMS) -> tuple[list[dict], list[dict]]:
+    """A fix-check under a spent budget reads at most `limit` claims (v4.149).
+    The 2026-12-20 audit's fix-check over its third pass's 33 fixes held 70
+    claims (42 changed), the budget admits 40, and the ledger refused it
+    whole, so no verifier read any of them. Kept first: changed claims on
+    entries an applied truth finding remediated, then the other changed
+    claims, then the restating claims of those entries, then the rest, each
+    group in ledger order. Returns (kept, left unread)."""
+    if len(scope) <= limit:
+        return scope, []
+    truth = {str(f.get("entry") or "") for f in findings
+             if str(f.get("code") or "") in FIX_CHECK_TRUTH and not _advisory_finding(f)
+             and str((f.get("_decision") or ("applied",))[0]).startswith("applied")}
+
+    def rank(c: dict) -> int:
+        changed = c.get("why") == "changed"
+        return (0 if changed and c["entry"] in truth else 1 if changed
+                else 2 if c["entry"] in truth else 3)
+
+    order = sorted(range(len(scope)), key=lambda i: (rank(scope[i]), i))
+    keep = set(order[:limit])
+    return ([c for i, c in enumerate(scope) if i in keep],
+            [c for i, c in enumerate(scope) if i not in keep])
 
 
 def auto_shards(scope: list[dict]) -> int:
@@ -1958,6 +1989,75 @@ def report_lines(path: Path) -> list[str]:
             "  " + (model.group(0).strip() if model else "no **Model:** line")]
 
 
+_MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_UPDATE_AT = re.compile(r"^\s*-\s*\{?\s*at:\s*[\"']?([0-9T:\-Z]+)")
+
+
+def _locator_text(text: object) -> str:
+    """Text as a locator compares it: link targets, emphasis and code marks
+    dropped, quotes unified, whitespace collapsed, lower case."""
+    t = _MD_LINK.sub(r"\1", str(text or ""))
+    t = re.sub(r"[*`]+", "", t).replace("’", "'").replace("''", "'")
+    return " ".join(t.split()).lower()
+
+
+def locate(entry: str, text: str, root: Path = ROOT) -> str:
+    """`<path>:<line> § <where>` for the line of an entry (or a report or run
+    record named by its path) that holds `text`, where being the body heading
+    above it, the frontmatter key or the `updates[]` record it sits in; "" when
+    no line holds it (v4.149: the 2026-12-20 audit's main agent grepped each
+    finding's text before every fix round, 209 grep and 146 sed calls)."""
+    path = root / entry if entry.endswith(".md") else root / "entries" / f"{entry}.md"
+    want = _locator_text(text)
+    if not want or not path.is_file():
+        return ""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    plain = [_locator_text(ln) for ln in lines]
+    hit = None
+    for size in (60, 30):
+        key = want[:size]
+        # one line first, then a line and the next (wrapped YAML), so a blank
+        # line before the passage never wins
+        hit = next((i for i, p in enumerate(plain) if key in p), None)
+        if hit is None:
+            hit = next((i for i in range(len(plain) - 1) if plain[i] and key in f"{plain[i]} {plain[i + 1]}"),
+                       None)
+        if hit is not None:
+            break
+    if hit is None:
+        return ""
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), 0) \
+        if lines and lines[0].strip() == "---" else 0
+    where = "main analysis"
+    if hit < end:
+        where = "frontmatter"
+        for i in range(hit, 0, -1):
+            m = _UPDATE_AT.match(lines[i])
+            if m:
+                where = f"updates[] record {m.group(1)}"
+                break
+            k = re.match(r"^([A-Za-z_]+):", lines[i])
+            if k:
+                where = f"frontmatter {k.group(1)}"
+                break
+    else:
+        for i in range(hit, end, -1):
+            if re.match(r"^#{1,6} ", lines[i]):
+                where = lines[i].strip()
+                break
+    return f"{path.relative_to(root)}:{hit + 1} § {where}"
+
+
+def _quoted(value: object) -> str:
+    """The entry text a finding's url_or_quote carries: a quoted span when it
+    has one, else the text before a trailing (url)."""
+    v = str(value or "")
+    m = re.search(r"\"([^\"]{20,})", v)
+    if m:
+        return m.group(1)
+    return re.sub(r"\s*\(https?://[^)]*\)\s*$", "", v)
+
+
 def findings_text(work: Path, n: int) -> str:
     """Iteration N's verdicts, claim coverage and every finding, numbered as
     `ingest` and remediation.iterN.txt number them (v4.50: one call after the
@@ -1967,7 +2067,9 @@ def findings_text(work: Path, n: int) -> str:
     for r in reports:
         lines += report_lines(r)
     found = prior_findings(work, n)
-    lines.append(f"{len(found)} finding(s), numbered for remediation.iter{n}.txt:")
+    texts = _snapshot_claims(work / f"claims.iter{n}.yaml")
+    lines.append(f"{len(found)} finding(s), numbered for remediation.iter{n}.txt "
+                 "(`at:` the line holding the text and its section, v4.149):")
     for f in found:
         head = " ".join(str(f.get(k)) for k in ("code", "class") if f.get(k))
         lines.append(f"{f['_n']}. {head} {f.get('entry') or f.get('item') or '(no entry)'}")
@@ -1975,6 +2077,11 @@ def findings_text(work: Path, n: int) -> str:
             if k in ("code", "class", "entry", "_n", "_decision") or v in (None, "", [], {}):
                 continue
             lines.append(f"   {k}: {' '.join(str(v).split())}")
+        entry = str(f.get("entry") or "")
+        if entry:
+            claim = (texts.get(str(f.get("claim_id") or "").strip("\"'")) or {}).get("text", "")
+            at = (locate(entry, claim) if claim else "") or locate(entry, _quoted(f.get("url_or_quote")))
+            lines.append(f"   at: {at or 'not located (grep the entry)'}")
     return "\n".join(lines)
 
 
@@ -2106,6 +2213,17 @@ def main(argv=None) -> int:
                 work=work, sample=args.sample,
                 classes=[x.strip() for x in args.classes.split(",") if x.strip()])
             budget_note = ""
+            unread: list[dict] = []
+            if (args.claim_budget and args.role == "fix-check"
+                    and verifier_claims_logged(work, n) >= args.claim_budget):
+                # v4.149: a spent budget admits a fix-check of one shard, so a
+                # larger one reads its most load-bearing claims, not nothing
+                scope, unread = trim_fix_check(scope, prior_findings(work, n - 1))
+                if unread:
+                    why: dict[str, int] = {}
+                    for c in scope:
+                        why[c["why"]] = why.get(c["why"], 0) + 1
+                    info["why"] = why
             if args.claim_budget and (scope or args.role != "fix-check"):
                 # v4.132: decided before the iteration's old scope files go, so a
                 # refused pass leaves an earlier fix-check's scope in place
@@ -2118,6 +2236,15 @@ def main(argv=None) -> int:
                     return 3
             for old in _scope_files(work, n):
                 old.unlink()
+            unread_path = work / f"fixcheck-unread.iter{n}.txt"
+            if unread:
+                unread_path.write_text("".join(
+                    f"{c['claim_id']} | {c['entry']} | {c['surface']} | {c['why']} | {_clip(c['text'], 160)}\n"
+                    for c in unread), encoding="utf-8")
+                msg += (f"; fix-check trimmed to {len(scope)} claims under the spent budget, {len(unread)} "
+                        f"left unread -> work/{args.run_id}/{unread_path.name} (list them in the report)")
+            elif unread_path.is_file():
+                unread_path.unlink()
             if args.role == "fix-check" and not scope:
                 # Nothing a reader sees moved: there is nothing to re-read, and
                 # no iteration N exists, so no claims.iterN snapshot is written.

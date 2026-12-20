@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.149 — 2026-12-20 (review of the 2026-12-20 audit: fix-check under a spent budget, finding locators, dated sections, held constituency stories)
+
+### Why
+
+The 2026-12-20 audit (v4.147) cost $202.29 against $152.93 for the 2026-12-13 audit. Its closing loop ran three passes of eight shards over 1,392 claims against the 1,200-claim budget ($51.13, $0.037 a claim against $0.043) and ended on the budget cut with residual 14. The fix-check over the third pass's 33 fixes held 70 claims (42 changed), the ledger refused it whole because it exceeded the 40 a spent budget admits, and no verifier read any of those fixes. The main agent made 1,156 calls against 895 ($81.42), mostly locating each verifier finding by hand (209 grep and 146 sed calls over a context near 300K tokens). On three entries it also rewrote an earlier dated section to a later reading and wrote a correction quoting what the section had said, so a later pass had to restore the sections. And the 2026-12-13 audit had kept Abacus Research AG as an audit-only watch item, which no intel fire reads, so the vendor's notice of 2026-12-14 reached no fire until this audit's re-sweep.
+
+The scope of the post-fix passes was measured before deciding anything about it. Across the 12-16, 12-17 and 12-20 fires and both audits, changed claims yield a counted finding at about 10%, the class sweep and the remediated entries at about 5% each, and the random sample near zero (v4.134 already cut it). The class sweep and the remediated entries still find real defects, so their scope stays.
+
+### What changed
+
+- `tools/claim_ledger.py`: under a spent claim budget a `fix-check` larger than one shard is trimmed to 40 claims (`trim_fix_check`), changed claims of entries an applied truth finding fixed first, then the other changed claims, then their restating claims, and the claims it leaves are written to `work/<run-id>/fixcheck-unread.iter<N>.txt`. Replayed on the 2026-12-20 audit, it keeps 40 of the 42 changed claims instead of refusing all 70.
+- `tools/claim_ledger.py --findings`: every finding closes with an `at:` line giving the entry line that holds its text (from its claim id, else its quote) and the body heading, frontmatter key or `updates[]` record it sits in. On the audit's third pass it placed 37 of 44 findings, against the entries as they stood after the fixes.
+- `cti-run.md` Phase 5.7: read the lines the `at:` lines name, a round's targets in one call, never a grep per finding.
+- `cti-run.md` Phase 4 § Updating an existing entry, item 3: an earlier dated section records its date. A statement true when written stays and the newer reading is an `update`. A statement wrong when written is corrected where it stands, and the new section states the current fact without quoting the old wording.
+- `quality-audit.md` Phase 5: a single-source constituency claim that fails corroboration becomes a held row in `state/coverage_backlog.md` with its resolution condition and an expiry of at most 14 days, so every fire re-checks it. Audit-only watch items are for questions no fire can settle. `cti-run.md` Phase 0 step 6 says such rows may name an audit run.
+- `quality-audit.md` rule 4: the trimmed fix-check and its unread list, which the report names.
+- Tests: `test_claim_ledger.py` 42 of 42.
+
+### What stays
+
+The claim budget, the post-fix scope rules and the fix-check's one-shard bound are unchanged. A fix-check still never starts another pass. The changelog rule (one entry per finding, every change declared by its record, corrections fixed where they stand) is unchanged: the new sentence says which earlier statements are corrections. Backlog rows keep their 14-day expiry and their struck and published states.
+
 ## 4.148 — 2026-12-20 (quality audit: sub-agent scratch files, revision triage, listing recipes)
 
 ### Why
