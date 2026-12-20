@@ -1,0 +1,1 @@
+- verify_in_this_iteration: delta 2, the new Detection clause against the cached CVE-2026-135113 and CVE-2026-142149 pages (crash, restart after a crash, worker processes taken down); delta 1, the credential-reset clause against the cached CVE-2026-125632 page.

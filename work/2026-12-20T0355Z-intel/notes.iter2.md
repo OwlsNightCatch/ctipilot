@@ -1,0 +1,3 @@
+- Samba: two siblings of the release (CVE-2026-120375, CVE-2026-154253) were added to the entry with their own pages (cached); the BSI page (cached) lists 15 CVEs for the release. The `verification` value is now single-source.
+- Red Hat Quay: the CSAF record (cached, revision 3) carries ten vendor_fix errata URLs; its initial_release_date is 2026-11-11, which is the date the citations and sources[] now use. The action was cut to the update and the /keys restriction.
+- BTEE SA: the headline, the sourcing note, the Exposure line and the section opener were reworded; no page ties the released archives to the publication Ven0m announced on 18 and 19 December, and the section no longer says so.

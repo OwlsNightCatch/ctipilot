@@ -1,0 +1,43 @@
+# Brief verify.iter2.s2: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-20T0355Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-20T0355Z-intel/scope.iter2.s2.yaml. Write verification.iter2.s2.claims.yaml, verification.iter2.s2.findings.yaml and verification.iter2.s2.notes.yaml under work/2026-12-20T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-20T0355Z-intel iter2.s2` in the same call: it renders the report and prints the lines you return.
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-20T0355Z-intel --diff --out work/2026-12-20T0355Z-intel/verify.iter2.s2.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710.md (update, fields actions, body, cves, sources, sourcing_note, summary, tags, title)
+  - entries/2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting.md (update, fields body, headline, sources, sourcing_note, summary)
+  - entries/2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data.md (update, fields body, references, sources, sourcing_note, summary, techniques)
+- Run record: runs/2026-12-20/2026-12-20T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-20T0355Z-intel at 2026-12-20T04:50:41Z):
+  - PASS quote-literal: no web-sourced evidence quotes added by this run
+  - PASS citation-cve: 16 CVE mention(s) found on the page their clause cites
+  - PASS citation-tokens: 21 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 92 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 5 source date(s) match the publication date their page marks; 10 page(s) mark none; 1 not in the cache
+  - summary: 69 pass · 0 warn · 4 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-20T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-20T0355Z-intel/verification.iter1*.findings.yaml and work/2026-12-20T0355Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 6. F3 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710: The CSAF prints "initial_release_date": "2026-11-11T14:00:00+00:00"; 2026-11-13T20:19:37Z is only its revision 2 ("Current version"), and revision 3 is 2026-11-26. The citation label 2026-11-13 is therefore not the page's publication date… | applied: CSAF citation label and sources[] date set to the record's initial release date 2026-11-11 (revision named in the prose)
+- 7. F3 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710: Same label as the section clause: the CSAF's own initial_release_date is 2026-11-11T14:00:00+00:00, and 2026-11-13 is only revision 2's date. Re-label 2026-11-11 and set the sources[] date for the CSAF to match. | applied: same label fixed in the body clause
+- 8. F3 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710: (low confidence) At revision 3 the CSAF's vendor_fix remediations link ten errata: those eight plus RHEA-2026:102634 (Quay 5.0) and RHSA-2026:100818 (mirror registry 2.0). The sentence reads as the record's whole errata list. Say it links… | applied: CSAF clause now says ten errata and names the eight Quay 3 errata plus the two new ones (checked against the record's vendor_fix remediations)
+- 9. F18 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710: The log review restates the entry's Detection line almost verbatim ("service_key_rotate and service_key_delete events with a null expiration_date and approved service keys nobody recognises"). The compromise-check exception covers an explo… | applied: audit-log review and the rationale tail cut from the action, update and interim /keys restriction kept
+- 10. F4 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710: (low confidence) Neither Red Hat CVE page the action rests on says this. The only cited page that could is access.redhat.com/solutions/7149923, which is subscriber-gated: its visible text stops at "Anyone holding a trusted key can create t… | applied: resolved by the same cut (the clause the gated page carried is gone from the action)
+- 11. F14 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710: (low confidence) The CVE Program records for both ids (fetch_source.py cve-record, a lookup) carry a second assessment, "ADP CISA-ADP SSVC: Exploitation none, Automatable yes, Technical Impact total" for CVE-2026-123710 and the same for CV… | applied: "only assessor" replaced by "the source of both flaws' scores"
+- 12. F13 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting: (low confidence) The entry's earlier text says Ven0m "announced a possible publication for 18 and 19 December 2026" of the BTEE-claimed data (FrenchBreaches BTEE report: "Les pirates ont annoncé une possible publication des données les 18… | applied: opener and record summary no longer say the archives were the ones announced for 18 and 19 December
+- 13. F13 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting: (low confidence) Same link as the section opener: no cited page ties the released JM Contactless, FMEP, Kimai and tunnel archives to the publication Ven0m announced for 18 and 19 December in the BTEE claim. The record summary also adds "no… | applied: same fix; "no access vector is disclosed" dropped from the record summary
+- 14. F14 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting: (low confidence) The cited pages name one body, the FMEP, which FrenchBreaches describes as a federation representing state staff, and the tunnel (Cyberattaque.org). The two communal administrations are not named ("Deux administrations com… | applied: headline names a Valais state-staff federation, not Valais public bodies
+- 15. F14 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting: (low confidence) "Every claim ... comes from Ven0m" does not fit the entry's own body: the counts (19,975 e-mail strings, 8,373 on the Valais domain, 446 addresses, 445 bcrypt hashes, a 33-table database) are FrenchBreaches' and Cyberattaq… | applied: sourcing note says the claims originate with Ven0m and the later reports analysed samples
+- 16. F11 2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting: The unchanged Exposure line says the developer is not named, while the update has Ven0m naming JM Contactless SA as the compromised provider on the same infrastructure. Both are true, but the line reads stale beside the update. Say "BTEE h… | applied: Exposure line now says BTEE has not named the developer
+- 17. F11 2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data: The entry is `routine` and runs about 330 words (about 185 in the main analysis, 145 in the update section, links collapsed), against the routine bound of about 120 words. The update's hedged form flaw and actor suggestion take it out of t… | partial: section and record summary trimmed to the count, the hedged vector and the unconfirmed lead; priority stays routine, the vector is a hedged press account
+
+## Notes from the main agent
+
+- Samba: two siblings of the release (CVE-2026-120375, CVE-2026-154253) were added to the entry with their own pages (cached); the BSI page (cached) lists 15 CVEs for the release. The `verification` value is now single-source.
+- Red Hat Quay: the CSAF record (cached, revision 3) carries ten vendor_fix errata URLs; its initial_release_date is 2026-11-11, which is the date the citations and sources[] now use. The action was cut to the update and the /keys restriction.
+- BTEE SA: the headline, the sourcing note, the Exposure line and the section opener were reworded; no page ties the released archives to the publication Ven0m announced on 18 and 19 December, and the section no longer says so.

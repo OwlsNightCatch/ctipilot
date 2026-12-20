@@ -1,0 +1,86 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-20T04:51:07Z",
+ "ended_at": "2026-12-20T04:57:03Z",
+ "duration_seconds": 356,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 2,
+ "advisory": 7,
+ "claims_in_scope": 72,
+ "claims_checked": 72,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F8",
+   "summary": "Delta 3 is only partly fixed: the sentence now gives the 15-CVE count but never says the entry covers 10 of the 15 or what the other five are (CVE-2026-142145, 142146, 142147, 154252, 154254, all on the BSI list and the Samba index row). One of them is as serious as the flaws the entry does cover: https://www.samba.org/samba/security/CVE-2026-142147.html says 'in practice any authenticated domain user can trigger the overflow' in the embedded Heimdal KDC, 'the reporter demonstrated remote code execution as root on one specific build' together with CVE-2026-154254, CVSS 8.8, 'There is no workaround.' The entry meanwhile adds the 7.5 memory-allocation flaw CVE-2026-120375. Add one clause: this entry covers 10 of the 15, and name CVE-2026-142147 (8.8, KDC heap overflow reachable by any domain user, RCE demonstrated with CVE-2026-154254, no workaround) with its page, or say the remaining five are not assessed here.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba body names CVE-2026-142147 (8.8, any authenticated domain user, Heimdal KDC heap overflow, code execution as root demonstrated together with a separate KDC memory-disclosure flaw, no workaround) with its own page (cves[] row, source row, cves_seen record added); the BSI clause now says four of the 15 are not detailed here"
+  },
+  {
+   "code": "F14",
+   "summary": "The count is a subset the entry derives and its scope ('authenticated') does not isolate the three: https://www.samba.org/samba/security/CVE-2026-135115.html says 'On an AD DC this allows taking over the domain' and the entry's own cves[] rates it post-auth (8.8), so four post-auth flaws in the entry take over a domain (CVE-2026-142147, not covered, adds a fifth route to code execution as root on the KDC). The body clause is right because it says 'a low-privileged account' and 'no workaround'; the summary lost both. Reword to 'Three flaws reachable over the network by a low-privileged domain account give domain takeover (CVE-2026-135115 does the same from a local account)'.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba summary now says three flaws reachable over the network by a low-privileged domain account give domain takeover, CVE-2026-135115 the same locally"
+  },
+  {
+   "code": "F8",
+   "summary": "The three cited pages (CVE-2026-125636, 135112, 142144) all name the telemetry: 'The log levels dsdb_audit, dsdb_json_audit, dsdb_group_audit and dsdb_group_json_audit can help, see 'man smb.conf' for details.' The Detection line says only 'directory audit logs', so a responder cannot tell which Samba audit log levels to enable or search. Name dsdb_audit and dsdb_group_audit (and their JSON variants) in the clause.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba Detection names the dsdb_audit and dsdb_group_audit log levels and their JSON variants, from the CVE-2026-125636 page it cites"
+  },
+  {
+   "code": "F11",
+   "summary": "sources[] lists https://www.samba.org/samba/security/CVE-2026-120375.html and https://www.samba.org/samba/security/CVE-2026-154253.html three times each (the fix of delta 3 appended them more than once). Keep one record per URL.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba sources[] deduplicated to one record per URL"
+  },
+  {
+   "code": "F11",
+   "summary": "Both interim measures come from the CVE-2026-125632 page and cover that flaw only; the page for CVE-2026-135113 (the DC flaw the body ranks first) says 'There is no workaround' and its LDAP, LDAPS and Global Catalog ports are not on 139/445. A DC on Debian bookworm gets no interim cover for the pre-auth LDAP overflow from this action. Say in the action that the interim steps limit CVE-2026-125632 only.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba action now says the interim steps limit CVE-2026-125632 only and the AD DC flaws have no workaround"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) None of the cited pages says samples: the FMEP alert reads \"FrenchBreaches a analysé l'archive diffusée par les pirates, d'une taille de 43,7 Mo\", the Kimai alert \"a analysé six fichiers de bases de données\", Cyberattaque.org \"a analysé une archive de 30,9 Mo contenant 3 241 fichiers\". The word recasts a full-archive analysis as a partial one. Write \"In the archive FrenchBreaches analysed\" (and \"the archives\" in the sourcing note).",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "BTEE section: FrenchBreaches analysed the archive, not samples; sourcing_note says the released archives"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same word as the section: the three cited analyses say they analysed the archive (\"a analysé l'archive diffusée par les pirates\", \"a analysé six fichiers de bases de données\", \"a analysé une archive de 30,9 Mo\"), never samples. Say \"later analysed the released archives\".",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "BTEE sourcing_note: later analysed the released archives"
+  },
+  {
+   "code": "F13",
+   "summary": "(low confidence) The record summary gives the outlets as the party attributing the archives to JM Contactless SA, while the pages give it as Ven0m's claim: Cyberattaque.org \"Selon Ven0m, cette fuite serait une conséquence de la compromission de JM Contactless SA\", FrenchBreaches (FMEP) \"Ven0m affirme avoir diffusé la base de données ... à la suite du piratage de JM Contactless SA\" and \"La FMEP serait une nouvelle victime indirecte\". The section and the entry summary correctly say Ven0m attributes. Reword to \"that Ven0m attributes to\".",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "BTEE record summary: archives that Ven0m attributes to JM Contactless SA"
+  },
+  {
+   "code": "F4",
+   "summary": "(low confidence) (pre-existing) The cited KB article is subscriber-gated: its readable text stops at \"Anyone holding a trusted key can create their own tokens and use them on any repository on the registry, incl\" and then \"Subscriber Exclusive Content\" (cached extract, a fresh node/7149923 extract and WebFetch agree). No readable page carries \"on by default\" or that turning anonymous access off does not protect; NCSC Switzerland says only \"network access to Quay /keys endpoint, anonymous or any valid account\". The same gated page is the sole citation of the Detection sentence \"A planted signing key survives password resets and robot-token regeneration\" and of the standalone/Operator deployments in Exposure. Re-cite to a readable page or narrow to the NCSC wording.",
+   "entry": "2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710",
+   "remediation_applied": "Quay: the gated KB 7149923 clauses (on by default, survives password resets and token regeneration, standalone/Operator deployment types) removed; prerequisite re-cited to NCSC 13178 (anonymous or any valid account), persistence to NCSC (persists across restarts, can delete legitimate keys); KB source dropped from sources[]; sweep of the other surfaces found no second instance"
+  },
+  {
+   "code": "F11",
+   "summary": "The entry is still about 313 words (185 in the main analysis, 126 in the update section, links collapsed) against the routine bound of about 120 words. The hedged press-reported online-form flaw and the unconfirmed N0M suggestion take it out of the strict no-vector, no-actor class, so the length can stand, but then the entry's body could be cut to the count, the hedged vector and the unconfirmed lead, or the priority and length reconciled.",
+   "entry": "2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data",
+   "remediation_applied": "SIG update section cut to the count, the hedged online-form flaw and the unconfirmed N0M/Infomaniak lead (ransom-demand clause dropped); priority stays routine"
+  }
+ ],
+ "subagent_tokens": 297892,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 1,
+  "bridge_fetches": 15
+ }
+}

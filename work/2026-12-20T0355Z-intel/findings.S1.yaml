@@ -1,0 +1,333 @@
+domain: S1
+run_id: 2026-12-20T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-20T03:58:04Z
+ended_at: 2026-12-20T04:12:03Z
+duration_seconds: 839
+self_telemetry: { webfetch_calls: 1, websearch_calls: 7, bridge_fetches: 70 }
+items:
+  - title: "Samba 4.25.4, 4.24.11 and 4.23.15 (17 Dec): anonymous svcctl heap disclosure CVE-2026-125632 leaks the DC machine password and NT hashes, pre-auth AD DC LDAP heap overflow CVE-2026-135113 has no workaround, and three authenticated flaws give domain takeover"
+    sources:
+      - { url: "https://www.samba.org/samba/security/CVE-2026-125632.html", publisher: "Samba Team", date: "2026-12-17", role: "primary" }
+      - { url: "https://www.samba.org/samba/security/CVE-2026-135113.html", publisher: "Samba Team", date: "2026-12-17", role: "primary" }
+      - { url: "https://www.samba.org/samba/security/CVE-2026-135112.html", publisher: "Samba Team", date: "2026-12-17", role: "primary" }
+      - { url: "https://www.samba.org/samba/security/CVE-2026-125636.html", publisher: "Samba Team", date: "2026-12-17", role: "primary" }
+      - { url: "https://www.samba.org/samba/security/CVE-2026-142149.html", publisher: "Samba Team", date: "2026-12-17", role: "primary" }
+      - { url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5387", publisher: "BSI CERT-Bund (WID-SEC-2026-5387)", date: "2026-12-17", role: "corroborating" }
+      - { url: "https://security-tracker.debian.org/tracker/CVE-2026-125632", publisher: "Debian Security Tracker (state as read 2026-12-20)", date: "2026-12-20", role: "corroborating" }
+      - { url: "https://ubuntu.com/security/CVE-2026-125632", publisher: "Ubuntu Security (published 2026-12-17, updated 2026-12-18)", date: "2026-12-17", role: "corroborating" }
+      - { url: "https://www.linuxcompatible.org/story/samba-4254-42411-and-42315-patches-15-flaws-several-enabling-full-domain-takeover/", publisher: "Linux Compatible (secondary, source of the exploitation claim)", date: "2026-12-17", role: "secondary" }
+    discovery_trace: "first seen at: samba-security (slice record, essential-adjacent candidate, note 'the 2026-12-17 set fixed a pre-auth AD DC LDAP heap overflow (CVE-2026-135113)') and the borderline re-check of 2026-12-19 'Samba AD DC CVE-2026-135113', URL https://www.samba.org/samba/security/ (meta-refresh stub to https://www.samba.org/samba/history/security.html) → primary: Samba Team per-CVE announcements, URL https://www.samba.org/samba/security/CVE-2026-125632.html and https://www.samba.org/samba/security/CVE-2026-135113.html → corroboration: bsi-de feed (bsi-rss --hours 96, WID-SEC-2026-5387) → bsi-csaf → https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5387; Debian and Ubuntu trackers named in that advisory's references; exploitation claim first seen at WebSearch (\"CVE-2026-135113 Samba proof of concept exploit\") → https://www.linuxcompatible.org/story/samba-4254-42411-and-42315-patches-15-flaws-several-enabling-full-domain-takeover/"
+    summary: |
+      Samba's security release of 2026-12-17 (4.25.4, 4.24.11, 4.23.15) fixes 15 CVEs, none of which the store has covered (the 2026-12-19 fire dropped only CVE-2026-135113 as a borderline domain-controller flaw). The advisory for CVE-2026-125632 (CVSS 3.1 9.8, all Samba since 3.4.0) says an anonymous client can read up to 8 KiB of server memory per request through the svcctl QueryServiceStatusEx call; on Samba 4.16.0 and later svcctl is served by the root-owned rpcd_classic process, and the reporters used it from an anonymous SMB session on default configurations to steal NT password hashes, the domain controller's machine-account password (enough to replicate every domain hash, krbtgt included) and other users' SMB session keys. CVE-2026-135113 (9.8) is a pre-auth heap overflow in the AD DC LDAP server: an oversized BER message length is truncated by talloc (CVE-2026-151236, fixed in talloc 2.6.0), the buffer shrinks instead of growing, and the client's data lands behind it, which Samba says may give code execution as root; Samba states there is no workaround, and CVE-2026-142149 (8.1) is an anonymous RootDSE search that double-frees in the same server. Three authenticated flaws let any user who can create a computer object or write an account attribute take over an AD domain (CVE-2026-125636 userAccountControl checked as decimal but stored as octal, CVE-2026-135112 several primaryGroupID replace values with only the first checked, CVE-2026-142144 numeric-OID duplicate objectClass; CVSS 8.8 each), and CVE-2026-135115 (8.8) gives a local user SYSTEM-level RPC. The Samba advisories say reporters "demonstrated" the svcctl attacks and do not state exploitation in the wild; a secondary outlet (linuxcompatible.org) alone says CVE-2026-125632 "is the one being exploited", no other source read in this run says so, and none of the Samba CVEs is in CISA KEV as of the 2026-12-18 catalogue; no public proof of concept turned up in two searches. BSI lists the release as WID-SEC-2026-5387 (severity hoch); the Debian tracker lists trixie fixed through DSA-6719-1 but bookworm (samba 4.17.12) still vulnerable with no fixed version, and Ubuntu lists fixes from 26.04 LTS back to ESM 16.04 with 26.10 still vulnerable. Hardening Samba names: upgrade, domain controllers first; "restrict anonymous = 2" blocks only the unauthenticated svcctl path (any account holder can still use it) and breaks clients that rely on anonymous IPC$; limiting TCP 139 and 445 to trusted clients reduces reach. Hashes and machine passwords stolen before the update stay valid, so where svcctl was reachable by untrusted clients Samba says to change the affected passwords, the DC machine-account passwords and krbtgt (twice).
+    claims:
+      - text: "CVE-2026-125632: an anonymous client can read up to 8 KiB of server memory per request through the svcctl QueryServiceStatusEx call"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+        passage: "An anonymous client can read up to 8 KiB of server memory per request through the svcctl QueryServiceStatusEx call."
+      - text: "With a DC machine password obtained this way the attacker can replicate all password hashes of the domain, including krbtgt"
+        kind: claim
+        owner: "Samba Team (attacks demonstrated by the reporters)"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+        passage: "With that password the attacker can replicate all password hashes of the domain, including krbtgt."
+      - text: "Reporters demonstrated the attacks against default configurations, starting from an anonymous connection"
+        kind: claim
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+        passage: "Reporters demonstrated the following attacks against default configurations, starting from an anonymous connection:"
+      - text: "Passwords and hashes stolen before the update stay valid after it"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+        passage: "Password hashes and machine passwords stolen before the update stay valid after it."
+      - text: "restrict anonymous = 2 blocks the unauthenticated attack; any user with an account can still exploit the issue"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+        passage: "Setting \"restrict anonymous = 2\" denies anonymous and guest access to IPC$ and so blocks the unauthenticated attack."
+      - text: "Fixed in Samba 4.25.4, 4.24.11 and 4.23.15"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+        passage: "Samba 4.25.4, 4.24.11 and 4.23.15 have been issued as security releases to correct the defect."
+      - text: "CVE-2026-125632 affects all versions of Samba since 3.4.0"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+        passage: "All versions of Samba since 3.4.0"
+      - text: "CVE-2026-135113: unauthenticated heap overflow in the AD DC LDAP server that may allow code execution as root"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-135113.html"
+        passage: "An unauthenticated client can write data of its choice behind the end of a heap buffer in the LDAP server of an Active Directory Domain Controller, which may allow the execution of code as root."
+      - text: "CVE-2026-135113 has no workaround"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-135113.html"
+        passage: "There is no workaround."
+      - text: "CVE-2026-135112: a user who can write primaryGroupID can join Domain Admins"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-135112.html"
+        passage: "A user who can write primaryGroupID of an account can make it a member of Domain Admins."
+      - text: "CVE-2026-125636: a user who can create a computer object can create a domain controller account and take over the domain"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125636.html"
+        passage: "A user who can create a computer object, e.g. any computer account, can create a domain controller account and take over the domain."
+      - text: "CVE-2026-142149: anonymous RootDSE search double-frees in the AD DC LDAP server, crash and possibly code execution as root"
+        kind: fact
+        owner: "Samba Team"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-142149.html"
+        passage: "An unauthenticated client can make the LDAP server of an Active Directory Domain Controller free memory twice with a single search request against the RootDSE."
+      - text: "linuxcompatible.org says CVE-2026-125632 is being exploited (not stated by Samba, BSI, Debian or Ubuntu)"
+        kind: claim
+        owner: "Linux Compatible (Philipp Esselbach)"
+        source_url: "https://www.linuxcompatible.org/story/samba-4254-42411-and-42315-patches-15-flaws-several-enabling-full-domain-takeover/"
+        passage: "CVE-2026-125632 is the one being exploited."
+      - text: "BSI rates the Samba release hoch and lists 15 CVEs fixed in 4.25.4, 4.24.11, 4.23.15"
+        kind: fact
+        owner: "BSI CERT-Bund"
+        source_url: "https://wid.cert-bund.de/portal/wid/securityadvisory?name=WID-SEC-2026-5387"
+        passage: "Ein Angreifer kann mehrere Schwachstellen in Samba ausnutzen, um seine Privilegien zu erhöhen, Informationen zu erlangen oder zu manipulieren oder potenziell einen Denial-of-Service zu verursachen."
+      - text: "Debian tracker: bookworm samba 4.17.12 still listed vulnerable (no fixed version listed), trixie fixed via DSA-6719-1"
+        kind: fact
+        owner: "Debian Security Tracker"
+        source_url: "https://security-tracker.debian.org/tracker/CVE-2026-125632"
+        passage: "bookworm, bookworm (security) | 2:4.17.12+dfsg-0+deb12u4 | vulnerable"
+      - text: "Ubuntu 24.04 LTS fixed in 2:4.19.5+dfsg-4ubuntu9.12"
+        kind: fact
+        owner: "Ubuntu Security"
+        source_url: "https://ubuntu.com/security/CVE-2026-125632"
+        passage: "24.04 LTS noble | Fixed in 2:4.19.5+dfsg-4ubuntu9.12"
+    evidence:
+      - quote: "An anonymous client can read up to 8 KiB of server memory per request through the svcctl QueryServiceStatusEx call."
+        attribution: "Samba Team, CVE-2026-125632 announcement"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+      - quote: "With that password the attacker can replicate all password hashes of the domain, including krbtgt."
+        attribution: "Samba Team, CVE-2026-125632 announcement"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-125632.html"
+      - quote: "There is no workaround."
+        attribution: "Samba Team, CVE-2026-135113 announcement"
+        source_url: "https://www.samba.org/samba/security/CVE-2026-135113.html"
+    region_nexus: "Samba runs file and print services and Active Directory domain controllers on Linux and UNIX and inside NAS and appliance firmware; no Swiss deployment data was read, but Debian and Ubuntu, the two distributions that ship it most, are both affected"
+    primary_sector_nexus: "direct where Samba provides file shares or an AD domain controller in federal, cantonal or communal administrations; share of the constituency not measured"
+    sector: "public-sector"
+    cves: [CVE-2026-125632, CVE-2026-135113, CVE-2026-142149, CVE-2026-120375, CVE-2026-125636, CVE-2026-135112, CVE-2026-142144, CVE-2026-142145, CVE-2026-142146, CVE-2026-142147, CVE-2026-135115, CVE-2026-151236]
+    techniques: [T1190, T1212, T1003.006, T1558.001, T1136.002, T1098, T1068]
+    affected_products: ["Samba (all branches before 4.25.4, 4.24.11, 4.23.15)", "Samba AD DC", "talloc before 2.6.0", "Debian bookworm samba 2:4.17.12+dfsg-0+deb12u4 (no fix listed)"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:samba", type: product, name: "Samba", aliases: ["Samba AD DC"], summary: "Open-source SMB/CIFS file and print server and Active Directory domain controller implementation, security releases 4.25.4, 4.24.11 and 4.23.15 of 2026-12-17 (Samba Team)." }
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-125632, product: "Samba (svcctl, rpcd_classic)", cvss: "9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "Samba: attacks demonstrated by reporters; in-the-wild use stated only by linuxcompatible.org (unverified)", affected: "all versions of Samba since 3.4.0", fixed: "4.25.4, 4.24.11, 4.23.15; Debian trixie 2:4.22.11+dfsg-0+deb13u3 (DSA-6719-1), sid 4.25.4; Ubuntu 26.04 2:4.23.6+dfsg-1ubuntu2.8, 24.04 2:4.19.5+dfsg-4ubuntu9.12, 22.04 2:4.15.13+dfsg-0ubuntu1.17; Debian bookworm 2:4.17.12+dfsg-0+deb12u4 listed vulnerable, no fix; Ubuntu 26.10 vulnerable", type: "unauthenticated heap over-read (information disclosure to credential theft)", vector: "network, anonymous SMB session to IPC$, svcctl pipe", auth: "none (anonymous; blocked by restrict anonymous = 2)", source: "https://www.samba.org/samba/security/CVE-2026-125632.html" }
+      - { cve: CVE-2026-135113, product: "Samba AD DC LDAP server", cvss: "9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "no exploitation or public PoC found in this run's searches", affected: "all versions of Samba since 4.0.0 (AD DC)", fixed: "4.25.4, 4.24.11, 4.23.15", type: "pre-auth heap overflow, code execution as root possible", vector: "network, LDAP message length in BER header", auth: "none", source: "https://www.samba.org/samba/security/CVE-2026-135113.html" }
+      - { cve: CVE-2026-142149, product: "Samba AD DC LDAP server", cvss: "8.1 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba since 4.5.0", fixed: "4.25.4, 4.24.11, 4.23.15", type: "double free, crash and possible code execution as root", vector: "network, single RootDSE search", auth: "none", source: "https://www.samba.org/samba/security/CVE-2026-142149.html" }
+      - { cve: CVE-2026-120375, product: "Samba AD DC (KDC, kpasswd and other TCP ports)", cvss: "7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba since 4.0.0", fixed: "4.25.4, 4.24.11, 4.23.15", type: "denial of service from unauthenticated message length", vector: "network", auth: "none", source: "https://www.samba.org/samba/security/CVE-2026-120375.html" }
+      - { cve: CVE-2026-125636, product: "Samba AD DC", cvss: "8.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba", fixed: "4.25.4, 4.24.11, 4.23.15", type: "userAccountControl checked as decimal, stored as octal or hex: domain takeover", vector: "network, LDAP", auth: "low (can create a computer object)", source: "https://www.samba.org/samba/security/CVE-2026-125636.html" }
+      - { cve: CVE-2026-135112, product: "Samba AD DC", cvss: "8.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions since 4.16.0, and 4.13.14, 4.14.10, 4.15.2 and later of those series", fixed: "4.25.4, 4.24.11, 4.23.15", type: "primaryGroupID: first value checked, last stored: Domain Admins membership", vector: "network, LDAP modify", auth: "low (can write primaryGroupID)", source: "https://www.samba.org/samba/security/CVE-2026-135112.html" }
+      - { cve: CVE-2026-142144, product: "Samba AD DC", cvss: "8.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba", fixed: "4.25.4, 4.24.11, 4.23.15", type: "numeric-OID duplicate objectClass bypasses checks: forged security principal, domain takeover", vector: "network, LDAP add", auth: "low (any authenticated user)", source: "https://www.samba.org/samba/security/CVE-2026-142144.html" }
+      - { cve: CVE-2026-142145, product: "Samba AD DC", cvss: "7.5 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba", fixed: "4.25.4, 4.24.11, 4.23.15", type: "use-after-free of a running search on a DN-value delete", vector: "network, LDAP modify", auth: "low", source: "https://www.samba.org/samba/security/CVE-2026-142145.html" }
+      - { cve: CVE-2026-142146, product: "Samba AD DC", cvss: "5.9 (CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:L, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba since 4.10.0", fixed: "4.25.4, 4.24.11, 4.23.15", type: "paged LDAP search with numeric-OID filter", vector: "network, LDAP", auth: "low", source: "https://www.samba.org/samba/security/CVE-2026-142146.html" }
+      - { cve: CVE-2026-142147, product: "Samba AD DC embedded Heimdal KDC", cvss: "8.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba since 4.0.0", fixed: "4.25.4, 4.24.11, 4.23.15", type: "heap overflow decoding the transited field of a ticket", vector: "network, Kerberos", auth: "low", source: "https://www.samba.org/samba/security/CVE-2026-142147.html" }
+      - { cve: CVE-2026-135115, product: "Samba (ncalrpc_as_system)", cvss: "8.8 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "all versions of Samba since 4.2.0", fixed: "4.25.4, 4.24.11, 4.23.15", type: "local privilege escalation to NT AUTHORITY\\SYSTEM RPC session, domain takeover on an AD DC", vector: "local", auth: "low (local unprivileged user)", source: "https://www.samba.org/samba/security/CVE-2026-135115.html" }
+      - { cve: CVE-2026-151236, product: "talloc", cvss: "8.1 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H, Samba CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated", affected: "talloc before 2.6.0 as used by all versions of Samba", fixed: "talloc 2.6.0 and the Samba releases above", type: "element count truncated to 32 bits in array functions", vector: "depends on caller (the CVE-2026-135113 path is network)", auth: "depends on caller", source: "https://www.samba.org/samba/security/CVE-2026-151236.html" }
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    late: true
+    extended_notes: |
+      Late-coverage flag: disclosed 2026-12-17 (about 60 hours before this sweep), the store carries no Samba entry (coverage_lookup returned NO MATCH for CVE-2026-125632, -125636, -135112 and -151236), and the exposure is a pre-auth class on a ubiquitous server. The 2026-12-19 borderline drop covered only CVE-2026-135113 on the reasoning that a DC is not internet-facing with no PoC; the same advisory set holds an anonymous credential-disclosure flaw whose own advisory says reporters stole the DC machine password from an anonymous session, so the single-CVE drop no longer describes the release.
+      Open points the composer should keep visible: (1) the exploitation statement is one secondary outlet's wording, contradicted by nothing and confirmed by nothing, and Samba's text is "demonstrated" by reporters; (2) CVE-2026-142149 and 120375 are rated by Samba as 8.1 and 7.5, not 9.8; (3) three Heimdal items (CVE-2026-154252, -154253, -154254, listed with GitHub advisory ids on Samba's index) were not read; (4) Debian bookworm is the notable fix gap, as listed on the Debian tracker when read.
+      Detection concepts derived from the advisory mechanics, not stated by Samba: anonymous (null) SMB sessions to IPC$ that open the svcctl pipe and repeat QueryServiceStatusEx with large reply sizes in SMB/RPC network telemetry, followed by an RPC authentication attempt with a wrong password against a DC account; LDAP messages whose BER length header announces more than the configured request limits, and repeated crashes or restarts of the Samba LDAP server process on a DC; on a DC, replication (DRS GetNCChanges) requests from a host that is not a domain controller after any of the above. Exposure check: smbd or samba --version against the fixed list, server role in smb.conf (AD DC), whether TCP 139/445 and 389/636 are reachable from user or guest networks, and "restrict anonymous". A 2026-12-10 Samba set (4.25.3, 4.24.10, 4.23.14: CVE-2026-110538, -120972, -126983, -120378) is the earlier release; CERT-FR's feed lists an advisory of 11 December for it.
+  - title: "Red Hat Quay CVE-2026-123710 and CVE-2026-110697: Red Hat's pages and CSAF record now list fixes for Quay 5.0 (RHEA-2026:102634) and the mirror registry for Red Hat OpenShift 2.0 (RHSA-2026:100818), which the entry marks as no fix"
+    sources:
+      - { url: "https://access.redhat.com/security/cve/cve-2026-110697", publisher: "Red Hat (CVE-2026-110697 page, changed since the 2026-12-07 read)", date: "2026-11-11", role: "primary" }
+      - { url: "https://access.redhat.com/security/cve/cve-2026-123710", publisher: "Red Hat (CVE-2026-123710 page, changed since the 2026-12-07 read)", date: "2026-11-11", role: "primary" }
+      - { url: "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-123710.json", publisher: "Red Hat CSAF VEX record, revision 3", date: "2026-11-26", role: "corroborating" }
+    discovery_trace: "first seen at: revision watch at the end of slice.S1.md (https://access.redhat.com/security/cve/cve-2026-123710 and https://access.redhat.com/security/cve/cve-2026-110697 changed since 2026-12-07, entry 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710) → primary: the same Red Hat CVE pages read with extract → CSAF record cited by the entry, URL https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-123710.json"
+    summary: |
+      The entry 2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710 says Red Hat fixed both Quay flaws only on eight branches (3.9.28 to 3.18.3) and lists Quay 5 and the mirror registry for Red Hat OpenShift 2 as affected with no fix (status no-patch), based on the CSAF record as of 2026-11-13. Red Hat's CVE-2026-110697 and CVE-2026-123710 pages, read this run, list in their Fixed releases tables the mirror registry for Red Hat OpenShift 2.0 (RHSA-2026:100818, released 2026-11-20) and Red Hat Quay 5.0 (RHEA-2026:102634, released 2026-11-23) next to the eight branch fixes of 2026-11-11, and the CSAF record for CVE-2026-123710 is at revision 3, current release date 2026-11-26. Quay 5.0 and the mirror registry therefore have fixed builds, and the entry's no-patch status and its "no fix for Quay 5 or the mirror registry" headline are out of date; the Quay 5 fix ships as an enhancement erratum (RHEA), not a security erratum. Red Hat's mitigation text is unchanged: restrict the /keys endpoint to trusted internal components, and deleting a rogue service key is not durable until a fixed build is deployed because the anonymous request can install a new one. Neither page states exploitation; the pages do not say when their rows were added, the dates above are the erratum release dates in the rows.
+    claims:
+      - text: "mirror registry for Red Hat OpenShift 2.0 fixed in RHSA-2026:100818 released 2026-11-20 (CVE-2026-110697 page)"
+        kind: fact
+        owner: "Red Hat"
+        source_url: "https://access.redhat.com/security/cve/cve-2026-110697"
+        passage: "| mirror registry for Red Hat OpenShift 2.0 | RHSA-2026:100818 | 2026-11-20 | openshift/mirror-registry-rhel8:1795202873 |"
+      - text: "Red Hat Quay 5.0 fixed in RHEA-2026:102634 released 2026-11-23 (CVE-2026-110697 page)"
+        kind: fact
+        owner: "Red Hat"
+        source_url: "https://access.redhat.com/security/cve/cve-2026-110697"
+        passage: "| Red Hat Quay 5.0 | RHEA-2026:102634 | 2026-11-23 | quay/quay-rhel9:1795414099 |"
+      - text: "The CVE-2026-123710 page lists the same two fixed rows"
+        kind: fact
+        owner: "Red Hat"
+        source_url: "https://access.redhat.com/security/cve/cve-2026-123710"
+        passage: "| Red Hat Quay 5.0 | RHEA-2026:102634 | 2026-11-23 | quay/quay-rhel9:1795414099 |"
+      - text: "Mitigation unchanged: restrict /keys; deleting a rogue key is not durable until a fixed build is deployed"
+        kind: fact
+        owner: "Red Hat"
+        source_url: "https://access.redhat.com/security/cve/cve-2026-123710"
+        passage: "Deleting a rogue key is not durable until a fixed build is deployed, because the anonymous request can install a new key."
+      - text: "Red Hat's CSAF record for CVE-2026-123710 is at revision 3, current release 2026-11-26"
+        kind: fact
+        owner: "Red Hat CSAF"
+        source_url: "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-123710.json"
+        passage: "\"current_release_date\": \"2026-11-26T13:53:01+00:00\""
+    evidence: []
+    region_nexus: "global; Quay and the OpenShift mirror registry are container-registry infrastructure"
+    primary_sector_nexus: "indirect (relevant where administrations or suppliers run Red Hat Quay 5 or the OpenShift mirror registry)"
+    sector: "public-sector"
+    cves: [CVE-2026-123710, CVE-2026-110697]
+    techniques: [T1190, T1606, T1525]
+    affected_products: ["Red Hat Quay 5.0", "mirror registry for Red Hat OpenShift 2.0"]
+    entity_keys: ["product:red-hat-quay"]
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-123710, product: "Red Hat Quay service-key rotation (/keys)", cvss: "9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, Red Hat CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated by the pages", affected: "Quay branches before the fixed builds; Quay 5.0 and mirror registry 2.0 earlier listed with no fix", fixed: "3.9.28, 3.10.28, 3.12.24, 3.14.10, 3.15.9, 3.16.7, 3.17.7, 3.18.3 (RHSA 2026-11-11); mirror registry 2.0 RHSA-2026:100818 (2026-11-20); Quay 5.0 RHEA-2026:102634 (2026-11-23)", type: "unauthenticated signing-key takeover", vector: "network", auth: "none", source: "https://access.redhat.com/security/cve/cve-2026-123710" }
+      - { cve: CVE-2026-110697, product: "Red Hat Quay robot-account listing", cvss: "9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H, Red Hat CNA)", epss: "not read", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none stated by the page", affected: "as above", fixed: "as above, same erratum table", type: "SQL LIKE wildcard injection, cross-tenant robot token disclosure", vector: "network", auth: "low (can create a namespace)", source: "https://access.redhat.com/security/cve/cve-2026-110697" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-11-14/red-hat-quay-signing-key-takeover-cve-2026-123710"
+    extended_notes: |
+      Single publisher (Red Hat is CNA and sole assessor) read in two forms, the web pages and the CSAF record. Not checked: whether Red Hat's pages carry the same builds for the three-branch gaps the entry notes (3.11, 3.13). The revision watch flagged both pages as changed since 2026-12-07 and the entry still marks CVE-2026-110697 no-patch.
+  - title: "MIT krb5 1.22.5: kadmind invalid free CVE-2026-155441 (a regression in 1.22.4) is now scored 9.9 by the MITRE CNA; authenticated, no exploitation"
+    sources:
+      - { url: "https://web.mit.edu/kerberos/krb5-1.22/krb5-1.22.5.html", publisher: "MIT Kerberos Team (krb5-1.22.5 release notes)", date: "2026-12-18", role: "primary" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162002", publisher: "ENISA EUVD (CVE record by the MITRE CNA)", date: "2026-12-19", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd window block at the end of slice.S1.md (EUVD-2026-162002, CVE-2026-155441 9.9, published 2026-12-19T16:48) and the 2026-12-19 borderline drop 'MIT Kerberos 1.22.5 CVE-2026-155441' → primary: MIT release notes, URL https://web.mit.edu/kerberos/krb5-1.22/krb5-1.22.5.html; record read with fetch_source enisa-euvd advisory EUVD-2026-162002 (cached under https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162002)"
+    summary: |
+      MIT krb5 1.22.5 (release notes dated 2026-12-18) fixes a kadmind regression that appeared in 1.22.4 (2026-12-14): a password-change request can trigger a free of an invalid pointer (CVE-2026-155441). The CVE record, published 2026-12-19 by the MITRE CNA, names only krb5 1.22.4 as affected, says the attacker must be authenticated and scores it CVSS 3.1 9.9 (network, low complexity, low privileges, scope changed, all impacts high); MIT's release notes carry no score or exploitation statement. This satisfies the "scored record" reopen condition of the 2026-12-19 drop, but nothing else changed: the flaw is confined to one release four days older than the fix, needs a credential, is reachable only on the kadmind admin service, is not in CISA KEV (catalogue 2026-12-18), and no proof of concept or exploitation turned up. The same release-notes page also lists, for the 1.22.x line, a TGS-checksum bypass in the KDC (CVE-2026-131918), a kadmind name-matching flaw reaching the incremental propagation service (CVE-2026-144716), an auth_to_local rogue-KDC impersonation bug (CVE-2026-144713), an account-lockout bypass (CVE-2026-138338) and oversized-key KDB memory corruption (CVE-2026-144715), none carrying a score in the sources read and none in the store. Admins of MIT KDCs and kadmind hosts on 1.22.x should be on 1.22.5; distributions normally ship older branches, so 1.22.4 itself is likely rare.
+    claims:
+      - text: "1.22.5 fixes a kadmind regression in 1.22.4 that lets a password-change request trigger a free of an invalid pointer (CVE-2026-155441)"
+        kind: fact
+        owner: "MIT Kerberos Team"
+        source_url: "https://web.mit.edu/kerberos/krb5-1.22/krb5-1.22.5.html"
+        passage: "Fix a kadmind regression in the 1.22.4 release that allows a password change request to trigger a free of an invalid pointer"
+      - text: "CVE record: in krb5 1.22.4 an authenticated attacker can cause kadmind to free an invalid pointer during a password-change request"
+        kind: fact
+        owner: "MITRE CNA record via ENISA EUVD"
+        source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162002"
+        passage: "In MIT krb5 (aka Kerberos 5) 1.22.4, an authenticated attacker can cause kadmind to free an invalid pointer during a password-change request."
+      - text: "CNA score CVSS 3.1 9.9 with vector AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+        kind: claim
+        owner: "MITRE (CNA)"
+        source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162002"
+        passage: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+      - text: "Release notes also list a KDC bug allowing clients to bypass the TGS checksum (CVE-2026-131918)"
+        kind: fact
+        owner: "MIT Kerberos Team"
+        source_url: "https://web.mit.edu/kerberos/krb5-1.22/krb5-1.22.5.html"
+        passage: "Fix a KDC bug allowing clients to bypass the TGS checksum"
+    evidence: []
+    region_nexus: "global; MIT Kerberos realms (Unix and research or university environments) rather than Active Directory"
+    primary_sector_nexus: "indirect (administrations or institutions running MIT KDCs)"
+    sector: "public-sector"
+    cves: [CVE-2026-155441]
+    techniques: [T1210]
+    affected_products: ["MIT krb5 1.22.4 (kadmind)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    cve_table:
+      - { cve: CVE-2026-155441, product: "MIT krb5 kadmind", cvss: "9.9 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H, MITRE CNA)", epss: "0.0 (EUVD record)", kev: "not in KEV (catalogue 2026-12-18)", exploited: "none found", affected: "krb5 1.22.4 only (CNA record: 1.22.4 affected, default unaffected)", fixed: "krb5 1.22.5 (2026-12-18)", type: "free of an invalid pointer during a password-change request (regression)", vector: "network, kadmind password-change", auth: "low (authenticated)", source: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162002" }
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "the scored-record reopen condition of the 2026-12-19 drop is met, but the flaw is an authenticated kadmind regression confined to krb5 1.22.4 (four days old), not in KEV, with no PoC or exploitation. Reopen on exploitation, a public PoC, or evidence that a distribution ships 1.22.4; the unscored 1.22.x fixes (TGS checksum bypass, kpropd name matching) are the part a Kerberos operator may care about"
+    extended_notes: |
+      The 9.9 is the MITRE CNA's own scoring on a record that carries no MIT assessment; MIT's notes name no severity. CERT-Bund's WID-SEC feed shows "MIT Kerberos: Mehrere Schwachstellen" updates on 2026-12-18 that were not read.
+  - title: "Fork pull requests ran attacker code in nine open-source projects' CI and preview builds on 18-19 Dec; Gemini CLI's API key leaked through a workflow_run pwn request (SafeDep)"
+    sources:
+      - { url: "https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase", publisher: "SafeDep (Kunal Singh)", date: "2026-12-19", role: "primary" }
+    discovery_trace: "first seen at: safedep (slice record, probe item 2026-12-19 'Fork Pull Requests Stole Gemini CLI's API Key and Ran Code in Supabase, MUI and Six More'), URL https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase → primary (no pivot needed; SafeDep reports its own observation)"
+    summary: |
+      SafeDep reports from its own observation that on 18 and 19 December one GitHub account opened 20 pull requests against 11 open-source projects and that CI or preview builds ran the attacker's code in nine of them within seconds, usually closing the pull request itself within minutes. SafeDep says the attacker got the Gemini API key from google-gemini/gemini-cli, published by the project's own workflow as an encrypted public Actions artifact, and details of a private repository plus the names of CI secrets from Genesis; seven Vercel or Netlify preview builds (Supabase, Excalidraw, tRPC, MUI, Chakra UI, nodejs.org, Strapi) uploaded encrypted data to a public relay service, whether it held secrets is unconfirmed, and nodejs.org says none leaked. The Gemini CLI path is a "pwn request": a pull_request workflow stores the fork's head commit in an artifact, a second workflow_run workflow, which runs in the base repository's context with its secrets, checks that commit out and runs the fork's scripts. Each of 15 payloads fingerprinted uses its own RSA public key and the pull requests carry harmless titles, so a block on one key or title does not stop the next; two pull_request_target attempts failed to start. SafeDep does not report abuse of the stolen secrets. Single source, a vendor's own research.
+    claims:
+      - text: "CI or preview builds ran the attacker's code within seconds in nine projects"
+        kind: claim
+        owner: "SafeDep"
+        source_url: "https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase"
+        passage: "Each project’s CI or preview build ran the attacker’s code within seconds."
+      - text: "In Gemini CLI and Genesis the attacker got sensitive data"
+        kind: claim
+        owner: "SafeDep"
+        source_url: "https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase"
+        passage: "In two of them, Gemini CLI and Genesis, the attacker got sensitive data."
+      - text: "Gemini CLI's workflow published the encrypted key as a public artifact"
+        kind: claim
+        owner: "SafeDep"
+        source_url: "https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase"
+        passage: "A GitHub Actions workflow ran the code and published the encrypted key as a public artifact."
+      - text: "nodejs.org confirmed no secrets leaked from its builds"
+        kind: claim
+        owner: "SafeDep, relaying nodejs.org"
+        source_url: "https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase"
+        passage: "nodejs.org has confirmed that no secrets leaked from its builds."
+      - text: "workflow_run jobs run in the base repository context with its secrets and here checked out the fork's commit"
+        kind: claim
+        owner: "SafeDep"
+        source_url: "https://safedep.io/blog/fork-pull-request-secret-theft-gemini-cli-supabase"
+        passage: "A `workflow_run` job runs in the context of the base repository and has its secrets."
+    evidence: []
+    region_nexus: "global open-source CI/CD; no Swiss victim named"
+    primary_sector_nexus: "indirect (developer and supplier build pipelines)"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1195.002, T1552, T1567]
+    affected_products: ["GitHub Actions workflow_run and pull_request_target workflows", "Vercel and Netlify preview builds on fork pull requests"]
+    entity_keys: ["campaign:cordyceps-github-actions-pwn-request", "product:google-gemini-cli"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "single source (SafeDep's own observation), no constituency nexus beyond developer CI/CD hygiene, and the store already carries the GitHub Actions pwn-request class (Cordyceps, prt-scan). Reopen on confirmed abuse of the stolen secrets, a Swiss supplier or public-sector repository among the victims, or a second independent report"
+    extended_notes: |
+      Defender angle if a constituency supplier runs such workflows: privileged workflows (workflow_run, pull_request_target) that check out or execute fork-supplied code, secrets exposed to Vercel or Netlify preview builds of fork pull requests, public Actions artifacts uploaded by privileged jobs, build-runner egress to public relay services, and pull requests opened and closed by the same account within minutes. These detection hooks are derived from the described mechanism, not stated by SafeDep. SafeDep ties no actor to the activity and the post names no CVE.
+watchlist_sweep: { duty: products, products_checked: 0, suppliers_checked: 0, hits: 0, note: "product watchlist is empty (no-op); nothing to check" }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: lupovis-blog, reason: "recipe missing: `extract https://www.lupovis.io/blog` returns only the page shell (no post list, JSON-LD date 2026-07-01), so new posts cannot be seen; no feed. Needs a sitemap path or the reader (jina key pool answered HTTP 402 on this fire)" }
+  - { source_id: ccb-belgium, reason: "`url https://ccb.belgium.be/advisories` (no --direct) returned only the 4,845-char HTML shell on this fire; the listing (titles, dates, hrefs) came back through `jina https://ccb.belgium.be/advisories` after a key rotation past an HTTP 402. Working recipe today: jina, not url" }
+  - { source_id: samba-security, reason: "https://www.samba.org/samba/security/ is a meta-refresh stub; `extract` follows it to https://www.samba.org/samba/history/security.html and caches it under the original URL. Per-CVE pages https://www.samba.org/samba/security/<CVE>.html read cleanly with extract; the table lists the CVE ids, so enumerate from it" }
+  - { source_id: horizon3-ai, reason: "feed still HTTP 403 (probe failed); WebFetch of https://horizon3.ai/attack-research/ lists date, title and href with a truncated excerpt (newest 2026-12-14, every CVE already covered)" }
+fetch_failures: []
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "probe+extract (CSAF)", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "NCSC-2026-0594 Mitel MiCollab (2026-12-19): eight confirmed exploited, fixes 10.3 HF1 and MiVB SVI R2.1.0.9-6, all already carried by entry 2026-12-04/mitel-misa-2026-0015-micollab-and-mivb-svi-vulnerabilities; drop covered. Corroboration only" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-18; cert-fr avis-recent 25 read for Samba only (lists an 11 December Samba advisory, older set)" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "probe+bsi-rss --hours 96+bsi-csaf", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet; bsi-rss 96 h grepped for Samba and krb5: WID-SEC-2026-5387 (Samba, hoch, 2026-12-17) read as corroboration for the Samba item" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-17" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-18" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-18" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "no KEV additions in the window (catalogue 2026.12.18, newest additions 2026-12-18 are the covered Mitel and Acronis rows); cisa-kev checked for 22 CVEs of this sweep (Samba x12, krb5, Quay x2 and others), none listed" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "slice window block + GHSA/vendor reads", horizon_hours: 26, in_horizon_items: 23, returned: 1, note: "15 critical: MIT krb5 CVE-2026-155441 returned borderline; AVideo x3 (XSS, GHSA 2026-12-03), Snipe-IT CVE-2026-156125 (auth bypass only with an HTTP_-prefixed remote-user header enabled) and -156144, Xen Orchestra CVE-2026-91974 (xoa-updater, GHSA 2026-11-30, needs an attacker HTTP server) and -91976 (LDAP null-password bind, GHSA 2026-12-01), Coder, Wallos, http4k, OpenTofu, SiYuan dropped as regular patch cycle (GitHub CNA batch, advisories published 2026-11-30 to 2026-12-05, CVE ids assigned 2026-12-19); XStore CVE-2026-152407 dropped (Patchstack 2026-12-17 SQLi, boilerplate 'expected to be exploited', no exploitation); R1Soft already dropped. 8 exploited-listing updates: Acronis x2 and Mitel x6 covered (cves_seen). Borderline re-checks of the 2026-12-19 drops: Node.js CVE-2026-143945 (9.8, CNA openjs, SSVC exploitation none as of 2026-12-17; Node.js says its team reproduced RCE on an official build, Aikido says it is unknown whether anyone exploited it, no public PoC found in a search) stays dropped; VMware VMSA-2026-0012 (revised 2026-12-18, 13 CVEs, max 9.3, the critical ones are VM-to-host escapes needing local admin in a guest with 3D acceleration, 9PFS or VMXNET3 on ESX, Workstation and Fusion, Broadcom 'Notes: None', no exploitation or PoC found) stays dropped, and its sibling VMSA-2026-0013 (Kubernetes SSRF CVE-2026-126533, 9.9, Broadcom lists workarounds only for vSphere Supervisor, Data Services Manager, vSphere Kubernetes release and VCF, authenticated, no exploitation) stays under the 2026-12-15 Kubernetes drop; ServiceNow CVE-2026-138442 stays dropped (no KEV listing, only a stock-site rewrite of the 12-18 THN report this fire); Samba CVE-2026-135113 is folded into the Samba item; MIT krb5 CVE-2026-155441 is returned borderline. Zoom codec overflow (MrBruh, via news.lavx.hu 2026-12-20): claimed and released, vendor says the code is not reachable in meetings, remote trigger failed, no CVE, aggregator only; iOS 27.2.1 (2026-11-09) and Chrome 159 (2026-12-08) news hits are older than the window" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "probe+ncsc-csh recent 30 grep", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-18; no Samba or Kerberos post in the last 30" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-16" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-11-05" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-14" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-17; no scheduled multi-product release in the window (December Patch Tuesday was 2026-12-08, out of window)" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe: quiet, newest 2026-12-19" }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "Kunena 6.4.20 (2026-12-19): Joomla forum extension, guest edit/delete fixed, attachment-download flaw open in 6.4.20 and 7.1.2 with fix in git only, no CVE, mySites.guru's own scoring, no exploitation: dropped as regular cycle; backup-plugins post: marketing" }
+  - { id: safedep, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "fork pull request secret theft campaign returned borderline" }
+  - { id: picus-security-blog, tier: standard, attempted: true, transport: "probe (sitemap)", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "'comparing autonomous pentesting tools' slug: marketing, dropped on title" }
+  - { id: euvd-exploited-vendor-watch, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "LiteLLM GHSA-mr5r-2ffj-28wp / CVE-2026-156181 (published 2026-12-05, High, authenticated SSRF in /v1beta/agents, fixed 1.108.25, 1.112.2, 1.113.0rc2): regular cycle, dropped" }
+  - { id: calif-codex, tier: standard, attempted: true, transport: "extract https://calif.io/research", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing newest 2026-11-26 (OEMpocalypse Part 2, TORtilla with Onion), nothing in window; the Samba advisory credits Hung Nguyen of Calif.io as a reporter of CVE-2026-125632 but no Calif post on it was found" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "jina (url without --direct returned a shell)", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "listing read: 2026-12-18 Drupal exploited (covered), SonicWall SMA 1000 (covered), ServiceNow AI Platform (dropped twice by earlier fires, still no KEV listing); 12-17 F5 iControl, Barracuda ESG, FortiWeb, Cisco ASA/FTD (all covered); 12-16 RTI Connext Professional and Dropbear SSH are older than the window and were not opened" }
+  - { id: hivepro-threat-advisories, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 2026-12-17 (Cisco ASA/FTD, covered); 12-16 Hostile Harbor and 12-14 Vite are covered entries" }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: "WebFetch listing", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest posts 2026-12-14 (IIS CVE-2026-105519) and 2026-12-11; WP Rocket CVE-2026-125812, Drupal installer CVE-2026-132165, mod_http2 CVE-2026-119618 and OpenSSH CVE-2026-123158 are in older entries; nothing new" }
+  - { id: lupovis-blog, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "blog index returns only the page shell, no posts visible: coverage gap logged" }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "latest post 'Customer guidance for the out-of-band IIS security update CVE-2026-105519' is covered by entries 2026-12-11/cve-2026-105519-microsoft-iis-path-equivalence-flaw and the NemesIIS entry" }
+  - { id: samba-security, tier: standard, attempted: true, transport: "extract (index and 12 per-CVE advisories)", horizon_hours: 29, in_horizon_items: 15, returned: 1, note: "17 December 2026 set of 15 CVEs returned as one late item (CVE-2026-125632 anonymous svcctl disclosure, CVE-2026-135113 re-check); 10 December set of 4 CVEs is outside the window. Re-check of the 2026-12-19 drop of CVE-2026-135113: no public PoC or exploitation found for it, but it is now folded into the larger item" }
+  - { id: vulncheck-advisories, tier: standard, attempted: true, transport: "extract", horizon_hours: 29, in_horizon_items: 1, returned: 0, note: "listing newest 2026-12-19 'fim-one <= 0.9.3' (medium): dropped" }
+  - { id: revision-watch, tier: standard, attempted: true, in_horizon_items: 11, returned: 1, note: "access.redhat.com CVE-2026-110697 and CVE-2026-123710: now list fixes for Quay 5.0 and the mirror registry 2.0, returned as update-of; access.redhat.com CVE-2026-127227: Red Hat's fixed-release rows (RHBK 26.4.19, 26.6.10, RHSS 7.6.15) already in the entry, drop; access.redhat.com CVE-2026-99362, security-tracker.debian.org and ubuntu.com CVE-2026-99362: added rows are EUS/AUS/TUS variants, a RHEL 10.2 and 9.6 kpatch, Debian forky/sid and Ubuntu derivative kernels marked Ignored, while Ubuntu generic 24.04 and 22.04 kernels still read 'Vulnerable work in progress' exactly as the entry says, drop; hol.org Ivanti ITSM: only a JSON-LD dateModified, drop; previdian.com CVE-2026-145705: a sensor count (78 attempts, 11 source IPs) already covered in kind by the NemesIIS entry, vanity metric, drop; vulnrichment CVE-2026-107105 / -107101 / 13403: CISA ADP re-save with a CVSS 4.0 vector, no change to exploitation status, drop; watchtowr.com php-cve-2026-115560-faq: 404 (Gone), entry 2026-11-20/php-8-5-13-release-fpm-request-smuggling-session-flaws needs a repoint, no fix or exploitation status rests on it alone" }
+retro:
+  friction: "linuxcompatible.org's 'being exploited' wording for the Samba svcctl flaw had to be checked against Samba's own page, which only says reporters 'demonstrated' attacks; the WebSearch summariser twice contradicted the primary I had already read (it said the machine-password claim was unsupported), so its output was ignored in favour of the cached advisory. CCB Belgium's `url` fallback returned a shell this fire and only jina worked."
+  cost: "Samba (about 25 calls: 12 advisories, BSI, Debian, Ubuntu, KEV, searches) paid off: a 15-CVE release with an anonymous credential-disclosure flaw that the store had not covered at all. The revision-watch Quay deltas cost 5 calls and paid off as an update-of. The EUVD window (15 GitHub-CNA rows) was all regular-cycle and cost about 6 calls."
+  suggestion: "The planner's EUVD window shows record publish times, but for GitHub-CNA batches the advisory itself is 2 to 3 weeks older (all 12 GitHub rows here); printing the reference's advisory date or marking 'CVE assigned late' on the row would let S1 drop the batch without opening any advisory. The coverage check for a borderline drop could also print sibling CVEs of the same vendor release (here Samba's other 14) so the drop reason is re-examined against the whole release."

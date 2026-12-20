@@ -1,0 +1,56 @@
+{
+ "n": 3,
+ "role": "post-fix",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-20T05:03:43Z",
+ "ended_at": "2026-12-20T05:09:00Z",
+ "duration_seconds": 317,
+ "verdict": "NEEDS_FIXES",
+ "truth": 3,
+ "editorial": 0,
+ "advisory": 2,
+ "claims_in_scope": 69,
+ "claims_checked": 69,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F14",
+   "summary": "The count is the entry's own subset and names no scope, and it undercounts: CVE-2026-142149 (8.1) is also a pre-authentication flaw on domain controllers (https://www.samba.org/samba/security/CVE-2026-142149.html: 'An unauthenticated client can make the LDAP server of an Active Directory Domain Controller free memory twice'; 'No credentials are needed'), and the entry's own body covers it in its second paragraph. Pre-auth DC flaws in the entry besides CVE-2026-135113 are 142149, 120375 and 154253, so 'two more' is wrong. Scope the clause as the body does ('two more pre-authentication denial-of-service flaws rated 7.5, CVE-2026-120375 and CVE-2026-154253') or say 'three more' and drop the number.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba summary: three more pre-authentication flaws hit domain controllers (CVE-2026-142149, 120375, 154253); body already scoped each"
+  },
+  {
+   "code": "F14",
+   "summary": "A universal over the AD DC flaws that the entry's own body contradicts: CVE-2026-154253 is an AD DC flaw (Heimdal KDC with PKINIT enabled) whose page gives a workaround ('Disable PKINIT in the KDC (remove \"enable-pkinit = yes\" from the [kdc] section of the krb5.conf of the KDC and restart Samba). This breaks smart card logons.'), and the body says 'disabling PKINIT is the workaround'; CVE-2026-135115 (AD DC takeover, local) also has a sysctl workaround on its page. The 'no workaround' pages are CVE-2026-135113, 142149, 125636, 135112, 142144, 142147 and 120375. Narrow to 'the AD DC LDAP and account-creation flaws (CVE-2026-135113 and the others) have no workaround' or name the CVEs.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba action: the interim steps limit CVE-2026-125632 only and CVE-2026-135113 has no workaround (no blanket claim over the AD DC flaws)"
+  },
+  {
+   "code": "F3",
+   "summary": "The page bounds the demonstration: https://www.samba.org/samba/security/CVE-2026-142147.html says 'Together with a separate memory disclosure issue in the handling of Kerberos addresses (CVE-2026-154254, fixed in the same release) the reporter demonstrated remote code execution as root on one specific build. As the KDC runs as root, remote code execution can't be excluded in general.' The clause drops 'on one specific build' and the 'can't be excluded' hedge, so it reads as a general demonstrated RCE. Restore the bound, e.g. 'code execution as root demonstrated on one specific build together with a separate KDC memory-disclosure flaw (CVE-2026-154254)'.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba CVE-2026-142147 clause: code execution as root demonstrated on one build together with a separate KDC memory-disclosure flaw (bound restored)"
+  },
+  {
+   "code": "F11",
+   "summary": "The Debian tracker page states no publication date and its status changes in place; the clause names the day only in the citation label. A status that can change reads 'as of <date>' in the prose (the summary and actions[0] do), so write 'The Debian tracker lists bookworm as vulnerable with no fixed version as of 2026-12-20'. Advisory only: the fresh read of the tracker this pass still shows bookworm vulnerable.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba Exposure: Debian bookworm status stated as of 2026-12-20 in the prose"
+  },
+  {
+   "code": "F11",
+   "summary": "Residual of the prior length finding: the entry is still about 290 words (185 in the main analysis, 107 in the update section, links collapsed) for a routine incident whose own primary names no vector or actor. The second 20 Minutes report carries one new count and two hedged relays. If priority stays routine, trim the main analysis (the Keystone-ATS and 20 Minutes relay sentences repeat the SIG notice) rather than the section. Advisory only; the section's facts all hold against the 20 Minutes page.",
+   "entry": "2026-12-18/sig-geneva-s-public-utility-reports-theft-of-customer-data",
+   "remediation_applied": "SIG main analysis: the containment sentence fragment (e-mailed those concerned, suspended some services) cut; priority stays routine"
+  }
+ ],
+ "subagent_tokens": 273203,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 1,
+  "bridge_fetches": 16
+ }
+}

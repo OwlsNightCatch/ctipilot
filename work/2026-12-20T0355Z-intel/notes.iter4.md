@@ -1,0 +1,2 @@
+- The Samba entry's CVE-2026-142147 clause (verify_in_this_iteration: delta 3) must keep the advisory's bound: code execution as root demonstrated on one specific build together with a separate memory-disclosure flaw. The Debian tracker page carries no publication date; the entry states its status as of 2026-12-20, the day the fire read it.
+- The summary now counts three more pre-authentication domain-controller flaws (CVE-2026-142149, 120375, 154253); verify_in_this_iteration: delta 1 against each of those pages and the "no workaround" statements in the action and takeaway.

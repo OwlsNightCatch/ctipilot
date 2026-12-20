@@ -1,0 +1,38 @@
+{
+ "n": 5,
+ "role": "confirmation",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-20T05:17:20Z",
+ "ended_at": "2026-12-20T05:25:40Z",
+ "duration_seconds": 500,
+ "verdict": "NEEDS_FIXES",
+ "truth": 1,
+ "editorial": 1,
+ "advisory": 0,
+ "claims_in_scope": 80,
+ "claims_checked": 80,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "https://www.samba.org/samba/security/CVE-2026-125632.html says 'change the affected passwords, including the machine account passwords of domain controllers and, on Active Directory domains, the krbtgt password (twice)'. The entry drops both bounds: 'machine-account passwords' reads as every machine account, and 'krbtgt twice' loses 'on Active Directory domains'. Fix: 'the affected passwords, the domain controllers' machine-account passwords and, on AD domains, the krbtgt password twice'.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba credential-reset clause restored to the advisory's bounds: the domain controllers' machine-account passwords and, on AD domains, the krbtgt password twice (passage re-read on the cached CVE-2026-125632 page)"
+  },
+  {
+   "code": "F8",
+   "summary": "The Detection line carries no telemetry for the headline pre-auth AD DC LDAP flaws although their advisories describe observable behaviour. CVE-2026-135113 page: 'This crashes the process, and it may allow the execution of code as root. The LDAP server processes are restarted after a crash, so an attacker can try again.' CVE-2026-142149 page: 'Every such request takes down one of the LDAP worker processes, so an attacker can keep the LDAP service unavailable by repeating it.' Add one cited clause naming repeated crashes and restarts of the AD DC LDAP worker processes (Samba process logs, core dumps) as the exploitation-attempt signal for CVE-2026-135113 and CVE-2026-142149.",
+   "entry": "2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure",
+   "remediation_applied": "Samba Detection gains one cited clause: repeated LDAP server process crashes and restarts on domain controllers point to attempts at CVE-2026-135113 and CVE-2026-142149 (both pages re-read: crash, restart after a crash, worker processes taken down); to stay within the word bound the talloc rebuild clause, the uac bit number, the S-1-5-18 example and the takeaway's \"any account holder\" tail were cut"
+  }
+ ],
+ "subagent_tokens": 335791,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 4,
+  "bridge_fetches": 7
+ }
+}

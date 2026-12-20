@@ -1,0 +1,32 @@
+- code: F8
+  category: needs-more-research
+  class: count
+  entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+  claim_id: "338b5719cb"
+  url_or_quote: "BSI CERT-Bund rates the release severity high and lists 15 CVEs"
+  summary: "Delta 3 is only partly fixed: the sentence now gives the 15-CVE count but never says the entry covers 10 of the 15 or what the other five are (CVE-2026-142145, 142146, 142147, 154252, 154254, all on the BSI list and the Samba index row). One of them is as serious as the flaws the entry does cover: https://www.samba.org/samba/security/CVE-2026-142147.html says 'in practice any authenticated domain user can trigger the overflow' in the embedded Heimdal KDC, 'the reporter demonstrated remote code execution as root on one specific build' together with CVE-2026-154254, CVSS 8.8, 'There is no workaround.' The entry meanwhile adds the 7.5 memory-allocation flaw CVE-2026-120375. Add one clause: this entry covers 10 of the 15, and name CVE-2026-142147 (8.8, KDC heap overflow reachable by any domain user, RCE demonstrated with CVE-2026-154254, no workaround) with its page, or say the remaining five are not assessed here."
+- code: F14
+  category: quantifier-without-source
+  class: count
+  entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+  claim_id: "7a58bdb323"
+  url_or_quote: "Three authenticated flaws give domain takeover, and two more pre-authentication flaws hit domain controllers."
+  summary: "The count is a subset the entry derives and its scope ('authenticated') does not isolate the three: https://www.samba.org/samba/security/CVE-2026-135115.html says 'On an AD DC this allows taking over the domain' and the entry's own cves[] rates it post-auth (8.8), so four post-auth flaws in the entry take over a domain (CVE-2026-142147, not covered, adds a fifth route to code execution as root on the KDC). The body clause is right because it says 'a low-privileged account' and 'no workaround'; the summary lost both. Reword to 'Three flaws reachable over the network by a low-privileged domain account give domain takeover (CVE-2026-135115 does the same from a local account)'."
+- code: F8
+  category: needs-more-research
+  class: uncited
+  entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+  claim_id: "e6f5da3740"
+  url_or_quote: "In directory audit logs Samba points to server-trust accounts (userAccountControl bit 8192) that are not known domain controllers"
+  summary: "The three cited pages (CVE-2026-125636, 135112, 142144) all name the telemetry: 'The log levels dsdb_audit, dsdb_json_audit, dsdb_group_audit and dsdb_group_json_audit can help, see 'man smb.conf' for details.' The Detection line says only 'directory audit logs', so a responder cannot tell which Samba audit log levels to enable or search. Name dsdb_audit and dsdb_group_audit (and their JSON variants) in the clause."
+- code: F11
+  category: editorial-advisory
+  entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+  url_or_quote: "sources: CVE-2026-120375.html and CVE-2026-154253.html"
+  summary: "sources[] lists https://www.samba.org/samba/security/CVE-2026-120375.html and https://www.samba.org/samba/security/CVE-2026-154253.html three times each (the fix of delta 3 appended them more than once). Keep one record per URL."
+- code: F11
+  category: editorial-advisory
+  entry: 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure
+  claim_id: "11aa8023b5"
+  url_or_quote: "where a distribution has no fixed package yet (Debian bookworm as of 2026-12-20), restrict TCP 139 and 445 to trusted clients and set restrict anonymous = 2 if no client needs anonymous IPC$."
+  summary: "Both interim measures come from the CVE-2026-125632 page and cover that flaw only; the page for CVE-2026-135113 (the DC flaw the body ranks first) says 'There is no workaround' and its LDAP, LDAPS and Global Catalog ports are not on 139/445. A DC on Debian bookworm gets no interim cover for the pre-auth LDAP overflow from this action. Say in the action that the interim steps limit CVE-2026-125632 only."

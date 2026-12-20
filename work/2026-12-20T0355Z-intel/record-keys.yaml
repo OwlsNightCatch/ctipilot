@@ -1,0 +1,57 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: ico-uk
+    url_tried: https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/
+    fetch_method: api
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:url, bridge:extract]
+    mitigation_applied: none, the UK regulator's pages were not read this fire
+    covered_anyway: false
+  - id: ag-ch-medienmitteilungen
+    url_tried: https://www.ag.ch/de/medien/medienmitteilungen
+    fetch_method: bridge
+    status_code: 473
+    error_class: client-error
+    attempted_methods: [bridge:url, bridge:extract, webfetch]
+    mitigation_applied: none, every ag.ch page answers with a canton notice that the site is unreachable over the holidays
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.ne.ch/
+    fetch_method: bridge:url
+    status_code: null
+    error_class: transport-reset
+    attempted_methods: [bridge:url, bridge:extract]
+    mitigation_applied: the Neuchatel shutdown item was read through the wire services only and dropped
+    covered_anyway: false
+  - id: lupovis-blog
+    url_tried: https://www.lupovis.io/blog
+    fetch_method: bridge
+    status_code: 200
+    error_class: shell-only
+    attempted_methods: [bridge:extract]
+    mitigation_applied: none, the page returns a script shell with no post list and no feed exists
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: no additions in the window
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window
+    outcome: the window's 15 critical records closed the S1 slice, all regular-cycle and dropped there
+  - id: news-search
+    method: tools/fetch_source.py news-search
+    outcome: the home-country press sweep and the victim-page list surfaced the SIG customer count and the Ven0m publication
+  - id: revision-watch
+    method: tools/revision_watch.py check
+    outcome: advisory and victim-page changes closed the S1 and S4 slices; the Red Hat Quay fixed-release change led to the update record
+sources_changed:
+  - id: linformatique-org
+    change: >
+      candidate added (reliability C, rss): French-language IT-security relay that carried the tl Lausanne and
+      Digitec Galaxus incidents with the victims' own notices a day before the wire services
+  - id: samba-security
+    change: >
+      note added: the index page is a meta-refresh stub and the per-CVE pages read with extract; this fire
+      published the 2026-12-17 release the earlier sweep had missed

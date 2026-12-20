@@ -1,0 +1,3 @@
+- Red Hat solution 7149923 is subscriber-gated (readable text stops at "Subscriber Exclusive Content"); the Quay entry no longer cites it. verify_in_this_iteration: delta 9, that the NCSC 13178 post and the Red Hat CVE page state every clause the Quay prerequisite, persistence and Exposure sentences now rest on.
+- The Samba entry now covers 11 of the release's 15 CVEs and says four are not detailed. verify_in_this_iteration: delta 1, the CVE-2026-142147 clause against its own advisory page (cached) and the BSI page for the count of 15.
+- The Debian tracker page carries no publication date in its metadata; the entry dates it 2026-12-20, the day the fire read it.

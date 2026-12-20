@@ -1,0 +1,30 @@
+# State digest 2026-12-20T03:55:40Z
+
+- last intel run: 2026-12-19T0355Z-intel started 2026-12-19T03:55:56Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-19T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1916 CVEs in cves_seen (162 seen in the last 14 days); sources 253 active, 115 candidate, 13 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ico-uk ×2 (403)
+- last 24 h: 2 new entries {'vulnerability': 1, 'incident': 1}, 8 updated, critical 0, high 0, deep dives today 0
+- borderline drops of the last intel fire: 20 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - ILS Erding dispatch-centre outage
+  - Linux MPTCP CVE-2026-98432 (Project Zero write-up)
+  - ServiceNow CVE-2026-138442
+  - Samba AD DC CVE-2026-135113
+  - Node.js 26.15.1 CVE-2026-143945
+  - VMware VMSA-2026-0012
+  - MIT Kerberos 1.22.5 CVE-2026-155441
+  - Lupovis "CVE farm" MiCollab round two
+  - Metasploit PHP2Shell and GeoServer modules
+  - ANSSI EC and RSA key-size floors with the Chrome P-256 stop on 2027-03-15
+  - Apple 27.3 round
+  - Neuchâtel renewed shutdown of 2026-12-18
+  - Schaffhausen 112/117/118 outage
+  - ENISA, EU CSIRTs Network and Europol joint statement
+  - Transluce and the US Department of Labor
+  - Belgian SPF Finances breach
+  - Orlen and Tauron, Digitec Galaxus (claim by Syntax), Canton of Vaud cybersecurity strategy
+  - GESBAC
+  - SUOMIRAT (Elastic), Unit 42 Com identity-extortion, AWS CIRT and BBC ARTEX statistics, InstallFix, Azure30 and JSCeal, Report URI jsDelivr, Kaspersky Rekoobe,…
+  - Aleno booking-software breach, Axpo and Publica, the NemesIIS claim at a US Justice Department system, 8Base indictment, CSIRT Italia BL01, Trellix CVE-2026-10…
+- open backlog rows: 0
