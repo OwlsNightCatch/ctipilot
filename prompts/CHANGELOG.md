@@ -4,6 +4,31 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.150 — 2026-12-21 (review of the 2026-12-21 fire: product keys in the dedup lookups, EUVD exploited phrases, tio.ch article filter, victim hosts, restatements written last)
+
+### Why
+
+The 2026-12-21 fire (v4.149) cost $16.83 over 405 calls and four verifier iterations, against $27.81, 664 calls and six iterations on 12-20, for one new entry and three updates. The `at:` lines replaced the per-finding grep (13 grep and 7 sed calls on the main agent against 18 and 10). Its retrospective raised seven suggestions, and the review checked each against the fire's files.
+
+- A new entry shipped with `entities: []` beside a `product:` record its own `affected_products[]` had registered (R1). Products resolve from `affected_products[]` at render time (docs/pipeline.md § Products), so the entry was correct and the verifier's advisory finding was not. The real gap was in dedup: `coverage_lookup.py check` and `entity` matched only `entities`, and a lookup of "HashiCorp Vault" missed the 2026-12-10 HashiCorp CI entry, which names Vault only in `affected_products[]`.
+- The EUVD window line for Quantum CatDV did not say that the record's own description reads "exploited in the wild", so a vendor-confirmed zero day sat among router batches until S1 read it (R4).
+- The tio.ch topic page printed tags and section pages as new probe items, and the victim-page list showed the SIG entry as citing no victim page although its primary is SIG's own notice on ww2.sig-ge.ch, which no four-letter token reached (R6).
+- A run-record note named a date conflict the entry never carried and two record summaries said more than their sections: both were written before the round's last entry edit (R3).
+- `claim_ledger.py`'s `at:` locator resolved a run record named without `.md` under `entries/` and printed nothing for it.
+
+### What changed
+
+- `tools/build_prior_coverage.py`: each window record carries `products`, the `product:` keys its `affected_products[]` resolve to. `tools/coverage_lookup.py`: `check` matches a name's key against those, and `entity` lists an entry whose `affected_products[]` resolve to a `product:` key the name carries.
+- `tools/fetch_source.py`: an EUVD window row whose description says the flaw is exploited in the wild, actively exploited or under active exploitation, with no exploited date of its own, ends with the record's phrase, is listed first and is never folded into a vendor batch ("zero-day" is left out: it matches Zero Day Initiative credits). `sitemap --match <regex>` keeps only the links that match, and the tio.ch record's `health_cmd` keeps article paths only.
+- `tools/revision_watch.py`: a three-letter victim name leading an incident key matches a whole host label (SIG on `sig-ge.ch`, never `design.ch`), and the list of incidents without a victim page names each entry's primary host.
+- `tools/claim_ledger.py`: the locator reads a `runs/`, `docs/`, `retros/` or `entries/` path given without `.md`.
+- `prompts/cti-run.md` Phase 5.7: fix-sweep item (8), restatements are written last. The record summaries and the run record's per-entry notes are written or refreshed after the round's last entry edit, from the text as it now reads.
+- `.claude/agents/cti-verification.md`: a `product:` key missing from `entities` is no finding.
+
+### What stays
+
+R2 (a phase printer for prompt re-reads after a compaction) is rejected: the six prompt reads were about 3.6M cache-read tokens, about $0.36 of $16.83. R5 is rejected: S4's press sweep already runs a Swiss `news-search` in German, French and Italian on every fire, and bluewin is registered. R7 (a standing peer-government sweep in S2) is rejected: a foreign government's incident wave rarely clears the relevance gate for this constituency, S2's 30 calls on the Australian wave ended in a drop, and S3's threat-name watch already carries named tooling across borders. The post-fix scope and the verifier loop are unchanged.
+
 ## 4.149 — 2026-12-20 (review of the 2026-12-20 audit: fix-check under a spent budget, finding locators, dated sections, held constituency stories)
 
 ### Why

@@ -769,7 +769,16 @@ def check_name(idx: Index, name: str, with_window: bool = True,
         # v4.55: the entries that carry the key, newest activity first, with
         # their paths, so an agent never greps the store to find one (an S2
         # spent three calls at 180K context on `ls` and `grep -r`, 2026-12-02).
-        hits = [e for e in idx.entries if any(k in (e.get("entities") or []) for k in canon)]
+        aliases = cm.product_alias_index(idx.registry)
+
+        def carries(e: dict) -> bool:
+            if any(k in (e.get("entities") or []) for k in canon):
+                return True
+            # v4.150: products resolve from affected_products[] at render time
+            return any(k.startswith("product:") for k in canon) and any(
+                cm.product_key(str(x), aliases) in canon for x in e.get("affected_products") or [])
+
+        hits = [e for e in idx.entries if carries(e)]
         hits.sort(key=lambda e: str(e.get("updated_at") or e.get("discovered_at") or ""), reverse=True)
         for e in hits[:5]:
             out.append(f"  ENTRY {e.get('path')} · {str(e.get('updated_at') or e.get('discovered_at') or '')[:10]}"
@@ -780,7 +789,7 @@ def check_name(idx: Index, name: str, with_window: bool = True,
         q = _norm(name)
         hits = []
         for r in idx.window.values():
-            by_key = any(k in (r.get("entities") or []) for k in canon)
+            by_key = any(k in (r.get("entities") or []) or k in (r.get("products") or []) for k in canon)
             hit = by_key
             if not hit and len(q) >= 4:
                 hay = " " + _norm(f"{r.get('title')} {r.get('headline')}") + " "

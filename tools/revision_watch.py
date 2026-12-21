@@ -427,6 +427,9 @@ _KEY_STOP = {
     "stealer", "credential", "package", "exploited", "download", "database", "backup", "server",
     "portal", "online", "network", "devices", "device", "personal", "edition", "software",
 }
+# leading three-letter words that name no victim (v4.150)
+_SHORT_STOP = {"the", "new", "big", "web", "app", "api", "via", "and", "for", "eu", "us", "fake",
+               "ddos", "isp", "erp", "crm", "vpn", "sms", "ceo", "hr"}
 
 
 def victim_tokens(entities) -> set:
@@ -439,6 +442,11 @@ def victim_tokens(entities) -> set:
             continue
         words = [w for w in re.split(r"[^a-z0-9]+", name.lower()) if w]
         toks.update(w for w in words if len(w) >= 4 and not w.isdigit() and w not in _KEY_STOP)
+        if typ == "incident" and words and len(words[0]) == 3 and words[0].isalpha() \
+                and words[0] not in _KEY_STOP and words[0] not in _SHORT_STOP:
+            # v4.150: a three-letter victim name that leads the key (SIG, whose
+            # notice sits on ww2.sig-ge.ch) matches a whole host label only
+            toks.add("=" + words[0])
         toks.update(a + b for a, b in zip(words, words[1:])
                     if len(a + b) >= 5 and not (a + b).isdigit() and (a + b) not in _KEY_STOP
                     and not (a.isdigit() or b.isdigit()))
@@ -447,8 +455,10 @@ def victim_tokens(entities) -> set:
 
 def first_party(url: str, toks: set) -> bool:
     from urllib.parse import urlsplit
-    host = re.sub(r"[^a-z0-9]", "", (urlsplit(url).hostname or "").lower())
-    return bool(host) and any(t in host for t in toks)
+    raw = (urlsplit(url).hostname or "").lower()
+    host = re.sub(r"[^a-z0-9]", "", raw)
+    labels = set(re.split(r"[.\-]+", raw))
+    return bool(host) and any((t[1:] in labels) if t.startswith("=") else (t in host) for t in toks)
 
 
 def standing_negative(fm: dict) -> bool:
@@ -536,8 +546,13 @@ def unfollowed_incidents(now: datetime, hours: int = 72, region: str | None = No
         if not toks or any(isinstance(u, str) and first_party(u, toks) for u in urls):
             continue
         keys = [str(k).partition(":")[2] for k in fm.get("entities") or [] if str(k).startswith("incident:")]
+        from urllib.parse import urlsplit  # noqa: PLC0415
+        prim = next((u for u in urls if isinstance(u, str) and u), "")
         out.append({"entry": fm.get("id") or path.stem,
-                    "victim": re.sub(r"-(?:19|20)\d\d(?:-\d\d)?$", "", keys[0]).replace("-", " ") if keys else ""})
+                    "victim": re.sub(r"-(?:19|20)\d\d(?:-\d\d)?$", "", keys[0]).replace("-", " ") if keys else "",
+                    # v4.150: the host the entry rests on, so S4 sees at once
+                    # whether it is the victim's own under another name
+                    "primary": (urlsplit(prim).hostname or "") if prim else ""})
     return out
 
 
@@ -925,7 +940,8 @@ def render_victim(doc: dict) -> str:
                 "record, so later fires follow it. Record the outcome in one source_ledger row "
                 "`{ id: victim-page, attempted: true, in_horizon_items: <listed>, returned: <items>, "
                 "note: \"<victim>: <found|none>; …\" }`:"]
-        tail += [f"- {u['entry']} ({u['victim'] or 'victim unnamed'})" for u in loose[:10]] + [""]
+        tail += [f"- {u['entry']} ({u['victim'] or 'victim unnamed'}"
+                 + (f"; primary {u['primary']}" if u.get("primary") else "") + ")" for u in loose[:10]] + [""]
     if not vp:
         return "\n".join(["# Victim channels behind covered incidents — no victim page cited", ""] + tail).rstrip() + "\n"
     ch = [c for c in doc.get("changed") or [] if c.get("victim")]

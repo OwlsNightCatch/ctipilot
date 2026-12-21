@@ -2007,7 +2007,13 @@ def locate(entry: str, text: str, root: Path = ROOT) -> str:
     above it, the frontmatter key or the `updates[]` record it sits in; "" when
     no line holds it (v4.149: the 2026-12-20 audit's main agent grepped each
     finding's text before every fix round, 209 grep and 146 sed calls)."""
-    path = root / entry if entry.endswith(".md") else root / "entries" / f"{entry}.md"
+    if entry.endswith(".md"):
+        path = root / entry
+    elif entry.split("/", 1)[0] in ("runs", "docs", "retros", "entries"):
+        # v4.150: a run record named without its suffix (2026-12-21 fire)
+        path = root / f"{entry}.md"
+    else:
+        path = root / "entries" / f"{entry}.md"
     want = _locator_text(text)
     if not want or not path.is_file():
         return ""

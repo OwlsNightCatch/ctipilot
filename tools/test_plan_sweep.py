@@ -511,6 +511,32 @@ def test_euvd_section_folds_batches_and_covered_cves():
     assert "EUVD-2026-30" in text, "the exploited listing is never folded"
 
 
+def test_euvd_rows_whose_record_says_exploited_lead_and_never_fold():
+    # v4.150: Quantum CatDV's record said "exploited in the wild" past the
+    # 160-character summary and sat among router batches until S1 read it
+    import fetch_source as fs
+    item = {"id": "EUVD-2026-162503", "aliases": "CVE-2026-156441", "baseScore": 9.1,
+            "description": "Quantum CatDV Server before 10.8.1 does not properly restrict creation of user "
+                           "accounts. A remote attacker can create an administrator account. This "
+                           "vulnerability has been exploited in the wild.",
+            "enisaIdProduct": [], "enisaIdVendor": [{"vendor": {"name": "Quantum"}}]}
+    row = fs._euvd_row(item)
+    assert row["exploited_note"] == "has been exploited in the wild", row
+    assert fs.EUVD_EXPLOITED_RE.search("a heap overflow in the parser. Was ZDI-CAN-12345 "
+                                       "(Zero Day Initiative)") is None
+
+    def rec(i):
+        return {"id": f"EUVD-2026-{i}", "cves": [f"CVE-2026-90{i:02d}"], "score": 9.3, "vendor": "Quantum",
+                "products": ["Quantum Box"], "product_names": ["Quantum Box"], "published": "2026-12-21T01:00",
+                "updated": "", "exploited_since": "", "summary": "pre-auth RCE", "url": ""}
+    doc = {"since": "a", "until": "b", "min_score": 9.0, "truncated": False,
+           "critical": [rec(i) for i in range(4)] + [row], "exploited": []}
+    lines = fs.euvd_lines(doc, {})
+    assert lines[1].startswith("  - EUVD-2026-162503 CVE-2026-156441") and \
+        'the record says "has been exploited in the wild"' in lines[1], lines
+    assert any("Quantum: 4 records" in ln for ln in lines), lines
+
+
 def test_euvd_memory_needs_a_returned_s1_that_attempted_the_record():
     import json as _json
     import shutil as _sh

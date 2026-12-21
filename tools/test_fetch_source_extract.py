@@ -1424,6 +1424,28 @@ def test_an_html_listing_reads_as_an_undated_sitemap():
     assert rel["count"] == 2 and rel["prefix"] == "https://cert.example/blog/", rel
 
 
+def test_a_listing_match_keeps_only_article_links():
+    # v4.150 (2026-12-21 fire, R6): tio.ch's topic page lists tags and section
+    # pages beside its articles, and the probe printed them as new items
+    page = ('<html><body><a href="https://www.tio.ch/temi/hacker">Hacker</a>'
+            '<a href="https://www.tio.ch/ticino/attualita/1912345/attacco-al-comune">Attacco al comune</a>'
+            '<a href="https://www.tio.ch/svizzera/cronaca">Cronaca</a>'
+            '<a href="https://www.tio.ch/svizzera/cronaca/1912399/dati-rubati">Dati rubati</a></body></html>')
+    saved = fs.fetch_text
+    try:
+        fs.fetch_text = lambda *a, **k: page
+        res = fs.sitemap_recent("https://www.tio.ch/temi/attacco-informatico", 10, "https://www.tio.ch/",
+                                match="/[0-9]{6,}/")
+        whole = fs.sitemap_recent("https://www.tio.ch/temi/attacco-informatico", 10, "https://www.tio.ch/")
+    finally:
+        fs.fetch_text = saved
+    assert [i["link"] for i in res["items"]] == [
+        "https://www.tio.ch/ticino/attualita/1912345/attacco-al-comune",
+        "https://www.tio.ch/svizzera/cronaca/1912399/dati-rubati"], res["items"]
+    assert res["count"] == 2 and res["match"] == "/[0-9]{6,}/", res
+    assert whole["count"] == 4 and "match" not in whole, whole
+
+
 def test_a_json_listing_index_reads_as_a_dated_sitemap():
     # v4.148: OFAC's recent-actions page renders from /recent-actions/index.json
     index = ('[{"category":"sanctions-list-updates","date":"2026-12-17","id":"a","title":"Venezuela-related '

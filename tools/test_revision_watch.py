@@ -158,12 +158,28 @@ def test_home_region_incidents_without_a_victim_page_are_listed_for_s4():
     incident("older-cantonal-breach", "switzerland", ["https://press.example/old"], at="2026-12-08T04:00:00Z")
     now = datetime(2026, 12, 13, 4, 0, tzinfo=timezone.utc)
     got = rw.unfollowed_incidents(now)
-    assert got == [{"entry": "2026-12-12/bedag-cyberattack", "victim": "bedag cyberattack"}], got
+    assert got == [{"entry": "2026-12-12/bedag-cyberattack", "victim": "bedag cyberattack",
+                    "primary": "press.example"}], got
     doc = {"victim_pages": [], "changed": [], "unfollowed": got}
     s4 = rw.render(doc, victim=True)
-    assert "no victim page cited" in s4 and "- 2026-12-12/bedag-cyberattack (bedag cyberattack)" in s4, s4
+    assert "no victim page cited" in s4, s4
+    # v4.150: the line names the press host the entry rests on
+    assert "- 2026-12-12/bedag-cyberattack (bedag cyberattack; primary press.example)" in s4, s4
     assert "id: victim-page" in s4
     assert rw.unfollowed_incidents(now, region="") == []
+
+def test_a_three_letter_victim_matches_a_whole_host_label_only():
+    # v4.150 (2026-12-21 fire, R6): SIG Geneva's notice sat on ww2.sig-ge.ch,
+    # which no four-letter token reached
+    toks = rw.victim_tokens(["incident:sig-geneve-customer-data-theft-2026-12"])
+    assert "=sig" in toks, toks
+    assert rw.first_party("https://ww2.sig-ge.ch/actualites/communique", toks)
+    assert not rw.first_party("https://www.bluewin.ch/de/news/sig-daten", toks)
+    assert not rw.first_party("https://design.ch/article", toks)
+    # a stop word or a number never becomes a label token
+    assert not any(t.startswith("=") for t in rw.victim_tokens(["incident:the-breach-2026-12"]))
+    assert not any(t.startswith("=") for t in rw.victim_tokens(["product:sig-tool"]))
+
 
 def test_a_switch_to_or_from_the_reader_is_a_re_rendering():
     _store()

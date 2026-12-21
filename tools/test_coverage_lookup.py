@@ -163,6 +163,24 @@ def test_entity_mode_prints_the_entries_that_carry_the_key_with_their_paths():
     assert "old-widget-flaw" not in out, out
 
 
+def test_a_product_key_finds_entries_that_carry_it_only_in_affected_products():
+    # v4.150 (2026-12-21 fire, R1): the HashiCorp CI entry named Vault only in
+    # affected_products[], and neither lookup reached it
+    idx = _index()
+    idx._registry = dict(REGISTRY, **{"product:hashicorp-vault": {"type": "product", "name": "HashiCorp Vault",
+                                                                  "aliases": ["Vault"]}})
+    idx._entries = [dict(STORE[1], entities=[], title="HashiCorp CI compromise",
+                         affected_products=["HashiCorp Vault"], path="entries/2026-12-10/hashicorp-ci.md",
+                         discovered_at="2026-12-10T04:00:00Z")]
+    out = "\n".join(cl.check_name(idx, "HashiCorp Vault", with_window=False))
+    assert "  ENTRY entries/2026-12-10/hashicorp-ci.md" in out, out
+    rec = dict(WINDOW_REC, id="2026-12-10/hashicorp-ci", title="CI pipeline compromise", headline="CI breach",
+               entities=[], products=["product:hashicorp-vault"])
+    idx.window = {rec["id"]: rec}
+    out = "\n".join(cl.check_name(idx, "HashiCorp Vault"))
+    assert "2026-12-10/hashicorp-ci" in out, out
+
+
 def test_entity_mode_names_the_other_records_that_share_the_name():
     idx = _index()
     idx._registry = {

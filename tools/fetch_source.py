@@ -2399,6 +2399,11 @@ def _euvd_row(it: dict) -> dict:
         "updated": _euvd_time(it.get("dateUpdated")),
         "exploited_since": _euvd_time(it.get("exploitedSince"))[:10],
         "summary": " ".join(str(it.get("description") or "").split())[:160],
+        # v4.150: the record's own words when its description says the flaw is
+        # exploited, which the 160-character summary can cut (Quantum CatDV,
+        # 2026-12-21, sat among router batches until S1 read the record)
+        "exploited_note": (lambda m: m.group(0) if m else "")(
+            EUVD_EXPLOITED_RE.search(" ".join(str(it.get("description") or "").split()))),
         "url": f"https://euvd.enisa.europa.eu/vulnerability/{it.get('id')}",
         # v4.56: the first reference that is not a CVE index, so triage sees
         # whose advisory a row rests on (and a vendor batch's bulletin) without
@@ -2543,6 +2548,12 @@ def euvd_vendor_feed(advisories: list[dict], count: int = 60) -> dict:
         for a in advisories[:count]]}
 
 
+EUVD_EXPLOITED_RE = re.compile(
+    r"(?:actively |reportedly |has been |have been |being |known to be |was |were )?exploited in the wild"
+    r"|actively exploited|exploitation in the wild|under active exploitation", re.I)  # never "zero-day":
+# CVE descriptions credit the Zero Day Initiative
+
+
 def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
                triaged: dict | None = None) -> list[str]:
     """One line per record, a vendor with `batch` or more records as one line,
@@ -2558,6 +2569,8 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
                 f"published {r['published'] or '?'}"
                 + (f" · exploited since {r['exploited_since']}" if r.get("exploited_since") else "")
                 + (f" · ref {r['ref']}" if r.get("ref") else "")
+                + (f" · the record says \"{r['exploited_note']}\"" if r.get("exploited_note")
+                   and not r.get("exploited_since") else "")
                 + f" · {r['summary'][:120]}")
 
     out, known = [], []
@@ -2566,13 +2579,18 @@ def euvd_lines(doc: dict, seen: dict | None = None, batch: int = 4,
     known += [r for r in crit if r not in fresh]
     earlier = [r for r in fresh if r["id"] in triaged]
     fresh = [r for r in fresh if r["id"] not in triaged]
+    # v4.150: a row whose own description says exploited leads the list and is
+    # never folded into a vendor batch
+    flagged = [r for r in fresh if r.get("exploited_note")]
     by_vendor: dict = {}
     for r in fresh:
-        by_vendor.setdefault(r["vendor"] or "?", []).append(r)
+        if r not in flagged:
+            by_vendor.setdefault(r["vendor"] or "?", []).append(r)
     out.append(f"critical ({doc.get('min_score')}+) published {doc.get('since')} to {doc.get('until')} UTC: "
                f"{len(crit)} record(s), {len(fresh) + len(earlier)} with no CVE in cves_seen"
                + (f", {len(earlier)} of them already triaged by an earlier fire" if earlier else "")
                + (" (TRUNCATED: page the search for the rest)" if doc.get("truncated") else ""))
+    out += [line(r) for r in flagged]
     for vendor, rs in sorted(by_vendor.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         if len(rs) >= batch:
             cves = sorted({c for r in rs for c in r["cves"]})
@@ -4359,7 +4377,22 @@ def _json_listing_rows(body: str, base_url: str, prefix: str) -> list[dict[str, 
     return rows
 
 
-def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[str, Any]:
+def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "", match: str = "") -> dict[str, Any]:
+    """`_sitemap_read`, keeping only links that match the `match` regex when
+    one is given (v4.150: tio.ch's topic page lists 150 links, 59 of them
+    topic tags and section pages, and the probe printed them as new items)."""
+    if not match:
+        return _sitemap_read(sitemap_url, count, prefix)
+    res = _sitemap_read(sitemap_url, 100000, prefix)
+    rx = re.compile(match)
+    items = [i for i in res.get("items") or [] if rx.search(str(i.get("link") or ""))]
+    res["items"] = items[:max(1, int(count))]
+    res["count"] = len(res["items"])
+    res["match"] = match
+    return res
+
+
+def _sitemap_read(sitemap_url: str, count: int = 20, prefix: str = "") -> dict[str, Any]:
     if prefix.startswith("/"):
         # a path prefix ("/blog/") is read against the sitemap's host (v4.86:
         # the matcher compares whole URLs, so a bare path matched nothing)
@@ -7373,6 +7406,8 @@ def main(argv: list[str]) -> int:
     p_sitemap.add_argument("count", type=int, nargs="?", default=20)
     p_sitemap.add_argument("--prefix", default="", help="keep only URLs under this prefix, "
                            "e.g. https://www.air.security/blog-posts/")
+    p_sitemap.add_argument("--match", default="", help="and only URLs this regex finds, e.g. '/[0-9]{6,}/' "
+                           "for article paths among a listing page's section and tag links")
 
     p_news = sub.add_parser("news-search", help="Google News keyword search scoped to one country's "
                             "editions (default CH, de/fr/it) — discovery pointers for local press; "
@@ -7913,7 +7948,7 @@ def main(argv: list[str]) -> int:
             sys.stdout.write("\n")
             return 0
         if args.cmd == "sitemap":
-            json.dump(sitemap_recent(args.sitemap_url, args.count, args.prefix), sys.stdout, indent=2)
+            json.dump(sitemap_recent(args.sitemap_url, args.count, args.prefix, args.match), sys.stdout, indent=2)
             sys.stdout.write("\n")
             return 0
         if args.cmd == "oracle":

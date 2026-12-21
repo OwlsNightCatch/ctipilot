@@ -874,6 +874,13 @@ def test_findings_print_the_line_and_section_each_finding_names():
             ":6 § updates[] record 2026-12-20T10:00:00Z")
         assert cl.locate(entry, "Vendor fixes the flaw", root).endswith(":2 § frontmatter headline")
         assert cl.locate(entry, "nothing like this appears anywhere", root) == ""
+        # v4.150: a run record named without its suffix is still found
+        rr = root / "runs" / "2026-12-21" / "2026-12-21T0355Z-intel.md"
+        rr.parent.mkdir(parents=True)
+        rr.write_text("---\nrun_id: 2026-12-21T0355Z-intel\n---\n\n## Notes\n\nThe fire updated three entries.\n",
+                      encoding="utf-8")
+        assert cl.locate("runs/2026-12-21/2026-12-21T0355Z-intel", "The fire updated three entries", root) == \
+            "runs/2026-12-21/2026-12-21T0355Z-intel.md:7 § ## Notes"
         assert cl._quoted('actions[0]: "Patch every appliance to the fixed build now"') == \
             "Patch every appliance to the fixed build now"
         assert cl._quoted("a claim in the body (https://example.org/a)") == "a claim in the body"

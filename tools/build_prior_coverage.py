@@ -74,6 +74,7 @@ def build_records(window_days: int, today: str) -> list:
     anchor = datetime.strptime(today, "%Y-%m-%d").replace(tzinfo=timezone.utc)
     cutoff = (anchor - timedelta(days=window_days)).strftime("%Y-%m-%d")
     records = []
+    aliases = cm.product_alias_index(cm.load_registry())
     for e in cm.collect_entries():
         activity = (cm.entry_activity_ts(e) or "")[:10] or e.get("date", "")
         if not (cutoff <= e.get("date", "") <= today) and not (cutoff <= activity <= today):
@@ -113,6 +114,10 @@ def build_records(window_days: int, today: str) -> list:
             "summary": e.get("summary"),
             "cves": [c.get("id") for c in (e.get("cves") or []) if isinstance(c, dict)],
             "entities": list(e.get("entities") or []),
+            # v4.150: the product keys its affected_products[] resolve to, so a
+            # name lookup finds an entry that keys a product only there
+            "products": sorted({k for k in (cm.product_key(str(x), aliases)
+                                            for x in e.get("affected_products") or []) if k}),
             "actions": [a for a in (e.get("actions") or []) if isinstance(a, str)],
             "primary_source_url": primary,
             "deep_dive": bool(e.get("deep_dive")),
