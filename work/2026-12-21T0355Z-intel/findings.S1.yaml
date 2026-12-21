@@ -1,0 +1,315 @@
+domain: S1
+run_id: 2026-12-21T0355Z-intel
+model: Sonnet 5.5
+model_id: claude-sonnet-5-5
+started_at: 2026-12-21T03:58:20Z
+ended_at: 2026-12-21T04:09:43Z
+duration_seconds: 683
+self_telemetry: { webfetch_calls: 2, websearch_calls: 3, bridge_fetches: 16 }
+items:
+  - title: "Quantum CatDV Server zero-day exploited to create administrator accounts; fixed in 10.8.1 (CVE-2026-156441, CVSS 9.1)"
+    sources:
+      - { url: "https://www.quantum.com/en/service-support/security-bulletins/", publisher: "Quantum (vendor security bulletins page, first entry)", date: "2026-12", role: "primary" }
+      - { url: "https://www.quantum.com/en/service-support/downloads-and-firmware/catdv/", publisher: "Quantum (CatDV downloads page, important notice)", date: "2026-12", role: "corroborating" }
+      - { url: "https://www.squarebox.com/download/ServerReleaseNotes.html", publisher: "Quantum / Square Box (CatDV Server release notes)", date: "2026-12-04", role: "corroborating" }
+      - { url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162503", publisher: "ENISA EUVD (CVE record by MITRE CNA)", date: "2026-12-21", role: "corroborating" }
+    discovery_trace: "first seen at: enisa-euvd window (slice.S1.md, EUVD-2026-162503 CVE-2026-156441 9.1, ref https://www.quantum.com/en/service-support/security-bulletins/) → pivot: EUVD record, URL https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162503 (states 'exploited in the wild in December 2026') → primary: Quantum bulletin, URL https://www.quantum.com/en/service-support/security-bulletins/ → CatDV downloads notice, URL https://www.quantum.com/en/service-support/downloads-and-firmware/catdv/ → release notes, URL https://www.squarebox.com/download/ServerReleaseNotes.html"
+    summary: |
+      Quantum's security bulletin page says it identified previously unknown vulnerabilities in CatDV Server (the media-asset-management server formerly sold as Square Box CatDV) that were exploited in a confirmed security incident at a customer running CatDV Server 10.8.0. Quantum says the attackers exploited a flaw to create unauthorized administrator user accounts and then used them to obtain authenticated access to the application. The bulletin prints no day, no further CVE ids and no indicators. The CVE record (MITRE as CNA, published 2026-12-21, scored CVSS 3.1 9.1 with PR:N) says CatDV Server before 10.8.1 does not properly restrict creation of user accounts, so a remote attacker can create an account such as an administrator and gain authenticated access, "as exploited in the wild in December 2026". The release notes list CatDV Server 10.8.1 (4 December 2026) as a "Mandatory critical security fix release", and the downloads page headlines it as zero-day fixes and urges customers with public-facing instances to upgrade urgently. The release notes do not name the flaws; the link between the exploited flaw and 10.8.1 rests on the downloads-page headline and the CVE record's fixed-version range. Release notes for 10.8.0 (18 August 2026) also list three critical zero-day fixes, among them a factory-default empty admin password, so this is the product's second zero-day round in four months. The CVE is not in CISA KEV (the KEV window of this run holds no additions). Unknown: when exploitation began relative to the 4 December fix, how many victims, whether the other "previously unknown vulnerabilities" have CVE ids. Constituency nexus is indirect: CatDV runs in broadcast, archive, education and media-production estates, and Quantum itself stresses public-facing instances. No Swiss victim or deployment is named in any source.
+      Exposure check: read the CatDV Server version in the server's admin or about page (affected: before 10.8.1) and whether the server, or its Apache reverse proxy in a DMZ configuration, is reachable from the internet. Post-patch check (inference from the mechanism, the vendor publishes no indicators): upgrading to 10.8.1 does not remove an account an attacker already created, so audit the CatDV user list for administrator accounts nobody on the team created, compare creation times with the 4 December release date and December 2026, and review web-server and application access logs for requests to account-creation functions from unfamiliar addresses, then rotate admin credentials and any API tokens.
+    claims:
+      - text: "Quantum says previously unknown CatDV Server vulnerabilities were exploited in a confirmed security incident at a customer running CatDV Server 10.8.0"
+        kind: claim
+        owner: "Quantum"
+        source_url: "https://www.quantum.com/en/service-support/security-bulletins/"
+        passage: "Quantum identified previously unknown vulnerabilities affecting CatDV Server that were exploited during a confirmed security incident involving a customer running CatDV Server 10.8.0."
+      - text: "Quantum says the attackers exploited a CatDV flaw to create unauthorized administrator accounts and used them for authenticated access"
+        kind: claim
+        owner: "Quantum"
+        source_url: "https://www.quantum.com/en/service-support/security-bulletins/"
+        passage: "attackers exploited a vulnerability in CatDV to create unauthorized administrator user accounts, which they subsequently used to obtain authenticated access to the application"
+      - text: "CVE record: CatDV Server before 10.8.1 does not properly restrict account creation, exploited in the wild in December 2026"
+        kind: claim
+        owner: "MITRE CNA record mirrored by ENISA EUVD"
+        source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162503"
+        passage: "Quantum CatDV Server before 10.8.1 does not properly restrict creation of user accounts."
+      - text: "CVE record states exploitation in the wild in December 2026"
+        kind: claim
+        owner: "MITRE CNA record mirrored by ENISA EUVD"
+        source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162503"
+        passage: "as exploited in the wild in December 2026"
+      - text: "CVSS 3.1 vector AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N, base 9.1"
+        kind: fact
+        owner: "MITRE CNA record mirrored by ENISA EUVD"
+        source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162503"
+        passage: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+      - text: "CatDV Server 10.8.1 released 4 December 2026 as a mandatory critical security fix release"
+        kind: fact
+        owner: "Quantum / Square Box"
+        source_url: "https://www.squarebox.com/download/ServerReleaseNotes.html"
+        passage: "10.8.1 (4th Dec 2026)"
+      - text: "Release notes tell all users to upgrade to 10.8.1 as soon as possible"
+        kind: fact
+        owner: "Quantum / Square Box"
+        source_url: "https://www.squarebox.com/download/ServerReleaseNotes.html"
+        passage: "Mandatory critical security fix release. All users should upgrade to this version ASAP."
+      - text: "Downloads page labels 10.8.1 as the zero-day fix release"
+        kind: fact
+        owner: "Quantum"
+        source_url: "https://www.quantum.com/en/service-support/downloads-and-firmware/catdv/"
+        passage: "CatDV Server Mandatory Security Update: Zero-Day Vulnerability Fixes in CatDV 10.8.1"
+      - text: "Quantum stresses urgency for public-facing CatDV Server instances"
+        kind: claim
+        owner: "Quantum"
+        source_url: "https://www.quantum.com/en/service-support/downloads-and-firmware/catdv/"
+        passage: "It is particularly important that customers with public-facing CatDV Server instances upgrade to the new version urgently"
+      - text: "CatDV 10.8.0 (18 August 2026) already fixed three critical zero-day issues"
+        kind: fact
+        owner: "Quantum / Square Box"
+        source_url: "https://www.squarebox.com/download/ServerReleaseNotes.html"
+        passage: "Fix three critical zero-day security issues"
+    evidence:
+      - { quote: "Quantum identified previously unknown vulnerabilities affecting CatDV Server that were exploited during a confirmed security incident involving a customer running CatDV Server 10.8.0.", attribution: "Quantum", source_url: "https://www.quantum.com/en/service-support/security-bulletins/" }
+      - { quote: "as exploited in the wild in December 2026", attribution: "CVE record (MITRE CNA) via ENISA EUVD", source_url: "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162503" }
+      - { quote: "Mandatory critical security fix release. All users should upgrade to this version ASAP.", attribution: "Quantum / Square Box release notes", source_url: "https://www.squarebox.com/download/ServerReleaseNotes.html" }
+    region_nexus: "global; no Swiss deployment or victim named. Indirect nexus through media, broadcast, archive and education estates that run CatDV"
+    primary_sector_nexus: "indirect"
+    sector: "media / broadcast / education (vendor's customer base); public-sector use unconfirmed"
+    cves: [CVE-2026-156441]
+    techniques: [T1190, T1136]
+    affected_products: ["Quantum CatDV Server (formerly Square Box CatDV) before 10.8.1"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    late: false
+    extended_notes: |
+      Only the vendor and a CNA record state exploitation; no independent telemetry or victim named. The CVE record was published 2026-12-21T01:45Z, hours before this sweep; the vendor bulletin prints no date. Vendor bulletin speaks of several unknown vulnerabilities but only one CVE exists so far: watch for a second CVE and for a KEV listing. The downloads page's older notice (Apache reverse proxy in DMZ) is unrelated. A search for the story returned nothing independent as of this sweep.
+    cve_table:
+      - { cve: CVE-2026-156441, product: "Quantum CatDV Server (formerly Square Box CatDV)", cvss: "9.1 (CNA MITRE, CVSS 3.1)", epss: "0.0 (EUVD record)", kev: false, exploited: "yes, per vendor bulletin (confirmed incident at a customer on 10.8.0) and CVE record (in the wild in December 2026)", affected: "before 10.8.1; vendor incident on 10.8.0", fixed: "10.8.1 (released 2026-12-04, per release notes; the downloads page labels it the zero-day fix)", type: "missing restriction on user-account creation, leading to attacker-created administrator accounts", vector: "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N", auth: "none", source: "EUVD-2026-162503 and Quantum bulletin" }
+
+  - title: "ARTEX operator files: an AI agent armed an ESXi and Windows ransomware chain behind a NemesIIS foothold at a German company, Lupovis says"
+    sources:
+      - { url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron", publisher: "Lupovis (decoy-sensor vendor)", date: "2026-12-19", role: "primary" }
+    discovery_trace: "first seen at: lupovis-blog (slice record; sitemap https://www.lupovis.io/sitemap.xml listed the post under /blog/) → primary (no pivot needed): Lupovis, URL https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+    summary: |
+      Lupovis (a decoy-sensor vendor) says it obtained the working directory of an ARTEX operator's rented server in the United States (8,891 files, 2.4 GB, collected 15 and 16 December 2026) and reads it as an AI-agent-orchestrated ransomware chain that waited for a lost foothold to come back. Lupovis states that every entry it can trace on that server went through CVE-2026-142748 (NemesIIS): the operator's skill file lists the targeting rules (IIS with ASP.NET on .NET Framework 4.x, targetFramework below 4.6.2, the 8 December patch not applied, no authentication, IP allow list or WAF in front of page compilation) and the exploit tool can check a host, run a command, write an .aspx shell under the Exchange web path and load .NET assemblies in memory, with token-impersonation privilege-escalation tooling (GodPotato, SigmaPotato, PrintNotifyPotato) and in-memory web shells. The armed target was a German company (Lupovis does not name it): a DMZ web server in a workgroup was the entry host, behind it 174 Windows hosts in a first wave, 19 more marked protect-last, 23 ESXi hosts, a Veeam backup server, a NAS, a vCenter, Hyper-V hosts and domain controllers. The implant last checked in on 13 December; the agent then built watchers that fire the chain the moment the channel returns. The plan: Velociraptor (version 0.77.4, enrolled by the operator) for command and control, OpenSSH as a second channel, NetExec and impacket pass-the-hash movement over SMB, WMI and WinRM, Group Policy for mass deployment, an AV kill through a signed driver that Lupovis says fails under HVCI and on the vulnerable-driver block list, deletion of Veeam, NAS and shadow-copy backups before any virtualization step, then ESXi encryption on a staggered six-hour fuse after setting the advanced option execInstalledOnly to 0 and shutting VMs down with vim-cmd; Hyper-V gets a delayed scheduled task. ESXi, NAS, Veeam and vCenter credentials come from LSA and SAM dumps reused across systems (Lupovis: password reuse "is the whole method"). Lupovis assesses the 15 December launch most likely timed out on the attacker's own relay and says it cannot see the victim's side, so no encryption is confirmed. Single-source: a sensor vendor's reading of files it collected from an exposed operator server; the German victim and the operator link are not independently confirmed. Mapping: T1190 (NemesIIS entry), T1134.001 (potato tooling), T1003.002 and T1003.004 (SAM and LSA dumps), T1550.002 (pass-the-hash), T1021.002 (SMB movement), T1685 (signed-driver AV kill; T1562.001 is revoked), T1490 (backup and snapshot deletion), T1486 (planned encryption), T1219 (Velociraptor as remote-access tool).
+      Hunt and hardening, from Lupovis's defender section plus the mechanism: process-creation telemetry with parent lineage for the IIS worker process (w3wp.exe) spawning cmd, PowerShell, msiexec or rundll32; a Velociraptor service or MSI on an IIS or DMZ host; a newly installed OpenSSH server set to automatic start with a new authorized_keys and an inbound port-22 rule; outbound traffic from a DMZ web server to one external address that carries a SOCKS handshake instead of HTTP or TLS; new Group Policy startup scripts under SYSVOL; backup-path enumeration and deletion followed by vssadmin or Get-VMSnapshot removal from a non-backup account; ESXi shell history showing the execInstalledOnly change, background processes started with nohup or setsid from SSH, and serial vim-cmd power.shutdown calls; HVCI plus the vulnerable-driver block list; and unique ESXi, NAS and Veeam credentials, since reuse is how the chain reaches them.
+    claims:
+      - text: "Lupovis states every traceable entry on the operator server went through CVE-2026-142748 (NemesIIS)"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "Every entry we can trace on this server went through the same door: CVE-2026-142748, the unauthenticated IIS and ASP.NET remote code execution disclosed on 8 December 2026 that the community calls NemesIIS."
+      - text: "Lupovis says it obtained the operator's working directory from the server that ran the watchers (8,891 files, 2.4 GB)"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "It holds 8,891 files and 2.4 GB: the plan, the dispatch scripts, the rehearsal logs, the encryptors for Windows, ESXi and NAS, the AV killer, the implant, and the skill files that told an AI agent how to use each of them."
+      - text: "Lupovis says the target of the armed chain was a German company"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "The target of the armed chain was a German company."
+      - text: "Host inventory the agent built for the German target"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "174 Windows hosts in the first wave and 19 more marked"
+      - text: "Entry host was a DMZ web server in a workgroup"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "The entry host was a Windows Server 2022 Datacenter machine in a workgroup, not the domain: a web server in a DMZ."
+      - text: "Operator skill-file targeting rules for NemesIIS"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "IIS with ASP.NET Framework 4.x. Not a static site, not PHP."
+      - text: "ESXi step changes execInstalledOnly so unsigned binaries run"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "sets the advanced option /User/execInstalledOnly to 0 so unsigned binaries will run"
+      - text: "Backup deletion runs before any virtualization task"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "It runs before any virtualization task."
+      - text: "ESXi, NAS, Veeam and vCenter credentials come from reuse of dumped passwords"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "The same password in two places is the whole method."
+      - text: "Lupovis says the 15 December launch most likely never reached the victim and it cannot see the victim's side"
+        kind: assessment
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "The most likely reading is that the connection attempts timed out on the attacker's own server."
+      - text: "Lupovis cannot see the victim's side"
+        kind: fact
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "We cannot see the victim's side, and we are not going to guess at it."
+      - text: "The signed-driver AV kill fails under HVCI and the vulnerable-driver block list"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "The skill file notes it fails under HVCI and on the vulnerable driver block list, which is a reason to have both on."
+      - text: "Operator relies on legitimate tools for C2, lateral movement and mass deployment"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron"
+        passage: "This operator uses legitimate tools wherever it can: Velociraptor for command and control, OpenSSH for a second channel, NetExec and impacket for lateral movement, Group Policy for mass deployment"
+    evidence:
+      - { quote: "Every entry we can trace on this server went through the same door: CVE-2026-142748, the unauthenticated IIS and ASP.NET remote code execution disclosed on 8 December 2026 that the community calls NemesIIS.", attribution: "Lupovis", source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron" }
+      - { quote: "We cannot see the victim's side, and we are not going to guess at it.", attribution: "Lupovis", source_url: "https://www.lupovis.io/blog/ai-agent-lost-foothold-ransomware-cron" }
+    region_nexus: "Germany (unnamed company, victim of the armed chain, no encryption confirmed); exploitation route (CVE-2026-142748) applies to any IIS with ASP.NET on .NET Framework, Swiss estates included. No Swiss victim named."
+    primary_sector_nexus: "indirect"
+    sector: "private-sector victim (unnamed German company); technique relevant to any public-sector Windows and ESXi estate"
+    cves: [CVE-2026-142748]
+    techniques: [T1190, T1134.001, T1003.002, T1003.004, T1550.002, T1021.002, T1685, T1490, T1486, T1219]
+    affected_products: ["Microsoft .NET Framework ASP.NET on IIS (CVE-2026-142748)", "VMware ESXi (credential reuse, execInstalledOnly)", "Veeam backup servers (targeted for backup deletion)"]
+    entity_keys: ["tool:artex", "tool:velociraptor", "tool:suo5"]
+    new_entities: []
+    relation_suggestions:
+      - { subject: "tool:artex", object: "malware:nemesiis-autohunt", basis: "Lupovis states the ARTEX operator's skill file drives exploitation of CVE-2026-142748 (NemesIIS) as the only entry it can trace (Lupovis, 2026-12-19); the registry's NemesIIS record is the Autohunt worm, so the relation is to the exploitation wave, not necessarily that worm" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    lookback: true
+    extended_notes: |
+      Delta for the NemesIIS entry: it carries Unit 42's ransomware-on-Exchange report and the machine-key theft, and does not mention an AI-orchestrated, ESXi-aware ransomware pipeline or the Lupovis operator-file series. The post is dated 2026-12-19 (date only, no time) and the record's lookback is 29 h, so it may sit at the edge of the window; no entry cites it. Same series: Lupovis's console-session post of the same day (https://www.lupovis.io/blog/artex-ai-console-vpn-gateway-19-hours-137-products, a 19-hour ARTEX session against an Ivanti Connect Secure decoy: 1,593 requests, 137 product probes, no password guesses, random per-injection markers that defeat fixed indicator strings) and a teardown of an AI-agent breach of an unnamed food multinational (https://www.lupovis.io/blog/forty-ai-agents-food-multinational-operator-files-teardown): read the heading and first paragraphs only, not drilled; Lupovis does not name the victim, so no link to the Nestle entry should be assumed. The store already carries four ARTEX entries (Storm-0940, VAPOR PANDA, Sophos CTU, Unit 42).
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework ASP.NET (IIS)", cvss: "9.8 (per the existing entry, not re-read this run)", epss: "n/a", kev: true, exploited: "yes per the existing entry; Lupovis reports it as the sole traced entry route on the operator server", affected: "IIS hosts serving ASP.NET on .NET Framework, targetFramework below 4.6.2 per the operator's targeting rules (Lupovis)", fixed: "Microsoft fix of 2026-12-08 per the existing entry; not re-verified this run", type: "unauthenticated code injection", vector: "AV:N (per entry)", auth: "none", source: "Lupovis post; existing entry 2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net" }
+
+  - title: "Lupovis: a hand-run FortiGate SSL-VPN operator used stolen credentials at 16 of 33 gateways, then harvested DPAPI keys, LAPS passwords and insurance files"
+    sources:
+      - { url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy", publisher: "Lupovis (decoy-sensor vendor)", date: "2026-12-19", role: "primary" }
+    discovery_trace: "first seen at: lupovis-blog (slice record; sitemap https://www.lupovis.io/sitemap.xml listed the post under /blog/) → primary (no pivot needed): Lupovis, URL https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+    summary: |
+      Lupovis (a decoy-sensor vendor) says it collected the working directory of a human FortiGate SSL-VPN operator from a Czech-hosted server on 15 December 2026 (4,880 files, 3.1 GB) and describes an intrusion method that needs no exploit: hundreds of connection profiles (AD domain, gateway address and port, username, password, domain controller address) fed to a VPN client. Lupovis assesses the fields are what an infostealer log or leaked VPN credential list carries. Of 33 result files it read, 16 gateways accepted the credential, and the operator was inside three US networks (an Oklahoma trucking company, an Ohio regional airport authority, a Kansas logistics company) with domain-administrator access. Inside, hand-written Python on impacket pulled DPAPI master keys, browser stores and PowerShell history over SMB, the LAPS password attribute for every computer, SYSVOL and Group Policy preferences, ntds.dit, RMM and backup agent logs and accounts, and finance, legal and insurance documents (the cyber policy, because it prices the ransom). Lupovis says every script is read-only by its own comment and nothing in the directory encrypts, deletes or deploys: this is a collection phase, aimed at credentials that survive a password reset, documents that set the price, and managed-service-provider footholds. Single-source; the three victims are unnamed and not independently confirmed, and the airport authority is the only public-body-like victim. No Swiss victim is named; the transferable lessons are MFA on every SSL-VPN account (and no web-portal-only accounts), watching for VPN logins that succeed without moving data, one source authenticating as several users or a user arriving from a hosting range, and checking whether the organization's own domain appears in infostealer logs.
+      Detection hooks from the post: SMB reads of user-profile DPAPI folders, NTUSER.DAT, browser Login Data and PowerShell history from a VPN-pool address (nothing legitimate does that from a VPN client); reads of RMM agent output and backup or security-agent log folders by anything other than the agents; bulk reads of the LAPS password attribute (Windows event 4662) and ntds.dit access through a shadow copy; one account listing finance, legal and HR shares and copying files named policy, coverage, binder, breach or insurance; managed-service-provider accounts sitting in Domain Admins; printer and appliance web interfaces reachable from the VPN pool. Hardening: keep insurance policies and breach notes off general shares, and treat a credential reset as insufficient where DPAPI keys, LAPS values or ntds.dit were read.
+    claims:
+      - text: "Lupovis says the method needs no exploit and is about what the operator did once inside"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "This post is about an intrusion method that needs no exploit at all, and about what the operator reached for once it was in."
+      - text: "Lupovis says it obtained the operator's working directory (4,880 files, 3.1 GB)"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "We obtained the operator's working directory from the server that ran the script. It holds 4,880 files and 3.1 GB"
+      - text: "Operator entry is other people's FortiGate SSL-VPN credentials"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "With other people's VPN passwords. The fleet/ folder holds a numbered series of FortiGate SSL-VPN connection profiles."
+      - text: "Lupovis assesses the credential fields match infostealer logs or leaked VPN credential lists"
+        kind: assessment
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "The fields are exactly what an infostealer log or a leaked VPN credential list carries, and nothing in the folder suggests the operator obtained them any other way."
+      - text: "16 of 33 read gateways accepted the credential"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "Sixteen of 33 gateways accepted the credential."
+      - text: "Three central-US companies got most of the operator's attention"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "Three companies in the central United States received most of the operator's attention."
+      - text: "Operator held domain-administrator access at an Ohio regional airport authority"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "A regional airport authority in Ohio. The operator held a domain administrator's account here too."
+      - text: "Collection aims at credentials that survive a password reset"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "credentials that will survive a password reset (DPAPI master keys, LAPS, the ntds.dit, the RMM and backup agents' accounts)"
+      - text: "Nothing in the directory encrypts, deletes or deploys"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "Nothing in the directory encrypts, deletes or deploys. This is the collection phase"
+      - text: "Operator is a person using hand-written Python on impacket"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "Unlike the two agent workspaces in our recent posts, this one belongs to a person."
+      - text: "Detection hook: SMB reads of DPAPI, browser and PowerShell history files from a VPN pool address"
+        kind: claim
+        owner: "Lupovis"
+        source_url: "https://www.lupovis.io/blog/fortigate-vpn-operator-read-the-insurance-policy"
+        passage: "Nothing legitimate does that from a VPN client."
+    evidence: []
+    region_nexus: "United States victims (Oklahoma, Ohio, Kansas); operator server in Czechia; FortiGate SSL-VPN is broadly deployed, no Swiss victim or Swiss telemetry named"
+    primary_sector_nexus: "indirect"
+    sector: "private-sector victims plus a regional airport authority (public-body-like); lessons transfer to public administrations running SSL-VPN"
+    cves: []
+    techniques: [T1078, T1133, T1003.003, T1555, T1021.002]
+    affected_products: ["Fortinet FortiGate SSL-VPN (stolen-credential abuse, no vulnerability)"]
+    entity_keys: ["product:fortinet-fortigate"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    lookback: true
+    borderline: true
+    borderline_reason: "Primary technical analysis with concrete hunts, but dated 2026-12-19 (date only, near or outside the 29 h lookback), US-only victims and a single vendor source. Reopen/promote if a second source or a Swiss or European public-sector victim appears."
+    extended_notes: |
+      Kept as a stolen-credential and post-VPN-harvest counterpart to the store's SOCRadar FortiGate admin-session entry and the Booba entry; it describes no FortiGate vulnerability. Lupovis's count of 15 gateways that accepted a login but moved no bytes is its own and is not repeated in the summary because the post's numbers (16 accepted, one working tunnel) are loosely stated.
+    cve_table: []
+
+watchlist_sweep: { duty: products, products_checked: 0, suppliers_checked: 0, hits: 0, note: "no product watchlist configured; sweep line sent as required" }
+candidate_sources: []
+coverage_gaps:
+  - { source_id: lupovis-blog, reason: "blog index is JS-only (extract shows no post list). Working recipe: python3 tools/fetch_source.py --run <run-id> sitemap https://www.lupovis.io/sitemap.xml 15 --prefix https://www.lupovis.io/blog/ lists the posts (37 in sitemap) but every lastmod is the same site-wide stamp (2026-12-20T13:59), so take each post's date from its own page (extract prints date_published). Posts of 2026-12-19 were uncited: four of them (ARTEX series)" }
+  - { source_id: ccb-belgium, reason: "url https://ccb.belgium.be/advisories (no --direct) returns raw HTML, not clean text; the /advisories/<slug> hrefs are in the cached body (grep -o 'href=\"/advisories/[^\"]*\"') and each advisory page needs an HTML strip to read (published date and CVSS sit in the page's definition list). Two uncovered advisories there were dated 2026-12-16 (RTI Connext, Dropbear)" }
+  - { source_id: hpe-networking-psirt, reason: "HPE support docDisplay pages (hpesbhf05210en_us) are a JS shell for extract and WebFetch (empty body); working route for HPE CVE content is the cve-record recipe (CNA hpe records carry description, CVSS, versions) plus the EUVD vendor listing" }
+  - { source_id: vuldb, reason: "vuldb.com/vuln/<id> answers 403 on extract, url and the reader; the CVE record (cve-record) carries VulDB's description and the exploit/patch references instead" }
+fetch_failures: []
+source_ledger:
+  - { id: advisories-ncsc-nl, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-19)" }
+  - { id: anssi-fr, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-18)" }
+  - { id: bsi-de, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet, zero items" }
+  - { id: cert-eu, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-17)" }
+  - { id: cert-pl, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-18)" }
+  - { id: cisa-advisories, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-18)" }
+  - { id: cisa-kev, tier: essential, attempted: true, transport: "bridge:cisa-kev --since 2026-12-17 plus kev-window.txt", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "no KEV additions in window (catalogue 2026.12.18, newest additions 12-18 are Mitel, Acronis, all covered by entries); CVE-2026-156441 CatDV checked: not in KEV" }
+  - { id: enisa-euvd, tier: essential, attempted: true, transport: "slice EUVD window (46 records at 9.0+) plus cve-record and enisa-euvd advisory/vendor", horizon_hours: 26, in_horizon_items: 46, returned: 1, note: "returned CatDV CVE-2026-156441 (vendor-confirmed exploited). Dropped: Linksys, TRENDnet, Totolink, D-Link DAP-2310 and DIR-1260, Edimax, Netis, MitraStar and Symetrix vuldb batches (consumer or AV gear, no vendor advisory, no exploitation); DrayTek Vigor2960 records (authenticated PR:H command injections, public analysis, fixed in 1.5.1.7, vendor says latest firmware fixes many issues); IBM TRIRIGA CVE-2026-108370 (9.8 unauthenticated deserialization, fixed 5.0.11, published 2026-12-17, no exploitation) and IBM FTM CVE-2026-18088 family (WebSphere-derived, regular cycle); floci, HeadlessX, securo (developer tools); four WordPress plugins; exploited listing: 0 updates" }
+  - { id: ncsc-ch-security-hub, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-18)" }
+  - { id: ncsc-uk, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-16)" }
+  - { id: watchtowr, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-11-05)" }
+  - { id: fortinet-psirt, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-14)" }
+  - { id: msrc-update-guide, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-17); no scheduled multi-product release in window (Patch Tuesday 2026-12-08, Oracle CSPU in November, SAP and Adobe on 12-08/09 are outside it), so the scheduled-release duty (d) found nothing to disposition" }
+  - { id: paloalto-psirt, tier: essential, attempted: true, transport: "probe: quiet", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "probe quiet (newest 2026-12-19)" }
+  - { id: mysites-guru, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Phoca Download 6.1.9 (guest file-list leak, IDOR; no CVE, Joomla 3/4/5 unfixed) and sigplus 1.5.0.310 (authenticated path traversal, CVSS 4.0 low) dropped: no exploitation, low severity; two product work-log posts off-topic" }
+  - { id: pwn-ai, tier: standard, attempted: true, transport: "probe (sitemap re-save)", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "site-wide re-save: Xspeeder SXZOS post dates from 2025-12-26 (date_modified 2026-12-20), the rest are old posts with moved lastmod" }
+  - { id: ibm-support-security-bulletins, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "TRIRIGA CVE-2026-108370 (9.8, fixed 5.0.11, bulletin 2026-12-17, no exploitation, regular cycle), TRIRIGA CVE-2026-107374 8.8, FTM WebSphere-derived DoS and smuggling flaws (7.4 to 8.7, modified 2026-12-15), mcp-context-forge 5.3; the record's example IBM MQ CVE-2026-10747 bulletin dates from 2026-09-14, outside the window" }
+  - { id: hpe-networking-psirt, tier: standard, attempted: true, transport: "probe + cve-record", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "HPE iLO 5/6/7 batch hpesbhf05210en_us, 13 CVEs, max 9.0 (CVE-2026-155706: IPMI-over-LAN may expose authentication data, AC:H, iLO 5 and 6 and 7 firmware, default unaffected), CNA records published 2026-12-18; no exploitation, no KEV, feature disabled by default per HPE community notes: regular patch cycle, dropped. Reopen on exploitation or a public PoC" }
+  - { id: safedep, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Fork pull-request attack round two (new GitHub account, 14 PRs against 11 projects, no secret confirmed stolen): the earlier fire's drop reason still holds (no Swiss or European public-sector repository, no confirmed abuse of stolen secrets)" }
+  - { id: oss-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Samba 4.25.4/4.24.11/4.23.15 post: release of 2026-12-17 already carried by entry 2026-12-20/cve-2026-125632-samba-anonymous-svcctl-memory-disclosure (CVE-2026-151236, -154253, -135115, -142147 listed there; -154252 Heimdal MITM and -154254 authenticated crash not named but low impact); Apache Traffic Server 9.2.17/10.2.2: 39 CVEs announced 2026-12-15 (top CVE-2026-150536 request smuggling 9.3), no exploitation, ATS rarely a constituency component, dropped; Cache::FileCache local only" }
+  - { id: debian-security-tracker, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "DSA-6723-1 chromium: routine Chrome 159.0.8154.112 stable round of 2026-12-17 (16 fixes, one Critical UAF in FileAPI CVE-2026-155242), Google's release post mentions no exploitation, KEV window empty: regular cycle, dropped" }
+  - { id: calif-codex, tier: standard, attempted: true, transport: "extract https://calif.io/research", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing newest 2026-11-26 (OEMpocalypse Part 2), nothing new" }
+  - { id: ccb-belgium, tier: standard, attempted: true, transport: "url (reader fallback, no --direct) + cache HTML strip", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "10 advisory links: Keycloak, F5 BIG-IP iControl, Barracuda ESG, Drupal, FortiWeb, SonicWall SMA, ServiceNow, Cisco ASA/FTD all covered by entries; RTI Connext Professional Web Integration Service CVE-2026-77126 (CVSS 4.0 10.0, format string) and Dropbear CVE-2026-146431 (timing leak of ECDSA host keys, 8.7) are dated 2026-12-16, outside the window, no exploitation" }
+  - { id: hivepro-threat-advisories, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing newest 2026-12-17 (Cisco ASA/FTD, covered); nothing in window" }
+  - { id: horizon3-ai, tier: standard, attempted: true, transport: "WebFetch (outbound-links template)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "12 items, newest 2026-12-14; every CVE already in the store (sshole, Drupal installer, WP Rocket, mod_http2, vCenter, Oracle EBS verified with coverage_lookup)" }
+  - { id: lupovis-blog, tier: standard, attempted: true, transport: "sitemap + extract", horizon_hours: 29, in_horizon_items: 4, returned: 2, note: "four uncited ARTEX-series posts dated 2026-12-19: returned the ransomware-cron teardown (update-of NemesIIS) and the FortiGate operator workspace (borderline); the ARTEX console-session post and the food-multinational teardown folded into the first item's notes (claim released), not drilled further" }
+  - { id: msrc-blog, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post is the out-of-band IIS update guidance for CVE-2026-105519, covered by entry 2026-12-17 and earlier" }
+  - { id: samba-security, tier: standard, attempted: true, transport: "extract of /samba/history/security.html", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest release 2026-12-17 (4.25.4), covered; nothing newer" }
+  - { id: trellix-trust, tier: standard, attempted: true, transport: "sitemap + extract", horizon_hours: 29, in_horizon_items: 0, returned: 0, note: "baseline sitemap, 12 pages: HX page (original 12-14, last updated 12-16) is covered by entry 2026-12-16/trellix-hx-console-10-0-5-three-unauthenticated-critical; the NX/EX/FX/AX/VX/CMS update page (original 12-16, updated 12-17) carries two internally found vulnerabilities, no CVE id, no severity, no exploitation reports: dropped. Reopen if a CVE id or exploitation appears" }
+  - { id: vulncheck-advisories, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing newest 2026-12-20 (SQLite below 3.55.0, medium); nothing relevant" }
+  - { id: wiz-blog, tier: standard, attempted: true, transport: "extract of the blog listing (feed stale at 2026-10-21)", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "listing newest 2026-12-17 (marketing), 12-15 NemesIIS cloud IIS scan counts are outside the window; the RSS feed the record pins is stale, the listing page reads cleanly with extract" }
+  - { id: revision-watch, attempted: true, in_horizon_items: 5, returned: 0, note: "hol.org Ivanti ITSM: JSON-LD dateModified only; previdian.com CVE-2026-145705: sensor counter (13 days of attempts), entry already carries exploited and KEV for that CVE; ubuntu.com CVE-2026-99362: fresh read (last updated 2026-12-19) still lists noble, jammy and older as vulnerable work in progress and 26.04 fixed, matching the entry's wording, the changed rows are other kernel flavours; upwind.io Java4Shell: boilerplate CTA lines; socradar.io NemesIIS: wording of the unattributed-operator sentence, no status change; typo3-core-sa-2026-040 re-rendered: CVE-2026-149849 context-variable advice already in the entry's CVE list and fixed versions match" }
+retro:
+  friction: "HPE support advisories are a JS shell for extract and WebFetch, vuldb answers 403 everywhere, and the CCB advisory pages come back as raw HTML from the reader fallback, so three records needed a CVE-record or cache-strip detour."
+  cost: "The Lupovis rotation record paid off (two items from four uncited posts) but took about eight calls to read three long posts; the CatDV zero-day cost about eight calls and came from the EUVD window's 9.1 row, which the slice had not flagged as vendor-confirmed exploited."
+  suggestion: "The EUVD window line for a vendor-bulletin row (here ref https://www.quantum.com/en/service-support/security-bulletins/) could carry the record's own 'exploited in the wild' phrase when the description contains it, so that such rows lead the list instead of sitting beside router batches."

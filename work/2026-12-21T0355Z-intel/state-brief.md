@@ -1,0 +1,22 @@
+# State digest 2026-12-21T03:55:55Z
+
+- last intel run: 2026-12-20T0355Z-intel started 2026-12-20T03:55:40Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-20T0355Z-intel, window_hours 26, developing_window_hours 72
+- last run of any kind: 2026-12-20T1406Z-audit (audit, publish_status ok)
+- store: 1935 CVEs in cves_seen (182 seen in the last 14 days); sources 252 active, 117 candidate, 14 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×2 (473), ico-uk ×3 (403)
+- last 24 h: 3 new entries {'vulnerability': 2, 'incident': 1}, 50 updated, critical 0, high 2, deep dives today 0
+- borderline drops of the last intel fire: 11 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - MIT krb5 CVE-2026-155441 (authenticated kadmind regression in 1.22.4)
+  - fork pull-request CI secret theft (SafeDep, OX Security)
+  - Neuchâtel preventive shutdowns
+  - Czech Interior Ministry account detail (2026-12-14)
+  - Feratel Deskline (private Austrian supplier)
+  - Alberta breach
+  - TURNTAG press interview
+  - University of Basel victim-page item
+  - Axpo's own release and the tl Lausanne holding notice
+  - Digitec Galaxus (private retailer, partner unnamed) and the Spanish tax agency AEAT (no Swiss nexus). Reopen on a named partner serving public bodies or a vect…
+  - the 20 Minutes politics piece on Bund cyber duties, the Sector16 Revenskii sentencing and the Orlen/Akira attribution
+- open backlog rows: 0

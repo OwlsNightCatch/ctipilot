@@ -1,0 +1,86 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 2,
+ "started_at": "2026-12-21T04:25:05Z",
+ "ended_at": "2026-12-21T04:31:52Z",
+ "duration_seconds": 407,
+ "verdict": "NEEDS_FIXES",
+ "truth": 2,
+ "editorial": 3,
+ "advisory": 5,
+ "claims_in_scope": 57,
+ "claims_checked": 57,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The EUVD record carries only 'Affected products: Quantum CatDV <10.8.1' and 'Quantum CatDV Server before 10.8.1 ...'; it says nothing about public-facing instances. That detail is on Quantum's downloads page (https://www.quantum.com/en/service-support/downloads-and-firmware/catdv/: 'customers with public-facing CatDV Server instances upgrade to the new version urgently'). Cite the downloads page for that half of the clause, or end the clause with both citations.",
+   "entry": "2026-12-21/quantum-catdv-server-cve-2026-156441-zero-day-exploited",
+   "remediation_applied": "Exposure clause now cites the EUVD record for the version bound and Quantum's downloads page for the public-facing instances"
+  },
+  {
+   "code": "F18",
+   "summary": "The compromise-check window starts at the public disclosure date, which no cited page gives as the start of exposure. BleepingComputer says the flaw 'was reported to Red Hat on November 12. It was publicly disclosed on December 15', the Keycloak project publishes no lower affected bound, and the body's own Defender takeaway and Censys say to review 'the period it was reachable unpatched' / 'during that window'. A realm that ran a vulnerable build before 2026-12-15 and was hit earlier would be missed by this check. Fix: bound the review by the time the realm ran a build below the fixed ones, as the body says, not by 2026-12-15.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "the review window is the period the realm ran a build below the fixed ones, as the body's Defender takeaway says"
+  },
+  {
+   "code": "F11",
+   "summary": "The fire registered product:quantum-catdv-server (entities/registry.yaml, run record entities_added) but the entry's `entities` is empty, unlike every other recent vulnerability entry (e.g. entities: [\"product:keycloak\", ...]). `coverage_lookup.py check ... \"Quantum CatDV\"` therefore returns a REGISTRY hit with no entity-linked STORE entry, so a later fire may not route a follow-up on this product to this entry. Set entities to [\"product:quantum-catdv-server\"].",
+   "entry": "2026-12-21/quantum-catdv-server-cve-2026-156441-zero-day-exploited",
+   "remediation_applied": "entities now carries product:quantum-catdv-server"
+  },
+  {
+   "code": "F11",
+   "summary": "'No further CVE' implies the bulletin names CVE-2026-156441. The CatDV bulletin text names no CVE at all (the CVE ids on that page belong to the PHP2Shell and StorNext items); the link to CVE-2026-156441 comes from the CVE record, which lists the bulletin as a reference. Reword to 'names no CVE, victim or indicators; the CVE record cites it as a reference' (same wording in the summary: 'The bulletin names no victim and no further CVE').",
+   "entry": "2026-12-21/quantum-catdv-server-cve-2026-156441-zero-day-exploited",
+   "remediation_applied": "body and summary say the bulletin names no CVE; the CVE record lists it as a reference"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary leaves out a delta the section states and cites: the attacker's account at an external identity provider 'can be easy to obtain in setups that allow users to log in using publicly available identity providers or offer self-service registration' (section sentence 3). Check 10(d), no more and no less: add it to the summary or drop it from the section.",
+   "entry": "2026-12-19/cve-2026-127227-red-hat-keycloak-external-identity-brokering",
+   "remediation_applied": "the record summary now carries the identity-provider account delta the section states"
+  },
+  {
+   "code": "F11",
+   "summary": "Two imprecise statements in the New note. (1) Quantum's bulletin says 'unauthorized administrator user accounts'; 'unauthenticated' (PR:N, pre-auth) comes from the CVE record's CVSS vector, not the bulletin. (2) The body says only 'headed December 2026'; the sentence that the pages 'print no day' is in sourcing_note, not the body. Reword the note to the decision: bulletin is primary, pre-auth rests on the CVE record vector, date cited as read.",
+   "entry": "runs/2026-12-21/2026-12-21T0355Z-intel.md",
+   "remediation_applied": "run-record note reworded: bulletin primary for exploitation and accounts, pre-auth from the CVE record vector, date as read"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited blue News (Keystone-SDA) page ties only Liddes to the provider ('Auch die Gemeinde Liddes, die denselben Dienstleister nutzt'). For the tunnel operator it gives 'keine Folgen' and only the darknet site's claim of 'mehrere weitere Unternehmen ... Opfer derselben Attacke'; Cyberattaque.org (cached) puts the tunnel among 'victimes indirectes' only 'Selon Ven0m' and notes 'Aucune confirmation publique de l'incident par l'exploitant'. No page cited for the sentence says the tunnel operator is a customer of the federation's provider. Rewrite: Liddes (a customer of the same provider) and the federation said they were affected; the tunnel operator reports no consequences although the actors took its control-room e-mail address, and its link to the provider is the actors' claim.",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "confirmed against the cached blue News text (only Liddes is tied to the provider; the tunnel operator reports no consequences and its link is the actors' claim): headline, summary and Exposure line fixed"
+  },
+  {
+   "code": "F12",
+   "summary": "The entry's title and lead paragraph (BTEE SA confirms an intrusion at its developer's infrastructure) still rest on BTEE's press release read only through one aggregator (FrenchBreaches 2026-12-15, whose 'Source' link points to its own blog). The previous sourcing_note said 'BTEE SA's statement is read through FrenchBreaches' report of it'; the rewrite drops that sentence while the value moves from single-source-victim to multi-source on Valais-side evidence. Keep multi-source if you judge the Valais statements decisive, but restore a clause in sourcing_note saying BTEE's own statement is read through FrenchBreaches only (the note is at two sentences, so fold it into the first).",
+   "entry": "2026-12-16/btee-sa-confirms-an-intrusion-at-its-developer-s-hosting",
+   "remediation_applied": "multi-source kept; sourcing_note says BTEE SA's press release is read only through FrenchBreaches"
+  },
+  {
+   "code": "F8",
+   "summary": "The new section's only detection content is last-stage (ESXi) while the cited Lupovis page's 'What should defenders look for?' lists earlier-stage behaviours a SOC with exposed IIS hosts could hunt: 'A Velociraptor service or MSI you did not deploy, especially on an IIS server', 'IIS requests matching the NemesIIS shape ... followed within minutes by an MSI install', 'Outbound connections from a DMZ web server to one external address on 80, 443 or 8443 that carry a SOCKS5 handshake rather than HTTP or TLS', and w3wp.exe spawning msiexec/rundll32. These are behaviours, not IOCs, and the section spends words on the victim's host inventory (174/19/23 hosts) instead. Swap the host-count sentence for the IIS-side and edge tells.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "host-count sentence swapped for the web-host and edge tells from the cited Lupovis page"
+  },
+  {
+   "code": "F11",
+   "summary": "Inventory of an unnamed German victim's estate changes nothing a Swiss SOC does; the cited page supports it, but it is the least decision-relevant sentence of the section (see the F8 finding for what could replace it).",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "the host-inventory sentence is removed"
+  }
+ ],
+ "subagent_tokens": 288466,
+ "telemetry": {
+  "webfetch_calls": 1,
+  "websearch_calls": 3,
+  "bridge_fetches": 22
+ }
+}

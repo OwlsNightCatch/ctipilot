@@ -1,0 +1,3 @@
+- The Quantum CatDV bulletins page prints only "December 2026" with no day: the entry cites it as read on 2026-12-21 and says so in the body. Do not file the date as an error.
+- The NemesIIS update is section-only on purpose: its main analysis sits at the 550-word bound and the Lupovis delta supersedes nothing in it (v4.65). The MSRC primary was re-read this fire (exploited yes, CVSS 9.8, last revised 2026-12-09), consistent with the entry.
+- The Valais entry moved to multi-source and B/2 because Keystone-SDA relays first-hand statements of the commune of Liddes and the tunnel operator; Keystone-SDA text on blue News and Le Temps is one wire. Ven0m's counts and the BTEE/JM Contactless link are attributed to the actors in the text.
