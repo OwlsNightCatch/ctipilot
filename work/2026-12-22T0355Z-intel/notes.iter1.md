@@ -1,0 +1,4 @@
+- The Ivanti cloud status page (https://status.ivanticloud.com/incidents/7s1snlgcr914) and the ClickDimensions status page (https://status.clickdimensions.com/) are client-rendered; the composer read them through WebFetch, so they may not be in the fire's cache. Read them fresh (WebFetch with the outbound-links template) before judging the quotes and statements that rest on them.
+- The CAREL entry rests on one CSIRT Italia alert (Italian). Its exploitation sentence, score, affected versions and mitigation wording are the claims to read against the Italian original; the CVE record and EUVD were unreachable.
+- The Apple CVE-2026-145459 entry deliberately carries no CVSS (Apple, the CNA, gives none); vector and auth in `cves[]` follow the CVE record's CISA-ADP vector and are not claims about Apple's page.
+- Updated entries (Drupal, Java4Shell, NemesIIS, ARTEX): the record's `fields` come from the tool's diff; read the new section and every changed field.

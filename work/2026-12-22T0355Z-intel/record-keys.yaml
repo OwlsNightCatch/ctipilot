@@ -1,0 +1,35 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: ag-ch-medienmitteilungen
+    url_tried: https://www.ag.ch/de/aktuelles/medienmitteilungen
+    fetch_method: bridge:extract
+    status_code: 473
+    error_class: transport-other
+    attempted_methods: [bridge:url]
+    mitigation_applied: none; the canton's holiday-unavailability status, re-probe from 2027-01-05
+    covered_anyway: false
+  - id: ico-uk
+    url_tried: https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:url, bridge:extract]
+    mitigation_applied: none; no UK data-protection item reached the Swiss nexus gate in the window
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: no KEV addition in the window, nothing to publish from the catalogue
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window --hours 26
+    outcome: window's 9.0+ EUVD records fed the S1 slice and the CAREL cross-check
+  - id: news-search
+    method: tools/fetch_source.py news-search with --resolve
+    outcome: country-scoped German, French and Italian press leads fed the S4 slice and the Swiss incident drops
+  - id: plan-sweep
+    method: tools/plan_sweep.py and tools/revision_watch.py check
+    outcome: slices S1-S4, the feed probe and the advisory revision watch that surfaced the Drupal PSA and Siemens SSA-810379 V1.3
+sources_changed:
+  - id: nomios-uk-cdoc
+    change: "candidate added (reliability B, extract): partner SOC with first-hand sign-in telemetry on the Ivanti ITSM credential incident, cited in that entry"

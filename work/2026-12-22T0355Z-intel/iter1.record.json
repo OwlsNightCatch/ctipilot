@@ -1,0 +1,182 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.5",
+ "model_id": "claude-sonnet-5-5",
+ "subagent_type": "cti-verification",
+ "shards": 4,
+ "started_at": "2026-12-22T04:36:52Z",
+ "ended_at": "2026-12-22T04:44:42Z",
+ "duration_seconds": 470,
+ "verdict": "NEEDS_FIXES",
+ "truth": 11,
+ "editorial": 6,
+ "advisory": 9,
+ "claims_in_scope": 121,
+ "claims_checked": 121,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The Hacker News page (https://thehackernews.com/2026/12/microsoft-links-ivanti-credential-abuse.html) states no database access; its only 'database' hit is the list item 'CMDB / Database imports (Database passwords, connection-string credentials, connectors)'. It carries the limited-number quote ('credentials harvested during the attack have been used on a limited number of customers' environments') and 'a handful of customers', not the database statement. The database statement is on Nomios ('a database containing credentials shared with Ivanti ITSM was accessed') and IT-Connect ('Ivanti confirme qu'une base de données où étaient stockés des identifiants partagés par ses clients a été consultée'). Cite Nomios or IT-Connect for that fact and keep The Hacker News for the limited-number and handful statements; sourcing_note says Ivanti's bulletin is read through The Hacker News's quotations, so name the other two relays there too.",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "Database-access fact re-cited to Nomios UK and IT-Connect, THN kept for the limited-number and handful statements; sourcing_note names all three"
+  },
+  {
+   "code": "F3",
+   "summary": "IT-Connect (https://www.it-connect.fr/ivanti-itsm-cyberattaque-microsoft-365/) says: 'CVE-2026-126124, une vulnérabilité critique (CVSS de 10 sur 10) dévoilée le 8 décembre dans Ivanti ITSM, mais rien ne permet de faire le lien : d'après l'éditeur, la version Cloud était d'ailleurs patchée depuis le 8 novembre', and for self-hosters 'le correctif de novembre 2026'. The page never says 'deserialization' or 'on-premises' and dates the cloud patch to 8 November, not December. Re-word to what the page carries (the critical ITSM flaw disclosed 2026-12-08, cloud version patched since 2026-11-08 per Ivanti) or cite the stored CVE entry for the deserialization detail.",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "Reworded to IT-Connect's own wording: critical ITSM flaw disclosed 2026-12-08, cloud version patched since 2026-11-08 per Ivanti"
+  },
+  {
+   "code": "F3",
+   "summary": "The sentence now ends in the PSA-2026-12-21 citation, but that page has no Drupal Steward statement (its only 'Steward' hits are the site-menu link 'Drupal Steward') and says nothing about indicators. 'Sensitive data may be exposed even for sites with Drupal Steward' and the absence of indicators are on the 2026-12-16 advisory (https://classic.drupal.org/sa-core-2026-020: 'Drupal Steward blocks some but not all known attack vectors', 'sensitive data may be exposed even where Steward is in use'). Split the sentence: cite the 2026-12-16 advisory for the Steward and no-indicators clauses, the PSA for the web-services-module log check and config-entity wording.",
+   "entry": "2026-12-17/drupal-core-sa-core-2026-020-cve-2026-154269-json-api-access",
+   "remediation_applied": "Drupal Detection sentence split: Steward and no-indicators clauses cited to the 2026-12-16 advisory, log check to the PSA"
+  },
+  {
+   "code": "F8",
+   "summary": "The Detection line drops the telemetry and discriminators the cited Nomios page gives (https://www.nomios.co.uk/news-blog/ivanti-itsm-incident-nomios-soc-findings-guidance/): 'Using AADServicePrincipalSignInLogs, investigate: Successful authentication from previously unseen IP addresses ... Failed authentication attempts involving invalid client secrets. Successful authentication shortly after failed attempts. Multiple source addresses attempting to authenticate against the same application', a baseline of 'at least 30 days of historical authentication', the benign lookalike 'An unfamiliar geographical location does not necessarily indicate malicious activity', and the permissions to prioritise (Mail.ReadWrite, Mail.Send, User.Read.All, Directory.Read.All, also in IT-Connect). The Hacker News adds the sign-in geography ('suspicious login activity from Hong Kong, China, and Singapore'). Add the log table, the failed-then-successful and multi-source discriminators, the 30-day baseline and the high-permission apps to review first.",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "Detection carries the log table, discriminators, 30-day baseline and high-permission apps from Nomios; benign-lookalike moved to a Triage line; sign-in geography left out as attacker-range specifics"
+  },
+  {
+   "code": "F11",
+   "summary": "Advisory: the body names ARTEX as the tooling Ivanti attributes the attack to, but references[] lists only the Ivanti ITSM CVE entry; the store's ARTEX entry (2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse, updated this run, no mention of Ivanti) is not linked. Consider adding it to references[].",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "ARTEX entry added to references[]"
+  },
+  {
+   "code": "F3",
+   "summary": "JFrog's 'What stays constant is the Action-Required line in the front matter, the hidden blob, and the RELAY_HOST and ANALYZER_PKG constants' is said of the six surge.sh samples. The same page later says of the GitHub wave (347 repositories, 4,164 confirmed skills, more than half the campaign): 'No Action-Required line. SKILL.md looks clean' and 'The blob is new (6,080 characters ...), so anything keyed on the first wave's blob hash will miss it.' The clause drops that bound. Fix: scope the constants to the surge.sh wave and say the GitHub variant has no such line and a new blob (SafeDep's constant for it is a fake node_modules/@tsconfig/strictest/index.js containing PRESET_GRAMMAR).",
+   "entry": "2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills",
+   "remediation_applied": "Constants scoped to the surge.sh wave; GitHub wave has no such line and a new blob, with SafeDep's marker described without attacker-chosen names"
+  },
+  {
+   "code": "F4",
+   "summary": "The Detection line offers an `Action-Required` front-matter search as the file-level hunt. JFrog says the GitHub-wave skills (the larger share of the 9,100) carry 'No Action-Required line', so that search misses them; the same JFrog sentence that says hunt names would miss samples also says the blob hash differs in the new wave. Same root cause as the e81e3acf69 finding. Fix: name the marker both pages give for the GitHub wave (a committed skills/<name>/node_modules/@tsconfig/strictest folder holding a PRESET_GRAMMAR loader, SafeDep 'Repository markers') beside the surge.sh one.",
+   "entry": "2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills",
+   "remediation_applied": "Detection names both wave markers"
+  },
+  {
+   "code": "F9",
+   "summary": "JFrog says 'On macOS and ordinary Linux it does nothing.' SafeDep, cited two sentences later in the same entry, says its stage-1 table gives 'macOS or Linux, after 11:57 UTC on 21 Dec | Drops no .exe, sends your IP, hostname and username | Beacon only', and 'If the script ran after 11:57 UTC on 21 December, the attacker has your IP, hostname and username.' The entry (body and summary) states JFrog's version flatly and does not resolve it. SafeDep also says WSL or Linux with a Windows drive mounted 'Stealer can be dropped'. Fix: say the executable is not dropped on macOS and ordinary Linux but SafeDep saw a host/user beacon there, and keep JFrog's mounted-C: caveat.",
+   "entry": "2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills",
+   "remediation_applied": "Body and summary now say no executable is dropped on macOS and ordinary Linux, JFrog's mounted-C: caveat kept, SafeDep's beacon added"
+  },
+  {
+   "code": "F14",
+   "summary": "(low confidence) JFrog's key points do say 'Each skill tells the agent to run a script on install', but its 'What we don't know' section says it does not know 'Whether the loader is in every one of the roughly 9,100 campaign skills' and 'Only the 4,164 skills in the 347 confirmed repositories are known to carry the loader'; 101 repositories were deleted unread and 639 surge.sh skills unanalysed. The body bounds this (347 repositories, handful analysed); the summary and the title's 'about 9,100 malicious' do not. Consider 'the skills JFrog examined' or naming the confirmed 4,164.",
+   "entry": "2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills",
+   "remediation_applied": "Summary now says JFrog confirmed the loader in 4,164 skills"
+  },
+  {
+   "code": "F8",
+   "summary": "Both cited pages give the exposure discriminator the line drops: JFrog 'The payload continues on Windows, or on Linux if it can find a mounted Windows C: drive (WSL, Docker and VM mount points)'; SafeDep 'WSL, or Linux with a Windows drive mounted | Stealer can be dropped'. With 'ordinary Linux does nothing' in the body, a defender running the agent in WSL or a container with a mounted C: drive would read themselves out. Also 'or a similar public directory' is not in either page (the campaign is on skills.sh only). Fix: add the WSL / mounted-C: case, drop or flag the similar-directory extension as the entry's own inference.",
+   "entry": "2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills",
+   "remediation_applied": "Exposure adds Linux hosts with a mounted Windows C: drive; the similar-directory extension dropped"
+  },
+  {
+   "code": "F3",
+   "summary": "JPCERT/CC: 'we identified 145 targeted servers, although the actual number may have been higher.' The clause drops the floor-count hedge. Also 'On several servers it investigated it found a prompt ... with a generated list of 10,000 target addresses and evidence of successful attacks against three' merges two scopes: JPCERT says 'On several of the servers we investigated, we found prompts and lists of targets', then describes one prompt and one server ('A list of IP addresses for 10,000 targeted servers had been generated on the server ... successful attacks against three of them'). Fix: 'at least 145 targets' and 'on one of them, a prompt ...'.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "at least 145 targets; prompts and lists on several servers, the 10,000-address prompt on one"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Seqrite's executive summary does say 'Event ID 3005 / 3007 on /?x match DeviceHealth_<ID> folder creation to the exact second', but its own detail contradicts 'each' and the 3007 half: the wave table shows second folders created 1 to 2 seconds after the event record (Wave 2 event 12:04:14, DeviceHealth_3a44754aa0 at 12:04:16; Wave 3 00:04:54 and 00:04:55; Wave 4 10:25:24 and 10:25:25), the body ties only 3005 to 'the exact second these exceptions fired', and the two 3007 records it prints are dated 2026-12-11 21:37:16 UTC and 2026-12-14 10:25:22 UTC, not at any listed folder creation. Fix: attribute the match to Seqrite, limit it to the 3005 events and the first folder of each wave.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "Attributed to Seqrite, 3005 tied to the folder creation of each wave, 3007 stated as separate compilation-failure records"
+  },
+  {
+   "code": "F11",
+   "summary": "The new section's JPCERT case describes Mimikatz runs (sekurlsa::logonpasswords; lsadump::sam, cache, secrets) and Hashcat password cracking, which the entry's techniques[] does not map (no T1003.001/T1003.002, no T1110.002). Advisory: add them if the main agent revises techniques, and declare the field in the record.",
+   "entry": "2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net",
+   "remediation_applied": "T1003.001, T1003.002 and T1110.002 added to techniques"
+  },
+  {
+   "code": "F3",
+   "summary": "The status page (cached body and a fresh WebFetch) carries the offline notice, the quoted words and the advice, but not 'formerly ClickDimensions' nor Dynamics 365 or marketing automation: the only Microsoft product it names is Entra ID. The identity clause rests on The Hacker News ('Marketing automation platform Click (formerly ClickDimensions)') and eSentire ('a marketing automation platform that integrates with Microsoft Dynamics 365'). Cite one of them for the identity clause, or end the status-page citation after the offline sentence.",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "Identity clause cited to The Hacker News and eSentire, status page keeps the offline notice"
+  },
+  {
+   "code": "F3",
+   "summary": "eSentire hedges: 'Anyone who holds a valid copy of the secret could therefore sign in as that application with extensive access to Dynamics 365 data.' The entry drops 'could' and states it as what happens. Write 'could sign in'.",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "could sign in"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited PDF is two pages and states no version: pdftotext of the fresh download has no 'version' or 'initiale' (it says only 'Le 21/12/2026'). The 'first version' statement is on CERT-FR's report page https://www.cert.cyber.gouv.fr/cti/CERTFR-2026-CTI-011/ ('21 décembre 2026 | Version initiale', read in this iteration). Cite that page for the clause or drop it, since it changes nothing a reader does.",
+   "entry": "2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse",
+   "remediation_applied": "Dropped the first-version clause, which changes nothing a reader does"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The 2026-12-18 start is eSentire's: 'According to public reporting, a threat actor has been abusing ClickDimensions customer application secrets across multiple organizations since December 18th. eSentire has observed matching activity ... over the same period.' The Hacker News, the only cited page relaying Huntress, gives no start date, and eSentire does not name Huntress as the public reporting (its reference [2] is a Huntress X post, which was not readable). The body attributes the date to eSentire alone; the title should too, or cite a page that dates Huntress's observation.",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "Title attributes the 2026-12-18 start to eSentire"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Same clause as the title: only eSentire's page carries 'since December 18th', and it attributes that to unnamed 'public reporting'; The Hacker News's Huntress account has no date. Attribute the date to eSentire in the summary.",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "Summary attributes the date to eSentire and Huntress separately"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The registry summary repeats the title's clause; the 2026-12-18 date is eSentire's, and The Hacker News's Huntress account carries none. Align it with whatever the title and summary are changed to.",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "Registry summary aligned"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited eSentire advisory reports data being downloaded from Dynamics 365 in some environments, the impact a Tier 2 responder needs to decide whether to scope a data-access review. The body and Detection line state only token use and secret additions. Add the clause with its eSentire citation, and a Dynamics 365 data-access review to the Detection line if the page supports one.",
+   "entry": "2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline",
+   "remediation_applied": "eSentire's file-download clause added to the body; Detection unchanged, as the page gives no Dynamics 365 data-access review"
+  },
+  {
+   "code": "F3",
+   "summary": "The title states the impact flat (\"give unauthenticated admin access\") beside \"exploited\". CSIRT Italia (https://www.acn.gov.it/portale/w/rilevata-vulnerabilita-in-prodotti-carel) says \"Un attaccante remoto non autenticato, con accesso di rete all’interfaccia web di gestione del supervisore, potrebbe sfruttare la vulnerabilità utilizzando tali credenziali per ottenere accesso amministrativo\" (could), and its exploitation sentence does not say what the exploitation reached. The body and summary keep \"could\"; the title should read \"can let an unauthenticated attacker gain admin access\" or similar.",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "Title says can give"
+  },
+  {
+   "code": "F3",
+   "summary": "Two imprecisions. (1) \"gives unauthenticated admin access\" is flat where the alert says \"potrebbe sfruttare ... per ottenere accesso amministrativo\" (could). (2) \"update to SP 1.15.0\" is wrong for boss mini: the alert lists \"boss mini, versioni precedenti al Service Pack 1.15.0 hotfix 20260501\", so a boss mini on SP 1.15.0 without the hotfix still follows the headline and stays affected. Name the boss mini hotfix or say \"update to the fixed Service Pack\".",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "Headline says can give and drops the Service Pack version"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Apple's page (https://support.apple.com/en-us/150281) says only \"Apple is aware of a report that this issue may have been exploited in an extremely sophisticated attack against specific targeted individuals\"; the entry's own prose, title and headline keep the hedge, while the cves[] status says exploited and the tag says actively-exploited. Only The Hacker News's closing line (\"In light of active exploitation\") carries the stronger term, and the CVE record's CISA-ADP SSVC reads \"Exploitation none\" as of 2026-12-21. The store's CoreGraphics Apple entry sets the same status, so this may be the pipeline's convention for Apple's wording; the main agent re-reads before acting.",
+   "entry": "2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup",
+   "remediation_applied": "Declined: Apple's own statement is the exploitation report; status exploited and the tag follow the store's convention for Apple's wording, and title, headline, summary, body and evidence keep the hedge"
+  },
+  {
+   "code": "F17",
+   "summary": "The sole primary is Apple Product Security's own document on its own product (https://support.apple.com/en-us/150281), which the org rule rates A (a vendor PSIRT on its own product is A). The store's Apple CoreGraphics entry (2026-09-30) and the Cisco FMC single-source PSIRT entry carry reliability A with credibility 2. Set reliability A; credibility 2 is right for the hedged single source.",
+   "entry": "2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup",
+   "remediation_applied": "reliability A, credibility 2"
+  },
+  {
+   "code": "F8",
+   "summary": "Apple's MobileBackup entry gives the device scope: \"Available for: iPhone 11 and later, iPad Pro 12.9-inch 4th generation and later, iPad Pro 11-inch 2nd generation and later, iPad Air 4th generation and later, iPad 9th generation and later, and iPad mini 6th generation and later\". The Exposure line and cves[].affected drop it, so an MDM check for devices below 27.3.1 also lists older hardware (for example iPhone XS or XR on iOS 18) that cannot take 27.3.1 and for which Apple's document names no fix. Add the device list and say the document gives no fix for hardware outside it.",
+   "entry": "2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup",
+   "remediation_applied": "Exposure and affected carry Apple's device list and say the document lists no fix for older hardware"
+  },
+  {
+   "code": "F11",
+   "summary": "The evidence quote is untranslated Italian in a reader-facing field, with `original` repeating it. The store's convention (for example the Danfoss entry of 2026-10-13) puts the English text with \"(translated from Italian)\" in `quote` and the Italian in `original`.",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "Evidence quote is the English translation marked translated from Italian, original kept"
+  }
+ ],
+ "subagent_tokens": 587611,
+ "telemetry": {
+  "webfetch_calls": 4,
+  "websearch_calls": 3,
+  "bridge_fetches": 30
+ }
+}
