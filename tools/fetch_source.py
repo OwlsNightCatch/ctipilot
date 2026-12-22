@@ -2158,6 +2158,9 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
         ) from None
 
 
+_API_URL_RE = re.compile(r"(?:/rest/|/api/|/graphql\b|\.json(?:[?#]|$)|[?&](?:format|output)=json\b)", re.I)
+
+
 def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
     """Fetch an HTML page's body with an automatic fallback ladder so every
     page has a backup transport. Tries, in order:
@@ -2187,7 +2190,10 @@ def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
             # to the metered reader).
             text, method = smart_fetch(target, _hops + 1)
             return _note_redirect(text, url), method
-        if code == 200 and len(body) > 500:
+        head = body[:200].lstrip()
+        if code == 200 and (len(body) > 500 or (body and head[:1] in (b"{", b"["))):
+            # a short JSON answer is a whole read (v4.151: a 2026-12-22
+            # Bugzilla REST call under 500 bytes went to the metered reader)
             text = body.decode("utf-8", errors="replace")
             if not _looks_blocked(text):
                 return text, "direct"
@@ -2201,6 +2207,10 @@ def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
         raise
     except Exception as e:  # noqa: BLE001 — fall through to the reader
         direct_err = str(e)[:300]
+    if _API_URL_RE.search(url):
+        # an API answers the container or nobody: the reader renders pages and
+        # spends metered credit on a JSON endpoint for nothing
+        raise RuntimeError(f"{url}: {direct_err} (an API URL, so no reader fallback)")
     try:
         rendered = _jina_fetch(url)
     except Exception as e:  # noqa: BLE001
@@ -4388,6 +4398,9 @@ def sitemap_recent(sitemap_url: str, count: int = 20, prefix: str = "", match: s
     items = [i for i in res.get("items") or [] if rx.search(str(i.get("link") or ""))]
     res["items"] = items[:max(1, int(count))]
     res["count"] = len(res["items"])
+    # the total the probe compares its read against is the matching pages
+    # (2026-12-22: 150 links, under 50 articles, read as a capped sitemap)
+    res["total_in_sitemap"] = len(items)
     res["match"] = match
     return res
 

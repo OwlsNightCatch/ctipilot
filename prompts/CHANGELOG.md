@@ -4,6 +4,31 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.151 — 2026-12-22 (review of the 2026-12-22 fire: neighbour public-sector sweep, no reader for API reads, locator fallbacks, registry summaries in the fix sweep, hedged vendor exploitation)
+
+### Why
+
+The 2026-12-22 fire (v4.150) published five new entries and four updates for $27.91 over 668 calls, $3.10 an entry against $4.21 on 12-21, in three verifier iterations. The v4.150 changes worked where the window gave them work: the victim list named each entry's primary host, and the tio.ch probe read article links only. No EUVD record in the window said it was exploited, and no lookup needed a product key. The review found five defects.
+
+- S4 found the Planet IC supplier attack and the LMU breach only through its own `news-search --country DE` searches (R4). A neighbour's municipality, university or public-sector IT supplier shows a pattern the constituency shares, and no planner line lists them.
+- `url` read a short Bugzilla REST answer (under 500 bytes) as a failed read and sent it to the metered reader (R3).
+- The `at:` locator printed no line for 12 of the fire's 41 findings: a finding on a frontmatter value quoted as JSON (`"status": [...]`), on a nested key (`classification: reliability: B`), or on a labelled line whose text a fix had already changed.
+- The registry `summary` of an entity the fire wrote drew a finding in each of the three passes. The fix sweep's list of restating surfaces does not name it.
+- The verifier raised the same finding twice on the Apple entry: `exploited` beside Apple's "may have been exploited". The status vocabulary has no hedged value, and the main agent declined it twice.
+- With `--match`, the sitemap reader reported the unfiltered page count, so the tio.ch probe advised raising a cap it had not reached.
+
+### What changed
+
+- `tools/plan_sweep.py`: `neighbour_sweep` runs one Google News query per neighbour edition (DE, AT, FR, IT) for incidents at municipalities, regional governments, universities, hospitals and public-sector IT suppliers, keeps the window, dedups against the home-country sweep and lists at most 20 lines under the press sweep in `slice.S4.md`. `probe.json` counts them. `prompts/research-missions.md` S4 points at the list.
+- `tools/fetch_source.py`: `url` accepts a short JSON answer as a direct read, and a URL that names an API (`/rest/`, `/api/`, `.json`, `format=json`) never falls back to the reader. `sitemap --match` reports the matching pages as the sitemap's total.
+- `tools/claim_ledger.py`: the locator falls back to a finding's labelled line (`**Exposure:**`) or frontmatter key when its text is not on the page. 35 of the fire's 41 findings now print a line, and the rest name text a fix rewrote.
+- `prompts/cti-run.md` Phase 5.7: fix-sweep items (6) and (8) name the registry summary of a record the fire wrote.
+- `.claude/agents/cti-verification.md`: `exploited` beside a vendor's own hedged exploitation statement, with the prose keeping the hedge, is no finding.
+
+### What stays
+
+R1 (dates for the BACS listing) is rejected: the probe already read that record as quiet, with no page added since an earlier fire's read, so the listing needed no read. R2 (ASD and Home Affairs sources) is rejected for the reason R7 of 2026-12-21 gave. R5 (one claim per vendor in a long `cves[].fixed`) is deferred: three entries since 2026-12-01 carry three or more vendor segments, and the split changes claim identity and the CVE passage finder for a saving of about one shard's re-read on their rare updates. R6 (a prompt section printer) is rejected again: the main agent's reads were already one phase each, which a printer would print unchanged.
+
 ## 4.150 — 2026-12-21 (review of the 2026-12-21 fire: product keys in the dedup lookups, EUVD exploited phrases, tio.ch article filter, victim hosts, restatements written last)
 
 ### Why

@@ -1118,14 +1118,15 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
     watch: dict = {}
     watcher = euvd_job = None
     euvd: dict = {}
-    press_job = watch_job = None
+    press_job = watch_job = neighbour_job = None
     press: dict = {}
     threats: dict = {}
     if probe:
         # v4.46: the window's critical EUVD records, read once for S1.
-        eex = ThreadPoolExecutor(max_workers=3)
+        eex = ThreadPoolExecutor(max_workers=4)
         euvd_job = eex.submit(euvd_window, now, window_hours)
         press_job = eex.submit(press_sweep, run_id, now, window_hours)
+        neighbour_job = eex.submit(neighbour_sweep, run_id, now, window_hours)
         watch_job = eex.submit(threat_watch, run_id, now, window_hours)
         eex.shutdown(wait=False)
     if probe and revisions:
@@ -1187,6 +1188,17 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             press = press_job.result() or {}
         except Exception as exc:  # noqa: BLE001 (the sweep never fails on the press)
             press = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+    if neighbour_job is not None and not press.get("error"):
+        try:
+            neighbours = neighbour_job.result() or {}
+        except Exception as exc:  # noqa: BLE001 (the sweep never fails on the press)
+            neighbours = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+        if neighbours.get("items") and press.get("items"):
+            # a headline the home-country sweep already lists is one line
+            both = {str(i.get("title") or "").lower() for i in press["items"]}
+            neighbours["items"] = [i for i in neighbours["items"] if i["title"].lower() not in both]
+        if neighbours and not neighbours.get("error"):
+            press["neighbours"] = neighbours
     if watch_job is not None:
         try:
             threats = watch_job.result() or {}
@@ -1270,6 +1282,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
             extra = render_euvd(euvd, euvd_memory) + ("\n" + extra if extra else "")
         if d == "S4" and press and not press.get("error"):
             extra = render_press(press)
+            if press.get("neighbours"):
+                extra += "\n" + render_neighbours(press["neighbours"])
         if d == "S4" and watch and not watch.get("error") and (watch.get("victim_pages") or watch.get("unfollowed")):
             extra = (extra + "\n" if extra else "") + revision_watch.render(watch, victim=True)
         if d == "S3" and threats and not threats.get("error"):
@@ -1301,7 +1315,8 @@ def build(run_id: str, window_hours: int, now: datetime, size: int, workers: int
                      "earlier": len([i for i in euvd_listed if i in euvd_memory])} if euvd else None),
            "press": ({"error": press["error"]} if press.get("error") else
                      {"items": len(press.get("items") or []), "hidden_seen": press.get("hidden_seen", 0),
-                      "older": press.get("older", 0), "errors": press.get("errors") or {}} if press else None),
+                      "older": press.get("older", 0), "errors": press.get("errors") or {},
+                      "neighbours": len((press.get("neighbours") or {}).get("items") or [])} if press else None),
            "threat_watch": ({"error": threats["error"], "names": threats.get("names")} if threats.get("error") else
                             {"names": threats.get("names"), "items": len(threats.get("items") or []),
                              "hidden_seen": threats.get("hidden_seen", 0), "older": threats.get("older", 0),
@@ -1351,6 +1366,104 @@ def _home_region() -> str:
         return ""
     m = re.search(r"^\s*home_region:\s*[\"']?([a-z0-9-]+)", text, re.M)
     return m.group(1) if m else ""
+
+
+# v4.151 (R4 of the 2026-12-22 fire): public-sector incidents in the
+# neighbour countries, a municipality, a university or a public-sector IT
+# supplier, are the patterns the constituency shares. S4 found the Planet IC
+# supplier attack and the LMU breach only through its own `--country DE`
+# searches, so the planner asks one query per neighbour edition.
+NEIGHBOUR_SWEEP = {
+    "switzerland": (
+        ("DE", "de", "Cyberangriff (Kommune OR Landkreis OR Stadtverwaltung OR Hochschule OR Universität "
+                     "OR IT-Dienstleister OR Behörde)"),
+        ("AT", "de", "Cyberangriff (Gemeinde OR Land OR Magistrat OR Hochschule OR Universität "
+                     "OR IT-Dienstleister OR Behörde)"),
+        ("FR", "fr", 'cyberattaque (mairie OR collectivité OR département OR université OR hôpital '
+                     'OR "prestataire informatique")'),
+        ("IT", "it", '"attacco informatico" (comune OR regione OR università OR ospedale '
+                     'OR "pubblica amministrazione")'),
+    ),
+}
+NEIGHBOUR_MAX_ITEMS = 20
+
+
+def neighbour_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | None = None,
+                    search=None, resolve=None) -> dict:
+    """The window's public-sector incident headlines from the neighbour
+    countries' Google News editions, one query each, newest first, at most
+    NEIGHBOUR_MAX_ITEMS. {} when the region has none."""
+    region = region if region is not None else _home_region()
+    if region not in NEIGHBOUR_SWEEP:
+        return {}
+    import fetch_source as fs
+    search = search or fs.news_search
+    resolve = resolve or fs.resolve_items
+    days = max(1, min(PRESS_AUDIT_MAX_DAYS, -(-int(window_hours) // 24)))
+    memory = {"memory_hours": int(window_hours) + 1} if str(run_id).endswith("-audit") else {}
+    since = now - timedelta(hours=window_hours + 1)
+    items: list = []
+    seen: set = set()
+    errors: dict = {}
+    hidden = 0
+    for country, lang, query in NEIGHBOUR_SWEEP[region]:
+        try:
+            out = search(query, langs=lang, days=days, count=PRESS_FETCH, country=country, run_id=run_id,
+                         **memory)
+        except Exception as exc:  # noqa: BLE001 (the sweep never fails the plan)
+            errors[country] = f"{type(exc).__name__}: {exc}"[:160]
+            continue
+        hidden += int(out.get("hidden_seen") or 0)
+        errors.update({f"{country} {k}": v for k, v in (out.get("errors") or {}).items()})
+        for it in out.get("items") or []:
+            try:
+                when = parsedate_to_datetime(str(it.get("published") or ""))
+            except (TypeError, ValueError):
+                when = None
+            if when is not None and when.tzinfo and when < since:
+                continue
+            title = " ".join(str(it.get("title") or "").split())
+            if not title or title.lower() in seen:
+                continue
+            seen.add(title.lower())
+            it["title"] = title if len(title) <= 220 else title[:217].rstrip() + "..."
+            it["_when"] = when
+            it["country"] = country
+            items.append(it)
+    items.sort(key=lambda i: i["_when"] or now, reverse=True)
+    items = items[:NEIGHBOUR_MAX_ITEMS]
+    if items:
+        try:
+            resolve(items, 60.0)
+        except Exception:  # noqa: BLE001
+            pass
+    return {"countries": [c for c, _, _ in NEIGHBOUR_SWEEP[region]], "days": days, "items": items,
+            "hidden_seen": hidden, "errors": errors}
+
+
+def render_neighbours(doc: dict) -> str:
+    import fetch_source as fs
+    lines = [f"## Neighbour public-sector sweep (run by the planner: Google News {', '.join(doc['countries'])} "
+             "editions, the window only)",
+             "Incident headlines naming a municipality, a regional government, a university, a hospital or a "
+             "public-sector IT supplier in a neighbour country, newest first. Such a victim shows a pattern the "
+             "constituency shares (a supplier serving many authorities, a university portal), so weigh each "
+             "against PD-11 before you drill it, and claim it first. A line marked `[covered? …]` names an "
+             "in-window entry."]
+    if doc.get("hidden_seen"):
+        lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
+    if not doc.get("items"):
+        lines.append("Nothing in the window.")
+    for it in doc.get("items") or []:
+        when = it["_when"].astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ") if it.get("_when") else "?"
+        host = re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0])
+        lines.append(f"{when} | {it.get('publisher') or '?'} | {host or '?'} | {it.get('country')} | "
+                     f"{it.get('title')}" + (f" → {it['url']}" if it.get("url") else "")
+                     + fs.redated_note(it)
+                     + (f" [covered? {'; '.join(it['covered'])}]" if it.get("covered") else ""))
+    if doc.get("errors"):
+        lines.append("errors: " + "; ".join(f"{k}={v}" for k, v in doc["errors"].items()))
+    return "\n".join(lines) + "\n"
 
 
 def press_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | None = None,
@@ -1459,8 +1572,8 @@ def render_press(doc: dict) -> str:
              "headlines with a security word in the title, newest first within each group. Triage the titles here "
              "instead of re-running this sweep: claim a story before you drill it, read a line's → URL, "
              "find the others with `news-resolve \"<title>\" <host>` or `WebSearch \"<title>\" site:<host>`. "
-             "Your own `news-search` is for a named lead, a term this list lacks or a neighbour "
-             "(`--country DE|AT|FR|IT`). A line marked `[covered? <term> → <entry>]` names an incident "
+             "Your own `news-search` is for a named lead, a term this list lacks or a neighbour story the "
+             "neighbour public-sector list below lacks (`--country DE|AT|FR|IT`). A line marked `[covered? <term> → <entry>]` names an incident "
              "or product that in-window entry carries: drill it only for a development the entry lacks. "
              "The parenthesis says whether the entry cites the publisher and whether the article is "
              "dated after the entry's last update: an uncited publisher or a later date is where a "
@@ -1854,7 +1967,9 @@ def print_plan(doc: dict) -> None:
         # v4.115: a sweep that failed or had no names shows here, not only in probe.json
         print("  " + " · ".join(p for p in (
             (f"press sweep failed: {pr['error']}" if pr.get("error") else
-             f"press sweep: {pr.get('items', 0)} headline(s) (end of slice.S4.md)") if pr else "",
+             f"press sweep: {pr.get('items', 0)} headline(s)"
+             + (f", {pr['neighbours']} neighbour public-sector" if pr.get("neighbours") else "")
+             + " (end of slice.S4.md)") if pr else "",
             (f"active-threat watch failed: {tw['error']}" if tw.get("error") else
              f"active-threat watch: {tw.get('items', 0)} headline(s) on {len(tw.get('names') or [])} name(s) "
              "(end of slice.S3.md)") if tw else "") if p))

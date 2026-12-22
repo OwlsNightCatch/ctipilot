@@ -881,6 +881,18 @@ def test_findings_print_the_line_and_section_each_finding_names():
                       encoding="utf-8")
         assert cl.locate("runs/2026-12-21/2026-12-21T0355Z-intel", "The fire updated three entries", root) == \
             "runs/2026-12-21/2026-12-21T0355Z-intel.md:7 § ## Notes"
+        # v4.151: a finding whose text was fixed since, or quotes a YAML value
+        # as JSON, still names its labelled line or frontmatter key
+        f.write_text(f.read_text(encoding="utf-8").replace(
+            "---\n\nThe [vendor]", "classification:\n  reliability: B\n---\n\n**Exposure:** any host.\n\nThe [vendor]"),
+            encoding="utf-8")
+        assert cl.locate(entry, "", root, anchor="classification: reliability: B, credibility: 2").endswith(
+            ":8 § frontmatter classification"), cl.locate(entry, "", root, anchor="classification: reliability: B")
+        assert cl.locate(entry, "an old wording", root, anchor="**Exposure:** an iPhone below 27.3.1").endswith(
+            ":12 § main analysis")
+        assert cl.locate(entry, "] (and tag x)", root, anchor='"headline": "Vendor fixed"').endswith(
+            ":2 § frontmatter headline")
+        assert cl.locate(entry, "", root, anchor="no anchor here") == ""
         assert cl._quoted('actions[0]: "Patch every appliance to the fixed build now"') == \
             "Patch every appliance to the fixed build now"
         assert cl._quoted("a claim in the body (https://example.org/a)") == "a claim in the body"

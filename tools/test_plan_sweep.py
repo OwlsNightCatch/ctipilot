@@ -775,6 +775,36 @@ def test_press_sweep_keeps_the_window_and_one_line_per_article():
     assert ps.press_sweep("r", now, 26, region="atlantis", search=search) == {}
 
 
+def test_neighbour_sweep_lists_public_sector_incidents_of_the_window():
+    # v4.151 (R4 of the 2026-12-22 fire): Planet IC and LMU reached S4 only
+    # through its own --country DE searches
+    now = datetime(2026, 12, 22, 3, 55, tzinfo=timezone.utc)
+    asked = []
+
+    def search(query, langs, days, count, country, run_id):
+        asked.append((country, langs, days))
+        rows = {"DE": [("Hackerangriff auf LMU München: Ministerium zieht Konsequenzen", "https://www.sueddeutsche.de",
+                        "Mon, 21 Dec 2026 13:46:00 GMT"),
+                       ("Alter Angriff auf eine Kommune", "https://www.mainpost.de", "Fri, 18 Dec 2026 09:00:00 GMT")],
+                "AT": [("Hackerangriff auf LMU München: Ministerium zieht Konsequenzen", "https://www.derstandard.at",
+                        "Mon, 21 Dec 2026 13:46:00 GMT")],
+                "FR": [("Le Géoportail luxembourgeois mis hors ligne", "https://www.virgule.lu",
+                        "Mon, 21 Dec 2026 23:00:00 GMT")],
+                "IT": []}[country]
+        return {"items": [{"title": t, "publisher": "P", "publisher_site": site, "published": pub, "lang": langs}
+                          for t, site, pub in rows], "hidden_seen": 1 if country == "DE" else 0}
+
+    doc = ps.neighbour_sweep("2026-12-22T0355Z-intel", now, 26, region="switzerland", search=search,
+                             resolve=lambda items, budget: None)
+    assert [a[0] for a in asked] == ["DE", "AT", "FR", "IT"] and all(a[2] == 2 for a in asked), asked
+    assert [i["title"] for i in doc["items"]] == ["Le Géoportail luxembourgeois mis hors ligne",
+                                                  "Hackerangriff auf LMU München: Ministerium zieht Konsequenzen"]
+    text = ps.render_neighbours(doc)
+    assert "## Neighbour public-sector sweep" in text and "| virgule.lu | FR | Le Géoportail" in text, text
+    assert "1 article(s) an earlier fire's agents already saw" in text
+    assert ps.neighbour_sweep("r", now, 26, region="atlantis", search=search) == {}
+
+
 def test_press_sweep_fetches_deep_enough_to_keep_the_home_press():
     # A big foreign story filled news-search's newest-first cut before the
     # home-first sort (dry run 2026-12-04: 45 lines, no Swiss outlet, six in the window).

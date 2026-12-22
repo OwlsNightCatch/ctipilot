@@ -153,6 +153,27 @@ def test_a_missing_page_never_reaches_the_reader():
         fs.fetch, fs._trafilatura_fetch, fs._jina_fetch = saved
 
 
+def test_an_api_read_never_reaches_the_reader():
+    # v4.151 (2026-12-22 S3): a short Bugzilla REST answer went to the reader
+    saved = (fs.fetch, fs._jina_fetch)
+    fs._jina_fetch = lambda url, **_k: (_ for _ in ()).throw(AssertionError("must not spend reader credit"))
+    try:
+        fs.fetch = lambda url, accept=None, **_k: (200, b'{"bugs":[{"id":1,"status":"NEW"}]}', {})
+        text, method = fs.smart_fetch("https://bugzilla.example/rest/bug/1?include_fields=id,status")
+        assert method == "direct" and '"status":"NEW"' in text, (method, text)
+        fs.fetch = lambda url, accept=None, **_k: (503, b"busy", {})
+        for url in ("https://bugzilla.example/rest/bug/1", "https://x.example/data/index.json",
+                    "https://x.example/api/v1/items?page=2"):
+            try:
+                fs.smart_fetch(url)
+            except RuntimeError as exc:
+                assert "no reader fallback" in str(exc), exc
+            else:
+                raise AssertionError("a failed API read must end the ladder")
+    finally:
+        fs.fetch, fs._jina_fetch = saved
+
+
 def test_github_advisory_extract_carries_its_record():
     rec = {"ghsa_id": "GHSA-639q-f4mp-w69f", "cve_id": None, "severity": "high",
            "published_at": "2026-12-01T10:19:27Z", "updated_at": "2026-12-01T10:19:27Z",
@@ -1443,6 +1464,7 @@ def test_a_listing_match_keeps_only_article_links():
         "https://www.tio.ch/ticino/attualita/1912345/attacco-al-comune",
         "https://www.tio.ch/svizzera/cronaca/1912399/dati-rubati"], res["items"]
     assert res["count"] == 2 and res["match"] == "/[0-9]{6,}/", res
+    assert res["total_in_sitemap"] == 2, "the probe's cap note compares against the matching pages"
     assert whole["count"] == 4 and "match" not in whole, whole
 
 

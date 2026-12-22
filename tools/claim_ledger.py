@@ -2001,7 +2001,29 @@ def _locator_text(text: object) -> str:
     return " ".join(t.split()).lower()
 
 
-def locate(entry: str, text: str, root: Path = ROOT) -> str:
+_LABEL = re.compile(r"^\s*\(?(?:low confidence\)\s*)?\*\*([A-Z][A-Za-z ]{1,30}):\*\*")
+_FM_KEY = re.compile(r"^\s*\"?([a-z_]{3,30})\"?(?:\[\d+\])?(?:\.[a-z_]+)?\"?\s*:")
+
+
+def _anchor(lines: list, end: int, anchor: str) -> int | None:
+    """The line of a finding whose text no longer reads as quoted (fixed
+    since, or a YAML value quoted as JSON): its labelled body line
+    (`**Exposure:**`) or its frontmatter key (`classification:`,
+    `"status":`, `cves[0].status:`). v4.151: 12 of 41 findings of the
+    2026-12-22 fire printed no line."""
+    m = _LABEL.match(anchor or "")
+    if m:
+        lab = f"**{m.group(1)}:**"
+        return next((i for i in range(end + 1 if end else 0, len(lines)) if lines[i].lstrip().startswith(lab)),
+                    None)
+    m = _FM_KEY.match(anchor or "")
+    if m and end:
+        key = m.group(1)
+        return next((i for i in range(1, end) if re.match(rf"^\s*(?:-\s*)?{key}:", lines[i])), None)
+    return None
+
+
+def locate(entry: str, text: str, root: Path = ROOT, anchor: str = "") -> str:
     """`<path>:<line> § <where>` for the line of an entry (or a report or run
     record named by its path) that holds `text`, where being the body heading
     above it, the frontmatter key or the `updates[]` record it sits in; "" when
@@ -2015,12 +2037,12 @@ def locate(entry: str, text: str, root: Path = ROOT) -> str:
     else:
         path = root / "entries" / f"{entry}.md"
     want = _locator_text(text)
-    if not want or not path.is_file():
+    if not (want or anchor) or not path.is_file():
         return ""
     lines = path.read_text(encoding="utf-8").splitlines()
     plain = [_locator_text(ln) for ln in lines]
     hit = None
-    for size in (60, 30):
+    for size in ((60, 30) if want else ()):
         key = want[:size]
         # one line first, then a line and the next (wrapped YAML), so a blank
         # line before the passage never wins
@@ -2030,10 +2052,12 @@ def locate(entry: str, text: str, root: Path = ROOT) -> str:
                        None)
         if hit is not None:
             break
-    if hit is None:
-        return ""
     end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), 0) \
         if lines and lines[0].strip() == "---" else 0
+    if hit is None:
+        hit = _anchor(lines, end, anchor)
+    if hit is None:
+        return ""
     where = "main analysis"
     if hit < end:
         where = "frontmatter"
@@ -2086,7 +2110,8 @@ def findings_text(work: Path, n: int) -> str:
         entry = str(f.get("entry") or "")
         if entry:
             claim = (texts.get(str(f.get("claim_id") or "").strip("\"'")) or {}).get("text", "")
-            at = (locate(entry, claim) if claim else "") or locate(entry, _quoted(f.get("url_or_quote")))
+            uoq = str(f.get("url_or_quote") or "")
+            at = (locate(entry, claim) if claim else "") or locate(entry, _quoted(uoq), anchor=uoq)
             lines.append(f"   at: {at or 'not located (grep the entry)'}")
     return "\n".join(lines)
 
