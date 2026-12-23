@@ -1228,8 +1228,9 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
     mode and pre-located passages. first / confirmation: every claim.
     post-fix: changed claims, the other claims of every entry a changed
     claim sits in, every claim of a class the previous pass found defective,
-    and a seeded random share of the rest that no two passes have read ok
-    (v4.134). fix-check (v4.60, after a rule-5
+    and a seeded random share of the rest, each but a restating field left
+    out once two passes have read it ok (v4.134 for the sample, v4.152 for
+    the sweeps). fix-check (v4.60, after a rule-5
     early exit's remediation): the changed claims and the claims that restate
     them (the entry's title, headline, summary and immediate action) only,
     no class sweep. Every role reads the fire's
@@ -1261,24 +1262,37 @@ def build_scope(claims: list[dict], *, run_id: str, iteration: int, role: str,
         touched_entries = {e for e, _ in touched}
         restating = ("title", "headline", "summary", "immediate_action")
         reason: dict[str, str] = {}
+        oks = _ok_readings(work, iteration)
+        settled = 0
         for c in claims:
-            if c["claim_id"] in changed_ids:
-                reason[c["claim_id"]] = "changed"
-            elif ((c["entry"], c["surface"]) in touched and role != "fix-check") or (
-                    c["entry"] in touched_entries and c["surface"] in restating):
-                # a fix-check reads the fix and what restates it, not the
-                # whole surface (a body is one surface: 15 of 19 claims of
-                # the 23:29Z fire)
-                reason[c["claim_id"]] = "remediated-entry"
-            elif role != "fix-check" and any(_in_class(c, cls) for cls in defect_classes):
-                reason[c["claim_id"]] = "class-sweep"
+            cid = c["claim_id"]
+            if cid in changed_ids:
+                reason[cid] = "changed"
+                continue
+            # a fix-check reads the fix and what restates it, not the whole
+            # surface (a body is one surface: 15 of 19 claims of the 23:29Z fire)
+            restates = c["entry"] in touched_entries and c["surface"] in restating
+            same_surface = (c["entry"], c["surface"]) in touched and role != "fix-check"
+            swept = role != "fix-check" and any(_in_class(c, cls) for cls in defect_classes)
+            if not (restates or same_surface or swept):
+                continue
+            if not restates and oks.get(cid, 0) >= 2:
+                # v4.152: an unchanged claim two passes of this fire read ok
+                # leaves the surface and class sweeps as it left the sample
+                # (v4.134). On the 2026-12-23 fire's passes 3 to 5 such reads
+                # were 317 of the two sweeps' 443 and found two editorial
+                # findings and no truth finding, while changed claims yielded
+                # 12% throughout. A restating field of a touched entry stays.
+                settled += 1
+                continue
+            reason[cid] = "remediated-entry" if (restates or same_surface) else "class-sweep"
+        info["settled"] = settled
         rest = sorted(c["claim_id"] for c in claims if c["claim_id"] not in reason)
         # v4.134: the sample is the net for claims no rule sent back to a
         # reader, so a claim two passes of this fire already read ok is out
         # of it. On the 2026-12-10 to 12-12 fires 273 such sample reads found
         # nothing counted (one advisory), against 1 counted finding in 62
         # reads of claims read ok once.
-        oks = _ok_readings(work, iteration)
         pool = [cid for cid in rest if oks.get(cid, 0) < 2]
         info["sample_pool"] = (len(pool), len(rest) - len(pool))
         rest = pool
@@ -2311,6 +2325,11 @@ def main(argv=None) -> int:
                         f"all {k} in one message")
             if info["defect_classes"]:
                 msg += f"; class sweep: {', '.join(info['defect_classes'])}"
+            if info.get("sample_pool") and info["sample_pool"][1]:
+                msg += (f"; sample drawn from {info['sample_pool'][0]} claims, "
+                        f"{info['sample_pool'][1]} read ok twice left out")
+            if info.get("settled"):
+                msg += f"; {info['settled']} unchanged claim(s) read ok twice left out of the sweeps"
             unplaced = unplaced_numbers(scope, args.run_id)
             if unplaced:
                 (work / f"unplaced.iter{n}.txt").write_text("\n".join(unplaced) + "\n", encoding="utf-8")
@@ -2320,9 +2339,6 @@ def main(argv=None) -> int:
                         + "\n  ".join(unplaced[:UNPLACED_SHOWN])
                         + (f"\n  (+{len(unplaced) - UNPLACED_SHOWN} more in unplaced.iter{n}.txt)"
                            if len(unplaced) > UNPLACED_SHOWN else ""))
-            if info.get("sample_pool") and info["sample_pool"][1]:
-                msg += (f"; sample drawn from {info['sample_pool'][0]} claims, "
-                        f"{info['sample_pool'][1]} read ok twice left out")
             if not args.no_brief:
                 notes = None
                 if args.notes_file:

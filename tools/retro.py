@@ -511,6 +511,11 @@ def verifier_load(run_id: str, root: Path | None = None) -> dict | None:
     return {"iterations": max(iters), **counts}
 
 
+# an agent whose context passed this without a compaction ran outside the
+# 400K autoCompactWindow of .claude/settings.json (agents peak near 300K under it)
+COMPACT_WINDOW_ALERT = 450_000
+
+
 def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
     """One line per retro whose facts carry measured usage (v4.45), oldest
     first, with the fire's verifier load (verifier_load) when it has one."""
@@ -555,6 +560,12 @@ def cost_lines(since: str | None = None, root: Path | None = None) -> list[str]:
                      f" ({vl['advisory']} advisory)")
         if u.get("compactions"):
             line += f", {u['compactions']} compaction(s)"
+        over = [a for a in agents if (a.get("peak") or 0) > COMPACT_WINDOW_ALERT]
+        if over and not u.get("compactions"):
+            # v4.152: the 2026-12-23 fire ran on a model the settings named no
+            # window for, and its main agent ran to 755K uncompacted ($15)
+            line += (f", {', '.join(a.get('name', '?') for a in over)} past {COMPACT_WINDOW_ALERT // 1000}K "
+                     "uncompacted: does `.claude/settings.json` modelSettings name the fire's model?")
         if main.get("heaviest"):
             line += f", main's heaviest read: {main['heaviest'][:90]}"
         out.append(line)

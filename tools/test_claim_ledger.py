@@ -463,6 +463,16 @@ def test_post_fix_scope_and_shards():
         sampled = {c["claim_id"] for c in s3s if c["why"] == "random-sample"}
         assert sampled == {"b" * 10, "d" * 10, plain[6], plain[7]}, sampled
         assert i3s["sample_pool"] == (4, 6), i3s
+        assert s3s and next(c for c in s3s if c["claim_id"] == "e" * 10)["why"] == "class-sweep"
+        # v4.152: the class sweep leaves out a claim two passes read ok as well
+        for p in ("verification.iter1.claims.yaml", "verification.iter2.s1.claims.yaml"):
+            with (work / p).open("a", encoding="utf-8") as fh:
+                fh.write(f"- {{claim_id: {'e' * 10}, verdict: ok}}\n" if "iter1" in p
+                         else f"  - claim_id: \"{'e' * 10}\"\n    verdict: ok\n")
+        s3k, i3k = cl.build_scope([dict(c) for c in third], run_id=run, iteration=3,
+                                  role="post-fix", work=work, sample=0.0, root=root)
+        assert {c["claim_id"] for c in s3k} == {"f" * 10}, s3k
+        assert i3k["settled"] == 1, i3k
         for p in ("verification.iter1.claims.yaml", "verification.iter2.s1.claims.yaml"):
             (work / p).unlink()
         # v4.39: a cold pass reads the cached body; fresh only for a living

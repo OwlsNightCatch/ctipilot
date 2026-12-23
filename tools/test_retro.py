@@ -220,7 +220,16 @@ def test_digest_cost_line_carries_the_verifier_load():
         assert ("verifier 2 iteration(s) after a first pass of 1 truth + 1 editorial finding(s)"
                 " (1 advisory)") in out, out
         assert "2 new + 3 updated entries, $2.50 an entry" in out, out
+        assert "uncompacted" not in out, out
         assert rt.verifier_load("no-such-run", root) is None
+        # v4.152: a main agent past the compaction window with no compaction
+        usage["agents"][0]["peak"] = 755_620
+        (work / "usage.json").write_text(json.dumps(usage), encoding="utf-8")
+        (root / "retros" / RUN[:10] / f"{RUN}.md").unlink()
+        call("template", RUN)
+        fill(root)
+        rc, out = call("digest")
+        assert "main past 450K uncompacted" in out, out
 
 
 def test_dispose_latest_decision_wins_and_guards():

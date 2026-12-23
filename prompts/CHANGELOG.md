@@ -4,6 +4,32 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.152 — 2026-12-23 (review of the 2026-12-23 fire: compaction for the new Sonnet id, settled claims leave the post-fix sweeps, advisory threads enumerated whole, PDF and forum bodies, a quieter neighbour sweep)
+
+### Why
+
+The 2026-12-23 fire (v4.151) published eight new entries and nine updates for $57.87 over 1,202 calls, $3.40 an entry against $3.10 on 12-22. Two causes carried most of the rise.
+
+- Every agent ran on `claude-sonnet-5-6`, and `.claude/settings.json` keys `autoCompactWindow` to exact model ids (`claude-opus-5-5`, `claude-sonnet-5-5`). The main agent ran to 755 K tokens without a compaction (218 calls, 96.6M cache reads, $15.04), and S1 and S3 passed 400 K (retro R1).
+- The verifier took six iterations, 5 to 6 shards each, about $27. Findings fell steadily (68, 30, 17, 11, 6, 1), but the post-fix passes re-read almost the whole first scope: 221, 196, 188 and 129 claims against 213. Of the four post-fix passes, changed claims yielded a counted finding in 12% of their reads (23 of 184), while the surface and class sweeps yielded 6 of 540, and in passes 3 to 5 the claims two passes had already read ok made 317 of the sweeps' 443 reads and found two editorial findings and no truth finding.
+
+The retro added three recall and tooling defects. A Proxmox advisory thread posted eleven advisories in the window, a PAM flaw handing out an authentication ticket for any enabled PAM user among them, and only the two with CVE ids reached triage (R3). The cause was mechanical: `extract` reads a XenForo thread page as one post, so the page's batch was invisible, and a `/post-<id>` link read as the thread's first post, so the first draft cited the SDN advisory for the console flaws (R2). A CAREL advisory served as a PDF from an address without `.pdf` was cached as 233 KB of PDF bytes, which the claim scope offered the verifier as the page body (R4).
+
+The neighbour sweep (v4.151) fed S4 real leads (it checked Olching and Signpost from it), but six of its sixteen lines were noise: titles Google News matched on the article body only ("Lago di Como, addio alla spiaggetta", a bare "Articles") and Swiss outlets the home press sweep already lists.
+
+### What changed
+
+- `.claude/settings.json`: `modelSettings.claude-sonnet-5-6.autoCompactWindow: 400000`, the window the other ids carry. `tools/retro.py` cost lines flag any agent that passed 450 K without a compaction and ask whether `modelSettings` names the fire's model. `docs/operating.md` § Compaction says the keys are exact ids.
+- `tools/claim_ledger.py` `build_scope` (post-fix): an unchanged claim two passes of this fire read ok leaves the surface and class sweeps, as it already left the sample (v4.134). A restating field (title, headline, summary, immediate action) of a remediated entry stays. The scope line prints how many claims this left out. Replayed on the 12-23 fire, passes 3 to 5 read 242 claims instead of 513 and lose the two editorial findings above. `cti-run.md` Phase 5.7 scope table says so.
+- `tools/fetch_source.py`: `extract` of a XenForo thread page renders every post under its own heading with its permalink and time (`forum-thread`), and a `/post-<id>`, `#post-<id>` or `/posts/<id>/` link reads that post alone (`forum-post`). A PDF body, whatever the address, is decoded to text by `extract` and `url` (`pdf`), and an encrypted or unreadable PDF says so instead of returning bytes.
+- `cti-run.md` PD-11 (b) and `.claude/agents/cti-research.md` navigation rule 5: a vendor's advisory thread, index or batch is enumerated whole, every advisory of the window listed and dispositioned whether or not it carries a CVE id.
+- `sources/sources.json`: `proxmox-psa`, the Proxmox security-advisories forum feed (one thread per product, dated by its newest post), whose notes tell the reader to list every PSA of the window from the thread's last page.
+- `tools/plan_sweep.py` neighbour sweep: a headline must name a cyber incident or an IT outage in its title, and an outlet of the home country is left to the press sweep. The section says how many lines this left out.
+
+### What stays
+
+The verifier's first and confirmation passes still read every claim, a changed claim and every restating field of a remediated entry are still re-read on every post-fix pass, and the double-CLEAN publish gate is unchanged. Sonnet 5.5 and Opus 5.5 keep their keys. The neighbour sweep's queries, countries and item cap stay as v4.151 set them. R5 (keep the claim row's verb and bound next to each drafted sentence) is deferred: rule 3 of Phase 4's composition list already requires the source's modality word for word, and a mechanical hedge check would be fuzzy. It reopens if a first pass finds five or more modality findings in two fires.
+
 ## 4.151 — 2026-12-22 (review of the 2026-12-22 fire: neighbour public-sector sweep, no reader for API reads, locator fallbacks, registry summaries in the fix sweep, hedged vendor exploitation)
 
 ### Why

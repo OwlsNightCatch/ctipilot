@@ -1386,6 +1386,16 @@ NEIGHBOUR_SWEEP = {
     ),
 }
 NEIGHBOUR_MAX_ITEMS = 20
+# v4.152: a neighbour headline names a cyber incident in its title (Google News
+# matches a query on the article body too: "Lago di Como, addio alla
+# spiaggetta" and a bare "Articles" on 2026-12-23), and an outlet of the home
+# country is left to the home press sweep, which lists it already
+NEIGHBOUR_TITLE_RE = re.compile(
+    r"cyber|hack|angriff|attacc|attaqu|ransom|erpress|lösegeld|riscatto|rançon|datenleck|datendiebstahl"
+    r"|fuite|leak|breach|piraté|pirat|intrusion|violazione|furto di dati|vol de données|sicherheitslücke"
+    r"|ausfall|störung|lahmgelegt|offline|hors ligne|hors service|fuori servizio|irraggiungibil|panne"
+    r"|guasto|informatico|informatique", re.I)
+NEIGHBOUR_HOME_SUFFIX = {"switzerland": ".ch"}
 
 
 def neighbour_sweep(run_id: str, now: datetime, window_hours: int, *, region: str | None = None,
@@ -1405,7 +1415,8 @@ def neighbour_sweep(run_id: str, now: datetime, window_hours: int, *, region: st
     items: list = []
     seen: set = set()
     errors: dict = {}
-    hidden = 0
+    hidden = dropped = 0
+    home = NEIGHBOUR_HOME_SUFFIX.get(region, "")
     for country, lang, query in NEIGHBOUR_SWEEP[region]:
         try:
             out = search(query, langs=lang, days=days, count=PRESS_FETCH, country=country, run_id=run_id,
@@ -1425,6 +1436,10 @@ def neighbour_sweep(run_id: str, now: datetime, window_hours: int, *, region: st
             title = " ".join(str(it.get("title") or "").split())
             if not title or title.lower() in seen:
                 continue
+            host = re.sub(r"^https?://", "", str(it.get("publisher_site") or "")).split("/")[0].lower()
+            if not NEIGHBOUR_TITLE_RE.search(title) or (home and host.endswith(home)):
+                dropped += 1
+                continue
             seen.add(title.lower())
             it["title"] = title if len(title) <= 220 else title[:217].rstrip() + "..."
             it["_when"] = when
@@ -1438,7 +1453,7 @@ def neighbour_sweep(run_id: str, now: datetime, window_hours: int, *, region: st
         except Exception:  # noqa: BLE001
             pass
     return {"countries": [c for c, _, _ in NEIGHBOUR_SWEEP[region]], "days": days, "items": items,
-            "hidden_seen": hidden, "errors": errors}
+            "hidden_seen": hidden, "off_topic": dropped, "errors": errors}
 
 
 def render_neighbours(doc: dict) -> str:
@@ -1452,6 +1467,9 @@ def render_neighbours(doc: dict) -> str:
              "in-window entry."]
     if doc.get("hidden_seen"):
         lines.append(f"{doc['hidden_seen']} article(s) an earlier fire's agents already saw are left out.")
+    if doc.get("off_topic"):
+        lines.append(f"{doc['off_topic']} headline(s) naming no cyber incident in the title, or from a home-country "
+                     "outlet the press sweep above lists, are left out.")
     if not doc.get("items"):
         lines.append("Nothing in the window.")
     for it in doc.get("items") or []:

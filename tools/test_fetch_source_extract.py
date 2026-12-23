@@ -174,6 +174,63 @@ def test_an_api_read_never_reaches_the_reader():
         fs.fetch, fs._jina_fetch = saved
 
 
+def test_a_pdf_served_without_a_pdf_suffix_reads_as_text():
+    # v4.152 (2026-12-23 R4): CAREL's advisory link served a PDF that extract
+    # cached as 233 KB of PDF bytes
+    import zlib
+    payload = b"BT /F1 12 Tf (Affected: boss Mini 1.6.0 and earlier) Tj ET"
+    comp = zlib.compress(payload)
+    pdf = (b"%PDF-1.7\n1 0 obj<</Length " + str(len(comp)).encode() + b"/Filter/FlateDecode>>stream\n"
+           + comp + b"\nendstream endobj\ntrailer<<>>\n%%EOF" + b" " * 600)
+    saved = (fs.fetch, fs._jina_fetch)
+    fs._jina_fetch = lambda url, **_k: (_ for _ in ()).throw(AssertionError("must not spend reader credit"))
+    try:
+        fs.fetch = lambda url, accept=None, **_k: (200, pdf, {"Content-Type": "application/octet-stream"})
+        url = "https://cms.vendor.example/documents/d/global/202673_security_advisory"
+        for reader in (fs.extract_page, fs.smart_fetch):
+            text, method = reader(url)
+            assert method == "pdf", (reader, method)
+            assert "Affected: boss Mini 1.6.0 and earlier" in text and "%PDF" not in text, text
+            assert text.startswith(f"PDF document: {url}"), text
+        fs.fetch = lambda url, accept=None, **_k: (200, b"%PDF-1.7\n/Encrypt 5 0 R\n" + b"x" * 600, {})
+        text, method = fs.extract_page(url)
+        assert method == "pdf" and "not extractable here" in text and "encrypted" in text, text
+    finally:
+        fs.fetch, fs._jina_fetch = saved
+
+
+def test_a_forum_post_link_extracts_that_post_alone():
+    # v4.152 (2026-12-23 R2): the extract of a Proxmox /post-878896 link led
+    # with the thread's first post, another advisory
+    def post(pid, subject):
+        return (f'<article class="message message--post js-post" data-author="PSA" data-content="post-{pid}" '
+                f'id="js-post-{pid}"><div class="message-content"><article class="message-body">'
+                f'<h3>Subject: {subject}</h3><p>{subject} details. ' + "Words of the advisory body. " * 12
+                + '</p></article></div></article>')
+    page = ("<html><head><title>Security advisories | Forum</title></head><body><div class=\"block-body\">"
+            + post(1, "PSA-0136 SDN command injection") + post(2, "PSA-0144 spiceterm and vncterm")
+            + post(3, "PSA-0150 PAM ticket") + "</div></body></html>")
+    text = fs.forum_post(page, "https://forum.example/threads/advisories.149331/post-2")
+    assert text and "PSA-0144" in text and "PSA-0136" not in text and "PSA-0150" not in text, text
+    last = fs.forum_post(page, "https://forum.example/threads/advisories.149331/page-7#post-3")
+    assert last and "PSA-0150" in last and "PSA-0144" not in last, last
+    assert fs.forum_post(page, "https://forum.example/threads/advisories.149331/") is None
+    assert fs.forum_post(page, "https://forum.example/threads/advisories.149331/post-9") is None
+    saved = fs.fetch
+    try:
+        fs.fetch = lambda url, accept=None, **_k: (200, page.encode(), {})
+        text, method = fs.extract_page("https://forum.example/threads/advisories.149331/post-2")
+        assert method == "forum-post" and "PSA-0144" in text and "PSA-0136" not in text, (method, text)
+        # the thread page lists every post, each with its permalink
+        text, method = fs.extract_page("https://forum.example/threads/advisories.149331/latest")
+        assert method == "forum-thread" and "3 posts on this page" in text, (method, text)
+        for pid, subject in ((1, "PSA-0136"), (2, "PSA-0144"), (3, "PSA-0150")):
+            assert f"## Post {pid} (undated), https://forum.example/threads/advisories.149331/post-{pid}" in text, text
+            assert subject in text
+    finally:
+        fs.fetch = saved
+
+
 def test_github_advisory_extract_carries_its_record():
     rec = {"ghsa_id": "GHSA-639q-f4mp-w69f", "cve_id": None, "severity": "high",
            "published_at": "2026-12-01T10:19:27Z", "updated_at": "2026-12-01T10:19:27Z",

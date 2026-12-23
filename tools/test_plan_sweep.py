@@ -789,8 +789,12 @@ def test_neighbour_sweep_lists_public_sector_incidents_of_the_window():
                 "AT": [("Hackerangriff auf LMU München: Ministerium zieht Konsequenzen", "https://www.derstandard.at",
                         "Mon, 21 Dec 2026 13:46:00 GMT")],
                 "FR": [("Le Géoportail luxembourgeois mis hors ligne", "https://www.virgule.lu",
-                        "Mon, 21 Dec 2026 23:00:00 GMT")],
-                "IT": []}[country]
+                        "Mon, 21 Dec 2026 23:00:00 GMT"),
+                       # v4.152: a home-country outlet is the press sweep's line
+                       ("Cyberattaque contre la Vaudoise", "https://www.bluewin.ch", "Mon, 21 Dec 2026 22:00:00 GMT")],
+                # v4.152: Google News matched the query on the body only
+                "IT": [("Lago di Como, addio alla spiaggetta", "https://www.cdt.ch", "Mon, 21 Dec 2026 21:00:00 GMT"),
+                       ("Articles", "https://www.ticsante.com", "Mon, 21 Dec 2026 20:00:00 GMT")]}[country]
         return {"items": [{"title": t, "publisher": "P", "publisher_site": site, "published": pub, "lang": langs}
                           for t, site, pub in rows], "hidden_seen": 1 if country == "DE" else 0}
 
@@ -802,6 +806,7 @@ def test_neighbour_sweep_lists_public_sector_incidents_of_the_window():
     text = ps.render_neighbours(doc)
     assert "## Neighbour public-sector sweep" in text and "| virgule.lu | FR | Le Géoportail" in text, text
     assert "1 article(s) an earlier fire's agents already saw" in text
+    assert doc["off_topic"] == 3 and "3 headline(s) naming no cyber incident" in text, text
     assert ps.neighbour_sweep("r", now, 26, region="atlantis", search=search) == {}
 
 

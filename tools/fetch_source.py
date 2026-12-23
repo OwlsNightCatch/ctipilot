@@ -2046,6 +2046,84 @@ def _signin_error(url: str, where: str) -> RuntimeError:
         "vendor's knowledge-base article, a national CERT's advisory).")
 
 
+_FORUM_POST_RE = re.compile(r"(?:/post-|#post-|/posts/)(\d+)")
+
+
+def _forum_segments(html: str) -> list[tuple[str, str]]:
+    """(post id, the post's own <article> markup) for every XenForo post on
+    the page, in page order."""
+    marks = [(m.start(), m.group(1)) for m in re.finditer(r'id="js-post-(\d+)"', html)]
+    out = []
+    for i, (at, pid) in enumerate(marks):
+        start = html.rfind("<article", 0, at)
+        if start < 0:
+            continue
+        end = html.rfind("<article", at, marks[i + 1][0]) if i + 1 < len(marks) else -1
+        out.append((pid, html[start:end if end > start else len(html)]))
+    return out
+
+
+def _forum_post_text(seg: str, url: str, title: str) -> str:
+    doc = f"<html><head><title>{title}</title></head><body>{seg}</body></html>"
+    text = extract_readable(doc, url) or stdlib_readable(doc, url) or ""
+    return re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S).strip()
+
+
+def forum_thread(html: str, url: str) -> str | None:
+    """Every post of a XenForo thread page, each under its own heading with
+    its permalink and time (v4.152): trafilatura reads such a page as one
+    post, so a vendor's advisory thread (Proxmox posts each PSA there) read
+    as its first advisory and the rest of the page's batch never reached
+    triage. None when the page holds fewer than two posts."""
+    segs = _forum_segments(html)
+    if len(segs) < 2:
+        return None
+    t = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
+    title = t.group(1).strip() if t else ""
+    canon = re.search(r'<link rel="canonical" href="([^"]+)"', html)
+    base = re.sub(r"(?:page-\d+|latest|unread)/?$", "", (canon.group(1) if canon else url).split("#")[0])
+    base = base if base.endswith("/") else base + "/"
+    parts = [f"{title}\n({len(segs)} posts on this page, each under its own heading)"]
+    for pid, seg in segs:
+        when = re.search(r'<time[^>]*datetime="([^"]+)"', seg)
+        body = _forum_post_text(seg, url, title)
+        parts.append(f"## Post {pid} ({when.group(1) if when else 'undated'}), {base}post-{pid}\n\n{body}")
+    return "\n\n".join(parts)
+
+
+def forum_post(html: str, url: str) -> str | None:
+    """The one post a XenForo post link names (`/post-<id>`, `#post-<id>`,
+    `/posts/<id>/`), extracted alone: the page it lands on carries a whole
+    page of the thread, and the extract of it led with the thread's first
+    post (v4.152: a 2026-12-23 entry cited a Proxmox SDN advisory for the
+    console flaws of the post its link named). None when the URL names no
+    post or the page does not hold it."""
+    m = _FORUM_POST_RE.search(url)
+    if not m:
+        return None
+    pid = m.group(1)
+    seg = dict(_forum_segments(html)).get(pid)
+    if not seg:
+        return None
+    t = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
+    text = _forum_post_text(seg, url, t.group(1).strip() if t else "")
+    if not _substantive(text, min_alnum=80):
+        return None
+    when = re.search(r'<time[^>]*datetime="([^"]+)"', seg)
+    return (f"{t.group(1).strip() if t else ''}\n(post {pid} of the thread alone, as the link names it, "
+            f"{when.group(1) if when else 'undated'})\n\n{text}")
+
+
+def _pdf_extract_text(url: str, body: bytes) -> str:
+    """A PDF body as readable text: a head line with the decode notes, then
+    the text. An unreadable PDF says so instead of returning its bytes."""
+    try:
+        rec = pdf_body_text(url, body)
+    except RuntimeError as e:
+        return f"PDF document: {url}\n\n(not extractable here: {e})\n"
+    return f"PDF document: {url}\n({rec['notes']}, {rec['chars']} characters)\n\n" + rec["text"]
+
+
 def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
     """Readable-page ladder — the standard way to CAPTURE an article body.
 
@@ -2055,7 +2133,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
       3. the r.jina.ai reader (metered)   — only when both direct rungs fail
          or the page needs JS to render its content.
 
-    Returns `(markdown_text, method)`, method ∈ {trafilatura-direct,
+    Returns `(markdown_text, method)`, method ∈ {pdf, forum-post, forum-thread, trafilatura-direct,
     trafilatura-fetch, stdlib-direct, stdlib-main, paragraph-run, direct-raw, jina}.
     `paragraph-run` (v4.56) is the page's densest run of paragraphs under
     trafilatura's metadata head, where trafilatura's text missed most of it. `stdlib-direct` is
@@ -2074,6 +2152,11 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
             url,
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         )
+        if code == 200 and body.startswith(b"%PDF"):
+            # v4.152: an advisory served as a PDF from an address without .pdf
+            # (CAREL's document links on 2026-12-23) was cached as 233 KB of
+            # PDF bytes, which the claim scope offered the verifier as the page
+            return _pdf_extract_text(url, body), "pdf"
         target = (refresh_target(body.decode("utf-8", errors="replace"), url)
                   if code == 200 and _hops < 3 else None)
         if target and target != url:
@@ -2085,6 +2168,12 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
             text = body.decode("utf-8", errors="replace")
             if not _looks_blocked(text):
                 raw = text
+                post = forum_post(text, url)
+                if post:
+                    return post, "forum-post"
+                thread = forum_thread(text, url)
+                if thread:
+                    return thread, "forum-thread"
                 extracted = extract_readable(text, url)
                 if _substantive(extracted):
                     story = _missed_story(extracted, text)
@@ -2180,6 +2269,11 @@ def smart_fetch(url: str, _hops: int = 0) -> tuple[str, str]:
             url,
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         )
+        if code == 200 and body.startswith(b"%PDF"):
+            # v4.152: an advisory served as a PDF from an address without .pdf
+            # (CAREL's document links on 2026-12-23) was cached as 233 KB of
+            # PDF bytes, which the claim scope offered the verifier as the page
+            return _pdf_extract_text(url, body), "pdf"
         target = (refresh_target(body.decode("utf-8", errors="replace"), url)
                   if code == 200 and _hops < 3 else None)
         if target and target != url:
@@ -6873,6 +6967,12 @@ def pdf_text(url: str) -> dict[str, Any]:
     )
     if code != 200:
         raise RuntimeError(f"upstream HTTP {code} for {url}")
+    return pdf_body_text(url, body, headers)
+
+
+def pdf_body_text(url: str, body: bytes, headers: Any = None) -> dict[str, Any]:
+    """pdf_text over a body already fetched (extract and url hand a PDF here, v4.152)."""
+    headers = headers or {}
     if not body.startswith(b"%PDF"):
         ctype = headers.get("Content-Type", "unknown")
         raise RuntimeError(
