@@ -1,0 +1,28 @@
+# State digest 2026-12-23T03:55:38Z
+
+- last intel run: 2026-12-22T0355Z-intel started 2026-12-22T03:55:53Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-22T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1938 CVEs in cves_seen (185 seen in the last 14 days); sources 254 active, 117 candidate, 14 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×3 (473), ico-uk ×4 (403)
+- last 24 h: 5 new entries {'incident': 2, 'vulnerability': 2, 'threat': 1}, 4 updated, critical 0, high 2, deep dives today 0
+- borderline drops of the last intel fire: 18 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - Cisco nginx advisory v1.13 Live Protect shield for NX-OS
+  - Xen Orchestra CVE-2026-91974, CVE-2026-91975 and CVE-2026-91976
+  - XWiki CVE-2026-152679 and three siblings
+  - ConnectWise R1Soft CVE-2026-155756
+  - LiteLLM and the Lupovis two-crew report
+  - ARTEX Hunt.io workspaces
+  - DarkSword/Coruna loader on lavazza.ch
+  - Ontinue Teams vishing token copy
+  - Node.js 26 CVE-2026-143945
+  - VulnCheck annual KEV analysis
+  - Australia 90+ organisations attributed to offshore criminals
+  - HUG Geneva outage
+  - ShinyHunters prosecutions
+  - tl Lausanne FAQ update
+  - Planet IC municipal supplier compromise
+  - Nestlé HIBP load
+  - LMU Munich student-administration flaw
+  - Axpo cyberattack follow-up
+- open backlog rows: 0

@@ -1,0 +1,2 @@
+- Date notes the gate cannot judge: the Proxmox forum thread's metadata says 2024-01-01 (thread creation); the cited advisory post prints "Advisory date: 2026-12-22". The Microsoft Storm-3429 post's metadata says 2026-12-23. The Danfoss DSA page prints publication 2026-11-20 and "22 December,2026: Update"; the CAREL advisory prints publication 2026-12-21 and last update 2026-12-22. The Grafana advisory's extract date_guess is wrong; the page prints 2026-12-22.
+- The W3C project advisory is cited as dated 2026-12-22 (its GitHub publication date).

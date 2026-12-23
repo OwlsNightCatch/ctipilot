@@ -1,0 +1,434 @@
+{
+ "n": 1,
+ "role": "first",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 6,
+ "started_at": "2026-12-23T04:39:55Z",
+ "ended_at": "2026-12-23T04:49:24Z",
+ "duration_seconds": 569,
+ "verdict": "NEEDS_FIXES",
+ "truth": 29,
+ "editorial": 22,
+ "advisory": 17,
+ "claims_in_scope": 213,
+ "claims_checked": 213,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The cited post-878811 is not the console advisory: it is \"PSA-2026-00136-1: Command injection via inconsistent parsing of subnet identifier\", Advisory date 2026-12-21, libpve-network-api-perl. The spiceterm/vncterm text (\"xterm.js-based consoles were not affected\", fixed spiceterm >= 3.4.3, vncterm >= 1.9.3) is PSA-2026-00144-1 at post-878896 (checked: 301 to page-7#post-878896). sources[0] (the primary, dated 2026-12-22) has the same wrong anchor. Fix: make https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878896 the primary (2026-12-22) and every console citation; keep post-878811 as a second record dated 2026-12-21 for the SDN clause. The extract of both URLs prints PSA-00140 first, so check the raw page.",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "console PSA re-anchored to post-878896, SDN to post-878811 (12-21)"
+  },
+  {
+   "code": "F3",
+   "summary": "post-878811 (the SDN advisory) lists neither id. post-878896 lists CVE-2026-157310 to 157313 and 157866 under References but does not call them terminal-emulator flaws; that wording is John JEAN's section III (\"Out-of-bounds writes in the terminal emulator of vncterm and spiceterm\"). \"The same advisory\" also reads as John JEAN's, the advisory of the two preceding sentences. Fix: cite post-878896 for the ids and John JEAN for what they are (crash and memory corruption via escape sequences printed by the container; not taken to code execution).",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "ids cited to Proxmox, description to JEAN"
+  },
+  {
+   "code": "F3",
+   "summary": "\"That day\" reads as 2026-12-22, but the SDN advisory PSA-2026-00136-1 (post-878811) is \"Advisory date: 2026-12-21\". Fix: \"a second one of 21 December\", and date that source record 2026-12-21.",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "SDN advisory dated 12-21"
+  },
+  {
+   "code": "F3",
+   "summary": "False for SPICE. The page says: \"For `spiceterm` the task of the web interface still ends with `OK`, and the crash appears in the system log.\" The task lines ending \"got signal 11\" are vncterm (noVNC) runs; the spiceterm one is a system-log line (\"pvedaemon: spiceterm failed: got signal 11\"). Fix: limit the task-log signal-11 check to the VNC proxy and send SPICE crashes to the system/kernel log.",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "signal-11 limited to the VNC proxy task"
+  },
+  {
+   "code": "F4",
+   "summary": "Does not follow from the cited mechanism and points the wrong way. (1) The reporter's successful runs do not segfault: both paths print the attacker's output and end \"TASK OK\". (2) The attacker in the reporter's model is the account that legitimately holds the console right on its own guest (\"a customer who received a container from a hosting provider\"), so \"no reason to use that guest\" filters out the main threat. Fix: delete the Triage line, or rebuild it on artifacts the page shows (see the F8 on Detection).",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "Triage line deleted"
+  },
+  {
+   "code": "F4",
+   "summary": "Proxmox assigned none of these records. All six cited EUVD records say \"Assigner: VulnCheck\" (and the CVE Program records for 157312, 157866 and 158251 give CNA VulnCheck). Fix: \"the scores come from the CVE records VulnCheck assigned\".",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "VulnCheck as assigner of all records"
+  },
+  {
+   "code": "F3",
+   "summary": "finews names only \"Kunden und Geschädigten\" (customers and injured parties); neither the extract nor the raw page has \"former customers\" or \"insured persons\". Those two come from Le Matin (\"des clients, d’anciens clients, des assurés et des personnes lésées\"). Fix: cite Le Matin for that clause, or drop the two categories from the finews clause.",
+   "entry": "2026-12-23/vaudoise-personal-data-taken-through-a-connected-application",
+   "remediation_applied": "former customers and insured cited to Le Matin"
+  },
+  {
+   "code": "F14",
+   "summary": "Only Le Matin refers to the Q&A (\"selon la FAQ publiée par l’assureur\"). blue News cites the statement alone (\"teilte die Vaudoise am Dienstag mit\") and finews the statement and an information page. Fix: \"All three outlets relay one company statement (Le Matin also its questions and answers), so this is one source: ...\".",
+   "entry": "2026-12-23/vaudoise-personal-data-taken-through-a-connected-application",
+   "remediation_applied": "Le Matin alone for the questions and answers"
+  },
+  {
+   "code": "F8",
+   "summary": "Detection keeps only the crash signal, which successful exploitation does not leave. The same page gives the usable artifacts: spiceterm logs every resize in the task log of the account's spiceproxy task (\"spiceterm_resize: width=563714472 height=1024\"; the screen limit is 2560 by 1440, so any larger size is anomalous); successful vncterm and spiceterm runs end \"TASK OK\", with command output able to appear in the task log; \"dpkg -V\" reports no change, so package verification does not help. Fix: lead Detection with the oversized-resize line, say a clean or TASK OK log does not clear the node, and keep the crash lines as the noisy-attempt signal.",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "resize line, TASK OK and dpkg -V added"
+  },
+  {
+   "code": "F8",
+   "summary": "affected_products and cves[] name LibVNCServer through 0.9.15, but no reader-facing sentence says the flaw is in the library itself and has no fixed release. The page: \"LibVNCServer fixed [II] on its main branch the same day (commits ee369da5 and 1183e8a6, GHSA-h6cx-vwvv-2xf4), without a fixed release so far\"; \"The defect is in LibVNCServer itself\". Defenders running other LibVNCServer-based VNC servers need that. Add one cited sentence; optionally also that the escape-sequence flaws need only root inside a container and hit whoever opens its noVNC or SPICE console (an admin included), which the Exposure line leaves out.",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "LibVNCServer unfixed stated"
+  },
+  {
+   "code": "F8",
+   "summary": "Exposure gives no way to tell whether one is affected, although the sources do: Le Matin, \"un formulaire sur son site internet pour savoir si l’on est concerné\"; finews and blue News, people whose claims data was taken are told by post in the coming days. Add one clause with that citation (finews links vaudoise.ch/de/info-data).",
+   "entry": "2026-12-23/vaudoise-personal-data-taken-through-a-connected-application",
+   "remediation_applied": "post letter and web form added"
+  },
+  {
+   "code": "F11",
+   "summary": "The summary drops the banking details that the body reports from Le Matin (\"Des informations bancaires figurent également parmi les données concernées\"), the item most relevant to payment fraud. Add \"and, per Le Matin, banking details\".",
+   "entry": "2026-12-23/vaudoise-personal-data-taken-through-a-connected-application",
+   "remediation_applied": "banking details in summary"
+  },
+  {
+   "code": "F11",
+   "summary": "The \"(translated from ...)\" label belongs on translated quotes; on reader-facing paraphrase it is composition residue. Remove the three labels (the evidence[] quote keeps its own).",
+   "entry": "2026-12-23/vaudoise-personal-data-taken-through-a-connected-application",
+   "remediation_applied": "translation labels removed from paraphrase"
+  },
+  {
+   "code": "F10",
+   "summary": "The thread page the entry cites carries further Proxmox advisories that neither the entry, the store nor the run notes mention. In window (2026-12-22), PSA-2026-00141-1: \"Missing handling of some error conditions during PAM authentication might allow an attacker to obtain an authentication ticket for arbitrary enabled users in the PAM realm\" (libpve-access-control >= 9.2.6); PSA-2026-00140-1: passwordless PAM accounts accepted any password (VE, PBS, PMG, PDM). Of 2026-12-21: PSA-2026-00130-1, code execution as root on the host via manipulated snapshot state (qemu-server >= 9.2.25), and 00131/00133, arbitrary host file writes. This is a high-weight gap: an admin following actions[0] updates three packages and stays on the affected libpve-access-control, qemu-server and pve-container. Add them to this entry (or a separate entry for the authentication flaws) with their fixed versions and extend the action.",
+   "entry": "2026-12-23/cve-2026-157312-proxmox-ve-console-access-to-root",
+   "remediation_applied": "entry rebuilt around the whole Proxmox advisory batch of 21-22 December, path renamed"
+  },
+  {
+   "code": "F3",
+   "summary": "Two vendor fixed builds are missing. The 13.0.16 release (https://github.com/grafana/grafana/releases/tag/v13.0.16) and the 12.4.18 release (https://github.com/grafana/grafana/releases/tag/v12.4.18), both published 2026-12-22, each list 'Security: Fix CVE-2026-142621'. So cves[].fixed, the summary, actions[0] ('Update Grafana to 13.1.13, 13.2.9, 13.3.4 or 13.4.1') and the body release list send 12.4 and 13.0 users to another release line, and Exposure's 'an earlier one with the toggle on' counts the patched 12.4.18 and 13.0.16 as exposed. Add both versions everywhere, cite the two release pages, and say 'below its fixed build' for the earlier lines too.",
+   "entry": "2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption",
+   "remediation_applied": "12.4.18 and 13.0.16 added and confirmed on their release pages"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory hedges both impacts: 'which could crash the Grafana server and could be used to execute arbitrary code'. Title and headline say 'can crash', and the summary says 'letting a user ... crash Grafana and could be used to run code', which drops the first 'could' and is ungrammatical. Write 'could crash' on all three surfaces and rebuild the summary sentence, e.g. 'so that a user ... could crash Grafana and could use it to run code'.",
+   "entry": "2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption",
+   "remediation_applied": "could on title, headline, summary"
+  },
+  {
+   "code": "F12",
+   "summary": "The single source is Grafana's security advisory for its own product (plus its release notes), not a victim's account of an intrusion. Set verification to single-source: the store's other vendor-only vulnerability entries (Samba, ServiceNow, Apple, Mirth) use single-source, and this is the only vulnerability entry carrying single-source-victim. The sourcing_note can stay.",
+   "entry": "2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption",
+   "remediation_applied": "verification single-source"
+  },
+  {
+   "code": "F11",
+   "summary": "The advisory states a crash behaviour ('could crash the Grafana server'), and the entry is tagged dos, but no denial-of-service technique is mapped. Add T1499.004 (Application or System Exploitation).",
+   "entry": "2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption",
+   "remediation_applied": "T1499.004 added"
+  },
+  {
+   "code": "F7",
+   "summary": "(low confidence) The vulnerability bar asks for action beyond the regular patch cycle. No exploitation or PoC is reported (CVE record ADP SSVC 'Exploitation none'), the default case needs a Viewer account, and the fix ships in Grafana's fortnightly releases (earlier ones on 2026-11-24 and 2026-12-08). The counter-argument is anonymous-access instances and the toggle workaround. Keep only if the run can state that ground.",
+   "entry": "2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption",
+   "remediation_applied": "Declined: kept: SQL expressions default on from 13.1.0 and anonymous-Viewer instances need no account, stated in the notes"
+  },
+  {
+   "code": "F3",
+   "summary": "The line cites only CCB, which says 'rotate relevant credentials and secrets' and 'contain affected identities and integrations'. It does not say that every secret is compromised, nor to disable service principals. It also asks to review from 'at least 17 December 2026, and earlier where logs allow', and the entry drops that bound. The compromised statement is Ivanti's (Expel, https://expel.com/blog/ivanti-itsm-incident-entra-app-access/) and disabling sign-in is Microsoft's step: add those citations, or narrow the line to CCB's wording with 'at least 2026-12-17'.",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "Expel and Microsoft cited, review bound restored"
+  },
+  {
+   "code": "F8",
+   "summary": "This run's rewrite of the Detection line cut two hunting facts its own source carries. Nomios names the table ('Using AADServicePrincipalSignInLogs, investigate'). It also warns that Graph access 'may appear in Exchange audit records using Microsoft infrastructure addresses rather than the original external source IP', so filtering Exchange audit records on the attacker IP alone misses activity (Expel says the same). A hunter would otherwise filter on the published IPs. Restore both, as the previous text had them.",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "table name and source-address caveat restored"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) Ivanti's 2026-12-22 statement is bounded to 'all commercial ITSM customers' (Expel, The Hacker News). The Exposure line drops 'commercial', which the summary and section keep. Write 'Ivanti tells all commercial ITSM customers ...'.",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "all commercial ITSM customers"
+  },
+  {
+   "code": "F4",
+   "summary": "No cited page gives an end date for Basel-Landschaft: OnlineReports only says 'Baselland hat diese Massnahme bereits am 18. Dezember eingeführt'. The 4 January date is Basel-Stadt's, hedged as 'voraussichtlich'. The date is true for Baselland per the canton's own page, which this entry does not cite (https://www.baselland.ch/politik-und-behorden/direktionen/finanz-und-kirchendirektion/praeventive-massnahmen-it-infrastruktur: 'sind bis am 4. Januar 2027 nur eingeschränkt verfügbar'). Add that page as the primary source for Basel-Landschaft and cite it in the section (it is also a stronger source than OnlineReports), and write 'expected until 2027-01-04'.",
+   "entry": "2026-11-25/bacs-first-confirmed-ai-agent-attacks-switzerland",
+   "remediation_applied": "end date removed from the Basel-Landschaft clause"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory hedges and the entry does not. CISA's CSAF (the body clause's only citation) says 'A potential attacker could login to that server with the default admin credentials and create channels that execute arbitrary scripts' and 'could allow an attacker to execute arbitrary scripts'. Write 'could log in and create channels' in the body, 'could create channels' in the summary and 'could give code execution' in the title. Unit 42's 'default credentials enabling remote script execution' is flat, so the body clause is the clearest of the three.",
+   "entry": "2026-12-23/cve-2026-128050-mirth-connect-bridgelink-default-admin",
+   "remediation_applied": "could on title, summary, body"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited CSAF carries no statement that these engines are common, or anything about hospitals, health networks or data integration (no match for hospital or data integration). It states only 'Critical infrastructure sectors: Healthcare and Public Health' and 'Countries/areas deployed: Worldwide'; the Unit 42 note adds no such fact either. Drop the clause or write what CISA states (deployed worldwide, Healthcare and Public Health sector).",
+   "entry": "2026-12-23/cve-2026-128050-mirth-connect-bridgelink-default-admin",
+   "remediation_applied": "replaced by CISA sector and deployment wording"
+  },
+  {
+   "code": "F3",
+   "summary": "Neither Dicker Data page recommends alerting on Temporary Access Pass creation (the word 'alert' is on neither page). The cited guide says 'turn off Temporary Access Pass if you do not use it' and, for every administrator, to look for 'a Temporary Access Pass that the person does not recognise'. Replace the alert clause with that advice, or move it outside the cited sentence as the brief's own recommendation.",
+   "entry": "2026-12-23/dicker-data-temporary-access-passes-delegated-admin",
+   "remediation_applied": "guide wording: turn off TAP if unused, check for unrecognised passes"
+  },
+  {
+   "code": "F9",
+   "summary": "This run adds status cisa-kev, a CISA KEV source dated 2026-12-22 and a KEV evidence quote (KEV catalogue: added 2026-12-22), but the reader-facing sourcing note still tells the reader CISA does not list the flaw and that exploitation is only ServiceNow's statement. Remove or update those two clauses and add sourcing_note to the record's fields (or make the record a short non-internal update if the listing is to be stated).",
+   "entry": "2026-12-20/servicenow-ai-platform-cve-2026-138442-unauthenticated",
+   "remediation_applied": "sourcing note states the KEV listing"
+  },
+  {
+   "code": "F8",
+   "summary": "Pre-dates this run, but the record names cves. KB3241765 (cached copy) also lists Zurich 'Patch 12b W46 and later', Australia 'Patch 7m W46 and later', 'Patch 8m and later' and 'Patch 9m', and Brazil 'Patch 3 and later' as carrying the fixes; an instance on one of these reads as unfixed from this field. Add them, or point the field at the KB table instead of a partial list.",
+   "entry": "2026-12-20/servicenow-ai-platform-cve-2026-138442-unauthenticated",
+   "remediation_applied": "fixed field points at the KB table"
+  },
+  {
+   "code": "F11",
+   "summary": "'Nobody created' is unreadable as written; say channels or scripts nobody on the team or its integrator created. The 'since 2026-12-01' bound also ties the channel check to the disclosure date although a default password could have been used before it, while the takeaway treats any instance that had the default password and a reachable API as possibly compromised; drop the date.",
+   "entry": "2026-12-23/cve-2026-128050-mirth-connect-bridgelink-default-admin",
+   "remediation_applied": "wording and date bound removed"
+  },
+  {
+   "code": "F3",
+   "summary": "XRX26-016 v8 states 'adds PHP 8.2.35' only on the VersaLink row. The AltaLink 82xx/81xx and EC81xx row reads just 'Remediated Install Version 123.PPP.006.34400. See Xerox AltaLink ... Product Enhancement Document', yet the clause gives PHP 8.2.35 to all of them. Narrow to VersaLink; the bulletin's 'These releases fully remediate' carries the fix claim for the others.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "PHP 8.2.35 scoped to VersaLink"
+  },
+  {
+   "code": "F9",
+   "summary": "XRX26-022 says 'The New General Release, 123.xxx.006.29800 or later, also contains the fix'; XRX26-016 (2026-11-06/13) named 123.xxx.006.30100 as VersaLink's remediating release. This fire added the 29800 statement and dropped 30100 from 'fixed', so one record calls a VersaLink on 29800-30099 both affected and fixed. Scope the 29800 statement to AltaLink or name the disagreement, in both cves rows.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "29800 parenthetical removed"
+  },
+  {
+   "code": "F9",
+   "summary": "Superseded, though the fire rewrote the sentences around it. v8 (and v7) scope the interim measures to the mitigated-only 'AltaLink C80xx/B80xx, EC8036/EC8056, WorkCentre 3655 and EC7836/EC7856'; EC81xx and VersaLink are now fixed, as the summary and section say. The paragraph's 'newly listed ... stay affected', cited to 2026-11-06, is likewise 'Mitigated' in v8. Name the mitigated-only models, cite v8, drop 'newly listed'.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "interim measures scoped to mitigated-only models"
+  },
+  {
+   "code": "F8",
+   "summary": "This record adds 'exploited' to both CVE statuses, but the section, the record summary and the rewritten summary state only that no exploits are known against Xerox products. v8 says 'Known Exploitation Exploited in the wild. Both CVEs added to the CISA ... (KEV) catalog on October 26, 2026', and the old summary's 'CISA lists both PHP flaws as exploited' was dropped. State the in-the-wild exploitation of the PHP flaws beside the Xerox statement in the section and summary.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "in-the-wild PHP exploitation stated"
+  },
+  {
+   "code": "F11",
+   "summary": "The Defender takeaway (and the record summary's 'WorkCentre and AltaLink C80xx and B80xx class models') omits EC8036 and EC8056, which v8 lists as 'Mitigated' under XRX26-018 and which the actions, cves and section include.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "EC8036 and EC8056 added"
+  },
+  {
+   "code": "F11",
+   "summary": "(low confidence) The fire dropped 'on AltaLink and VersaLink devices' from the SPAR clause (action and takeaway), so it now reads as covering EC81xx too. XRX26-022's affected table lists only AltaLink B81xx/C81xx/B82xx/C82xx and VersaLink B415/C415/B620/C620/B625/C625. Restore the qualifier.",
+   "entry": "2026-11-02/xerox-fiery-php2shell-printers-fixes-due-6-to-23-november",
+   "remediation_applied": "SPAR scoped to AltaLink and VersaLink"
+  },
+  {
+   "code": "F18",
+   "summary": "Planck's README offers the two as alternatives and warns of lock-out: 'Turn off \"Support full PAM conversations?\" ... Alternatively, turn off PAM-only logins ... Check first that you can still log in another way.' The action orders both and drops the warning. Make the action turn off full PAM conversations (PAM-only logins as the alternative) after confirming another way to log in.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "alternative and lock-out warning"
+  },
+  {
+   "code": "F8",
+   "summary": "The entry cites this page only for the option's default, and omits that 2.680 itself fixed an earlier remote-root in the same full-PAM mode. A server below 2.680 with the option on has both flaws, so upgrading to 2.680 is still required and is not sufficient for CVE-2026-156569. Add one cited sentence; the store has no other entry on that flaw.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "pre-2.680 root flaw added with hedge-free attribution to the security page"
+  },
+  {
+   "code": "F8",
+   "summary": "The cited README gives what a responder needs and the entry drops it: the exposure check is pam_conv=1 and pamany=<user> in /etc/webmin/miniserv.conf (it also ships a read-only check.sh), and the benign lookalike is 'A normal PAM login uses the same page, so a request to it is not proof of an attack' (plus 'An attacker with root access can also alter these logs'). Add the config keys to Exposure and the lookalike to Detection.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "config keys and benign lookalike added"
+  },
+  {
+   "code": "F11",
+   "summary": "Two statuses that can change are undated in the summary; the README dates both ('Not in CISA KEV on 2026-12-21', 'latest release on 2026-12-21 was still 2.680'). Add 'as of 2026-12-21'.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "as of 2026-12-21"
+  },
+  {
+   "code": "F9",
+   "summary": "This fire's internal update adds CISA's Known Exploited Vulnerabilities listing (dateAdded 2026-12-22) to status, sources and evidence, so Apple is no longer the only party stating exploitation and the reader-facing note is stale. Reword it (Apple's statement is hedged; CISA has since listed the flaw) and declare sourcing_note in the record's fields.",
+   "entry": "2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup",
+   "remediation_applied": "sourcing note states the KEV listing"
+  },
+  {
+   "code": "F3",
+   "summary": "The page says 'a number of staff and board mailboxes were copied or read'. The summary drops both bounds ('a number of' and 'or read'), so it reads as every staff and board mailbox being copied. Write 'copying hashed account passwords and copying or reading a number of staff and board mailboxes'.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "a number of, copied or read"
+  },
+  {
+   "code": "F3",
+   "summary": "Same defect on the registry record the entity page shows: the page says 'a number of staff and board mailboxes were copied or read'. Carry both bounds.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "registry summary corrected"
+  },
+  {
+   "code": "F3",
+   "summary": "The page says 'a number of staff and board mailboxes were copied or read'; the body drops 'a number of', which reads as all of them. Insert it.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "a number of"
+  },
+  {
+   "code": "F3",
+   "summary": "W3C reports one actor ('an attacker gained unauthorized access'; 'The attacker got in through a vulnerability'). The plural is not the source's and also disagrees with the summary and body. Write 'an attacker entered'.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "an attacker"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory gives these as alternatives: 'either don't expose the checker service to untrusted clients, or have a reverse proxy in front of it reject every request whose schema or preset parameter is non-empty and isn't exactly one of the values in the presets file'. The entry joins them with 'and' and 'every other' has no antecedent in the sentence. Write 'upgrade; until then, either keep the service away from untrusted clients or have a reverse proxy reject every schema or preset value not in the presets file, in query strings and POST bodies'.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "alternatives restored"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory asks for rotation only under 'If you run a public instance' / 'Treat a server that's been reachable this way as possibly compromised'; the action orders it for every web instance, internal ones included. It also says 'built-in presets' where the workaround allows 'exactly one of the values in the presets file'. Limit rotation and the log check to instances reachable by untrusted clients and say 'presets file'.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "rotation limited to reachable instances, presets file"
+  },
+  {
+   "code": "F3",
+   "summary": "The advisory (fresh read) names no accessibility use, public web teams or build pipelines; the illustration sits inside a clause cited to it. Cut it, or move it outside the cited clause and phrase it as the brief's own assessment.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "illustration removed"
+  },
+  {
+   "code": "F17",
+   "summary": "The primary is a victim's statement about an intrusion into its own systems, which the profile rates B, not A ('A on a victim's statement about an intrusion into its own systems, which is B'). Set reliability B.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "reliability B"
+  },
+  {
+   "code": "F8",
+   "summary": "The entry omits that member and participant records were exposed and that W3C warns of phishing quoting real conversations and of bank-detail or urgent-payment requests; these are what affect outside organisations (public-sector staff in W3C groups included) and the entry only tells account holders to change passwords. Add one sentence to the body or takeaway.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "databases and phishing warning added"
+  },
+  {
+   "code": "F11",
+   "summary": "W3C states the attacker 'used it to run commands on the servers' (T1059) and took over accounts it later locked (T1078), neither mapped; T1114.002 (remote collection) is more specific than 'copied or read'. Add T1059 and T1078 and consider T1114.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "T1059 and T1078 added"
+  },
+  {
+   "code": "F3",
+   "summary": "CCB (fresh read) says 'strict mode does not eliminate the risk' with no 'on unpatched firmware' (the word appears nowhere); it wrote on 12 November when no patch existed. This fire added the qualifier, which tells a reader CCB considers patched firmware plus Strict mode safe. Neither CCB nor Danfoss says 5.5.2 closes the session-control flaw by name. Drop the qualifier and date the statement, e.g. 'CCB, writing before any fix on 12 November, said ... Strict mode does not remove the risk'.",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "CCB statement dated, qualifier removed"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The page says 'These vulnerabilities have been collectively registered as CVE-2026-129713, also acknowledged by Danfoss' in the passive; it does not say Midnight Blue registered them. The same wording is in the summary and the record summary ('the id under which Midnight Blue registered its ...'). Write 'Midnight Blue says they are registered together as'.",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "registered together"
+  },
+  {
+   "code": "F11",
+   "summary": "The fix appeared in the 22 December revision but both main-text clauses carry only the 2026-11-20 label, which reads as a November fix (the 2026-12-20 section says no fix was then confirmed). Name the revision in the clause ('revised 22 December').",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "revision of 22 December named"
+  },
+  {
+   "code": "F11",
+   "summary": "The newly added update step sits under 'every such controller that was reachable from the internet', so AK-SM 800A units never exposed are not told to patch; the takeaway says update the AK-SM 800A without that condition. Make the update step apply to every AK-SM 800A.",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "update applies to every AK-SM 800A"
+  },
+  {
+   "code": "F3",
+   "summary": "Lupa gives October 2023 as the start and says the attacker moved undetected until February 2025, with presence confirmed only in June 2025 (access 'at least 17 months'), so February 2025 is when indications first appeared, not the end. The section says 'ran undetected until February 2025'; make the record say the same.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "ran undetected until February 2025"
+  },
+  {
+   "code": "F9",
+   "summary": "The cited CTK page's headline and first paragraph say the attack was not the main reason for the dismissal: PM Babiš says they differed on how the office should work ('Nedávný kybernetický útok na ministerstvo vnitra nebyl hlavním důvodem'), and Interior Minister Metnar answers Kintr that the current leadership did work on network segmentation. The section omits both, so it reads as a dismissal over the attack. Add the stated reason and Metnar's answer (the page also says the government will appoint Krejčí permanently, not only 'meanwhile').",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "stated reason and minister answer added"
+  },
+  {
+   "code": "F11",
+   "summary": "The fire's section states the attack came through an outside organisation's application placed in police infrastructure and used an old account (Lupa: 'Využit byl účet'): T1078 (valid accounts) and arguably T1199 (trusted relationship) are described but unmapped, while T1190 rests only on the unconfirmed Deník N claim. The same section's three-month log gap and continued use of compromised infrastructure are transferable lessons the takeaway does not carry.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "Partial: T1078 and T1199 added; takeaway unchanged because the analysis is at its word bound"
+  },
+  {
+   "code": "F3",
+   "summary": "ENISA EUVD (and the CNA record) say \"A remote attacker could register an attacker-controlled FIDO2 authenticator\"; the entry states it flat as \"lets\"/\"can\" on title, headline, summary and first body sentence, and the headline adds \"anyone\". Write \"may let\"/\"could let\" (headline: \"a remote attacker could register a FIDO2 key on any account\").",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "could let"
+  },
+  {
+   "code": "F4",
+   "summary": "Neither cited page names any mitigation or says no patch exists (EUVD gives only description, score and affected ranges \"9.0.7.5 ≤9.0.9.10; (SaaS) ≤2026-12-14\"; the vendor page is \"Login required\"). The closed upper bounds point to a fix existing, at least for SaaS. Set a status that does not assert a mitigation-only state, and word the headline \"no public fix\" as \"fix details behind vendor login\".",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "status enisa-critical"
+  },
+  {
+   "code": "F8",
+   "summary": "The page says \"both on-premise and SaaS deployments\" and lists SaaS up to 2026-12-14, but the Exposure line names on-premise only. SaaS tenants were exposed until then and, by the entry's own point that an enrolled key survives a patch, need to review registrations too. Add SaaS tenants to Exposure and to the takeaway.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "SaaS added to exposure and takeaway"
+  },
+  {
+   "code": "F12",
+   "summary": "No independent observer: CAREL says \"This vulnerability was identified internally by CAREL ... The disclosure has been coordinated with CSIRT Italia\", the CSIRT Italia alert is coordinated \"in collaborazione con il vendor\", and CERT-FR cites the CSIRT Italia publication for exploitation. A vendor advisory with CERT restatements counts once. Set verification single-source and say so in sourcing_note (CAREL identified it, CSIRT Italia coordinated, CERT-FR restates).",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "single-source, one assessor"
+  },
+  {
+   "code": "F9",
+   "summary": "Superseded by the CAREL advisory this fire added: \"How to verify if the product is affected ... Check the exact model and the installed software version of the supervisor, including the hotfix identifier for boss mini, in its web interface or with your CAREL service contact.\" Replace the clause with that check, cited to CAREL.",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "version check cited to CAREL"
+  },
+  {
+   "code": "F8",
+   "summary": "The advisory orders: \"preserve the evidence, restrict network access ... contact psirt@carel.com\", then export the plant configuration and diagnostic log and take a full backup BEFORE the factory reset. The entry drops all of it, so a reader following it wipes evidence and set points. It also drops \"This check also applies after updating\" (the post-patch compromise check), the compromise signs (\"anomalous configurations and/or execution of unexpected code or applications\") and \"without delaying the update\" from the log-preservation step (the action says \"first preserving and reviewing\"). Add these to the action, takeaway and Detection.",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "preserve, export and post-update check added"
+  },
+  {
+   "code": "F4",
+   "summary": "Aargauer Politik carries no agency credit: it is bylined Mathias Küng, reprints Axpo's bullet statement and adds its own line (\"Wir berichten an dieser Stelle darüber, weil die Axpo ... dem Kanton Aargau gehört\"). Only SRF (sda) and watson.ch (AWP/SDA) show agency copy. Write \"SRF and watson.ch carry agency copy of the first one and Aargauer Politik reprints it.\"",
+   "entry": "2026-12-17/axpo-switzerland-s-largest-electricity-producer-confirms",
+   "remediation_applied": "Aargauer Politik reprint"
+  },
+  {
+   "code": "F3",
+   "summary": "The release says \"Es gibt keine Hinweise mehr auf unberechtigte Aktivitäten\" (no more signs/indications of unauthorised activity); summary and record summary drop the hedge and state the activity itself has stopped (the body section keeps \"no more signs\"). Write \"no further signs of unauthorised activity\". The same release limits the staff data to details \"wie Namen und E-Mail-Adressen\" (such as), which the summary also drops.",
+   "entry": "2026-12-17/axpo-switzerland-s-largest-electricity-producer-confirms",
+   "remediation_applied": "no further signs, details such as"
+  },
+  {
+   "code": "F11",
+   "summary": "The login page shows no date, so the 2026-12-22 on its record is not the page's own. Its public page title, visible despite the login, does carry vendor confirmation: \"Q009697 - WAM: WebAuthn credential management API accessible without authentication\" (credential management, broader than enrolment). Consider citing that title as the vendor's confirmation in the body and sourcing_note.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "Declined: vendor page removed from sources instead; the record is cited alone"
+  },
+  {
+   "code": "F11",
+   "summary": "The Detection line names the same event twice; keep \"FIDO2 authenticator-registration events\".",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "one event named"
+  },
+  {
+   "code": "F11",
+   "summary": "The tag belongs to quoted translations; on paraphrase it is noise for the reader. Drop both occurrences.",
+   "entry": "2026-12-17/axpo-switzerland-s-largest-electricity-producer-confirms",
+   "remediation_applied": "labels removed"
+  }
+ ],
+ "subagent_tokens": 972211,
+ "telemetry": {
+  "webfetch_calls": 3,
+  "websearch_calls": 4,
+  "bridge_fetches": 46
+ }
+}

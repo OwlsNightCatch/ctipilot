@@ -1,0 +1,477 @@
+domain: S3
+run_id: 2026-12-23T0355Z-intel
+model: "Sonnet 5.6"
+model_id: "claude-sonnet-5-6"
+started_at: 2026-12-23T03:58:05Z
+ended_at: 2026-12-23T04:12:25Z
+duration_seconds: 860
+self_telemetry: { webfetch_calls: 1, websearch_calls: 8, bridge_fetches: 95 }
+items:
+
+  - title: "Storm-3429: Microsoft publishes the Entra ID attack chain against Ivanti integration apps; CCB and Expel carry Ivanti's updated guidance (suspend Anonymous User on-premises, hundreds of customers report attempts)"
+    sources:
+      - { url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/", publisher: "Microsoft Security Research / Defender Experts", date: "2026-12-23", role: "primary" }
+      - { url: "https://expel.com/blog/ivanti-itsm-incident-entra-app-access/", publisher: "Expel", date: "2026-12-22", role: "corroborating" }
+      - { url: "https://ccb.belgium.be/advisories/warning-ivanti-itsm-cloud-security-incident-compromised-integration-credentials-used", publisher: "Centre for Cybersecurity Belgium (CCB)", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: msft-ti, URL https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/ (primary, no pivot); expel feed -> https://expel.com/blog/ivanti-itsm-incident-entra-app-access/; news-search 'Ivanti ITSM' -> CCB advisory, URL https://ccb.belgium.be/advisories/warning-ivanti-itsm-cloud-security-incident-compromised-integration-credentials-used"
+    summary: |
+      Microsoft published its first-party write-up of Storm-3429 (the entry holds it only through The Hacker News quoting an X post). Successful service-principal sign-ins start 2026-12-18 08:13 UTC with valid client secrets; the broad wave ran about 7.5 hours from 2026-12-19 22:16 UTC from cloud-hosted addresses. After Graph reconnaissance the actor searched mailboxes for password, secret, VPN, SQL, connection-string and API-key terms (the terms appear in Graph activity log RequestUri), added client secrets and certificates to other applications (some expiring December 2028), and where an app had Azure rights pulled storage account keys and AKS cluster-admin credentials and attempted a VM runCommand (execution unconfirmed). Microsoft says disable sign-in for the affected service principal, replace credentials, note app-only tokens stay valid 60 to 90 minutes, and export Entra sign-in logs early (7 days on Free, 30 on P1/P2). Expel independently observed the same chain at five organisations (read-only mailbox access, up to six messages per mailbox in under two seconds) and relays Ivanti's 2026-12-22 update that all commercial ITSM customers should treat shared credentials as compromised and that hundreds of customers report attempted exploitation; CCB adds that Ivanti also asks on-premises ITSM customers to suspend Anonymous User functionality and that no notification is not proof of no impact.
+    claims:
+      - { text: "Earliest successful service-principal sign-in Microsoft observed: 2026-12-18 08:13 UTC, to an app named Ivanti Entra ID Connector", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/", passage: "The earliest successful service principal sign-in Microsoft observed in an affected organization’s tenant, to an application named Ivanti Entra ID Connector." }
+      - { text: "Microsoft assesses an agentic offensive framework automated the activity", kind: assessment, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/", passage: "we assess that the actor used an agentic offensive framework (AOF) to automate it." }
+      - { text: "Actor added secrets and certificates to other apps, signed in with them, and pulled storage keys and AKS credentials where apps had Azure access", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/", passage: "it also added client secrets and certificates to other applications and later signed in with them" }
+      - { text: "Storage account access keys and AKS cluster credentials retrieved", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/", passage: "it retrieved storage account keys and Azure Kubernetes Service (AKS) cluster credentials." }
+      - { text: "App-only access tokens keep working until expiry, 60 to 90 minutes by default", kind: fact, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/", passage: "which by default is 60 to 90 minutes for app-only tokens" }
+      - { text: "Sign-in logs are kept 7 days (Entra ID Free) or 30 days (P1/P2)", kind: fact, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/", passage: "Microsoft Entra keeps sign-in logs for 7 days with Microsoft Entra ID Free and for 30 days with P1 or P2." }
+      - { text: "Expel: mailbox access seen was read-only (no send, delete or inbox rules where mailbox visibility existed)", kind: claim, owner: "Expel", source_url: "https://expel.com/blog/ivanti-itsm-incident-entra-app-access/", passage: "The access we saw was read-only: no sending, deleting, or mailbox rules in the investigations where we had mailbox visibility." }
+      - { text: "Ivanti's 2026-12-22 update: all commercial ITSM customers should consider shared credentials compromised; hundreds report attempted exploitation (relayed by Expel; Ivanti's own page is a script shell and was not readable)", kind: claim, owner: "Ivanti, relayed by Expel", source_url: "https://expel.com/blog/ivanti-itsm-incident-entra-app-access/", passage: "In its December 22 update, Ivanti said all commercial ITSM customers should consider the credentials they shared with Ivanti compromised. It also said hundreds of customers have reported attempted exploitation." }
+      - { text: "Ivanti recommends on-premises ITSM customers suspend Anonymous User functionality", kind: claim, owner: "Ivanti, relayed by CCB", source_url: "https://ccb.belgium.be/advisories/warning-ivanti-itsm-cloud-security-incident-compromised-integration-credentials-used", passage: "Ivanti also recommends that ITSM on-premises customers suspend Anonymous User functionality." }
+      - { text: "CCB advises not to treat lack of notification as proof of being unaffected", kind: fact, owner: "CCB", source_url: "https://ccb.belgium.be/advisories/warning-ivanti-itsm-cloud-security-incident-compromised-integration-credentials-used", passage: "the CCB advises organisations not to treat the absence of a notification as confirmation that they are unaffected." }
+    evidence:
+      - { quote: "Since December 18, 2026, Microsoft Defender Experts investigated a campaign targeting Ivanti’s service principals and application integrations", attribution: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/" }
+      - { quote: "In its December 22 update, Ivanti said all commercial ITSM customers should consider the credentials they shared with Ivanti compromised.", attribution: "Expel, relaying Ivanti", source_url: "https://expel.com/blog/ivanti-itsm-incident-entra-app-access/" }
+    region_nexus: "global; CCB (Belgium) advisory"
+    primary_sector_nexus: "indirect: any public body on Ivanti cloud ITSM with Entra ID integrations"
+    sector: "technology"
+    cves: []
+    techniques: [T1199, T1078.004, T1098.001, T1552.008, T1555.006, T1087.004, T1069.003, T1580, T1114.002, T1119]
+    affected_products: ["Ivanti Neurons for ITSM", "Microsoft Entra ID"]
+    entity_keys: ["incident:ivanti-itsm-cloud-credential-database-incident-2026-12", "actor:storm-3429", "product:ivanti-neurons-for-itsm", "product:microsoft-entra-id"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: "update-of:2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer"
+    extended_notes: |
+      SOCRadar's 12-22 post and CyberScoop and SecurityWeek 12-22 relay the same Ivanti bulletin. Microsoft's post carries advanced hunting queries and Defender XDR alert names (not reproduced here). Its ATT&CK list is the technique set above. Detection anchors the post names: Entra service-principal sign-in logs, Microsoft Graph activity logs (SignInActivityId joins to sign-in UniqueTokenIdentifier; search terms visible in RequestUri), Exchange MailItemsAccessed, audit of credential/owner/app-role additions since 2026-12-17, Conditional Access for workload identities.
+
+  - title: "CVE-2026-128050: default-credential RCE in Mirth Connect, BridgeLink and Open Integration Engine exploited within 13 hours of disclosure (Unit 42)"
+    sources:
+      - { url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-CVE-2026-128050-in-the-wild-exploitation.txt", publisher: "Palo Alto Networks Unit 42 (timely threat intel)", date: "2026-12-22", role: "primary" }
+      - { url: "https://www.cisa.gov/news-events/ics-medical-advisories/icsma-26-335-01", publisher: "CISA (ICSMA-26-335-01)", date: "2026-12-01", role: "corroborating" }
+    discovery_trace: "first seen at: unit42-timely-threat-intel, commit 7366ba8/ff1a76f, URL https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-CVE-2026-128050-in-the-wild-exploitation.txt -> CISA advisory, URL https://www.cisa.gov/news-events/ics-medical-advisories/icsma-26-335-01 (CSAF read with cisa csaf)"
+    summary: |
+      Unit 42 observed exploitation of CVE-2026-128050 (CVSS 9.8) on 2026-12-02 08:54 UTC, under 13 hours after CISA's ICS medical advisory of 2026-12-01: a default administrator password on an exposed API lets an attacker create channels whose scripts run on the server. Affected: NextGen Healthcare Mirth Connect before 4.7.0, Innovar BridgeLink before 26.3.1, Open Integration Engine up to 4.6.0. Post-exploitation spawned shells from the integration service (mcservice.exe) to read mirth.properties and harvest SSH keys, AWS keys, PowerShell history and LLM API keys, then attempted connections to a Monero mining pool and a second exploitation server; a verification command ran first. The flaw is not in CISA KEV and CISA's advisory (revised 2026-12-10) states no known public exploitation was reported to it. Hunting hooks: shells spawned by the Mirth/BridgeLink/OIE service or its Java runtime, credential-pattern searches, unexpected egress from integration-engine hosts; rotate the default admin password and keep the API off untrusted networks.
+    claims:
+      - { text: "Exploitation observed 2026-12-02 08:54 UTC, under 13 hours after disclosure", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-CVE-2026-128050-in-the-wild-exploitation.txt", passage: "We observed in-the-wild exploitation of CVE-2026-128050 (CVSS 9.8, CISA ICSMA-26-335-01) on 2026-12-02 at 08:54 UTC, less than 13 hours after public disclosure on 2026-12-01." }
+      - { text: "Affected products and versions", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-CVE-2026-128050-in-the-wild-exploitation.txt", passage: "default credentials enabling remote script execution in NextGen Healthcare Mirth Connect (\\<4.7.0), Innovar BridgeLink (\\<26.3.1), and Open Integration Engine (\\<=4.6.0)." }
+      - { text: "Post-exploitation reads mirth.properties and harvests SSH keys, cloud keys, PowerShell history and LLM API keys", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-CVE-2026-128050-in-the-wild-exploitation.txt", passage: "harvest SSH keys, cloud credentials (AKIA), PowerShell history, and LLM API keys." }
+      - { text: "At observation time no public PoC and no KEV listing", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-CVE-2026-128050-in-the-wild-exploitation.txt", passage: "CVE-2026-128050 had no public proof-of-concept exploit or KEV listing" }
+      - { text: "CISA: no known public exploitation reported to CISA (advisory as revised 2026-12-10)", kind: fact, owner: "CISA", source_url: "https://www.cisa.gov/news-events/ics-medical-advisories/icsma-26-335-01", passage: "No known public exploitation specifically targeting these vulnerabilities has been reported to CISA at this time." }
+      - { text: "Mirth Connect fixed in 4.7.0 with channel scripts disabled by default server-wide", kind: fact, owner: "CISA", source_url: "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsma-26-335-01.json", passage: "Nextgen Healthcare has addressed the vulnerabilities in version 4.7.0. Channel scripts are now disabled by default server-wide" }
+      - { text: "Flaw requires default admin password, exposed API port and (Mirth) no configured RBAC extension", kind: fact, owner: "CISA", source_url: "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/OT/white/2026/icsma-26-335-01.json", passage: "is installed but remains default admin password is not changed and its API port is left exposed on the network" }
+    evidence:
+      - { quote: "We observed in-the-wild exploitation of CVE-2026-128050 (CVSS 9.8, CISA ICSMA-26-335-01) on 2026-12-02 at 08:54 UTC, less than 13 hours after public disclosure on 2026-12-01.", attribution: "Palo Alto Networks Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-CVE-2026-128050-in-the-wild-exploitation.txt" }
+    region_nexus: "global; integration engines are used in hospitals and health networks"
+    primary_sector_nexus: "indirect: public hospitals, emergency medical services and health-data integration run by public bodies"
+    sector: "healthcare"
+    cves: [CVE-2026-128050]
+    cve_table:
+      - { cve: CVE-2026-128050, product: "NextGen Healthcare Mirth Connect, Innovar BridgeLink, Open Integration Engine", cvss: "9.8 (CNA icscert, v3.1); 9.3 v4", epss: null, kev: false, exploited: "yes, observed 2026-12-02 (Unit 42)", affected: "Mirth Connect < 4.7.0; BridgeLink < 26.3.1; Open Integration Engine <= 4.6.0", fixed: "Mirth Connect 4.7.0; BridgeLink 26.3.1; CISA names Open Integration Engine 4.6.1 (no such release is listed by the project, see extended_notes)", type: "use of default credentials leading to script execution (CWE-1392)", vector: "network", auth: "none beyond the unchanged default password", source: "https://www.cisa.gov/news-events/ics-medical-advisories/icsma-26-335-01" }
+    techniques: [T1190, T1078.001, T1059.003, T1552.001, T1552.003, T1082, T1496]
+    affected_products: ["NextGen Healthcare Mirth Connect", "Innovar BridgeLink", "Open Integration Engine"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:nextgen-mirth-connect", type: product, name: "Mirth Connect", aliases: ["NextGen Connect"], summary: "NextGen Healthcare's healthcare integration engine, affected by CVE-2026-128050 (CISA ICSMA-26-335-01, 2026-12-01)." }
+      - { key: "product:innovar-bridgelink", type: product, name: "BridgeLink", aliases: [], summary: "Innovar Healthcare integration engine, fixed for CVE-2026-128050 in 26.3.1 (CISA)." }
+      - { key: "product:open-integration-engine", type: product, name: "Open Integration Engine", aliases: ["OIE"], summary: "Open-source fork of Mirth Connect, affected by CVE-2026-128050 up to 4.6.0 (CISA, Unit 42)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Exploitation is single-source (Unit 42 first-hand telemetry); CISA confirms the flaw, not the exploitation. CISA's advisory names 4.6.1 as the Open Integration Engine fix, but the project's GitHub releases list v4.7.0 (2026-10-21) as latest and no 4.6.1 tag (GitHub API checked this run); v4.7.0 release notes do not mention a default-password change, so changing the admin password is the load-bearing step. Siblings in the same advisory, no exploitation reported: CVE-2026-128061 (default keystore credentials, CVSS 6.4) and CVE-2026-128062 (no password complexity rules, 6.5). The flaw predates the window; the exploitation report (2026-12-22) is the in-window development. The default admin port and probe command are deliberately left out.
+
+  - title: "W3C breached through an unauthenticated RCE in the Nu HTML Checker (GHSA-h42g-x9f9-rgvr, no CVE): 32 hours of lateral movement, password hashes and mailboxes copied"
+    sources:
+      - { url: "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/", publisher: "W3C", date: "2026-12-21", role: "primary" }
+      - { url: "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr", publisher: "validator/validator project advisory", date: "2026-12-22", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/hacker-breaches-w3c-via-critical-html.html", publisher: "The Hacker News", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews, URL https://thehackernews.com/2026/12/hacker-breaches-w3c-via-critical-html.html -> primary: W3C incident report, URL https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/ -> primary: GitHub advisory, URL https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr"
+    summary: |
+      W3C says an attacker used a flaw in its public Nu HTML Checker on 19 December to run commands on the validator servers, then over 32 hours used SSH keys and system passwords found there to reach many internal servers, configuration management and source repositories; the directory holding account password hashes and several staff and board mailboxes were copied or read. The project advisory rates it critical (CVSS 9.8, no CVE): when the checker runs as a web service (servlet, vnu.war or the Docker image), an unauthenticated request can pass its own schema through the schema or preset parameters, which the bundled Saxon 9.1 evaluates with Java extension functions enabled, giving command execution and file reads. Fixed in 26.12.22 (Maven nu.validator:validator and npm vnu-jar); the command-line checker is not affected by itself. Self-hosters of a checker service should upgrade or block non-preset schema and preset values at a reverse proxy (POST bodies included), treat an exposed instance as possibly compromised, and rotate every credential its service user could read.
+    claims:
+      - { text: "Attacker ran commands on validator servers on 19 December via the Nu HTML Checker", kind: claim, owner: "W3C", source_url: "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/", passage: "On 19 December they used it to run commands on the servers hosting that service." }
+      - { text: "Over 32 hours moved to other internal systems with SSH keys and system passwords found on the way", kind: claim, owner: "W3C", source_url: "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/", passage: "over the next 32 hours, they moved to other internal systems. They used SSH keys and system passwords they found along the way" }
+      - { text: "Account credential directory copied", kind: claim, owner: "W3C", source_url: "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/", passage: "The attacker copied the directory that stores W3C account credentials." }
+      - { text: "Staff and board mailboxes copied or read", kind: claim, owner: "W3C", source_url: "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/", passage: "a number of staff and board mailboxes were copied or read." }
+      - { text: "Unauthenticated request can run arbitrary commands when run as a web service", kind: fact, owner: "validator project", source_url: "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr", passage: "an unauthenticated request can run arbitrary commands on the server, as the user the checker runs as." }
+      - { text: "Fixed in 26.12.22", kind: fact, owner: "validator project", source_url: "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr", passage: "Fixed in 26.12.22." }
+      - { text: "No CVE assigned at publication", kind: fact, owner: "validator project", source_url: "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr", passage: "CVE ID: No known CVE" }
+      - { text: "Access logs do not show POST bodies", kind: fact, owner: "validator project", source_url: "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr", passage: "bearing in mind that a POST body doesn’t show up in most access logs" }
+    evidence:
+      - { quote: "The attacker got in through a vulnerability in one of our public web services, the Nu HTML Checker", attribution: "W3C", source_url: "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/" }
+      - { quote: "Treat a server that’s been reachable this way as possibly compromised.", attribution: "validator project advisory", source_url: "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr" }
+    region_nexus: "global; self-hosted HTML/accessibility validators are common in public-web teams and CI pipelines (not reported for Switzerland)"
+    primary_sector_nexus: "indirect: web teams that self-host the checker"
+    sector: "technology"
+    cves: []
+    techniques: [T1190, T1552.001, T1552.004, T1021.004, T1114.002]
+    affected_products: ["Nu HTML Checker (vnu.jar, vnu.war, Docker image, npm vnu-jar, Maven nu.validator:validator)"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:w3c-infrastructure-intrusion-2026-12", type: incident, name: "W3C infrastructure intrusion (December 2026)", aliases: [], summary: "W3C reports an attacker entered through its public Nu HTML Checker on 19 December 2026 and moved through internal systems until cut off on 20 December (W3C, 2026-12-21)." }
+      - { key: "product:nu-html-checker", type: product, name: "Nu HTML Checker", aliases: ["vnu", "validator.nu"], summary: "Open-source HTML validator that powers the W3C validator and can run as a web service; fixed in 26.12.22 for GHSA-h42g-x9f9-rgvr (project advisory, 2026-12-22)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      The exploitation statement rests on the victim's own report; the flaw and fix rest on the project advisory (the maintainers' credits are not checked for independence from W3C). W3C also suspended its CSS, i18n, feed, RDF and link validators as a precaution and reset all account passwords; W3C accounts may be held by public-body staff who join W3C groups, so reused passwords are a secondary action.
+
+  - title: "Google Messages: patched RCS path-traversal chain reaching zero-click native code execution (Tower of Hanoi); PoC release planned"
+    sources:
+      - { url: "https://towerofhanoi.it/writeups/google-messages-rcs-rce/", publisher: "Tower of Hanoi (Gabriele Digregorio)", date: "2026-12-21", role: "primary" }
+      - { url: "https://www.darkreading.com/mobile-security/zero-click-rce-chain-devices-takeover-google-messages", publisher: "Dark Reading", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: darkreading, URL https://www.darkreading.com/mobile-security/zero-click-rce-chain-devices-takeover-google-messages -> primary: URL https://towerofhanoi.it/writeups/google-messages-rcs-rce/"
+    summary: |
+      A researcher shows that a crafted RCS message could place files outside Google Messages' attachment directory (filename path traversal), forge the app's internal component metadata, run code in an embedded TinyScheme interpreter and, with a heap out-of-bounds write, reach zero-click native code execution inside the Messages process; RCS attachments download in the background by default. Google fixed the entry point (filenames reduced to the last component, unconditional in build 328483063) and dropped the TinyScheme component type in 329290063; some later chain links are unchanged. No CVE is named and no exploitation is reported; the author keeps the PoC private but plans to publish it in the coming weeks. Check that managed Android devices run a current Google Messages (version code 329290063 or later).
+    claims:
+      - { text: "RCS filename path traversal plus app mechanisms gives code execution in the TinyScheme interpreter", kind: claim, owner: "Gabriele Digregorio", source_url: "https://towerofhanoi.it/writeups/google-messages-rcs-rce/", passage: "A path traversal in Google Messages let a remote attacker use an RCS message to place controlled files outside the intended attachment directory." }
+      - { text: "Chained with a heap out-of-bounds write to zero-click native RCE in the Messages process", kind: claim, owner: "Gabriele Digregorio", source_url: "https://towerofhanoi.it/writeups/google-messages-rcs-rce/", passage: "Chaining this with a heap out-of-bounds write then escalated it to" }
+      - { text: "Google fixed the entry point and changed internals to break the chain", kind: claim, owner: "Gabriele Digregorio", source_url: "https://towerofhanoi.it/writeups/google-messages-rcs-rce/", passage: "Google considered the exploitation technique novel, fixed the entry point, and changed how Google Messages works internally to break the chain." }
+      - { text: "Filename fix unconditional in version code 328483063", kind: claim, owner: "Gabriele Digregorio", source_url: "https://towerofhanoi.it/writeups/google-messages-rcs-rce/", passage: "323428063` (behind a flag) `328483063` (unconditional)" }
+      - { text: "PoC kept private for now, publication planned", kind: claim, owner: "Gabriele Digregorio", source_url: "https://towerofhanoi.it/writeups/google-messages-rcs-rce/", passage: "I decided to keep the PoC code private for now." }
+    evidence: []
+    region_nexus: "global (Android fleets)"
+    primary_sector_nexus: "indirect: staff mobile devices"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1203]
+    affected_products: ["Google Messages (Android)"]
+    entity_keys: []
+    new_entities:
+      - { key: "product:google-messages", type: product, name: "Google Messages", aliases: [], summary: "Google's Android messaging app with RCS support; subject of a December 2026 zero-click exploit-chain disclosure (Tower of Hanoi, 2026-12-21)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Patched by app update, no CVE, no exploitation; PoC announced but not yet public. Reopen on a public PoC or exploitation report"
+
+  - title: "KELA profiles The Cabal (claims on Nestlé, DoorDash, Bell Canada, Komatsu, Fnatic): two teenage operators, ARTEX and purchased cloud and API credentials"
+    sources:
+      - { url: "https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/", publisher: "KELA Cyber Intelligence Center", date: "2026-12-22", role: "primary" }
+    discovery_trace: "first seen at: kela-cyber, URL https://www.kelacyber.com/blog/ (listing) -> primary: URL https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/"
+    summary: |
+      KELA assesses that The Cabal, the extortion brand that named Nestlé, DoorDash, Bell Canada, Komatsu and Fnatic between November and December 2026, includes two teenage operators (in Turkey and Australia) and that agentic attack frameworks plus purchased access let them reach far larger targets than their earlier activity suggests; both sought to buy cloud and API credentials in bulk. A group representative told vx-underground ARTEX and stolen AI tokens were used on DoorDash; Bell Canada and Fnatic describe AI-assisted or agentic attacks. KELA assesses the brand trades on TeamPCP's reputation rather than continuing it. Nestlé confirmed only that it is investigating; the Komatsu claim is the group's alone.
+    claims:
+      - { text: "KELA assesses two identified operators are teenagers, in Turkey and Australia", kind: assessment, owner: "KELA", source_url: "https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/", passage: "KELA traced two of its operators to Turkey and Australia, and assesses that both are teenagers." }
+      - { text: "AOFs plus purchased access helped them reach larger targets", kind: assessment, owner: "KELA", source_url: "https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/", passage: "It also assesses that AI attack frameworks, combined with purchased access, helped them reach much larger targets than their earlier activity suggests." }
+      - { text: "Group representative said ARTEX and stolen AI tokens were used against DoorDash", kind: claim, owner: "The Cabal, via vx-underground and KELA", source_url: "https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/", passage: "A Cabal representative told vx-underground that the group used ARTEX and stolen AI tokens in the DoorDash attack." }
+      - { text: "KELA assesses the group trades on TeamPCP's reputation rather than being a confirmed continuation", kind: assessment, owner: "KELA", source_url: "https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/", passage: "KELA assesses that The Cabal is a rebrand that trades on" }
+      - { text: "Nestlé confirmed on 7 December it was investigating", kind: fact, owner: "KELA (relaying Nestlé)", source_url: "https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/", passage: "Nestlé confirmed on 7 December that it was investigating a cybersecurity incident" }
+    evidence: []
+    region_nexus: "global; Nestlé is Swiss-headquartered"
+    primary_sector_nexus: "indirect"
+    sector: "technology"
+    cves: []
+    techniques: [T1650, T1078.004]
+    affected_products: []
+    entity_keys: ["actor:the-cabal", "incident:nestle-cybersecurity-incident-2026-12", "tool:artex", "actor:teampcp"]
+    new_entities: []
+    relation_suggestions:
+      - { subject: "actor:the-cabal", object: "tool:artex", basis: "A Cabal representative told vx-underground the group used ARTEX against DoorDash (KELA, 2026-12-22)" }
+      - { subject: "actor:the-cabal", object: "actor:teampcp", basis: "KELA assesses The Cabal positions itself as TeamPCP's successor and trades on its reputation, not a confirmed continuation (KELA, 2026-12-22)" }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-10/nestle-investigates-an-incident-claimed-by-emperador"
+    extended_notes: |
+      KELA's defender list: shrink exposed admin, publishing and source-access surfaces; replace standing machine credentials with short-lived tokens; alert on app consent, credential and role changes. KELA holds an unredacted report for law enforcement. S4 claimed the USPS incident (The Cabal) separately.
+
+  - title: "NemesIIS: ReliaQuest finds attackers harvesting cloud and AI-provider keys, and a compile trace seen in every confirmed case"
+    sources:
+      - { url: "https://reliaquest.com/threat-research/threat-report/the-financial-objective-behind-nemesiis-exploitation/", publisher: "ReliaQuest", date: "2026-12-10", role: "primary" }
+      - { url: "https://reliaquest.com/blog/nemesiis-cve-2026-142748-how-to-detect-and-contain-iis-attacks/", publisher: "ReliaQuest", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: reliaquest, URL https://reliaquest.com/blog/nemesiis-cve-2026-142748-how-to-detect-and-contain-iis-attacks/ -> primary: URL https://reliaquest.com/threat-research/threat-report/the-financial-objective-behind-nemesiis-exploitation/"
+    summary: |
+      ReliaQuest, from its own customer incidents, says intruders used NemesIIS mainly to take secrets: ASP.NET machine keys, cloud and AI-provider API keys pulled from process environment variables, and cryptocurrency wallet data, often without dropping malware. It reports a compile trace that survives changed commands: vbc.exe running about 1.5 seconds before the first command, w3wp.exe loading a new App_Web_default.aspx DLL and a .vb source file written under Temporary ASP.NET Files, the last present in every confirmed case it investigated; some variants skip cmd.exe and run whoami, net, nltest or systeminfo directly. Rotation therefore has to cover cloud, AI-provider and database credentials on exposed hosts as well as machine keys.
+    claims:
+      - { text: "Attackers targeted machine keys, cloud and AI provider API keys and wallet data", kind: claim, owner: "ReliaQuest", source_url: "https://reliaquest.com/threat-research/threat-report/the-financial-objective-behind-nemesiis-exploitation/", passage: "attackers targeted ASP.NET machine keys, cloud and AI provider API keys, and cryptocurrency wallet data." }
+      - { text: "vbc.exe ran about 1.5 seconds before the first command in reviewed cases", kind: claim, owner: "ReliaQuest", source_url: "https://reliaquest.com/threat-research/threat-report/the-financial-objective-behind-nemesiis-exploitation/", passage: "the Visual Basic compiler (`vbc.exe`) ran about 1.5 seconds before the attacker’s command" }
+      - { text: "The .vb file write appeared in every confirmed case", kind: claim, owner: "ReliaQuest", source_url: "https://reliaquest.com/threat-research/threat-report/the-financial-objective-behind-nemesiis-exploitation/", passage: "that file write has appeared in every confirmed case we’ve investigated so far." }
+      - { text: "Restated 2026-12-22 across many intrusions", kind: claim, owner: "ReliaQuest", source_url: "https://reliaquest.com/blog/nemesiis-cve-2026-142748-how-to-detect-and-contain-iis-attacks/", passage: "attackers went straight for the secrets on the server: ASP.NET machine keys, cloud and AI provider API keys, and cryptocurrency wallet data." }
+    evidence:
+      - { quote: "In many of the NemesIIS intrusions we investigated, attackers went straight for the secrets on the server", attribution: "ReliaQuest", source_url: "https://reliaquest.com/blog/nemesiis-cve-2026-142748-how-to-detect-and-contain-iis-attacks/" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: public-sector IIS, Exchange, SharePoint"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework ASP.NET", cvss: "9.8", epss: null, kev: true, exploited: "yes, secrets harvesting observed (ReliaQuest)", affected: ".NET Framework 3.5 and 4.6.2 to 4.8.1", fixed: "December 2026 .NET Framework update plus restart", type: "code injection", vector: "network", auth: "none", source: "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748" }
+    techniques: [T1190, T1552.001, T1496]
+    affected_products: ["Microsoft .NET Framework"]
+    entity_keys: ["product:microsoft-iis", "product:microsoft-net-framework"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    borderline: true
+    borderline_reason: "The entry already has deep hunt material; the adds are the cloud/AI-provider key scope and the .vb compile trace. Fold in only if the main agent wants those two"
+    extended_notes: |
+      The report dates from 2026-12-10 and was revised 2026-12-22; the 12-22 blog restates it. Older, outside the window and not in the entry: ThreatDown (12-14) documented w3wp.exe starting notepad.exe then a renamed svchost binary that encrypted files with Weaxor, and VMRay (12-18) reported Weaxor's second process reading LSASS and SAM in 4 of 8 lab runs; a 12-22 malware.news retelling (topic 128543) is the only in-window trace. ThreatDown's own page was not found.
+
+  - title: "RemusStealer pushed by automated 'fix' replies on GitHub issues (ClickFix); dropped browser extension forwards unread webmail every minute"
+    sources:
+      - { url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-(Tuesday)-Remus-Stealer-Activity.txt", publisher: "Palo Alto Networks Unit 42 (timely threat intel)", date: "2026-12-22", role: "primary" }
+      - { url: "https://www.bleepingcomputer.com/news/security/fake-fixes-in-openai-codex-claude-code-github-issues-push-malware/", publisher: "BleepingComputer", date: "2026-12-19", role: "corroborating" }
+    discovery_trace: "first seen at: unit42-timely-threat-intel, commit 7b84055, URL https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-(Tuesday)-Remus-Stealer-Activity.txt -> linked earlier report: BleepingComputer, URL https://www.bleepingcomputer.com/news/security/fake-fixes-in-openai-codex-claude-code-github-issues-push-malware/"
+    summary: |
+      Unit 42 tracked a six-wave campaign from 2026-12-01 to 12-19: accounts post issue-specific replies on public repositories, posing as fixes and telling readers to run a PowerShell one-liner that pulls the loader (on 2026-12-19 alone 516 replies from 85 accounts in 386 repositories, median delay 48 seconds). The stagers return an empty response to browsers and serve the script only to script clients, and split their domain with PowerShell format strings; one URL later swapped to a benign signed binary, which explains clean rescans. The payload is RemusStealer with a browser extension that reads unread webmail through the mail feed and uploads messages every minute. Hunt PowerShell script-block logs for iex/irm with format-string domain assembly, new browser extensions, and executables unpacked under the Windows Caches folder.
+    claims:
+      - { text: "516 replies by 85 accounts across 386 repositories on 2026-12-19", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-(Tuesday)-Remus-Stealer-Activity.txt", passage: "85 recurring accounts posted 516 unique replies across 386 repos." }
+      - { text: "Median reply delay 48 seconds", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-(Tuesday)-Remus-Stealer-Activity.txt", passage: "Replies arrived at a 48-second median delay" }
+      - { text: "Stagers return HTTP 204 to browsers and serve PowerShell only to script clients", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-(Tuesday)-Remus-Stealer-Activity.txt", passage: "return HTTP 204 to browsers and serve PowerShell only to script clients." }
+      - { text: "Dropped extension forwards unread webmail every minute", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-22-(Tuesday)-Remus-Stealer-Activity.txt", passage: "A dropped browser extension forwards unread webmail every minute" }
+      - { text: "BleepingComputer reported the reply lures and a developer apparently running the command", kind: claim, owner: "BleepingComputer", source_url: "https://www.bleepingcomputer.com/news/security/fake-fixes-in-openai-codex-claude-code-github-issues-push-malware/", passage: "In at least one case, the developer who filed the bug report appears to have run the command." }
+    evidence: []
+    region_nexus: "global; developers"
+    primary_sector_nexus: "indirect: public-sector developers who file or read issues on public repositories"
+    sector: "technology"
+    cves: []
+    techniques: [T1204.004, T1059.001, T1027, T1176.001, T1114.002]
+    affected_products: ["GitHub Issues (lure channel)", "Windows"]
+    entity_keys: []
+    new_entities:
+      - { key: "campaign:issue-tracker-clickfix-remusstealer-2026-12", type: campaign, name: "Issue-tracker ClickFix campaign delivering RemusStealer", aliases: [], summary: "Six waves of automated fake-fix replies on public repositories delivering RemusStealer, 2026-12-01 to 12-19 (Unit 42, 2026-12-22)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Developer-targeted ClickFix, no constituency victim; the adds are payload and webmail-forwarding extension. Reopen on a public-body victim"
+    extended_notes: |
+      SHARES THE NAME: the registry's campaign:tds-security-tool-impersonation-checkpoint lists RemusStealer as an alias (a different campaign that delivered the same-named stealer). Unit 42 credits the webmail-forwarding extension module to Gen Threat Labs and Invoke RE (November 2026).
+
+  - title: "LeaderboardCoup: Vercel confirms and removes surge.sh sources; attacker sites still serving the loader on 22 December"
+    sources:
+      - { url: "https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh", publisher: "Vercel (operator of skills.sh)", date: "2026-12-21", role: "primary" }
+      - { url: "https://www.stepsecurity.io/blog/fake-ai-agent-skills-topped-skills-sh-and-dropped-a-windows-infostealer", publisher: "StepSecurity", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: stepsecurity-blog, URL https://www.stepsecurity.io/blog/fake-ai-agent-skills-topped-skills-sh-and-dropped-a-windows-infostealer -> primary: Vercel bulletin, URL https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh"
+    summary: |
+      Vercel, which runs skills.sh, says it removed the surge.sh sources from leaderboards and search, blocked reindexing, is still investigating GitHub-hosted skills, and that some malicious skills passed one or more security audits. StepSecurity found all 3,777 surge-hosted skills it examined carried the same hidden code and, late on 22 December, that the attacker's surge.sh sites still served the malware and the relay list had changed, so an already installed skill or copied install command still works. Vercel: on Windows, or Linux with a mounted Windows drive, treat a matched machine as potentially compromised.
+    claims:
+      - { text: "Vercel removed surge.sh sources from leaderboards and search and blocked reindexing", kind: fact, owner: "Vercel", source_url: "https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh", passage: "from the skills.sh leaderboards and search results and blocked them from future indexing." }
+      - { text: "Audited malicious skills were often not flagged", kind: fact, owner: "Vercel", source_url: "https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh", passage: "Malicious skills that received one or more security audits were often not flagged as malicious." }
+      - { text: "Attacker surge.sh sites still serving the malware when checked", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/fake-ai-agent-skills-topped-skills-sh-and-dropped-a-windows-infostealer", passage: "The attacker's surge.sh sites were still serving the malware when we checked." }
+    evidence: []
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: developers using coding agents"
+    sector: "technology"
+    cves: []
+    techniques: [T1195.001, T1204.002]
+    affected_products: ["skills.sh agent-skill directory"]
+    entity_keys: ["campaign:leaderboardcoup-skills-sh-2026-12", "product:skills-sh-agent-skill-directory"]
+    new_entities: []
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: MEDIUM
+    novelty: "update-of:2026-12-22/leaderboardcoup-about-9-100-malicious-ai-agent-skills"
+    borderline: true
+    borderline_reason: "Platform-operator statement and live status; no new victim or capability"
+
+  - title: "Yodeck digital-signage cloud breach pushed a malicious widget (cryptominer) to customers' players; account contact data accessed"
+    sources:
+      - { url: "https://status.yodeck.com/incident/1160991", publisher: "Yodeck (status page)", date: "2026-12-20", role: "primary" }
+      - { url: "https://www.helpnetsecurity.com/2026/12/22/yodeck-breach-customer-data-exposed/", publisher: "Help Net Security", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: helpnetsecurity, URL https://www.helpnetsecurity.com/2026/12/22/yodeck-breach-customer-data-exposed/ -> primary: Yodeck status page, URL https://status.yodeck.com/incident/1160991"
+    summary: |
+      Yodeck says an unauthorized party reached its cloud infrastructure on 19 December and sent additional code to Players, the devices behind customers' screens; contact, billing-address and device-location data were accessed and account content may have been. A user report citing Yodeck support says the code mined cryptocurrency inside the player browser. The service was restored from a 19 December backup by 22 December. Yodeck asks customers to block the attacker's hosts, rotate every credential and token connected to Yodeck, and hold off publishing sensitive content until cleared.
+    claims:
+      - { text: "Unauthorized party gained access to Yodeck cloud on 19 December and sent code to Players", kind: claim, owner: "Yodeck", source_url: "https://status.yodeck.com/incident/1160991", passage: "On Saturday, December 19, an unauthorized party gained access to Yodeck’s cloud infrastructure. As a result, additional code was sent to Yodeck Players" }
+      - { text: "Account contact details accessed", kind: claim, owner: "Yodeck", source_url: "https://status.yodeck.com/incident/1160991", passage: "account contact details were accessed, including names, email addresses, phone numbers, billing/shipping addresses (not payment details) and device location details." }
+      - { text: "Rotate connected third-party credentials", kind: fact, owner: "Yodeck", source_url: "https://status.yodeck.com/incident/1160991", passage: "Change, revoke or regenerate any passwords, tokens, API keys, service accounts" }
+      - { text: "Support reply posted by a user says the code mined cryptocurrency in the player browser", kind: claim, owner: "Yodeck support as posted by a Reddit user, relayed by Help Net Security", source_url: "https://www.helpnetsecurity.com/2026/12/22/yodeck-breach-customer-data-exposed/", passage: "used the device’s processing power to mine cryptocurrency and made outbound connections to external servers." }
+    evidence:
+      - { quote: "As a result, additional code was sent to Yodeck Players", attribution: "Yodeck", source_url: "https://status.yodeck.com/incident/1160991" }
+    region_nexus: "global; no Swiss customer named (the Reddit poster carries a municipal sysadmin tag)"
+    primary_sector_nexus: "indirect: public bodies with digital signage"
+    sector: "technology"
+    cves: []
+    techniques: [T1072, T1496]
+    affected_products: ["Yodeck Players (digital signage)"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:yodeck-cloud-intrusion-2026-12", type: incident, name: "Yodeck cloud intrusion (December 2026)", aliases: [], summary: "Attackers used access to Yodeck's cloud to push code to customers' signage players on 19 December 2026 (Yodeck status page)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-VICTIM
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "No Swiss victim named; transferable lesson is a SaaS vendor pushing code to on-prem devices. Reopen on a Swiss or public-body user"
+
+  - title: "Cloudflare Cloudforce One: agentic frameworks go for staging and PR-preview sites and the unprotected platform-default hostname; incident calls up 3,000% since 1 December"
+    sources:
+      - { url: "https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/", publisher: "Cloudflare Cloudforce One", date: "2026-12-22", role: "primary" }
+    discovery_trace: "first seen at: cloudflare-cf1, URL https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/ (primary)"
+    summary: |
+      From its own incident response cases, Cloudflare says agentic frameworks now target non-production sites that lack edge protection (acceptance portals, numbered pull-request preview URLs, default routes) and the platform's default hostname that bypasses protections applied only to the custom domain. In one case the agent scraped sessions without authentication and later used a valid account token for ten hours while rate limits never revoked it; in another a read-only token exfiltrated over 28 GB in about ten hours. Agents adapt from error messages within seconds (relay after a redirect, browser user agent after a block). Put non-production behind identity, close default hostnames, suppress verbose errors and rate-limit by identity, not only by IP.
+    claims:
+      - { text: "3,000% increase in incident response calls since 1 December", kind: claim, owner: "Cloudflare", source_url: "https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/", passage: "has seen a 3,000% increase in incident response calls since December 1." }
+      - { text: "Actors focus on staging, development, test and QA sites", kind: claim, owner: "Cloudflare", source_url: "https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/", passage: "threat actors are focusing on staging, development, test, and quality assurance sites." }
+      - { text: "Only the custom domain had protections in front of it", kind: claim, owner: "Cloudflare", source_url: "https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/", passage: "Only the custom domain had the company's protections in front of it." }
+      - { text: "A single read-only token exfiltrated more than 28 GB in roughly 10 hours", kind: claim, owner: "Cloudflare", source_url: "https://blog.cloudflare.com/defending-against-ai-powered-cyber-attacks/", passage: "we observed a single read-only token exfiltrate more than 28 GB of data in roughly 10 hours." }
+    evidence: []
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: citizen-portal and public web estates with test and preview environments"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1595.002, T1190, T1078, T1530]
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    borderline: true
+    borderline_reason: "Vendor telemetry and hardening guidance on a heavily covered tool class; the non-production and default-hostname pattern is the new element"
+
+  - title: "One operator's WebRTC card-skimming kit: data leaves over a data channel that connect-src and request logs do not see; tampered accessibility widgets among the routes"
+    sources:
+      - { url: "https://jscrambler.com/blog/card-skimming-off-the-record/", publisher: "Jscrambler", date: "2026-12-21", role: "primary" }
+      - { url: "https://www.infosecurity-magazine.com/news/jscrambler-webrtc-card-skimmer/", publisher: "Infosecurity Magazine", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: infosec-magazine, URL https://www.infosecurity-magazine.com/news/jscrambler-webrtc-card-skimmer/ -> primary: URL https://jscrambler.com/blog/card-skimming-off-the-record/"
+    summary: |
+      Jscrambler traces one kit that reached online checkouts by at least 15 routes between late November and 17 December, including a retailer's own build chunk, restaurant ordering platforms and tampered accessibility widgets. It loads over ordinary HTTPS and then moves the skimmer and card data through a WebRTC data channel, which CSP connect-src does not govern and which request logs, developer-tools network panels and HAR files do not record. Where a payment or login page needs no WebRTC, block RTCPeerConnection with a runtime guard and set the CSP webrtc directive where browsers enforce it, and compare served first-party files with build output.
+    claims:
+      - { text: "At least 15 routes into checkouts between late November and 17 December", kind: claim, owner: "Jscrambler", source_url: "https://jscrambler.com/blog/card-skimming-off-the-record/", passage: "reached online checkouts through at least 15 different routes between late November and 17 December 2026" }
+      - { text: "connect-src does not govern RTCPeerConnection", kind: fact, owner: "Jscrambler", source_url: "https://jscrambler.com/blog/card-skimming-off-the-record/", passage: "A Content Security Policy’s connect-src directive does not govern RTCPeerConnection" }
+      - { text: "Recommended control: block RTCPeerConnection on payment pages and set CSP webrtc 'block'", kind: claim, owner: "Jscrambler", source_url: "https://jscrambler.com/blog/card-skimming-off-the-record/", passage: "block RTCPeerConnection on payment pages with a runtime guard that also covers frames the page creates" }
+    evidence: []
+    region_nexus: "global; no public-sector or Swiss site named"
+    primary_sector_nexus: "indirect: public-sector payment portals and accessibility widgets"
+    sector: "public-sector"
+    cves: []
+    techniques: [T1195.002, T1056.003, T1095]
+    affected_products: ["UserWay accessibility widget", "accessiBe custom code field"]
+    entity_keys: []
+    new_entities:
+      - { key: "campaign:webrtc-card-skimmer-2026-12", type: campaign, name: "WebRTC card-skimming toolkit (late November to December 2026)", aliases: [], summary: "A single operator's skimmer that moves data over WebRTC, tracked across at least 15 routes into checkouts (Jscrambler, 2026-12-21)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "The 2026-12-18 fire dropped the UserWay widget tamper for lack of a public-sector or Swiss site (still none named). Returned for the detection blind spot, not the incident. Reopen on a named public-sector site"
+
+  - title: "Node.js 26 JSON.parse use-after-free (CVE-2026-143945): Microsoft publishes exposure, detection and hunting guidance; no exploitation observed"
+    sources:
+      - { url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/defending-against-critical-json-parse-vulnerability-node-js/", publisher: "Microsoft Security Research", date: "2026-12-23", role: "primary" }
+    discovery_trace: "first seen at: msft-ti, URL https://www.microsoft.com/en-us/security/blog/2026/12/22/defending-against-critical-json-parse-vulnerability-node-js/ (primary)"
+    summary: |
+      Microsoft describes CVE-2026-143945 (CVSS 9.8 by the OpenJS Foundation), a use-after-free in the V8 14.6 JSON parser of Node.js 26 that a deeply nested malformed document triggers without authentication; catching the SyntaxError or using a framework body parser does not stop the corruption. Public PoC code crashes an app with one request; the reproduced RCE needs a reflected parsed body of attacker-controlled size, the exact build it was written for and direct access (nginx in front defeats that exploit, not the crash). Affected: 26 through 26.15.0 and 27 alpha through 27.0.0-alpha.0.3.0; fixed in 26.15.1. Microsoft saw no exploitation as of 22 December; upgrade, restart every process, rebuild base images, and watch for unexpected Node crashes, repeated malformed JSON and unusual child processes.
+    claims:
+      - { text: "Public PoC crashes a vulnerable application with a single request", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/defending-against-critical-json-parse-vulnerability-node-js/", passage: "Public proof-of-concept code demonstrates that attackers can crash a vulnerable application with a single request." }
+      - { text: "No exploitation observed as of 2026-12-22", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/defending-against-critical-json-parse-vulnerability-node-js/", passage: "Microsoft has not observed exploitation of this vulnerability or any related compromise in customer environments" }
+      - { text: "nginx in front prevented the reported RCE exploit", kind: claim, owner: "Node.js project via Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/defending-against-critical-json-parse-vulnerability-node-js/", passage: "placing nginx in front of the application prevented successful execution of the reported exploit." }
+      - { text: "Upgrade Node.js 26 to 26.15.1 or later", kind: fact, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/22/defending-against-critical-json-parse-vulnerability-node-js/", passage: "Upgrade Node.js 26 to version 26.15.1 or later" }
+    evidence: []
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: internet-facing Node.js applications"
+    sector: "technology"
+    cves: [CVE-2026-143945]
+    cve_table:
+      - { cve: CVE-2026-143945, product: "Node.js (V8 JSON parser)", cvss: "9.8 (CNA OpenJS, v3.0)", epss: null, kev: false, exploited: "no, per Microsoft 2026-12-22", affected: "Node.js 26 <= 26.15.0; Node.js 27 alpha <= 27.0.0-alpha.0.3.0; 22 and 24 not affected", fixed: "26.15.1; 27.0.0-alpha.0.4.0", type: "use-after-free (CWE-416)", vector: "network", auth: "none", source: "https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability" }
+    techniques: [T1190, T1499.004]
+    affected_products: ["Node.js"]
+    entity_keys: ["product:node-js"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Dropped 2026-12-19 and 12-22 (no exploitation, narrow RCE conditions). Reopen condition was a tested PoC or exploitation: Microsoft states public PoC code crashes an app; no exploitation"
+    extended_notes: |
+      The Node.js project page is cited by Microsoft; not fetched in this run. S3 claimed the CVE before S1 could (claimed.tsv 03:59Z).
+
+  - title: "pymilvus 3.0.6 on PyPI carried a credential stealer published through the project's own release workflow (removed in about 35 minutes; payload broken)"
+    sources:
+      - { url: "https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer", publisher: "StepSecurity", date: "2026-12-22", role: "primary" }
+      - { url: "https://apiiro.com/blog/pymilvus-pypi-release-compromise-credential-stealer", publisher: "Apiiro", date: "2026-12-22", role: "corroborating" }
+    discovery_trace: "first seen at: stepsecurity-blog, URL https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer (also hackernews, ox-security, apiiro-research) -> corroboration: URL https://apiiro.com/blog/pymilvus-pypi-release-compromise-credential-stealer"
+    summary: |
+      pymilvus 3.0.6 (PyPI) and 3.1.0rc122 (TestPyPI), the Milvus vector-database SDK, shipped on 22 December with import-time code meant to collect environment variables and cloud, Git, shell and AI-tool credentials. The project's automation account pushed a malicious commit and release, so the normal publishing workflow built and uploaded it without any PyPI secret; PyPI removed it within the hour. StepSecurity and Apiiro both find the code fails before sending anything. Check for 3.0.6 or the rc in environments, images and mirrors (dependency ranges of other packages can pull it in) and pin 3.0.5.
+    claims:
+      - { text: "3.0.6 published to PyPI with a credential stealer on 2026-12-22", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer", passage: "was published to PyPI with a credential stealer inside it." }
+      - { text: "The stealer is broken and never sends data", kind: claim, owner: "StepSecurity", source_url: "https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer", passage: "The stealer is broken. As shipped, it never sends anything." }
+      - { text: "Published code fails before sending; no data theft confirmed", kind: claim, owner: "Apiiro", source_url: "https://apiiro.com/blog/pymilvus-pypi-release-compromise-credential-stealer", passage: "it fails before it sends anything, and no data theft is confirmed." }
+    evidence: []
+    region_nexus: "global"
+    primary_sector_nexus: "indirect: AI application developers"
+    sector: "technology"
+    cves: []
+    techniques: [T1195.001, T1552.001, T1059.006]
+    affected_products: ["pymilvus 3.0.6", "pymilvus 3.1.0rc122"]
+    entity_keys: []
+    new_entities:
+      - { key: "incident:pymilvus-pypi-compromise-2026-12", type: incident, name: "pymilvus PyPI release compromise (December 2026)", aliases: [], summary: "pymilvus 3.0.6 shipped a credential stealer through the project's release workflow on 2026-12-22 (StepSecurity, Apiiro)." }
+    relation_suggestions: []
+    verification: MULTI-SOURCE
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Short exposure and non-functional payload; CI lesson (release-triggered trusted publishing) is transferable"
+
+coverage_gaps:
+  - { source_id: unregistered, reason: "hub.ivanti.com security-incident article is a script shell on every transport (extract, reader, WebFetch); read through Expel, CCB, Microsoft" }
+  - { source_id: ccb-belgium, reason: "not in the slice; ccb.belgium.be advisory pages read with extract (title and body), homepage lists 'Latest advisories' with hrefs; national CERT advisories on covered incidents (Ivanti, 2026-12-22)" }
+  - { source_id: unit42-timely-threat-intel, reason: "files get deleted and re-added under new names (2026-12-22-REMUS-STEALER.txt 404, replaced by 2026-12-22-(Tuesday)-Remus-Stealer-Activity.txt); read the repo commit .patch to get the live filename" }
+  - { source_id: nau-ch, reason: "Apple macOS 27.3.1 (2026-12-22) warning is not clearly in the iOS 27.3.1 entry: S1 lane, check macOS coverage" }
+fetch_failures: []
+source_ledger:
+  - { id: akamai-sirt, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "GTAVI delivery marketing and US PQC policy dropped on titles" }
+  - { id: citizen-lab, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "committee submission and EU AdFection debate dropped on titles (policy)" }
+  - { id: cloudflare-cf1, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1 }
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "digest briefings, policy and repackaging (skills covered, fork-PR dropped 12-20, ATS is S1 lane)" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "Ivanti post read (relay, under item 1); USPS claimed_by: S4; Apple covered; opinion dropped" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "ShinyHunters indictment is S4 lane" }
+  - { id: elastic-seclabs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "OpenShell agent-sandbox detection rules: niche product, dropped" }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 7, returned: 1, note: "W3C (item 3), PyMilvus (item 13), Demon Cookies read at ZeroBEC and dropped (single campaign AiTM kit, no new action), OpenWrt uhttpd pre-auth root dropped (LAN-side by default, no exploitation, patch cycle), ShinyHunters S4, AI-model news dropped" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 15, returned: 1, note: "Yodeck item 9; Coruna/DarkSword crypto-theft (Kaspersky second lab, patched iOS flaws) dropped, earlier fires' reopen conditions were on other stories; rest product news" }
+  - { id: huntress, tier: standard, attempted: true, transport: "probe+extract+listing", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "scam-money post and Server 2028 krbdsvc preview-feature research (off by default, preview only) dropped" }
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 4, returned: 1, note: "WebRTC skimmer item 11; skills covered; patch-lag survey and ICO/HMRC (S4) dropped" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "fly-connectome vishing detector dropped on title" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "feed pages 0-2", horizon_hours: 26, in_horizon_items: 90, returned: 0, note: "Gentlemen leak-site retellings (includes a Budapest district claim; S4 lane) and relays dropped; Weaxor retelling (topic 128543) primaries ThreatDown 12-14 and VMRay 12-18 are outside the window, noted on item 6" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "Coinbase and Yazio breaches are S4 lane; Android release post dropped" }
+  - { id: msft-ti, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 2 }
+  - { id: netcraft, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "generic CEO-fraud guidance dropped" }
+  - { id: ox-security, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "pymilvus under item 13; product post dropped" }
+  - { id: reliaquest, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 1, note: "GitHub/GitLab AOF how-to (figures without case detail) and IR retainer post dropped" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "1.1.1.1 Belgium IoT diary and Stormcast dropped" }
+  - { id: sans-newsbites, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "issue 94 digest, lead story covered (Barracuda)" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 6, returned: 0, note: "Yazio, Konami, ShinyHunters S4; Apple covered; Hunt.io defense-supplier campaign (GBHackers/Record relays) still one lab, no Swiss victim, dropped 12-22 reopen condition not met" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 10, returned: 0, note: "Ivanti post read (relay); breaches and ShinyHunters are S4; Australia wave dropped 12-22; product and opinion dropped" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Ivanti/Storm-3429 recap of Ivanti bulletin, under item 1" }
+  - { id: sophos-xops, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "AI threat taxonomy and identity-controls marketing dropped on titles" }
+  - { id: therecord, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "defense AI-agent article relays Hunt.io (dropped); other items are S4/S2 lane" }
+  - { id: unit42, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "DNSSEC conference notes dropped on title" }
+  - { id: expel, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1, note: "contributes to item 1" }
+  - { id: symantec-security-com, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "year-end product recap dropped" }
+  - { id: theregister-security-feed, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "AI essay, Apple (covered) and Ivanti (covered by item 1 sources)" }
+  - { id: cloudsek-triad, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "exposed-ADB Android botnet: off-constituency, dropped on title" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "CVE-2023-54357 Joomla com_booking enumeration, one honeypot attempt, dropped" }
+  - { id: stepsecurity-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 2 }
+  - { id: todyl, tier: candidate, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "FTC Safeguards Rule post dropped" }
+  - { id: opensourcemalware, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "skills.sh manipulation covered (entry), grepped only" }
+  - { id: nau-ch, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "macOS 27.3.1 article: Apple release, S1 lane" }
+  - { id: gitguardian, tier: candidate, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "vibe-coding guide dropped" }
+  - { id: apiiro-research, tier: candidate, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "pymilvus corroboration under item 13" }
+  - { id: aws-security-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "product architecture and SOC report posts dropped" }
+  - { id: unit42-timely-threat-intel, tier: standard, attempted: true, transport: "probe+url", horizon_hours: 26, in_horizon_items: 9, returned: 2, note: "Israel-tax RMM phishing dropped (out of region, known RMM abuse)" }
+  - { id: onlinereports, tier: candidate, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "homepage read, no in-window cyber item seen in the extract" }
+  - { id: trellix, tier: standard, attempted: true, transport: "extract", horizon_hours: 49, in_horizon_items: 0, returned: 0, note: "newest listed post dated 2026-12-08" }
+  - { id: blackfield-ch, tier: candidate, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "only post dated 2026-10-21" }
+  - { id: eaton-works, tier: candidate, attempted: true, transport: "url", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-10 (covered entry)" }
+  - { id: f6-press-releases, tier: candidate, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Russia-focused year-end reports (APT use of AI, ransomware 2026) dated 2026-12-22: no constituency nexus, dropped" }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 1, returned: 1 }
+  - { id: lava-security, tier: candidate, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest post 2026-12-16 (covered FortiWeb)" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: candidate, attempted: true, transport: "url --direct", horizon_hours: 26, in_horizon_items: 10, returned: 0, note: "routine CA compliance bugs (GoDaddy legacy cross-cert revocation info, DigiCert DCV TXT, P-256 status); no distrust or mass revocation" }
+  - { id: nethemba, tier: candidate, attempted: true, transport: "feed", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-10-19" }
+  - { id: nict-cynex-lettice, tier: candidate, attempted: true, transport: "url --direct library-results.json", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest item 2026-10-13" }
+retro:
+  friction: "The probe lists nothing for listing-only sources, so KELA's The Cabal profile and the W3C GitHub advisory were found only by reading a listing and a press relay; Unit 42 GitHub files are renamed after upload so the slice's commit titles do not give the filename."
+  cost: "Most calls went on Ivanti update corroboration (Expel, CCB, TechTarget, SOCRadar, SecurityWeek, CyberScoop, two searches) and on triaging 49 records; the Unit 42 commit reads and W3C paid off best."
+  suggestion: "Give the S3 slice the Unit 42 timely-intel file names (not commit titles), and treat a CERT advisory on a covered incident (CCB, NCSC) as a probe line under that entry."

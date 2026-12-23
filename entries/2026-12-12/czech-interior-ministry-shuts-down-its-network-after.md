@@ -4,9 +4,9 @@ kind: incident
 title: "Czech Interior Ministry shuts down its network after a cyberattack: register-backed citizen services, eID portals and a fire-service app offline on 2026-12-11"
 headline: "Czech Interior Ministry attack came through a trade union's internet-connected application, deputy minister says"
 summary: >
-  The Czech Ministry of the Interior shut down its whole network after a cyberattack, taking population-register, ID-card, travel-document and driving-licence services, the Citizen Portal, the Public Administration Portal and the eDoklady app offline on 2026-12-11. Register services were being restored by 2026-12-12. A deputy minister said on 2026-12-14 that the attack came through an internet-connected application of a trade union outside the ministry; the reports do not say whether a flaw or a valid account was used, and the minister said rebuilding the internal network may take weeks.
+  The Czech Ministry of the Interior shut down its whole network after a cyberattack, taking population-register, ID-card, travel-document and driving-licence services, the Citizen Portal, the Public Administration Portal and the eDoklady app offline on 2026-12-11. Register services were being restored by 2026-12-12. A deputy minister said on 2026-12-14 that the attack came through an internet-connected application of a trade union outside the ministry; the reports say an account was used but not how it was obtained, and the minister said rebuilding the internal network may take weeks.
 discovered_at: "2026-12-12T04:27:10Z"
-updated_at: "2026-12-15T04:34:05Z"
+updated_at: "2026-12-23T04:29:13Z"
 event_date: "2026-12-10"
 run_id: 2026-12-12T0356Z-intel
 priority: notable
@@ -15,7 +15,7 @@ tags: [vulnerabilities]
 regions: [europe]
 sectors: [public-sector]
 entities: [incident:czech-interior-ministry-cyberattack-2026-12]
-techniques: [T1190]
+techniques: [T1190, T1078, T1199]
 affected_products: []
 cves: []
 sources:
@@ -55,8 +55,24 @@ sources:
     publisher: "forum24.cz (the same ČTK wire)"
     date: "2026-12-14"
     role: corroborating
+  - url: "https://www.lupa.cz/aktuality/kyberutocnik-byl-v-siti-ministerstva-vnitra-17-mesicu-o-vetsine-jeho-pusobeni-nema-urad-data/"
+    publisher: "Lupa.cz (deputy minister's press conference)"
+    date: "2026-12-14"
+    role: corroborating
+  - url: "https://www.lupa.cz/aktuality/vlada-odvolala-sefa-nukibu-lukase-kintra/"
+    publisher: "Lupa.cz"
+    date: "2026-12-21"
+    role: corroborating
+  - url: "https://www.ceskenoviny.cz/zpravy/kyberutok-na-vnitro-nebyl-podle-babise-hlavnim-duvodem-odvolani-kintra/2918793"
+    publisher: "Ceske noviny (CTK)"
+    date: "2026-12-22"
+    role: corroborating
 closed_sources: []
-evidence: []
+evidence:
+  - quote: "The ministry had only three months of logs at the time (translated from Czech)"
+    original: "Logy mělo ministerstvo v té době pouze za tři měsíce."
+    publisher: "Lupa.cz (deputy minister Klučka)"
+    source_url: "https://www.lupa.cz/aktuality/kyberutocnik-byl-v-siti-ministerstva-vnitra-17-mesicu-o-vetsine-jeho-pusobeni-nema-urad-data/"
 verification: multi-source
 sourcing_note: "The shutdown and recovery rest on the ministry's own press-conference statements as the Czech trade press reports them and on an announcement BleepingComputer quotes from dia.gov.cz; the route through a trade union's application rests on the deputy minister's remarks as the wire agency ČTK reports them, with no technical account published. The vulnerability link rests on one unnamed source quoted by Deník N, which the ministry has not confirmed."
 confidence: medium
@@ -92,6 +108,16 @@ updates:
       to the intrusion ČTK dates from October 2023. The sources do not say whether a flaw or a valid
       account was used.
     fields: [body, headline, sources, sourcing_note, summary]
+  - at: "2026-12-23T04:29:13Z"
+    run_id: 2026-12-23T0355Z-intel
+    type: update
+    summary: >
+      The government dismissed the head of the NÚKIB cyber agency (Babiš says the attack was not the main
+      reason), who says he warned about poorly separated networks; the ministry had held only three months
+      of logs for an intrusion that began in October 2023 and ran undetected until February 2025, kept
+      using the potentially compromised infrastructure, and the current attack used an account with a
+      password set in 2014.
+    fields: [body, evidence, sources, summary, techniques]
 migrated_from: null
 ---
 
@@ -99,9 +125,9 @@ The Czech Ministry of the Interior took its IT systems offline as a precaution a
 
 **Exposure:** Public bodies whose identity, register and portal services sit on the same internal network as their back office. Deputy Minister Klučka says the attack came through an internet-connected application of a trade union that operates outside the ministry ([forum24.cz (ČTK), 2026-12-14](https://www.forum24.cz/kyberutok-na-ministerstvo-vnitra-prisel-pres-aplikaci-odboroveho-svazu-tvrdi-namestek)); Deník N's unconfirmed source claim of a known Microsoft flaw is a separate report, and scope is by dependency, not by product.
 
-**Detection:** The sources give no technical account of attacker tooling or on-host behaviour. Klučka says the address of the account from which the attack was activated dates from 2014 and was last active in August 2025 ([forum24.cz (ČTK), 2026-12-14](https://www.forum24.cz/kyberutok-na-ministerstvo-vnitra-prisel-pres-aplikaci-odboroveho-svazu-tvrdi-namestek)); the sources do not say whether a flaw or valid credentials were used. The telemetry to check is the authentication logs of the administration's network for sign-ins by accounts dormant for months, and the inventory of outside-party applications that face the internet and connect to it. Deník N's unconfirmed link to NemesIIS (CVE-2026-142748) remains a reason to check hosts that were unpatched and reachable since Microsoft announced the flaw and issued its fix, which Novinky.cz reports came two days before the attack ([Novinky.cz, 2026-12-11](https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479)).
+**Detection:** The sources give no technical account of attacker tooling or on-host behaviour. Klučka says the account from which the attack was activated had a password set in 2014, was last active in August 2025 and was reactivated only during the attack ([Lupa.cz, 2026-12-14](https://www.lupa.cz/aktuality/kyberutocnik-byl-v-siti-ministerstva-vnitra-17-mesicu-o-vetsine-jeho-pusobeni-nema-urad-data/)); the sources do not say how its password was obtained. The telemetry to check is the authentication logs of the administration's network for sign-ins by accounts dormant for months, and the inventory of outside-party applications that face the internet and connect to it. Deník N's unconfirmed link to NemesIIS (CVE-2026-142748) remains a reason to check hosts that were unpatched and reachable since Microsoft announced the flaw and issued its fix, which Novinky.cz reports came two days before the attack ([Novinky.cz, 2026-12-11](https://www.novinky.cz/clanek/internet-a-pc-bezpecnost-reagoval-stat-pozde-microsoft-opravil-kritickou-chybu-dva-dny-pred-utokem-na-cesko-40613479)).
 
-**Defender takeaway:** Map which citizen portals, registers and emergency-service apps depend on one network or one set of agenda servers, and decide beforehand what a whole-network shutdown would cut, because the ministry's precaution took identity-document issuance offline for at least a day. Also inventory the internet-facing applications that outside parties (associations, unions, suppliers) run and that connect to your network, and the accounts that can still sign in after months of inactivity, since the deputy minister names an outside party's application and an account address last active in August 2025 in this attack ([forum24.cz (ČTK), 2026-12-14](https://www.forum24.cz/kyberutok-na-ministerstvo-vnitra-prisel-pres-aplikaci-odboroveho-svazu-tvrdi-namestek)).
+**Defender takeaway:** Map which citizen portals, registers and emergency-service apps depend on one network or one set of agenda servers, and decide beforehand what a whole-network shutdown would cut, because the ministry's precaution took identity-document issuance offline for at least a day. Also inventory the internet-facing applications that outside parties (associations, unions, suppliers) run and that connect to your network, and the accounts that can still sign in after months of inactivity, since the deputy minister names an outside party's application and an account last active in August 2025 in this attack ([forum24.cz (ČTK), 2026-12-14](https://www.forum24.cz/kyberutok-na-ministerstvo-vnitra-prisel-pres-aplikaci-odboroveho-svazu-tvrdi-namestek)).
 
 ## Update — 2026-12-13T04:22:49Z
 
@@ -116,3 +142,7 @@ Two other Czech bodies took precautions the same days. The State Institute for D
 The wire agency ČTK reports that Deputy Interior Minister Lukáš Klučka said on the evening of 2026-12-14, after an extraordinary session of the crisis staff, that the cyberattack came through an application of a trade union that operates outside the ministry, and that the application was connected to the external internet ([forum24.cz (ČTK), 2026-12-14](https://www.forum24.cz/kyberutok-na-ministerstvo-vnitra-prisel-pres-aplikaci-odboroveho-svazu-tvrdi-namestek)). According to Klučka, the address of the account from which the attack was activated dates from 2014 and was last active in August 2025 ([forum24.cz (ČTK), 2026-12-14](https://www.forum24.cz/kyberutok-na-ministerstvo-vnitra-prisel-pres-aplikaci-odboroveho-svazu-tvrdi-namestek)). The sources do not say whether the application was exploited through a flaw or reached with valid credentials.
 
 ČTK also reports that the attack paralysed the Citizen Portal and destroyed the ministry's internal network, that Interior Minister Lubomír Metnar repeated that remediation and building a new internal network may take weeks, and that internet connections and the case-file system remain down ([Deník.cz (ČTK), 2026-12-14](https://www.denik.cz/cesko/kyberutok-na-ministerstvo-vnitra-lukas-klucka-odborovy-svaz/)). Metnar said it cannot yet be confirmed whether the attack came from the direction of, for example, China or Russia, and Klučka said there are indications of a relation between this attack and the one revealed the year before, which ČTK dates from October 2023, unnoticed until February 2025 and confirmed in June 2025 ([Deník.cz (ČTK), 2026-12-14](https://www.denik.cz/cesko/kyberutok-na-ministerstvo-vnitra-lukas-klucka-odborovy-svaz/)). The State Security Council was to take up the situation on the morning of 2026-12-15 ([Deník.cz (ČTK), 2026-12-14](https://www.denik.cz/cesko/kyberutok-na-ministerstvo-vnitra-lukas-klucka-odborovy-svaz/)).
+
+## Update — 2026-12-23T04:29:13Z
+
+The government dismissed NÚKIB director Lukáš Kintr on 2026-12-21; deputy Tomáš Krejčí leads the office ([Lupa.cz, 2026-12-21](https://www.lupa.cz/aktuality/vlada-odvolala-sefa-nukibu-lukase-kintra/); [Ceske noviny (CTK), 2026-12-22](https://www.ceskenoviny.cz/zpravy/kyberutok-na-vnitro-nebyl-podle-babise-hlavnim-duvodem-odvolani-kintra/2918793)). Prime Minister Babiš says the Interior Ministry attack was not the main reason for the dismissal and that he and Kintr differed on how the office should work, and Interior Minister Metnar says the ministry's current leadership is gradually fixing the shortcomings NÚKIB pointed out ([Ceske noviny (CTK), 2026-12-22](https://www.ceskenoviny.cz/zpravy/kyberutok-na-vnitro-nebyl-podle-babise-hlavnim-duvodem-odvolani-kintra/2918793)). Kintr says he warned the current and former interior ministers that the ministry's internal networks were insufficiently separated ([Ceske noviny (CTK), 2026-12-22](https://www.ceskenoviny.cz/zpravy/kyberutok-na-vnitro-nebyl-podle-babise-hlavnim-duvodem-odvolani-kintra/2918793)). At a press conference reported on 2026-12-14, Deputy Minister Klučka had said that the earlier intrusion began in October 2023 and ran undetected until February 2025, that only three months of logs existed, leaving at least 14 months of attacker movement without data, that the ministry removed infected administrator accounts, changed all administrator passwords and kept using the potentially compromised infrastructure, and that the current attack came through a trade union's application on a virtual server placed inside Czech Police infrastructure and connected to the public internet, using an account whose password was set in 2014; he said no traces of AI agents had been found so far ([Lupa.cz, 2026-12-14](https://www.lupa.cz/aktuality/kyberutocnik-byl-v-siti-ministerstva-vnitra-17-mesicu-o-vetsine-jeho-pusobeni-nema-urad-data/)).

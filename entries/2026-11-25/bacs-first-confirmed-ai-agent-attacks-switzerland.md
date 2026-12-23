@@ -4,9 +4,9 @@ kind: threat
 title: "BACS: AI-agent attacks on Swiss organisations, 29 confirmed since November by 2026-12-16, six of twelve earlier reports on cantonal authorities"
 headline: "BACS counts 29 confirmed AI-agent attacks in Switzerland since November; critical updates within 24 hours"
 summary: >
-  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of attacks on Swiss companies and critical-infrastructure operators carried out with an AI agent's support. On 2026-12-16 it announced 29 confirmed AI-agent attacks since November, as Keystone-SDA reported. Its director gave five confirmed cases on 2026-11-26; the twelve cases of 2026-12-06, six of them on cantonal authorities (one successful), are reports, a different count.
+  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of attacks on Swiss companies and critical-infrastructure operators carried out with an AI agent's support. On 2026-12-16 it announced 29 confirmed AI-agent attacks since November, as Keystone-SDA reported. Its director gave five confirmed cases on 2026-11-26; the twelve cases of 2026-12-06, six of them on cantonal authorities (one successful), are reports, a different count. Basel-Stadt restricts foreign access to its online services from 2026-12-22 over the holidays, following BACS, as Basel-Landschaft has since 2026-12-18.
 discovered_at: "2026-11-25T04:39:00Z"
-updated_at: "2026-12-20T15:15:13Z"
+updated_at: "2026-12-23T04:29:13Z"
 event_date: "2026-11-24"
 run_id: 2026-11-25T0356Z-intel
 priority: high
@@ -67,6 +67,18 @@ sources:
     publisher: "SRF"
     date: "2026-12-16"
     role: corroborating
+  - url: "https://www.bs.ch/medienmitteilungen/2026-kanton-basel-stadt-schraenkt-ueber-die-festtage-den-zugriff-auf-online-dienste-aus-dem-ausland-ein"
+    publisher: "Kanton Basel-Stadt"
+    date: "2026-12-22"
+    role: primary
+  - url: "https://onlinereports.ch/a/basel-stadt-schraenkt-online-zugriffe-aus-dem-ausland-ein"
+    publisher: "OnlineReports"
+    date: "2026-12-22"
+    role: corroborating
+  - url: "https://www.swissinfo.ch/ger/kanton-basel-stadt-und-universit%c3%a4t-basel-beschr%c3%a4nken-online-zugriff/92582974"
+    publisher: "SWI swissinfo.ch (Keystone-SDA)"
+    date: "2026-12-22"
+    role: corroborating
 closed_sources: []
 evidence:
   - quote: "In November there were 82 reports, and in December there are already 101 such reports in the first two weeks."
@@ -103,6 +115,10 @@ evidence:
     original: "Beim Bundesamt für Cybersicherheit sind mittlerweile zwölf Meldungen zu Cyberangriffen mit KI-Agenten auf kritische Infrastrukturen eingegangen."
     publisher: "blue News (Keystone-SDA wire)"
     source_url: "https://www.bluewin.ch/de/news/bund-registriert-zwoelf-meldungen-zu-angriffen-mit-ki-agenten-li.3700625"
+  - quote: "The measure is precautionary and follows recommendations of the Federal Office for Cybersecurity (translated from German)"
+    original: "Sie erfolgt vorsorglich und stützt sich auf Empfehlungen des Bundesamts für Cybersicherheit (BACS)."
+    publisher: "Kanton Basel-Stadt"
+    source_url: "https://www.bs.ch/medienmitteilungen/2026-kanton-basel-stadt-schraenkt-ueber-die-festtage-den-zugriff-auf-online-dienste-aus-dem-ausland-ein"
 verification: single-source-national-cert
 sourcing_note: "BACS is the disclosing authority: its counts come from its director's interview of 2026-11-26 (five cases, relayed by SRF and RTS with differing success counts), SRF's report of 2026-12-02 and Keystone-SDA's of 2026-12-06 (twelve reports) and 2026-12-16 (29 confirmed attacks, a count BACS's own page of that day does not give), which count different things. The report and the director's SRF interview of 2026-12-16 differ on who the actors are."
 confidence: high
@@ -118,7 +134,8 @@ classification:
   reliability: A
   credibility: 2
 watchlist_hit: false
-actions: []
+actions:
+  - "Before 2026-12-24, limit access from abroad (geo-blocking or an allow-list) on internet-facing administration services that need no users there during the holidays, as BACS recommends and the two Basel cantons are doing."
 updates:
   - at: "2026-11-28T04:41:50Z"
     run_id: 2026-11-28T0355Z-intel
@@ -166,6 +183,13 @@ updates:
       Keystone-SDA reported on 2026-12-16 that BACS announced 29 confirmed AI-agent attacks in Switzerland
       since November, a count BACS's own page of that day does not carry.
     fields: [headline, sources, sourcing_note, summary, title, body]
+  - at: "2026-12-23T04:29:13Z"
+    run_id: 2026-12-23T0355Z-intel
+    type: update
+    summary: >
+      Basel-Stadt, citing BACS, and Basel-Landschaft restrict access from abroad to their online services
+      over the holidays, and the University of Basel limits access without VPN until 2027-01-11.
+    fields: [actions, evidence, sources, summary]
 migrated_from: null
 ---
 
@@ -206,3 +230,7 @@ The report states BACS has no indication of the motivation or type of the actors
 ## Update — 2026-12-20T15:15:13Z
 
 Keystone-SDA reported on 2026-12-16 that BACS had registered 29 confirmed cyberattacks with AI agents in Switzerland since November, as the office announced that day (translated from German) ([blue News (Keystone-SDA), 2026-12-16](https://www.bluewin.ch/de/news/cyberangriffe-mit-ki-agenten-werden-zum-neuen-standard-li.3713623)). BACS's own page of 2026-12-16 gives no such count. The figure counts confirmed attacks, while the twelve of 2026-12-06 were reports, so the two numbers measure different things.
+
+## Update — 2026-12-23T04:29:13Z
+
+Basel-Stadt restricts access from abroad to its public online services and IT systems from 2026-12-22, expected until 2027-01-04, as a precaution that follows BACS recommendations; over the holidays it expects AI-agent attacks to intensify, and services stay reachable from Switzerland ([Kanton Basel-Stadt, 2026-12-22](https://www.bs.ch/medienmitteilungen/2026-kanton-basel-stadt-schraenkt-ueber-die-festtage-den-zugriff-auf-online-dienste-aus-dem-ausland-ein)). Basel-Landschaft introduced the same geo-blocking on 2026-12-18 and offers only the digital services essential to keep state services running over the holidays ([OnlineReports, 2026-12-22](https://onlinereports.ch/a/basel-stadt-schraenkt-online-zugriffe-aus-dem-ausland-ein)). The University of Basel leaves only its website, IT site and selected services reachable without VPN from 2026-12-23 to 2027-01-11 ([SWI swissinfo.ch, 2026-12-22](https://www.swissinfo.ch/ger/kanton-basel-stadt-und-universit%c3%a4t-basel-beschr%c3%a4nken-online-zugriff/92582974)).

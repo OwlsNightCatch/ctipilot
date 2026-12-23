@@ -1,0 +1,206 @@
+{
+ "n": 2,
+ "role": "post-fix",
+ "model": "Sonnet 5.6",
+ "model_id": "claude-sonnet-5-6",
+ "subagent_type": "cti-verification",
+ "shards": 6,
+ "started_at": "2026-12-23T04:55:48Z",
+ "ended_at": "2026-12-23T05:00:25Z",
+ "duration_seconds": 277,
+ "verdict": "NEEDS_FIXES",
+ "truth": 5,
+ "editorial": 9,
+ "advisory": 16,
+ "claims_in_scope": 221,
+ "claims_checked": 221,
+ "complete": true,
+ "findings": [
+  {
+   "code": "F3",
+   "summary": "The list leaves out PSA-2026-00142-1 (Advisory date 2026-12-22, post-878886 on the cached thread page): perlmod 'is used by Proxmox VE and Proxmox Mailgateway', could be abused to trigger panics, fixed in librust-perlmod-dev >= 0.15.0-1, libpve-rs-perl >= 0.16.9, libpmg-rs-perl >= 0.8.6. An admin following the parenthesised list keeps an affected Proxmox VE package, and the body never mentions the advisory. Add libpve-rs-perl (libpmg-rs-perl for Mail Gateway) to actions[0] and one sentence on PSA-2026-00142-1 to the body, or drop the package list.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "perlmod advisory and libpve-rs-perl added to body and action"
+  },
+  {
+   "code": "F14",
+   "summary": "False against the thread page: PSA-2026-00142-1 (12-22, perlmod) appears nowhere in the entry, PSA-2026-00134-1 (12-21, path escape in a crafted container backup, 'could lead to information leaks') is not among the body's listed 21 December fixes, and the expired-account half of PSA-2026-00140-1 is absent. Either cover them or narrow the note to what the entry covers.",
+   "entry": "runs/2026-12-23/2026-12-23T0355Z-intel.md",
+   "remediation_applied": "entry now covers 00134, 00142 and the expired-account half, so the note stands"
+  },
+  {
+   "code": "F3",
+   "summary": "Two conditions are dropped in the summary. PSA-00140 limits the password bypass to PAM accounts 'explicitly configured in PVE/PBS/PMG/PDM's user configuration' and says system accounts not enabled there are not affected. PSA-00130 requires 'permissions to create snapshots with state and modify the guest configuration', not snapshot rights alone (the body has both conditions). Write 'passwordless PAM accounts enabled in a product' and 'users with console rights, or with snapshot and guest-configuration rights'; the Exposure line's 'console or snapshot rights' has the same shortening.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "both conditions restored in summary and exposure"
+  },
+  {
+   "code": "F3",
+   "summary": "PSA-2026-00136-1 says 'A privilege level of PVESDNAdmin or equivalent is needed to execute such an attack.' The bound 'or equivalent' is dropped, so a reader checks only holders of that one role. Write 'PVESDNAdmin or equivalent'.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "or equivalent added"
+  },
+  {
+   "code": "F8",
+   "summary": "The expired-account flaw in the same advisory dropped out of every field: 'Proxmox Backup Server and Proxmox Datacenter Manager did not verify expiry settings at the PAM level, allowing logins for configured PAM accounts that had expired (e.g., via passwd -e <user> or passwd -i <days> <user>)'. An operator who offboarded someone by PAM expiry needs to know; actions[0] only asks to check for passwordless accounts. Add one sentence and extend the check to expired configured accounts on PBS and PDM.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "expired accounts added to body and action"
+  },
+  {
+   "code": "F8",
+   "summary": "PSA-00131/00132 say these writes are driven by 'symlinks planted by a malicious container', so a node running an untrusted container is exposed without any console or snapshot right, which the Exposure line does not say; and the fixed versions for those packages (pve-container >= 6.1.30, lxc-pve >= 7.0.0-3) appear nowhere although actions[0] names both packages. Add the malicious-container condition and the two versions.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "malicious-container condition and the two versions added"
+  },
+  {
+   "code": "F11",
+   "summary": "Neither cited page mentions students (John JEAN names a hosting provider's customer and an account that manages its own VM). Cut the illustration or keep the two the reporter gives.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "students cut"
+  },
+  {
+   "code": "F11",
+   "summary": "The SDN advisory PSA-2026-00136-1 names none either; CVE-2026-158251 is tied to it by the VulnCheck record. 'Only the console advisory names CVE ids' states it exactly.",
+   "entry": "2026-12-23/proxmox-ve-advisories-of-december-pam-login-ticket-flaw",
+   "remediation_applied": "only the console advisory names CVE ids"
+  },
+  {
+   "code": "F11",
+   "summary": "Le Matin attributes only the banking details to the FAQ ('selon la FAQ publiée par l’assureur'); the former-customers list is its own text on the company statement. Move the Q&A clause to the banking details, and consider adding former customers to Exposure, which now names only 'people insured by Vaudoise or party to a claim'.",
+   "entry": "2026-12-23/vaudoise-personal-data-taken-through-a-connected-application",
+   "remediation_applied": "questions and answers moved to the banking details, former customers in exposure"
+  },
+  {
+   "code": "F8",
+   "summary": "The Detection line drops the intruder's two main actions, although the same cited guide gives the check for each: 'review Add user, Update user and any password reset activity', 'Look for apps created since 18 December', and unrecognised user accounts. The statement also says to look for accounts 'created on 19 or 20 December'. Add unrecognised or new accounts, password resets and new app registrations, with the guide's window from 18 December. Optionally name the statement's 'default Microsoft GDAP access' in Exposure.",
+   "entry": "2026-12-23/dicker-data-temporary-access-passes-delegated-admin",
+   "remediation_applied": "guide checks for users, resets and new apps added"
+  },
+  {
+   "code": "F11",
+   "summary": "The antecedent of 'its' reads as the intruder's own access. The statement says 'They then used our delegated administrative access'. Write 'The intruder then used Dicker Data's delegated administrative access'.",
+   "entry": "2026-12-23/dicker-data-temporary-access-passes-delegated-admin",
+   "remediation_applied": "intruder and Dicker Data named"
+  },
+  {
+   "code": "F11",
+   "summary": "The headline calls Dicker Data a reseller. The company calls itself a 'cloud distributor' whose partners are the resellers, and the entry body says 'distributor'. Write 'Cloud distributor breach'.",
+   "entry": "2026-12-23/dicker-data-temporary-access-passes-delegated-admin",
+   "remediation_applied": "distributor"
+  },
+  {
+   "code": "F11",
+   "summary": "The record summary pairs the dismissal with Kintr's warning and leaves out what the section now states, that Babiš says the attack was not the main reason (CTK headline: 'nebyl podle Babiše hlavním důvodem'). It reads as a dismissal for the warning or the attack. It also drops 'potentially compromised' from 'kept using the infrastructure'. Add 'Babiš says the attack was not the main reason' and restore 'potentially compromised'.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "record summary states the stated reason and the hedge"
+  },
+  {
+   "code": "F11",
+   "summary": "'The two' has no antecedent in the sentence, and the sentence before names Kintr and Krejčí. CTK means Babiš and Kintr ('se rozcházeli ve filozofii fungování úřadu'). Write 'that he and Kintr differed'.",
+   "entry": "2026-12-12/czech-interior-ministry-shuts-down-its-network-after",
+   "remediation_applied": "he and Kintr"
+  },
+  {
+   "code": "F11",
+   "summary": "'changes nobody made' reads as changes that never happened. The cited README says to 'Review the Webmin Actions Log for changes or commands you do not recognize'. Write 'for changes or commands you do not recognise'.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "do not recognise"
+  },
+  {
+   "code": "F11",
+   "summary": "The README ends the mitigation with 'Install the first Webmin release after 2.680 that includes the fixes below'. 'Until a release above 2.680 ships' lets a reader lift the port restriction when a release appears, before installing it or checking that it carries the fixes. Write 'until you have installed a release above 2.680 that includes the upstream fixes'.",
+   "entry": "2026-12-23/cve-2026-156569-webmin-pam-conversation-login-bypass-to-root",
+   "remediation_applied": "restriction stays until a fixed release is installed"
+  },
+  {
+   "code": "F11",
+   "summary": "The section states that the actor searched mailboxes for password, secret, VPN, SQL, connection string and API key, and Microsoft's technique table maps this to T1552.008 ('The actor searched mailboxes for terms such as “password”, “secret”, “vpn”, and “connection string” to find credentials stored in email.'). It is the one row of that table the entry leaves out. Add T1552.008.",
+   "entry": "2026-12-22/ivanti-suspends-its-cloud-itsm-after-attackers-took-customer",
+   "remediation_applied": "T1552.008 added"
+  },
+  {
+   "code": "F8",
+   "summary": "BSI says 'Bei Verdacht auf eine Kompromittierung sollten alle Zugangsdaten gewechselt werden.' The takeaway and actions now carry no credential change after a compromise, and actions[1] orders a factory reset and nothing about passwords (only older sections mention new passwords, for XWEB EVO and default passwords). Restore 'change all credentials on suspicion of compromise (BSI)' in the takeaway, trimming elsewhere if at the word bound.",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "BSI credential change restored"
+  },
+  {
+   "code": "F11",
+   "summary": "Iteration 1 finding 53 named both main-text clauses; only the main-analysis one now says 'in its revision of 22 December'. The takeaway clause still reads as a November fix (the advisory's update log: '22 December,2026: Update'). Add 'since its 22 December revision' or similar.",
+   "entry": "2026-10-13/danfoss-ak-sm-ak-sc-french-supermarket-refrigeration-attack",
+   "remediation_applied": "revision named in the takeaway"
+  },
+  {
+   "code": "F18",
+   "summary": "The advisory says the proxy rule 'has to cover POST bodies as well as query strings: The checker's form posts both parameters as multipart/form-data fields'. The action drops that condition, so a rule built from it alone would filter query strings only and leave the flaw reachable. The Defender takeaway has it; append 'in query strings and POST bodies' to the action.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "query strings and POST bodies"
+  },
+  {
+   "code": "F8",
+   "summary": "The advisory's sentence is 'a service that hands untrusted schema URLs to the CLI, or to SimpleDocumentValidator, is affected the same way'. The entry omits the library class, so an application that embeds the validator (no servlet, no CLI) reads as unaffected; neither Exposure nor the action catches it. Write 'passes untrusted schema URLs to it, or to the library class SimpleDocumentValidator, is'.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "SimpleDocumentValidator added"
+  },
+  {
+   "code": "F12",
+   "summary": "(low confidence) The second source is the checker project's advisory, which mentions neither W3C nor an intrusion (0 hits for W3C on its raw page), so the incident itself has one source, the victim. It does describe the flaw W3C names, so multi-source is arguable; otherwise set single-source-victim.",
+   "entry": "2026-12-23/w3c-breach-through-the-nu-html-checker-unauthenticated-code",
+   "remediation_applied": "single-source-victim"
+  },
+  {
+   "code": "F11",
+   "summary": "'It' follows 'run code' and reads as the attack being enabled by default; the page says 'SQL expressions are enabled by default from Grafana 13.1.0'. Write 'SQL expressions are on by default from 13.1.0'.",
+   "entry": "2026-12-23/cve-2026-142621-grafana-sql-expressions-memory-corruption",
+   "remediation_applied": "SQL expressions named"
+  },
+  {
+   "code": "F3",
+   "summary": "The cited EUVD record (re-read fresh) carries only the bare reference 'https://customercare.evidian.com/page/q009697' and says nothing about a login. The login wall is on the vendor page, which the delta-66 decision removed from sources. The summary ('the vendor advisory is login-only'), the sourcing_note and cves[].fixed ('vendor advisory needs a login') rest on the same uncited page. Cite the vendor page for this clause and list it in sources.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "vendor page restored and cited for the login wall"
+  },
+  {
+   "code": "F6",
+   "summary": "The only source is ENISA's copy of a CVE record on another party's product ('Assigner: OCD'; the CVE record names CNA OCD), with no vendor advisory or discloser cited. The vendor PSIRT page is https://customercare.evidian.com/page/q009697: a fresh fetch serves the public title 'Q009697 - WAM: WebAuthn credential management API accessible without authentication.' behind a login-only body. Restore it as the primary source (title as the vendor's confirmation, login stated).",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "vendor page primary, date basis stated"
+  },
+  {
+   "code": "F12",
+   "summary": "The national-CERT carve-out covers ENISA only where it is the primary disclosing party or owns the advisory. This record is assigned by OCD ('Assigner: OCD') on Evidian's product and ENISA mirrors it. Set verification: single-source (the sourcing_note already names the third-party numbering authority).",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "single-source"
+  },
+  {
+   "code": "F8",
+   "summary": "Delta 63 was applied to the action, takeaway, Detection and record summary but not to the section, which still gives the short procedure. CAREL orders 'preserve the evidence, restrict network access ... and contact psirt@carel.com', then export the plant configuration and diagnostic log and take a full backup before the factory reset; a reader of the section wipes evidence and set points. The record summary ('preserve evidence and take exports before a factory reset') also states more than the section does. Add the preserve and export steps to the section.",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "preserve and export steps in the section"
+  },
+  {
+   "code": "F3",
+   "summary": "(low confidence) The EUVD record states no 'offers WebAuthn/FIDO2' precondition, only missing authentication in the WebAuthn/FIDO2 REST API of both deployment types. The clause reads as an inference that could let a tenant without FIDO2 sign-in dismiss exposure although nothing cited says the API is absent there. Drop 'that offers WebAuthn/FIDO2' or mark it as an inference.",
+   "entry": "2026-12-23/cve-2026-146670-evidian-web-access-manager-unauthenticated",
+   "remediation_applied": "precondition removed"
+  },
+  {
+   "code": "F8",
+   "summary": "(low confidence) The CNA record the entry already cites for Yokohama also lists '<Zurich Patch 10 Hot Fix 4b', a Zurich bound for a family KB3241765's table (Patch 12 upward) does not list, so a Patch 10 operator finds no fixed build here. Its bounds are ambiguous (it also lists '<Zurich Patch 12'); if kept, name Patch 10 Hot Fix 4b beside the Yokohama build as the CNA record's bound.",
+   "entry": "2026-12-20/servicenow-ai-platform-cve-2026-138442-unauthenticated",
+   "remediation_applied": "Declined: the KB table is the vendor record; the CNA bounds are self-inconsistent (they also list below Zurich Patch 12), so no bound is added"
+  },
+  {
+   "code": "F11",
+   "summary": "Garbled after the fix: logs cannot be 'preserved for unexpected logins', and 'again' refers to a first review the sentence never orders, although CAREL says 'Before updating, review and preserve the device logs'. Write 'reviewing and preserving its logs for unexpected privileged logins before the update, without delaying it, and again after it'.",
+   "entry": "2026-12-22/cve-2026-149358-carel-boss-hvac-r-supervisors-predictable",
+   "remediation_applied": "sentence repaired"
+  }
+ ],
+ "subagent_tokens": 912027,
+ "telemetry": {
+  "webfetch_calls": 0,
+  "websearch_calls": 1,
+  "bridge_fetches": 30
+ }
+}
