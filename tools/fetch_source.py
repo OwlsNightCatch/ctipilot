@@ -2046,6 +2046,28 @@ def _signin_error(url: str, where: str) -> RuntimeError:
         "vendor's knowledge-base article, a national CERT's advisory).")
 
 
+_CHIP_BUTTON_RE = re.compile(r"<button\b[^>]*\bp-chip\b[^>]*>(.*?)</button>", re.S | re.I)
+
+
+def inline_chips(html: str) -> str:
+    """A status chip rendered as a button (ubuntu.com's per-release CVE table:
+    "Fixed in 5.4.0-259.279" plus an "Ubuntu Pro" chip) as plain text in its
+    cell, its tooltip's wording first. Extraction drops buttons, and on
+    2026-12-24 a fix only Ubuntu Pro subscribers get read as open to every
+    host (v4.153)."""
+    if "p-chip" not in html:
+        return html
+
+    def text(m: re.Match) -> str:
+        inner = m.group(1)
+        tip = re.search(r'role="tooltip"[^>]*>(.*?)</span>', inner, re.S)
+        val = re.search(r'class="p-chip__value"[^>]*>(.*?)</span>', inner, re.S)
+        words = re.sub(r"<[^>]+>", "", (tip or val).group(1)) if (tip or val) else ""
+        words = " ".join(words.split()).rstrip(".")
+        return f" <span>({words})</span>" if words else ""
+    return _CHIP_BUTTON_RE.sub(text, html)
+
+
 _FORUM_POST_RE = re.compile(r"(?:/post-|#post-|/posts/)(\d+)")
 
 
@@ -2167,6 +2189,7 @@ def extract_page(url: str, _hops: int = 0) -> tuple[str, str]:
         if code == 200 and len(body) > 500:
             text = body.decode("utf-8", errors="replace")
             if not _looks_blocked(text):
+                text = inline_chips(text)
                 raw = text
                 post = forum_post(text, url)
                 if post:

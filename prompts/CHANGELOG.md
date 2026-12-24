@@ -4,6 +4,28 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.153 — 2026-12-24 (review of the 2026-12-24 fire: a dropped-hedge advisory, required vendor steps in actions, chips and listing probes, a 14-day drop memory at claim time)
+
+### Why
+
+The 2026-12-24 fire (v4.152) published nine new entries and nine updates for $50.84 over 1,149 calls, $2.82 an entry against $3.40 on 12-23 and $3.10 on 12-22. The v4.152 changes held. Every agent compacted near 300 K (eight compactions, main agent peak 303 K against 755 K the day before), and the verifier took four passes instead of six (249, 265, 154 and a fix-check of 20 claims). The `proxmox-psa` source found the QEMU vhost-net host escape the fire published, and the fire listed the Mail Gateway advisories of the same batch with a disposition each.
+
+The first pass still found 43 truth defects, and dropped hedges were the largest class: 18 of the first pass's applied fixes, after 6 on 12-23, which met the reopen condition of 12-23's deferred R5. Phase 4 has required the advisory's verb on every surface since v4.139, and most of these sat in a title, headline, summary or registry summary that stated flat what the research claim row had quoted with "could allow", "may include", "seems connected" or "points to". A check over every claim and every cached passage flagged 59 claims for 12 findings. Tied to the hedged clause of the entry's own claim rows and limited to the fields that restate the entry, it flagged five sentences on the 12-24 first draft (three of them verifier findings, a fourth the same defect in another field), and four and two on the 12-23 and 12-22 drafts.
+
+The fire's retro added five more. An action dropped a measure the vendor lists as required and the researcher's order to preserve evidence before cleanup (R4). The extract drops Ubuntu's "Ubuntu Pro" chip, so a fix only subscribers get read as open to every host (R2). Two listing sources had no probe, so S1 read them to find them quiet (R6). A borderline drop of 10 December came back on 24 December, past the seven days the claim-time lookup read (R8). The Netskope feed the retro asked for is already a candidate record the fire added (R7).
+
+### What changed
+
+- `tools/claim_ledger.py`: `dropped_hedges` lists a title, headline, summary, immediate action or registry summary sentence without a hedge that shares two content words with a clause a research claim row on one of the entry's cited pages hedges. `--role` prints them under `hedges a restating field drops` and writes `work/<run-id>/hedges.iter<N>.txt`. `cti-run.md` Phase 5.7 tells the main agent to re-read each before the spawn, as for the numbers no cited page holds.
+- `cti-run.md` § `actions[]`: where the vendor or the reporting researcher lists required steps beyond the patch, the patch action carries each step or the entry says in one clause why one is left out.
+- `tools/fetch_source.py`: `inline_chips` turns a status chip button (ubuntu.com's "Ubuntu Pro" and FIPS chips) into its tooltip text inside its table cell before extraction.
+- `sources/sources.json`: `samba-security` and `lupovis-blog` get a `sitemap` listing probe with a post prefix, so the planner compares each listing with the last read and leaves a quiet one out.
+- `tools/claim.py` and `.claude/agents/cti-research.md`: a successful claim prints the borderline drops of the last 14 days that name the story (seven before).
+
+### What stays
+
+The hedge list is advisory: it changes no verdict and no gate, and a sentence that states a different fact needs no change. The scope roles, the double-CLEAN gate and the v4.152 sweep rule stay as they were. Retro R1 (a page check for a deeper child page) and R3 (the current sentence beside each delta) are deferred: on this fire no applied fix left its claim unchanged in the next ledger. R5 (a smaller scope file) is rejected: the scope files run about 50 KB, under one dollar a fire across all shards, and their pre-located passages are what spare the verifier its fetches.
+
 ## 4.152 — 2026-12-23 (review of the 2026-12-23 fire: compaction for the new Sonnet id, settled claims leave the post-fix sweeps, advisory threads enumerated whole, PDF and forum bodies, a quieter neighbour sweep)
 
 ### Why

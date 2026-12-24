@@ -21,7 +21,7 @@ Exit codes and what the agent does with them:
      proper name the other claim names, v4.122). Read that claim. The same
      story: as for 3. A different one: claim it again with --force.
 
-A claim that succeeds also prints any borderline drop of the last seven days
+A claim that succeeds also prints any borderline drop of the last 14 days
 that names the story, with its reason (v4.122): drill it only for what that
 reason says would change.
 
@@ -166,17 +166,22 @@ def _lone_name(a: dict, b: dict) -> str:
     return w if len(w) >= 4 and w in a["names"] and (w in b["key_words"] or w in b["names"]) else ""
 
 
+# v4.153: a 2026-12-10 borderline drop (US unemployment portals) came back on
+# 2026-12-24, past the seven days this lookup read until then
+PRIOR_DROP_DAYS = 14
+
+
 def prior_drops(run_id: str, key: str, title: str) -> list[str]:
-    """Borderline drops of the last seven days naming the claimed story, with
-    their reasons (v4.122: the 2026-12-10 agents re-drilled the lattice-crypto
-    thread and IONOS against reopen conditions an earlier fire had written,
-    which only `coverage_lookup.py check` printed)."""
+    """Borderline drops of the last PRIOR_DROP_DAYS days naming the claimed
+    story, with their reasons (v4.122: the 2026-12-10 agents re-drilled the
+    lattice-crypto thread and IONOS against reopen conditions an earlier fire
+    had written, which only `coverage_lookup.py check` printed)."""
     try:
         sys.path.insert(0, str(ROOT / "tools"))
         import coverage_lookup as cov  # noqa: PLC0415
         old_root, cov.ROOT = cov.ROOT, ROOT
         try:
-            drops = cov.recent_drops(run_id[:10], 7)
+            drops = cov.recent_drops(run_id[:10], PRIOR_DROP_DAYS)
         finally:
             cov.ROOT = old_root
     except Exception:  # noqa: BLE001 (a claim never fails on the lookup)

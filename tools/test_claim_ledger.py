@@ -367,6 +367,39 @@ def test_passages_prefer_rare_tokens_and_cover_unlinked_claims():
         assert "13.1.0.7034" in summ["passages"][0] and url in info["bodies"], info
 
 
+def test_dropped_hedges_flag_restating_fields_only():
+    # v4.152 review (2026-12-24): titles, headlines, summaries and registry
+    # summaries stated flat what the research claim row quoted with its hedge
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        root = Path(d)
+        run = "2026-12-24T0355Z-intel"
+        work = root / "work" / run
+        work.mkdir(parents=True)
+        url = "https://vendor.example/advisory/1"
+        (work / "findings.S1.yaml").write_text(
+            "items:\n  - title: x\n    claims:\n"
+            f"      - {{text: t, source_url: '{url}', passage: 'The flaw could allow arbitrary system "
+            "commands to be executed by a remote unauthenticated attacker.'}\n"
+            f"      - {{text: u, source_url: '{url}', passage: 'The data may include banking details.'}}\n",
+            encoding="utf-8")
+        e = "2026-12-24/vendor-flaw"
+        claims = [_claim("1" * 10, e, "body", "The advisory names the flaw.", [url]),
+                  _claim("2" * 10, e, "headline", "Remote attackers execute arbitrary system commands on the proxy.",
+                         kind="frontmatter"),
+                  _claim("3" * 10, e, "summary", "The flaw could let attackers run arbitrary system commands.",
+                         kind="frontmatter"),
+                  _claim("4" * 10, e, "body", "Attackers execute arbitrary system commands.", [url]),
+                  _claim("5" * 10, e, "registry incident:x", "Thieves took banking details from the portal.",
+                         kind="frontmatter"),
+                  _claim("6" * 10, "2026-12-24/other", "summary", "Arbitrary system commands run.",
+                         kind="frontmatter")]
+        out = cl.dropped_hedges(claims, run, root)
+        ids = [line.split()[0] for line in out]
+        assert ids == ["2" * 10, "5" * 10], out          # hedged summary, body and other entry stay out
+        assert '"could"' in out[0] and '"may"' in out[1], out
+        assert cl.dropped_hedges(claims, "no-such-run", root) == []
+
 def test_post_fix_scope_and_shards():
     import json as _json
     import tempfile as _tf

@@ -1032,6 +1032,82 @@ def unplaced_numbers(claims: list[dict], run_id: str, root: Path = ROOT) -> list
     return out
 
 
+# v4.152 review of the 2026-12-24 fire: the first pass found 18 modality
+# defects, most in a title, headline, summary or registry summary that stated
+# flat what the research claim row had quoted with its hedge ("could allow",
+# "may include", "seems connected", "points to").
+_HEDGE_RE = re.compile(
+    r"\b(could|may|might|potentially|possibly|apparently|appears?|appear to|seems?|likely|probably"
+    r"|assess(?:es|ed)?|suspected|reportedly|allegedly|points? to|könnten?|möglicherweise|vermutlich"
+    r"|offenbar|pourraient?|potentiellement|semble|potrebbero|potrebbe)\b", re.I)
+_HEDGE_STOP = frozenset(
+    "which where there their these those about after before would should could might other being under "
+    "within without through using allows allow attacker attackers remote vulnerability vulnerabilities "
+    "version versions affected update".split())
+_RESTATING = ("title", "headline", "summary", "immediate_action")
+HEDGES_SHOWN = 12
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-zà-ü]{5,}", text.lower())} - _HEDGE_STOP
+
+
+def _hedged_predicates(run_id: str, root: Path) -> dict[str, list[tuple[str, set[str]]]]:
+    """source URL -> (hedge word, the content words of the clause it hedges)
+    from the fire's research claim rows (their verbatim `passage`)."""
+    out: dict[str, list[tuple[str, set[str]]]] = {}
+    try:
+        import yaml  # noqa: PLC0415 — optional dependency
+    except ImportError:
+        return out
+    for path in sorted((root / "work" / run_id).glob("findings.*.yaml")):
+        try:
+            doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except Exception:  # noqa: BLE001 (a broken file is the gate's job)
+            continue
+        for item in doc.get("items") or [] if isinstance(doc, dict) else []:
+            for row in (item.get("claims") or []) if isinstance(item, dict) else []:
+                if not isinstance(row, dict):
+                    continue
+                passage = str(row.get("passage") or "")
+                for m in _HEDGE_RE.finditer(passage):
+                    pred = _content_words(passage[m.end():m.end() + 90])
+                    if len(pred) >= 2:
+                        out.setdefault(str(row.get("source_url") or ""), []).append((m.group(0), pred))
+    return out
+
+
+def dropped_hedges(claims: list[dict], run_id: str, root: Path = ROOT) -> list[str]:
+    """Restating claims (title, headline, summary, immediate action, registry
+    summaries) with a sentence that states without a hedge what a research
+    claim row on one of the entry's cited pages hedged. Advisory: on the
+    2026-12-24 first draft it flagged five sentences, three of them verifier
+    findings and a fourth the same defect in another field."""
+    preds = _hedged_predicates(run_id, root)
+    if not preds:
+        return []
+    urls: dict[str, set[str]] = {}
+    for c in claims:
+        urls.setdefault(str(c.get("entry")), set()).update(c.get("urls") or [])
+    out: list[str] = []
+    for c in claims:
+        surface = str(c.get("surface") or "")
+        if surface not in _RESTATING and not surface.startswith("registry"):
+            continue
+        hedged = [(w, p) for u in urls.get(str(c.get("entry")), ()) for w, p in preds.get(u, [])]
+        for sent in re.split(r"(?<=[.;:])\s+", str(c.get("text") or "")):
+            if _HEDGE_RE.search(sent):
+                continue
+            words = _content_words(sent)
+            hit = next(((w, p) for w, p in hedged if len(words & p) >= 2), None)
+            if hit:
+                out.append(f"{c.get('claim_id')} {c.get('entry')} ({surface}): \"{sent[:110]}\" "
+                           f"states flat what a claim row hedges with \"{hit[0]}\" "
+                           f"({', '.join(sorted(words & hit[1])[:4])})")
+                break
+    return out
+
+
 def raw_passages(claim_text: str, firsts: list[str], others: dict[str, list[str]]) -> list[str]:
     """`<url> :: (raw page) <window>` from a page's other cached copy when the
     claim names a version that none of its first copies holds (v4.125). An
@@ -2339,6 +2415,15 @@ def main(argv=None) -> int:
                         + "\n  ".join(unplaced[:UNPLACED_SHOWN])
                         + (f"\n  (+{len(unplaced) - UNPLACED_SHOWN} more in unplaced.iter{n}.txt)"
                            if len(unplaced) > UNPLACED_SHOWN else ""))
+            hedges = dropped_hedges(scope, args.run_id)
+            if hedges:
+                (work / f"hedges.iter{n}.txt").write_text("\n".join(hedges) + "\n", encoding="utf-8")
+                msg += (f"\nhedges a restating field drops ({len(hedges)}, advisory: re-read each sentence "
+                        "against its claim row before the spawn and carry the source's hedge, a sentence "
+                        "that states a different fact is no defect):\n  "
+                        + "\n  ".join(hedges[:HEDGES_SHOWN])
+                        + (f"\n  (+{len(hedges) - HEDGES_SHOWN} more in hedges.iter{n}.txt)"
+                           if len(hedges) > HEDGES_SHOWN else ""))
             if not args.no_brief:
                 notes = None
                 if args.notes_file:

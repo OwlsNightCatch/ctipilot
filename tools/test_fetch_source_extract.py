@@ -231,6 +231,21 @@ def test_a_forum_post_link_extracts_that_post_alone():
         fs.fetch = saved
 
 
+def test_status_chips_survive_extraction():
+    # v4.153 (2026-12-24 R2): ubuntu.com's "Ubuntu Pro" chip is a button the
+    # extract dropped, so a subscriber-only fix read as open to every host
+    cell = ('<td>Fixed <span class="u-text--muted">in 5.4.0-259.279</span><div><button href="/pro" '
+            'class="js-tooltip p-chip p-tooltip--top-center"><span class="p-chip__value">Ubuntu Pro</span>'
+            '<span class="p-tooltip__message cve-chip u-hide" role="tooltip">Fix available with '
+            '<a href="/pro">Ubuntu Pro</a>.</span></button></div></td>')
+    out = fs.inline_chips(f"<table><tr><td>20.04 LTS focal</td>{cell}</tr></table>")
+    assert "<button" not in out and "(Fix available with Ubuntu Pro)" in out, out
+    bare = '<button class="p-chip"><span class="p-chip__value">Ubuntu Pro</span></button>'
+    assert fs.inline_chips(bare) == " <span>(Ubuntu Pro)</span>", fs.inline_chips(bare)
+    plain = "<p>No chips here <button>Copy</button></p>"
+    assert fs.inline_chips(plain) == plain
+
+
 def test_github_advisory_extract_carries_its_record():
     rec = {"ghsa_id": "GHSA-639q-f4mp-w69f", "cve_id": None, "severity": "high",
            "published_at": "2026-12-01T10:19:27Z", "updated_at": "2026-12-01T10:19:27Z",
