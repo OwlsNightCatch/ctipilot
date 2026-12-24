@@ -1,0 +1,39 @@
+deep_dive: null
+entries_dropped_by_verification: 0
+fetch_failures:
+  - id: unregistered
+    url_tried: https://www.aargauerzeitung.ch/aargau/kanton-aargau/aargau-schraenkt-online-dienste-ueber-die-festtage-ein-ld.4289881
+    fetch_method: bridge:extract
+    status_code: 403
+    error_class: transport-403
+    attempted_methods: [bridge:extract, webfetch]
+    mitigation_applied: none, the Aargau restriction is left out
+    covered_anyway: false
+  - id: unregistered
+    url_tried: https://www.ge.ch/actualite/cybersecurite-mesures-exceptionnelles-protection-durant-fetes-23-12-2026
+    fetch_method: bridge:extract
+    status_code: null
+    error_class: transport-reset
+    attempted_methods: [bridge:extract, jina, webfetch]
+    mitigation_applied: Geneva's measures read through RTS and Blick
+    covered_anyway: false
+  - id: ag-ch-medienmitteilungen
+    url_tried: https://www.ag.ch/content/export/api/v1/xml/medienmitteilungen
+    fetch_method: bridge:sitemap
+    status_code: 473
+    error_class: other
+    attempted_methods: [sitemap]
+    mitigation_applied: none, re-probe from 2027-01-05 (the canton lists its applications unavailable over the holidays)
+    covered_anyway: false
+bridge_uses:
+  - id: cisa-kev
+    method: tools/fetch_source.py cisa-kev and tools/kev_window_diff.py
+    outcome: the four additions of 2026-12-23 (Movable Type, Quantum CatDV), feeding one new entry and one update
+  - id: enisa-euvd
+    method: tools/fetch_source.py enisa-euvd window
+    outcome: the window's 9.0+ records and the CatDV record EUVD-2026-162494
+sources_changed:
+  - id: netskope-threatlabs
+    change: "candidate added (reliability B, rss): primary for the SyncPress operation"
+  - id: linformatique-org
+    change: "content_scope set to general-news after a needs-content-fix verdict on its general IT feed"

@@ -1,0 +1,2 @@
+- IBM's bulletin node/7301977 writes the CVE-2026-16995 base score as "9"; the entry's 9.0 is the same value, not a defect.
+- The GitLab issue page for CVE-2026-137688 marks no publication date; finding 32 was declined for that reason.

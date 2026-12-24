@@ -1,0 +1,31 @@
+# State digest 2026-12-24T03:55:56Z
+
+- last intel run: 2026-12-23T0355Z-intel started 2026-12-23T03:55:38Z (publish_status ok)
+- window (PD-7): gap_hours 24 from 2026-12-23T0355Z-intel, window_hours 26, developing_window_hours 72
+- store: 1948 CVEs in cves_seen (195 seen in the last 14 days); sources 255 active, 118 candidate, 14 demoted
+- promotion due: none
+- fetch gaps (failing in ≥2 recent runs): ag-ch-medienmitteilungen ×3 (473), ico-uk ×4 (403)
+- last 24 h: 8 new entries {'vulnerability': 5, 'incident': 3}, 9 updated, critical 0, high 2, deep dives today 0
+- borderline drops of the last intel fire: 21 (reasons: `coverage_lookup.py check` on the subject, or the coverage brief in Phase 2)
+  - Movable Type CVE-2026-144980
+  - Redis incident update of 2026-12-22
+  - OWASP ModSecurity 2.9.17 and 3.0.19
+  - WebRTC card skimmer on third-party scripts (Sansec, Jscrambler)
+  - ClickDimensions removal of its service user's CRM permissions
+  - IKEA Switzerland review data taken at Yotpo
+  - Polylang vendor intrusion
+  - Hong Kong SFC IIS circular
+  - Google Messages RCS chain
+  - Node.js CVE-2026-143945 (Microsoft guidance of 2026-12-22)
+  - KELA profile of The Cabal
+  - ReliaQuest NemesIIS hunting report of 2026-12-10
+  - RemusStealer replies on GitHub issues
+  - LeaderboardCoup, Vercel and StepSecurity follow-up
+  - Cloudflare report on agentic attacks against staging sites
+  - Yodeck signage cloud breach
+  - pymilvus 3.0.6 on PyPI
+  - USPS incident claimed by The Cabal
+  - Trend Micro Apex One, Ubiquiti, Axios, Nextcloud 2FA and OpenWrt uhttpd releases
+  - Apple security releases of 2026-12-21 other than the iOS and iPadOS 27.3.1 entry, macOS included
+  - LiteLLM December GHSAs
+- open backlog rows: 0

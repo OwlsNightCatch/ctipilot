@@ -1,0 +1,338 @@
+domain: S3
+run_id: 2026-12-24T0355Z-intel
+model: "Sonnet 5.6"
+model_id: "claude-sonnet-5-6"
+started_at: 2026-12-24T03:58:27Z
+ended_at: 2026-12-24T04:13:43Z
+duration_seconds: 916
+self_telemetry: { webfetch_calls: 0, websearch_calls: 6, bridge_fetches: 71 }
+items:
+  - title: "ReversingLabs: NukeRAT, an open-source C2 with AI-agent control, is being dropped on IIS servers through CVE-2026-142748 (NemesIIS)"
+    sources:
+      - { url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", publisher: "ReversingLabs", date: "2026-12-23", role: "primary" }
+    discovery_trace: "first seen at: reversinglabs-blog probe (rss), URL https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat -> primary (no pivot needed)"
+    summary: |
+      ReversingLabs reports that NukeRAT, an open-source post-exploitation C2 framework published on GitHub on 2026-11-06, was delivered to IIS servers through CVE-2026-142748 about a month later, in two cases that used different builds and servers (it cites Huntress's 2026-12-09 reporting for the first). The framework has Nim implants for Windows and Linux, Go implants for macOS and an MCP endpoint through which AI agents can issue commands, and the Windows implant can patch AMSI and ETW, use indirect system calls with falsified call stacks and encrypt its memory while idle. Three modified versions with no public source add persistence (WMI event subscription, scheduled task, run keys, logon script, service), a kernel driver signed with an expired certificate, DLL sideloading, Dropbox command and control, credential theft and UAC bypasses through fodhelper.exe, wsreset.exe and the SilentCleanup task. Each listener configuration compiles a new implant, so ReversingLabs says host and network behaviour beat file hashes: w3wp.exe starting cmd.exe or powershell.exe followed by an unsigned executable from C:\Windows\Temp, mspaint.exe with an unusual parent or network connections, clr.dll loaded by a process that does not normally use .NET, and TLS handshakes without a server name. Some NukeRAT servers also ran ARTEX or RedAmon, which ReversingLabs says does not show that operators drove implants with AI agents.
+    claims:
+      - { text: "NukeRAT was deployed through NemesIIS about a month after its public release", kind: claim, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'Threat actors deployed NukeRAT through the NemesIIS vulnerability about a month after its public release on GitHub.' }
+      - { text: "published on GitHub on 2026-11-06", kind: fact, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'published on GitHub on November 6, 2026' }
+      - { text: "two delivery cases, different builds and servers", kind: assessment, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'The two cases used different builds and different servers, and we found no evidence that they are the work of the same operator.' }
+      - { text: "Huntress described NukeRAT deployments the day after the NemesIIS fix post", kind: claim, owner: "ReversingLabs citing Huntress", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'NukeRAT deployments by threat actors in several of the incidents it was investigating' }
+      - { text: "MCP endpoint lets AI agents issue commands", kind: fact, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'The server also exposes an MCP endpoint, which allows AI agents to issue commands through the framework.' }
+      - { text: "Windows implant can patch AMSI and ETW", kind: fact, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'It can patch AMSI and ETW, two Windows features that security products use to inspect scripts and record process activity.' }
+      - { text: "three modified versions add persistence, credential theft, UAC bypass and Dropbox C2", kind: claim, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'that add functions such as persistence, credential theft, UAC bypasses, and command and control over Dropbox' }
+      - { text: "kernel driver signed with an expired certificate", kind: fact, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'the certificate is expired' }
+      - { text: "UAC bypasses abuse fodhelper.exe, wsreset.exe and SilentCleanup", kind: fact, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'The methods abuse the Windows programs' }
+      - { text: "behaviour detection over hashes because each configuration is compiled anew", kind: assessment, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'NukeRAT compiles a new implant for each configuration, so network traffic and host activity are more reliable for detection than file hashes.' }
+      - { text: "IIS worker process execution chain to hunt", kind: assessment, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'followed by an unsigned executable running from' }
+      - { text: "implants configured with an IP address send no SNI", kind: fact, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'Implants configured with an IP address do not send a server name in the TLS handshake.' }
+      - { text: "co-hosting with AI tools does not show agent control", kind: assessment, owner: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat", passage: 'It does not show whether operators used AI agents to control NukeRAT implants.' }
+    evidence:
+      - { quote: "Threat actors deployed NukeRAT through the NemesIIS vulnerability about a month after its public release on GitHub.", attribution: "ReversingLabs", source_url: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat" }
+    region_nexus: "global; any internet-facing IIS / ASP.NET server, including Swiss public-sector web servers"
+    primary_sector_nexus: "indirect"
+    sector: "public-sector"
+    cves: [CVE-2026-142748]
+    cve_table:
+      - { cve: CVE-2026-142748, product: "Microsoft .NET Framework / ASP.NET on IIS (NemesIIS)", cvss: unknown, epss: unknown, kev: "added 2026-12-09 (ransomware use known)", exploited: "used to deploy NukeRAT (ReversingLabs, citing Huntress)", affected: "certain IIS web servers, see the covering entry", fixed: "Microsoft update of 2026-12-08 (ReversingLabs)", type: "code injection / remote code execution", vector: network, auth: none, source: "https://www.reversinglabs.com/blog/threat-researchers-notebook-nukerat" }
+    techniques: [T1190, T1059.003, T1059.001, T1055, T1685, T1546.003, T1053.005, T1547.001, T1543.003, T1574.001, T1102.002, T1548.002, T1071.001]
+    affected_products: ["Microsoft IIS / ASP.NET"]
+    entity_keys: ["product:microsoft-iis", "tool:artex"]
+    new_entities:
+      - { key: "malware:nukerat", type: malware, name: "NukeRAT", aliases: [], summary: "Open-source post-exploitation C2 framework published on GitHub 2026-11-06, with Windows, Linux and macOS implants and an MCP endpoint for AI-agent tasking (ReversingLabs, 2026-12-23)." }
+    relation_suggestions:
+      - { subject: "malware:nukerat", object: "tool:artex", basis: "The NukeRAT project advertises ARTEX as compatible with its framework and two NukeRAT servers also ran ARTEX (ReversingLabs, 2026-12-23); ReversingLabs says this does not show agent control of implants." }
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-12-10/cve-2026-142748-nemesiis-microsoft-net-framework-asp-net"
+    extended_notes: |
+      The covering entry (updated 2026-12-22) has ESET's NemesIIS Autohunt worm and Microsoft's 12-15 update; it does not mention NukeRAT. Defender value is the post-exploitation hunt on already-patched IIS servers. Modified versions: the "insights" variant is the one with Dropbox C2 (two of eight files); the "Vikot" builds are configured for private addresses, which ReversingLabs reads as testing.
+
+  - title: "Group-IB: second-wave Linux intrusion re-entered through a trusted third party, then hooked sshd PAM authentication with gdb and /etc/ld.so.preload"
+    sources:
+      - { url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", publisher: "Group-IB", date: "2026-12-23", role: "primary" }
+    discovery_trace: "first seen at: group-ib probe (rss), URL https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/ -> primary (no pivot needed)"
+    summary: |
+      Group-IB describes a second intrusion at a victim it does not name, after an earlier XMRig cryptomining incident had been contained: the actor came back from a trusted third party's IP space. A statically linked, UPX-packed dropper led to a Perl one-liner that used memfd_create to run a payload from memory under a python3 process name. The next stages compiled a C++ implant on the host, removed the source and cloned timestamps from a system binary, then used the system's gdb to attach to the running SSH daemon and dlopen a library that hooks pam_authenticate to steal typed credentials. Persistence writes the library into /etc/ld.so.preload, and a service rewrites the entry if an administrator removes it. Group-IB advises file integrity monitoring on /etc/ld.so.preload, restricting gcc and gdb on production servers, and MFA, jump servers and privileged-access monitoring for vendor connections.
+    claims:
+      - { text: "actor re-entered from a trusted third party after the first incident was contained", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'By exploiting a blind spot in a trusted third-party ecosystem, the attackers bypassed the hardened internal defenses entirely.' }
+      - { text: "statically linked UPX-packed ELF dropper", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'This was a statically linked C ELF binary packed with UPX.' }
+      - { text: "memfd_create used for in-memory execution", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'allocating an anonymous file in RAM' }
+      - { text: "gdb used to inject a library into the running SSH daemon", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'It attaches to the live, legitimate SSH process and forces it to execute' }
+      - { text: "library hooks pam_authenticate", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'hooking the active' }
+      - { text: "daemon rewrites the ld.so.preload entry if removed", kind: claim, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'This phantom daemon silently monitors the preload file.' }
+      - { text: "FIM on ld.so.preload advised", kind: assessment, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'Deploy strict File Integrity Monitoring (FIM) alerting on /etc/ld.so.preload.' }
+      - { text: "restrict gcc and gdb on production servers", kind: assessment, owner: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/", passage: 'Limit the execution of gcc/g++ and gdb on production servers.' }
+    evidence:
+      - { quote: "It attaches to the live, legitimate SSH process and forces it to execute", attribution: "Group-IB", source_url: "https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/" }
+    region_nexus: "victim and region unnamed"
+    primary_sector_nexus: "indirect; transferable to any Linux estate that trusts vendor networks"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1199, T1027.002, T1620, T1036.005, T1027.004, T1070.006, T1055.008, T1556.003, T1574.006, T1543.002, T1105]
+    affected_products: ["Linux (OpenSSH server, PAM)"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      Lab-vendor incident-response narrative; no victim, date range or actor named, and the earlier XMRig post is attributed by Group-IB to a TeamTNT-style playbook only as background. The post's prose is dramatic; the technical chain (memfd, on-host compile, gdb attach to sshd, ld.so.preload with a re-writing service) is the usable part.
+
+  - title: "Unit 42: ClickFix wave used two reflective .NET loaders to inject parallel Donut payloads into two Taskmgr.exe processes"
+    sources:
+      - { url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt", publisher: "Palo Alto Networks Unit 42", date: "2026-12-23", role: "primary" }
+    discovery_trace: "first seen at: unit42-timely-threat-intel probe (GitHub), URL https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt -> primary (raw copy read at raw.githubusercontent.com)"
+    summary: |
+      Unit 42 tracked a ClickFix wave from 2026-11-24 to 2026-12-10 in which victims on compromised websites pasted obfuscated PowerShell into the Windows Run box. Early hits staged a script with cmd.exe and curl.exe, later ones used encoded PowerShell web-request cradles. In the observed chain the script decoded two builds of a .NET loader and loaded them in memory, each fetching a separate AES-256-CBC Donut payload and injecting it into its own suspended Taskmgr.exe; the first cleared ProcessInstrumentationCallback and connected over IPv6, the second tried to patch ntdll EtwEventWrite. Unit 42 says public threat intelligence links one command server to RemusStealer and the other to a Vidar-class stealer. It suggests hunting explorer.exe spawning encoded PowerShell, PowerShell spawning suspended Taskmgr.exe with remote RWX allocation and CreateRemoteThread, and Taskmgr.exe setting that callback, patching EtwEventWrite or making outbound TCP/443 connections.
+    claims:
+      - { text: "active ClickFix wave 2026-11-24 to 2026-12-10", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt", passage: 'Between 2026-11-24 and 2026-12-10, Unit 42 tracked an active ClickFix wave in the wild.' }
+      - { text: "victims pasted obfuscated PowerShell into Windows Run", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt", passage: 'Victims hit compromised websites and pasted obfuscated PowerShell into Windows Run (Win+R).' }
+      - { text: "two loaders injected Donut payloads into two Taskmgr.exe processes", kind: claim, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt", passage: 'Both loaders fetched separate AES-256-CBC Donut payloads and injected into two Taskmgr.exe processes.' }
+      - { text: "PowerShell spawns suspended Taskmgr with remote injection", kind: assessment, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt", passage: 'powershell.exe spawning suspended Taskmgr.exe with remote RWX allocation and CreateRemoteThread injection.' }
+      - { text: "Taskmgr behaviours to hunt", kind: assessment, owner: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt", passage: 'Taskmgr.exe setting ProcessInstrumentationCallback, patching EtwEventWrite, or making outbound TCP/443 traffic.' }
+      - { text: "threat intelligence links the servers to RemusStealer and a Vidar-class stealer", kind: claim, owner: "Unit 42 relaying public threat intelligence", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt", passage: 'to a Vidar-class stealer' }
+    evidence:
+      - { quote: "Between 2026-11-24 and 2026-12-10, Unit 42 tracked an active ClickFix wave in the wild.", attribution: "Unit 42", source_url: "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-23-ClickFix-wave-uses-dual-loaders.txt" }
+    region_nexus: "not stated; web-delivered, any user who visits a compromised site"
+    primary_sector_nexus: "indirect"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1189, T1204.004, T1059.001, T1620, T1055, T1685]
+    affected_products: ["Microsoft Windows"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    extended_notes: |
+      A GitHub threat-intel note, not a full report. Hunting on a benign Taskmgr.exe as injection target and network client is the durable part; the malware family links are Unit 42 relaying third-party tags.
+
+  - title: "Netskope: SyncPress operation installs fake WordPress plugins on about 1,000 sites with stolen admin credentials and feeds ClickFix, admin phishing and card skimmers"
+    sources:
+      - { url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", publisher: "Netskope Threat Labs", date: "2026-12-22", role: "primary" }
+      - { url: "https://www.darkreading.com/application-security/syncpress-campaign-wordpress-attackapalooza", publisher: "Dark Reading", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: darkreading probe (rss), URL https://www.darkreading.com/application-security/syncpress-campaign-wordpress-attackapalooza -> primary: Netskope Threat Labs, URL https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops"
+    summary: |
+      Netskope Threat Labs has seen about 1,000 WordPress sites running the operation's plugins since September 2026, installed as ordinary uploads that hide from the admin plugin list; it assesses the installs as automated use of valid admin credentials, because the sampled sites share no vulnerable component. Visitors to infected sites who pass browser fingerprinting are shown a fake Cloudflare CAPTCHA with a ClickFix instruction whose chain installs an MSI carrying a signed Node.js binary and an obfuscated implant run by a hidden VBS launcher and a scheduled task at logon and every 15 minutes. Site admins receive a fake WordPress Team advisory citing a CVE-2025-54552 that Dark Reading says does not exist, with an LNK that drops a decoy PDF and an MSI Netskope classes as MetaStealer-like. Card skimmers on other shops target PayPlug (France), Redsys (Spain) and Telr (United Arab Emirates). Netskope advises checking wp-content/plugins on disk and rotating admin credentials.
+    claims:
+      - { text: "about 1,000 WordPress sites running the plugins since September 2026", kind: claim, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'Since September 2026, we have observed about' }
+      - { text: "plugins hide from the admin plugin list", kind: claim, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'The plugins arrive as standard WordPress uploads and hide from the admin plugin list.' }
+      - { text: "installs point to automated use of valid admin credentials", kind: assessment, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'The evidence points to automated use of valid admin credentials.' }
+      - { text: "sampled sites share no vulnerable component", kind: claim, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'the sites we sampled do not share a vulnerable component' }
+      - { text: "fake CAPTCHA with ClickFix instruction shown to selected visitors", kind: claim, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'a fake Cloudflare CAPTCHA with a ClickFix instruction' }
+      - { text: "signed Node.js, obfuscated implant, scheduled task at logon and every 15 minutes", kind: claim, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'Silent installation drops a legitimate signed Node.js binary and an obfuscated implant. A hidden VBS launcher starts it, and a scheduled task runs at logon and every 15 minutes.' }
+      - { text: "admin phishing advisory cites CVE-2025-54552", kind: claim, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'the site admin receives a fake WordPress Team advisory about CVE-2025-54552' }
+      - { text: "no such CVE exists", kind: claim, owner: "Dark Reading", source_url: "https://www.darkreading.com/application-security/syncpress-campaign-wordpress-attackapalooza", passage: 'No such CVE exists.' }
+      - { text: "skimmers target PayPlug, Redsys and Telr", kind: claim, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'The variants target PayPlug in France, Redsys in Spain, and Telr in the United Arab Emirates.' }
+      - { text: "check wp-content/plugins on disk", kind: assessment, owner: "Netskope", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops", passage: 'Use official update channels and check' }
+    evidence:
+      - { quote: "The evidence points to automated use of valid admin credentials.", attribution: "Netskope Threat Labs", source_url: "https://threatlabs.netskope.com/blog/2026/12/syncpress-multi-crime-ops" }
+    region_nexus: "global; skimmer variants target European payment processors (France, Spain)"
+    primary_sector_nexus: "indirect; WordPress is common on communal and cantonal websites"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1078, T1566.001, T1204.002, T1204.004, T1218.007, T1053.005, T1564, T1056.003, T1657]
+    affected_products: ["WordPress"]
+    entity_keys: []
+    new_entities:
+      - { key: "campaign:syncpress", type: campaign, name: "SyncPress", aliases: ["Operation SyncPress"], summary: "WordPress compromise operation running fake plugins for visitor ClickFix lures, site-admin phishing and e-commerce skimmers since September 2026 (Netskope Threat Labs, 2026-12-22)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: new
+    extended_notes: |
+      Primary dated 2026-12-22 (inside the 72 h developing window), relayed by Dark Reading 2026-12-23. Indicators live in the Netskope post; the fake plugin names are omitted here as attacker-chosen. CVE-2025-54552 is a lure and is deliberately not in cves.
+
+  - title: "Sansec: QuickFetch card skimmer reached DigiCert's shopping cart through a translation-vendor script and exfiltrates over WebRTC, which CSP connect-src does not block"
+    sources:
+      - { url: "https://sansec.io/research/quickfetch-supply-chain-attacks", publisher: "Sansec", date: "2026-12-22", role: "primary" }
+      - { url: "https://www.bleepingcomputer.com/news/security/digicert-barnes-and-noble-sites-compromised-to-steal-credit-cards/", publisher: "BleepingComputer", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: socradar probe, URL https://socradar.io/blog/digicert-breach-quickfetch-card-skimmer/ -> primary: Sansec, URL https://sansec.io/research/quickfetch-supply-chain-attacks ; fire extra re-check of the dropped WebRTC skimmer lead by news-search"
+    summary: |
+      Sansec found a card skimmer on DigiCert's shopping cart on 2026-12-22, injected into DigiCert's settings file in TransPerfect's OneLink translation service; DigiCert's site also loaded an altered UserWay accessibility widget on 2026-12-17, and Sansec found no malicious code in 77 other OneLink customers. The group it calls QuickFetch also altered vendor scripts to reach Barnes & Noble (through privacy vendor Clarip) and Australian retailer Supre (through analytics service SkyGlue). Since October the skimmers have used WebRTC, so request-only monitoring misses the theft and a Content Security Policy connect-src rule does not stop it; the collected fields include card number, expiry, CVV and contact data. A related toolkit Sansec calls CcrtcClient, which it rates as most likely the same operator, was on a US payment processor's page for a city animal shelter in October; no Swiss site is named.
+    claims:
+      - { text: "skimmer found on DigiCert's cart on 2026-12-22", kind: claim, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: "On December 22, we found a card skimmer on DigiCert's shopping cart." }
+      - { text: "came in through OneLink translation service by TransPerfect", kind: claim, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: 'The code came in through OneLink, a translation service by TransPerfect that runs on the sites of many large companies.' }
+      - { text: "77 other OneLink customers were clean", kind: claim, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: 'The files of 77 other OneLink customers were clean.' }
+      - { text: "DigiCert also loaded the altered UserWay widget on 2026-12-17", kind: claim, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: "DigiCert's site also runs the UserWay widget, and loaded the altered version on December 17." }
+      - { text: "UserWay widget is loaded by many sites", kind: fact, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: 'the accessibility widget UserWay, which many other sites load' }
+      - { text: "CSP connect-src does not block WebRTC", kind: fact, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: "rule doesn't block WebRTC." }
+      - { text: "US payment processor page for local governments carried the related toolkit", kind: claim, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: 'PayGov.US is a private company that processes payments for local governments. On October 28, its payment page for a city animal shelter in Indiana contained the toolkit.' }
+      - { text: "toolkit most likely operated by QuickFetch", kind: assessment, owner: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks", passage: 'make QuickFetch the most likely operator.' }
+    evidence:
+      - { quote: "On December 22, we found a card skimmer on DigiCert's shopping cart.", attribution: "Sansec", source_url: "https://sansec.io/research/quickfetch-supply-chain-attacks" }
+    region_nexus: "global; US and Australian victims named, no Swiss site"
+    primary_sector_nexus: "indirect; DigiCert is a certificate authority public bodies buy from and third-party widgets are common on public sites"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1195.002, T1056.003, T1095]
+    affected_products: ["TransPerfect OneLink", "UserWay widget"]
+    entity_keys: []
+    new_entities:
+      - { key: "actor:quickfetch", type: actor, name: "QuickFetch", aliases: [], summary: "Card-skimming group named by Sansec after its loader, active since at least June 2026, running supply-chain attacks through third-party scripts since October (Sansec, 2026-12-22)." }
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: MEDIUM
+    novelty: new
+    borderline: true
+    borderline_reason: "Fire-extra re-check of the 12-23 drop: no Swiss site named. The only public-sector site is a US local-government payment page (PayGov.US) in the 12-22 post, which that fire may already have weighed; new since are BleepingComputer's relay and the post's 12-23 victims. Reopen on a Swiss or European public-sector site, or a DigiCert notice."
+    extended_notes: |
+      Re-check of the last fire's drop: news-search found no Swiss hit. The transferable control is script integrity and third-party script inventory on payment pages, since network-request monitoring and connect-src do not see WebRTC. BleepingComputer is a relay of Sansec, not an independent source.
+
+  - title: "Microsoft publishes what agentic attackers' own AI conversations reveal: $30 inference runs, 19.25 million records exported in nine minutes, and a ransom note written into a victim database"
+    sources:
+      - { url: "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/", publisher: "Microsoft Threat Intelligence", date: "2026-12-23", role: "primary" }
+    discovery_trace: "first seen at: msft-ti probe (rss), URL https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/ -> primary (no pivot needed)"
+    summary: |
+      Microsoft says it found hundreds of open attacker-controlled servers hosting agentic offensive frameworks and read their work files and agent conversations. It estimates one CyberStrikeAI operator spent about $30 in inference over five days against 25 financial-institution hostnames, helped by cached context. From an ARTEX server it recovered a task summary, which it believes concerns one targeted institution, describing about 19.25 million records from six production database tables exported in nine minutes, with PII including identity-document data that it then found exposed on the attacker's own server. Microsoft also found an extortion message inserted into a victim's PostgreSQL database, demanding payment within 48 hours under threat of disclosure and deletion, and notes that agents can fabricate results and fail to deliver what operators expect.
+    claims:
+      - { text: "hundreds of open attacker-controlled AOF servers", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/", passage: 'We have identified hundreds of open attacker-controlled servers hosting AOFs.' }
+      - { text: "about $30 of inference over five days across 25 financial hostnames", kind: assessment, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/", passage: 'we estimate the cost of inference was just $30 over five days, targeting 25 distinct hostnames belonging to financial institutions across the globe' }
+      - { text: "19.25 million records from six tables in nine minutes, as reported by the agent", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/", passage: 'from six tables in a production database' }
+      - { text: "extortion message inserted into a victim PostgreSQL database", kind: claim, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/", passage: "we found a message inserted into a victim’s PostgreSQL database" }
+      - { text: "agents can fabricate results", kind: assessment, owner: "Microsoft", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/", passage: 'AI agents can misunderstand instructions, fabricate results, and fail to deliver the outcomes their operators expect.' }
+    evidence:
+      - { quote: "We have identified hundreds of open attacker-controlled servers hosting AOFs.", attribution: "Microsoft Threat Intelligence", source_url: "https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/" }
+    region_nexus: "global"
+    primary_sector_nexus: "indirect; financial targets"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1213, T1657]
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-OTHER
+    confidence: HIGH
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    borderline: true
+    borderline_reason: "Research colour on the covered ARTEX story; the new defender-relevant detail is the extortion note written into a victim database and the speed of bulk export. Reopen on a named victim sector or public body."
+
+  - title: "Australia's cyber minister names ARTEX 'the principal vector' in a wave hitting 50 to 60 organisations, federal and state government bodies among them"
+    sources:
+      - { url: "https://www.abc.net.au/news/2026-12-23/cyber-attacks-chinese-developed-online-tool-artex/107528438", publisher: "ABC News (Australia)", date: "2026-12-23", role: "primary" }
+      - { url: "https://www.aa.com.tr/en/asia-pacific/chinese-developed-artex-tool-used-by-cybercriminals-to-automate-attacks-worldwide-report/4168941", publisher: "Anadolu Agency", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: Active-threat press watch (slice.S3.md, Australia line) -> pivot: WebSearch on the minister's ARTEX statement -> primary: ABC News, URL https://www.abc.net.au/news/2026-12-23/cyber-attacks-chinese-developed-online-tool-artex/107528438"
+    summary: |
+      ABC News reports that Australia's Cyber Security Minister Tony Burke described ARTEX, the Chinese-developed agentic penetration-testing tool, as "the principal vector that we're dealing with" while the government investigates a recent wave of incidents. ABC says at least 60 Australian organisations were targeted in recent weeks, including the Attorney-General's Department and New South Wales and Queensland agencies; Anadolu, relaying ABC, gives more than 50, so the count is uncertain. Burke said ARTEX was released without guardrails. This is a ministerial statement, not a technical advisory: no initial-access method or victim count breakdown is given.
+    claims:
+      - { text: "Minister Burke calls ARTEX the principal vector", kind: claim, owner: "Tony Burke (via ABC News)", source_url: "https://www.abc.net.au/news/2026-12-23/cyber-attacks-chinese-developed-online-tool-artex/107528438", passage: 'Mr Burke has described ARTEX as "the principal vector that we''re dealing with".' }
+      - { text: "at least 60 organisations targeted, federal and state bodies included", kind: claim, owner: "ABC News", source_url: "https://www.abc.net.au/news/2026-12-23/cyber-attacks-chinese-developed-online-tool-artex/107528438", passage: "At least 60 Australian organisations have been targeted in recent weeks, including federal and state bodies such as the Attorney-General's Department and New South Wales and Queensland government agencies." }
+      - { text: "Anadolu gives more than 50", kind: claim, owner: "Anadolu Agency", source_url: "https://www.aa.com.tr/en/asia-pacific/chinese-developed-artex-tool-used-by-cybercriminals-to-automate-attacks-worldwide-report/4168941", passage: 'More than 50 Australian organizations' }
+      - { text: "ARTEX was released without guardrails", kind: claim, owner: "Tony Burke (via ABC News)", source_url: "https://www.abc.net.au/news/2026-12-23/cyber-attacks-chinese-developed-online-tool-artex/107528438", passage: 'it was put out there without those guardrails' }
+    evidence:
+      - { quote: "Mr Burke has described ARTEX as \"the principal vector that we're dealing with\".", attribution: "ABC News", source_url: "https://www.abc.net.au/news/2026-12-23/cyber-attacks-chinese-developed-online-tool-artex/107528438" }
+    region_nexus: "Australia; a peer-government parallel for Swiss public bodies"
+    primary_sector_nexus: "direct peer (public sector)"
+    sector: "public-sector"
+    cves: []
+    techniques: []
+    affected_products: []
+    entity_keys: ["tool:artex"]
+    new_entities: []
+    relation_suggestions: []
+    verification: CONTRADICTED
+    confidence: MEDIUM
+    novelty: "update-of:2026-10-22/artex-storm-0940-agentic-llm-pentest-spraying-oauth-abuse"
+    borderline: true
+    borderline_reason: "Ministerial statement relayed by one broadcaster with a disagreeing count (60 vs 50+); no advisory or vector. Reopens the 12-21 and 12-22 drops only partly: reopen fully on an ASD or Home Affairs advisory naming a vector."
+    extended_notes: |
+      Marked CONTRADICTED only on the organisation count (ABC at least 60, Anadolu more than 50); the Anadolu piece relays ABC and is not independent. The ASD advisory of 2026-12-03 on AI-enabled offensive tools is out of window and not in the store.
+
+  - title: "Scylla Cloud intrusion: attacker used an SSRF in an internal build-status tool to take a Jenkins admin token, and returned with credentials removed from Jenkins but never revoked"
+    sources:
+      - { url: "https://www.scylladb.com/2026/12/19/scylla-cloud-security-incident/", publisher: "ScyllaDB", date: "2026-12-19", role: "primary" }
+      - { url: "https://nebusec.ai/research/scylladb-security-incident/", publisher: "NebuSec (incident responder engaged by ScyllaDB)", date: "2026-12-22", role: "primary" }
+      - { url: "https://thehackernews.com/2026/12/scylla-attacker-got-back-in-using.html", publisher: "The Hacker News", date: "2026-12-23", role: "corroborating" }
+    discovery_trace: "first seen at: hackernews probe (rss), URL https://thehackernews.com/2026/12/scylla-attacker-got-back-in-using.html -> primary: NebuSec, URL https://nebusec.ai/research/scylladb-security-incident/ -> victim statement: ScyllaDB, URL https://www.scylladb.com/2026/12/19/scylla-cloud-security-incident/"
+    summary: |
+      ScyllaDB says an attacker used stolen ScyllaDB credentials between 16 and 18 December to read secrets in its cloud accounts and open network access to some customer clusters, reading data on some of them, and that it notified all 11 affected customers. NebuSec, the responder ScyllaDB engaged, reports about 17 hours from a zero-day SSRF in a small internet-reachable build-status service to production: the service sent its Jenkins administrator token to an attacker server, and the attacker used the Jenkins script console to decrypt stored credentials in bulk, then moved through GitHub and cloud accounts and added firewall rules admitting only its own servers. A second wave on 19 December used credentials removed from Jenkins but still valid at their issuers. NebuSec advises authenticating every endpoint of internal tools, never attaching credentials to caller-supplied URLs, limiting CI service accounts, revoking at the issuer and keeping long-retention cloud, identity and Kubernetes audit logs.
+    claims:
+      - { text: "attacker used stolen credentials 16 to 18 December and 11 customers were notified", kind: fact, owner: "ScyllaDB (victim)", source_url: "https://www.scylladb.com/2026/12/19/scylla-cloud-security-incident/", passage: 'We notified all 11 of those customers about the data breach.' }
+      - { text: "credentials used to read secrets and open network access to customer clusters", kind: fact, owner: "ScyllaDB (victim)", source_url: "https://www.scylladb.com/2026/12/19/scylla-cloud-security-incident/", passage: 'an attacker used stolen ScyllaDB credentials to read secrets held in our cloud accounts and to open network access to a limited number of customer clusters' }
+      - { text: "about 17 hours to production from the build monitor", kind: claim, owner: "NebuSec", source_url: "https://nebusec.ai/research/scylladb-security-incident/", passage: 'The attacker took about 17 hours to reach ScyllaDB’s production environment.' }
+      - { text: "zero-day in the build monitor gave initial access", kind: claim, owner: "NebuSec", source_url: "https://nebusec.ai/research/scylladb-security-incident/", passage: 'It utilized a zero-day vulnerability to gain initial access through the build monitor' }
+      - { text: "SSRF sent the Jenkins administrator token to the attacker", kind: claim, owner: "NebuSec", source_url: "https://nebusec.ai/research/scylladb-security-incident/", passage: 'had a server-side request forgery (SSRF) vulnerability, which the attacker used to make the service send its Jenkins administrator token' }
+      - { text: "script console used to decrypt stored credentials in bulk", kind: claim, owner: "NebuSec", source_url: "https://nebusec.ai/research/scylladb-security-incident/", passage: 'With that token, the attacker used the Jenkins script console to decrypt the stored credentials in bulk.' }
+      - { text: "second wave used credentials removed from Jenkins but still valid at issuers", kind: claim, owner: "NebuSec", source_url: "https://nebusec.ai/research/scylladb-security-incident/", passage: 'The second wave used credentials that had been removed from Jenkins but were still valid at their issuers.' }
+      - { text: "revoke at the issuer and rebuild", kind: assessment, owner: "NebuSec", source_url: "https://nebusec.ai/research/scylladb-security-incident/", passage: 'Revoke each credential with its issuer, revoke local tokens before a recovered system goes live, and mount evidence disks read-only.' }
+    evidence:
+      - { quote: "The second wave used credentials that had been removed from Jenkins but were still valid at their issuers.", attribution: "NebuSec", source_url: "https://nebusec.ai/research/scylladb-security-incident/" }
+    region_nexus: "vendor cloud service; affected customers not named"
+    primary_sector_nexus: "indirect; transferable CI and credential-revocation lesson"
+    sector: "cross-sector"
+    cves: []
+    techniques: [T1190, T1555, T1078.004, T1686.001]
+    affected_products: ["Scylla Cloud", "Jenkins"]
+    entity_keys: []
+    new_entities: []
+    relation_suggestions: []
+    verification: SINGLE-SOURCE-VICTIM
+    confidence: HIGH
+    novelty: new
+    borderline: true
+    borderline_reason: "Niche vendor with weak constituency nexus; kept for the CI secret-store lesson (one internal tool, Jenkins admin token, credentials revoked late). Reopen on a public-sector customer named."
+    extended_notes: |
+      NebuSec's report is the technical source and ScyllaDB's letter the victim confirmation; NebuSec is not independent of the victim. The Hacker News is a relay. The indicator addresses in both posts are omitted.
+watchlist_sweep: { duty: none }
+candidate_sources:
+  - { id: netskope-threatlabs, publisher: "Netskope Threat Labs", url: "https://threatlabs.netskope.com/", category: research, why: "primary for the SyncPress WordPress operation, surfaced only through a Dark Reading relay" }
+  - { id: nebusec, publisher: "NebuSec (incident-response research)", url: "https://nebusec.ai/research/", category: research, why: "published the technical incident report for the Scylla Cloud intrusion" }
+coverage_gaps:
+  - { source_id: unregistered, reason: "EU Commission November incident: the ARTEX entry records (2026-11-19) no evidence of a staff data breach, while Panda Security on 2026-12-23 (https://www.pandasecurity.com/en/mediacenter/eu-commission-cyberattack-what-we-know-so-far/, relayed by https://malware.news/t/eu-commission-cyberattack-what-we-know-so-far/128596) reports European media of 2026-12-15 quoting an EU official that staff names and e-mails were likely accessed. No primary fetched; possible correction, not verified." }
+  - { source_id: unregistered, reason: "for S4/S2: DOJ indictment of two French ShinyHunters members (https://www.justice.gov/opa/pr/two-members-shinyhunters-hacking-group-and-founders-breachforums-indicted, not fetched); university intrusions (Duke, CMU, Iowa State); a Gentlemen leak-site claim on a Budapest district." }
+  - { source_id: unregistered, reason: "ASD advisory of 2026-12-03 on AI-enabled offensive security tools (https://www.cyber.gov.au/advisory/recent-experiences-of-ai-enabled-offensive-security-tools) is not in the store; out of window." }
+  - { source_id: malware-news, reason: "feed capped at about 16 h of the 26 h lookback; the listing page=1 was read for the earlier items" }
+  - { source_id: spycloud-labs, reason: "extract of the blog listing surfaces no article hrefs; working recipe: sitemap https://spycloud.com/post-sitemap.xml" }
+fetch_failures: []
+source_ledger:
+  - { id: csa-labs, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 8, returned: 0, note: "daily digests dropped; Five Eyes revision read (primary 12-11/14, out of window); Storm-3429, PyMilvus, W3C, breach-cluster notes repackage covered stories" }
+  - { id: cyberscoop, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 2, returned: 0, note: "quantum policy and M&A dropped on titles" }
+  - { id: darkreading, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 2, returned: 1, note: "SyncPress item (primary Netskope); university intrusions belong to S4" }
+  - { id: gambit-security, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "IAM DR guidance dropped on title" }
+  - { id: group-ib, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1 }
+  - { id: hackernews, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 13, returned: 1, note: "Scylla item; DarkSword out of window; AI-hijack downloads, WA Sync, DNSSEC dropped; MongoDB/Grafana/kernel CVEs left to S1; Redis and Ivanti covered" }
+  - { id: helpnetsecurity, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 9, returned: 0, note: "ShinyHunters for S4; Ivanti covered; rest off-scope" }
+  - { id: infosec-magazine, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "consumer botnet, universities (S4), ServiceNow/Ivanti covered" }
+  - { id: intel471, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "n0n ransomware page is a teaser; dropped" }
+  - { id: kaspersky-securelist, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "crypto theft, dropped" }
+  - { id: malware-news, tier: standard, attempted: true, transport: "probe+feed+extract", horizon_hours: 26, in_horizon_items: 30, returned: 0, note: "BTMob smishing and leak claims dropped; access-debt post is marketing; EU Commission follow-up in coverage_gaps" }
+  - { id: malwarebytes, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Apple covered" }
+  - { id: msft-ti, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1 }
+  - { id: risky-biz-news, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "holiday digest; incidents for S4" }
+  - { id: sans-isc, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Wireshark tooling diary" }
+  - { id: schneier, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "off-scope" }
+  - { id: securityaffairs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 4, returned: 0, note: "Trellix/CISA KEV covered; others off-scope" }
+  - { id: securityweek, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "aerospace campaign is a relay of a Hunt.io report already dropped; Sompo/Voya for S4; ServiceNow and Trellix covered" }
+  - { id: socradar, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 3, returned: 1, note: "DigiCert skimmer item cites Sansec; MobileBackup and LeaderboardCoup covered" }
+  - { id: sophos-xops, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "holiday hardening advice dropped on title" }
+  - { id: therecord, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 5, returned: 0, note: "off-scope or S4 incidents on titles" }
+  - { id: unit42, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "2026 Wrapped is a recap with no new data" }
+  - { id: zimperium-zlabs, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "marketing" }
+  - { id: symantec-security-com, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "product marketing" }
+  - { id: previdian, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "Movable Type CVE-2026-144980 claimed_by: S1" }
+  - { id: report-uri-blog, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "product post" }
+  - { id: iverify-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "crypto-theft operator dropped; news-site exploit post dated 12-11 out of window" }
+  - { id: todyl, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "compliance" }
+  - { id: opensourcemalware, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "podcast episode" }
+  - { id: gitguardian, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "product and awareness" }
+  - { id: blackpoint-cyber, tier: standard, attempted: true, transport: "probe", horizon_hours: 26, in_horizon_items: 1, returned: 0, note: "SOC evaluation post" }
+  - { id: unit42-timely-threat-intel, tier: standard, attempted: true, transport: "probe+url", horizon_hours: 26, in_horizon_items: 5, returned: 1, note: "SalatStealer-to-Remus download campaign is commodity; Remus update is reference-only" }
+  - { id: reversinglabs-blog, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 1, returned: 1 }
+  - { id: nomios-uk-cdoc, tier: standard, attempted: true, transport: "sitemap+extract", horizon_hours: 53, in_horizon_items: 0, returned: 0, note: "12-21 page unchanged and covered" }
+  - { id: spycloud-labs, tier: standard, attempted: true, transport: "sitemap", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest post 12-18; ARTEX 12-09 covered" }
+  - { id: striga-research, tier: standard, attempted: true, transport: "extract", horizon_hours: 50, in_horizon_items: 0, returned: 0, note: "newest posts are September/October; h2oodwink covered" }
+  - { id: blackfield-ch, tier: standard, attempted: true, transport: "probe+extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "only post is 10-21 (stale feed)" }
+  - { id: eaton-works, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 12-10" }
+  - { id: f6-press-releases, tier: standard, attempted: true, transport: "jina", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "12-22 annual review of state groups using AI against Russia and CIS, out of window, no nexus (F6 2026 annual review)" }
+  - { id: johnjean, tier: standard, attempted: true, transport: "extract", horizon_hours: 29, in_horizon_items: 1, returned: 0, note: "12-22 Proxmox post covered" }
+  - { id: kela-cyber, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 12-22 Cabal, dropped by the 12-23 fire" }
+  - { id: lava-security, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 0, returned: 0, note: "newest 12-16 FortiWeb, covered" }
+  - { id: mozilla-ca-compliance-bugzilla, tier: standard, attempted: true, transport: "extract", horizon_hours: 26, in_horizon_items: 3, returned: 0, note: "CA compliance bugs (SHECA, GoDaddy cross-sign revocation, Certainly HSM), no defender action" }
+retro:
+  friction: "malware.news feed is capped inside the lookback and SpyCloud's listing yields no hrefs via extract, both needed a second route"
+  cost: "the press-watch Australia ARTEX line and the WebRTC skimmer re-check took several searches each; the re-check found no Swiss site but led to the DigiCert item"
+  suggestion: "add a Netskope Threat Labs source (primary for SyncPress, seen only through a Dark Reading relay); sansec-research is already registered but outside the S3 slice"

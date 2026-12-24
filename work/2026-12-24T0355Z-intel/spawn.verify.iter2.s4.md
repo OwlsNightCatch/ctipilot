@@ -1,0 +1,48 @@
+# Brief verify.iter2.s4: cold-reader verification, iteration 2, role post-fix
+
+Written by `tools/claim_ledger.py` (v4.45). The main agent adds the deltas of a post-fix pass and any note the gate cannot give, below.
+
+- Run id: 2026-12-24T0355Z-intel
+- Iteration: 2, role: post-fix (the changed claims, the remediated entries, the defect classes the previous pass found and a seeded sample (the scope file's `why` says which)). Scope file: work/2026-12-24T0355Z-intel/scope.iter2.s4.yaml. Write verification.iter2.s4.claims.yaml, verification.iter2.s4.findings.yaml and verification.iter2.s4.notes.yaml under work/2026-12-24T0355Z-intel/ and close with `python3 tools/verify_close.py 2026-12-24T0355Z-intel iter2.s4` in the same call: it renders the report and prints the lines you return.
+- New entries:
+  - entries/2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read.md
+- Updated entries (check this fire's section and every field its record names, and that the record summary states what the section states). One call writes every review: `python3 tools/entry_record.py review <id> --run-id 2026-12-24T0355Z-intel --diff --out work/2026-12-24T0355Z-intel/verify.iter2.s4.review.<k>.md` per entry, then Read each file whole, once (current state, folded history and this fire's word diff):
+  - entries/2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline.md (update, fields actions, body, evidence, headline, summary)
+  - entries/2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup.md (update, fields actions, body, cves, evidence, sources, sourcing_note, summary)
+- Run record: runs/2026-12-24/2026-12-24T0355Z-intel.md belongs to shard s1 (its notes and the whole-run checks 19 and 20). Open it only for a fact one of your claims rests on.
+- Gate result (check_run.py 2026-12-24T0355Z-intel --pre-verify at 2026-12-24T05:07:35Z):
+  - PASS quote-literal: 27 evidence quote(s) found verbatim on their cited page
+  - PASS quote-literal: 1 quote(s) not machine-checkable, no direct transport read the page (2026-12-21/quantum-catdv-server-cve-2026-156441-zero-day-exploited: https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-162494), so the verifier checks these by hand
+  - PASS citation-cve: 21 CVE mention(s) found on the page their clause cites
+  - PASS citation-cve: 1 CVE mention(s) not machine-checkable (no direct transport read the cited page, or it is an image-only PDF), left to the verifier
+  - PASS citation-tokens: 87 date/version/CVSS token(s) found on the page their clause cites
+  - PASS field-tokens: 127 version(s) and score(s) in fix fields found on the entry's cited pages
+  - PASS source-date: 19 source date(s) match the publication date their page marks; 30 page(s) mark none; 4 not in the cache
+  - summary: 74 pass · 3 warn · 0 fail
+- Dedup context: `python3 tools/coverage_lookup.py check 2026-12-24T0355Z-intel <CVE|name|URL>`.
+- Previous findings and the remediation applied: work/2026-12-24T0355Z-intel/verification.iter1*.findings.yaml and work/2026-12-24T0355Z-intel/remediation.iter1.txt (check each fix first).
+
+## Deltas
+
+Iteration 1 findings on this brief's entries, numbered as in remediation.iter1.txt, each with the decision recorded there. Check every applied fix against its cited passage before you walk the scope.
+
+- 25. F3 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline: The cited eSentire advisory (datePublished and dateModified 2026-12-21) has no mention of connectors at all (grep of extract and raw page: none); the connector step this fire added is only on the vendor status page, in the post of 2026-12-… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 26. F14 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline: The vendor post says "If you use any of these connectors, no action is needed at this time: Oktopost ... and GoToWebinar", and the entry own section says they need no action. The action, which readers execute on its own, says "every Click… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 27. F3 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline: Low severity: the status page says "no action is needed at this time"; the bound was dropped. Write "need no action for now". | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 30. F8 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline: The vendor post of 2026-12-23 gives the post-compromise checks the entry drops: in audit logs, "secrets or certificates added to any application registration, new application registrations, new owners added to an application, and new permi… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 31. F9 2026-12-22/clickdimensions-click-takes-its-dynamics-365-add-on-offline: The changelog summary relays "rotate the Entra ID client secret" alone, while the section and actions keep the vendor earlier and still-posted instruction not to create or enter a replacement in Click ("Do not create or enter a replacement… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 33. F16 2026-12-22/cve-2026-145459-apple-ios-and-ipados-27-3-1-mobilebackup: (low confidence) Priority was not changed by this fire, but the entry is KEV-listed, exploitation-reported in targeted attacks on widely deployed government devices, and its own action says to roll out "ahead of the normal cycle" and move… | declined: kept: priority was set by an earlier fire, the report is of targeted attacks on specific individuals and no new exploitation fact arrived
+- 72. F4 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: False as written: "which" refers to the accounts, but the university FAQ says the read database held "E-Mail-Adressen ... und technische Kennungen der Benutzerkonten" (and the body's own first sentence says account identifiers were read).… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 73. F3 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: The cited FAQ says nothing about keys, sign-ins from unfamiliar sources or Matrix42 correspondence (grep of the raw page: none). It says the main risk is targeted phishing asking users to sign in on linked pages, and that the read data cou… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 74. F3 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: Dropped hedge: BornCity's relay reads "Nach dem derzeitigen Stand der Untersuchungen gibt es keine Anhaltspunkte dafür" and says the investigation is not finished ("Matrix42 schreibt, dass die Untersuchung noch nicht abgeschlossen ist"). F… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 75. F3 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: The clause is cited to the university FAQ, which calls Matrix42 only "ein externer IT-Dienstleister"; neither university page says it is German (no "deutsch"/"Frankfurt" in the raw pages). That is BornCity's statement. Fix: drop "German" h… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 76. F13 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: No cited page says the university's data was read in the 13 December attack on internal systems: neither university page gives any date or mentions 13 December (grep: none), and BornCity does not mention the University of Vienna. The regis… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 77. F3 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: The source dates the attack, not a report: "Matrix42 bestätigt, dass es am Sonntag, dem 13. Dezember 2026, einen Cyberangriff auf einige seiner internen IT-Systeme gegeben habe" (BornCity, published 2026-12-16). Fix the registry summary to… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 80. F5 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: The product names are a fact the narrative never states or cites (BornCity carries "Softwareverteilung (Empirum) und Enterprise Service Management"); add a BornCity citation to the line. | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 81. F11 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: Reads as if the confirmation came on 13 December (the attack did; BornCity published the notice on 16 December), and drops the vendor's "vorsorglich" and "regelmäßig": the keys advice is precautionary regular rotation. Suggest "confirmed t… | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+- 82. F11 2026-12-24/matrix42-cyberattack-university-of-vienna-account-data-read: The reader-facing evidence quote is untranslated German (identical to original). Put an English translation in quote with "(translated from German)" and keep the German in original. | applied: fixed as the finding proposed, passage re-read where the fix reverses or narrows a claim
+
+## Notes from the main agent
+
+- IBM's bulletin node/7301977 writes the CVE-2026-16995 base score as "9"; the entry's 9.0 is the same value, not a defect.
+- The GitLab issue page for CVE-2026-137688 marks no publication date; finding 32 was declined for that reason.

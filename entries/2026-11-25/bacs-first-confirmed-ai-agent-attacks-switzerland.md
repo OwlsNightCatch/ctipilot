@@ -4,9 +4,9 @@ kind: threat
 title: "BACS: AI-agent attacks on Swiss organisations, 29 confirmed since November by 2026-12-16, six of twelve earlier reports on cantonal authorities"
 headline: "BACS counts 29 confirmed AI-agent attacks in Switzerland since November; critical updates within 24 hours"
 summary: >
-  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of attacks on Swiss companies and critical-infrastructure operators carried out with an AI agent's support. On 2026-12-16 it announced 29 confirmed AI-agent attacks since November, as Keystone-SDA reported. Its director gave five confirmed cases on 2026-11-26; the twelve cases of 2026-12-06, six of them on cantonal authorities (one successful), are reports, a different count. Basel-Stadt restricts foreign access to its online services from 2026-12-22 over the holidays, following BACS, as Basel-Landschaft has since 2026-12-18.
+  Switzerland's Federal Office for Cyber Security (BACS) said on 2026-11-24 that it had for the first time received reports of AI-agent-supported attacks on Swiss companies and critical-infrastructure operators, and on 2026-12-16 announced 29 confirmed AI-agent attacks in Switzerland since November, as Keystone-SDA reported. Its director gave five confirmed cases on 2026-11-26; the twelve of 2026-12-06, six on cantonal authorities (one successful), are reports, a different count. Over the holidays Geneva, Solothurn and both Basel cantons are taking services offline or restricting access from abroad, as a precaution.
 discovered_at: "2026-11-25T04:39:00Z"
-updated_at: "2026-12-23T04:29:13Z"
+updated_at: "2026-12-24T04:46:04Z"
 event_date: "2026-11-24"
 run_id: 2026-11-25T0356Z-intel
 priority: high
@@ -79,8 +79,36 @@ sources:
     publisher: "SWI swissinfo.ch (Keystone-SDA)"
     date: "2026-12-22"
     role: corroborating
+  - url: "https://so.ch/verwaltung/staatskanzlei/medien/medienmitteilung/news/temporaere-einschraenkung-einzelner-online-dienste/"
+    publisher: "Kanton Solothurn"
+    date: "2026-12-23"
+    role: corroborating
+  - url: "https://www.rts.ch/info/regions/geneve/2026/article/cyberattaques-geneve-renforce-sa-securite-durant-les-fetes-29458020.html"
+    publisher: "RTS"
+    date: "2026-12-23"
+    role: corroborating
+  - url: "https://www.watson.ch/schweiz/digital/811769104-kanton-solothurn-schraenkt-online-dienste-temporaer-ein"
+    publisher: "watson"
+    date: "2026-12-23"
+    role: corroborating
+  - url: "https://www.nzz.ch/schweiz/firmen-und-behoerden-haengen-ueber-die-festtage-ihre-server-vom-internet-ab-aus-angst-vor-ki-getriebenen-cyberangriffen-ld.10098550"
+    publisher: "NZZ"
+    date: "2026-12-23"
+    role: corroborating
+  - url: "https://www.blick.ch/fr/suisse/romande/cyberattaques-geneve-ferme-des-services-en-ligne-pour-les-fetes/g0nkev4"
+    publisher: "Blick"
+    date: "2026-12-23"
+    role: corroborating
 closed_sources: []
 evidence:
+  - quote: "There is no acute security incident. (translated from German)"
+    original: "Es liegt kein akuter Sicherheitsvorfall vor."
+    publisher: "Kanton Solothurn"
+    source_url: "https://so.ch/verwaltung/staatskanzlei/medien/medienmitteilung/news/temporaere-einschraenkung-einzelner-online-dienste/"
+  - quote: "An attack can therefore succeed before a security team has even been able to see the alerts. (translated from French)"
+    original: "Une attaque peut donc aboutir avant même qu'une équipe de sécurité n'ait pu prendre connaissance des alertes."
+    publisher: "Blick (quoting BACS)"
+    source_url: "https://www.blick.ch/fr/suisse/romande/cyberattaques-geneve-ferme-des-services-en-ligne-pour-les-fetes/g0nkev4"
   - quote: "In November there were 82 reports, and in December there are already 101 such reports in the first two weeks."
     original: "Im November waren es 82 Meldungen, und im Dezember sind es bereits in den ersten zwei Wochen 101 solcher Meldungen."
     publisher: "BACS (NCSC.ch)"
@@ -135,7 +163,7 @@ classification:
   credibility: 2
 watchlist_hit: false
 actions:
-  - "Before 2026-12-24, limit access from abroad (geo-blocking or an allow-list) on internet-facing administration services that need no users there during the holidays, as BACS recommends and the two Basel cantons are doing."
+  - "Until 2027-01-04, take offline the internet-facing services that need not run over the holidays and limit access from abroad (geo-blocking or an allow-list) on the rest, as Geneva, Solothurn and Basel-Landschaft are doing."
 updates:
   - at: "2026-11-28T04:41:50Z"
     run_id: 2026-11-28T0355Z-intel
@@ -190,6 +218,14 @@ updates:
       Basel-Stadt, citing BACS, and Basel-Landschaft restrict access from abroad to their online services
       over the holidays, and the University of Basel limits access without VPN until 2027-01-11.
     fields: [actions, evidence, sources, summary]
+  - at: "2026-12-24T04:46:04Z"
+    run_id: 2026-12-24T0355Z-intel
+    type: update
+    summary: >
+      Geneva and Solothurn joined Basel-Stadt and Basel-Landschaft on 2026-12-23 in cutting back
+      internet-facing services over the holidays as a precaution against cyberattacks, and BACS warned
+      that an attack can succeed before a security team has seen the alerts.
+    fields: [actions, evidence, sources, summary, body]
 migrated_from: null
 ---
 
@@ -234,3 +270,7 @@ Keystone-SDA reported on 2026-12-16 that BACS had registered 29 confirmed cybera
 ## Update — 2026-12-23T04:29:13Z
 
 Basel-Stadt restricts access from abroad to its public online services and IT systems from 2026-12-22, expected until 2027-01-04, as a precaution that follows BACS recommendations; over the holidays it expects AI-agent attacks to intensify, and services stay reachable from Switzerland ([Kanton Basel-Stadt, 2026-12-22](https://www.bs.ch/medienmitteilungen/2026-kanton-basel-stadt-schraenkt-ueber-die-festtage-den-zugriff-auf-online-dienste-aus-dem-ausland-ein)). Basel-Landschaft introduced the same geo-blocking on 2026-12-18 and offers only the digital services essential to keep state services running over the holidays ([OnlineReports, 2026-12-22](https://onlinereports.ch/a/basel-stadt-schraenkt-online-zugriffe-aus-dem-ausland-ein)). The University of Basel leaves only its website, IT site and selected services reachable without VPN from 2026-12-23 to 2027-01-11 ([SWI swissinfo.ch, 2026-12-22](https://www.swissinfo.ch/ger/kanton-basel-stadt-und-universit%c3%a4t-basel-beschr%c3%a4nken-online-zugriff/92582974)).
+
+## Update — 2026-12-24T04:46:04Z
+
+Geneva and Solothurn followed the two Basel cantons on 2026-12-23. Geneva switches off certain web pages, applications and online procedures from 17:00 that day to 09:00 on 4 January (of its more than 200 online procedures it keeps those that must be available round the clock), geo-blocks what stays reachable and reinforces its maintenance and anti-attack teams day and night (translated from French) ([RTS, 2026-12-23](https://www.rts.ch/info/regions/geneve/2026/article/cyberattaques-geneve-renforce-sa-securite-durant-les-fetes-29458020.html)). Solothurn restricts selected digital services from 24 December to 4 January, eleven by watson's count, leaves the others reachable only from Switzerland, Liechtenstein, Germany, Austria, Italy, France, Spain and Portugal, reports no acute incident and may take more offline if new critical vulnerabilities appear ([Kanton Solothurn, 2026-12-23](https://so.ch/verwaltung/staatskanzlei/medien/medienmitteilung/news/temporaere-einschraenkung-einzelner-online-dienste/); [watson, 2026-12-23](https://www.watson.ch/schweiz/digital/811769104-kanton-solothurn-schraenkt-online-dienste-temporaer-ein)). Basel-Landschaft also takes exposed services it does not need over the holidays off the network until 4 January ([NZZ, 2026-12-23](https://www.nzz.ch/schweiz/firmen-und-behoerden-haengen-ueber-die-festtage-ihre-server-vom-internet-ab-aus-angst-vor-ki-getriebenen-cyberangriffen-ld.10098550)). Jura has restricted access from abroad, and Valais is reinforcing security without giving details ([RTS, 2026-12-23](https://www.rts.ch/info/regions/geneve/2026/article/cyberattaques-geneve-renforce-sa-securite-durant-les-fetes-29458020.html)). BACS told Blick the situation is tense because AI agents act very fast, so an attack can succeed before a security team has seen the alerts (translated from French) ([Blick, 2026-12-23](https://www.blick.ch/fr/suisse/romande/cyberattaques-geneve-ferme-des-services-en-ligne-pour-les-fetes/g0nkev4)). NZZ reports BACS's general advice to take internet-facing systems off the network preventively when flaws cannot be fixed within 24 hours ([NZZ, 2026-12-23](https://www.nzz.ch/schweiz/firmen-und-behoerden-haengen-ueber-die-festtage-ihre-server-vom-internet-ab-aus-angst-vor-ki-getriebenen-cyberangriffen-ld.10098550)).

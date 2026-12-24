@@ -1,0 +1,4 @@
+- IBM's bulletin node/7301977 writes the CVE-2026-16995 base score as "9"; the entry's 9.0 is the same value, not a defect.
+- The GitLab issue page for CVE-2026-137688 marks no publication date; finding 32 was declined for that reason.
+- YOOtheme (CVE-2026-154967) stays priority notable: no source shows YOOtheme Pro use in the constituency and no exploitation is reported. Its action keeps the web-root check because mySites.guru advises it. Both were decided in iteration 2; report them again only with a new source fact.
+- The Quantum CatDV bulletin page prints no publication day, so it is cited as read on 2026-12-24.
