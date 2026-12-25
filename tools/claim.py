@@ -70,6 +70,8 @@ page pages detail details content contents view www com org net amp feed categor
 """.split())
 OVERLAP = 0.6
 MIN_SHARED = 3
+WIDE_SHARED = 4
+WIDE_OVERLAP = 0.45
 # v4.89: capitalised words that name no particular story (dates, the home
 # country, institution kinds), left out of the name sets below.
 NAME_STOP = set("""
@@ -155,7 +157,11 @@ def _alike(a: set, b: set) -> set:
     common = a & b
     small = min(len(a), len(b)) or 1
     need = 2 if small <= 3 else MIN_SHARED
-    return common if len(common) >= need and len(common) / small >= OVERLAP else set()
+    if len(common) >= need and len(common) / small >= OVERLAP:
+        return common
+    # v4.154 (2026-12-25 retro R4): S1 and S2 both claimed one NCSC.ch notice
+    # from its hub post and its BACS page, four of eight words shared
+    return common if len(common) >= WIDE_SHARED and len(common) / small >= WIDE_OVERLAP else set()
 
 
 def _lone_name(a: dict, b: dict) -> str:

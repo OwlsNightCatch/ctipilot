@@ -1048,14 +1048,47 @@ _RESTATING = ("title", "headline", "summary", "immediate_action")
 HEDGES_SHOWN = 12
 
 
+def _stem(word: str) -> str:
+    """A crude stem, enough to match "signed" with "signing" and "forged"
+    with "forge" (v4.154: the 2026-12-25 headline "forge Windows file traffic
+    ... signing flaw" restated "could forge validly signed SMB requests")."""
+    for suf in ("ing", "ed", "s"):
+        if word.endswith(suf) and len(word) - len(suf) >= 4:
+            word = word[:-len(suf)]
+            break
+    return word[:-1] if word.endswith("e") and len(word) > 4 else word
+
+
 def _content_words(text: str) -> set[str]:
-    return {w for w in re.findall(r"[a-zà-ü]{5,}", text.lower())} - _HEDGE_STOP
+    return {_stem(w) for w in re.findall(r"[a-zà-ü]{5,}", text.lower()) if w not in _HEDGE_STOP}
 
 
-def _hedged_predicates(run_id: str, root: Path) -> dict[str, list[tuple[str, set[str]]]]:
-    """source URL -> (hedge word, the content words of the clause it hedges)
-    from the fire's research claim rows (their verbatim `passage`)."""
+def _hedge_clauses(text: str) -> list[tuple[str, set[str]]]:
+    """(the hedged clause, its content words) in a passage. The
+    clause ends at the sentence end or a window cut, so a table label such as
+    "Exploitation Less Likely." lends no words to the sentence after it."""
+    out = []
+    for m in _HEDGE_RE.finditer(text):
+        clause = re.split(r"(?<=[.!?])\s|\n|…| :: ", text[m.end():m.end() + 120])[0]
+        pred = _content_words(clause)
+        if len(pred) >= 2:
+            out.append((f"{m.group(0)}{clause[:90].rstrip()}", pred))
+    return out
+
+
+def _hedged_predicates(run_id: str, root: Path,
+                       claims: list[dict] | None = None) -> dict[str, list[tuple[str, set[str]]]]:
+    """source URL -> (the hedged clause, its content words)
+    from the fire's research claim rows (their verbatim `passage`) and, v4.154,
+    from the cited-page passages the scope pre-located for every claim (on
+    2026-12-25 the MSRC "could forge" clause sat in the scope passages, while
+    no research row quoted it)."""
     out: dict[str, list[tuple[str, set[str]]]] = {}
+    for c in claims or []:
+        for raw in c.get("passages") or []:
+            url, sep, text = str(raw).partition(" :: ")
+            if sep:
+                out.setdefault(url.strip(), []).extend(_hedge_clauses(text))
     try:
         import yaml  # noqa: PLC0415 — optional dependency
     except ImportError:
@@ -1067,28 +1100,26 @@ def _hedged_predicates(run_id: str, root: Path) -> dict[str, list[tuple[str, set
             continue
         for item in doc.get("items") or [] if isinstance(doc, dict) else []:
             for row in (item.get("claims") or []) if isinstance(item, dict) else []:
-                if not isinstance(row, dict):
-                    continue
-                passage = str(row.get("passage") or "")
-                for m in _HEDGE_RE.finditer(passage):
-                    pred = _content_words(passage[m.end():m.end() + 90])
-                    if len(pred) >= 2:
-                        out.setdefault(str(row.get("source_url") or ""), []).append((m.group(0), pred))
+                if isinstance(row, dict):
+                    out.setdefault(str(row.get("source_url") or ""), []).extend(
+                        _hedge_clauses(str(row.get("passage") or "")))
     return out
 
 
 def dropped_hedges(claims: list[dict], run_id: str, root: Path = ROOT) -> list[str]:
     """Restating claims (title, headline, summary, immediate action, registry
     summaries) with a sentence that states without a hedge what a research
-    claim row on one of the entry's cited pages hedged. Advisory: on the
-    2026-12-24 first draft it flagged five sentences, three of them verifier
-    findings and a fourth the same defect in another field."""
-    preds = _hedged_predicates(run_id, root)
+    claim row or a pre-located passage on one of the entry's cited pages
+    hedged. Advisory: on the 2026-12-24 first draft it flagged five
+    sentences, three of them verifier findings and a fourth the same defect
+    in another field."""
+    preds = _hedged_predicates(run_id, root, claims)
     if not preds:
         return []
     urls: dict[str, set[str]] = {}
     for c in claims:
-        urls.setdefault(str(c.get("entry")), set()).update(c.get("urls") or [])
+        urls.setdefault(str(c.get("entry")), set()).update(
+            list(c.get("urls") or []) + [str(p).partition(" :: ")[0].strip() for p in c.get("passages") or []])
     out: list[str] = []
     for c in claims:
         surface = str(c.get("surface") or "")
@@ -1101,9 +1132,9 @@ def dropped_hedges(claims: list[dict], run_id: str, root: Path = ROOT) -> list[s
             words = _content_words(sent)
             hit = next(((w, p) for w, p in hedged if len(words & p) >= 2), None)
             if hit:
+                # the source's clause goes with the flag, so judging it needs no read
                 out.append(f"{c.get('claim_id')} {c.get('entry')} ({surface}): \"{sent[:110]}\" "
-                           f"states flat what a claim row hedges with \"{hit[0]}\" "
-                           f"({', '.join(sorted(words & hit[1])[:4])})")
+                           f"states flat what a cited page hedges: \"{hit[0]}\"")
                 break
     return out
 

@@ -1477,8 +1477,9 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
     is a distinct finding building on the older one); WARN when one of its
     entity keys appears on an entry from the prior 14 days (resolving
     merged_into tombstones) — forcing the update-vs-new decision to be
-    deliberate. Entries this run UPDATED are exempt: the record IS the dedup
-    decision."""
+    deliberate, except where both entries carry their own disjoint CVEs and
+    share only `product` entities (v4.154). Entries this run UPDATED are
+    exempt: the record IS the dedup decision."""
     run_id = run.get("run_id")
     run_date_s = str(run.get("date") or "")
     try:
@@ -1520,6 +1521,13 @@ def check_dedup(run: dict[str, Any], new_entries: list[dict],
                     continue
                 ent_overlap = e_ents & {cm.resolve_entity_key(reg, str(k))
                                         for k in (p.get("entities") or []) if k}
+                if (ent_overlap and e_cves and _entry_cve_ids(p)
+                        and all(str((reg.get(k) or {}).get("kind")) == "product" for k in ent_overlap)):
+                    # v4.154 (2026-12-25 retro R3): two entries with their own,
+                    # disjoint CVEs that share only a product (Debian, Ubuntu,
+                    # an Apple OS) are distinct findings by their CVEs; the
+                    # warning made the fire link an unrelated entry as "Builds on"
+                    continue
                 if ent_overlap:
                     entity_hits.append(
                         f"{e['id']}: entity {sorted(ent_overlap)} also on {p['id']} — "

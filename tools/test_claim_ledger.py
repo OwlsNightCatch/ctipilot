@@ -397,8 +397,25 @@ def test_dropped_hedges_flag_restating_fields_only():
         out = cl.dropped_hedges(claims, run, root)
         ids = [line.split()[0] for line in out]
         assert ids == ["2" * 10, "5" * 10], out          # hedged summary, body and other entry stay out
-        assert '"could"' in out[0] and '"may"' in out[1], out
+        assert '"could ' in out[0] and '"may ' in out[1], out
         assert cl.dropped_hedges(claims, "no-such-run", root) == []
+
+
+def test_dropped_hedges_read_the_scope_passages():
+    # v4.154 review (2026-12-25): no research row quoted MSRC's "could forge",
+    # but the scope's pre-located passage held it, and "signing" must meet "signed"
+    url = "https://msrc.example/ADV1"
+    e = "2026-12-25/smb-flaw"
+    passage = (f"{url} :: …Exploitation Less Likely. Microsoft is aware of a nonce reuse weakness in SMB. "
+               "An attacker could forge validly signed SMB requests and responses for that session. …")
+    claims = [_claim("1" * 10, e, "body", "Microsoft says an attacker could forge signed requests.", [url]),
+              _claim("2" * 10, e, "headline", "Unpatched SMB signing flaw lets attackers forge Windows file traffic",
+                     kind="frontmatter"),
+              _claim("3" * 10, e, "title", "Microsoft documents a nonce reuse weakness in SMB", kind="frontmatter")]
+    claims[0]["passages"] = [passage]
+    out = cl.dropped_hedges(claims, "no-such-run", Path("/nonexistent"))
+    assert [line.split()[0] for line in out] == ["2" * 10], out   # the "Likely." label lends no words
+    assert '"could forge validly signed SMB requests' in out[0], out
 
 def test_post_fix_scope_and_shards():
     import json as _json

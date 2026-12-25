@@ -634,8 +634,12 @@ Second summary.
         rec = e["updates"][0]
         assert rec["summary"] == "Second summary." and set(rec["fields"]) == {"body", "summary"}, rec
         assert "New section text" in e["body"] and "matched across line breaks" in out[0], out
-        _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- section\nMore.\n",
-                                       check_published=False), "already has its section")
+        # v4.154: a `--- section` replaces this fire's section whole (2026-12-25 retro R2)
+        er.apply_batch(s.dir, RUN, f"=== entry {s.id}\n--- section\nRewritten ([V](https://example.org/b)).\n",
+                       check_published=False)
+        e = s.entry()
+        assert len(e["updates"]) == 1 and "Rewritten" in e["body"] and "New section text" not in e["body"], e["body"]
+        assert e["body"].rstrip().endswith("Rewritten ([V](https://example.org/b))."), e["body"][-200:]
         _raises(lambda: er.apply_batch(s.dir, RUN, f"=== entry {s.id}\ntype: update\n--- summary\nx\n",
                                        check_published=False), "keep its type")
     finally:

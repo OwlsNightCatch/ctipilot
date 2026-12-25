@@ -24,7 +24,7 @@ If this session is running a ctipilot pipeline fire (an intel run from prompts/c
 - for an audit: which truth-pass and re-sweep findings are decided, which fixes are still owed, and the spawn budget used;
 - every decision not yet written to a file, and any operator instruction given in the session.
 Everything else is on disk: work/<run-id>/ (findings, digest, spawn briefs, scope and verification files, remediation.iter<N>.txt, budget.tsv, gate.log), runs/<date>/<run-id>.md and the entries. Say so in the summary instead of restating it.
-The summary must end with this instruction to the agent: before the next action, re-read the governing prompt section from disk (from its heading to the next phase heading) and the files the next step depends on, because the prompt text read earlier is not in the context any more.
+The summary must end with this instruction to the agent: before the next action, re-read the governing prompt section from disk with `python3 tools/prompt_section.py <cti-run|quality-audit> "<heading>"` (it prints that section alone, from its heading to the next heading of its level, and `--list` names the headings) and the files the next step depends on, because the prompt text read earlier is not in the context any more.
 EOF
 if [ -n "$RUN_ID" ]; then
     echo "The newest fire in this container is ${RUN_ID} (work/${RUN_ID}/)."

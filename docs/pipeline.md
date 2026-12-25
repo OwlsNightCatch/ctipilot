@@ -1210,8 +1210,11 @@ is built entirely from `runs/**` frontmatter.
    intersects **any** existing entry (store-wide, any age) unless the new
    entry lists that entry in `references[]` — the explicit, reviewable
    statement that this is a distinct finding building on the older one, not
-   a duplicate — and WARNs on entity-key overlap inside 14 days. Entries
-   updated by the run are exempt (the record IS the dedup decision).
+   a duplicate — and WARNs on entity-key overlap inside 14 days, except
+   where both entries carry their own disjoint CVEs and share only
+   `product` entities (v4.154: a shared Debian or Ubuntu product is no
+   relation between two different flaws). Entries updated by the run are
+   exempt (the record IS the dedup decision).
 
 ## Rendering — the brief is a query
 

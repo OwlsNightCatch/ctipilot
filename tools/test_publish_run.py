@@ -13,7 +13,9 @@ generated commit message takes every count from disk.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import os
 import shutil
 import subprocess
@@ -25,6 +27,7 @@ _HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("publish_run_under_test", _HERE / "publish_run.py")
 pr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pr)
+pr.time.sleep = lambda s: None  # the push retry and the merge wait (v4.154) never really sleep here
 
 RUN = "2026-12-03T0355Z-intel"
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
@@ -199,6 +202,54 @@ def test_push_commits_the_fire_and_what_was_staged_before():
         assert f"run: {RUN}" in remote, remote
         # a second push with nothing new is a clean no-op push
         assert r.push() == 0
+    finally:
+        r.close()
+
+
+def test_a_second_push_waits_for_the_first_merge():
+    # v4.154 (2026-12-25): a push while auto-merge still holds the branch
+    # raced the merge, so it waits until the remote branch is gone
+    r = Repo()
+    try:
+        assert r.push() == 0
+        (r.root / "tools" / "fix.py").write_text("x = 1\n", encoding="utf-8")
+        git(r.root, "add", "tools/fix.py")
+        git(r.root, "commit", "-qm", "tools: a fix")
+        slept = []
+
+        def merge_runs(s):          # the merge run deletes the branch while the push waits
+            slept.append(s)
+            subprocess.run(["git", "--git-dir", str(r.remote), "update-ref", "-d", "refs/heads/claude/test-branch"],
+                           check=True)
+        pr.time.sleep = merge_runs
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        assert slept == [pr.MERGE_STEP] and "held 15 s" in buf.getvalue(), buf.getvalue()
+        remote = subprocess.run(["git", "--git-dir", str(r.remote), "log", "--oneline", "claude/test-branch"],
+                                capture_output=True, text=True).stdout
+        assert "tools: a fix" in remote, remote
+        # a branch a failed merge left behind is pushed on past the bound
+        git(r.root, "commit", "-q", "--allow-empty", "-m", "another")
+        pr.time.sleep = lambda s: None
+        assert "pushing on it" in pr.await_merge(r.root, "claude/test-branch", bound=30, step=15)
+    finally:
+        r.close()
+
+
+def test_a_changed_tool_left_unstaged_is_named():
+    r = Repo()
+    try:
+        (r.root / "tools" / "check_run.py").write_text("import sys\nprint('summary: 1 pass · 0 warn · 0 fail')\n",
+                                                       encoding="utf-8")
+        git(r.root, "add", "tools")
+        git(r.root, "commit", "-qm", "stubs")
+        (r.root / "tools" / "check_run.py").write_text("import sys\nprint('summary: 1 pass · 0 warn · 0 fail')\n#\n",
+                                                       encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert r.push() == 0
+        assert "left out of the commit: tools/check_run.py" in buf.getvalue(), buf.getvalue()
     finally:
         r.close()
 

@@ -71,6 +71,27 @@ def test_retro_required_from_v430_after_the_verifier_loop():
         cr.FAILS.clear(); cr.WARNS.clear(); cr.PASSES.clear()
 
 
+def test_dedup_skips_a_product_only_overlap_between_distinct_cves():
+    # v4.154 (2026-12-25 retro R3): a shared Debian product made the fire link
+    # an unrelated kernel flaw as "Builds on"; an actor overlap still warns
+    reg = {"product:debian": {"kind": "product"}, "actor:x": {"kind": "actor"}}
+    run = {"run_id": "2026-12-25T0355Z-intel", "date": "2026-12-25"}
+
+    def entry(i, cves, ents, refs=()):
+        return {"id": f"2026-12-2{i}/e{i}", "date": f"2026-12-2{i}", "cves": [{"id": c} for c in cves],
+                "entities": list(ents), "references": list(refs)}
+    old = entry(4, ["CVE-2026-1"], ["product:debian", "actor:x"])
+    cases = [(entry(5, ["CVE-2026-2"], ["product:debian"]), 0),
+             (entry(5, [], ["product:debian"]), 1),             # no CVE of its own: still asks
+             (entry(5, ["CVE-2026-2"], ["actor:x"]), 1)]
+    for new, want in cases:
+        cr.WARNS.clear()
+        cr.check_dedup(run, [new], [old, new], {}, reg)
+        got = [w for w in cr.WARNS if w.startswith("dedup")]
+        assert len(got) == want, (new, got)
+    cr.WARNS.clear()
+
+
 def test_extract_keeps_literal_angle_brackets():
     # 2026-10-18 audit: an AhnLab quote with "<FIRST 4 digits of UUID>" failed
     # because trafilatura's markdown went through the HTML tag stripper.

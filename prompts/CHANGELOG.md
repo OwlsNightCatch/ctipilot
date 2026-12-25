@@ -4,6 +4,32 @@ Tracks substantive changes to `prompts/cti-run.md` (before v3.0: `prompts/daily-
 
 ---
 
+## 4.154 — 2026-12-25 (review of the 2026-12-25 fire: the hedge list reads the cited passages, a push waits for the earlier merge, prompt sections by heading, the 12-25 retro)
+
+### Why
+
+The 2026-12-25 fire (v4.153) published ten new entries and five updates for $36.70 over 848 calls, $2.45 an entry against $2.82 on 12-24 and $3.40 on 12-23. Its first verifier pass found 23 truth defects (43 the day before) and the loop took four passes again. Every agent compacted near 300 K, the new Samba and Lupovis listing probes recorded their baselines, and the NFS2ROOT update now says which Ubuntu kernels need Ubuntu Pro.
+
+The v4.153 hedge list printed nothing on this fire, although the first pass found a dropped hedge in the SMB entry's title and headline. It matched only clauses a research claim row had quoted, and no row quoted Microsoft's "could forge validly signed SMB requests", while the scope's pre-located passage held it. Its files never reached main either, because `work/**/*.txt` is ignored. Replayed over the 12-22 to 12-25 first drafts with the scope passages read too and words matched on a crude stem, the list holds 38 sentences, 14 of them verifier findings, against 5 of 11 with the claim rows alone.
+
+The fire changed `tools/fetch_source.py` mid-run and pushed it a minute after the run commit. The first merge run took both commits and deleted the branch, the second failed on the missing ref, and the deploy its failure triggered cancelled the one in flight: the site went about 20 minutes without the run (R6). A push between the merge and the delete would have lost its commit with the branch. The workflow fix the retro proposes needs a workflow-file push, which the merge chain's token cannot make, so the race is closed where the pushes start.
+
+The main agent's nine Reads of `cti-run.md` after six compactions were its costliest context additions (R1). `entry_record.py apply` refused a `--- section` on an entry this fire had already recorded (R2). The gate's entity-overlap warning made the fire link two unrelated entries as "Builds on" because they shared a Debian, Ubuntu or Apple product entity (R3). S1 and S2 both claimed one NCSC.ch notice from its hub post and its BACS page, four of eight story words shared (R4).
+
+### What changed
+
+- `tools/claim_ledger.py`: the hedge list reads the hedged clauses of every claim's pre-located passages as well as the research claim rows, matches words on a crude stem ("signed" and "signing"), ends a clause at its sentence, so a table label lends no words, and prints the page's hedged clause with each flagged sentence. `cti-run.md` Phase 5.7 says so.
+- `.gitignore`: `unplaced.iter*.txt`, `hedges.iter*.txt` and `fixcheck-unread.iter*.txt` are committed with the fire.
+- `tools/publish_run.py`: every push waits, up to seven minutes, while the remote branch still holds an earlier push, then pushes (past the bound it pushes on, which re-runs a failed merge). `push` names a changed tool, prompt, site or docs file it left out of the commit. `cti-run.md` Phase 6 tells the fire to stage its own tool changes before `push` and to push again only through `push`.
+- `tools/prompt_section.py` (new): prints one prompt section by heading (`--list` names them). The precompact hook and CLAUDE.md point the re-read after a compaction at it.
+- `tools/entry_record.py apply`: a `--- section` on an entry this fire already recorded replaces that record's section whole.
+- `tools/check_run.py` dedup: no entity-overlap warning where both entries carry their own disjoint CVEs and share only `product` entities. `cti-run.md` and `docs/pipeline.md` say so.
+- `tools/claim.py`: four shared story words that make up at least 45 percent of the shorter title ask as a possible same story. Over eleven fires' claim ledgers this adds four asks, at least two of them one story claimed twice.
+
+### What stays
+
+The hedge list stays advisory and changes no verdict. The deploy and auto-merge workflows are unchanged: the operator may still move the deploy concurrency group to the job and let a merge run whose branch is gone exit 0 (R6), which needs a push with workflow permission. Dedup still FAILs any shared CVE and warns on any shared actor, campaign, malware, tool or incident entity. Retro R5 (thinner scope rows) is rejected, as on 12-24: the largest shard's scope file cost about 0.15 USD in cache reads across its 26 calls.
+
 ## 4.153 — 2026-12-24 (review of the 2026-12-24 fire: a dropped-hedge advisory, required vendor steps in actions, chips and listing probes, a 14-day drop memory at claim time)
 
 ### Why

@@ -193,6 +193,17 @@ def test_a_one_name_key_asks_and_a_prior_drop_is_printed():
     assert rc == 0 and "An earlier fire dropped this story" in out and "reopen when a vendor ships" in out, out
 
 
+
+def test_four_shared_words_ask_although_the_titles_are_long():
+    # v4.154 (2026-12-25 retro R4): one NCSC.ch notice claimed from its BACS
+    # page and its hub post shared four of eight story words
+    claims = [{"agent": "S2", "key": "https://www.bacs.admin.ch/de/26-bedrohung-festtage-de",
+               "title": "BACS: raised threat from AI-agent attacks, extra protective measures over the holidays",
+               "at": "x"}]
+    state, _ = cl.match("S1", "NCSC-CH holiday season AI agents measures",
+                        "NCSC Switzerland holiday-season protective measures against AI-agent cyberattacks", claims)
+    assert state == "possible", state
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

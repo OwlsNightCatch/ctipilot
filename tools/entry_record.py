@@ -805,7 +805,8 @@ def parse_batch(text: str) -> list[dict]:
         --- summary
         <the record summary>
         --- section
-        <the section body, for a reader-facing record>
+        <the section body, for a reader-facing record: on an entry this
+         fire already recorded, it replaces that record's section whole>
 
     Text parts run to the next marker line, blank lines at their ends dropped."""
     blocks: list[dict] = []
@@ -959,14 +960,25 @@ def _plan_block(root: Path, b: dict, run_id: str, check_published: bool) -> dict
                               "one record per fire per entry, keep its type")
         if bool(b["internal"]) and not rec.get("internal"):
             raise RecordError(f"{eid}: this fire's record is reader-facing, the block says internal")
+        if b["section"] and rec.get("internal"):
+            raise RecordError(f"{eid}: this fire's record is internal and carries no section")
         if b["section"]:
-            raise RecordError(f"{eid}: this fire's record already has "
-                              f"{'no section (it is internal)' if rec.get('internal') else 'its section'}: "
-                              "change the section text with `--- replace`/`--- with`")
+            # v4.154 (2026-12-25 retro R2): a verifier fix that rewrites this
+            # fire's section whole was scripted as replacements; the section
+            # under this record's own heading is replaced instead
+            heading = cm.update_section_heading(str(rec.get("type")), str(rec.get("at")))
+            at = text.find("\n" + heading + "\n")
+            if at < 0:
+                raise RecordError(f"{eid}: no section headed {heading!r} for this fire's record")
+            start = at + len(heading) + 2
+            nxt = text.find("\n## ", start)
+            end = len(text) if nxt < 0 else nxt + 1
+            text = text[:start] + "\n" + b["section"].strip() + "\n" + ("\n" if nxt >= 0 else "") + text[end:]
+            notes.append("this fire's section replaced whole")
         if check_published and _published(root, path, run_id):
             raise RecordError(f"{eid}: the {run_id} record is already on origin/main: published records "
                               "are append-only")
-        if not b["edits"] and b["summary"] is None and b["fields"] is None:
+        if not b["edits"] and b["summary"] is None and b["fields"] is None and not b["section"]:
             raise RecordError(f"{eid}: nothing to change")
     else:
         mode = "add"

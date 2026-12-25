@@ -244,7 +244,40 @@ def sync(root: Path, branch: str) -> str:
     return "unresolved conflicts: merge aborted, pushing the branch as-is"
 
 
+MERGE_WAIT = 420
+MERGE_STEP = 15
+
+
+def await_merge(root: Path, branch: str, bound: int = MERGE_WAIT, step: int = MERGE_STEP) -> str:
+    """Hold a push while the remote branch still carries an earlier push that
+    auto-merge has not deleted (v4.154). On 2026-12-25 a second push landed a
+    minute after the first: the first merge run took both commits and deleted
+    the branch, the second failed on the missing ref, and the deploy its
+    failure triggered cancelled the one in flight, so the site went 20
+    minutes without the run. A push in the window between the merge and the
+    delete would lose its commit with the deleted branch. Past the bound (a
+    merge that failed and left the branch) it pushes on, which re-runs the
+    merge. Returns a note for the console, empty when nothing was held."""
+    waited = 0
+    head = sh(["git", "rev-parse", "HEAD"], root).stdout.strip()
+    while True:
+        ls = sh(["git", "ls-remote", "--heads", "origin", branch], root)
+        if ls.returncode != 0:
+            return ""  # the push itself reports the transport failure
+        tip = ls.stdout.split()[0] if ls.stdout.strip() else ""
+        if not tip or tip == head:
+            return f"held {waited} s until the earlier push's merge had run" if waited else ""
+        if waited >= bound:
+            return (f"the remote branch still holds an earlier push after {waited} s (a failed merge "
+                    "leaves it): pushing on it, which runs the merge again")
+        time.sleep(step)
+        waited += step
+
+
 def push(root: Path, branch: str, tries: int = 3, wait: int = 5) -> bool:
+    note = await_merge(root, branch)
+    if note:
+        print(f"push: {note}")
     for attempt in range(1, tries + 1):
         if sh(["git", "push", "-q", "-u", "origin", branch], root).returncode == 0:
             return True
@@ -317,6 +350,14 @@ def cmd_push(root: Path, run_id: str, message_file: str | None, skip_checks: boo
         print(f"push: committed {len(staged)} path(s): {msg.splitlines()[0]}")
     else:
         print("push: nothing new to commit")
+    left = [ln for ln in sh(["git", "diff", "--name-only"], root).stdout.splitlines()
+            if ln.startswith(("tools/", "prompts/", "site/", "docs/", ".claude/agents/", "config/"))]
+    if left:
+        # v4.154: the 2026-12-25 fire committed its fetch_source fix apart and
+        # pushed it a minute after the run, which raced the merge
+        print("push: changed but left out of the commit: " + ", ".join(left[:6])
+              + (f" (+{len(left) - 6} more)" if len(left) > 6 else "")
+              + ": a change this fire made goes in with `git add <path>` and `push` once more")
     state = sync(root, branch)
     print(f"push: sync {state}")
     if state.startswith("merged") and not skip_checks:
